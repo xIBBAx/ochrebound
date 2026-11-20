@@ -1,0 +1,24 @@
+# Unity
+unity/*/[Ll]ibrary/
+unity/*/[Tt]emp/
+unity/*/[Oo]bj/
+unity/*/[Ll]ogs/
+unity/*/[Bb]uild/
+unity/*/[Bb]uilds/
+unity/*/[Uu]ser[Ss]ettings/
+unity/*/MemoryCaptures/
+unity/*/*.csproj
+unity/*/*.sln
+unity/*/.vs/
+unity/*/.idea/
+# Art pipeline caches (rebuilt from art/source by tools/art)
+art/build/
+*.blend1
+__pycache__/
+# Captures are published as release assets, not committed
+captures/**/*.mp4
+captures/**/raw/
+# Never
+.env
+*.key
+.venv/

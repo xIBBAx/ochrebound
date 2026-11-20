@@ -1,0 +1,52 @@
+{
+  "id": "ishia",
+  "name": "Ishia Sahar",
+  "age": 14,
+  "height_m": 1.50,
+  "head_heights": 5.9,
+  "notes": "Rest pose faces -Y (Blender front). Character's left is +X. Metres. Ground at z = 0. Every frame of every animation is rendered from this one maquette, so proportions, costume, line weight and palette cannot drift.",
+  "joints": {
+    "hips":       [0.0,    0.010, 0.760],
+    "waist":      [0.0,    0.010, 0.860],
+    "chest":      [0.0,    0.012, 0.980],
+    "neck":       [0.0,    0.012, 1.135],
+    "head":       [0.0,    0.008, 1.240],
+    "crown":      [0.0,    0.008, 1.465],
+    "clavicle_L": [0.030,  0.004, 1.105],
+    "shoulder_L": [0.150,  0.010, 1.115],
+    "elbow_L":    [0.300,  0.020, 0.930],
+    "wrist_L":    [0.425,  0.000, 0.778],
+    "hip_L":      [0.074,  0.012, 0.720],
+    "knee_L":     [0.080, -0.006, 0.405],
+    "ankle_L":    [0.080,  0.014, 0.088],
+    "ball_L":     [0.080, -0.080, 0.022],
+    "toe_L":      [0.080, -0.128, 0.022]
+  },
+  "palette": {
+    "ink":        "#2a1c17",
+    "skin":       "#e7b48f",
+    "skin_cheek": "#e39a82",
+    "hair":       "#2b1d19",
+    "tunic":      "#2f6d68",
+    "embroidery": "#c9a13b",
+    "cream":      "#efe2c6",
+    "leather":    "#7a4a2a",
+    "leather_lt": "#a06d43",
+    "sole":       "#3d2a20",
+    "brass":      "#c48b3f",
+    "lens":       "#9fc3c2",
+    "scarf":      "#d2462b",
+    "ribbon":     "#c0392b",
+    "sclera":     "#f7efdf",
+    "iris":       "#5a3920",
+    "pupil":      "#1f1410",
+    "freckle":    "#b47458"
+  },
+  "materials": [
+    "skin", "hair", "tunic", "cream", "leather", "leather_lt", "sole", "brass", "lens", "scarf",
+    "ribbon", "sclera", "iris", "pupil", "ink", "skin_cheek", "embroidery", "freckle"
+  ],
+  "runtime_cloth": {
+    "scarf_tails": "Simulated in Unity from the knot anchor rendered with every frame (ScarfRibbon + WindField)."
+  }
+}
