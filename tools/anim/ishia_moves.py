@@ -18,6 +18,12 @@ from timeline import flatten, unflatten  # noqa: E402
 FPS = 24
 ANKLE_REST = (0.080, 0.014, 0.088)
 BALL_REST = (0.080, -0.080, 0.022)
+# The current body is the rigged maquette; its measured joints replace the old sculpt's (tools/blender/maquette_rig.py).
+_DIMS = Path(__file__).resolve().parents[2] / "art/build/ishia/maquette/rig_dims.json"
+if _DIMS.exists():
+    import json as _json
+    _d = _json.loads(_DIMS.read_text())
+    ANKLE_REST, BALL_REST = tuple(_d["ankle_L"]), tuple(_d["ball_L"])
 
 
 def foot_roll(ball_y, heel_up_deg, ball_z=0.0):
@@ -85,7 +91,7 @@ STAND = {
 # 12 frames on ones at 24 fps = 0.5 s per cycle. The character runs turned 20 degrees toward the camera,
 # so her forward axis reaches the screen at sin(70 deg): the planted foot moves G per frame along her
 # forward axis so that on screen it moves exactly with the ground at RUN_SPEED (no skating).
-FACING = math.radians(70.0)
+FACING = math.radians(65.0)   # 25 degrees toward the camera: the face reads in three-quarter view
 RUN_SPEED = 6.8
 G = RUN_SPEED / FPS / math.sin(FACING)
 

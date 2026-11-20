@@ -7,8 +7,8 @@ namespace Ochrebound.Core.Wind
     public sealed class WindSettings
     {
         public float DirectionDeg = 0f;     // 0 = blowing toward +x (screen right)
-        public float BaseStrength = 1.4f;   // m/s, a steady sea-breeze over the terraces
-        public float GustStrength = 3.2f;   // m/s added at a gust's centre
+        public float BaseStrength = 1.0f;   // m/s, a light breeze over the sunlit terraces
+        public float GustStrength = 2.2f;   // m/s added at a gust's centre
         public float GustSpeed = 7.5f;      // m/s the gust front travels through the world
         public float GustWidth = 3.5f;      // m, half-width of a gust band
         public float GustInterval = 4.2f;   // s between gusts on average

@@ -24,6 +24,7 @@ sys.path.insert(0, str(ROOT / "tools/blender"))
 sys.path.insert(0, str(ROOT / "tools/anim"))
 from poser import Poser  # noqa: E402
 from timeline import Timeline, exposures, spring_chain  # noqa: E402
+import retarget  # noqa: E402
 
 CANVAS_M = 2.25          # metres covered by the square frame
 GROUND_FROM_TOP = 2.0    # ground line, metres below the top edge
@@ -118,10 +119,12 @@ def main():
     args = parse()
     sc, cam = setup_scene(args.res, args.samples)
     rig = next(o for o in sc.objects if o.type == "ARMATURE")
-    rig.rotation_euler = (0, 0, math.radians(FACING_DEG))
-    poser = Poser(rig)
-    anchors = json.loads(rig.get("ochre_anchors", "{}"))
     moves = importlib.import_module(args.moves)
+    facing_deg = math.degrees(getattr(moves, "FACING", math.radians(FACING_DEG)))
+    rig.rotation_euler = (0, 0, math.radians(facing_deg))
+    poser = Poser(rig)
+    prof = retarget.profile(rig)
+    anchors = json.loads(rig.get("ochre_anchors", "{}"))
     cid = rig.name.split("_")[0]
     out_root = Path(args.out) if args.out else ROOT / "art/build" / cid / "passes"
     names = [n for n in args.anims.split(",") if n] or list(moves.ANIMS)
@@ -134,9 +137,10 @@ def main():
         head_pitch, head_z, hip_fwd, hip_z = [], [], [], []
         x = 0.0
         for f in range(L):
-            spec = tl.sample(f)
+            spec = retarget.adapt(tl.sample(f), prof)
             spec.pop("yaw", None)
             poser.apply(spec)
+            retarget.fix_reach(poser, rig, spec)
             h = poser.world("head", tail=True)
             p = poser.world("hips")
             head_pitch.append(spec.get("head", [0, 0, 0])[0] + spec.get("neck", [0, 0, 0])[0]
@@ -172,15 +176,18 @@ def main():
                 "ground_px": args.res * GROUND_FROM_TOP / CANVAS_M, "pivot_px": [args.res / 2, args.res * GROUND_FROM_TOP / CANVAS_M],
                 "facing": "right", "drawings": [],
                 "materials": json.loads(rig.get("ochre_materials", "{}")),
-                "parts": json.loads(rig.get("ochre_parts", "{}"))}
+                "parts": json.loads(rig.get("ochre_parts", "{}")),
+                "class_rgb": json.loads(rig.get("ochre_class_rgb", "{}"))}
         for i, (f, hold) in enumerate(sheet):
-            spec = tl.sample(f)
+            spec = retarget.adapt(tl.sample(f), prof)
             spec["ponytail"] = [lift + math.degrees(pony[f]) * -1.0, 0, 0]
             spec["satchel"] = [math.degrees(sat[f]) + anim.get("satchel_lean", 0.0), 0, 0]
             yaw = spec.pop("yaw", 0.0)
-            rig.rotation_euler = (0, 0, math.radians(FACING_DEG + yaw))
+            rig.rotation_euler = (0, 0, math.radians(facing_deg + yaw))
             poser.apply(spec)
-            rec = {"frame": f, "hold": hold, "file": f"{f:03d}.exr", "yaw": yaw}
+            rec_drop = retarget.fix_reach(poser, rig, spec)
+            retarget.drive_coat(poser, rig, lag_deg=-1.4 * math.degrees(sat[f]))
+            rec = {"frame": f, "hold": hold, "file": f"{f:03d}.exr", "yaw": yaw, "reach_drop_m": round(rec_drop, 4)}
             for an, a in anchors.items():
                 rec[an] = to_px(sc, cam, poser.world(a["bone"], a["co"]), args.res)
             for t in ("L", "R"):

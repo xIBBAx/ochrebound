@@ -91,6 +91,41 @@ class Painter:
         self.noise_c = sdf.Noise3(303, 0.02)
         self.ink = hex_lin(STYLE["ink"]["color"])
 
+    def flatten(self, albedo, mat):
+        """Pull each paint class toward its own median colour in log space: baked shading and grime in a
+        generated texture fade, while pattern (embroidery, stitching) keeps part of its contrast."""
+        ref = self.meta.get("class_rgb")
+        fl = STYLE.get("albedo_flatten")
+        if not ref or not fl:
+            return albedo
+        out = albedo.copy()
+        for idx, name in self.mat_names.items():
+            if name not in ref:
+                continue
+            m = mat == idx
+            if not m.any():
+                continue
+            r = np.array([c / 12.92 if c <= 0.04045 else ((c + 0.055) / 1.055) ** 2.4 for c in ref[name]], np.float32)
+            k = fl.get(name, fl["default"])
+            out[m] = r * np.power(np.clip(albedo[m] / np.maximum(r, 1e-4), 0.02, 50.0), k)
+        return out
+
+    @staticmethod
+    def despeck(alpha):
+        """Cleanup pass: erase detached islands smaller than STYLE['despeck_px'] (final pixels) — thin cords
+        and tassels that pose into floating dots. The body is always one large island and is never touched."""
+        min_px = STYLE.get("despeck_px", 0)
+        if not min_px:
+            return alpha
+        n, lab, stats, _ = cv2.connectedComponentsWithStats((alpha > 0.35).astype(np.uint8), connectivity=8)
+        if n <= 2:
+            return alpha
+        keep = np.zeros(n, bool)
+        keep[1:] = stats[1:, cv2.CC_STAT_AREA] >= min_px
+        keep[1 + np.argmax(stats[1:, cv2.CC_STAT_AREA])] = True
+        grow = cv2.dilate((keep[lab] & (lab > 0)).astype(np.uint8), np.ones((5, 5), np.uint8))
+        return alpha * grow
+
     def shadow_tints(self, mat):
         tab = STYLE["shadow_tint"]
         out = np.zeros(mat.shape + (3,), np.float32)
@@ -151,6 +186,7 @@ class Painter:
         inside = alpha > 0.5
         a = np.maximum(alpha, 1e-4)[..., None]
         albedo = P["albedo"] / a
+        albedo = self.flatten(albedo, P["mat"])
         light = (lum(P["direct"]) + 0.65 * lum(P["indirect"])) / np.maximum(alpha, 1e-4) / st["light_ref"]
         rest = P["rest"] / a
         R = np.moveaxis(rest, -1, 0)
@@ -230,6 +266,7 @@ class Painter:
         pm_s = cv2.resize(pm.astype(np.float32), (w // 2, h // 2), interpolation=cv2.INTER_AREA)
         a_s = cv2.resize(alpha.astype(np.float32), (w // 2, h // 2), interpolation=cv2.INTER_AREA)
         rgb = pm_s / np.maximum(a_s, 1e-4)[..., None]
+        a_s = self.despeck(a_s)
         rgba = np.dstack([np.clip(rgb, 0, 1), np.clip(a_s, 0, 1)])
         nm = cv2.resize(ncam.astype(np.float32), (w // 2, h // 2), interpolation=cv2.INTER_AREA)
         nm /= np.linalg.norm(nm, axis=-1, keepdims=True) + 1e-6

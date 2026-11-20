@@ -1,0 +1,78 @@
+"""Adapt authored move specs to a rig whose proportions differ from the one they were keyed on.
+
+The move files describe performance (timing, arcs, weight, where the feet are planted). A new body keeps
+that performance if three things are corrected:
+
+  * arm rest angle: "lower toward the body" values were keyed for arms resting 39 deg out from the torso;
+    a rig whose arms rest at a different angle gets the difference added (rig prop ochre_retarget);
+  * finger curl: older rigs had two-joint fingers; numeric curls are scaled so the hand closes the same;
+  * leg reach: planted feet are tied to ground speed (no skating), so with shorter legs a far plant may be
+    out of reach. fix_reach() lowers the hips just enough, frame by frame, keeping the IK knee bent.
+"""
+import json
+
+import bpy
+
+
+def profile(rig):
+    return json.loads(rig.get("ochre_retarget", "{}"))
+
+
+def adapt(spec, prof):
+    if not prof:
+        return spec
+    out = dict(spec)
+    off = prof.get("arm_lower_offset_deg", 0.0)
+    for t, s in (("L", 1), ("R", -1)):
+        k = f"upper_arm_{t}"
+        if k in out and isinstance(out[k], list):
+            v = list(out[k]); v[1] = v[1] + s * off; out[k] = v
+        fk = f"fingers_{t}"
+        if isinstance(out.get(fk), (int, float)):
+            out[fk] = out[fk] * prof.get("finger_scale", 1.0)
+    return out
+
+
+def drive_coat(poser, rig, lag_deg=0.0, follow=0.55):
+    """Coat panels follow about half of each thigh's swing; the back panel trails by the spring lag
+    (the same follow-through signal as the satchel), so a heavy coat swings slower than the body."""
+    import math
+    if "coat_B" not in rig.pose.bones:
+        return
+    def swing(t):
+        pb = rig.pose.bones[f"thigh_{t}"]
+        d = (pb.tail - pb.head).normalized()
+        d0 = (pb.bone.tail_local - pb.bone.head_local).normalized()
+        return math.degrees(math.atan2(-d.y, -d.z) - math.atan2(-d0.y, -d0.z))
+    sl, sr = swing("L"), swing("R")
+    poser._set_rot("coat_L", [-follow * sl, 0, 0])
+    poser._set_rot("coat_R", [-follow * sr, 0, 0])
+    # the back panel barely follows the legs; it trails on inertia (lag) and lifts a little when they tuck
+    poser._set_rot("coat_B", [max(-12.0, min(25.0, 0.08 * (sl + sr) + lag_deg)), 0, 0])
+    bpy.context.view_layer.update()
+
+
+def fix_reach(poser, rig, spec, margin=0.985):
+    """Lower the hips until both ankles are inside the legs' reach; re-pose if anything changed."""
+    total = 0.0
+    for _ in range(3):
+        drop = 0.0
+        for t in ("L", "R"):
+            thigh = rig.pose.bones[f"thigh_{t}"]
+            L = thigh.bone.length + rig.pose.bones[f"shin_{t}"].bone.length
+            hip = rig.matrix_world @ thigh.head
+            ik = rig.pose.bones[f"foot_ik_{t}"]
+            ankle = rig.matrix_world @ ik.head
+            d = ankle - hip
+            if d.length > L * margin:
+                horiz2 = d.x ** 2 + d.y ** 2
+                need_z = max(0.0, (L * margin) ** 2 - horiz2) ** 0.5
+                drop = max(drop, abs(d.z) - need_z)
+        if drop <= 1e-4:
+            break
+        total += drop
+        hips = dict(spec.get("hips", {}))
+        loc = list(hips.get("loc", [0, 0, 0])); loc[2] -= total
+        hips["loc"] = loc
+        poser.apply({**spec, "hips": hips})
+    return total

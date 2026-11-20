@@ -10,7 +10,7 @@ namespace Ochrebound.EditorTools
         {
             var r = BuildPipeline.BuildPlayer(new BuildPlayerOptions
             {
-                scenes = new[] { GateRoomBuilder.ScenePath },
+                scenes = new[] { SelectSceneBuilder.ScenePath, GateRoomBuilder.ScenePath },
                 locationPathName = "Builds/Windows/Ochrebound.exe",
                 target = BuildTarget.StandaloneWindows64,
                 options = BuildOptions.None,

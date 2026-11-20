@@ -101,5 +101,20 @@
     "scarf_wrap",
     "goggle_lenses",
     "face_ink"
-  ]
+  ],
+  "albedo_flatten": {
+    "default": 0.5,
+    "skin": 0.55,
+    "hair": 0.7,
+    "embroidery": 0.85,
+    "brass": 0.75,
+    "leather": 0.6,
+    "scarf": 0.5,
+    "cream": 0.4,
+    "tunic": 0.5,
+    "lens": 0.8,
+    "iris": 0.9,
+    "sclera": 0.9
+  },
+  "despeck_px": 60
 }

@@ -21,7 +21,11 @@ PY
          ;;
   build) U build --target StandaloneWindows64 --execute-method Ochrebound.EditorTools.OchreboundBuild.Windows --no-tail --log-file 'D:\ochrebound\unity\Ochrebound\Logs\build.log' "$P"
          grep -E 'Ochrebound build|error CS' $L/build.log | cut -c1-200 | tail -5 ;;
-  capture) D="D:\\ochrebound\\captures\\$2"; rm -rf "/mnt/d/ochrebound/captures/$2"
-         timeout 900 "/mnt/d/ochrebound/unity/Ochrebound/Builds/Windows/Ochrebound.exe" -screen-width 1920 -screen-height 1080 -screen-fullscreen 0 -ochre-capture "$D" -ochre-script "$2" -logFile "D:\\ochrebound\\unity\\Ochrebound\\Logs\\capture.log"
-         ls "/mnt/d/ochrebound/captures/$2" | wc -l ;;
+  capture) # capture SCRIPT [OUTNAME] [extra player args...], e.g. capture gate2 gate2_kai -ochre-character kai
+         OUT=${3:-$2}; D="D:\\ochrebound\\captures\\$OUT"; rm -rf "/mnt/d/ochrebound/captures/$OUT"
+         timeout 900 "/mnt/d/ochrebound/unity/Ochrebound/Builds/Windows/Ochrebound.exe" -screen-width 1920 -screen-height 1080 -screen-fullscreen 0 -ochre-capture "$D" -ochre-script "$2" "${@:4}" -logFile "D:\\ochrebound\\unity\\Ochrebound\\Logs\\capture.log"
+         ls "/mnt/d/ochrebound/captures/$OUT" | wc -l ;;
+  capture-select) D="D:\\ochrebound\\captures\\select"; rm -rf /mnt/d/ochrebound/captures/select
+         timeout 600 "/mnt/d/ochrebound/unity/Ochrebound/Builds/Windows/Ochrebound.exe" -screen-width 1920 -screen-height 1080 -screen-fullscreen 0 -ochre-capture "$D" -ochre-select-demo -logFile "D:\\ochrebound\\unity\\Ochrebound\\Logs\\capture_select.log"
+         ls /mnt/d/ochrebound/captures/select | wc -l ;;
 esac

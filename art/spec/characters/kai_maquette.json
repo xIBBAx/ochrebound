@@ -1,0 +1,343 @@
+{
+  "id": "kai",
+  "source": "art/incoming/kai/tripo_kai.glb (Tripo H3.1, owner-generated from art/incoming/kai/kai_front.png)",
+  "source_facing": "+X",
+  "height_m": 1.64,
+  "work_tris": 300000,
+  "class_lightness_weight": 0.55,
+  "class_anchors": {
+    "skin": [
+      "#bb8b5f",
+      "#d0a170",
+      "#a1764f",
+      "#c89870"
+    ],
+    "cream": [
+      "#e5b782",
+      "#f2cc96",
+      "#fae0aa",
+      "#d6c3a4",
+      "#c4ae8c"
+    ],
+    "hair": [
+      "#1a110f",
+      "#31180d",
+      "#24160f"
+    ],
+    "coat": [
+      "#2d2427",
+      "#2b2d3d",
+      "#38364a",
+      "#1f1d29",
+      "#45405a",
+      "#50403b",
+      "#655248",
+      "#786152",
+      "#3d3236",
+      "#5a4a4a"
+    ],
+    "leather": [
+      "#432716",
+      "#523523",
+      "#704426",
+      "#885a35",
+      "#5e3418"
+    ],
+    "scarf": [
+      "#63230d",
+      "#b06231",
+      "#8a3a1a",
+      "#9c4a24"
+    ],
+    "brass": [
+      "#b08a4a",
+      "#c9a35a",
+      "#8c6a35",
+      "#d8b46a"
+    ],
+    "lens": [
+      "#b8c0bc",
+      "#d8dcd4",
+      "#9fb0b0"
+    ],
+    "sclera": [
+      "#f4ece0"
+    ]
+  },
+  "class_z_gates": {
+    "skin": [
+      0.7,
+      1.75,
+      "cream"
+    ],
+    "hair": [
+      1.225,
+      1.75,
+      "coat"
+    ],
+    "lens": [
+      1.421,
+      1.75,
+      "cream"
+    ],
+    "sclera": [
+      1.312,
+      1.6,
+      "cream"
+    ]
+  },
+  "class_keep_small": [
+    "sclera",
+    "lens",
+    "brass"
+  ],
+  "class_smooth_iters": 3,
+  "hand": {
+    "length_m": 0.14,
+    "voxel_m": 0.0006,
+    "finger_scale": 1.0
+  },
+  "rig": {
+    "wrist_band_z": [
+      0.76,
+      0.87
+    ],
+    "wrist_min_abs_x": 0.235,
+    "shoulder": [
+      0.178,
+      0.02,
+      1.19
+    ],
+    "elbow_frac": 0.47,
+    "elbow_back": 0.006,
+    "arm_min_abs_x": 0.19,
+    "knee_z": 0.43,
+    "ankle_z": 0.1,
+    "ball_from_toe": 0.055,
+    "hip": [
+      0.085,
+      0.02,
+      0.72
+    ],
+    "pelvis": [
+      0,
+      0.02,
+      0.76
+    ],
+    "spine": [
+      0,
+      0.02,
+      0.88
+    ],
+    "chest": [
+      0,
+      0.02,
+      1.02
+    ],
+    "neck": [
+      0,
+      0.025,
+      1.24
+    ],
+    "head": [
+      0,
+      0.03,
+      1.36
+    ],
+    "crown": [
+      0,
+      0.03,
+      1.62
+    ],
+    "ponytail": [
+      [
+        0,
+        0.1,
+        1.5
+      ],
+      [
+        0,
+        0.13,
+        1.45
+      ],
+      [
+        0,
+        0.15,
+        1.4
+      ]
+    ],
+    "satchel": [
+      [
+        -0.17,
+        0.02,
+        0.86
+      ],
+      [
+        -0.18,
+        0.02,
+        0.74
+      ]
+    ],
+    "clavicle_x": 0.03,
+    "clavicle_z": 1.22,
+    "skirt_classes": [
+      "coat"
+    ],
+    "skirt_leg_release": 0.85,
+    "scarf_knot": [
+      0.0,
+      0.07,
+      1.3
+    ],
+    "hand_cut": 0.012,
+    "hand_capsule": 0.03,
+    "weight_voxel": 0.004,
+    "weight_smooth_iters": 3,
+    "normal_strength": 0.45,
+    "hand_tris": 24000,
+    "remove": [
+      {
+        "why": "generated goggles (canon: spectacles)",
+        "classes": [
+          "brass",
+          "lens",
+          "leather"
+        ],
+        "above_z": 1.515
+      }
+    ],
+    "spectacles": {
+      "eye_x": 0.031,
+      "eye_z": 1.466,
+      "lens_y": -0.004,
+      "rim_r": 0.019,
+      "rim_t": 0.0016,
+      "ear_x": 0.066,
+      "ear_y": 0.1,
+      "ear_z": 1.452
+    },
+    "move": [
+      {
+        "classes": [
+          "coat"
+        ],
+        "below_z": 0.86,
+        "from": [
+          "forearm_L",
+          "forearm_R",
+          "upper_arm_L",
+          "upper_arm_R"
+        ],
+        "to": "hips"
+      }
+    ],
+    "retarget": {
+      "arm_lower_offset_deg": -20.0,
+      "finger_scale": 0.85
+    },
+    "leg_classes": [
+      "cream",
+      "leather"
+    ],
+    "leg_max_abs_x": 0.2,
+    "spine_auto": {
+      "classes": [
+        "cream",
+        "coat",
+        "scarf",
+        "skin",
+        "hair"
+      ],
+      "half_width": 0.09
+    },
+    "knee_classes": [
+      "cream"
+    ],
+    "ankle_classes": [
+      "leather"
+    ],
+    "coat_bones": {
+      "top_z": 0.8,
+      "hem_z": 0.42,
+      "bones": {
+        "coat_L": [
+          [
+            0.12,
+            0.04,
+            0.8
+          ],
+          [
+            0.17,
+            0.06,
+            0.42
+          ]
+        ],
+        "coat_R": [
+          [
+            -0.12,
+            0.04,
+            0.8
+          ],
+          [
+            -0.17,
+            0.06,
+            0.42
+          ]
+        ],
+        "coat_B": [
+          [
+            0.0,
+            0.2,
+            0.8
+          ],
+          [
+            0.0,
+            0.24,
+            0.42
+          ]
+        ]
+      }
+    },
+    "force": [
+      {
+        "box": [
+          [
+            0.17,
+            0.15,
+            0.45
+          ],
+          [
+            0.32,
+            0.32,
+            0.95
+          ]
+        ],
+        "classes": [
+          "leather",
+          "brass"
+        ],
+        "bone": "hips"
+      },
+      {
+        "box": [
+          [
+            -0.27,
+            -0.03,
+            0.58
+          ],
+          [
+            -0.12,
+            0.17,
+            0.92
+          ]
+        ],
+        "classes": [
+          "leather",
+          "brass"
+        ],
+        "bone": "hips"
+      }
+    ],
+    "arm_capsule": 0.085
+  }
+}

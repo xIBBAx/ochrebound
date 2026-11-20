@@ -8,7 +8,10 @@ always means "bend the chest 10 degrees forward relative to the spine", whatever
     spine, chest, neck, head, clavicle_*, upper_arm_*, forearm_*, hand_*, toe_*, ponytail, satchel: [x, y, z]
     foot_L/R:  {"loc": [x, y, z] offset of the ankle from rest, "rot": [x, y, z]}   (legs are IK)
     knee_L/R:  [x, y, z] offset of the knee pole target
-    fingers_L/R, thumb_L/R: curl 0..1
+    fingers_L/R: curl 0..1 (negative extends), or {index, middle, ring, pinky: curl}
+    thumb_L/R:   curl 0..1
+    spread_L/R:  finger fan in degrees (positive opens the hand)
+    grip_L/R:    a named hand shape from GRIPS (applied first; fingers/thumb/spread keys refine it)
     stretch:   {bone: length scale}        smears and stretch
     squash:    [sx, sy, sz] whole-body scale about the feet
 
@@ -24,10 +27,23 @@ from mathutils import Euler, Matrix, Quaternion, Vector
 FK = ["hips", "spine", "chest", "neck", "head", "ponytail_1", "ponytail_2", "satchel"]
 for _t in ("L", "R"):
     FK += [f"clavicle_{_t}", f"upper_arm_{_t}", f"forearm_{_t}", f"hand_{_t}", f"toe_{_t}"]
-    FK += [f"{f}_{i}_{_t}" for f in ("index", "middle", "ring", "pinky", "thumb") for i in (1, 2)]
+    FK += [f"{f}_{i}_{_t}" for f in ("index", "middle", "ring", "pinky", "thumb") for i in (1, 2, 3)]
 
-FINGER_CURL_DEG = {"1": 62.0, "2": 78.0}
-THUMB_CURL_DEG = {"1": 30.0, "2": 45.0}
+FINGERS = ("index", "middle", "ring", "pinky")
+FINGER_CURL_DEG = {"1": 80.0, "2": 95.0, "3": 62.0}   # added to the relaxed rest curl at curl = 1
+THUMB_CURL_DEG = {"1": 24.0, "2": 42.0, "3": 55.0}
+SPREAD_SHARE = {"index": 1.0, "middle": 0.15, "ring": -0.6, "pinky": -1.25}
+# Hand shapes for acting. Values are curls (0 = sculpted relaxed rest, 1 = closed, < 0 = extended).
+GRIPS = {
+    "relaxed": {"index": 0.10, "middle": 0.16, "ring": 0.22, "pinky": 0.28, "thumb": 0.10, "spread": 0},
+    "fist":    {"index": 1.00, "middle": 1.00, "ring": 1.00, "pinky": 1.00, "thumb": 0.90, "spread": -3},
+    "loose_fist": {"index": 0.62, "middle": 0.70, "ring": 0.76, "pinky": 0.82, "thumb": 0.45, "spread": -2},
+    "open":    {"index": -0.14, "middle": -0.12, "ring": -0.10, "pinky": -0.06, "thumb": -0.35, "spread": 9},
+    "reach":   {"index": -0.04, "middle": 0.04, "ring": 0.12, "pinky": 0.20, "thumb": -0.15, "spread": 5},
+    "point":   {"index": -0.08, "middle": 0.95, "ring": 1.00, "pinky": 1.00, "thumb": 0.75, "spread": 0},
+    "grip":    {"index": 0.72, "middle": 0.78, "ring": 0.82, "pinky": 0.86, "thumb": 0.60, "spread": -1},
+    "pinch":   {"index": 0.50, "middle": 0.62, "ring": 0.76, "pinky": 0.86, "thumb": 0.55, "spread": 0},
+}
 
 
 def _eul(v):
@@ -61,16 +77,27 @@ class Poser:
         R = self.rest[name]
         self.rig.pose.bones[name].location = R.inverted() @ Vector(offset)
 
-    def _curl(self, side, amount, thumb):
-        names = ["thumb"] if thumb else ["index", "middle", "ring", "pinky"]
-        for f in names:
-            for seg in ("1", "2"):
+    def _hand(self, side, curls, spread):
+        """Curl every phalanx about its own flexion axis (from the rig) and fan the fingers."""
+        per_bone = self.hand_axes.get("bones")
+        for f, amount in curls.items():
+            thumb = f == "thumb"
+            for seg in ("1", "2", "3"):
                 bone = f"{f}_{seg}_{side}"
-                axis = Vector(self.hand_axes.get(side, {}).get("curl_axis", (1, 0, 0)))
+                if bone not in self.rest:
+                    continue
+                if per_bone:
+                    axis = Vector(per_bone[bone]["curl"])
+                    sp_axis = Vector(per_bone[bone]["spread"])
+                else:  # legacy single-axis rigs
+                    axis = Vector(self.hand_axes.get(side, {}).get("curl_axis", (1, 0, 0)))
+                    sp_axis = axis.orthogonal()
                 ang = (THUMB_CURL_DEG if thumb else FINGER_CURL_DEG)[seg] * amount
-                R = self.rest[bone]
                 D = Matrix.Rotation(math.radians(ang), 3, axis)
-                # the axis is in armature space; express D relative to the parent's rest frame
+                if seg == "1" and not thumb and spread:
+                    D = D @ Matrix.Rotation(math.radians(spread * SPREAD_SHARE[f] * (1 if side == "L" else -1)), 3, sp_axis)
+                R = self.rest[bone]
+                # the axes are in armature space; express D in the bone's rest frame
                 self.rig.pose.bones[bone].rotation_quaternion = (R.inverted() @ D @ R).to_quaternion()
 
     def apply(self, spec):
@@ -89,10 +116,8 @@ class Poser:
                     self._set_rot(f"foot_ik_{t}", val["rot"])
             elif key in ("knee_L", "knee_R"):
                 self._set_loc(f"knee_pole_{key[-1]}", val)
-            elif key in ("fingers_L", "fingers_R"):
-                self._curl(key[-1], val, thumb=False)
-            elif key in ("thumb_L", "thumb_R"):
-                self._curl(key[-1], val, thumb=True)
+            elif key[:-2] in ("fingers", "thumb", "spread", "grip"):
+                continue  # resolved together below
             elif key == "ponytail":
                 self._set_rot("ponytail_1", val)
                 self._set_rot("ponytail_2", [a * 0.8 for a in val])
@@ -105,6 +130,20 @@ class Poser:
                 self._set_rot(key, val)
             else:
                 raise KeyError(f"unknown pose key {key!r}")
+        for t in ("L", "R"):
+            g = dict(GRIPS[spec.get(f"grip_{t}", "relaxed")])
+            fv = spec.get(f"fingers_{t}")
+            if isinstance(fv, dict):
+                g.update(fv)
+            elif fv is not None:
+                for f in FINGERS:
+                    g[f] = fv
+            if f"thumb_{t}" in spec:
+                g["thumb"] = spec[f"thumb_{t}"]
+            if f"spread_{t}" in spec:
+                g["spread"] = spec[f"spread_{t}"]
+            spread = g.pop("spread", 0)
+            self._hand(t, g, spread)
         bpy.context.view_layer.update()
 
     def world(self, bone, local_co=None, tail=False):
@@ -133,7 +172,7 @@ def mirror(spec):
             out[k2] = {kk: (m_loc(vv) if kk == "loc" else m_rot(vv)) for kk, vv in v.items()}
         elif k.startswith("knee_"):
             out[k2] = m_loc(v)
-        elif k in ("fingers_L", "fingers_R", "thumb_L", "thumb_R"):
+        elif k[:-2] in ("fingers", "thumb", "spread", "grip"):
             out[k2] = v
         elif k == "stretch":
             out[k] = {(b[:-1] + ("R" if b.endswith("L") else "L") if b[-2:] in ("_L", "_R") else b): s

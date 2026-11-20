@@ -31,11 +31,14 @@ namespace Ochrebound.EditorTools
             Layers();
             Tuning();
             TextureImports();
+            SelectSceneBuilder.ImportTmpEssentials();
             CharacterArtImporter.ImportAll();
             MakeMaterials();
             AssetDatabase.SaveAssets();
             GateRoomBuilder.Build();
-            EditorBuildSettings.scenes = new[] { new EditorBuildSettingsScene(GateRoomBuilder.ScenePath, true) };
+            SelectSceneBuilder.Build();
+            EditorBuildSettings.scenes = new[] { new EditorBuildSettingsScene(SelectSceneBuilder.ScenePath, true),
+                                                 new EditorBuildSettingsScene(GateRoomBuilder.ScenePath, true) };
             AssetDatabase.SaveAssets();
             Debug.Log("Ochrebound project set up");
         }

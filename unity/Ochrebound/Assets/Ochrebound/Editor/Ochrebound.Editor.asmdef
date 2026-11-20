@@ -1,7 +1,7 @@
 {
     "name": "Ochrebound.Editor",
     "rootNamespace": "Ochrebound.EditorTools",
-    "references": ["Ochrebound.Core", "Ochrebound.Game", "Unity.RenderPipelines.Universal.Runtime", "Unity.RenderPipelines.Universal.2D.Runtime", "Unity.RenderPipelines.Core.Runtime",
+    "references": ["Ochrebound.Core", "Ochrebound.Game", "Unity.RenderPipelines.Universal.Runtime", "Unity.RenderPipelines.Universal.2D.Runtime", "Unity.RenderPipelines.Core.Runtime", "Unity.TextMeshPro",
                    "Unity.RenderPipelines.Universal.Editor", "Unity.2D.Sprite.Editor", "Unity.InputSystem"],
     "includePlatforms": ["Editor"],
     "excludePlatforms": [],

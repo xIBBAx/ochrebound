@@ -13,7 +13,7 @@ namespace Ochrebound.Game
     {
         public CharacterAnimationDriver Driver;
         public PlatformerController Body;
-        public float Width = 0.075f;
+        public float Width = 0.105f;   // the maquette's knit is broad; a thin ribbon read as a red line
         public float SecondTailLength = 0.82f;  // relative to the first
         public Vector2 SecondTailOffset = new Vector2(0.018f, -0.012f);
         VerletRope a, b;
@@ -52,14 +52,14 @@ namespace Ochrebound.Game
             circles[2] = new BodyCircle { Centre = V(feet + new Vector2(-0.01f * f, 0.78f)), Radius = 0.15f };
             var vel = Body.Model.Velocity;
             var wind = WindService.Instance != null ? WindService.Instance.Field : null;
-            if (wind != null)
-            {
-                wind.ClearWakes();
-                wind.AddWake(new Ochrebound.Core.Wind.WakeEmitter { Position = V(feet + new Vector2(0, 1f)), Velocity = vel, Radius = 0.6f });
-            }
+            // The scarf feels the still air her running cuts through. Her wake (air dragged along with her)
+            // is added only after the scarf has stepped, for the plants and banners she passes.
+            if (wind != null) wind.ClearWakes();
             System.Func<Vec2, Vec2> air = p => wind != null ? wind.Sample(p, WindService.Instance.SimTime) : Vec2.Zero;
             a.Step(V(root), dt, air, circles, 3);
             b.Step(V(root + new Vector2(SecondTailOffset.x * f, SecondTailOffset.y)), dt, air, circles, 3);
+            if (wind != null)
+                wind.AddWake(new Ochrebound.Core.Wind.WakeEmitter { Position = V(feet + new Vector2(0, 1f)), Velocity = vel, Radius = 0.6f });
         }
 
         static Vec2 V(Vector2 v) => new Vec2(v.x, v.y);

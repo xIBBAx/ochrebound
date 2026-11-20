@@ -82,7 +82,9 @@ class Timeline:
         self.keys = sorted(keys, key=lambda k: k["t"])
         self.length = length
         self.loop = loop
-        flats = [flatten(k["pose"]) for k in self.keys]
+        # named (string) values such as a hand shape hold from their key until the next key sets them
+        self.held = [{k: v for k, v in key["pose"].items() if isinstance(v, str)} for key in self.keys]
+        flats = [flatten({k: v for k, v in key["pose"].items() if not isinstance(v, str)}) for key in self.keys]
         paths = set()
         for f in flats:
             paths |= set(f)
@@ -90,6 +92,17 @@ class Timeline:
         self.vals = [[f.get(p, default_for(p)) for p in self.paths] for f in flats]
 
     def sample(self, t):
+        out = self._sample(t)
+        ks, n = self.keys, len(self.keys)
+        tt = t % self.length if self.loop else t
+        i = max([j for j in range(n) if ks[j]["t"] <= tt], default=(n - 1 if self.loop else 0))
+        held = {}
+        for j in list(range(i + 1)) if not self.loop else list(range(i + 1, n)) + list(range(i + 1)):
+            held.update(self.held[j])
+        out.update(held)
+        return out
+
+    def _sample(self, t):
         ks, n = self.keys, len(self.keys)
         if self.loop:
             t = t % self.length

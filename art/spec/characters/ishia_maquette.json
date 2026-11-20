@@ -1,0 +1,263 @@
+{
+  "id": "ishia",
+  "source": "art/incoming/ishia/tripo_ishia.glb (Tripo H3.1, owner-generated from art/incoming/ishia/ishia_front.png)",
+  "source_facing": "+X",
+  "height_m": 1.5,
+  "work_tris": 300000,
+  "class_lightness_weight": 0.55,
+  "class_anchors": {
+    "skin": [
+      "#cc9b72",
+      "#c38965",
+      "#ab7958",
+      "#e0a888"
+    ],
+    "cream": [
+      "#eecfa0",
+      "#e2ba89",
+      "#f4dcb4",
+      "#cdb08a"
+    ],
+    "hair": [
+      "#1e1812",
+      "#120c09",
+      "#2a241c"
+    ],
+    "tunic": [
+      "#2d3e37",
+      "#3f4d42",
+      "#4f5f55",
+      "#24332d"
+    ],
+    "embroidery": [
+      "#a08a50",
+      "#8a7a48",
+      "#c2a65e"
+    ],
+    "scarf": [
+      "#a33223",
+      "#7f2117",
+      "#c0452e",
+      "#5e1810"
+    ],
+    "leather": [
+      "#492918",
+      "#5c3a23",
+      "#754d32",
+      "#3a2014"
+    ],
+    "brass": [
+      "#b08a4a",
+      "#c9a35a",
+      "#8c6a35"
+    ],
+    "lens": [
+      "#b8c0bc",
+      "#d8dcd4"
+    ],
+    "iris": [
+      "#2f7f80",
+      "#3c9a96"
+    ],
+    "sclera": [
+      "#f6f0e6"
+    ]
+  },
+  "class_z_gates": {
+    "skin": [
+      0.64,
+      1.6,
+      "cream"
+    ],
+    "hair": [
+      1.12,
+      1.6,
+      "leather"
+    ],
+    "lens": [
+      1.3,
+      1.6,
+      "cream"
+    ],
+    "iris": [
+      1.2,
+      1.5,
+      "tunic"
+    ],
+    "sclera": [
+      1.2,
+      1.5,
+      "cream"
+    ]
+  },
+  "class_keep_small": [
+    "iris",
+    "sclera",
+    "lens",
+    "brass"
+  ],
+  "class_smooth_iters": 3,
+  "hand": {
+    "length_m": 0.128,
+    "voxel_m": 0.0006,
+    "finger_scale": 1.0
+  },
+  "rig": {
+    "wrist_band_z": [
+      0.7,
+      0.78
+    ],
+    "wrist_min_abs_x": 0.212,
+    "shoulder": [
+      0.17,
+      0.015,
+      1.005
+    ],
+    "elbow_frac": 0.47,
+    "elbow_back": 0.006,
+    "arm_min_abs_x": 0.17,
+    "knee_z": 0.36,
+    "ankle_z": 0.085,
+    "ball_from_toe": 0.05,
+    "hip": [
+      0.075,
+      0.02,
+      0.63
+    ],
+    "pelvis": [
+      0,
+      0.02,
+      0.66
+    ],
+    "spine": [
+      0,
+      0.02,
+      0.76
+    ],
+    "chest": [
+      0,
+      0.02,
+      0.88
+    ],
+    "neck": [
+      0,
+      0.025,
+      1.06
+    ],
+    "head": [
+      0,
+      0.03,
+      1.17
+    ],
+    "crown": [
+      0,
+      0.03,
+      1.48
+    ],
+    "ponytail": [
+      [
+        0,
+        0.13,
+        1.36
+      ],
+      [
+        0,
+        0.17,
+        1.31
+      ],
+      [
+        0,
+        0.19,
+        1.25
+      ]
+    ],
+    "satchel": [
+      [
+        -0.17,
+        0.0,
+        0.74
+      ],
+      [
+        -0.18,
+        0.0,
+        0.62
+      ]
+    ],
+    "clavicle_x": 0.025,
+    "clavicle_z": 1.03,
+    "skirt_classes": [
+      "tunic",
+      "embroidery"
+    ],
+    "skirt_leg_release": 0.45,
+    "scarf_cut": {
+      "below_z": 1.04,
+      "side": 1,
+      "min_side_x": 0.06,
+      "min_back_y": 0.05
+    },
+    "scarf_knot": [
+      0.13,
+      0.06,
+      1.05
+    ],
+    "hand_cut": 0.012,
+    "normal_strength": 0.45,
+    "proxy_voxel": 0.006,
+    "hand_tris": 24000,
+    "hand_capsule": 0.03,
+    "weight_voxel": 0.004,
+    "weight_smooth_iters": 3,
+    "force": [
+      {
+        "box": [
+          [
+            0.115,
+            -0.09,
+            0.58
+          ],
+          [
+            0.198,
+            0.09,
+            0.79
+          ]
+        ],
+        "classes": [
+          "leather",
+          "brass",
+          "cream",
+          "embroidery",
+          "tunic"
+        ],
+        "bone": "hips"
+      },
+      {
+        "box": [
+          [
+            -0.198,
+            -0.09,
+            0.58
+          ],
+          [
+            -0.115,
+            0.09,
+            0.79
+          ]
+        ],
+        "classes": [
+          "leather",
+          "brass",
+          "cream",
+          "embroidery",
+          "tunic"
+        ],
+        "bone": "satchel"
+      }
+    ],
+    "retarget": {
+      "arm_lower_offset_deg": -20.0,
+      "finger_scale": 0.85
+    },
+    "arm_capsule": 0.078
+  }
+}

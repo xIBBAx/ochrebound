@@ -21,7 +21,7 @@ namespace Ochrebound.EditorTools
             var camGo = new GameObject("Camera");
             var cam = camGo.AddComponent<Camera>();
             cam.orthographic = true;
-            cam.orthographicSize = 3.4f;
+            cam.orthographicSize = 3.0f;   // she stands ~25% of the screen: detail reads, the path ahead stays visible
             cam.clearFlags = CameraClearFlags.SolidColor;
             cam.backgroundColor = new Color(0.937f, 0.898f, 0.812f);
             camGo.transform.position = new Vector3(0, 1.4f, -10);
@@ -42,15 +42,16 @@ namespace Ochrebound.EditorTools
             bsr.sortingOrder = -100;
             bg.transform.position = new Vector3(20, 6, 5);
 
-            Block("Ground", new Vector2(-20, -3), new Vector2(90, 3), stone);
-            Block("Ledge low", new Vector2(9, 0), new Vector2(3, 0.9f), stone);
-            Block("Ledge high", new Vector2(14, 0), new Vector2(2.6f, 1.9f), stone);
-            Block("Shelf", new Vector2(19.5f, 2.6f), new Vector2(3.5f, 0.35f), stone);
-            Block("Gap far side", new Vector2(27, 0), new Vector2(12, 1.2f), stone);
+            // Gate 2 feel room. Open floor first (the run-up, full run and turnaround skid need ~12 m),
+            // then a low ledge, a high ledge, a floating shelf and a 4 m gap between raised banks.
+            Block("Ground", new Vector2(-20, -3), new Vector2(95, 3), stone);
             Block("Wall", new Vector2(-16, 0), new Vector2(1, 6), stone);
-            Block("Far wall", new Vector2(46, 0), new Vector2(1, 6), stone);
-            // a 2.6 m gap between 23.0 and 27.0 at ground level is dug by raising both sides
-            Block("Before gap", new Vector2(17.5f, 0), new Vector2(5.5f, 1.2f), stone);
+            Block("Ledge low", new Vector2(16, 0), new Vector2(3, 0.9f), stone);
+            Block("Ledge high", new Vector2(21, 0), new Vector2(2.6f, 1.9f), stone);
+            Block("Shelf", new Vector2(26.5f, 2.6f), new Vector2(3.5f, 0.35f), stone);
+            Block("Before gap", new Vector2(24.5f, 0), new Vector2(5.5f, 1.2f), stone);
+            Block("Gap far side", new Vector2(34, 0), new Vector2(12, 1.2f), stone);
+            Block("Far wall", new Vector2(53, 0), new Vector2(1, 6), stone);
 
             var root = new GameObject("Ishia");
             root.transform.position = new Vector3(0, 0, 0);
@@ -86,6 +87,11 @@ namespace Ochrebound.EditorTools
 
             var follow = camGo.AddComponent<FollowCamera>();
             follow.Target = body;
+
+            var spawner = root.AddComponent<CharacterSpawner>();   // Ishia or Kai, as chosen
+            spawner.Roster = SelectSceneBuilder.LoadOrCreateRoster();
+            spawner.Animator = anim;
+            spawner.ScarfTail = scarf;
 
             EditorSceneManager.SaveScene(scene, ScenePath);
         }

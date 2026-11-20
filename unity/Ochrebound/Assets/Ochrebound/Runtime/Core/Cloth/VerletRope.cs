@@ -34,9 +34,12 @@ namespace Ochrebound.Core.Cloth
         public float SegmentLength => seg;
 
         /// <summary>Advance one fixed step. windAt returns the air velocity at a point.</summary>
+        double clock;   // flutter phase only; the simulation stays deterministic
+
         public void Step(Vec2 root, float dt, Func<Vec2, Vec2> windAt, BodyCircle[] body, int bodyCount)
         {
             int n = P.Length;
+            clock += dt;
             Vec2 rootVel = (root - P[0]) / dt;
             P[0] = root;
             Prev[0] = root - rootVel * dt;
@@ -48,6 +51,15 @@ namespace Ochrebound.Core.Cloth
                 // quadratic drag toward the air velocity, scaled by how light the fabric is
                 Vec2 drag = rel * (M.DragCoefficient * rel.Length / M.MassPerPoint);
                 Vec2 a = Gravity * M.GravityScale + drag;
+                // flutter: fast airflow sheds vortices, so a trailing strip ripples. A cross-flow push that
+                // travels down the strip as a wave, proportional to the relative air speed (none at rest).
+                float speed = rel.Length;
+                if (M.Flutter > 0f && speed > 0.5f)
+                {
+                    Vec2 across = new Vec2(-rel.Y, rel.X) * (1f / speed);
+                    float phase = (float)(clock * M.FlutterHz * 6.2831853) - i * M.FlutterWave;
+                    a = a + across * (M.Flutter * speed * (float)Math.Sin(phase) * (i / (float)(n - 1)));
+                }
                 Vec2 next = P[i] + (P[i] - Prev[i]) * M.Damping + a * (dt * dt);
                 Prev[i] = P[i];
                 P[i] = next;

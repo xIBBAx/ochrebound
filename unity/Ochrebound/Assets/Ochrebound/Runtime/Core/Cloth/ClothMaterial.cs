@@ -10,11 +10,15 @@ namespace Ochrebound.Core.Cloth
         public int Segments = 9;
         public float Length = 0.62f;          // m
         public float MassPerPoint = 0.018f;   // kg: wind pushes light fabric more
-        public float DragCoefficient = 0.11f; // how strongly air drags it toward the wind velocity
+        public float DragCoefficient = 0.03f; // air drag; wool's terminal speed is ~2.5 m/s, so a 1.4 m/s breeze
+                                              // deflects it ~17 deg, a gust ~70 deg, a sprint trails it ~80 deg
         public float Damping = 0.985f;        // velocity kept per 120 Hz step
         public float BendStiffness = 0.35f;   // 0 = limp, 1 = stiff
         public int Iterations = 6;
         public float GravityScale = 1f;
+        public float Flutter = 1.6f;          // m/s^2 of cross-flow push per m/s of relative air (0 = none)
+        public float FlutterHz = 3.2f;        // ripples per second at the tip
+        public float FlutterWave = 0.9f;      // radians of phase per point down the strip
 
         /// <summary>Ishia's scarf: light-to-medium knitted wool, lively, trails crisply at a sprint.</summary>
         public static ClothMaterial Wool() => new ClothMaterial();
@@ -23,14 +27,14 @@ namespace Ochrebound.Core.Cloth
         public static ClothMaterial HeavyCoat() => new ClothMaterial
         {
             Name = "coat", Segments = 6, Length = 0.42f, MassPerPoint = 0.07f, DragCoefficient = 0.05f,
-            Damping = 0.955f, BendStiffness = 0.7f, Iterations = 8
+            Damping = 0.955f, BendStiffness = 0.7f, Iterations = 8, Flutter = 0.45f
         };
 
         /// <summary>A brass plumb-bob on a short cord: a weighted pendulum with heavy damping.</summary>
         public static ClothMaterial PlumbBob() => new ClothMaterial
         {
             Name = "plumb-bob", Segments = 2, Length = 0.16f, MassPerPoint = 0.12f, DragCoefficient = 0.01f,
-            Damping = 0.975f, BendStiffness = 0f, Iterations = 4
+            Damping = 0.975f, BendStiffness = 0f, Iterations = 4, Flutter = 0f
         };
 
         /// <summary>A thin vellum banner strip: very light, very free.</summary>

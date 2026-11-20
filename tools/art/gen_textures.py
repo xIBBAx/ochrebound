@@ -45,6 +45,14 @@ def scarf():
     W, H = 512, 64
     base = hexrgb(SPEC["palette"]["scarf"])
     gold = hexrgb(SPEC["palette"]["embroidery"])
+    # match the rigged maquette's painted wool (its measured class medians), not the old palette
+    meta = ROOT / "art/build/ishia/passes/stand/meta.json"
+    if meta.exists():
+        cr = json.loads(meta.read_text()).get("class_rgb", {})
+        if "scarf" in cr:
+            base = np.clip(np.array(cr["scarf"]) * 1.12, 0, 1)
+        if "embroidery" in cr:
+            gold = np.clip(np.array(cr["embroidery"]) * 1.25, 0, 1)
     ink = hexrgb(STYLE["ink"]["color"])
     u = np.linspace(0, 1, W)[None, :].repeat(H, 0)
     v = np.linspace(0, 1, H)[:, None].repeat(W, 1)
@@ -57,6 +65,12 @@ def scarf():
     border = ((np.abs(v - 0.16) < 0.035) | (np.abs(v - 0.84) < 0.035)) & (u < 0.9)
     stitch = (np.sin(u * W * 0.9) > -0.2)
     col[border & stitch] = gold * 0.95
+    # ornamental band before the fringe: a stitched lozenge chain, as on the owner's character sheet
+    band = (u > 0.76) & (u < 0.87)
+    ub = (u - 0.76) / 0.11
+    loz = np.abs((ub * 4) % 1 - 0.5) * 2 + np.abs(v - 0.5) * 2.2
+    col[band & (np.abs(loz - 0.9) < 0.16)] = gold
+    col[band & ((np.abs(ub - 0.03) < 0.03) | (np.abs(ub - 0.97) < 0.03))] = gold * 0.9
     edge = np.minimum(v, 1 - v) * H
     line = np.clip(1.6 - edge, 0, 1)
     col = col * (1 - line[..., None]) + ink * line[..., None]
