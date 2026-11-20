@@ -41,7 +41,7 @@ BIND = {
     "belt": ["hips"], "buckle": ["hips"], "pouches": ["hips"],
     "strap": ["chest", "spine", "hips"],
     "satchel": ["satchel"],
-    "bloomers": ["hips", "thigh_L", "thigh_R", "shin_L", "shin_R"],
+    "bloomer_seat": ["hips"],
 }
 for t in ("L", "R"):
     BIND[f"undershirt_{t}"] = [f"upper_arm_{t}", f"forearm_{t}"]
@@ -51,9 +51,10 @@ for t in ("L", "R"):
                                           for i in (1, 2)]
     BIND[f"boot_{t}"] = [f"shin_{t}", f"foot_{t}", f"toe_{t}"]
     BIND[f"cuff_{t}"] = [f"shin_{t}"]
+    BIND[f"bloomers_{t}"] = ["hips", f"thigh_{t}", f"shin_{t}"]
     BIND[f"sole_{t}"] = [f"foot_{t}", f"toe_{t}"]
 
-DECIMATE = {"head": 0.30, "hair": 0.32, "tunic": 0.20, "bloomers": 0.22, "scarf_wrap": 0.30,
+DECIMATE = {"head": 0.30, "hair": 0.32, "tunic": 0.20, "bloomers_L": 0.3, "bloomers_R": 0.3, "scarf_wrap": 0.30,
             "tunic_trim": 0.35, "strap": 0.35, "belt": 0.35}
 SHARPNESS = 7.0  # exponent on 1/distance: higher = tighter joints
 
@@ -176,15 +177,15 @@ def part_mask(part, bone, P):
     if part in ("tunic", "tunic_trim") and bone.startswith("thigh"):
         # only the skirt panels follow the legs, fading in below the hips
         side_ok = (P[:, 0] > -0.004) if bone.endswith("_L") else (P[:, 0] < 0.004)
-        return smooth(0.79, 0.66, z) * (0.35 + 0.65 * side_ok)
+        return 0.02 * smooth(0.79, 0.64, z) * (0.12 + 0.88 * side_ok)
     if part == "tunic" and bone.startswith("upper_arm"):
         return np.where(np.abs(P[:, 0]) > 0.12, 1.0, 0.15)
     if part == "head" and bone == "neck":
         return smooth(1.28, 1.20, z) * 4.0 + 1e-3
     if part == "hair" and bone.startswith("ponytail"):
         return ((P[:, 1] > 0.165) & (z > 1.36) & (z < 1.50)).astype(float)
-    if part == "bloomers" and bone == "hips":
-        return 1.6
+    if part.startswith("bloomers_") and bone == "hips":
+        return 0.6 * smooth(0.70, 0.80, z) + 1e-4
     return 1.0
 
 
@@ -254,6 +255,7 @@ def main():
     rig["ochre_parts"] = json.dumps({n: i + 1 for i, n in enumerate(names)})
     rig["ochre_materials"] = json.dumps({m: i + 1 for i, m in enumerate(order)})
     rig["ochre_anchors"] = json.dumps(RIG["anchors"])
+    rig["ochre_hand_axes"] = json.dumps(RIG["hands"])
     OUT.parent.mkdir(parents=True, exist_ok=True)
     bpy.ops.wm.save_as_mainfile(filepath=str(OUT), compress=True)
     print("saved", OUT)

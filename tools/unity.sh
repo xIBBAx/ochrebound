@@ -1,0 +1,27 @@
+#!/bin/bash
+# Drive the Unity project through the Unity CLI only (never Unity.exe directly).
+#   tools/unity.sh setup | test edit|play | build | capture SCRIPT
+set -o pipefail
+P='D:\ochrebound\unity\Ochrebound'
+L=/mnt/d/ochrebound/unity/Ochrebound/Logs; mkdir -p $L
+U() { timeout 2400 powershell.exe -NoProfile -ExecutionPolicy Bypass -File 'D:\Unity\u.ps1' "$@" 2>&1 | tr -d '\r' | tail -3; }
+case "$1" in
+  setup) U run --no-tail --timeout 2300 --log-file 'D:\ochrebound\unity\Ochrebound\Logs\setup.log' "$P" -- -executeMethod Ochrebound.EditorTools.ProjectSetup.Run
+         grep -E 'error CS|Ochrebound|Exception' $L/setup.log | cut -c1-220 | sort -u | head -40 ;;
+  test)  M=$([ "$2" = play ] && echo PlayMode || echo EditMode)
+         U test --mode $M -o "D:\\ochrebound\\unity\\Ochrebound\\Logs\\$2.xml" "$P"
+         python3 - "$L/$2.xml" <<'PY'
+import sys, xml.etree.ElementTree as E
+r = E.parse(sys.argv[1]).getroot()
+print({k: r.get(k) for k in ['testcasecount', 'passed', 'failed', 'skipped']})
+for t in r.iter('test-case'):
+    if t.get('result') == 'Failed':
+        m = t.find('.//message'); print('FAILED', t.get('name'), (m.text or '')[:400] if m is not None else '')
+PY
+         ;;
+  build) U build --target StandaloneWindows64 --execute-method Ochrebound.EditorTools.OchreboundBuild.Windows --no-tail --log-file 'D:\ochrebound\unity\Ochrebound\Logs\build.log' "$P"
+         grep -E 'Ochrebound build|error CS' $L/build.log | cut -c1-200 | tail -5 ;;
+  capture) D="D:\\ochrebound\\captures\\$2"; rm -rf "/mnt/d/ochrebound/captures/$2"
+         timeout 900 "/mnt/d/ochrebound/unity/Ochrebound/Builds/Windows/Ochrebound.exe" -screen-width 1920 -screen-height 1080 -screen-fullscreen 0 -ochre-capture "$D" -ochre-script "$2" -logFile "D:\\ochrebound\\unity\\Ochrebound\\Logs\\capture.log"
+         ls "/mnt/d/ochrebound/captures/$2" | wc -l ;;
+esac

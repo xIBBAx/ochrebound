@@ -1,0 +1,92 @@
+using System;
+
+namespace Ochrebound.Core.Cloth
+{
+    public struct BodyCircle
+    {
+        public Vec2 Centre;
+        public float Radius;
+    }
+
+    /// <summary>
+    /// A chain of points pinned at its root: scarf tails, coat tails, cords. Verlet integration at a fixed
+    /// step, distance and bend constraints, wind drag relative to the air, and body-exclusion circles so
+    /// the cloth can never pass through the character.
+    /// </summary>
+    public sealed class VerletRope
+    {
+        public readonly ClothMaterial M;
+        public readonly Vec2[] P, Prev;
+        public Vec2 Gravity = new Vec2(0f, -9.81f);
+        readonly float seg;
+
+        public VerletRope(ClothMaterial m, Vec2 root, Vec2 hangDir)
+        {
+            M = m;
+            int n = m.Segments + 1;
+            P = new Vec2[n];
+            Prev = new Vec2[n];
+            seg = m.Length / m.Segments;
+            Vec2 d = hangDir.Normalized;
+            for (int i = 0; i < n; i++) { P[i] = root + d * (seg * i); Prev[i] = P[i]; }
+        }
+
+        public float SegmentLength => seg;
+
+        /// <summary>Advance one fixed step. windAt returns the air velocity at a point.</summary>
+        public void Step(Vec2 root, float dt, Func<Vec2, Vec2> windAt, BodyCircle[] body, int bodyCount)
+        {
+            int n = P.Length;
+            Vec2 rootVel = (root - P[0]) / dt;
+            P[0] = root;
+            Prev[0] = root - rootVel * dt;
+            for (int i = 1; i < n; i++)
+            {
+                Vec2 v = (P[i] - Prev[i]) / dt;
+                Vec2 air = windAt != null ? windAt(P[i]) : Vec2.Zero;
+                Vec2 rel = air - v;
+                // quadratic drag toward the air velocity, scaled by how light the fabric is
+                Vec2 drag = rel * (M.DragCoefficient * rel.Length / M.MassPerPoint);
+                Vec2 a = Gravity * M.GravityScale + drag;
+                Vec2 next = P[i] + (P[i] - Prev[i]) * M.Damping + a * (dt * dt);
+                Prev[i] = P[i];
+                P[i] = next;
+            }
+            for (int it = 0; it < M.Iterations; it++)
+            {
+                P[0] = root;
+                for (int i = 0; i < n - 1; i++) Satisfy(i, i + 1, seg, i == 0 ? 0f : 0.5f);
+                if (M.BendStiffness > 0f)
+                    for (int i = 0; i < n - 2; i++) Satisfy(i, i + 2, seg * 2f * (1f - 0.12f * (1f - M.BendStiffness)), i == 0 ? 0f : 0.5f, M.BendStiffness * 0.5f);
+                for (int b = 0; b < bodyCount; b++)
+                {
+                    var c = body[b];
+                    for (int i = 1; i < n; i++)
+                    {
+                        Vec2 d = P[i] - c.Centre;
+                        float l = d.Length;
+                        if (l < c.Radius && l > 1e-6f) P[i] = c.Centre + d * (c.Radius / l);
+                    }
+                }
+            }
+        }
+
+        void Satisfy(int a, int b, float rest, float wa, float k = 1f)
+        {
+            Vec2 d = P[b] - P[a];
+            float l = d.Length;
+            if (l < 1e-7f) return;
+            if (rest < seg * 2f * 0.999f && b - a == 2 && l > rest) return; // bend only resists folding
+            float diff = (l - rest) / l * k;
+            if (wa <= 0f) P[b] = P[b] - d * diff;
+            else { P[a] = P[a] + d * (diff * wa); P[b] = P[b] - d * (diff * (1f - wa)); }
+        }
+
+        public float MaxStretchRatio()
+        {
+            float worst = 0f;
+            for (int i = 0; i < P.Length - 1; i++) worst = MathF.Max(worst, (P[i + 1] - P[i]).Length / seg);
+            return worst;
+        }
+    }
+}

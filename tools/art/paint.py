@@ -1,0 +1,278 @@
+"""Paint-and-ink compositor: turns render passes into Ochrebound's gouache frames.
+
+    ~/.venvs/ochrebound/bin/python tools/art/paint.py art/build/ishia/passes/run [--out art/build/ishia/frames/run]
+
+For each drawing listed in meta.json it writes NNN.png (straight-alpha RGBA colour) and NNN_n.png
+(normal map for URP 2D lights), at half the pass resolution. The look comes from art/spec/style.json and
+is identical for every drawing, so frames cannot drift in palette, line weight or texture.
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import sys
+import zlib
+from pathlib import Path
+
+import cv2
+import numpy as np
+import OpenEXR
+from PIL import Image
+from scipy import ndimage
+
+ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT / "tools/art"))
+import sdf  # noqa: E402
+
+STYLE = json.loads((ROOT / "art/spec/style.json").read_text())
+
+
+def hex_lin(h):
+    h = h.lstrip("#")
+    c = np.array([int(h[i:i + 2], 16) / 255.0 for i in (0, 2, 4)])
+    return np.where(c <= 0.04045, c / 12.92, ((c + 0.055) / 1.055) ** 2.4)
+
+
+def lin_to_srgb(c):
+    c = np.clip(c, 0, 1)
+    return np.where(c <= 0.0031308, c * 12.92, 1.055 * np.power(c, 1 / 2.4) - 0.055)
+
+
+def smooth(e0, e1, x):
+    t = np.clip((x - e0) / (e1 - e0 + 1e-9), 0, 1)
+    return t * t * (3 - 2 * t)
+
+
+def read_exr(path):
+    f = OpenEXR.File(str(path))
+    out = {}
+    for part in f.parts:
+        for name, ch in part.channels.items():
+            key = name.replace("ViewLayer.", "")
+            out[key] = np.asarray(ch.pixels, dtype=np.float32)
+    return out
+
+
+def passes(path):
+    raw = read_exr(path)
+
+    def get(prefix):
+        if prefix in raw:
+            return raw[prefix]
+        keys = sorted(k for k in raw if k.startswith(prefix + "."))
+        return np.stack([raw[k] for k in keys], -1) if keys else None
+    comb = get("Combined")
+    P = {
+        "alpha": comb[..., 3],
+        "albedo": get("Diffuse Color")[..., :3],
+        "direct": get("Diffuse Direct")[..., :3],
+        "indirect": get("Diffuse Indirect")[..., :3],
+        "ao": get("Ambient Occlusion")[..., 0],
+        "normal": np.stack([raw["Normal.X"], raw["Normal.Y"], raw["Normal.Z"]], -1),
+        "z": raw["Depth.Z"],
+        "mat": np.rint(raw["Material Index.X"]).astype(np.int32),
+        "obj": np.rint(raw["Object Index.X"]).astype(np.int32),
+        "rest": get("rest")[..., :3],
+    }
+    return P
+
+
+def lum(c):
+    return c[..., 0] * 0.2126 + c[..., 1] * 0.7152 + c[..., 2] * 0.0722
+
+
+class Painter:
+    def __init__(self, meta):
+        self.meta = meta
+        self.mat_names = {v: k for k, v in meta["materials"].items()}
+        self.part_names = {v: k for k, v in meta["parts"].items()}
+        self.noise_a = sdf.Noise3(101, STYLE["pigment"]["cell_m"])
+        self.noise_b = sdf.Noise3(202, STYLE["pigment"]["grain_m"])
+        self.noise_c = sdf.Noise3(303, 0.02)
+        self.ink = hex_lin(STYLE["ink"]["color"])
+
+    def shadow_tints(self, mat):
+        tab = STYLE["shadow_tint"]
+        out = np.zeros(mat.shape + (3,), np.float32)
+        out[:] = tab["default"]
+        for idx, name in self.mat_names.items():
+            if name in tab:
+                out[mat == idx] = tab[name]
+        return out
+
+    def edges(self, P, inside):
+        """Edge maps (1-pixel, at pass resolution) and per-pixel line widths."""
+        st = STYLE["ink"]
+        H, W = inside.shape
+        obj, z, n = P["obj"], P["z"], P["normal"]
+        no_line = {i for i, nme in self.part_names.items() if nme in STYLE["no_line_parts"]}
+        no_crease = [i for i, nme in self.part_names.items() if nme in STYLE.get("no_crease_parts", [])]
+        thin = {i: STYLE["thin_line_parts"][nme] for i, nme in self.part_names.items()
+                if nme in STYLE["thin_line_parts"]}
+        sil = np.zeros((H, W), bool)
+        part = np.zeros((H, W), bool)
+        deep = np.zeros((H, W), bool)
+        crease = np.zeros((H, W), bool)
+        width_scale = np.ones((H, W), np.float32)
+        cos_lim = np.cos(np.radians(st["crease_deg"]))
+        for dy, dx in ((0, 1), (1, 0), (1, 1), (1, -1)):
+            a_in = inside
+            b_in = np.roll(np.roll(inside, -dy, 0), -dx, 1)
+            sil |= a_in & ~b_in
+            sil |= ~a_in & b_in & False
+            both = a_in & b_in
+            ob = np.roll(np.roll(obj, -dy, 0), -dx, 1)
+            zb = np.roll(np.roll(z, -dy, 0), -dx, 1)
+            nb = np.roll(np.roll(n, -dy, 0), -dx, 1)
+            decal = np.isin(obj, list(no_line)) | np.isin(ob, list(no_line))
+            diff_obj = both & (obj != ob) & ~decal
+            # draw the boundary on the nearer side so lines sit on the occluding shape
+            nearer_a = z <= zb
+            part |= diff_obj & nearer_a
+            part |= np.roll(np.roll(diff_obj & ~nearer_a, dy, 0), dx, 1)
+            same = both & (obj == ob) & ~decal
+            dz = np.abs(z - zb)
+            jump = same & (dz > st["depth_m"])
+            deep |= jump & nearer_a
+            deep |= np.roll(np.roll(jump & ~nearer_a, dy, 0), dx, 1)
+            dot = (n * nb).sum(-1)
+            crease |= same & (dot < cos_lim) & ~jump & ~np.isin(obj, no_crease)
+        # silhouette from the other side too
+        for dy, dx in ((0, -1), (-1, 0), (-1, -1), (-1, 1)):
+            b_in = np.roll(np.roll(inside, -dy, 0), -dx, 1)
+            sil |= inside & ~b_in
+        for idx, s in thin.items():
+            width_scale[obj == idx] = s
+        return sil, part, deep, crease, width_scale
+
+    def paint(self, P, seed):
+        st, tn = STYLE, STYLE["tones"]
+        alpha = P["alpha"]
+        inside = alpha > 0.5
+        a = np.maximum(alpha, 1e-4)[..., None]
+        albedo = P["albedo"] / a
+        light = (lum(P["direct"]) + 0.65 * lum(P["indirect"])) / np.maximum(alpha, 1e-4) / st["light_ref"]
+        rest = P["rest"] / a
+        R = np.moveaxis(rest, -1, 0)
+        brush = self.noise_c(R * 1.0)
+        l = light + st["tones"]["brush_jitter"] * brush
+        sh_t = self.shadow_tints(P["mat"])
+        lit = albedo * np.array(st["sun_tint"])
+        mid = albedo * tn["mid_value"]
+        shade = albedo * sh_t
+        w_mid = smooth(tn["shadow_at"] - tn["softness"], tn["shadow_at"] + tn["softness"], l)[..., None]
+        w_lit = smooth(tn["light_at"] - tn["softness"], tn["light_at"] + tn["softness"], l)[..., None]
+        col = shade * (1 - w_mid) + mid * w_mid
+        col = col * (1 - w_lit) + lit * w_lit
+        hi = smooth(tn["highlight_at"] - 0.03, tn["highlight_at"] + 0.03, l)[..., None]
+        col = col * (1 + tn["highlight_lift"] * hi)
+        ao = smooth(0.15, 0.95, P["ao"] / np.maximum(alpha, 1e-4))
+        col *= (st["ao_floor"] + (1 - st["ao_floor"]) * ao)[..., None]
+        # unlit decals keep their exact paint (eyes, freckles, lid lines)
+        unlit = np.isin(P["obj"], [i for i, n in self.part_names.items() if n in STYLE["unlit_parts"]])
+        col[unlit] = albedo[unlit]
+        # pigment: value noise and granulation, stuck to the surface through rest positions
+        pg = st["pigment"]
+        vn = self.noise_a(R)
+        gr = self.noise_b(R)
+        shadowness = 1 - w_mid[..., 0]
+        col *= (1 + pg["value_noise"] * vn + pg["granulation"] * gr * (0.5 + shadowness))[..., None]
+        # wash edges: pigment pools at the edge of each painted part
+        obj = P["obj"]
+        bd = np.zeros_like(inside)
+        for dy, dx in ((0, 1), (1, 0), (0, -1), (-1, 0)):
+            bd |= inside & (obj != np.roll(np.roll(obj, dy, 0), dx, 1))
+        dist = ndimage.distance_transform_edt(~bd)
+        we = st["wash_edge"]
+        col *= (1 - we["darken"] * np.clip(1 - dist / (we["px"] * 2), 0, 1))[..., None]
+
+        # ink
+        ik = st["ink"]
+        sil, part, deep, crease, wscale = self.edges(P, inside)
+        lightness = np.clip(light, 0, 1.2)
+        mod = ik["shadow_boost"] + (ik["light_thin"] - ik["shadow_boost"]) * smooth(0.2, 1.0, lightness)
+        width = np.zeros(inside.shape, np.float32)
+        width[crease] = ik["crease"]
+        width[deep] = ik["depth"]
+        width[part] = ik["part"]
+        width[sil] = ik["silhouette"]
+        width *= mod * wscale * 2.0  # pass resolution is 2x the final frames
+        any_edge = width > 0
+        d, (iy, ix) = ndimage.distance_transform_edt(~any_edge, return_indices=True)
+        wn = width[iy, ix]
+        cover = np.clip(wn / 2 - d + 0.5, 0, 1).astype(np.float32)
+        # boil and dry brush: a little life per drawing, never swimming
+        rng = np.random.default_rng(seed)
+        H, W = cover.shape
+        cell = ik["boil_cell_px"] * 2
+        gh, gw = H // cell + 2, W // cell + 2
+        offs = rng.normal(0, ik["boil_px"] * 2, size=(2, gh, gw)).astype(np.float32)
+        fx = cv2.resize(offs[0], (W, H), interpolation=cv2.INTER_CUBIC)
+        fy = cv2.resize(offs[1], (W, H), interpolation=cv2.INTER_CUBIC)
+        gx, gy = np.meshgrid(np.arange(W, dtype=np.float32), np.arange(H, dtype=np.float32))
+        cover = cv2.remap(cover, gx + fx, gy + fy, cv2.INTER_LINEAR)
+        dry = rng.random((H // 3 + 1, W // 3 + 1)).astype(np.float32)
+        dry = cv2.resize(cv2.GaussianBlur(dry, (0, 0), 1.2), (W, H), interpolation=cv2.INTER_LINEAR)
+        cover *= 1 - ik["dry_brush"] * smooth(0.55, 0.85, dry)
+        out_alpha = np.maximum(alpha, cover * smooth(0.0, 0.5, cover))
+        col = np.where(inside[..., None], col, albedo)
+        col = col * (1 - cover[..., None]) + self.ink * cover[..., None]
+        # normals for 2D lights: camera space (x right, y up, z toward camera)
+        n = P["normal"]
+        ncam = np.stack([n[..., 0], n[..., 2], -n[..., 1]], -1)
+        ncam[~inside] = (0, 0, 1)
+        return col, out_alpha, ncam
+
+    def finish(self, col, alpha, ncam):
+        """Downsample 2x with premultiplied colour; return 8-bit RGBA and normal map."""
+        h, w = alpha.shape
+        pm = lin_to_srgb(col) * alpha[..., None]
+        pm_s = cv2.resize(pm.astype(np.float32), (w // 2, h // 2), interpolation=cv2.INTER_AREA)
+        a_s = cv2.resize(alpha.astype(np.float32), (w // 2, h // 2), interpolation=cv2.INTER_AREA)
+        rgb = pm_s / np.maximum(a_s, 1e-4)[..., None]
+        rgba = np.dstack([np.clip(rgb, 0, 1), np.clip(a_s, 0, 1)])
+        nm = cv2.resize(ncam.astype(np.float32), (w // 2, h // 2), interpolation=cv2.INTER_AREA)
+        nm /= np.linalg.norm(nm, axis=-1, keepdims=True) + 1e-6
+        nrgb = np.clip(nm * 0.5 + 0.5, 0, 1)
+        return (rgba * 255 + 0.5).astype(np.uint8), (np.dstack([nrgb, np.clip(a_s, 0, 1)]) * 255 + 0.5).astype(np.uint8)
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("passes")
+    ap.add_argument("--out", default="")
+    ap.add_argument("--only", default="")
+    a = ap.parse_args()
+    src = Path(a.passes)
+    meta = json.loads((src / "meta.json").read_text())
+    out = Path(a.out) if a.out else src.parent.parent / "frames" / src.name
+    out.mkdir(parents=True, exist_ok=True)
+    painter = Painter(meta)
+    only = {int(x) for x in a.only.split(",") if x}
+    for k, d in enumerate(meta["drawings"]):
+        if only and d["frame"] not in only:
+            continue
+        exr = src / d["file"]
+        if not exr.exists():
+            continue
+        P = passes(exr)
+        col, alpha, ncam = painter.paint(P, seed=zlib.crc32(f"{meta['name']}:{d['frame']}".encode()) & 0xFFFF)
+        rgba, nrm = painter.finish(col, alpha, ncam)
+        Image.fromarray(rgba, "RGBA").save(out / f"{d['frame']:03d}.png", optimize=True)
+        Image.fromarray(nrm, "RGBA").save(out / f"{d['frame']:03d}_n.png", optimize=True)
+        print("painted", meta["name"], d["frame"], flush=True)
+    m2 = dict(meta)
+    m2["res"] = meta["res"] // 2
+    m2["px_per_m"] = meta["px_per_m"] / 2
+    m2["ground_px"] = meta["ground_px"] / 2
+    m2["pivot_px"] = [v / 2 for v in meta["pivot_px"]]
+    for d in m2["drawings"]:
+        for k, v in list(d.items()):
+            if isinstance(v, list) and len(v) == 2 and all(isinstance(x, (int, float)) for x in v):
+                d[k] = [x / 2 for x in v]
+        d["file"] = f"{d['frame']:03d}.png"
+    (out / "meta.json").write_text(json.dumps(m2, indent=1))
+
+
+if __name__ == "__main__":
+    main()

@@ -464,20 +464,28 @@ def pelvis_fn(P):
     return S.ellipsoid(P, (0, 0.016, 0.745), (0.112, 0.080, 0.080))
 
 
-def bloomers_fn(P):
-    d = pelvis_fn(P)
-    for s in (1, -1):
-        hp, kn, an = side("hip", s), side("knee", s), side("ankle", s)
-        thigh = S.capsule(P, hp + np.array([0, 0, 0.0]), kn, 0.071, 0.069)
+def bloomer_leg_fn(s):
+    """One leg of the bloomers. Each leg is its own piece so a wide stride can never tear a web
+    between the thighs; the pelvis piece sits under the tunic."""
+    hp, kn, an = side("hip", s), side("knee", s), side("ankle", s)
+
+    def fn(P):
+        top = hp + np.array([-0.012 * s, 0.0, 0.045])
+        thigh = S.capsule(P, top, kn, 0.071, 0.069)
         knee = S.ellipsoid(P, kn + np.array([0, -0.004, -0.022]), (0.073, 0.076, 0.062))
         boot_top = an + np.array([0, 0, 0.215])
         shin = S.capsule(P, kn, boot_top, 0.068, 0.049)
-        leg = S.smin(S.smin(thigh, knee, 0.03), shin, 0.035)
-        d = S.smin(d, leg, 0.03)
-    folds = 0.0017 * np.sin(P[2] * 58.0 + 2.2 * np.sin(P[0] * 31.0 + P[1] * 17.0))
-    gather = 0.0022 * np.sin(np.arctan2(P[1], P[0] - np.sign(P[0]) * 0.08) * 9.0) * np.clip((0.37 - P[2]) / 0.06, 0, 1)
-    d = d + folds + gather
-    return S.inter(d, S.halfspace(P, (0, 0, -1), -0.29), 0.004)
+        d = S.smin(S.smin(thigh, knee, 0.03), shin, 0.035)
+        folds = 0.0017 * np.sin(P[2] * 58.0 + 2.2 * np.sin(P[0] * 31.0 + P[1] * 17.0))
+        gather = 0.0022 * np.sin(np.arctan2(P[1], P[0] - an[0]) * 9.0) * np.clip((0.37 - P[2]) / 0.06, 0, 1)
+        d = d + folds + gather
+        return S.inter(d, S.halfspace(P, (0, 0, -1), -0.29), 0.004)
+    return fn
+
+
+def bloomer_seat_fn(P):
+    d = pelvis_fn(P)
+    return S.inter(d, S.halfspace(P, (0, 0, -1), -0.62), 0.01)
 
 
 def boot_fn_factory(s, part):
@@ -659,7 +667,7 @@ def parts():
     P["strap"] = ("leather", strap_fn, (-0.17, -0.12, 0.72), (0.17, 0.12, 1.19), 0.0020)
     P["satchel"] = ("leather", satchel_fn, (-0.24, -0.10, 0.65), (-0.10, 0.09, 0.82), 0.0018)
     P["pouches"] = ("leather_lt", pouch_fn, (0.06, -0.10, 0.79), (0.18, 0.07, 0.88), 0.0014)
-    P["bloomers"] = ("cream", bloomers_fn, (-0.20, -0.12, 0.26), (0.20, 0.13, 0.86), 0.0028)
+    P["bloomer_seat"] = ("cream", bloomer_seat_fn, (-0.15, -0.09, 0.60), (0.15, 0.12, 0.84), 0.0028)
     for s, tag in ((1, "L"), (-1, "R")):
         upper_skin, undershirt, forearm, bracer = arm_parts(s)
         sh, el, wr = side("shoulder", s), side("elbow", s), side("wrist", s)
@@ -673,6 +681,7 @@ def parts():
         an = side("ankle", s)
         blo = (an[0] - 0.08, -0.18, -0.01)
         bhi = (an[0] + 0.08, 0.10, 0.38)
+        P[f"bloomers_{tag}"] = ("cream", bloomer_leg_fn(s), (an[0] - 0.12, -0.12, 0.26), (an[0] + 0.12, 0.12, 0.86), 0.0026)
         P[f"boot_{tag}"] = ("leather", boot_fn_factory(s, "boot"), blo, bhi, 0.0018)
         P[f"cuff_{tag}"] = ("leather_lt", boot_fn_factory(s, "cuff"), blo, bhi, 0.0016)
         P[f"sole_{tag}"] = ("sole", boot_fn_factory(s, "sole"), blo, bhi, 0.0016)
@@ -706,7 +715,16 @@ def rig():
         bones[f"toe_{t}"] = (j[f"ball_{t}"], j[f"toe_{t}"], f"foot_{t}")
     out = {k: {"head": list(map(float, h)), "tail": list(map(float, t)), "parent": p}
            for k, (h, t, p) in bones.items()}
-    return {"bones": out, "anchors": {"scarf_knot": {"bone": "chest", "co": SCARF_ANCHOR}}}
+    hands = {}
+    for s_, t in ((1, "L"), (-1, "R")):
+        _fn, _hb, (u, v, w) = hand_geometry(s_)
+        hands[t] = {"curl_axis": list(map(float, unit(np.cross(u, w)))), "palm_normal": list(map(float, w))}
+    return {"bones": out, "hands": hands,
+            "anchors": {"scarf_knot": {"bone": "chest", "co": SCARF_ANCHOR},
+                        "ball_L": {"bone": "toe_L", "co": list(map(float, J["ball_L"]))},
+                        "ball_R": {"bone": "toe_R", "co": list(map(float, J["ball_R"]))},
+                        "heel_L": {"bone": "foot_L", "co": [0.080, 0.050, 0.0]},
+                        "heel_R": {"bone": "foot_R", "co": [-0.080, 0.050, 0.0]}}}
 
 
 def main():

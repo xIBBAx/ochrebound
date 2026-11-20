@@ -1,0 +1,33 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b29cd2693f0ec3e43b3fe306ed8fee93, type: 3}
+  m_Name: ProtagonistMovement
+  m_EditorClassIdentifier: Ochrebound.Game::Ochrebound.Game.MovementTuningAsset
+  Values:
+    RunSpeed: 6.8
+    WalkSpeed: 1.25
+    GroundAccel: 60
+    GroundDecel: 70
+    SkidDecel: 46
+    SkidMinSpeed: 4.2
+    AirAccel: 38
+    AirDecel: 14
+    JumpHeight: 2.35
+    TimeToApex: 0.36
+    JumpCutGravity: 2.6
+    FallGravity: 1.55
+    ApexHangSpeed: 1.6
+    ApexHangGravity: 0.5
+    MaxFallSpeed: 17
+    CoyoteTime: 0.1
+    JumpBuffer: 0.12
+    LandingRecovery: 0.06
