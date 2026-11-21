@@ -389,6 +389,26 @@ namespace Ochrebound.EditorTools
                 }
             }
 
+            // upgrade slots (docs/WORLD_DESIGN.md, "Stage 0 to Stage 4"): Milestone 1 ships Stage 0, which is part of the
+            // painting; later variants get their own art in later milestones. Only the dev hook (DevWorldStage) swaps them.
+            {
+                var slotRoot = new GameObject("World slots").transform;
+                var where = new Dictionary<string, Vector3>
+                {
+                    { "market.lamps", new Vector3(6.0f, 2.2f, 0) }, { "market.board", new Vector3(9.0f, 0.9f, 0) },
+                    { "bridge.rails", new Vector3(38.0f, 2.2f, 0) }, { "bridge.lift", new Vector3(46.5f, 1.6f, 0) },
+                };
+                foreach (var district in Ochrebound.Core.World.StageManifest.Margin().Districts)
+                    foreach (var sl in district.Value)
+                    {
+                        var go = new GameObject($"Slot {sl.Id}"); go.transform.SetParent(slotRoot, false);
+                        go.transform.position = where.TryGetValue(sl.Id, out var at) ? at : Vector3.zero;
+                        var ws = go.AddComponent<WorldSlot>(); ws.Id = sl.Id;
+                        var shipped = new GameObject(sl.VariantByStage[0] + " (as painted)"); shipped.transform.SetParent(go.transform, false);
+                        ws.Variants.Add(new WorldSlot.Variant { Name = sl.VariantByStage[0], Root = shipped });
+                    }
+            }
+
             // Inkmark tokens: one-time practice sources, claimed into the ledger
             var tokSp = Import(Art + "/inkmark.png", 160f / 0.34f, new Vector2(0.5f, 0.5f), 256, false);
             var toks = new GameObject("Inkmarks").transform;

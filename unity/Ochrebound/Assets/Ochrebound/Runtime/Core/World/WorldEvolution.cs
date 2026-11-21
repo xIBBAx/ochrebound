@@ -72,6 +72,48 @@ namespace Ochrebound.Core.World
             manifest.Districts.SelectMany(kv => kv.Value.Select(x => (x.Id, VariantOf(x.Id, s))));
     }
 
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+    /// <summary>
+    /// Dev-only harness (WS7, absent from release builds): raises districts to a stage by recording their world events through the ledger (the same
+    /// door as every other change) and reports exactly which slots change, in the dev view (cap 4) and in the player
+    /// view (the Milestone 1 cap, Stage 0, so nothing a player sees changes). Deterministic (manifest order), idempotent
+    /// (an applied event is refused by Rules, so a second run changes nothing) and replayable from the ledger. The
+    /// game-side hook (Game.World.DevWorldStage) only exists in the editor and development builds.
+    /// </summary>
+    public static class WorldStageHarness
+    {
+        public sealed class SlotChange { public string Slot, Before, After; public override string ToString() => $"{Slot}: {Before} -> {After}"; }
+
+        public sealed class Report
+        {
+            public readonly List<string> Recorded = new List<string>(), Refused = new List<string>();
+            public readonly List<SlotChange> DevChanges = new List<SlotChange>(), PlayerChanges = new List<SlotChange>();
+        }
+
+        /// <summary>The world events that bring every district to `stage` (in manifest order).</summary>
+        public static List<string> EventsFor(StageManifest m, int stage) =>
+            m.Events.Where(kv => kv.Value.toStage <= stage).OrderBy(kv => kv.Value.toStage).ThenBy(kv => kv.Key, StringComparer.Ordinal).Select(kv => kv.Key).ToList();
+
+        public static Report Raise(Progression p, StageManifest m, int stage)
+        {
+            var r = new Report();
+            var dev = new WorldEvolutionService(m, cap: 4);
+            var player = new WorldEvolutionService(m);
+            var devBefore = dev.Resolve(p.State).ToDictionary(x => x.slot, x => x.variant);
+            var playerBefore = player.Resolve(p.State).ToDictionary(x => x.slot, x => x.variant);
+            foreach (var e in EventsFor(m, stage))
+            {
+                if (p.TryRecord(new LedgerEvent(EventKind.WorldEvent, e), out _)) r.Recorded.Add(e);
+                else r.Refused.Add(e);
+            }
+            foreach (var (slot, variant) in dev.Resolve(p.State))
+                if (devBefore[slot] != variant) r.DevChanges.Add(new SlotChange { Slot = slot, Before = devBefore[slot], After = variant });
+            foreach (var (slot, variant) in player.Resolve(p.State))
+                if (playerBefore[slot] != variant) r.PlayerChanges.Add(new SlotChange { Slot = slot, Before = playerBefore[slot], After = variant });
+            return r;
+        }
+    }
+
     /// <summary>Dev-only: proves Stage 0 -> 1, persistence through a save, and idempotency. Never reachable
     /// from normal play (the game's service always uses the Stage 0 cap).</summary>
     public static class WorldSimulator
@@ -98,4 +140,5 @@ namespace Ochrebound.Core.World
             return log;
         }
     }
+#endif
 }

@@ -129,3 +129,12 @@ Ishia and Kai each have their own line for every inspectable clue (`InspectPoint
 Each district has upgrade slots (scaffold to workshop, rope lift to brass lift, oil lamp to lantern line).
 In Milestone 1 the player-facing world is always Stage 0; the dev-only simulator proves a Stage 0 to
 Stage 1 transition without reconstructing the level.
+
+**Dev harness (WS7, editor and development builds only).** `WorldStageHarness.Raise` records a stage's world events
+through the ledger (the same door as every other change) and reports which slots change in the dev view (cap 4) and in
+the player view (the M1 cap, Stage 0: nothing changes). Stage 1 changes all four slots (`market.lamps`, `market.board`,
+`bridge.rails`, `bridge.lift`); a second raise changes nothing; the stage comes back from the save. In the game,
+`-ochre-dev-stage 1` (or Ochrebound > Dev > World Stage 1 in the editor) applies it to a copy of the ledger, never the
+save, and every `WorldSlot` in the scene swaps in place; the Stage 1 variants have no art in Milestone 1, and the hook
+says so instead of drawing a placeholder. `tools/qa/release_check.py` proves the harness, the simulator and the hook are
+compiled out of the release build (and present in the editor's assemblies, so the check is real).

@@ -25,7 +25,7 @@ namespace Ochrebound.Game
             store = new SaveStore(Path.Combine(dir, "progress.ochre"));
             var ledger = store.Load(Catalog, out var st, out string why);
             LastLoad = st;
-            if (st == LoadStatus.CorruptStartedFresh || st == LoadStatus.RecoveredFromBackup)
+            if (st == LoadStatus.CorruptStartedFresh || st == LoadStatus.RecoveredFromBackup || st == LoadStatus.RecoveredInterruptedSave)
                 Debug.LogWarning($"Ochrebound save: {st} ({why})");
             Progression = new Progression(Catalog, ledger);
         }
