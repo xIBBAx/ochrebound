@@ -19,7 +19,7 @@ namespace Ochrebound.Game.Cinema
     }
 
     /// <summary>
-    /// The reusable CinematicDirector (docs/CINEMATIC_DIRECTION.md 3.3.2). One deterministic clock (CinematicSession) drives
+    /// The reusable CinematicDirector (docs/research/cinematic-direction-research.md 3.3.2). One deterministic clock (CinematicSession) drives
     /// a Timeline in Manual mode and the scene's pose; the player's controls are locked from the first frame and returned
     /// after the handback settles, with a short quarantine; skip is hold 1 s or press twice (Esc, Enter or Backspace;
     /// Start, Select or East on a pad), never jump or move; Reduced Motion picks the scene's still variant; sound
@@ -49,7 +49,7 @@ namespace Ochrebound.Game.Cinema
         void Start()
         {
             scene = SceneBehaviour as ICinematicScene;
-            bool asked = PlayerPrefs.GetInt(FlowKey, 0) == 1 || Array.IndexOf(Environment.GetCommandLineArgs(), "-ochre-opening") >= 0;
+            bool asked = PlayerPrefs.GetInt(FlowKey, 0) == 1 || LaunchArgs.Has("ochre-opening");
             if (scene == null || !asked) { Hide(); enabled = false; return; }
             PlayerPrefs.SetInt(FlowKey, 0);           // once per arrival from the select screen
             Profile = PlayerPrefs.GetInt("ochre.reduced_motion", 0) == 1 ? MotionProfile.Reduced : MotionProfile.Full;

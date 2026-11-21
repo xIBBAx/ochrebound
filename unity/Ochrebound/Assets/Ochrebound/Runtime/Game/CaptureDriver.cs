@@ -174,22 +174,19 @@ namespace Ochrebound.Game
         void Awake()
         {
             var args = Environment.GetCommandLineArgs();
-            string script = null;
-            for (int i = 0; i < args.Length - 1; i++)
-            {
-                if (args[i] == "-ochre-capture") dir = args[i + 1];
-                if (args[i] == "-ochre-script") script = args[i + 1];
-                if (args[i] == "-ochre-telemetry") telemetryPath = args[i + 1];
-                if (args[i] == "-ochre-perf") perfPath = args[i + 1];
-            }
+            string script = LaunchArgs.Value("ochre-script");
+            dir = LaunchArgs.Value("ochre-capture");
+            telemetryPath = LaunchArgs.Value("ochre-telemetry");
+            perfPath = LaunchArgs.Value("ochre-perf");
+            if (LaunchArgs.Web) { dir = null; telemetryPath = null; }            // a browser has no files to write
             if (perfPath != null)
             {
                 // performance run: the scripted route in real time, uncapped, frame times measured; nothing is captured
                 route = script == "gate2" ? Gate2(Body) : script == "camtest" ? CamTest(Body) : Margin(Body);
                 Body.Input.Script = route;
                 QualitySettings.vSyncCount = 0; Application.targetFrameRate = -1;
-                perfMotion = Array.IndexOf(args, "-ochre-perf-motion") >= 0;   // telemetry costs CPU: only when asked
-                if (Array.IndexOf(args, "-ochre-perf-baseline") >= 0)       // A/B: the same build without the polish layer
+                perfMotion = LaunchArgs.Has("ochre-perf-motion") && !LaunchArgs.Web;   // telemetry costs CPU: only when asked
+                if (LaunchArgs.Has("ochre-perf-baseline"))                   // A/B: the same build without the polish layer
                 {
                     foreach (var t in FindObjectsByType<TouchControls>(FindObjectsInactive.Include, FindObjectsSortMode.None)) Destroy(t.gameObject);
                     foreach (var m in FindObjectsByType<PauseMenu>(FindObjectsInactive.Include, FindObjectsSortMode.None)) Destroy(m.gameObject);
@@ -230,6 +227,21 @@ namespace Ochrebound.Game
         void OnApplicationQuit() { if (telemetryPath != null && dir == null && log != null) File.WriteAllText(telemetryPath, log.ToString()); }
 
         string perfPath; StringBuilder perf; int perfFrame; float perfDoneAt = -1f; bool perfMotion;
+        readonly List<float> dts = new List<float>();
+
+        /// <summary>The run in one line (the browser build prints it to the console as OCHRE_PERF {...}).</summary>
+        string PerfSummary()
+        {
+            var d = dts.Count > 30 ? dts.GetRange(30, dts.Count - 30) : new List<float>(dts);
+            d.Sort();
+            float P(float q) => d.Count == 0 ? 0f : d[Mathf.Clamp((int)(q * (d.Count - 1)), 0, d.Count - 1)];
+            float mean = 0f; foreach (var x in d) mean += x; mean /= Mathf.Max(1, d.Count);
+            int over = 0; foreach (var x in d) if (x > 16.7f) over++;
+            var ci = System.Globalization.CultureInfo.InvariantCulture;
+            return "{" + $"\"gpu\":\"{SystemInfo.graphicsDeviceName}\",\"api\":\"{SystemInfo.graphicsDeviceType}\",\"screen\":\"{Screen.width}x{Screen.height}\"," +
+                   $"\"frames\":{d.Count},\"mean_ms\":{mean.ToString("0.00", ci)},\"p50_ms\":{P(0.5f).ToString("0.00", ci)},\"p95_ms\":{P(0.95f).ToString("0.00", ci)}," +
+                   $"\"p99_ms\":{P(0.99f).ToString("0.00", ci)},\"max_ms\":{(d.Count > 0 ? d[d.Count - 1] : 0f).ToString("0.0", ci)},\"over_16_7\":{over}" + "}";
+        }
         readonly FrameTiming[] timing = new FrameTiming[1];
 
         void Perf()
@@ -237,6 +249,7 @@ namespace Ochrebound.Game
             FrameTimingManager.CaptureFrameTimings();
             double cpu = -1, gpu = -1;
             if (FrameTimingManager.GetLatestTimings(1, timing) > 0) { cpu = timing[0].cpuFrameTime; gpu = timing[0].gpuFrameTime; }
+            dts.Add(Time.unscaledDeltaTime * 1000f);
             perf.Append(perfFrame++).Append(',').Append((Time.unscaledDeltaTime * 1000f).ToString("0.000", System.Globalization.CultureInfo.InvariantCulture))
                 .Append(',').Append(cpu.ToString("0.000", System.Globalization.CultureInfo.InvariantCulture)).Append(',').Append(gpu.ToString("0.000", System.Globalization.CultureInfo.InvariantCulture))
                 .Append(',').Append(Body.Position.x.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture))
@@ -245,6 +258,7 @@ namespace Ochrebound.Game
             if (route != null && route.Done && perfDoneAt < 0) perfDoneAt = Time.unscaledTime;
             if ((perfDoneAt >= 0 && Time.unscaledTime > perfDoneAt + 1f) || perfFrame > 60 * 300)
             {
+                if (LaunchArgs.Web) { Debug.Log("OCHRE_PERF " + PerfSummary()); perf = null; return; }   // no files, no quit on the web
                 File.WriteAllText(perfPath, perf.ToString());
                 // the same run's telemetry, where motion_gate.py --capture CHAR=DIR looks for it (no frames are captured)
                 if (perfMotion)

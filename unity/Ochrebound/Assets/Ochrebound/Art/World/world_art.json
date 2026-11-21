@@ -2020,6 +2020,34 @@
    "x": -1.129999990463257,
    "y": -0.1200000000000001,
    "size_m": 2.259999980926514
+  },
+  {
+   "name": "prop_lantern_line",
+   "file": "props/prop_lantern_line.png",
+   "x": -2.3228203010559083,
+   "y": -2.7387472087331117,
+   "size_m": 4.645640840530396
+  },
+  {
+   "name": "prop_checked_board",
+   "file": "props/prop_checked_board.png",
+   "x": -1.0699999880790712,
+   "y": -1.0199999761581422,
+   "size_m": 2.1399999761581423
+  },
+  {
+   "name": "prop_braced_rails",
+   "file": "props/prop_braced_rails.png",
+   "x": -0.17000000074505817,
+   "y": -1.6250000790506602,
+   "size_m": 4.3400001914799216
+  },
+  {
+   "name": "prop_rope_lift",
+   "file": "props/prop_rope_lift.png",
+   "x": -1.4400000524520875,
+   "y": -0.1200000000000001,
+   "size_m": 2.880000104904175
   }
  ]
 }

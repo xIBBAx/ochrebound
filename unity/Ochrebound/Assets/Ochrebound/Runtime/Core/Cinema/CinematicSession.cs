@@ -4,7 +4,7 @@ using System.Collections.Generic;
 namespace Ochrebound.Core.Cinema
 {
     /// <summary>
-    /// Engine-free heart of the CinematicDirector (docs/CINEMATIC_DIRECTION.md, section 3.3). Both modes
+    /// Engine-free heart of the CinematicDirector (docs/research/cinematic-direction-research.md, section 3.3). Both modes
     /// (fully animated in-engine scenes and 2.5D parallax tableaux) run through this one session: a single
     /// deterministic clock, input locked while playing, hold-to-skip, captions, reduced motion, and a
     /// clean handback to gameplay. The Unity side (Timeline, Cinemachine, audio) only reads it.

@@ -5,7 +5,7 @@ namespace Ochrebound.Core.Cinema
     public enum MotionProfile { Full, Reduced }
 
     /// <summary>
-    /// "The Unchecked Page", the opening (docs/CINEMATIC_DIRECTION.md 3.7.1). Morning on the Margin: the frame rests
+    /// "The Unchecked Page", the opening (docs/research/cinematic-direction-research.md 3.7.1). Morning on the Margin: the frame rests
     /// high on the cliffs and the Copyhouse's one dark window; a smooth page, the kind with no thumbprint, slips out on
     /// a gust and drifts toward the market; the camera comes down to the street without a cut and arrives, with zero
     /// velocity, exactly where play begins. Everything is a pure function of cinematic time, so it is the same every

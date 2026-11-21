@@ -25,11 +25,11 @@ namespace Ochrebound.EditorTools
     /// </summary>
     public static class TypeBuilder
     {
-        public enum Role { Display, DisplayItalic, Text, TextItalic, TextBold, UI, UIBold }
+        public enum Role { Display, DisplayItalic, Text, TextItalic, TextBold, UI, UIBold, Arabic }
 
         const string Fonts = ProjectSetup.Root + "/Fonts";
         const int Version = 1;
-        sealed class Spec { public string File; public int Sample, Pad, Atlas; }
+        sealed class Spec { public string File; public int Sample, Pad, Atlas; public string Chars; }
         static readonly Dictionary<Role, Spec> Specs = new Dictionary<Role, Spec>
         {
             { Role.Display,       new Spec { File = "CormorantGaramond-SemiBold.otf",       Sample = 96, Pad = 10, Atlas = 2048 } },
@@ -39,6 +39,8 @@ namespace Ochrebound.EditorTools
             { Role.TextBold,      new Spec { File = "Newsreader16pt-Medium.ttf",            Sample = 72, Pad = 8,  Atlas = 2048 } },
             { Role.UI,            new Spec { File = "IBMPlexSans-Medium.ttf",               Sample = 64, Pad = 7,  Atlas = 2048 } },
             { Role.UIBold,        new Spec { File = "IBMPlexSans-SemiBold.ttf",             Sample = 64, Pad = 7,  Atlas = 2048 } },
+            // runtime Arabic and Persian (Core.Text.ArabicShaper's presentation forms); fixed names use HarfBuzz plates
+            { Role.Arabic,        new Spec { File = "Amiri-Regular.ttf",                    Sample = 64, Pad = 7,  Atlas = 2048, Chars = Ochrebound.Core.Text.ArabicShaper.AllForms + " 0123456789.,:;!?()-\u060C\u061B\u061F" } },
         };
 
         /// <summary>Printable ASCII, Latin-1, Latin Extended-A, the dotted consonants and ayn/hamza marks of the
@@ -57,7 +59,7 @@ namespace Ochrebound.EditorTools
             }
         }
 
-        static string Key(Spec s) => $"{Version}|{s.File}|{s.Sample}|{s.Pad}|{s.Atlas}|{Fnv(Charset):x8}";
+        static string Key(Spec s) => $"{Version}|{s.File}|{s.Sample}|{s.Pad}|{s.Atlas}|{Fnv(s.Chars ?? Charset):x8}";
         static uint Fnv(string t) { uint h = 2166136261; foreach (char c in t) { h ^= c; h *= 16777619; } return h; }
         static string AssetPath(Spec s) => $"{Fonts}/{Path.GetFileNameWithoutExtension(s.File)} SDF.asset";
         static string StampPath => Path.Combine(Application.dataPath, "Ochrebound/Fonts/type_build.txt");
@@ -115,7 +117,7 @@ namespace Ochrebound.EditorTools
             AssetDatabase.CreateAsset(fa, path);
             fa.material.name = stem + " SDF Material";
             AssetDatabase.AddObjectToAsset(fa.material, fa);
-            fa.TryAddCharacters(Charset, out string missing);
+            fa.TryAddCharacters(s.Chars ?? Charset, out string missing);
             int n = 0;
             foreach (var tex in fa.atlasTextures)
             {

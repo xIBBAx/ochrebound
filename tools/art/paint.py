@@ -81,9 +81,16 @@ def lum(c):
     return c[..., 0] * 0.2126 + c[..., 1] * 0.7152 + c[..., 2] * 0.0722
 
 
+def class_overrides(character):
+    """sRGB 0..1 colour overrides for this character's paint classes (style.json class_color)."""
+    tab = STYLE.get("class_color", {}).get(character or "", {})
+    return {k: [int(v[i:i + 2], 16) / 255 for i in (1, 3, 5)] for k, v in tab.items() if isinstance(v, str) and v.startswith("#")}
+
+
 class Painter:
-    def __init__(self, meta):
+    def __init__(self, meta, character=None):
         self.meta = meta
+        self.overrides = class_overrides(character)
         self.mat_names = {v: k for k, v in meta["materials"].items()}
         self.part_names = {v: k for k, v in meta["parts"].items()}
         self.noise_a = sdf.Noise3(101, STYLE["pigment"]["cell_m"])
@@ -105,9 +112,12 @@ class Painter:
             m = mat == idx
             if not m.any():
                 continue
-            r = np.array([c / 12.92 if c <= 0.04045 else ((c + 0.055) / 1.055) ** 2.4 for c in ref[name]], np.float32)
+            lin = lambda rgb: np.array([c / 12.92 if c <= 0.04045 else ((c + 0.055) / 1.055) ** 2.4 for c in rgb], np.float32)
+            r = lin(ref[name])
             k = fl.get(name, fl["default"])
-            out[m] = r * np.power(np.clip(albedo[m] / np.maximum(r, 1e-4), 0.02, 50.0), k)
+            # an override moves the class's median to the new colour and keeps the texture's variation around it
+            target = lin(self.overrides[name]) if name in self.overrides else r
+            out[m] = target * np.power(np.clip(albedo[m] / np.maximum(r, 1e-4), 0.02, 50.0), k)
         return out
 
     @staticmethod
@@ -286,7 +296,8 @@ def main():
     meta = json.loads((src / "meta.json").read_text())
     out = Path(a.out) if a.out else src.parent.parent / "frames" / src.name
     out.mkdir(parents=True, exist_ok=True)
-    painter = Painter(meta)
+    character = src.parents[1].name if len(src.parents) > 1 else None     # art/build/<character>/passes/<clip>
+    painter = Painter(meta, character)
     only = {int(x) for x in a.only.split(",") if x}
     for k, d in enumerate(meta["drawings"]):
         if only and d["frame"] not in only:
@@ -310,6 +321,8 @@ def main():
             Image.fromarray(np.dstack([m, k, np.zeros_like(m)]), "RGB").save(out / f"{d['frame']:03d}_m.png", optimize=True)
         print("painted", meta["name"], d["frame"], flush=True)
     m2 = dict(meta)
+    if meta.get("class_rgb") and painter.overrides:                 # the dyes and the QA read the class colour as painted
+        m2["class_rgb"] = {**meta["class_rgb"], **painter.overrides}
     m2["res"] = meta["res"] // 2
     m2["px_per_m"] = meta["px_per_m"] / 2
     m2["ground_px"] = meta["ground_px"] / 2

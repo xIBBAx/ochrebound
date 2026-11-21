@@ -107,6 +107,7 @@
     }
   }
   $("start").addEventListener("click", start);
+  if (/[?&](autostart|ochre-perf)(=|&|$)/.test(location.search)) start();      // test and performance runs start by themselves
   $("full").addEventListener("click", () => { if (instance) instance.SetFullscreen(1); else $("game").requestFullscreen?.(); });
   window.addEventListener("keydown", (e) => { if (document.activeElement === $("game") && ["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", " "].includes(e.key)) e.preventDefault(); }, { passive: false });
   $("game").addEventListener("click", () => $("game").focus());

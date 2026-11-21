@@ -32,9 +32,8 @@ namespace Ochrebound.Game
         /// <summary>The chosen character: command line (captures) first, then the saved choice.</summary>
         public static string ChosenId()
         {
-            var args = Environment.GetCommandLineArgs();
-            for (int i = 0; i < args.Length - 1; i++)
-                if (args[i] == "-ochre-character") return args[i + 1];
+            var forced = LaunchArgs.Value("ochre-character");             // command line, or ?ochre-character=kai on the web
+            if (forced == "ishia" || forced == "kai") return forced;
             return PlayerPrefs.GetString(PrefKey, "ishia");
         }
     }

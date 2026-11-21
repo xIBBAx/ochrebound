@@ -28,7 +28,7 @@ namespace Ochrebound.Game
             D("tunic_ochre",     "ishia", "tunic", "tunic", "#b7812f"),
             D("coat_indigo",     "kai",   "coat",  "coat",  null),
             D("coat_forest",     "kai",   "coat",  "coat",  "#3d5a3e"),
-            D("coat_oxblood",    "kai",   "coat",  "coat",  "#5b2727"),
+            D("coat_oxblood",    "kai",   "coat",  "coat",  "#682c2a"),
             D("scarf_rust",      "kai",   "scarf", "scarf", null),
             D("scarf_ash",       "kai",   "scarf", "scarf", "#8d8985"),
         };

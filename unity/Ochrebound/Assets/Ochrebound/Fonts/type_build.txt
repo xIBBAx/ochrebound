@@ -5,3 +5,4 @@ TextItalic	1|Newsreader16pt-Italic.ttf|72|8|2048|5dd2d48a
 TextBold	1|Newsreader16pt-Medium.ttf|72|8|2048|5dd2d48a
 UI	1|IBMPlexSans-Medium.ttf|64|7|2048|5dd2d48a
 UIBold	1|IBMPlexSans-SemiBold.ttf|64|7|2048|5dd2d48a
+Arabic	1|Amiri-Regular.ttf|64|7|2048|ffd2d133

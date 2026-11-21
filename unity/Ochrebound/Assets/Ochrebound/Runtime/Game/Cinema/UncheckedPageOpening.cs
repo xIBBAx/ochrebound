@@ -21,6 +21,7 @@ namespace Ochrebound.Game.Cinema
         public SpriteRenderer Page, Wash;
         public TextMeshPro Title;
         public float PageWidth = 0.26f;
+        public SpriteRenderer Lanterns, Mist;           // depth: a defocused lantern line crossing the lens; morning mist
 
         public double Length => UncheckedPage.Length;
         public Caption[] SoundCaptions => UncheckedPage.SoundCaptions;
@@ -59,6 +60,27 @@ namespace Ochrebound.Game.Cinema
             if (Wash != null) { var c = Wash.color; c.a = (float)UncheckedPage.Wash(t, profile); Wash.color = c; }
             if (Title != null) Title.alpha = (float)UncheckedPage.Title(t);
 
+            // depth (Full motion only for the lanterns): the near lantern line rides a strong foreground parallax and crosses
+            // the frame around 6.3 s; the mist sits low in the high frame and burns off as the view comes down
+            if (Lanterns != null)
+            {
+                const float factor = -1.5f;
+                double yc = UncheckedPage.Camera(6.3, profile, 0, 0, 1).Y;          // the camera's rise at the crossing
+                var g = GameplayPose();
+                float camRise = (float)(pose.Y - g.pos.y), crossRise = (float)yc;
+                float screenY = (factor - 1f) * (camRise - crossRise) + 0.7f;
+                bool on = profile == MotionProfile.Full && Mathf.Abs(screenY) < (float)pose.Ortho + 2.5f && t > UncheckedPage.TravelStart && t < UncheckedPage.Arrive;
+                Lanterns.enabled = on;
+                if (on) Lanterns.transform.position = new Vector3((float)pose.X + 0.9f, (float)pose.Y + screenY, 0f);
+            }
+            if (Mist != null)
+            {
+                float a = 0.85f * (1f - Mathf.Clamp01((float)((t - UncheckedPage.TravelStart) / 2.6)));
+                var mc = Mist.color; mc.a = a * (1f - (float)UncheckedPage.Wash(t, profile)); Mist.color = mc;
+                float drift = profile == MotionProfile.Full ? -0.08f * (float)t : 0f;
+                Mist.transform.position = new Vector3((float)pose.X + drift, (float)pose.Y - 0.9f, 0f);
+            }
+
             // the page: leaves the window's place on screen, carried downwind (screen-relative, so it crosses the frame
             // as the camera comes down beside it)
             var (dx, dy, tumble, visible) = UncheckedPage.Page(t);
@@ -89,6 +111,8 @@ namespace Ochrebound.Game.Cinema
             if (Sun != null) Sun.intensity = sunBase;
             Ochrebound.Game.Audio.AudioBus.CinematicFade = 1f;
             if (Page != null) Page.enabled = false;
+            if (Lanterns != null) Lanterns.enabled = false;
+            if (Mist != null) { var mc = Mist.color; mc.a = 0f; Mist.color = mc; }
             if (Wash != null) { var c = Wash.color; c.a = 0f; Wash.color = c; }
             if (Title != null) Title.alpha = 0f;
             restoreBlendFrame = Time.frameCount + 3;

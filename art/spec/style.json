@@ -116,5 +116,11 @@
     "iris": 0.9,
     "sclera": 0.9
   },
-  "despeck_px": 60
+  "despeck_px": 60,
+  "class_color": {
+    "_notes": "Per-character paint-class colour overrides (sRGB). The painter keeps the texture's own variation around the new colour. Kai's coat: the story's deep indigo (STORY.md: 'His deep-indigo drafting coat was his father's'), one value step up so his ink lines read on it (the maquette texture's median was a near-black brown at L* 14.8, 2.8 L* above the ink).",
+    "kai": {
+      "coat": "#2e3a60"
+    }
+  }
 }

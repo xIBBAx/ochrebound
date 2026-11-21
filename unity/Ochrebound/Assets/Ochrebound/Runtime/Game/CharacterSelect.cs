@@ -54,14 +54,13 @@ namespace Ochrebound.Game
 
         void Start()
         {
-            var args = Environment.GetCommandLineArgs();
-            int si = Array.IndexOf(args, "-ochre-script");
-            if (si >= 0 && si + 1 < args.Length)   // captures skip the menu: gate scripts use the Gate room
+            var script = LaunchArgs.Value("ochre-script");
+            if (script != null)   // captures and performance runs skip the menu: gate scripts use the Gate room
             {
-                SceneManager.LoadScene(args[si + 1].StartsWith("gate") || args[si + 1] == "camtest" || !Application.CanStreamedLevelBeLoaded(NextScene) ? "GateRoom" : NextScene);
+                SceneManager.LoadScene(script.StartsWith("gate") || script == "camtest" || !Application.CanStreamedLevelBeLoaded(NextScene) ? "GateRoom" : NextScene);
                 return;
             }
-            demo = Array.IndexOf(args, "-ochre-select-demo") >= 0;
+            demo = LaunchArgs.Has("ochre-select-demo");
             string saved = PlayerPrefs.GetString(CharacterRoster.PrefKey, "ishia");
             index = Mathf.Max(0, Array.FindIndex(Candidates, c => c.Id == saved));
             foreach (var c in Candidates) c.Anim.Play("idle", true);

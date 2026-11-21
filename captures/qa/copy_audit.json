@@ -390,19 +390,19 @@
   },
   {
    "source": "scene:CharacterSelect",
-   "text": "She touches before she reads the label."
+   "text": "Press any key"
   },
   {
    "source": "scene:CharacterSelect",
-   "text": "The Atelier"
-  },
-  {
-   "source": "scene:CharacterSelect",
-   "text": "Ochrebound"
+   "text": "Kai Sahar"
   },
   {
    "source": "scene:CharacterSelect",
    "text": "An independent personal project. Not affiliated with or endorsed by Anthropic, OpenAI or Anomaly."
+  },
+  {
+   "source": "scene:CharacterSelect",
+   "text": "She touches before she reads the label."
   },
   {
    "source": "scene:CharacterSelect",
@@ -418,7 +418,19 @@
   },
   {
    "source": "scene:CharacterSelect",
-   "text": "Press any key"
+   "text": "He maps before he walks."
+  },
+  {
+   "source": "scene:CharacterSelect",
+   "text": "The Atelier"
+  },
+  {
+   "source": "scene:CharacterSelect",
+   "text": "Ochrebound"
+  },
+  {
+   "source": "scene:CharacterSelect",
+   "text": "Who walks the Margin this morning?"
   },
   {
    "source": "scene:CharacterSelect",
@@ -429,16 +441,8 @@
    "text": "the cartographer\\u2019s son"
   },
   {
-   "source": "scene:CharacterSelect",
-   "text": "Who walks the Margin this morning?"
-  },
-  {
-   "source": "scene:CharacterSelect",
-   "text": "Kai Sahar"
-  },
-  {
-   "source": "scene:CharacterSelect",
-   "text": "He maps before he walks."
+   "source": "scene:GateRoom",
+   "text": "Jump"
   },
   {
    "source": "scene:GateRoom",
@@ -446,39 +450,11 @@
   },
   {
    "source": "scene:GateRoom",
-   "text": "Pause"
-  },
-  {
-   "source": "scene:GateRoom",
-   "text": "Jump"
-  },
-  {
-   "source": "scene:GateRoom",
    "text": "Look"
   },
   {
-   "source": "scene:SunlitMargin",
-   "text": "Jump"
-  },
-  {
-   "source": "scene:SunlitMargin",
-   "text": "S\\u016Bq al-Waraq"
-  },
-  {
-   "source": "scene:SunlitMargin",
-   "text": "look"
-  },
-  {
-   "source": "scene:SunlitMargin",
-   "text": "Hesper's Qan\\u1E6Dara"
-  },
-  {
-   "source": "scene:SunlitMargin",
-   "text": "Darb al-A\\u02BFmida"
-  },
-  {
-   "source": "scene:SunlitMargin",
-   "text": "the arched bridge"
+   "source": "scene:GateRoom",
+   "text": "Pause"
   },
   {
    "source": "scene:SunlitMargin",
@@ -486,7 +462,63 @@
   },
   {
    "source": "scene:SunlitMargin",
+   "text": "Codex"
+  },
+  {
+   "source": "scene:SunlitMargin",
    "text": "An independent personal project; not affiliated with Anthropic, OpenAI or Anomaly. Logos belong to their owners."
+  },
+  {
+   "source": "scene:SunlitMargin",
+   "text": "look"
+  },
+  {
+   "source": "scene:SunlitMargin",
+   "text": "Jump"
+  },
+  {
+   "source": "scene:SunlitMargin",
+   "text": "OpenCode"
+  },
+  {
+   "source": "scene:SunlitMargin",
+   "text": "AL-H\\u0100MISH  \\xB7  THE MARGIN"
+  },
+  {
+   "source": "scene:SunlitMargin",
+   "text": "Pause"
+  },
+  {
+   "source": "scene:SunlitMargin",
+   "text": "look"
+  },
+  {
+   "source": "scene:SunlitMargin",
+   "text": "the dyer"
+  },
+  {
+   "source": "scene:SunlitMargin",
+   "text": "Darb al-A\\u02BFmida"
+  },
+  {
+   "source": "scene:SunlitMargin",
+   "text": "Tuck"
+  },
+  {
+   "source": "scene:SunlitMargin",
+   "text": "Hold Esc to skip   \\xB7   or press it twice"
+  },
+  {
+   "source": "scene:SunlitMargin",
+   "text": "the Paper Market"
+  },
+  {
+   "source": "scene:SunlitMargin",
+   "text": "Look"
+  },
+  {
+   "source": "scene:SunlitMargin",
+   "text": "look"
   },
   {
    "source": "scene:SunlitMargin",
@@ -498,11 +530,15 @@
   },
   {
    "source": "scene:SunlitMargin",
-   "text": "Inkmarks  0"
+   "text": "Burj ar-Rasm"
   },
   {
    "source": "scene:SunlitMargin",
-   "text": "look"
+   "text": "The path inside is not written in this build."
+  },
+  {
+   "source": "scene:SunlitMargin",
+   "text": "Inkmarks  0"
   },
   {
    "source": "scene:SunlitMargin",
@@ -510,19 +546,7 @@
   },
   {
    "source": "scene:SunlitMargin",
-   "text": "Look"
-  },
-  {
-   "source": "scene:SunlitMargin",
-   "text": "look"
-  },
-  {
-   "source": "scene:SunlitMargin",
-   "text": "An independent personal project; not affiliated with Anthropic, OpenAI or Anomaly. Logos belong to their owners."
-  },
-  {
-   "source": "scene:SunlitMargin",
-   "text": "look"
+   "text": "D\\u0101r an-Naskh"
   },
   {
    "source": "scene:SunlitMargin",
@@ -534,19 +558,7 @@
   },
   {
    "source": "scene:SunlitMargin",
-   "text": "Hold Esc to skip   \\xB7   or press it twice"
-  },
-  {
-   "source": "scene:SunlitMargin",
-   "text": "the dyer"
-  },
-  {
-   "source": "scene:SunlitMargin",
-   "text": "OpenCode"
-  },
-  {
-   "source": "scene:SunlitMargin",
-   "text": "the Presshouse"
+   "text": "K\\u0101rg\\u0101h Row"
   },
   {
    "source": "scene:SunlitMargin",
@@ -554,23 +566,15 @@
   },
   {
    "source": "scene:SunlitMargin",
-   "text": "D\\u0101r an-Naskh"
-  },
-  {
-   "source": "scene:SunlitMargin",
    "text": "look"
   },
   {
    "source": "scene:SunlitMargin",
-   "text": "Pause"
+   "text": "the arched bridge"
   },
   {
    "source": "scene:SunlitMargin",
-   "text": "The path inside is not written in this build."
-  },
-  {
-   "source": "scene:SunlitMargin",
-   "text": "Codex"
+   "text": "look"
   },
   {
    "source": "scene:SunlitMargin",
@@ -582,27 +586,11 @@
   },
   {
    "source": "scene:SunlitMargin",
-   "text": "UNCHECKED \\xB7 NO PRINT \\xB7"
-  },
-  {
-   "source": "scene:SunlitMargin",
-   "text": "AL-H\\u0100MISH  \\xB7  THE MARGIN"
-  },
-  {
-   "source": "scene:SunlitMargin",
-   "text": "K\\u0101rg\\u0101h Row"
-  },
-  {
-   "source": "scene:SunlitMargin",
    "text": "the Copyhouse, on the far cliff"
   },
   {
    "source": "scene:SunlitMargin",
-   "text": "Tuck"
-  },
-  {
-   "source": "scene:SunlitMargin",
-   "text": "Burj ar-Rasm"
+   "text": "the Presshouse"
   },
   {
    "source": "scene:SunlitMargin",
@@ -610,11 +598,23 @@
   },
   {
    "source": "scene:SunlitMargin",
+   "text": "Hesper's Qan\\u1E6Dara"
+  },
+  {
+   "source": "scene:SunlitMargin",
    "text": "look"
   },
   {
    "source": "scene:SunlitMargin",
-   "text": "the Paper Market"
+   "text": "UNCHECKED \\xB7 NO PRINT \\xB7"
+  },
+  {
+   "source": "scene:SunlitMargin",
+   "text": "S\\u016Bq al-Waraq"
+  },
+  {
+   "source": "scene:SunlitMargin",
+   "text": "An independent personal project; not affiliated with Anthropic, OpenAI or Anomaly. Logos belong to their owners."
   },
   {
    "source": "places.json",

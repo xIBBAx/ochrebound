@@ -442,4 +442,59 @@ def props_life(B, W):
     B.box("props", o, "timber_dark", -0.56, 0.56, -0.06, 0.0, 1.94, 2.02)
     B.box("props", o, "timber_dark", -0.7, 0.7, -0.12, -0.06, 0.9, 1.06, rot=0.12)
     B.box("props", o, "brass", -0.1, 0.1, -0.14, -0.11, 0.86, 1.1)
+    stage1_props(B)
+
+
+def stage1_props(B):
+    """Stage 1 art for the four world slots (docs/WORLD_DESIGN.md: Stage 0 to Stage 4), rendered alone like every prop,
+    pivot = world origin. Shown only by the dev hook in Milestone 1; the lantern line also gives the opening its
+    foreground (a blurred copy crosses the lens as the view comes down)."""
+    import math
+    # market.lamps -> lantern_line: a rope strung across the market, six vellum lanterns (two red) on short drops
+    o = "prop_lantern_line"
+    span, sag, n = 4.4, 0.42, 26
+    cosh = math.cosh
+    zc = lambda x: -sag * (1.0 - (cosh(x / 1.9) - 1.0) / (cosh(span / 2 / 1.9) - 1.0))   # catenary: 0 at the ends, -sag mid-span
+    pts = [Vector((-span / 2 + span * k / n, 0, zc(-span / 2 + span * k / n))) for k in range(n + 1)]
+    for a, b in zip(pts, pts[1:]):
+        B.cyl("props", o, "rope", a, b, 0.012, seg=6)
+    for k, lx in enumerate((-1.75, -1.05, -0.35, 0.35, 1.05, 1.75)):
+        z = zc(lx)
+        B.cyl("props", o, "rope", (lx, 0, z), (lx, 0, z - 0.12), 0.006, seg=5)
+        mat = "vellum_red" if k in (1, 4) else "vellum"
+        B.sphere("props", o, mat, (lx, 0, z - 0.27), 0.11, sz=1.35, seg=12)
+        B.cyl("props", o, "iron", (lx, 0, z - 0.12), (lx, 0, z - 0.14), 0.05, seg=8)
+        B.cyl("props", o, "iron", (lx, 0, z - 0.41), (lx, 0, z - 0.43), 0.045, seg=8)
+    # market.board -> checked_board: the notice board after the town learns to check: pages with a thumbprint each
+    o = "prop_checked_board"
+    B.box("props", o, "timber_dark", -0.66, 0.66, -0.05, 0.05, 0.0, 0.08)
+    for x in (-0.6, 0.6):
+        B.box("props", o, "timber_dark", x - 0.05, x + 0.05, -0.05, 0.05, -0.9, 1.0)
+    B.box("props", o, "timber", -0.6, 0.6, -0.03, 0.03, 0.08, 0.95)
+    for k, (px, pz, w, h) in enumerate(((-0.45, 0.62, 0.32, 0.26), (-0.05, 0.6, 0.3, 0.3), (0.32, 0.64, 0.26, 0.24),
+                                         (-0.36, 0.2, 0.3, 0.3), (0.06, 0.22, 0.28, 0.26), (0.38, 0.18, 0.24, 0.3))):
+        B.box("props", o, "paper", px - w / 2, px + w / 2, -0.05, -0.035, pz - h / 2, pz + h / 2, rot=(k % 3 - 1) * 0.05)
+        B.sphere("props", o, "ochre", (px + w / 2 - 0.06, -0.056, pz - h / 2 + 0.06), 0.022, sy=0.25, seg=8)   # the thumbprint
+        B.box("props", o, "chalk", px - w / 2 + 0.04, px - w / 2 + 0.1, -0.058, -0.052, pz + h / 2 - 0.08, pz + h / 2 - 0.06, rot=0.6)
+    # bridge.rails -> braced_rails: a 4 m handrail section with posts and cross braces (four along the bridge)
+    o = "prop_braced_rails"
+    for x in (0.0, 1.0, 2.0, 3.0, 4.0):
+        B.box("props", o, "timber_dark", x - 0.04, x + 0.04, -0.04, 0.04, 0.0, 1.05)
+    B.box("props", o, "timber", -0.05, 4.05, -0.05, 0.05, 1.0, 1.09)
+    B.box("props", o, "timber", -0.02, 4.02, -0.03, 0.03, 0.5, 0.56)
+    for x in (0.0, 1.0, 2.0, 3.0):
+        B.cyl("props", o, "timber", (x + 0.05, 0.0, 0.08), (x + 0.95, 0.0, 0.95), 0.022, seg=6)
+        B.cyl("props", o, "rope", (x + 0.05, -0.01, 0.95), (x + 0.95, -0.01, 0.08), 0.01, seg=5)
+    # bridge.lift -> rope_lift: a timber gantry with a pulley, a rope and a basket platform
+    o = "prop_rope_lift"
+    for x in (-0.55, 0.55):
+        B.box("props", o, "timber_dark", x - 0.06, x + 0.06, -0.06, 0.06, 0.0, 2.6)
+    B.box("props", o, "timber_dark", -0.68, 0.68, -0.07, 0.07, 2.5, 2.64)
+    B.cyl("props", o, "iron", (0.0, -0.12, 2.38), (0.0, 0.12, 2.38), 0.16, seg=16)
+    B.cyl("props", o, "brass", (0.0, -0.14, 2.38), (0.0, 0.14, 2.38), 0.04, seg=8)
+    for x in (-0.16, 0.16):
+        B.cyl("props", o, "rope", (x, 0, 2.38), (x * 1.6, 0, 0.62), 0.012, seg=5)
+    B.box("props", o, "timber", -0.42, 0.42, -0.3, 0.3, 0.42, 0.5)
+    B.box("props", o, "rope", -0.42, 0.42, -0.31, -0.29, 0.5, 0.66)
+    B.box("props", o, "rope", -0.42, 0.42, 0.29, 0.31, 0.5, 0.66)
 

@@ -135,6 +135,23 @@ namespace Ochrebound.Tests
         }
 
         [UnityTest]
+        public IEnumerator TheDevHookShowsStageOneArtInEverySlot()
+        {
+            yield return Load("SunlitMargin");
+            string log = DevWorldStage.Apply(1);                  // editor and development builds only
+            yield return null;
+            var slots = Object.FindObjectsByType<WorldSlot>(FindObjectsInactive.Include, FindObjectsSortMode.None);
+            Assert.That(slots.Length, Is.EqualTo(4));
+            foreach (var s in slots)
+            {
+                var v = s.Variants.Find(x => x.Name == s.Showing);
+                Assert.That(v != null && v.Root != null && v.Root.activeSelf && v.Root.GetComponentsInChildren<SpriteRenderer>().Length > 0, Is.True, $"{s.Id} shows {s.Showing} with art");
+            }
+            StringAssert.DoesNotContain("no art", log);
+            Assert.That(DevWorldStage.LastReport.PlayerChanges, Is.Empty, "players still see Stage 0");
+        }
+
+        [UnityTest]
         public IEnumerator TouchTabsWalkTheCharacter()
         {
             var ts = InputSystem.AddDevice<Touchscreen>();

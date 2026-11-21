@@ -396,6 +396,13 @@ namespace Ochrebound.EditorTools
             // painting; later variants get their own art in later milestones. Only the dev hook (DevWorldStage) swaps them.
             {
                 var slotRoot = new GameObject("World slots").transform;
+                var stage1 = new Dictionary<string, (string prop, Vector3[] at)>
+                {
+                    { "market.lamps", ("prop_lantern_line", new[] { new Vector3(6.0f, 3.9f, 0) }) },
+                    { "market.board", ("prop_checked_board", new[] { new Vector3(9.0f, 0.92f, 0) }) },
+                    { "bridge.rails", ("prop_braced_rails", new[] { new Vector3(30.1f, 1.6f, 0), new Vector3(34.1f, 1.6f, 0), new Vector3(38.1f, 1.6f, 0), new Vector3(42.1f, 1.6f, 0) }) },
+                    { "bridge.lift", ("prop_rope_lift", new[] { new Vector3(46.7f, 1.6f, 0) }) },
+                };
                 var where = new Dictionary<string, Vector3>
                 {
                     { "market.lamps", new Vector3(6.0f, 2.2f, 0) }, { "market.board", new Vector3(9.0f, 0.9f, 0) },
@@ -409,6 +416,15 @@ namespace Ochrebound.EditorTools
                         var ws = go.AddComponent<WorldSlot>(); ws.Id = sl.Id;
                         var shipped = new GameObject(sl.VariantByStage[0] + " (as painted)"); shipped.transform.SetParent(go.transform, false);
                         ws.Variants.Add(new WorldSlot.Variant { Name = sl.VariantByStage[0], Root = shipped });
+                        // Stage 1 art (dev hook only in Milestone 1): new props rendered and painted like the rest of the town
+                        if (stage1.TryGetValue(sl.Id, out var s1) && P(s1.prop) != null)
+                        {
+                            var v1 = new GameObject(sl.VariantByStage[1]); v1.transform.SetParent(go.transform, false);
+                            foreach (var spot in s1.at)
+                                Sprite($"{s1.prop} {spot.x:0.0}", PropSprite(P(s1.prop)), v1.transform, spot - go.transform.position, -7);
+                            v1.SetActive(false);
+                            ws.Variants.Add(new WorldSlot.Variant { Name = sl.VariantByStage[1], Root = v1 });
+                        }
                     }
             }
 
@@ -515,7 +531,28 @@ namespace Ochrebound.EditorTools
             var bar = Paper("Skip bar", barPivot, Vector3.zero, hw, 0.03f, 304, unlit: true);
             bar.color = new Color(InkPalette.Ink.r, InkPalette.Ink.g, InkPalette.Ink.b, 0f);
 
+            // depth for the descent: a defocused lantern line crossing the lens, and a band of morning mist
+            SpriteRenderer lanterns = null, mist = null;
+            var nearPath = Art + "/lantern_line_near.png";
+            if (File.Exists(Path.Combine(Application.dataPath, "..", nearPath)))
+            {
+                var tex = AssetDatabase.LoadAssetAtPath<Texture2D>(nearPath);
+                var sp = Import(nearPath, 1f, new Vector2(0.5f, 0.5f), 2048, false, true);
+                var ti = (TextureImporter)AssetImporter.GetAtPath(nearPath);
+                ti.spritePixelsPerUnit = sp.texture.width / 11.0f; ti.SaveAndReimport();             // the line spans ~11 m: magnified, near the lens
+                lanterns = Sprite("Lanterns near the lens", AssetDatabase.LoadAssetAtPath<Sprite>(nearPath), root, Vector3.zero, 47, true);
+                lanterns.enabled = false;
+            }
+            var mistPath = Art + "/mist_band.png";
+            if (File.Exists(Path.Combine(Application.dataPath, "..", mistPath)))
+            {
+                var msp = Import(mistPath, 2048f / 14f, new Vector2(0.5f, 0.5f), 2048, false, true);
+                mist = Sprite("Morning mist", msp, root, Vector3.zero, 44, false);
+                mist.sharedMaterial = ProjectSetup.SpriteUnlit; mist.color = new Color(1, 1, 1, 0);
+            }
+
             var scene = root.gameObject.AddComponent<Ochrebound.Game.Cinema.UncheckedPageOpening>();
+            scene.Lanterns = lanterns; scene.Mist = mist;
             scene.Shot = shot; scene.Gameplay = gameplay; scene.Brain = camGo.GetComponent<Unity.Cinemachine.CinemachineBrain>();
             scene.Sun = sun; scene.Window = window; scene.Page = page; scene.Wash = wash; scene.Title = title;
 
