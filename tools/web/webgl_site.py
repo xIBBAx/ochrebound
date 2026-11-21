@@ -1,0 +1,63 @@
+"""Turn the Unity WebGL build into a static site any host can serve (Cloudflare Pages: 25 MiB per file).
+
+    ~/.venvs/ochrebound/bin/python -I tools/web/webgl_site.py [--build D:/ochrebound-web/Ochrebound/Builds/WebGL] [--out D:/ochrebound-web/dist]
+    npx wrangler@4 pages deploy D:/ochrebound-web/dist --project-name ochrebound --branch main
+
+Unity's file names are read from the build's own index.html. Files over 24 MiB are split into parts named by content
+hash; the page downloads them (with a real progress bar and the browser's Cache API, so a second visit is instant),
+joins them into a Blob and hands Unity a blob URL. The build is gzip with Unity's own decompression, so no special
+server headers are needed. The page is noindex (an unlisted private preview), and says plainly who made it.
+"""
+import argparse
+import hashlib
+import json
+import re
+import shutil
+from pathlib import Path
+
+PART = 24 * 1024 * 1024
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--build", default="/mnt/d/ochrebound-web/Ochrebound/Builds/WebGL")
+    ap.add_argument("--out", default="/mnt/d/ochrebound-web/dist")
+    a = ap.parse_args()
+    build, out = Path(a.build), Path(a.out)
+    html = (build / "index.html").read_text()
+    names = {}
+    for key in ("loaderUrl", "dataUrl", "frameworkUrl", "codeUrl"):
+        m = re.search(rf'{key}\s*[:=]\s*buildUrl\s*\+\s*"/([^"]+)"', html)
+        if not m:
+            raise SystemExit(f"could not find {key} in the build's index.html")
+        names[key] = m.group(1)
+    if out.exists():
+        shutil.rmtree(out)
+    (out / "Build").mkdir(parents=True)
+    manifest = {}
+    for key, fn in names.items():
+        src = build / "Build" / fn
+        data = src.read_bytes()
+        if len(data) <= PART:
+            shutil.copy(src, out / "Build" / fn)
+            manifest[key] = {"url": "Build/" + fn, "size": len(data)}
+        else:
+            parts = []
+            for i in range(0, len(data), PART):
+                chunk = data[i:i + PART]
+                pn = f"{fn}.{hashlib.sha256(chunk).hexdigest()[:12]}.part"
+                (out / "Build" / pn).write_bytes(chunk)
+                parts.append({"url": "Build/" + pn, "size": len(chunk)})
+            manifest[key] = {"parts": parts, "size": len(data)}
+    tpl = (Path(__file__).parent / "webgl_index.html").read_text()
+    (out / "index.html").write_text(tpl.replace("/*MANIFEST*/null", json.dumps(manifest)))
+    (out / "robots.txt").write_text("User-agent: *\nDisallow: /\n")
+    (out / "_headers").write_text("/*\n  X-Robots-Tag: noindex\n  X-Content-Type-Options: nosniff\n/Build/*\n  Cache-Control: public, max-age=31536000, immutable\n")
+    total = sum(f.stat().st_size for f in out.rglob("*") if f.is_file())
+    big = max(f.stat().st_size for f in out.rglob("*") if f.is_file())
+    print(json.dumps({k: (v.get("size"), len(v.get("parts", [])) or 1) for k, v in manifest.items()}))
+    print(f"site: {sum(1 for f in out.rglob('*') if f.is_file())} files, {total / 1e6:.1f} MB, largest {big / 1e6:.1f} MB")
+
+
+if __name__ == "__main__":
+    main()
