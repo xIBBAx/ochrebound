@@ -50,6 +50,7 @@ namespace Ochrebound.Game
         public static bool Pressed()
         {
             if (Time.frameCount == ScriptedPulseFrame) return true;
+            if (PlayerInput2D.Blocked) return false;          // nothing is interacted with while the controls are taken
             var k = UnityEngine.InputSystem.Keyboard.current;
             if (k != null && (k.eKey.wasPressedThisFrame || k.upArrowKey.wasPressedThisFrame || k.wKey.wasPressedThisFrame)) return true;
             var g = UnityEngine.InputSystem.Gamepad.current;

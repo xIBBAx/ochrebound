@@ -10,8 +10,18 @@ namespace Ochrebound.Game
     {
         public interface IScript { MoveInput Sample(int step); }
         public IScript Script;
-        public static bool Blocked;   // a panel (the Atelier) is open: the body stands still
-        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)] static void ResetStatics() { Blocked = false; }
+        // Input locks: anything that takes the controls (the Atelier, a cinematic) holds a lock; the body stands still
+        // while any lock is held, and for a short quarantine after the last one is released, so a key held through a
+        // cinematic does not throw the character the moment play resumes.
+        static readonly System.Collections.Generic.HashSet<object> locks = new System.Collections.Generic.HashSet<object>();
+        static float quarantineUntil = -1f;
+        public static bool Blocked => locks.Count > 0 || Time.time < quarantineUntil;
+        public static void Lock(object owner) => locks.Add(owner);
+        public static void Unlock(object owner, float quarantine = 0f)
+        {
+            if (locks.Remove(owner) && quarantine > 0f) quarantineUntil = Mathf.Max(quarantineUntil, Time.time + quarantine);
+        }
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)] static void ResetStatics() { locks.Clear(); quarantineUntil = -1f; }
         InputAction move, jump, crouch;
         bool jumpLatched;
         int step;

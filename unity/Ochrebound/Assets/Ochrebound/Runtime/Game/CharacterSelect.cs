@@ -36,6 +36,12 @@ namespace Ochrebound.Game
         public SpriteRenderer Wash;               // full-screen paper sheet for the dissolve
         public TextMeshPro Prompt;                // the key hints: hidden while the Atelier (with its own hints) is open
         float promptAlpha = -1f;
+        // the Title: the name over the cast standing in shade; any key brings the choice in (Core.Cinema.GameFlow)
+        public TextMeshPro TitleText, Question, PressKey;
+        public float TitleRestY = 3.05f, TitleOpenY = 0.95f, TitleOpenScale = 1.35f;
+        readonly Ochrebound.Core.Cinema.GameFlow flow = new Ochrebound.Core.Cinema.GameFlow();
+        float titleT = -1f;
+        bool titlePhase;
         public string NextScene = "SunlitMargin";
         public float LitIntensity = 1.15f, ShadeIntensity = 0.32f;
 
@@ -59,6 +65,32 @@ namespace Ochrebound.Game
             foreach (var c in Candidates) c.Anim.Play("idle", true);
             for (int i = 0; i < Candidates.Length; i++) Candidates[i].Lit = i == index ? 1f : 0f;
             if (Wash != null) Wash.color = new Color(1, 1, 1, 0);
+            if (Prompt != null) promptAlpha = Prompt.alpha;
+            titlePhase = !demo && TitleText != null;
+            if (titlePhase) { PoseTitle(0f); foreach (var c in Candidates) c.Lit = 0f; }
+            else flow.Begin();
+        }
+
+        /// <summary>k = 0: the title alone; 1: the select screen.</summary>
+        void PoseTitle(float k)
+        {
+            bool reduced = PlayerPrefs.GetInt("ochre.reduced_motion", 0) == 1;
+            float m = reduced ? 1f : k;                                   // reduced: no travel, a crossfade only
+            if (TitleText != null)
+            {
+                TitleText.transform.position = new Vector3(TitleText.transform.position.x, Mathf.Lerp(TitleOpenY, TitleRestY, reduced ? (k < 0.5f ? 0f : 1f) : m), TitleText.transform.position.z);
+                TitleText.transform.localScale = Vector3.one * Mathf.Lerp(TitleOpenScale, 1f, reduced ? (k < 0.5f ? 0f : 1f) : m);
+            }
+            float fade = Mathf.Clamp01((k - 0.35f) / 0.65f);
+            if (Question != null) Question.alpha = fade;
+            if (Prompt != null) Prompt.alpha = promptAlpha * fade;
+            if (PressKey != null) PressKey.alpha = 1f - Mathf.Clamp01(k / 0.3f);
+            foreach (var c in Candidates)
+            {
+                if (c.Name != null) c.Name.alpha = fade;
+                if (c.Epithet != null) c.Epithet.alpha = fade;
+                if (c.Line != null) c.Line.alpha = 0f;
+            }
         }
 
         int ReadNav(out bool confirm)
@@ -94,6 +126,23 @@ namespace Ochrebound.Game
         {
             float dt = Time.deltaTime;
             navCooldown -= dt;
+            if (titlePhase)
+            {
+                var kb = Keyboard.current; var gp = Gamepad.current;
+                bool any = (kb != null && kb.anyKey.wasPressedThisFrame) ||
+                           (gp != null && (gp.buttonSouth.wasPressedThisFrame || gp.startButton.wasPressedThisFrame || gp.buttonEast.wasPressedThisFrame
+                                           || gp.buttonNorth.wasPressedThisFrame || gp.buttonWest.wasPressedThisFrame));
+                if (titleT < 0f && any) { titleT = 0f; flow.Begin(); }
+                if (titleT >= 0f)
+                {
+                    titleT += dt / (PlayerPrefs.GetInt("ochre.reduced_motion", 0) == 1 ? 0.35f : 0.9f);
+                    float e = Mathf.Clamp01(titleT); e = e * e * (3f - 2f * e);
+                    PoseTitle(e);
+                    if (titleT >= 1f) titlePhase = false;
+                }
+                t += dt;
+                return;
+            }
             if (Prompt != null)
             {
                 if (promptAlpha < 0f) promptAlpha = Prompt.alpha;
@@ -146,6 +195,8 @@ namespace Ochrebound.Game
         void Confirm()
         {
             confirmed = true;
+            flow.Choose();
+            PlayerPrefs.SetInt("ochre.opening", 1);            // the Sunlit Margin opens with "The Unchecked Page"
             var c = Candidates[index];
             PlayerPrefs.SetString(CharacterRoster.PrefKey, c.Id);
             ProgressService.Instance.Record(new Ochrebound.Core.Progress.LedgerEvent(Ochrebound.Core.Progress.EventKind.CharacterChosen, c.Id));

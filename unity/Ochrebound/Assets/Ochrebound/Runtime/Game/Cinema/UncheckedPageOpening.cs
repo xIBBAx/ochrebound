@@ -1,0 +1,107 @@
+using Ochrebound.Core.Cinema;
+using TMPro;
+using Unity.Cinemachine;
+using UnityEngine;
+using UnityEngine.Rendering.Universal;
+
+namespace Ochrebound.Game.Cinema
+{
+    /// <summary>
+    /// "The Unchecked Page" posed in the Sunlit Margin (Core: UncheckedPage). A dedicated Cinemachine shot holds high on
+    /// the cliffs and the Copyhouse's dark window, a smooth page slips out at 2.4 s and is carried downwind across the
+    /// frame, and the shot comes down to the street, arriving with zero velocity on the gameplay camera's own pose, so
+    /// the handback is a cut between two identical frames. Light and sound come up with the morning.
+    /// </summary>
+    public sealed class UncheckedPageOpening : MonoBehaviour, ICinematicScene
+    {
+        public CinemachineCamera Shot, Gameplay;
+        public CinemachineBrain Brain;
+        public Light2D Sun;
+        public Transform Window;                       // the Copyhouse's open shutter (a child of the far layer)
+        public SpriteRenderer Page, Wash;
+        public TextMeshPro Title;
+        public float PageWidth = 0.26f;
+
+        public double Length => UncheckedPage.Length;
+        public Caption[] SoundCaptions => UncheckedPage.SoundCaptions;
+        public Vector2 ReleaseOnScreen { get; private set; }   // where the page left the window, relative to the view centre
+        float sunBase = 1f, pageScale = 1f;
+        Vector3 releaseScreen; bool released;
+        CinemachineBlendDefinition savedBlend;
+
+        public void Begin(MotionProfile profile)
+        {
+            if (Sun != null) sunBase = Sun.intensity;
+            if (Gameplay != null) Gameplay.StandbyUpdate = CinemachineVirtualCameraBase.StandbyUpdateMode.Always;
+            if (Shot != null) { Shot.Priority = 40; Shot.gameObject.SetActive(true); }
+            if (Page != null) { pageScale = PageWidth / Mathf.Max(0.001f, Page.sprite != null ? Page.sprite.bounds.size.x : 1f); Page.enabled = false; }
+        }
+
+        (Vector2 pos, float ortho) GameplayPose()
+        {
+            if (Gameplay == null) return (Vector2.zero, 2.8f);
+            var st = Gameplay.State;
+            var p = st.GetFinalPosition();
+            return (new Vector2(p.x, p.y), Gameplay.Lens.OrthographicSize);
+        }
+
+        public void Pose(double t, MotionProfile profile)
+        {
+            var (end, ortho) = GameplayPose();
+            var pose = UncheckedPage.Camera(t, profile, end.x, end.y, ortho);
+            if (Shot != null)
+            {
+                Shot.transform.position = new Vector3((float)pose.X, (float)pose.Y, Shot.transform.position.z);
+                var lens = Shot.Lens; lens.OrthographicSize = (float)pose.Ortho; Shot.Lens = lens;
+            }
+            if (Sun != null) Sun.intensity = sunBase * (float)UncheckedPage.Light(t);
+            AudioListener.volume = (float)UncheckedPage.Ambience(t);
+            if (Wash != null) { var c = Wash.color; c.a = (float)UncheckedPage.Wash(t, profile); Wash.color = c; }
+            if (Title != null) Title.alpha = (float)UncheckedPage.Title(t);
+
+            // the page: leaves the window's place on screen, carried downwind (screen-relative, so it crosses the frame
+            // as the camera comes down beside it)
+            var (dx, dy, tumble, visible) = UncheckedPage.Page(t);
+            Vector3 cam = Shot != null ? Shot.transform.position : Vector3.zero;
+            if (!released && t >= UncheckedPage.PageRelease && Window != null)
+            {
+                releaseScreen = Window.position - cam;
+                ReleaseOnScreen = new Vector2(releaseScreen.x, releaseScreen.y);
+                released = true;
+            }
+            if (Page != null)
+            {
+                bool show = released && visible;
+                Page.enabled = show;
+                if (show)
+                {
+                    Page.transform.position = new Vector3(cam.x + releaseScreen.x + (float)dx, cam.y + releaseScreen.y + (float)dy, 0f);
+                    Page.transform.localScale = new Vector3(pageScale * Mathf.Max(0.12f, Mathf.Abs((float)tumble)) * Mathf.Sign((float)tumble + 1e-4f), pageScale, 1f);
+                }
+            }
+        }
+
+        public void HandBack()
+        {
+            if (Brain != null) { savedBlend = Brain.DefaultBlend; Brain.DefaultBlend = new CinemachineBlendDefinition(CinemachineBlendDefinition.Styles.Cut, 0f); }
+            if (Shot != null) Shot.Priority = 0;
+            if (Gameplay != null) Gameplay.StandbyUpdate = CinemachineVirtualCameraBase.StandbyUpdateMode.RoundRobin;
+            if (Sun != null) Sun.intensity = sunBase;
+            AudioListener.volume = 1f;
+            if (Page != null) Page.enabled = false;
+            if (Wash != null) { var c = Wash.color; c.a = 0f; Wash.color = c; }
+            if (Title != null) Title.alpha = 0f;
+            restoreBlendFrame = Time.frameCount + 3;
+        }
+
+        int restoreBlendFrame = -1;
+        void LateUpdate()
+        {
+            if (restoreBlendFrame > 0 && Time.frameCount >= restoreBlendFrame && Brain != null)
+            {
+                Brain.DefaultBlend = savedBlend; restoreBlendFrame = -1;
+                if (Shot != null) Shot.gameObject.SetActive(false);
+            }
+        }
+    }
+}

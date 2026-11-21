@@ -118,6 +118,7 @@ namespace Ochrebound.EditorTools
                 {
                     var pb = under.bounds; const float m = 0.02f;
                     row.fitsPaper = wmin.x >= pb.min.x + m && wmax.x <= pb.max.x - m && wmin.y >= pb.min.y + m && wmax.y <= pb.max.y - m;
+                    if (!row.fitsPaper) row.note += $"paper {pb.min.x:0.000},{pb.min.y:0.000}..{pb.max.x:0.000},{pb.max.y:0.000} text {wmin.x:0.000},{wmin.y:0.000}..{wmax.x:0.000},{wmax.y:0.000}; ";
                 }
                 // camera-held type: on screen at every common aspect
                 var anchor = t.GetComponentInParent<ScreenAnchor>();

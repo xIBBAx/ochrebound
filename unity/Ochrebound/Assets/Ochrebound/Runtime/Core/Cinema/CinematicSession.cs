@@ -28,6 +28,8 @@ namespace Ochrebound.Core.Cinema
         public bool InputLocked => Phase == SessionPhase.Playing || Phase == SessionPhase.Skipping || Phase == SessionPhase.HandingBack;
         public double SkipProgress => Math.Min(1.0, held / HoldToSkipSeconds);
         public bool WasSkipped { get; private set; }
+        public bool Paused { get; private set; }
+        public SkipGesture Skip { get; } = new SkipGesture();
         readonly List<Caption> captions;
         double held, handback;
 
@@ -39,9 +41,25 @@ namespace Ochrebound.Core.Cinema
 
         public void Play() { if (Phase == SessionPhase.Idle) { Phase = SessionPhase.Playing; Time = 0; } }
 
+        /// <summary>Pause freezes the clock (and the skip gesture); nothing advances until resumed.</summary>
+        public void SetPaused(bool paused) { if (Phase == SessionPhase.Playing) Paused = paused; else Paused = false; }
+
+        /// <summary>Advance by dt with the full skip gesture: hold 1.0 s, or press twice within 3 s.</summary>
+        public void Tick(double dt, bool skipHeld, bool skipPressed)
+        {
+            if (Paused) return;
+            if (Phase == SessionPhase.Playing)
+            {
+                Skip.Step(dt, skipHeld, skipPressed);
+                if (Skip.Triggered) { Phase = SessionPhase.Skipping; WasSkipped = true; return; }
+            }
+            Tick(dt, false);
+        }
+
         /// <summary>Advance by dt. skipHeld: the skip control is held this step (keyboard, pad or pointer).</summary>
         public void Tick(double dt, bool skipHeld)
         {
+            if (Paused) return;
             switch (Phase)
             {
                 case SessionPhase.Playing:

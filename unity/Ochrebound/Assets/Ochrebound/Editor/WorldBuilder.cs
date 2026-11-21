@@ -227,7 +227,7 @@ namespace Ochrebound.EditorTools
 
             // player (the same rig as the Gate room), camera, respawn
             var body = BuildPlayer(spec.spawn, camGo, out var anim, out var driver);
-            CameraRigBuilder.Build(cam, body, new Rect(spec.bounds.x0, spec.bounds.y0, spec.bounds.x1 - spec.bounds.x0, spec.bounds.y1 - spec.bounds.y0), out var camFocus);
+            var gameplayCam = CameraRigBuilder.Build(cam, body, new Rect(spec.bounds.x0, spec.bounds.y0, spec.bounds.x1 - spec.bounds.x0, spec.bounds.y1 - spec.bounds.y0), out var camFocus);
             var flex = new GameObject("Bridge flex").AddComponent<BridgeFlex>();
             flex.Segments = deckSegs.ToArray(); flex.Posts = spec.bridge.posts; flex.Deck = spec.bridge.deck; flex.SagMax = spec.bridge.sag_max; flex.Body = body;
             var guard = new GameObject("Respawn").AddComponent<RespawnGuard>();
@@ -423,9 +423,101 @@ namespace Ochrebound.EditorTools
             camGo.AddComponent<InkHud>().Text = hud;
 
             BuildPlaceCards(root, camGo, body, display, italic, ui);
+            BuildOpening(camGo, gameplayCam, sun, layers.TryGetValue("far", out var openingFar) ? openingFar : null, display, text, ui);
 
             EditorSceneManager.SaveScene(scene, ScenePath);
             Debug.Log("Ochrebound: Sunlit Margin built");
+        }
+
+        // ---- "The Unchecked Page": the opening, run by the reusable CinematicDirector (docs/CINEMATIC_DIRECTION.md)
+        const string Cinematics = ProjectSetup.Root + "/Cinematics";
+
+        static void BuildOpening(GameObject camGo, Unity.Cinemachine.CinemachineCamera gameplay, Light2D sun, Transform far,
+                                 TMP_FontAsset display, TMP_FontAsset text, TMP_FontAsset ui)
+        {
+            var root = new GameObject("Opening: The Unchecked Page").transform;
+            var shot = new GameObject("CM_Opening").AddComponent<Unity.Cinemachine.CinemachineCamera>();
+            shot.transform.SetParent(root, false);
+            shot.transform.position = gameplay.transform.position;
+            shot.Priority = 0;
+            var lens = shot.Lens; lens.OrthographicSize = CameraRigBuilder.BaseOrtho; shot.Lens = lens;
+            shot.gameObject.SetActive(false);
+
+            Transform window = null;
+            if (far != null)
+            {
+                window = new GameObject("Copyhouse window").transform;      // the open shutter the smooth pages leave from
+                window.SetParent(far, false);
+                window.localPosition = new Vector3(21.56f, 17.0f, 0f);
+            }
+            var pageSp = AssetDatabase.LoadAssetAtPath<Sprite>(Art + "/smooth_page.png");
+            var page = Sprite("Unchecked page", pageSp, root, Vector3.zero, 45, true);
+            page.enabled = false;
+
+            // camera-held layers: the paper the scene inks in from, the title, the caption plate, the skip hint
+            var held = new GameObject("Opening (camera)").AddComponent<ScreenAnchor>();
+            held.transform.SetParent(camGo.transform, false);
+            held.Viewport = new Vector2(0.5f, 0.5f); held.BaseOrtho = CameraRigBuilder.BaseOrtho;
+            held.Place(CameraRigBuilder.BaseOrtho, 16f / 9f);
+            var wash = Paper("Paper wash", held.transform, new Vector3(0, 0, 0.5f), 17f, 7.5f, 300, unlit: true);
+            wash.color = new Color(1, 1, 1, 0);
+            var title = Text("Opening title", "The Unchecked Page", display, 4.2f, new Vector3(0, 1.0f, 0f), held.transform, 0f, 9f);
+            title.sortingOrder = 302;
+            var titleSlip = Paper("Opening title slip", held.transform, new Vector3(0, 0.98f, 0.05f), 5.6f, 0.95f, 301, unlit: true);
+            titleSlip.color = new Color(1, 1, 1, 0);
+            titleSlip.gameObject.AddComponent<FollowAlpha>().Source = title;
+            var plate = Paper("Caption plate", held.transform, new Vector3(0, -2.05f, 0.05f), 6.2f, 0.72f, 302, unlit: true);
+            plate.color = new Color(0.118f, 0.078f, 0.063f, 0f);                 // #1E1410 at 82 % when shown
+            var caption = Text("Caption", "", text, 2.4f, new Vector3(0, -2.05f, 0f), held.transform, 0f, 6.0f);
+            caption.color = new Color(0.957f, 0.925f, 0.867f, 0f);                // #F4ECDD
+            caption.sortingOrder = 303;
+            // the skip hint: its own bottom-right anchor, right-aligned, its slip and fill bar cut to the measured text
+            var skipCorner = new GameObject("Opening skip (camera)").AddComponent<ScreenAnchor>();
+            skipCorner.transform.SetParent(camGo.transform, false);
+            skipCorner.Viewport = new Vector2(0.975f, 0.075f); skipCorner.BaseOrtho = CameraRigBuilder.BaseOrtho;
+            skipCorner.Place(CameraRigBuilder.BaseOrtho, 16f / 9f);
+            var hint = Text("Skip hint", "Hold Esc to skip   \u00B7   or press it twice", ui, 1.15f, Vector3.zero, skipCorner.transform, 0f, 4.4f);
+            hint.alignment = TextAlignmentOptions.Right; hint.textWrappingMode = TextWrappingModes.NoWrap; hint.sortingOrder = 303;
+            hint.rectTransform.pivot = new Vector2(1f, 0.5f); hint.transform.localPosition = new Vector3(-0.15f, 0f, 0f);
+            hint.color = new Color(InkPalette.Ink.r, InkPalette.Ink.g, InkPalette.Ink.b, 0f);
+            float hw = hint.GetPreferredValues(hint.text).x + 0.06f;
+            // the slip spans the text as drawn (right-aligned text ends on the anchor) with a margin each side
+            var hintPaper = Paper("Skip hint slip", skipCorner.transform, new Vector3((0.17f - (hw + 0.3f)) / 2f, -0.02f, 0.05f), hw + 0.47f, 0.36f, 301, unlit: true);
+            hintPaper.color = new Color(1, 1, 1, 0);
+            var barPivot = new GameObject("Skip bar pivot").transform; barPivot.SetParent(skipCorner.transform, false);
+            barPivot.localPosition = new Vector3(-hw - 0.15f, -0.15f, 0f);                 // the bar fills from its left end
+            var bar = Paper("Skip bar", barPivot, Vector3.zero, hw, 0.03f, 304, unlit: true);
+            bar.color = new Color(InkPalette.Ink.r, InkPalette.Ink.g, InkPalette.Ink.b, 0f);
+
+            var scene = root.gameObject.AddComponent<Ochrebound.Game.Cinema.UncheckedPageOpening>();
+            scene.Shot = shot; scene.Gameplay = gameplay; scene.Brain = camGo.GetComponent<Unity.Cinemachine.CinemachineBrain>();
+            scene.Sun = sun; scene.Window = window; scene.Page = page; scene.Wash = wash; scene.Title = title;
+
+            // Timeline: sequences what is on screen (title, page) on the same clock the director evaluates
+            Directory.CreateDirectory(Cinematics);
+            string tlPath = Cinematics + "/UncheckedPage.playable";
+            AssetDatabase.DeleteAsset(tlPath);
+            var tl = ScriptableObject.CreateInstance<UnityEngine.Timeline.TimelineAsset>();
+            AssetDatabase.CreateAsset(tl, tlPath);
+            var pd = root.gameObject.AddComponent<UnityEngine.Playables.PlayableDirector>();
+            pd.playOnAwake = false; pd.timeUpdateMode = UnityEngine.Playables.DirectorUpdateMode.Manual; pd.playableAsset = tl;
+            void Act(string name, GameObject target, double start, double end)
+            {
+                var track = tl.CreateTrack<UnityEngine.Timeline.ActivationTrack>(null, name);
+                var clip = track.CreateDefaultClip(); clip.start = start; clip.duration = end - start; clip.displayName = name;
+                track.postPlaybackState = UnityEngine.Timeline.ActivationTrack.PostPlaybackState.Inactive;
+                pd.SetGenericBinding(track, target);
+            }
+            Act("Title", title.gameObject, 0.0, Ochrebound.Core.Cinema.UncheckedPage.TitleOut + 0.1);
+            Act("Page", page.gameObject, Ochrebound.Core.Cinema.UncheckedPage.PageRelease, Ochrebound.Core.Cinema.UncheckedPage.Arrive);
+            tl.durationMode = UnityEngine.Timeline.TimelineAsset.DurationMode.FixedLength;
+            tl.fixedDuration = Ochrebound.Core.Cinema.UncheckedPage.Length;
+            EditorUtility.SetDirty(tl); AssetDatabase.SaveAssets();
+
+            var director = root.gameObject.AddComponent<Ochrebound.Game.Cinema.CinematicDirector>();
+            director.SceneBehaviour = scene; director.Timeline = pd;
+            director.Caption = caption; director.CaptionPlate = plate; director.SkipHint = hint; director.SkipBar = bar;
+            hintPaper.gameObject.AddComponent<FollowAlpha>().Source = hint;
         }
 
         // ---- place cards: the town teaches its own names (art/spec/world/places.json; plates by tools/art/arabic_plates.py)

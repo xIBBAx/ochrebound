@@ -17,7 +17,7 @@ namespace Ochrebound.Game
             bool near = Vector2.Distance(Body.Position, transform.position) < Radius;
             if (Prompt != null) Prompt.alpha = Mathf.MoveTowards(Prompt.alpha, near && !Panel.IsOpen ? 1f : 0f, Time.deltaTime * 4f);
             if (PromptSlip != null && Prompt != null) PromptSlip.color = new Color(1, 1, 1, Prompt.alpha);
-            if (!Panel.IsOpen && near && Time.frameCount != Panel.ClosedFrame && InteractInput.Pressed())
+            if (!Panel.IsOpen && near && Time.frameCount != Panel.ClosedFrame && !PlayerInput2D.Blocked && InteractInput.Pressed())
             {
                 string who = PlayerDye != null && PlayerDye.Animator != null && PlayerDye.Animator.Art != null ? PlayerDye.Animator.Art.CharacterId : "ishia";
                 var cam = Camera.main;
@@ -26,9 +26,9 @@ namespace Ochrebound.Game
                 Panel.transform.position = new Vector3(c.x + side * 2.3f, c.y + 0.25f, 0);
                 Panel.Open(who, PlayerDye);
             }
-            PlayerInput2D.Blocked = Panel.IsOpen;
+            if (Panel.IsOpen) PlayerInput2D.Lock(this); else PlayerInput2D.Unlock(this);
         }
 
-        void OnDisable() { PlayerInput2D.Blocked = false; }
+        void OnDisable() { PlayerInput2D.Unlock(this); }
     }
 }

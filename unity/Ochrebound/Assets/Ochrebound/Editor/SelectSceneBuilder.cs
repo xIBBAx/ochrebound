@@ -135,8 +135,11 @@ namespace Ochrebound.EditorTools
             }
             atelier.gameObject.SetActive(false);
             select.Atelier = atelier;
-            Text("Title", "Ochrebound", display, 5.2f, new Vector2(0, 3.05f));
-            Text("Question", "Who walks the Margin this morning?", italic, 2.2f, new Vector2(0, 2.55f)).color = InkPalette.Soft;
+            select.TitleText = Text("Title", "Ochrebound", display, 5.2f, new Vector2(0, 3.05f));
+            select.Question = Text("Question", "Who walks the Margin this morning?", italic, 2.2f, new Vector2(0, 2.55f));
+            select.Question.color = InkPalette.Soft;
+            select.PressKey = Text("Press any key", "Press any key", ui, 1.3f, new Vector2(0, 0.2f));
+            select.PressKey.color = InkPalette.Soft;
             select.Prompt = Text("Prompt", "Left / Right  to choose      W / Y  the Atelier      Enter / A  to set off", ui, 1.3f, new Vector2(0, -1.45f), 1f);
             select.Prompt.color = InkPalette.Soft;
             var indep = Text("Independence", "An independent personal project. Not affiliated with or endorsed by Anthropic, OpenAI or Anomaly.", ui, 1.0f, new Vector2(0, -1.68f), 1f);

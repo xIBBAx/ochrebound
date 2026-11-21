@@ -16,6 +16,50 @@ Written 2026-11-20. Canon is [STORY.md](STORY.md). Where this page contradicts i
 
 ---
 
+## Milestone 1, as built (21 Nov, WS6)
+
+This page was written as research and direction; this section records what Milestone 1 actually ships and how it is
+verified. Where the sections below describe more (Mode A scenes, leaf stacks, mixer snapshots), that is the plan for
+later chapters.
+
+**The way in.** Title (the name over the cast standing in shade; any key) → Character Select (with the Atelier beside
+the chosen character if wanted) → "The Unchecked Page" → play, with no load and no cut between the opening and play.
+`Core.Cinema.GameFlow` holds the order (EditMode test: nothing can be chosen on the title, the Atelier closes before
+setting off, the opening ends in play).
+
+**"The Unchecked Page"** (§3.7.1, retitled: the smooth page is the unchecked page, the paper with no thumbprint that
+the notice board's stamp names). 10.0 s. The frame rests 9 m above the street on the cliffs and the Copyhouse's dark
+window; the title sets quietly over the still frame (0.8-2.8 s); a gust takes a smooth page from the window at 2.4 s
+and carries it downwind across the frame; from 3.4 s the shot comes down 9 m and right 1.2 m, widening back to the play
+lens (eased trapezoid, measured peak 2.28 m/s), and arrives at 8.8 s with zero velocity on the gameplay camera's own
+pose; light and sound come up with the morning (0.3 s of silence, a held breath before the gust). Reduced Motion never
+travels: the frame holds, a paper wash covers the change and lifts on the street. Sound captions: "[wind rises]".
+Everything is a pure function of cinematic time (`Core.Cinema.UncheckedPage`).
+
+**CinematicDirector** (`Game.Cinema`): one `CinematicSession` clock drives a Timeline (`Cinematics/UncheckedPage.playable`,
+Manual update: title and page activation) and the scene's pose; a dedicated Cinemachine camera (CM_Opening) carries the
+shot, and at handback the Brain cuts to CM_Gameplay_Wide between two identical frames. Controls are taken through the
+`PlayerInput2D` lock set from the first frame and returned after the handback settles, with a 150 ms quarantine;
+interaction is refused while any lock is held. Skip: hold 1.0 s or press twice within 3 s (Esc, Enter, Backspace; Start,
+Select, East), never jump or move; the hint appears only after input. Captions use `CaptionLayout` (<= 40 characters,
+<= 2 lines) on a plate (#F4ECDD on #1E1410, > 15:1). Any scene implements `ICinematicScene` (Length, captions, Begin,
+Pose(t), HandBack).
+
+**Verified without recording anything:**
+- EditMode (`CinemaTests`, 7): skip gesture timing edges; pause freezes clock and skip; a skip lands on the
+  played-through end time and hands back once; start and arrival poses exact, zero velocity at both ends, peak speed as
+  planned; Reduced never travels and changes framing only under full paper; page, title, light and sound beats; caption
+  limits, reading rate and plate contrast; the flow order.
+- PlayMode (`OpeningTests`, 3, in the real Sunlit Margin at a fixed 1/60 s step): input locked every frame; the body does
+  not move; the last frame is the gameplay frame (position < 2 cm, lens exact); the page leaves a window inside the view;
+  controls and sound return; holding skip lands on the same end state within the hold; without the flow there is no
+  opening. The camera path is written to `Logs/opening_path.json`.
+- `tools/qa/opening_check.py`: along that path, no painted layer shows a cut edge at 4:3, 16:9 or 21:9. Its first run
+  found 18 mid-layer tiles that had been rendered but never painted since WS1 (one of three paint workers had died):
+  they were painted and the world re-exported.
+
+---
+
 ## 0. Decisions
 
 1. **Two modes, one system.** Mode A: fully animated in-engine sequences with the real characters,
@@ -754,7 +798,7 @@ would then be free for a private non-commercial build, with the credit line.
 
 **Cut rule:** a late prologue is dropped. The game starts in play by default, and nothing depends on it.
 
-#### 3.7.1 Prologue tableau: "Morning, one page"
+#### 3.7.1 Prologue tableau: "Morning, one page" (shipped as "The Unchecked Page"; see "Milestone 1, as built")
 
 **Intent.** Morning light on the ochre cliffs. A single smooth page drifts down from the dark Copyhouse
 window, and the frame settles, without a cut, into live Stage 0 play, with the chosen character idling.
