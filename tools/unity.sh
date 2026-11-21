@@ -4,7 +4,7 @@
 set -o pipefail
 P='D:\ochrebound\unity\Ochrebound'
 L=/mnt/d/ochrebound/unity/Ochrebound/Logs; mkdir -p $L
-U() { timeout 2400 powershell.exe -NoProfile -ExecutionPolicy Bypass -File 'D:\Unity\u.ps1' "$@" 2>&1 | tr -d '\r' | tail -3; }
+U() { timeout 2400 powershell.exe -NoProfile -ExecutionPolicy Bypass -File 'D:\ochrebound\tools\unity_cli.ps1' "$@" 2>&1 | tr -d '\r' | tail -3; }
 case "$1" in
   setup) U run --no-tail --timeout 2300 --log-file 'D:\ochrebound\unity\Ochrebound\Logs\setup.log' "$P" -- -executeMethod Ochrebound.EditorTools.ProjectSetup.Run
          grep -E 'error CS|Ochrebound|Exception' $L/setup.log | cut -c1-220 | sort -u | head -40 ;;
