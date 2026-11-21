@@ -38,6 +38,8 @@ namespace Ochrebound.EditorTools
             public PillarJ[] pillars; public InspectJ[] inspect;
         }
 
+        const string Clues = ProjectSetup.Root + "/Art/Clues";
+
         static Sprite Import(string path, float ppu, Vector2 pivot, int maxSize = 2048, bool normals = true, bool mips = false)
         {
             var ti = (TextureImporter)AssetImporter.GetAtPath(path);
@@ -274,8 +276,23 @@ namespace Ochrebound.EditorTools
                 lamp.intensity = door.Open ? 0.9f : 0.35f;
                 lamp.color = door.Open ? new Color(1f, 0.78f, 0.48f) : new Color(0.75f, 0.85f, 0.9f);
                 door.Lamp = lamp;
+                // locked Pillars: their shutters are props that shudder (never open) when someone comes near
+                var shutterProp = props.FirstOrDefault(q => q.name == (p.brand == "openai" ? "prop_codex_shutter" : "prop_opencode_grille"));
+                if (!door.Open && shutterProp != null)
+                {
+                    var sh = Sprite(p.brand == "openai" ? "Codex shutter" : "OpenCode grille", PropSprite(shutterProp), door.transform,
+                                    new Vector3(0, (p.brand == "openai" ? 3.55f : 3.95f) - 4.2f, -0.05f), -8);
+                    door.Shutter = sh.transform;
+                    door.Bank = AssetDatabase.LoadAssetAtPath<Ochrebound.Game.Audio.SoundBank>(AudioBankBuilder.BankPath);
+                    door.ShutterSound = p.brand == "openai" ? "lantern" : "bridge";
+                }
                 if (p.brand == "claude")
                 {
+                    // two ochre thumbprints on the warm door's frame, a large one and a small one (a parent's and a child's)
+                    Sprite("Thumbprint (large)", Import(Clues + "/thumb_large.png", 256f / 0.15f, new Vector2(0.5f, 0.5f), 256, false),
+                           door.transform, new Vector3(0.9f, 4.95f - 4.2f, -0.05f), -7, false).transform.localRotation = Quaternion.Euler(0, 0, -8f);
+                    Sprite("Thumbprint (small)", Import(Clues + "/thumb_small.png", 192f / 0.105f, new Vector2(0.5f, 0.5f), 256, false),
+                           door.transform, new Vector3(0.99f, 4.62f - 4.2f, -0.05f), -7, false).transform.localRotation = Quaternion.Euler(0, 0, 6f);
                     var lg = Import(Brand + "/claude_code_logo.png", 3638f / 1.5f, new Vector2(0.5f, 0.5f), 4096, false);
                     Sprite("Claude Code logo", lg, door.transform, new Vector3(0, 6.55f - 4.2f, 0), -8, false);
                     // the town's printed notice, pinned on the warm door
@@ -297,6 +314,23 @@ namespace Ochrebound.EditorTools
                     Text("OpenCode plaque", "OpenCode", display, 2.4f, new Vector3(0, 2.0f, 0), door.transform, 0.85f, 3f);
                 }
             }
+
+            // canon clues: thumbprints on the bridge posts (a pair on the first: one is tiny), the stamped smooth page,
+            // chalk outlines where the town means to build next
+            var clueRoot = new GameObject("Clues").transform;
+            var tl = Import(Clues + "/thumb_large.png", 256f / 0.15f, new Vector2(0.5f, 0.5f), 256, false);
+            var ts = Import(Clues + "/thumb_small.png", 192f / 0.105f, new Vector2(0.5f, 0.5f), 256, false);
+            float deck = spec.bridge.deck;
+            Sprite("Post thumbprint (large)", tl, clueRoot, new Vector3(spec.bridge.posts[0] + 0.02f, deck + 0.68f, 0), -7, false);
+            Sprite("Post thumbprint (small)", ts, clueRoot, new Vector3(spec.bridge.posts[0] + 0.05f, deck + 0.45f, 0), -7, false);
+            for (int k = 1; k < spec.bridge.posts.Length; k++)
+                Sprite($"Post thumbprint {k}", tl, clueRoot, new Vector3(spec.bridge.posts[k] + 0.02f, deck + 0.62f, 0), -7, false);
+            var stamp = Text("UNCHECKED stamp", "UNCHECKED\n· NO PRINT ·", display, 0.42f, new Vector3(8.49f, 1.66f, -0.05f), clueRoot, 0.92f, 0.5f);
+            stamp.color = new Color(0.72f, 0.2f, 0.14f, 0.92f);
+            stamp.transform.localRotation = Quaternion.Euler(0, 0, 10f);
+            var chalk = Import(Clues + "/chalk_slot.png", 768f / 3.0f, new Vector2(0.5f, 0f), 1024, false);
+            Sprite("Chalk outline (Kargah Row)", chalk, clueRoot, new Vector3(53.6f, -0.55f, 0), -9, false);
+            Sprite("Chalk outline (Pillar terrace)", chalk, clueRoot, new Vector3(103.6f, 0.45f, 0), -9, false);
 
             // things worth a look
             var slipSp = Import(Art + "/slip.png", 1200f / 4.2f, new Vector2(0.5f, 0.5f), 2048, false);

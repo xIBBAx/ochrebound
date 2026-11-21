@@ -31,5 +31,21 @@ not written in this repository, so nothing has to be re-researched later.
 
 ## Brand marks on the Pillars
 
-Official Claude / Anthropic, OpenAI (Codex) and OpenCode marks, drawn accurately, private use (owner decision,
-20 Nov 2026). Sources and the earlier legal research: `docs/research/brands-and-legal.md`.
+| Mark | File | Source | How it is used |
+|---|---|---|---|
+| Claude Code (Anthropic) | `Art/Brand/claude_code_logo.png`, `claude_spark.png` | official artwork (see `docs/research/brands-and-legal.md`) | on the Claude Code Pillar's plaque, unaltered, not recoloured or distorted |
+| OpenAI (Codex) | `Art/Brand/openai_blossom.png`, `openai_lockup.png` | the current blossom mark from OpenAI's brand page (via Wikimedia Commons' copy of the official file) | on the Codex Pillar, unaltered |
+| OpenCode | `Art/Brand/opencode_logo.png` | opencode.ai brand page | on the OpenCode Pillar, unaltered |
+
+Conditions this project follows (it is a private, non-commercial personal game; that does not by itself grant
+trademark rights, so the use stays inside what the companies' brand pages allow for referring to their tools):
+- marks are shown as they are, at legible size, never altered, recoloured, animated or combined with other marks;
+- they identify the real tools the story refers to (nominative use), never imply sponsorship or endorsement;
+- every Pillar inspection card carries the footnote: *An independent personal project, not affiliated with
+  Anthropic, OpenAI or Anomaly (OpenCode). Logos belong to their owners.*;
+- the game is not distributed. If that ever changes, the marks are re-checked against each brand page first
+  (the plaque-only fallback is described in `docs/research/brands-and-legal.md`).
+
+## Clue textures
+
+`Art/Clues/thumb_large.png`, `thumb_small.png`, `chalk_slot.png`: painted by `tools/art/paint_clues.py` (this repo).

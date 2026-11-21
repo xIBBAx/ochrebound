@@ -424,3 +424,22 @@ def props_life(B, W):
     pts = [Vector((0, 0, 0)), Vector((0.12, 0, 0.02)), Vector((0.24, 0, 0.07)), Vector((0.32, 0, 0.15))]
     for a, b in zip(pts, pts[1:]):
         B.cyl("props", "prop_comma_tail", "cat_dark", a, b, 0.035, 0.03, seg=8)
+    # Codex: two iron lancet leaves with slats, shut tight (they shudder when someone comes near)
+    o = "prop_codex_shutter"
+    outline = arch_poly(0, 0, 1.08, 1.18, pointed=True)
+    apex_i = max(range(len(outline)), key=lambda k: outline[k][1])
+    right = [(0.0, 0.0)] + outline[1:apex_i + 1]            # bottom centre, bottom right, up the jamb, the head, apex
+    for side in (1, -1):
+        leaf = right if side == 1 else [(-px, pz) for px, pz in reversed(right)]
+        B.prism("props", o, "iron", leaf, -0.03, 0.03)
+    for k in range(7):
+        B.box("props", o, "slate", -0.5, 0.5, -0.05, -0.03, 0.18 + k * 0.24, 0.22 + k * 0.24)
+    B.box("props", o, "brass", -0.04, 0.04, -0.06, -0.03, 0.95, 1.1)
+    # OpenCode: a sliding timber grille across the door, barred with a beam and a brass lock plate
+    o = "prop_opencode_grille"
+    lattice(B, "props", o, -0.52, 0.52, 0.04, 1.96, 0.0, mat="timber", step=0.17, bar=0.035)
+    B.box("props", o, "timber_dark", -0.56, 0.56, -0.06, 0.0, 0.0, 0.08)
+    B.box("props", o, "timber_dark", -0.56, 0.56, -0.06, 0.0, 1.94, 2.02)
+    B.box("props", o, "timber_dark", -0.7, 0.7, -0.12, -0.06, 0.9, 1.06, rot=0.12)
+    B.box("props", o, "brass", -0.1, 0.1, -0.14, -0.11, 0.86, 1.1)
+

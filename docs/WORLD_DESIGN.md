@@ -88,6 +88,32 @@ plays its own recording on the frame it happens (`RhythmicProp`); footsteps fall
 touches down, on stone or on the bridge's timber. All recordings are real (Freesound CC0, chosen and verified with
 earshot); provenance in `audio/MANIFEST.json` and `docs/ASSET_LICENSES.md`.
 
+## The three Pillars (Stage 0)
+
+Three buildings by three different hands, each in the town's materials and none a recolour of another:
+
+| Pillar | Form | Door | Stage 0 rule |
+|---|---|---|---|
+| Claude Code | a round reading-room rotunda, limewash and stone ribs under a copper dome and lantern | warm, open-signalled: lamp breathing, two ochre thumbprints on the frame (a large one and a small one) | the camera blends to an authored framing shot (`CM_Pillar_Claude`); the town's printed notice says the path inside is not written in this build; nobody enters |
+| Codex (OpenAI) | a tall octagonal spire in three stone tiers banded with teal tile | a lancet doorway shut by two slatted iron leaves | locked; the leaves shudder and creak (metal) when someone comes near, the lamp dims; no entry, no unlock |
+| OpenCode | an open frame: a square timber-framed tower on a stepped plinth, paper panels and lattice screens, an open belvedere under a pyramid roof | barred behind a sliding timber grille | locked; the grille shudders and creaks (timber) on approach; no entry, no unlock |
+
+Each plaque carries the tool's official mark unaltered and the independence footnote (`docs/ASSET_LICENSES.md`).
+
+## Clues in the world (docs/STORY.md, Prologue)
+
+| Clue | Where | Inspect |
+|---|---|---|
+| `UNCHECKED · NO PRINT` smooth page | Paper Market notice board | yes |
+| Thumbprints: a pair on the first bridge post (one tiny), single prints on the others | Hesper's Qanṭara | yes (first post) |
+| Hesper's chalk ticks, one per tested plank | bridge deck | yes |
+| Comma asleep on the plans | Drafting Tower table | yes |
+| Smooth pages leaving the Copyhouse's open shutter | far sky | — |
+| Half-built scaffold, chalked foundation, empty lamp brackets | Kārgāh Row | — |
+| Chalk outlines of buildings still to come | Kārgāh Row terrace wall; the east end of the Pillar terrace | yes |
+
+Ishia and Kai each have their own line for every inspectable clue (`InspectPoint.LineFor`).
+
 ## Stage 0 to Stage 4 (data only in Milestone 1)
 
 Each district has upgrade slots (scaffold to workshop, rope lift to brass lift, oil lamp to lantern line).

@@ -447,31 +447,46 @@ def pillar_codex(x):
         B.cyl("play", o, "teal_tile", (x, 2.4, z1 - 0.35), (x, 2.4, z1), r * 0.95, r * 0.9, seg=8)
     B.cyl("play", o, "teal_tile", (x, 2.4, 11.6), (x, 2.4, 14.2), 0.9, 0.0, seg=8)
     B.cyl("play", o, "brass", (x, 2.4, 14.2), (x, 2.4, 14.9), 0.04)
-    B.box("play", o, "iron", x - 0.55, x + 0.55, 0.62, 0.7, 3.55, 5.4)
-    for k in range(6):
-        B.box("play", o, "slate", x - 0.55, x + 0.55, 0.58, 0.62, 3.7 + k * 0.28, 3.74 + k * 0.28)
-    B.cyl("play", o, "iron", (x, 0.6, 5.4), (x, 0.7, 5.4), 0.55, seg=10)
+    # lancet doorway: a dark recess in a stone surround; its iron shutter leaves are a prop (prop_codex_shutter)
+    B.prism("play", o, "stone_dark", K.arch_poly(x, 3.55, 1.4, 1.35, pointed=True), 0.6, 0.66)
+    B.prism("play", o, "ink", K.arch_poly(x, 3.55, 1.1, 1.2, pointed=True), 0.57, 0.62)
     for z in (7.5, 10.0):
         B.box("play", o, "ink", x - 0.1, x + 0.1, 0.9, 1.0, z, z + 0.9)
 
 
 def pillar_opencode(x):
-    """OpenCode Pillar: a squat workshop block banded in riveted iron, a round shutter closed."""
+    """OpenCode Pillar: an open frame. A square timber-framed tower on a stepped stone plinth, its bays filled
+    with paper panels and lattice screens, an open belvedere under a pyramid roof. Its door is barred behind a
+    sliding timber grille (a prop: prop_opencode_grille). Square where Claude's is round, low and open-framed
+    where Codex's is a tall closed spire."""
     o = "pillar_opencode"
-    B.box("play", o, "stone_dark", x - 2.8, x + 2.8, 0.4, 4.6, 3.2, 3.55)
-    B.box("play", o, "slate", x - 2.4, x + 2.4, 0.6, 4.4, 3.55, 7.6)
-    for z in (4.2, 5.6, 7.0):
-        B.box("play", o, "iron", x - 2.45, x + 2.45, 0.55, 4.45, z, z + 0.16)
-        for k in range(9):
-            B.sphere("play", o, "brass", (x - 2.2 + k * 0.55, 0.53, z + 0.08), 0.035)
-    B.box("play", o, "iron", x - 2.6, x + 2.6, 0.45, 4.6, 7.6, 7.9)
-    B.cyl("play", o, "iron", (x, 0.5, 5.1), (x, 0.6, 5.1), 1.15, seg=24)
-    for k in range(8):
-        a = 2 * math.pi * k / 8
-        B.box("play", o, "slate", x + math.cos(a) * 0.5 - 0.05, x + math.cos(a) * 0.5 + 0.05, 0.44, 0.5,
-              5.1 + math.sin(a) * 0.5 - 0.45, 5.1 + math.sin(a) * 0.5 + 0.45, rot=a, pivot=(x + math.cos(a) * 0.5, 0, 5.1 + math.sin(a) * 0.5))
-    B.cyl("play", o, "iron", (x + 1.5, 2.5, 7.9), (x + 1.5, 2.5, 9.6), 0.3)
-    B.cyl("play", o, "brass", (x - 1.2, 0.45, 7.9), (x - 1.2, 0.45, 8.6), 0.4, 0.4, seg=16)
+    for k, (hw, z0) in enumerate(((2.9, 3.2), (2.55, 3.45), (2.25, 3.7))):          # stepped plinth
+        B.box("play", o, "stone_dark" if k == 0 else "stone", x - hw, x + hw, 0.35 + k * 0.12, 4.6, z0, z0 + 0.25)
+    z0, z1, hw = 3.95, 8.4, 1.95
+    B.box("play", o, "limewash", x - hw + 0.1, x + hw - 0.1, 1.05, 3.9, z0, z1)           # the core behind the frame
+    for px in (x - hw, x - hw / 3, x + hw / 3, x + hw - 0.24):                         # posts
+        B.box("play", o, "timber_dark", px, px + 0.24, 0.62, 0.9, z0, z1 + 0.15)
+    for zr in (z0, z0 + 1.45, z0 + 2.95, z1):                                          # rails
+        B.box("play", o, "timber_dark", x - hw - 0.08, x + hw + 0.08, 0.58, 0.9, zr - 0.08, zr + 0.08)
+    for bay in range(3):                                                               # paper panels, lattice low
+        bx0 = x - hw + 0.24 + bay * (2 * hw - 0.24) / 3
+        bx1 = bx0 + (2 * hw - 0.24) / 3 - 0.24
+        for zr0, zr1, kind in ((z0 + 0.08, z0 + 1.37, "lattice"), (z0 + 1.53, z0 + 2.87, "paper"), (z0 + 3.03, z1 - 0.08, "paper")):
+            if bay == 1 and kind == "lattice":
+                continue                                                               # the door bay
+            if kind == "paper":
+                B.box("play", o, "hanji", bx0, bx1, 0.74, 0.8, zr0, zr1)
+            else:
+                K.lattice(B, "play", o, bx0, bx1, zr0, zr1, 0.72, mat="timber")
+    B.prism("play", o, "ink", [(x - 0.55, z0), (x + 0.55, z0), (x + 0.55, z0 + 2.0), (x - 0.55, z0 + 2.0)], 0.66, 0.72)   # doorway
+    B.box("play", o, "timber_dark", x - hw - 0.25, x + hw + 0.25, 0.4, 4.1, z1 + 0.15, z1 + 0.35)                   # eaves
+    bz0, bz1, bw = z1 + 0.35, z1 + 2.0, 1.15                                           # open belvedere
+    for px in (x - bw, x + bw - 0.18):
+        B.box("play", o, "timber_dark", px, px + 0.18, 1.6, 3.4, bz0, bz1)
+    B.box("play", o, "timber_dark", x - bw - 0.05, x + bw + 0.05, 1.55, 3.45, bz1, bz1 + 0.14)
+    for side in (-1, 1):                                                               # pyramid roof
+        B.slab("play", o, "slate", (x, bz1 + 1.25), (x + side * (bw + 0.45), bz1 + 0.1), 1.3, 3.7, 0.12)
+    B.cyl("play", o, "brass", (x, 2.5, bz1 + 1.25), (x, 2.5, bz1 + 1.75), 0.05, 0.02, seg=8)
 
 
 def lamps_and_banners():

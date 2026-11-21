@@ -25,6 +25,7 @@ namespace Ochrebound.Game.World
                 case "comma": return k ? "She has excellent taste in paperwork." : "She's on the bridge plans again.";
                 case "lintel": return k ? "Everyone says it. Nobody says what it costs." : "Mum used to say it every time she pressed a print.";
                 case "claude_door": return k ? "Tuned. The others aren't. Why this one first?" : "It's warm. Something in there is waiting.";
+                case "chalk_slot": return k ? "Measured, not built. A metre between every tick." : "Someone's already drawn the door. Now it needs a builder.";
                 case "codex_shutter":
                 case "opencode_shutter": return k ? "Untuned. Whatever opens these, we don't have it yet." : "Locked. I hate locked.";
             }

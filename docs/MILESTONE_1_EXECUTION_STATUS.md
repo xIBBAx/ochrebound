@@ -23,7 +23,7 @@ Branch: `m1/unity66` (from `main` at `db690f9`; that baseline is tagged `baselin
 | # | Workstream | Status | Evidence / notes |
 |---|---|---|---|
 | 1 | Sunlit Margin world | **Done** (corrected after sign-off) | Final art: far 94, mid 58, near 61, play 65, fore 15 tiles + 17 props, exported (`world_art.json` matches files). Unity 6.6: setup clean, EditMode 37/37, Windows build OK (847 MB: world textures, to optimise in WS8). Scene verified by content: five parallax layers, CM_Gameplay_Wide + CM_Pillar_Claude + bounds, Orrin + press lever, Hesper + mallet, Comma's tail + sunbeam, footstep dust, water wheel, ambience places with their sound categories. Composition checked by numbers (near roofs below the frame's upper third except rare setbacks; fore plants >= 0.25 m below every walking line). Correction (found after first sign-off): far/mid art was modelled at play-plane size and height, so with vertical parallax the Copyhouse and far town sat above the frame for the whole level. Layers now get a perspective scale and offset (`ParallaxLayer.Fit`: s = ((1-f) x camera travel + view width) / art width): far 0.259, mid 0.494, mipmapped; the Copyhouse (window at 4.0 m above the street) looms over the market and slides behind the town by the bridge; the smooth page drifts from its real window. Build 898 MB. |
-| 2 | Three Pillar exteriors + clues | Not started | |
+| 2 | Three Pillar exteriors + clues | **Done** | OpenCode Pillar redesigned as an open timber-framed tower on a stepped plinth (paper panels, lattice, belvedere) against Claude's round copper rotunda and Codex's octagonal teal spire. Codex door: dark lancet + `prop_codex_shutter` (slatted iron leaves); OpenCode: `prop_opencode_grille`; both shudder and creak on approach (`PillarDoor`: metal / timber, real CC0 recordings), never open, no unlock path. Claude door: two ochre thumbprints (large + small) on the frame; authored camera zone and honest notice (from WS1). Clues: thumbprint pair on the first bridge post + singles; legible `UNCHECKED · NO PRINT` stamp; chalk outlines of future buildings (Kargah Row, Pillar terrace) with Ishia/Kai lines; Hesper's ticks, Comma, Copyhouse pages, scaffolds already in. Brand conditions + provenance in `docs/ASSET_LICENSES.md`; Pillars and clues documented in `docs/WORLD_DESIGN.md`. Play tiles over x 84-104 re-rendered only (`RERENDER_X` keeps tile numbering). Verified: setup clean, EditMode 37/37, build OK, scene content checked. |
 | 3 | Wall-contact animation | Not started | known: running into a wall cuts to idle |
 | 4 | Character select, wardrobe, dye QA | Not started | |
 | 5 | Typography overhaul | Not started | |
@@ -41,5 +41,5 @@ Branch: `m1/unity66` (from `main` at `db690f9`; that baseline is tagged `baselin
 
 ## Resume here
 
-WS1 is complete. Next: WS2 (Pillar exteriors + canon clues). Prepared: `tools/art/paint_clues.py` (ochre
-thumbprints, chalk outline of a future building) -> `unity/.../Art/Clues/`.
+WS1 and WS2 are complete. Next: WS3 (wall-contact animation for both characters: contact, absorb, brace, push,
+release; no run-to-idle snap).

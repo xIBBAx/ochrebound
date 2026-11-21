@@ -111,9 +111,17 @@ for iz in range(nz):
                 continue
         if not any(b[0] < tx + tm + 0.2 and b[1] > tx - 0.2 and b[2] < tz + tm + 0.2 and b[3] > tz - 0.2 for b in boxes):
             continue
+        # RERENDER_X="a,b": walk the same grid (same tile numbers, full tiles.json) but render only tiles over [a, b]
+        rr = os.environ.get("RERENDER_X")
+        skip = False
+        if rr:
+            ra, rb = map(float, rr.split(","))
+            skip = not (tx < rb and tx + tm > ra)
         cam.location = (tx + tm / 2, -60, tz + tm / 2)
         sc.render.filepath = str(out / f"{i:03d}.exr")
-        bpy.ops.render.render(write_still=True)
+        if not skip:
+            bpy.ops.render.render(write_still=True)
+            print(f"RERENDERED {i}", flush=True) if rr else None
         tiles.append({"i": i, "x": tx, "y": tz, "size_m": tm})
         drawings.append({"frame": i, "file": f"{i:03d}.exr"})
         print(f"tile {LAYER} {i} at ({tx:.2f},{tz:.2f})", flush=True)

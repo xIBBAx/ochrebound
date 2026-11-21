@@ -1904,6 +1904,20 @@
    "x": -0.12368071906268596,
    "y": -0.22074609238654375,
    "size_m": 0.5757998263090849
+  },
+  {
+   "name": "prop_codex_shutter",
+   "file": "props/prop_codex_shutter.png",
+   "x": -0.9499999833106995,
+   "y": -0.12,
+   "size_m": 1.899999966621399
+  },
+  {
+   "name": "prop_opencode_grille",
+   "file": "props/prop_opencode_grille.png",
+   "x": -1.129999990463257,
+   "y": -0.1200000000000001,
+   "size_m": 2.259999980926514
   }
  ]
 }

@@ -17,6 +17,8 @@ namespace Ochrebound.Game.World
         public TextMeshPro Notice;
         public SpriteRenderer NoticePaper;
         public float Radius = 2.2f;
+        public Ochrebound.Game.Audio.SoundBank Bank;   // locked Pillars: one creak when someone comes near
+        public string ShutterSound;
         float baseI, tick; Vector3 shutterRest; bool wasNear;
 
         void Start()
@@ -42,9 +44,21 @@ namespace Ochrebound.Game.World
             }
             else
             {
-                if (near && !wasNear) tick = 0.45f;
+                if (near && !wasNear)
+                {
+                    tick = 0.45f;
+                    if (Bank != null && !string.IsNullOrEmpty(ShutterSound))
+                    {
+                        var clip = Bank.Pick(ShutterSound, new System.Random(Mathf.RoundToInt(t * 1000f)), out var c);
+                        if (clip != null) AudioSource.PlayClipAtPoint(clip, Camera.main != null ? Camera.main.transform.position : transform.position, 0.5f * c.Volume);
+                    }
+                }
                 tick = Mathf.Max(0, tick - Time.deltaTime);
-                if (Shutter != null) Shutter.localPosition = shutterRest + new Vector3(Mathf.Sin(tick * 90f) * 0.012f * tick, 0, 0);
+                if (Shutter != null)
+                {
+                    Shutter.localPosition = shutterRest + new Vector3(Mathf.Sin(tick * 90f) * 0.012f * tick, 0, 0);
+                    Shutter.localRotation = Quaternion.Euler(0, 0, Mathf.Sin(tick * 70f) * 1.6f * tick);   // a shudder, never an opening
+                }
                 if (Lamp != null) Lamp.intensity = Mathf.MoveTowards(Lamp.intensity, near ? baseI * 0.35f : baseI, Time.deltaTime * 0.8f);
             }
             wasNear = near;
