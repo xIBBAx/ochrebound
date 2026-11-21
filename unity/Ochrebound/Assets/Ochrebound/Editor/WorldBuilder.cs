@@ -1,0 +1,350 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using Ochrebound.Game;
+using Ochrebound.Game.World;
+using TMPro;
+using UnityEditor;
+using UnityEditor.SceneManagement;
+using UnityEditor.U2D.Sprites;
+using UnityEngine;
+using UnityEngine.Rendering.Universal;
+
+namespace Ochrebound.EditorTools
+{
+    /// <summary>
+    /// Builds the Sunlit Margin (Stage 0) from art/spec/world/margin_stage0.json and the painted tiles in
+    /// Art/World (tools/art/world_export.py). Colliders come from the same layout file Blender modelled from.
+    /// </summary>
+    public static class WorldBuilder
+    {
+        public const string ScenePath = ProjectSetup.Root + "/Scenes/SunlitMargin.unity";
+        const string Art = ProjectSetup.Root + "/Art/World";
+        const string Brand = ProjectSetup.Root + "/Art/Brand";
+        static readonly Color Ink = new Color(0.165f, 0.11f, 0.09f);
+
+        [Serializable] class TileJ { public string file; public float x, y, size_m; }
+        [Serializable] class LayerJ { public float parallax; public TileJ[] tiles; }
+        [Serializable] class PropJ { public string name, file; public float x, y, size_m; }
+        [Serializable] class SolidJ { public string id, kind; public float x0, x1, top, bottom; }
+        [Serializable] class PillarJ { public string id, state, brand; public float x; }
+        [Serializable] class InspectJ { public string id; public float x, y, radius; }
+        [Serializable] class BridgeJ { public float x0, x1, deck, sag_max; public float[] posts; }
+        [Serializable] class BoundsJ { public float x0, x1, y0, y1; }
+        [Serializable] class SpecJ
+        {
+            public BoundsJ bounds; public float[] spawn; public float kill_y; public SolidJ[] solids; public BridgeJ bridge;
+            public PillarJ[] pillars; public InspectJ[] inspect;
+        }
+
+        static Sprite Import(string path, float ppu, Vector2 pivot, int maxSize = 2048, bool normals = true)
+        {
+            var ti = (TextureImporter)AssetImporter.GetAtPath(path);
+            if (ti == null) return null;
+            ti.textureType = TextureImporterType.Sprite; ti.spriteImportMode = SpriteImportMode.Single;
+            ti.spritePixelsPerUnit = ppu; ti.mipmapEnabled = false; ti.alphaIsTransparency = true;
+            ti.textureCompression = TextureImporterCompression.CompressedHQ; ti.maxTextureSize = maxSize;
+            ti.wrapMode = TextureWrapMode.Clamp; ti.filterMode = FilterMode.Bilinear;
+            var s = new TextureImporterSettings(); ti.ReadTextureSettings(s);
+            s.spriteAlignment = (int)SpriteAlignment.Custom; s.spritePivot = pivot; s.spriteMeshType = SpriteMeshType.FullRect;
+            ti.SetTextureSettings(s);
+            ti.SaveAndReimport();
+            string npath = path.Replace(".png", "_n.png");
+            if (normals && File.Exists(npath))
+            {
+                var ni = (TextureImporter)AssetImporter.GetAtPath(npath);
+                ni.textureType = TextureImporterType.NormalMap; ni.mipmapEnabled = false;
+                ni.textureCompression = TextureImporterCompression.CompressedHQ; ni.maxTextureSize = maxSize;
+                ni.SaveAndReimport();
+                var f = new SpriteDataProviderFactories(); f.Init();
+                var dp = f.GetSpriteEditorDataProviderFromObject(ti); dp.InitSpriteEditorDataProvider();
+                var sec = dp.GetDataProvider<ISecondaryTextureDataProvider>();
+                if (sec != null) sec.textures = new[] { new SecondarySpriteTexture { name = "_NormalMap", texture = AssetDatabase.LoadAssetAtPath<Texture2D>(npath) } };
+                dp.Apply(); ti.SaveAndReimport();
+            }
+            return AssetDatabase.LoadAssetAtPath<Sprite>(path);
+        }
+
+        static SpriteRenderer Sprite(string name, Sprite sp, Transform parent, Vector3 pos, int order, bool lit = true)
+        {
+            var go = new GameObject(name);
+            go.transform.SetParent(parent, false);
+            go.transform.localPosition = pos;
+            var sr = go.AddComponent<SpriteRenderer>();
+            sr.sprite = sp; sr.sortingOrder = order;
+            if (lit) sr.sharedMaterial = ProjectSetup.SpriteLit;
+            return sr;
+        }
+
+        static TextMeshPro Text(string name, string s, TMP_FontAsset f, float size, Vector3 pos, Transform parent, float alpha, float width = 8f)
+        {
+            var go = new GameObject(name);
+            go.transform.SetParent(parent, false); go.transform.localPosition = pos;
+            var t = go.AddComponent<TextMeshPro>();
+            if (f != null) t.font = f;
+            t.text = s; t.fontSize = size; t.alignment = TextAlignmentOptions.Center;
+            t.color = new Color(Ink.r, Ink.g, Ink.b, alpha);
+            t.rectTransform.sizeDelta = new Vector2(width, 1.2f); t.sortingOrder = 60;
+            t.textWrappingMode = TextWrappingModes.Normal;
+            return t;
+        }
+
+        static void Solid(Transform parent, string name, float x0, float x1, float y0, float y1)
+        {
+            var go = new GameObject(name) { layer = ProjectSetup.WorldLayer };
+            go.transform.SetParent(parent, false);
+            go.transform.position = new Vector3((x0 + x1) / 2, (y0 + y1) / 2, 0);
+            go.AddComponent<BoxCollider2D>().size = new Vector2(x1 - x0, y1 - y0);
+        }
+
+        public static void Build()
+        {
+            string root = Path.GetFullPath(Path.Combine(Application.dataPath, "../../.."));
+            var spec = JsonUtility.FromJson<SpecJ>(File.ReadAllText(Path.Combine(root, "art/spec/world/margin_stage0.json")));
+            string artJson = Art + "/world_art.json";
+            if (!File.Exists(artJson)) { Debug.LogWarning("Ochrebound: world art not exported yet"); return; }
+            var art = File.ReadAllText(artJson);
+            var display = AssetDatabase.LoadAssetAtPath<TMP_FontAsset>(ProjectSetup.Root + "/Fonts/Fraunces-Display-SemiBold SDF.asset");
+            var text = AssetDatabase.LoadAssetAtPath<TMP_FontAsset>(ProjectSetup.Root + "/Fonts/Literata-Text-Regular SDF.asset");
+            var italic = AssetDatabase.LoadAssetAtPath<TMP_FontAsset>(ProjectSetup.Root + "/Fonts/Literata-Text-Italic SDF.asset");
+            var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
+
+            var camGo = new GameObject("Camera") { tag = "MainCamera" };
+            var cam = camGo.AddComponent<Camera>();
+            cam.orthographic = true; cam.orthographicSize = CameraRigBuilder.BaseOrtho;
+            cam.clearFlags = CameraClearFlags.SolidColor; cam.backgroundColor = new Color(0.79f, 0.85f, 0.87f);
+            camGo.transform.position = new Vector3(spec.spawn[0], spec.spawn[1] + 1.25f, -10);
+            camGo.AddComponent<UniversalAdditionalCameraData>();
+            var sun = new GameObject("Morning sun (global)").AddComponent<Light2D>();
+            sun.lightType = Light2D.LightType.Global; sun.intensity = 0.9f; sun.color = new Color(1f, 0.96f, 0.88f);
+            new GameObject("Wind").AddComponent<WindService>();
+
+            // sky: painted, almost fixed to the camera
+            var skySp = Import(Art + "/sky.png", 128, new Vector2(0.5f, 0.5f), 2048, false);
+            var skyLayer = new GameObject("Layer sky").AddComponent<ParallaxLayer>(); skyLayer.Factor = 0.96f;
+            Sprite("Sky", skySp, skyLayer.transform, new Vector3(spec.spawn[0], 2.2f, 30), -100, false);
+
+            // painted depth layers
+            var orders = new Dictionary<string, int> { { "far", -60 }, { "mid", -50 }, { "near", -40 }, { "play", -10 }, { "fore", 40 } };
+            var layers = new Dictionary<string, Transform>();
+            foreach (var name in new[] { "far", "mid", "near", "play", "fore" })
+            {
+                int i = art.IndexOf($"\"{name}\":", StringComparison.Ordinal);
+                if (i < 0) continue;
+                var lj = JsonUtility.FromJson<LayerJ>(ExtractObject(art, i + name.Length + 3));
+                var lg = new GameObject($"Layer {name}").AddComponent<ParallaxLayer>();
+                lg.Factor = lj.parallax;
+                layers[name] = lg.transform;
+                foreach (var t in lj.tiles)
+                {
+                    var sp = Import($"{Art}/{t.file}", 192, Vector2.zero, 1024);
+                    var sr = Sprite(Path.GetFileNameWithoutExtension(t.file), sp, lg.transform, new Vector3(t.x, t.y, 0), orders[name]);
+                }
+            }
+            var play = layers.ContainsKey("play") ? layers["play"] : new GameObject("Layer play").transform;
+
+            // collision from the layout (the same numbers Blender modelled from)
+            var solids = new GameObject("Collision").transform;
+            foreach (var s in spec.solids) Solid(solids, s.id, s.x0, s.x1, s.bottom, s.top);
+            Solid(solids, "bridge_deck", spec.bridge.x0, spec.bridge.x1, spec.bridge.deck - 0.3f, spec.bridge.deck);
+
+            // live props (rendered alone in Blender; the world origin is each prop's pivot)
+            var props = JsonUtility.FromJson<PropListJ>("{\"props\":" + ExtractArray(art, art.IndexOf("\"props\":", StringComparison.Ordinal) + 8) + "}").props;
+            Sprite PropSprite(PropJ p) => Import($"{Art}/{p.file}", 192, new Vector2(-p.x / p.size_m, -p.y / p.size_m), 1024);
+            var deckSegs = new List<Transform>();
+            var propRoot = new GameObject("Props").transform;
+            foreach (var p in props.Where(p => p.name.StartsWith("prop_deck_")).OrderBy(p => p.name))
+            {
+                var sr = Sprite(p.name, PropSprite(p), propRoot, Vector3.zero, -5);
+                deckSegs.Add(sr.transform);
+            }
+            var lantern = props.FirstOrDefault(p => p.name == "prop_lantern");
+            var bannerR = props.FirstOrDefault(p => p.name == "prop_banner_red");
+            var bannerT = props.FirstOrDefault(p => p.name == "prop_banner_teal");
+            var wheel = props.FirstOrDefault(p => p.name == "prop_wheel");
+            var lanternSp = lantern != null ? PropSprite(lantern) : null;
+            foreach (var (x, y) in new[] { (4.0f, 0f), (22f, 0f), (48.5f, 1.6f), (70.5f, 3.2f), (81.5f, 3.2f), (92.5f, 3.2f), (103f, 3.2f) })
+            {
+                if (lanternSp == null) break;
+                var sr = Sprite("Lantern", lanternSp, propRoot, new Vector3(x + 0.42f, y + 2.36f, 0), -4);
+                var sw = sr.gameObject.AddComponent<WindSway>(); sw.Stiffness = 22f; sw.Damping = 1.6f; sw.Gain = 3.2f; sw.MaxAngle = 18f;
+                var l = new GameObject("Lantern light").AddComponent<Light2D>(); l.transform.SetParent(sr.transform, false);
+                l.transform.localPosition = new Vector3(0, -0.33f, 0); l.lightType = Light2D.LightType.Point;
+                l.pointLightOuterRadius = 1.8f; l.pointLightInnerRadius = 0.1f; l.intensity = 0.35f; l.color = new Color(1f, 0.82f, 0.55f);
+            }
+            int bi = 0;
+            foreach (var (x, y) in new[] { (26.0f, 1.6f), (72.0f, 3.2f), (100.0f, 3.2f) })
+            {
+                var bp = (bi++ % 2 == 0) ? bannerR : bannerT;
+                if (bp == null) continue;
+                var sr = Sprite("Banner", PropSprite(bp), propRoot, new Vector3(x + 0.05f, y + 4.1f, 0), -6);
+                var sw = sr.gameObject.AddComponent<WindSway>(); sw.Stiffness = 9f; sw.Damping = 1.2f; sw.Gain = 4.5f; sw.MaxAngle = 28f;
+            }
+            if (wheel != null)
+            {
+                var sr = Sprite("Saqiya (water wheel)", PropSprite(wheel), propRoot, new Vector3(38f, -5.2f, 0), -12);
+                sr.gameObject.AddComponent<Rotator>().DegreesPerSecond = -16f;
+            }
+
+            // player (the same rig as the Gate room), camera, respawn
+            var body = BuildPlayer(spec.spawn, camGo, out var anim, out var driver);
+            CameraRigBuilder.Build(cam, body, new Rect(spec.bounds.x0, spec.bounds.y0, spec.bounds.x1 - spec.bounds.x0, spec.bounds.y1 - spec.bounds.y0), out var camFocus);
+            var flex = new GameObject("Bridge flex").AddComponent<BridgeFlex>();
+            flex.Segments = deckSegs.ToArray(); flex.Posts = spec.bridge.posts; flex.Deck = spec.bridge.deck; flex.SagMax = spec.bridge.sag_max; flex.Body = body;
+            var guard = new GameObject("Respawn").AddComponent<RespawnGuard>();
+            guard.Body = body; guard.KillY = spec.kill_y; guard.Focus = camFocus;
+            guard.Checkpoints = ReadCheckpoints(Path.Combine(root, "art/spec/world/margin_stage0.json"));
+
+            // the Pillars: official marks on their plaques, lamps, the Claude notice
+            var pillars = new GameObject("Pillars").transform;
+            // Claude Code's Pillar: an authored framing shot while she stands before its door (Stage 0 notice)
+            var claudeSpec = spec.pillars.FirstOrDefault(p => p.brand == "claude");
+            if (claudeSpec != null)
+                CameraRigBuilder.AuthoredZone("CM_Pillar_Claude", body, new Vector2(claudeSpec.x - 0.2f, 3.2f + 1.7f), 2.3f,
+                                              new Rect(claudeSpec.x - 3.2f, 2.6f, 6.4f, 4.5f));
+            foreach (var p in spec.pillars)
+            {
+                var door = new GameObject($"Pillar {p.id}").AddComponent<PillarDoor>();
+                door.transform.SetParent(pillars, false);
+                door.transform.position = new Vector3(p.x, 3.2f + 1.0f, 0);
+                door.PillarId = p.id; door.Open = p.state == "open_signaled"; door.Body = body;
+                var lamp = new GameObject("Door lamp").AddComponent<Light2D>(); lamp.transform.SetParent(door.transform, false);
+                lamp.transform.localPosition = new Vector3(0, 0.6f, 0); lamp.lightType = Light2D.LightType.Point;
+                lamp.pointLightOuterRadius = door.Open ? 3.2f : 2.2f; lamp.pointLightInnerRadius = 0.3f;
+                lamp.intensity = door.Open ? 0.9f : 0.35f;
+                lamp.color = door.Open ? new Color(1f, 0.78f, 0.48f) : new Color(0.75f, 0.85f, 0.9f);
+                door.Lamp = lamp;
+                if (p.brand == "claude")
+                {
+                    var lg = Import(Brand + "/claude_code_logo.png", 3638f / 1.5f, new Vector2(0.5f, 0.5f), 4096, false);
+                    Sprite("Claude Code logo", lg, door.transform, new Vector3(0, 6.55f - 4.2f, 0), -8, false);
+                    // the town's printed notice, pinned on the warm door
+                    door.NoticePaper = Sprite("Notice paper", Import(Art + "/slip.png", 1200f / 1.25f, new Vector2(0.5f, 0.5f), 2048, false), door.transform, new Vector3(0, 0.42f, -0.1f), 54, false);
+                    door.NoticePaper.transform.localScale = new Vector3(1f, 2.2f, 1f);
+                    door.NoticePaper.color = new Color(1, 1, 1, 0);
+                    door.Notice = Text("Printed notice", "The path inside is not written in this build.", text, 1.15f, new Vector3(0, 0.42f, -0.2f), door.transform, 0f, 1.05f);
+                }
+                else if (p.brand == "openai")
+                {
+                    var lg = Import(Brand + "/openai_blossom.png", 1280f / 0.95f, new Vector2(0.5f, 0.5f), 2048, false);
+                    Sprite("OpenAI mark", lg, door.transform, new Vector3(0, 8.6f - 4.2f, 0), -8, false);
+                    Text("Codex plaque", "Codex", display, 2.6f, new Vector3(0, 1.75f, 0), door.transform, 0.85f, 3f);
+                }
+                else
+                {
+                    var lg = Import(Brand + "/opencode_logo.png", 600f / 0.9f, new Vector2(0.5f, 0.5f), 1024, false);
+                    Sprite("OpenCode mark", lg, door.transform, new Vector3(0, 7.0f - 4.2f, 0), -8, false);
+                    Text("OpenCode plaque", "OpenCode", display, 2.4f, new Vector3(0, 2.0f, 0), door.transform, 0.85f, 3f);
+                }
+            }
+
+            // things worth a look
+            var slipSp = Import(Art + "/slip.png", 1200f / 4.2f, new Vector2(0.5f, 0.5f), 2048, false);
+            var looks = new GameObject("Inspect").transform;
+            foreach (var ip in spec.inspect)
+            {
+                var go = new GameObject(ip.id); go.transform.SetParent(looks, false);
+                go.transform.position = new Vector3(ip.x, ip.y + 0.9f, 0);
+                var pt = go.AddComponent<InspectPoint>();
+                pt.Id = ip.id; pt.Radius = ip.radius; pt.Body = body;
+                pt.Prompt = Text("Look", "look", italic, 1.6f, new Vector3(0, 1.35f, 0), go.transform, 0f, 2f);
+                pt.Slip = Sprite("Slip", slipSp, go.transform, new Vector3(0, 2.05f, -0.1f), 55, false);
+                pt.Slip.color = new Color(1, 1, 1, 0);
+                pt.Line = Text("Line", "", italic, 2.0f, new Vector3(0, 2.05f, -0.2f), go.transform, 0f, 3.9f);
+                if (ip.id.EndsWith("_door") || ip.id.EndsWith("_shutter"))
+                    pt.Footnote = Text("Independence", "An independent personal project; not affiliated with Anthropic, OpenAI or Anomaly. Logos belong to their owners.",
+                                       text, 0.9f, new Vector3(0, 1.62f, -0.2f), go.transform, 0f, 3.9f);
+            }
+
+            // Inkmark tokens: one-time practice sources, claimed into the ledger
+            var tokSp = Import(Art + "/inkmark.png", 160f / 0.34f, new Vector2(0.5f, 0.5f), 256, false);
+            var toks = new GameObject("Inkmarks").transform;
+            var tokPos = ReadPairs(Path.Combine(root, "art/spec/world/margin_stage0.json"), "\"inkmarks\":");
+            for (int i = 0; i < tokPos.Length; i++)
+            {
+                var sr = Sprite($"margin_token_{i}", tokSp, toks, new Vector3(tokPos[i].x, tokPos[i].y, 0), 20, false);
+                var tk = sr.gameObject.AddComponent<InkmarkToken>(); tk.ClaimId = $"margin_token_{i}"; tk.Body = body;
+            }
+
+            // one smooth page now and then from the Copyhouse window (far layer)
+            if (layers.TryGetValue("far", out var far))
+            {
+                var pageSp = Import(Art + "/smooth_page.png", 96f / 0.30f, new Vector2(0.5f, 0.5f), 256, false);
+                var pg = Sprite("Smooth page", pageSp, far, Vector3.zero, -55, false);
+                pg.gameObject.AddComponent<SmoothPageDrift>().Window = new Vector2(21.56f, 12.6f);
+            }
+
+            // Inkmarks, set in the corner like a page number
+            var hud = Text("Inkmarks", "Inkmarks  0", text, 1.7f, new Vector3(4.2f, 2.55f, 10f), camGo.transform, 0.8f, 3f);
+            hud.alignment = TextAlignmentOptions.Right;
+            camGo.AddComponent<InkHud>().Text = hud;
+
+            EditorSceneManager.SaveScene(scene, ScenePath);
+            Debug.Log("Ochrebound: Sunlit Margin built");
+        }
+
+        [Serializable] class PropListJ { public PropJ[] props; }
+
+        public static PlatformerController BuildPlayer(float[] spawn, GameObject camGo, out FrameAnimator anim, out CharacterAnimationDriver driver)
+        {
+            var root = new GameObject("Player");
+            root.transform.position = new Vector3(spawn[0], spawn[1], 0);
+            var input = root.AddComponent<PlayerInput2D>();
+            var body = root.AddComponent<PlatformerController>();
+            body.Input = input;
+            body.Tuning = AssetDatabase.LoadAssetAtPath<MovementTuningAsset>(ProjectSetup.TuningPath);
+            body.WorldMask = 1 << ProjectSetup.WorldLayer;
+            var visual = new GameObject("Visual"); visual.transform.SetParent(root.transform, false);
+            var sr = visual.AddComponent<SpriteRenderer>(); sr.sharedMaterial = ProjectSetup.SpriteLit; sr.sortingOrder = 10;
+            anim = visual.AddComponent<FrameAnimator>();
+            anim.Art = AssetDatabase.LoadAssetAtPath<CharacterArt>(CharacterArtImporter.Root + "/Ishia/IshiaArt.asset");
+            body.Visual = visual.transform;
+            driver = root.AddComponent<CharacterAnimationDriver>();
+            driver.Body = body; driver.Anim = anim; driver.Sprite = sr;
+            var scarf = new GameObject("Scarf tails");
+            var mr = scarf.AddComponent<MeshRenderer>(); scarf.AddComponent<MeshFilter>();
+            mr.sharedMaterial = AssetDatabase.LoadAssetAtPath<Material>(ProjectSetup.Materials + "/ScarfTail.mat"); mr.sortingOrder = 9;
+            var ribbon = scarf.AddComponent<ScarfRibbon>(); ribbon.Driver = driver; ribbon.Body = body;
+            var cap = root.AddComponent<CaptureDriver>(); cap.Body = body; cap.Driver = driver; cap.Anim = anim;
+            var spawner = root.AddComponent<CharacterSpawner>();
+            spawner.Roster = SelectSceneBuilder.LoadOrCreateRoster(); spawner.Animator = anim; spawner.ScarfTail = scarf;
+            return body;
+        }
+
+        static string ExtractObject(string s, int from)
+        {
+            int i = s.IndexOf('{', from), depth = 0;
+            for (int j = i; j < s.Length; j++)
+            {
+                if (s[j] == '{') depth++;
+                else if (s[j] == '}' && --depth == 0) return s.Substring(i, j - i + 1);
+            }
+            return "{}";
+        }
+
+        static string ExtractArray(string s, int from)
+        {
+            int i = s.IndexOf('[', from), depth = 0;
+            for (int j = i; j < s.Length; j++)
+            {
+                if (s[j] == '[') depth++;
+                else if (s[j] == ']' && --depth == 0) return s.Substring(i, j - i + 1);
+            }
+            return "[]";
+        }
+
+        static Vector2[] ReadPairs(string path, string key)
+        {
+            string s = File.ReadAllText(path);
+            string arr = ExtractArray(s, s.IndexOf(key, StringComparison.Ordinal) + key.Length);
+            var nums = arr.Replace("[", " ").Replace("]", " ").Split(new[] { ',', ' ', '\n', '\r' }, StringSplitOptions.RemoveEmptyEntries)
+                          .Select(x => float.Parse(x, System.Globalization.CultureInfo.InvariantCulture)).ToArray();
+            var o = new Vector2[nums.Length / 2];
+            for (int i = 0; i < o.Length; i++) o[i] = new Vector2(nums[2 * i], nums[2 * i + 1]);
+            return o;
+        }
+
+        static Vector2[] ReadCheckpoints(string path) => ReadPairs(path, "\"checkpoints\":");
+    }
+}
