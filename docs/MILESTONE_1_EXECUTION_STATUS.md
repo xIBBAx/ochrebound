@@ -19,7 +19,7 @@ Branch: `m1/unity66` (from `main` at `db690f9`; that baseline is tagged `baselin
 
 | # | Workstream | Status | Evidence / notes |
 |---|---|---|---|
-| 1 | Sunlit Margin world | In progress | 20 Nov art rejected on review (repeated gable houses, Dutch windmills, flat slabs; moved aside to `art/build/world_v1_rejected_2026-11-21`, not deleted). New kit `tools/blender/margin_kit.py` (flat-roofed houses, badgir, mashrabiya, domes, stratified cliffs, olive/cypress/palm, asbad, hanji glasshouses, a scriptorium Copyhouse, silhouette townspeople) wired into `build_world.py`; whole-level previews checked (`tools/qa/world_preview.py`). Full six-layer render + paint running. Audio: CC0 Freesound sourcing (`tools/audio/source_freesound.py`), earshot rank/find/realness trimming (`tools/audio/trim_sounds.py`, provenance `audio/MANIFEST.json`); runtime `SoundBank`/`FoleyPlayer`/`AmbienceDirector`; town life `RhythmicProp` (Orrin's press, Hesper's mallet, Comma's tail) + `SunbeamSweep`. Pending: export, scene build, capture, review. |
+| 1 | Sunlit Margin world | In progress (checkpoint `108d5df`, pushed) | Kit + audio + town life committed. Render state: far/mid/play/fore final and painted (shader-banded rock); near being re-rendered with LOWER houses (the first in-game capture showed near houses filling the whole frame: no sky, no depth) and props with a clothed Hesper (she read as a black stick figure). Stale versions kept in `art/build/world_v2_staircase_cliffs/`, `art/build/world_v3_tall_near/`. Audio: 51 CC0 clips, 11 categories. |
 | 2 | Three Pillar exteriors + clues | Not started | |
 | 3 | Wall-contact animation | Not started | known: running into a wall cuts to idle |
 | 4 | Character select, wardrobe, dye QA | Not started | |
@@ -35,3 +35,18 @@ Branch: `m1/unity66` (from `main` at `db690f9`; that baseline is tagged `baselin
 ## Known defects / blockers
 
 - Quaternius UAL download is browser-only (reference comparison optional).
+
+## Resume here (WS1)
+
+1. Wait for `art/build/world/passes/near/meta.json` and `frames/near` (70 tiles) and `frames/props` (17) to finish
+   (`tools/art/world_pipeline.sh` logs in the session scratchpad; check counts with `ls art/build/world/frames/<L>`).
+2. `~/.venvs/ochrebound/bin/python tools/art/world_export.py` (writes Unity `Art/World/` + `world_art.json`;
+   remove stale layer folders there first if their tile counts disagree with `art/build/world/passes/<L>/tiles.json`).
+3. `tools/unity.sh setup && tools/unity.sh build`, then `tools/unity.sh capture margin margin -ochre-character ishia`
+   and `... margin margin_kai -ochre-character kai`; contact sheet + `tools/qa/montage.py`; camera_check.py on margin.
+4. Review defects first: sky/cliffs/upper town visible above the near houses at gameplay scale; Hesper and Orrin
+   read as people in shade; fore plants never cover the walking line; Comma's tail flick; dust restraint.
+5. Commit the final world art (`unity/.../Art/World/`), update this ledger, then WS2.
+
+Known blocker: live audio capture (WASAPI loopback) records silence on this machine; the Windows default output
+is "Steam Streaming Speakers". Owner to confirm the playback device; sounds are verified offline with earshot.
