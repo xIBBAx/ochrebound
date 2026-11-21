@@ -39,6 +39,9 @@ namespace Ochrebound.Game.Cinema
         public bool Playing => Session != null && Session.Phase != SessionPhase.Done && Session.Phase != SessionPhase.Idle;
         public MotionProfile Profile { get; private set; }
         public bool TestSkipHeld, TestSkipPressed;      // PlayMode tests drive the skip gesture without a device
+        public static bool AnyPlaying { get; private set; }
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)] static void ResetStatics() { AnyPlaying = false; }
+        float captionBase = -1f;
         ICinematicScene scene;
         bool handedBack;
         float hintUntil;
@@ -72,6 +75,8 @@ namespace Ochrebound.Game.Cinema
                 pressed |= k.escapeKey.wasPressedThisFrame || k.enterKey.wasPressedThisFrame || k.backspaceKey.wasPressedThisFrame;
                 if (k.anyKey.wasPressedThisFrame) hintUntil = Time.time + 2.5f;
             }
+            var ts = UnityEngine.InputSystem.Touchscreen.current;
+            if (ts != null) { held |= ts.primaryTouch.press.isPressed; pressed |= ts.primaryTouch.press.wasPressedThisFrame; }
             if (g != null)
             {
                 held |= g.startButton.isPressed || g.selectButton.isPressed || g.buttonEast.isPressed;
@@ -80,6 +85,7 @@ namespace Ochrebound.Game.Cinema
             }
             if (held || pressed) hintUntil = Time.time + 2.5f;
 
+            AnyPlaying = Session.Phase != SessionPhase.Done;
             Session.Tick(Time.deltaTime, held, pressed);
             double t = Session.Time;
             if (Timeline != null) { Timeline.time = Math.Min(t, Timeline.duration); Timeline.Evaluate(); }
@@ -97,6 +103,7 @@ namespace Ochrebound.Game.Cinema
             if (Session.Phase == SessionPhase.Done)
             {
                 PlayerInput2D.Unlock(this, Quarantine);
+                AnyPlaying = false;
                 Hide();
                 enabled = false;
             }
@@ -107,7 +114,13 @@ namespace Ochrebound.Game.Cinema
         void SetCaption(string text)
         {
             bool on = !string.IsNullOrEmpty(text);
-            if (Caption != null) { Caption.text = on ? string.Join("\n", CaptionLayout.Break(text)) : ""; Caption.alpha = on ? 1f : 0f; }
+            if (Caption != null)
+            {
+                if (captionBase < 0f) captionBase = Caption.fontSize;
+                Caption.fontSize = captionBase * SettingsService.Current.CaptionScale;      // 100-200 %, from Settings
+                Caption.text = on ? string.Join("\n", CaptionLayout.Break(text)) : ""; Caption.alpha = on ? 1f : 0f;
+            }
+            if (CaptionPlate != null && Caption != null) { var sc = CaptionPlate.transform.localScale; if (plateBase.x < 0f) plateBase = sc; CaptionPlate.transform.localScale = new Vector3(plateBase.x, plateBase.y * SettingsService.Current.CaptionScale, 1f); }
             if (CaptionPlate != null) { var c = CaptionPlate.color; c.a = on ? 0.82f : 0f; CaptionPlate.color = c; }
         }
 
@@ -124,6 +137,7 @@ namespace Ochrebound.Game.Cinema
         }
 
         float barWidth = -1f;
+        Vector3 plateBase = new Vector3(-1f, -1f, 1f);
         void Awake() { if (SkipBar != null) barWidth = SkipBar.transform.localScale.x; }
 
         void Hide()

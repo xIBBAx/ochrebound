@@ -50,7 +50,7 @@ namespace Ochrebound.Game.World
                     if (Bank != null && !string.IsNullOrEmpty(ShutterSound))
                     {
                         var clip = Bank.Pick(ShutterSound, new System.Random(Mathf.RoundToInt(t * 1000f)), out var c);
-                        if (clip != null) AudioSource.PlayClipAtPoint(clip, Camera.main != null ? Camera.main.transform.position : transform.position, 0.5f * c.Volume);
+                        if (clip != null) AudioSource.PlayClipAtPoint(clip, Camera.main != null ? Camera.main.transform.position : transform.position, 0.5f * c.Volume * Ochrebound.Game.Audio.AudioBus.Gain(Ochrebound.Game.Audio.Bus.World));
                     }
                 }
                 tick = Mathf.Max(0, tick - Time.deltaTime);

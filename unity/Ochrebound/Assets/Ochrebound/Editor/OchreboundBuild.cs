@@ -7,8 +7,34 @@ namespace Ochrebound.EditorTools
 {
     public static class OchreboundBuild
     {
+        /// <summary>Writes Resources/build_info.txt ("Milestone 1 · abc1234 · 21 Nov 2026") from the git HEAD (read from
+        /// .git directly, no git process needed), shown on the title, in the pause menu and in the crash log.</summary>
+        static void StampBuild()
+        {
+            string root = System.IO.Path.GetFullPath(System.IO.Path.Combine(Application.dataPath, "../../.."));
+            string hash = "unknown";
+            try
+            {
+                string git = System.IO.Path.Combine(root, ".git"), head = System.IO.File.ReadAllText(System.IO.Path.Combine(git, "HEAD")).Trim();
+                if (head.StartsWith("ref: "))
+                {
+                    string refName = head.Substring(5), loose = System.IO.Path.Combine(git, refName);
+                    if (System.IO.File.Exists(loose)) hash = System.IO.File.ReadAllText(loose).Trim();
+                    else foreach (var l in System.IO.File.ReadAllLines(System.IO.Path.Combine(git, "packed-refs"))) if (l.EndsWith(" " + refName)) hash = l.Split(' ')[0];
+                }
+                else hash = head;
+            }
+            catch (System.Exception e) { Debug.LogWarning("Ochrebound: build stamp without git: " + e.Message); }
+            if (hash.Length > 7) hash = hash.Substring(0, 7);
+            string dir = ProjectSetup.Root + "/Resources";
+            System.IO.Directory.CreateDirectory(dir);
+            System.IO.File.WriteAllText(dir + "/build_info.txt", $"Milestone 1 \u00B7 {hash} \u00B7 {System.DateTime.UtcNow:d MMM yyyy}");
+            AssetDatabase.ImportAsset(dir + "/build_info.txt");
+        }
+
         public static void Windows()
         {
+            StampBuild();
             var r = BuildPipeline.BuildPlayer(new BuildPlayerOptions
             {
                 // only scenes that exist: the Sunlit Margin is built once its painted world art has been exported
@@ -26,6 +52,7 @@ namespace Ochrebound.EditorTools
         /// decompression, so any static host works; files named by hash, so the site can cache them for good.</summary>
         public static void WebGL()
         {
+            StampBuild();
             PlayerSettings.WebGL.compressionFormat = WebGLCompressionFormat.Gzip;
             PlayerSettings.WebGL.decompressionFallback = true;
             PlayerSettings.WebGL.dataCaching = true;

@@ -53,6 +53,8 @@ namespace Ochrebound.EditorTools
                 Color lightMul = light != null ? light.color * light.intensity : Color.white;
                 // everything visible for measuring (the scene is never saved)
                 foreach (var go in scene.GetRootGameObjects()) foreach (var t in go.GetComponentsInChildren<Transform>(true)) t.gameObject.SetActive(true);
+                var pauses = UnityEngine.Object.FindObjectsByType<PauseMenu>(FindObjectsInactive.Include, FindObjectsSortMode.None);
+                foreach (var pm in pauses) pm.Show(PauseMenu.Page.Main);
                 // runtime-built text, with its real content: Ishia's, then Kai's
                 var atelierRows = UnityEngine.Object.FindObjectsByType<Atelier>(FindObjectsInactive.Include, FindObjectsSortMode.None);
                 var inspects = UnityEngine.Object.FindObjectsByType<InspectPoint>(FindObjectsInactive.Include, FindObjectsSortMode.None);
@@ -65,6 +67,11 @@ namespace Ochrebound.EditorTools
                     if (who == "ishia") Measure(rep, sc.path, cam, ortho, lightMul, "", _ => true);
                     else Measure(rep, sc.path, cam, ortho, lightMul, "kai",
                                  t => t.GetComponentInParent<Atelier>() != null || (t.name == "Line" && t.GetComponentInParent<InspectPoint>() != null));
+                }
+                foreach (var page in new[] { PauseMenu.Page.Settings, PauseMenu.Page.Controls })
+                {
+                    foreach (var pm in pauses) pm.Show(page);
+                    Measure(rep, sc.path, cam, ortho, lightMul, "pause:" + page, t => t.GetComponentInParent<PauseMenu>() != null);
                 }
             }
             var outPath = Path.GetFullPath(Path.Combine(Application.dataPath, "../Logs/type_audit.json"));

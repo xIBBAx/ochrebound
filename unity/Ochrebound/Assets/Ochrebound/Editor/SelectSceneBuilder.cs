@@ -140,8 +140,23 @@ namespace Ochrebound.EditorTools
             select.Question.color = InkPalette.Soft;
             select.PressKey = Text("Press any key", "Press any key", ui, 1.3f, new Vector2(0, 0.2f));
             select.PressKey.color = InkPalette.Soft;
-            select.Prompt = Text("Prompt", "Left / Right  to choose      W / Y  the Atelier      Enter / A  to set off", ui, 1.3f, new Vector2(0, -1.45f), 1f);
+            select.Prompt = Text("Prompt", "Left / Right  to choose      W  the Atelier      Enter  to set off", ui, 1.3f, new Vector2(0, -1.45f), 1f);
             select.Prompt.color = InkPalette.Soft;
+            select.Prompt.gameObject.AddComponent<PromptText>().Template = "{choose}  to choose      {atelier}  the Atelier      {confirm}  to set off";
+            select.AtelierTab = Text("Atelier tab", "The Atelier", ui, 1.3f, new Vector2(0, -0.25f), 0f);
+            {
+                var sp = ProjectSetup.PaperSprite;                          // a paper tab under it, so it reads on the stone
+                var tabPaper = new GameObject("Atelier tab slip").AddComponent<SpriteRenderer>();
+                tabPaper.sprite = sp; tabPaper.sharedMaterial = ProjectSetup.SpriteUnlit; tabPaper.sortingOrder = select.AtelierTab.sortingOrder - 1;
+                tabPaper.transform.position = new Vector3(0, -0.24f, 0.05f);
+                tabPaper.transform.localScale = new Vector3(1.75f / sp.bounds.size.x, 0.42f / sp.bounds.size.y, 1f);
+                tabPaper.color = new Color(1, 1, 1, 0);
+                tabPaper.gameObject.AddComponent<FollowAlpha>().Source = select.AtelierTab;
+            }
+            select.Cam = cam;
+            var ver = Text("Version", "Milestone 1", ui, 0.95f, new Vector2(3.6f, -2.3f), 1f);
+            ver.color = InkPalette.Soft; ver.alignment = TextAlignmentOptions.Right; ver.gameObject.AddComponent<VersionLabel>();
+            MenuBuilder.Pause(camGo, cam, cam.orthographicSize, true);
             var indep = Text("Independence", "An independent personal project. Not affiliated with or endorsed by Anthropic, OpenAI or Anomaly.", ui, 1.0f, new Vector2(0, -1.68f), 1f);
             indep.color = InkPalette.Soft;
             indep.rectTransform.sizeDelta = new Vector2(12f, 0.4f);

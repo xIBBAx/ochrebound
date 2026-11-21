@@ -59,18 +59,18 @@ Branch: `m1/unity66` (from `main` at `db690f9`; that baseline is tagged `baselin
 
 | # | Item | Status |
 |---|---|---|
-| P1 | Pause menu (Esc in play) + Settings (Reduced Motion, sound captions, caption size, volumes, fullscreen/resolution, controls page, back to title, quit), persisted | Not started |
-| P2 | Input: show keyboard or controller prompts by the device in use; key rebinding saved | Not started |
-| P3 | Audio buses (ambience / foley / interface) driven by Settings; the opening fades its bus, not the whole game | Not started |
-| P4 | Web: saves persist across reloads (IndexedDB sync); touch controls on phones; frame times in real Chrome on the GTX 1660 Ti | Not started |
-| P5 | PlayMode coverage: Title -> select -> arrival, Atelier buy/wear, place cards, inspect lines, door notice, dyes in play, pause/settings | Not started |
+| P1 | Pause menu (Esc in play) + Settings (Reduced Motion, sound captions, caption size, volumes, fullscreen/resolution, controls page, back to title, quit), persisted | **Done**: `PauseMenu` in all three scenes (Main / Settings / Controls; world stops: timeScale 0 + audio pause; never over a cinematic or the Atelier); `Core.Settings.GameSettings` (tolerant parse, clamps; 3 EditMode tests) + `SettingsService` (applies buses, listener, window mode/resolution on desktop, bindings; mirrors the old prefs). Type gate covers every page (280 texts, 3482/3482). |
+| P2 | Input: show keyboard or controller prompts by the device in use; key rebinding saved | **Done**: `GameControls` (one shared action map: movement, interaction, touch and the Controls page), interactive rebinding (Esc keeps the old key) saved in settings; `InputGlyphs` tracks keyboard / controller (Xbox or PlayStation names) / touch and `PromptText` resolves {tokens} live (select prompt, skip hint, Atelier and menu footers). |
+| P3 | Audio buses (ambience / foley / interface) driven by Settings; the opening fades its bus, not the whole game | **Done**: `AudioBus` (Ambience, World, Interface + CinematicFade) wired into ambience beds/places, footsteps, props and doors; the opening fades the world, not the player's volume. |
+| P4 | Web: saves persist across reloads (IndexedDB sync); touch controls on phones; frame times in real Chrome on the GTX 1660 Ti | **Partly**: `WebSync` + `OchreSync.jslib` flush save and settings to IndexedDB after every write; `TouchControls` (walk, jump, tuck, look, pause; multi-touch; taps work in menus, the Atelier and character select). Real-Chrome frame times: next. |
+| P5 | PlayMode coverage: Title -> select -> arrival, Atelier buy/wear, place cards, inspect lines, door notice, dyes in play, pause/settings | **Done**: `PlayerFacingTests` (6, Input System test fixture: real key/touch events): title -> choice -> Margin with the opening; pause stops the world and a setting takes effect; place card by the press; notice board line; dyer opens the Atelier and try-on reaches the player's dye shader; touch tab walks. PlayMode 9/9. (Buying is covered by EditMode against the real save code; PlayMode never writes the player's save.) |
 | P6 | One command for every gate (tools/verify_all.sh) + GitHub Actions for the checks that need no Unity licence | Not started |
 | P7 | Runtime motion check from telemetry (no frames) | Not started |
 | P8 | Kai's coat one value step lighter (repaint, dye QA) | Not started |
 | P9 | Opening depth: painted foreground lantern string + mist band | Not started |
 | P10 | Stage 1 art for the four world slots | Not started |
 | P11 | Runtime Arabic shaping for future dynamic text (fallback beside the HarfBuzz plates) | Not started |
-| P12 | Version label, crash log, Windows installer | Not started |
+| P12 | Version label, crash log, Windows installer | **Partly**: build stamp (`Milestone 1 · <hash> · <date>`, from .git at build time) on the title and in the pause menu; `CrashLog` (errors/exceptions to ochrebound.log beside the save, stamped with the build, capped). Installer: next. |
 | P13 | Housekeeping: commit old captures as history, trim CINEMATIC_DIRECTION, PR to main, rebuild + redeploy web | Not started |
 | P14 | One still-frame defect review of the real game (owner allowed stills, no video) | Not started |
 

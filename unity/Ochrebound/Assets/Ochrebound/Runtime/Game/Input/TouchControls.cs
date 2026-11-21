@@ -1,0 +1,78 @@
+using System;
+using TMPro;
+using UnityEngine;
+using UnityEngine.InputSystem;
+
+namespace Ochrebound.Game
+{
+    /// <summary>
+    /// On-screen controls for phones and touch screens: walk left and right (bottom left), jump, tuck down and look
+    /// (bottom right), pause (top right), drawn as paper tabs. Shown on mobile browsers and on any device after a touch;
+    /// multi-touch (walk and jump together). Runs before every other script each frame, so a tap is never missed or
+    /// read twice.
+    /// </summary>
+    [DefaultExecutionOrder(-200)]
+    public sealed class TouchControls : MonoBehaviour
+    {
+        [Serializable] public sealed class Pad { public SpriteRenderer Tab; public TextMeshPro Label; }
+        public Pad Left, Right, Jump, Crouch, Look, Pause;
+        public Camera Cam;
+        float lastTouch = -999f, alpha = -1f;
+
+        Pad[] All => new[] { Left, Right, Jump, Crouch, Look, Pause };
+
+        void Start() { SetAlpha(0f); }
+
+        static bool Hit(Pad p, Vector2 w)
+        {
+            if (p == null || p.Tab == null) return false;
+            var b = p.Tab.bounds; b.Expand(new Vector3(0.18f, 0.18f, 10f));   // generous targets for thumbs
+            return b.Contains(new Vector3(w.x, w.y, b.center.z));
+        }
+
+        void Update()
+        {
+            TouchInput.ClearPresses();
+            var ts = Touchscreen.current;
+            float x = 0f; bool jumpHeld = false, crouch = false, any = false;
+            if (ts != null && Cam != null)
+            {
+                foreach (var t in ts.touches)
+                {
+                    if (!t.press.isPressed && !t.press.wasPressedThisFrame) continue;
+                    any = true;
+                    Vector2 w = Cam.ScreenToWorldPoint(t.position.ReadValue());
+                    if (Hit(Left, w)) x -= 1f;
+                    if (Hit(Right, w)) x += 1f;
+                    if (Hit(Jump, w)) { jumpHeld = true; if (t.press.wasPressedThisFrame) TouchInput.JumpPressed = true; }
+                    if (Hit(Crouch, w)) crouch = true;
+                    if (t.press.wasPressedThisFrame && Hit(Look, w)) TouchInput.InteractPressed = true;
+                    if (t.press.wasPressedThisFrame && Hit(Pause, w)) TouchInput.PausePressed = true;
+                }
+            }
+            if (any) lastTouch = Time.unscaledTime;
+            bool show = Application.isMobilePlatform || Time.unscaledTime - lastTouch < 30f;
+            TouchInput.Active = show;
+            TouchInput.X = Mathf.Clamp(x, -1f, 1f); TouchInput.JumpHeld = jumpHeld; TouchInput.Crouch = crouch;
+            float target = show ? (PlayerInput2D.Blocked ? 0.35f : 0.9f) : 0f;
+            if (!Mathf.Approximately(alpha, target)) SetAlpha(Mathf.MoveTowards(Mathf.Max(alpha, 0f), target, Time.unscaledDeltaTime * 4f));
+        }
+
+        void SetAlpha(float a)
+        {
+            alpha = a;
+            foreach (var p in All)
+            {
+                if (p == null) continue;
+                if (p.Tab != null) { var c = p.Tab.color; c.a = a; p.Tab.color = c; }
+                if (p.Label != null) p.Label.alpha = a;
+            }
+        }
+
+        public bool Touches(Vector2 world)
+        {
+            foreach (var p in All) if (TouchInput.Active && Hit(p, world)) return true;
+            return false;
+        }
+    }
+}

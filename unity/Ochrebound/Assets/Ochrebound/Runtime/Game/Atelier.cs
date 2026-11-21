@@ -126,7 +126,9 @@ namespace Ochrebound.Game
                 y -= 0.28f;
             }
             marker.gameObject.SetActive(rows.Count > 0);
-            footer.text = Time.time < messageUntil ? message : "\u2191 \u2193  try on     \u00B7     Enter / A  wear     \u00B7     Esc / B  close";
+            footer.text = Time.time < messageUntil ? message
+                : InputGlyphs.Resolve(InputGlyphs.Current == InputGlyphs.Scheme.Touch ? "Tap to try on, tap again to wear   \u00B7   tap outside to close"
+                                                                                       : "{nav}  try on     \u00B7     {confirm}  wear     \u00B7     {back}  close");
         }
 
         static string Cap(string s) => string.IsNullOrEmpty(s) ? s : char.ToUpper(s[0]) + s.Substring(1);
@@ -150,6 +152,12 @@ namespace Ochrebound.Game
                 if (g.dpad.down.wasPressedThisFrame) nav = 1;
                 confirm |= g.buttonSouth.wasPressedThisFrame;
                 back |= g.buttonEast.wasPressedThisFrame;
+            }
+            if (PointerUi.Pressed(Camera.main, out var tap))              // tap or click: a row tries it on, the same row again wears it
+            {
+                int hit = PointerUi.Hit(names, tap); if (hit < 0) hit = PointerUi.Hit(notes, tap);
+                if (hit >= 0 && hit < rows.Count) { if (hit == sel) confirm = true; else sel = hit; }
+                else if (!PointerUi.Inside(Paper, tap)) back = true;
             }
             if (back) { Close(); return; }
             if (nav != 0 && rows.Count > 0) sel = (sel + nav + rows.Count) % rows.Count;

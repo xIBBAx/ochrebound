@@ -77,7 +77,7 @@ namespace Ochrebound.Game.World
             if (clip == null) return;
             src.panStereo = Mathf.Clamp(dx / 9f, -0.8f, 0.8f);
             src.pitch = 1f + ((float)rng.NextDouble() * 2f - 1f) * c.PitchJitter;
-            src.PlayOneShot(clip, Volume * near * c.Volume);
+            src.PlayOneShot(clip, Volume * near * c.Volume * Ochrebound.Game.Audio.AudioBus.Gain(Ochrebound.Game.Audio.Bus.World));
         }
     }
 }

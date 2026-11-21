@@ -55,7 +55,7 @@ namespace Ochrebound.Game.Cinema
                 var lens = Shot.Lens; lens.OrthographicSize = (float)pose.Ortho; Shot.Lens = lens;
             }
             if (Sun != null) Sun.intensity = sunBase * (float)UncheckedPage.Light(t);
-            AudioListener.volume = (float)UncheckedPage.Ambience(t);
+            Ochrebound.Game.Audio.AudioBus.CinematicFade = (float)UncheckedPage.Ambience(t);
             if (Wash != null) { var c = Wash.color; c.a = (float)UncheckedPage.Wash(t, profile); Wash.color = c; }
             if (Title != null) Title.alpha = (float)UncheckedPage.Title(t);
 
@@ -87,7 +87,7 @@ namespace Ochrebound.Game.Cinema
             if (Shot != null) Shot.Priority = 0;
             if (Gameplay != null) Gameplay.StandbyUpdate = CinemachineVirtualCameraBase.StandbyUpdateMode.RoundRobin;
             if (Sun != null) Sun.intensity = sunBase;
-            AudioListener.volume = 1f;
+            Ochrebound.Game.Audio.AudioBus.CinematicFade = 1f;
             if (Page != null) Page.enabled = false;
             if (Wash != null) { var c = Wash.color; c.a = 0f; Wash.color = c; }
             if (Title != null) Title.alpha = 0f;

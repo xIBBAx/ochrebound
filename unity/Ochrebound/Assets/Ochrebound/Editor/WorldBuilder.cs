@@ -447,6 +447,8 @@ namespace Ochrebound.EditorTools
 
             BuildPlaceCards(root, camGo, body, display, italic, ui);
             BuildOpening(camGo, gameplayCam, sun, layers.TryGetValue("far", out var openingFar) ? openingFar : null, display, text, ui);
+            MenuBuilder.Pause(camGo, cam, CameraRigBuilder.BaseOrtho, false);
+            MenuBuilder.Touch(camGo, cam, CameraRigBuilder.BaseOrtho);
 
             EditorSceneManager.SaveScene(scene, ScenePath);
             Debug.Log("Ochrebound: Sunlit Margin built");
@@ -500,6 +502,7 @@ namespace Ochrebound.EditorTools
             skipCorner.Viewport = new Vector2(0.975f, 0.075f); skipCorner.BaseOrtho = CameraRigBuilder.BaseOrtho;
             skipCorner.Place(CameraRigBuilder.BaseOrtho, 16f / 9f);
             var hint = Text("Skip hint", "Hold Esc to skip   \u00B7   or press it twice", ui, 1.15f, Vector3.zero, skipCorner.transform, 0f, 4.4f);
+            hint.gameObject.AddComponent<PromptText>().Template = "Hold {skip} to skip   \u00B7   or press it twice";
             hint.alignment = TextAlignmentOptions.Right; hint.textWrappingMode = TextWrappingModes.NoWrap; hint.sortingOrder = 303;
             hint.rectTransform.pivot = new Vector2(1f, 0.5f); hint.transform.localPosition = new Vector3(-0.15f, 0f, 0f);
             hint.color = new Color(InkPalette.Ink.r, InkPalette.Ink.g, InkPalette.Ink.b, 0f);

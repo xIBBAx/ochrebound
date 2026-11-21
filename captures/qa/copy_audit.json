@@ -194,6 +194,14 @@
   },
   {
    "source": "code:Atelier.cs",
+   "text": "Tap to try on, tap again to wear   \\u00B7   tap outside to close"
+  },
+  {
+   "source": "code:Atelier.cs",
+   "text": "#  try on     \\u00B7     #  wear     \\u00B7     #  close"
+  },
+  {
+   "source": "code:Atelier.cs",
    "text": "This one waits for a Proof-Seal. Not in this build."
   },
   {
@@ -211,6 +219,90 @@
   {
    "source": "code:CaptureDriver.cs",
    "text": "unknown capture script "
+  },
+  {
+   "source": "code:GameControls.cs",
+   "text": "Walk left"
+  },
+  {
+   "source": "code:GameControls.cs",
+   "text": "Walk right"
+  },
+  {
+   "source": "code:GameControls.cs",
+   "text": "Tuck down"
+  },
+  {
+   "source": "code:GameControls.cs",
+   "text": "Ochrebound: ignoring damaged key bindings: "
+  },
+  {
+   "source": "code:InputGlyphs.cs",
+   "text": "Left stick"
+  },
+  {
+   "source": "code:InputGlyphs.cs",
+   "text": "Tap outside"
+  },
+  {
+   "source": "code:InputGlyphs.cs",
+   "text": "Tap the slip"
+  },
+  {
+   "source": "code:InputGlyphs.cs",
+   "text": "Input glyphs"
+  },
+  {
+   "source": "code:PauseMenu.cs",
+   "text": "Back to the choice"
+  },
+  {
+   "source": "code:PauseMenu.cs",
+   "text": "Back to the title"
+  },
+  {
+   "source": "code:PauseMenu.cs",
+   "text": "Quit the game"
+  },
+  {
+   "source": "code:PauseMenu.cs",
+   "text": "Reduced motion"
+  },
+  {
+   "source": "code:PauseMenu.cs",
+   "text": "Sound captions"
+  },
+  {
+   "source": "code:PauseMenu.cs",
+   "text": "Caption size"
+  },
+  {
+   "source": "code:PauseMenu.cs",
+   "text": "Town and wind"
+  },
+  {
+   "source": "code:PauseMenu.cs",
+   "text": "Footsteps and things"
+  },
+  {
+   "source": "code:PauseMenu.cs",
+   "text": "Full screen"
+  },
+  {
+   "source": "code:PauseMenu.cs",
+   "text": "The display's own"
+  },
+  {
+   "source": "code:PauseMenu.cs",
+   "text": "Press a key for “#”. Esc keeps the old one."
+  },
+  {
+   "source": "code:PauseMenu.cs",
+   "text": "Reset to the defaults"
+  },
+  {
+   "source": "code:PauseMenu.cs",
+   "text": "Back to the defaults."
   },
   {
    "source": "code:ProgressService.cs",
@@ -298,19 +390,11 @@
   },
   {
    "source": "scene:CharacterSelect",
-   "text": "An independent personal project. Not affiliated with or endorsed by Anthropic, OpenAI or Anomaly."
+   "text": "She touches before she reads the label."
   },
   {
    "source": "scene:CharacterSelect",
-   "text": "Left / Right  to choose      W / Y  the Atelier      Enter / A  to set off"
-  },
-  {
-   "source": "scene:CharacterSelect",
-   "text": "the archivist\\u2019s daughter"
-  },
-  {
-   "source": "scene:CharacterSelect",
-   "text": "Kai Sahar"
+   "text": "The Atelier"
   },
   {
    "source": "scene:CharacterSelect",
@@ -318,7 +402,27 @@
   },
   {
    "source": "scene:CharacterSelect",
+   "text": "An independent personal project. Not affiliated with or endorsed by Anthropic, OpenAI or Anomaly."
+  },
+  {
+   "source": "scene:CharacterSelect",
+   "text": "Left / Right  to choose      W  the Atelier      Enter  to set off"
+  },
+  {
+   "source": "scene:CharacterSelect",
    "text": "Ishia Sahar"
+  },
+  {
+   "source": "scene:CharacterSelect",
+   "text": "the archivist\\u2019s daughter"
+  },
+  {
+   "source": "scene:CharacterSelect",
+   "text": "Press any key"
+  },
+  {
+   "source": "scene:CharacterSelect",
+   "text": "Milestone 1"
   },
   {
    "source": "scene:CharacterSelect",
@@ -330,15 +434,35 @@
   },
   {
    "source": "scene:CharacterSelect",
+   "text": "Kai Sahar"
+  },
+  {
+   "source": "scene:CharacterSelect",
    "text": "He maps before he walks."
   },
   {
-   "source": "scene:CharacterSelect",
-   "text": "Press any key"
+   "source": "scene:GateRoom",
+   "text": "Tuck"
   },
   {
-   "source": "scene:CharacterSelect",
-   "text": "She touches before she reads the label."
+   "source": "scene:GateRoom",
+   "text": "Pause"
+  },
+  {
+   "source": "scene:GateRoom",
+   "text": "Jump"
+  },
+  {
+   "source": "scene:GateRoom",
+   "text": "Look"
+  },
+  {
+   "source": "scene:SunlitMargin",
+   "text": "Jump"
+  },
+  {
+   "source": "scene:SunlitMargin",
+   "text": "S\\u016Bq al-Waraq"
   },
   {
    "source": "scene:SunlitMargin",
@@ -350,111 +474,7 @@
   },
   {
    "source": "scene:SunlitMargin",
-   "text": "look"
-  },
-  {
-   "source": "scene:SunlitMargin",
-   "text": "OpenCode"
-  },
-  {
-   "source": "scene:SunlitMargin",
-   "text": "the Paper Market"
-  },
-  {
-   "source": "scene:SunlitMargin",
-   "text": "look"
-  },
-  {
-   "source": "scene:SunlitMargin",
-   "text": "An independent personal project; not affiliated with Anthropic, OpenAI or Anomaly. Logos belong to their owners."
-  },
-  {
-   "source": "scene:SunlitMargin",
-   "text": "Codex"
-  },
-  {
-   "source": "scene:SunlitMargin",
-   "text": "D\\u0101r an-Naskh"
-  },
-  {
-   "source": "scene:SunlitMargin",
-   "text": "the Drafting Tower"
-  },
-  {
-   "source": "scene:SunlitMargin",
    "text": "Darb al-A\\u02BFmida"
-  },
-  {
-   "source": "scene:SunlitMargin",
-   "text": "The path inside is not written in this build."
-  },
-  {
-   "source": "scene:SunlitMargin",
-   "text": "the workshops, still in chalk"
-  },
-  {
-   "source": "scene:SunlitMargin",
-   "text": "Hold Esc to skip   \\xB7   or press it twice"
-  },
-  {
-   "source": "scene:SunlitMargin",
-   "text": "look"
-  },
-  {
-   "source": "scene:SunlitMargin",
-   "text": "UNCHECKED \\xB7 NO PRINT \\xB7"
-  },
-  {
-   "source": "scene:SunlitMargin",
-   "text": "Inkmarks  0"
-  },
-  {
-   "source": "scene:SunlitMargin",
-   "text": "S\\u016Bq al-Waraq"
-  },
-  {
-   "source": "scene:SunlitMargin",
-   "text": "An independent personal project; not affiliated with Anthropic, OpenAI or Anomaly. Logos belong to their owners."
-  },
-  {
-   "source": "scene:SunlitMargin",
-   "text": "AL-H\\u0100MISH  \\xB7  THE MARGIN"
-  },
-  {
-   "source": "scene:SunlitMargin",
-   "text": "D\\u0101r a\\u1E6D-\\u1E6Cib\\u0101\\u02BFa"
-  },
-  {
-   "source": "scene:SunlitMargin",
-   "text": "the dyer"
-  },
-  {
-   "source": "scene:SunlitMargin",
-   "text": "look"
-  },
-  {
-   "source": "scene:SunlitMargin",
-   "text": "look"
-  },
-  {
-   "source": "scene:SunlitMargin",
-   "text": "look"
-  },
-  {
-   "source": "scene:SunlitMargin",
-   "text": "look"
-  },
-  {
-   "source": "scene:SunlitMargin",
-   "text": "K\\u0101rg\\u0101h Row"
-  },
-  {
-   "source": "scene:SunlitMargin",
-   "text": "the Copyhouse, on the far cliff"
-  },
-  {
-   "source": "scene:SunlitMargin",
-   "text": "An independent personal project; not affiliated with Anthropic, OpenAI or Anomaly. Logos belong to their owners."
   },
   {
    "source": "scene:SunlitMargin",
@@ -462,15 +482,43 @@
   },
   {
    "source": "scene:SunlitMargin",
-   "text": "look"
+   "text": "D\\u0101r a\\u1E6D-\\u1E6Cib\\u0101\\u02BFa"
   },
   {
    "source": "scene:SunlitMargin",
-   "text": "Burj ar-Rasm"
+   "text": "An independent personal project; not affiliated with Anthropic, OpenAI or Anomaly. Logos belong to their owners."
+  },
+  {
+   "source": "scene:SunlitMargin",
+   "text": "An independent personal project; not affiliated with Anthropic, OpenAI or Anomaly. Logos belong to their owners."
   },
   {
    "source": "scene:SunlitMargin",
    "text": "The Unchecked Page"
+  },
+  {
+   "source": "scene:SunlitMargin",
+   "text": "Inkmarks  0"
+  },
+  {
+   "source": "scene:SunlitMargin",
+   "text": "look"
+  },
+  {
+   "source": "scene:SunlitMargin",
+   "text": "the Drafting Tower"
+  },
+  {
+   "source": "scene:SunlitMargin",
+   "text": "Look"
+  },
+  {
+   "source": "scene:SunlitMargin",
+   "text": "look"
+  },
+  {
+   "source": "scene:SunlitMargin",
+   "text": "An independent personal project; not affiliated with Anthropic, OpenAI or Anomaly. Logos belong to their owners."
   },
   {
    "source": "scene:SunlitMargin",
@@ -482,7 +530,91 @@
   },
   {
    "source": "scene:SunlitMargin",
+   "text": "look"
+  },
+  {
+   "source": "scene:SunlitMargin",
+   "text": "Hold Esc to skip   \\xB7   or press it twice"
+  },
+  {
+   "source": "scene:SunlitMargin",
+   "text": "the dyer"
+  },
+  {
+   "source": "scene:SunlitMargin",
+   "text": "OpenCode"
+  },
+  {
+   "source": "scene:SunlitMargin",
    "text": "the Presshouse"
+  },
+  {
+   "source": "scene:SunlitMargin",
+   "text": "look"
+  },
+  {
+   "source": "scene:SunlitMargin",
+   "text": "D\\u0101r an-Naskh"
+  },
+  {
+   "source": "scene:SunlitMargin",
+   "text": "look"
+  },
+  {
+   "source": "scene:SunlitMargin",
+   "text": "Pause"
+  },
+  {
+   "source": "scene:SunlitMargin",
+   "text": "The path inside is not written in this build."
+  },
+  {
+   "source": "scene:SunlitMargin",
+   "text": "Codex"
+  },
+  {
+   "source": "scene:SunlitMargin",
+   "text": "the workshops, still in chalk"
+  },
+  {
+   "source": "scene:SunlitMargin",
+   "text": "look"
+  },
+  {
+   "source": "scene:SunlitMargin",
+   "text": "UNCHECKED \\xB7 NO PRINT \\xB7"
+  },
+  {
+   "source": "scene:SunlitMargin",
+   "text": "AL-H\\u0100MISH  \\xB7  THE MARGIN"
+  },
+  {
+   "source": "scene:SunlitMargin",
+   "text": "K\\u0101rg\\u0101h Row"
+  },
+  {
+   "source": "scene:SunlitMargin",
+   "text": "the Copyhouse, on the far cliff"
+  },
+  {
+   "source": "scene:SunlitMargin",
+   "text": "Tuck"
+  },
+  {
+   "source": "scene:SunlitMargin",
+   "text": "Burj ar-Rasm"
+  },
+  {
+   "source": "scene:SunlitMargin",
+   "text": "look"
+  },
+  {
+   "source": "scene:SunlitMargin",
+   "text": "look"
+  },
+  {
+   "source": "scene:SunlitMargin",
+   "text": "the Paper Market"
   },
   {
    "source": "places.json",

@@ -96,6 +96,8 @@ namespace Ochrebound.EditorTools
             spawner.Animator = anim;
             spawner.ScarfTail = scarf;
 
+            MenuBuilder.Pause(camGo, cam, CameraRigBuilder.BaseOrtho, false);
+            MenuBuilder.Touch(camGo, cam, CameraRigBuilder.BaseOrtho);
             EditorSceneManager.SaveScene(scene, ScenePath);
         }
 

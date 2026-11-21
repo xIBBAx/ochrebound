@@ -37,6 +37,7 @@ namespace Ochrebound.Game
             if (!Progression.TryRecord(e, out why)) return false;
             try { store.Write(Progression.Ledger, Catalog); }
             catch (IOException ex) { Debug.LogError("Ochrebound save failed: " + ex.Message); }
+            WebSync.Sync();
             return true;
         }
 
@@ -51,10 +52,7 @@ namespace Ochrebound.Game
         {
             if (Time.frameCount == ScriptedPulseFrame) return true;
             if (PlayerInput2D.Blocked) return false;          // nothing is interacted with while the controls are taken
-            var k = UnityEngine.InputSystem.Keyboard.current;
-            if (k != null && (k.eKey.wasPressedThisFrame || k.upArrowKey.wasPressedThisFrame || k.wKey.wasPressedThisFrame)) return true;
-            var g = UnityEngine.InputSystem.Gamepad.current;
-            return g != null && (g.buttonWest.wasPressedThisFrame || g.buttonNorth.wasPressedThisFrame);
+            return GameControls.Interact.WasPressedThisFrame() || TouchInput.InteractPressed;
         }
     }
 }

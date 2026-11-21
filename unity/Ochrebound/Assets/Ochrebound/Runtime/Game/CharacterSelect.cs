@@ -38,6 +38,8 @@ namespace Ochrebound.Game
         float promptAlpha = -1f;
         // the Title: the name over the cast standing in shade; any key brings the choice in (Core.Cinema.GameFlow)
         public TextMeshPro TitleText, Question, PressKey;
+        public TextMeshPro AtelierTab;            // touch screens: tap to open the Atelier for the focused character
+        public Camera Cam;
         public float TitleRestY = 3.05f, TitleOpenY = 0.95f, TitleOpenScale = 1.35f;
         readonly Ochrebound.Core.Cinema.GameFlow flow = new Ochrebound.Core.Cinema.GameFlow();
         float titleT = -1f;
@@ -129,7 +131,9 @@ namespace Ochrebound.Game
             if (titlePhase)
             {
                 var kb = Keyboard.current; var gp = Gamepad.current;
-                bool any = (kb != null && kb.anyKey.wasPressedThisFrame) ||
+                if (PauseMenu.AnyOpen || PauseMenu.ClosedFrame == Time.frameCount) { t += dt; return; }
+                bool tapped = PointerUi.Pressed(Cam != null ? Cam : Camera.main, out _);
+                bool any = (kb != null && kb.anyKey.wasPressedThisFrame && !kb.escapeKey.wasPressedThisFrame) || tapped ||
                            (gp != null && (gp.buttonSouth.wasPressedThisFrame || gp.startButton.wasPressedThisFrame || gp.buttonEast.wasPressedThisFrame
                                            || gp.buttonNorth.wasPressedThisFrame || gp.buttonWest.wasPressedThisFrame));
                 if (titleT < 0f && any) { titleT = 0f; flow.Begin(); }
@@ -149,6 +153,20 @@ namespace Ochrebound.Game
                 Prompt.alpha = Mathf.MoveTowards(Prompt.alpha, Atelier != null && Atelier.IsOpen ? 0f : promptAlpha, dt * 5f);
             }
             if (Atelier != null && (Atelier.IsOpen || Atelier.ClosedFrame == Time.frameCount)) { t += dt; return; }
+            if (PauseMenu.AnyOpen || PauseMenu.ClosedFrame == Time.frameCount) { t += dt; return; }
+            if (AtelierTab != null) AtelierTab.alpha = Mathf.MoveTowards(AtelierTab.alpha, InputGlyphs.Current == InputGlyphs.Scheme.Touch && !confirmed ? 1f : 0f, dt * 5f);
+            if (!confirmed && !demo && PointerUi.Pressed(Cam != null ? Cam : Camera.main, out var tap))
+            {
+                if (AtelierTab != null && AtelierTab.alpha > 0.5f && PointerUi.Hit(new[] { AtelierTab }, tap) == 0 && Atelier != null)
+                {
+                    var c0 = Candidates[index];
+                    Atelier.transform.position = new Vector3(c0.Root.position.x < 0f ? 2.05f : -2.05f, 0.4f, -0.5f);
+                    Atelier.Open(c0.Id, c0.Dye, c0.Anim);
+                    return;
+                }
+                int side = tap.x < 0f ? 0 : Mathf.Min(1, Candidates.Length - 1);     // tap a character: choose; tap again: set off
+                if (side == index) Confirm(); else index = side;
+            }
             if (!confirmed && Atelier != null && !demo)
             {
                 var kb = Keyboard.current; var gp = Gamepad.current;
