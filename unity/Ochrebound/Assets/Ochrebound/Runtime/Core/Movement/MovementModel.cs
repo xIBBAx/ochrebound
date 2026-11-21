@@ -7,6 +7,7 @@ namespace Ochrebound.Core.Movement
         public float X;            // -1..1
         public bool JumpPressed;   // went down since the last step
         public bool JumpHeld;
+        public bool Crouch;        // held: tuck down (ground only)
     }
 
     public struct Contacts
@@ -14,6 +15,7 @@ namespace Ochrebound.Core.Movement
         public bool Grounded;
         public bool Ceiling;
         public bool WallLeft, WallRight;
+        public bool Headroom;      // the standing box fits here (false under a low ceiling)
     }
 
     public enum MovePhase { Grounded, Rising, Falling }
@@ -29,6 +31,9 @@ namespace Ochrebound.Core.Movement
         public int Facing = 1;
         public MovePhase Phase = MovePhase.Grounded;
         public bool Skidding { get; private set; }
+        /// <summary>Tucked down: slower, lower box. Held while the button is held on the ground, and kept
+        /// under a low ceiling until there is room to stand.</summary>
+        public bool Crouching { get; private set; }
         public bool JumpedThisStep { get; private set; }
         public bool LandedThisStep { get; private set; }
         public float LandingImpact { get; private set; }  // fall speed at touchdown, for the landing drawing
@@ -57,13 +62,17 @@ namespace Ochrebound.Core.Movement
                 LandingImpact = -Velocity.Y;
             }
 
+            // crouch: only from the ground; standing up needs headroom
+            if (input.Crouch && c.Grounded) Crouching = true;
+            else if (Crouching && (c.Headroom || !c.Grounded)) Crouching = false;
+
             // horizontal
-            float target = ix * T.RunSpeed;
+            float target = ix * (Crouching ? T.CrouchSpeed : T.RunSpeed);
             float vx = Velocity.X;
             Skidding = false;
             if (c.Grounded)
             {
-                bool reversing = ix != 0f && MathF.Sign(ix) != MathF.Sign(vx) && MathF.Abs(vx) > 0.01f;
+                bool reversing = !Crouching && ix != 0f && MathF.Sign(ix) != MathF.Sign(vx) && MathF.Abs(vx) > 0.01f;
                 if (reversing && MathF.Abs(vx) >= T.SkidMinSpeed) { vx = Mathx.MoveTowards(vx, 0f, T.SkidDecel * dt); Skidding = true; }
                 else if (ix != 0f) vx = Mathx.MoveTowards(vx, target, T.GroundAccel * dt);
                 else vx = Mathx.MoveTowards(vx, 0f, T.GroundDecel * dt);
@@ -78,7 +87,7 @@ namespace Ochrebound.Core.Movement
 
             // vertical
             float vy = Velocity.Y;
-            bool canJump = c.Grounded || TimeSinceGrounded <= T.CoyoteTime;
+            bool canJump = (c.Grounded || TimeSinceGrounded <= T.CoyoteTime) && (!Crouching || c.Headroom);
             if (JumpBufferLeft > 0f && canJump && Phase != MovePhase.Rising)
             {
                 vy = T.JumpSpeed;
@@ -88,6 +97,7 @@ namespace Ochrebound.Core.Movement
                 JumpedThisStep = true;
                 JumpCount++;
                 Phase = MovePhase.Rising;
+                Crouching = false;
             }
             else if (c.Grounded && vy <= 0f)
             {

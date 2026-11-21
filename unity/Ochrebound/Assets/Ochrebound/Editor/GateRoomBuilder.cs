@@ -18,10 +18,10 @@ namespace Ochrebound.EditorTools
             var stone = AssetDatabase.LoadAssetAtPath<Sprite>(ProjectSetup.Root + "/Art/Textures/stone.png");
             var paper = AssetDatabase.LoadAssetAtPath<Sprite>(ProjectSetup.Root + "/Art/Textures/paper.png");
 
-            var camGo = new GameObject("Camera");
+            var camGo = new GameObject("Camera") { tag = "MainCamera" };
             var cam = camGo.AddComponent<Camera>();
             cam.orthographic = true;
-            cam.orthographicSize = 3.0f;   // she stands ~25% of the screen: detail reads, the path ahead stays visible
+            cam.orthographicSize = CameraRigBuilder.BaseOrtho;   // fixed for the whole level: see CameraRigBuilder
             cam.clearFlags = CameraClearFlags.SolidColor;
             cam.backgroundColor = new Color(0.937f, 0.898f, 0.812f);
             camGo.transform.position = new Vector3(0, 1.4f, -10);
@@ -52,6 +52,8 @@ namespace Ochrebound.EditorTools
             Block("Before gap", new Vector2(24.5f, 0), new Vector2(5.5f, 1.2f), stone);
             Block("Gap far side", new Vector2(34, 0), new Vector2(12, 1.2f), stone);
             Block("Far wall", new Vector2(53, 0), new Vector2(1, 6), stone);
+            // a low beam over the far bank: too low to stand under (box 1.36 m), high enough to tuck under (0.86 m)
+            Block("Low beam", new Vector2(41.8f, 2.2f), new Vector2(3.6f, 0.45f), stone);
 
             var root = new GameObject("Ishia");
             root.transform.position = new Vector3(0, 0, 0);
@@ -85,8 +87,7 @@ namespace Ochrebound.EditorTools
             cap.Driver = driver;
             cap.Anim = anim;
 
-            var follow = camGo.AddComponent<FollowCamera>();
-            follow.Target = body;
+            CameraRigBuilder.Build(cam, body, new Rect(-16f, -3f, 70f, 15f), out _);
 
             var spawner = root.AddComponent<CharacterSpawner>();   // Ishia or Kai, as chosen
             spawner.Roster = SelectSceneBuilder.LoadOrCreateRoster();

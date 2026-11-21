@@ -5,105 +5,219 @@ namespace Ochrebound.Game
 {
     /// <summary>
     /// Chooses drawings from what the body is doing. It never holds the body back: physics moves on the
-    /// first step after input, and every animation can be interrupted. Travelling clips are played at the
-    /// rate that keeps the planted foot locked to the ground (rate = speed / clip speed).
+    /// first step after input, and every animation can be interrupted.
+    ///
+    /// How each kind of clip is played (CharacterArt.AnimClip.Index):
+    ///  * "distance" (run, walk, crouch_walk): the drawing is picked by how far the body has travelled, so the
+    ///    cycle can never run faster or slower than the ground. Between drawings the sprite is nudged back by
+    ///    the fraction of a drawing already travelled, which keeps the planted foot exactly where it touched
+    ///    down (the cycles are drawn with feet that move backward at ground speed: tools/anim/locomotion.py).
+    ///  * "air" (jump_stand, jump_run): picked by vertical speed: push-off, rise, tuck at the apex, legs
+    ///    reaching for the ground as she falls. Standing or running jump is decided at takeoff.
+    ///  * "time" (idle, land, skid, run_stop, crouch, crouch_idle): played by the clock at 24 fps.
+    /// Runs after the body has interpolated its visual (order -50) and before the camera focus (-30).
     /// </summary>
+    [DefaultExecutionOrder(-40)]
     public sealed class CharacterAnimationDriver : MonoBehaviour
     {
         public PlatformerController Body;
         public FrameAnimator Anim;
         public SpriteRenderer Sprite;
+        public float FallReference = 12f;         // fall speed (m/s) that reaches the last air drawing
+        public float RunningJumpFraction = 0.5f;  // faster takeoffs than this share of run speed use jump_run
+        public float LandRunPhase = 0.52f;        // landing at speed: the leading (left) foot takes the ground
+
         public int VisualFacing { get; private set; } = 1;
-        float landTimer;
-        float skidStartSpeed;
-        int skidFrom;
-        bool inSkid, turning;
-        float turnClock;
+        public string Mode { get; private set; } = "idle";
+        public float CyclePhase => phase;
+        public float FootLockOffset => offset;
+
+        float phase, offset, moveSign = 1f;
+        float lastX; bool hasLast;
+        string airClip; bool airFromJump;
+        float lastFast = -10f;
+        bool stopping, landing, wasCrouching, exitingCrouch;
+        float exitClock;
+        float skidStartSpeed; int skidFrom; bool inSkid, turning; float turnClock;
         int seenJumps, seenLands;
 
-        void Update()
+        void Start()
+        {
+            seenJumps = Body.Model.JumpCount; seenLands = Body.Model.LandCount;
+            if (Anim.Art != null && Anim.Art.Get("idle") != null) Anim.Play("idle", true);
+        }
+
+        void LateUpdate()
         {
             var m = Body.Model;
             var t = m.T;
-            float vx = m.Velocity.X, vy = m.Velocity.Y, speed = Mathf.Abs(vx);
             float dt = Time.deltaTime;
+            Vector2 rp = Body.RenderPosition;
+            float dx = hasLast ? rp.x - lastX : 0f;
+            lastX = rp.x; hasLast = true;
+            if (Mathf.Abs(dx) > 1e-5f) moveSign = Mathf.Sign(dx);
+            float vx = m.Velocity.X, vy = m.Velocity.Y, speed = Mathf.Abs(vx);
             bool grounded = m.Phase == MovePhase.Grounded;
-
             bool jumped = m.JumpCount != seenJumps, landed = m.LandCount != seenLands;
             seenJumps = m.JumpCount; seenLands = m.LandCount;
-            string want = Anim.Current;
-            float rate = 1f;
+            bool locomotion = false;
+            if (grounded && speed > t.RunSpeed * 0.75f) lastFast = Time.time;
 
             if (!grounded)
             {
-                inSkid = turning = false;
-                if (jumped) { want = "jump_takeoff"; Anim.Play(want, true); }
-                else if (Anim.Current == "jump_takeoff" && !Anim.Finished) want = "jump_takeoff";
-                else if (vy > t.ApexHangSpeed) want = "jump_rise";
-                else if (vy > -t.ApexHangSpeed * 1.5f) want = "jump_apex";
-                else want = "fall";
+                inSkid = turning = stopping = landing = exitingCrouch = false;
+                if (jumped || airClip == null)
+                {
+                    airFromJump = jumped;
+                    airClip = speed > t.RunSpeed * RunningJumpFraction ? "jump_run" : "jump_stand";
+                }
+                float s = vy > 0f ? 6f * (1f - Mathf.Clamp01(vy / t.JumpSpeed)) : 6f + 6f * Mathf.Clamp01(-vy / FallReference);
+                if (!airFromJump) s = Mathf.Max(s, 7.2f);   // stepped off a ledge: no push-off or tuck
+                ShowNearest(airClip, s);
+                Mode = "air";
                 if (Mathf.Abs(Body.LastInput.X) > 0.1f) VisualFacing = Body.LastInput.X > 0 ? 1 : -1;
-            }
-            else if (m.Skidding || turning)
-            {
-                if (!inSkid)
-                {
-                    inSkid = true;
-                    skidStartSpeed = Mathf.Max(speed, 0.01f);
-                    skidFrom = VisualFacing;
-                    Anim.Play("skid", true);
-                }
-                want = "skid";
-                // braking drawings (0-8) follow the speed lost; the spin (8-14) plays once speed has reversed
-                if (m.Skidding) { Anim.Rate = 0f; SetSkidFrame(8f * (1f - speed / skidStartSpeed)); }
-                else
-                {
-                    turning = true;
-                    turnClock += dt;
-                    SetSkidFrame(8f + turnClock * 24f * 1.6f);
-                    if (turnClock * 24f * 1.6f >= 6f) { turning = false; inSkid = false; turnClock = 0f; VisualFacing = -skidFrom; want = "run"; Anim.Play("run", true, 1f); }
-                }
-                ApplyFacing(inSkid ? skidFrom : VisualFacing);
-                Anim.Tick(0f);
-                return;
+                else if (speed > 0.3f) VisualFacing = vx > 0 ? 1 : -1;
             }
             else
             {
-                if (inSkid && !m.Skidding)
+                airClip = null;
+                if (landed)
                 {
-                    // speed reversed: spin through the camera
-                    turning = true;
-                    turnClock = 0f;
-                    ApplyFacing(skidFrom);
-                    return;
+                    if (speed > t.RunSpeed * 0.5f && !m.Crouching) phase = LandRunPhase;     // land straight into the stride
+                    else if (!m.Crouching) { landing = true; Anim.Play("land", true); }
                 }
-                inSkid = false;
-                if (landed) { landTimer = 0.42f; Anim.Play("land", true); }
-                landTimer -= dt;
+
+                if (m.Skidding || turning)
+                {
+                    Skid(m, speed, dt);
+                    Mode = "skid";
+                }
+                else if (inSkid)
+                {
+                    // speed has reversed: spin through the camera
+                    turning = true; turnClock = 0f;
+                    Skid(m, speed, dt);
+                    Mode = "skid";
+                }
+                else if (m.Crouching || (wasCrouching && !m.Crouching && speed <= 0.08f) || exitingCrouch)
+                {
+                    Crouch(m, speed, dt, dx, ref locomotion);
+                }
+                else if (speed > 0.08f)
+                {
+                    stopping = landing = false;
+                    Cycle(speed > t.WalkSpeed * 1.35f ? "run" : "walk", dx);
+                    locomotion = true;
+                    VisualFacing = vx > 0 ? 1 : -1;
+                }
+                else
+                {
+                    bool input = Mathf.Abs(Body.LastInput.X) > 0.1f;
+                    if (!stopping && !landing && !input && Time.time - lastFast < 0.2f && Has("run_stop"))
+                    {
+                        stopping = true; Anim.Play("run_stop", true);
+                    }
+                    if (stopping && (Anim.Current != "run_stop" || Anim.Finished)) stopping = false;
+                    if (landing && (Anim.Current != "land" || Anim.Finished)) landing = false;
+                    if (stopping) Mode = "run_stop";
+                    else if (landing) Mode = "land";
+                    else { Mode = "idle"; Anim.Play("idle"); }
+                    Anim.Rate = 1f;
+                    Anim.Tick(dt);
+                }
+            }
+            wasCrouching = m.Crouching;
+
+            // foot lock: exact while a cycle is playing, eased out afterwards so nothing pops
+            if (!locomotion) offset = Mathf.MoveTowards(offset, 0f, 2.5f * dt);
+            var v = Anim.transform.position;
+            Anim.transform.position = new Vector3(v.x + offset, v.y, v.z);
+            Sprite.flipX = (inSkid ? skidFrom : VisualFacing) < 0;
+        }
+
+        bool Has(string clip) => Anim.Art != null && Anim.Art.Get(clip) != null;
+
+        /// <summary>Distance-indexed cycle with the planted foot held to the ground.</summary>
+        void Cycle(string clip, float dx)
+        {
+            var c = Anim.Art.Get(clip);
+            if (c == null || c.StrideM <= 0f) { Anim.Play(clip); Anim.Tick(Time.deltaTime); Mode = clip; return; }
+            phase = Mathf.Repeat(phase + Mathf.Abs(dx) / c.StrideM, 1f);
+            int n = c.Drawings.Count;
+            float p = phase * n;
+            int idx = Mathf.RoundToInt(p);
+            float frac = p - idx;
+            Anim.Show(clip, idx % n);
+            offset = -frac * (c.StrideM / n) * moveSign;
+            Mode = clip;
+        }
+
+        void Crouch(MovementModel m, float speed, float dt, float dx, ref bool locomotion)
+        {
+            stopping = landing = false;
+            if (m.Crouching)
+            {
+                exitingCrouch = false;
                 if (speed > 0.08f)
                 {
-                    bool fast = speed > t.WalkSpeed * 1.35f;
-                    if (fast)
-                    {
-                        want = (Anim.Current == "idle" || Anim.Current == "land" || Anim.Current == "walk" || (Anim.Current == "run_start" && !Anim.Finished)) && speed < t.RunSpeed * 0.92f
-                            ? "run_start" : "run";
-                        rate = want == "run" ? Mathf.Clamp(speed / t.RunSpeed, 0.55f, 1.25f) : 1.8f;
-                    }
-                    else { want = "walk"; rate = Mathf.Clamp(speed / t.WalkSpeed, 0.5f, 1.4f); }
-                    if (Mathf.Abs(vx) > 0.05f) VisualFacing = vx > 0 ? 1 : -1;
+                    Cycle(Has("crouch_walk") ? "crouch_walk" : "walk", dx);
+                    locomotion = true;
+                    VisualFacing = m.Velocity.X > 0 ? 1 : -1;
+                    return;
                 }
-                else if (landTimer > 0f && (Anim.Current == "land" || Anim.Current == "fall" || Anim.Current == "jump_apex")) want = "land";
-                else want = Anim.Current == "land" && !Anim.Finished ? "land" : "idle";
+                if (!wasCrouching || Anim.Current == "crouch_walk" || Anim.Current == "idle" || Anim.Current == "land")
+                {
+                    if (Anim.Current == "crouch_walk") Anim.Play("crouch_idle", true);
+                    else Anim.Play("crouch", true);
+                }
+                if (Anim.Current == "crouch" && Anim.Finished) Anim.Play("crouch_idle", true);
+                Anim.Rate = 1f; Anim.Tick(dt);
+                Mode = Anim.Current;
+                return;
             }
+            // standing back up: the tuck drawings in reverse, quickly
+            if (!exitingCrouch) { exitingCrouch = true; exitClock = 0f; }
+            var c = Anim.Art.Get("crouch");
+            exitClock += dt;
+            float dur = 0.12f;
+            if (c == null || exitClock >= dur || speed > 0.08f) { exitingCrouch = false; Anim.Play("idle", true); Mode = "idle"; return; }
+            int n = c.Drawings.Count;
+            Anim.Show("crouch", Mathf.Clamp(n - 1 - Mathf.FloorToInt(exitClock / dur * n), 0, n - 1));
+            Mode = "crouch_exit";
+        }
 
-            if (want != Anim.Current)
+        void ShowNearest(string clip, float s)
+        {
+            var c = Anim.Art.Get(clip);
+            if (c == null) return;
+            int best = 0; float bd = float.MaxValue;
+            for (int i = 0; i < c.Drawings.Count; i++)
             {
-                float start = want == "run" && Anim.Current == "run_start" ? 0f : 0f;
-                Anim.Play(want, true, start);
+                float d = Mathf.Abs(c.Drawings[i].T - s);
+                if (d < bd) { bd = d; best = i; }
             }
-            Anim.Rate = rate;
-            Anim.Tick(dt);
-            ApplyFacing(VisualFacing);
+            Anim.Show(clip, best);
+        }
+
+        void Skid(MovementModel m, float speed, float dt)
+        {
+            if (!inSkid)
+            {
+                inSkid = true;
+                skidStartSpeed = Mathf.Max(speed, 0.01f);
+                skidFrom = VisualFacing;
+                Anim.Play("skid", true);
+            }
+            // braking drawings (0-8) follow the speed lost; the spin (8-14) plays once speed has reversed
+            if (m.Skidding && !turning) { Anim.Rate = 0f; SetSkidFrame(8f * (1f - speed / skidStartSpeed)); return; }
+            turning = true;
+            turnClock += dt;
+            SetSkidFrame(8f + turnClock * 24f * 1.6f);
+            if (turnClock * 24f * 1.6f >= 6f)
+            {
+                turning = false; inSkid = false; turnClock = 0f; VisualFacing = -skidFrom;
+                phase = 0.02f;   // the run picks up from a right-foot contact
+            }
         }
 
         void SetSkidFrame(float f)
@@ -111,11 +225,6 @@ namespace Ochrebound.Game
             var clip = Anim.Art.Get("skid");
             if (clip == null) return;
             Anim.Play("skid", true, Mathf.Clamp(f, 0f, clip.Length - 0.01f));
-        }
-
-        void ApplyFacing(int facing)
-        {
-            Sprite.flipX = facing < 0;
         }
 
         public Vector2 ScarfAnchorWorld()

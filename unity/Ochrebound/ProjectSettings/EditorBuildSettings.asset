@@ -9,6 +9,9 @@ EditorBuildSettings:
     path: Assets/Ochrebound/Scenes/CharacterSelect.unity
     guid: c359b79f8ad07a2468c61e3a5152b823
   - enabled: 1
+    path: Assets/Ochrebound/Scenes/SunlitMargin.unity
+    guid: 00000000000000000000000000000000
+  - enabled: 1
     path: Assets/Ochrebound/Scenes/GateRoom.unity
     guid: bb9277f8eae5e83429f253434cb05523
   m_configObjects: {}

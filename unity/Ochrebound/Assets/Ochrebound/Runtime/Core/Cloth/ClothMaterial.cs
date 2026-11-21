@@ -19,9 +19,16 @@ namespace Ochrebound.Core.Cloth
         public float Flutter = 1.6f;          // m/s^2 of cross-flow push per m/s of relative air (0 = none)
         public float FlutterHz = 3.2f;        // ripples per second at the tip
         public float FlutterWave = 0.9f;      // radians of phase per point down the strip
+        public float MaxDragAccel = 1e9f;     // m/s^2 cap on air drag: knit folds and flutters even in a fast fall
 
-        /// <summary>Ishia's scarf: light-to-medium knitted wool, lively, trails crisply at a sprint.</summary>
-        public static ClothMaterial Wool() => new ClothMaterial();
+        /// <summary>Ishia's scarf: knitted wool, heavier than a ribbon. At a sprint it trails at roughly 55-60 deg
+        /// with a sag and a travelling ripple instead of the straight horizontal bar the first tuning produced
+        /// (drag ~77 m/s^2 against gravity 9.8 pinned it flat; owner review 21 Nov). Wind still lifts it.</summary>
+        public static ClothMaterial Wool() => new ClothMaterial
+        {
+            Segments = 12, MassPerPoint = 0.014f, DragCoefficient = 0.0045f, BendStiffness = 0.2f,
+            Flutter = 1.6f, FlutterHz = 2.8f, FlutterWave = 0.75f, Iterations = 8, MaxDragAccel = 16f,
+        };
 
         /// <summary>Kai's drafting coat tail: heavy structured cloth, slow swing, settles fast.</summary>
         public static ClothMaterial HeavyCoat() => new ClothMaterial

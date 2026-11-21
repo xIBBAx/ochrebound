@@ -31,3 +31,5 @@ MonoBehaviour:
     CoyoteTime: 0.1
     JumpBuffer: 0.12
     LandingRecovery: 0.06
+    CrouchSpeed: 1.6
+    CrouchHeight: 0.86

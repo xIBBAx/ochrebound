@@ -50,6 +50,8 @@ namespace Ochrebound.Core.Cloth
                 Vec2 rel = air - v;
                 // quadratic drag toward the air velocity, scaled by how light the fabric is
                 Vec2 drag = rel * (M.DragCoefficient * rel.Length / M.MassPerPoint);
+                float dl = drag.Length;
+                if (dl > M.MaxDragAccel) drag = drag * (M.MaxDragAccel / dl);
                 Vec2 a = Gravity * M.GravityScale + drag;
                 // flutter: fast airflow sheds vortices, so a trailing strip ripples. A cross-flow push that
                 // travels down the strip as a wave, proportional to the relative air speed (none at rest).

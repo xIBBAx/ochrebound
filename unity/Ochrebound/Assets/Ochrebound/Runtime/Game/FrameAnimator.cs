@@ -41,7 +41,7 @@ namespace Ochrebound.Game
         {
             if (clip == null) return;
             t += dt * 24f * Rate;
-            int len = clip.Length;
+            float len = clip.Length;
             if (t >= len)
             {
                 if (clip.Loop) { while (t >= len) { t -= len; LoopsCompleted++; } }
@@ -52,18 +52,37 @@ namespace Ochrebound.Game
 
         void Apply()
         {
-            int f = Mathf.FloorToInt(t);
-            int acc = 0;
+            float acc = 0;
             foreach (var d in clip.Drawings)
             {
                 acc += d.Hold;
-                if (f < acc) { Set(d); return; }
+                if (t < acc - 1e-4f) { Set(d); return; }
             }
             Set(clip.Drawings[clip.Drawings.Count - 1]);
         }
 
+        public AnimClip CurrentClip => clip;
+        public int DrawingIndex { get; private set; }
+
+        /// <summary>Show one drawing of a clip directly (distance- and velocity-indexed clips).</summary>
+        public void Show(string name, int index)
+        {
+            if (name != Current)
+            {
+                var c = Art != null ? Art.Get(name) : null;
+                if (c == null || c.Drawings.Count == 0) { Debug.LogWarning($"No clip {name}"); return; }
+                clip = c; Current = name; Finished = false; LoopsCompleted = 0;
+            }
+            index = Mathf.Clamp(index, 0, clip.Drawings.Count - 1);
+            float acc = 0;
+            for (int i = 0; i < index; i++) acc += clip.Drawings[i].Hold;
+            t = acc;
+            Set(clip.Drawings[index]);
+        }
+
         void Set(Drawing d)
         {
+            DrawingIndex = clip.Drawings.IndexOf(d);
             if (CurrentDrawing == d) return;
             CurrentDrawing = d;
             sr.sprite = d.Sprite;

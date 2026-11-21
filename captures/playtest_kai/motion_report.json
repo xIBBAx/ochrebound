@@ -1,0 +1,387 @@
+{
+ "px_per_m": 192.86,
+ "thresholds": {
+  "skate_px": 1.0,
+  "run_bounce_L": [
+   0.03,
+   0.1
+  ],
+  "run_duty": [
+   0.18,
+   0.45
+  ],
+  "walk_duty": [
+   0.55,
+   0.75
+  ],
+  "run_arm_span_A": 0.7,
+  "run_lean_deg": [
+   10.0,
+   28.0
+  ],
+  "hip_pop_factor": 3.0,
+  "push_toe_m": 0.04
+ },
+ "characters": {
+  "kai": {
+   "dims": {
+    "leg_m": 0.6258592009544373,
+    "arm_m": 0.40321290493011475
+   },
+   "metrics": {
+    "run": {
+     "skate_px": 0.01,
+     "duty": 0.231,
+     "bounce_L": 0.079,
+     "arm_span_A": 1.522,
+     "lean_deg": 19.3,
+     "hand_peak_vs_shoulder_A": -0.194,
+     "hip_pop_ratio": 1.31,
+     "limb_torso_clearance_m": 0.143,
+     "silhouette_top_m": 1.574
+    },
+    "walk": {
+     "skate_px": 0.008,
+     "duty": 0.625,
+     "bounce_L": 0.051,
+     "arm_span_A": 0.58,
+     "lean_deg": 3.6,
+     "hand_peak_vs_shoulder_A": -0.79,
+     "hip_pop_ratio": 0.88,
+     "limb_torso_clearance_m": 0.119
+    },
+    "crouch_walk": {
+     "skate_px": 0.008,
+     "duty": 0.625,
+     "bounce_L": 0.0383,
+     "arm_span_A": 0.353,
+     "lean_deg": 53.7,
+     "hand_peak_vs_shoulder_A": -0.762,
+     "hip_pop_ratio": 0.43,
+     "limb_torso_clearance_m": 0.143,
+     "silhouette_top_m": 0.965
+    },
+    "jump_stand": {
+     "hip_pop_ratio": 1.29,
+     "limb_torso_clearance_m": 0.208,
+     "push_lowest_foot_m": 0.024,
+     "arc_reversals": 0
+    },
+    "jump_run": {
+     "hip_pop_ratio": 2.34,
+     "limb_torso_clearance_m": 0.139,
+     "push_lowest_foot_m": 0.024,
+     "arc_reversals": 0
+    },
+    "crouch": {
+     "hip_pop_ratio": 2.06,
+     "limb_torso_clearance_m": 0.123
+    },
+    "crouch_idle": {
+     "hip_pop_ratio": 0.17,
+     "limb_torso_clearance_m": 0.15,
+     "silhouette_top_m": 0.957
+    },
+    "land": {
+     "hip_pop_ratio": 11.79,
+     "limb_torso_clearance_m": 0.119
+    },
+    "run_stop": {
+     "hip_pop_ratio": 2.56,
+     "limb_torso_clearance_m": 0.131
+    },
+    "idle": {
+     "hip_pop_ratio": 0.0,
+     "limb_torso_clearance_m": 0.123
+    },
+    "runtime": {
+     "captures/playtest_kai": {
+      "walk": {
+       "frames": 15,
+       "max_px": 0.004,
+       "p95_px": 0.001
+      },
+      "run": {
+       "frames": 259,
+       "max_px": 0.015,
+       "p95_px": 0.006
+      },
+      "crouch_walk": {
+       "frames": 274,
+       "max_px": 0.019,
+       "p95_px": 0.0
+      }
+     }
+    }
+   },
+   "findings": [
+    {
+     "clip": "run",
+     "check": "foot_skate_px",
+     "value": 0.01,
+     "limit": "<= 1.0",
+     "pass": true
+    },
+    {
+     "clip": "run",
+     "check": "pelvis_bounce_L",
+     "value": 0.079,
+     "limit": "0.03-0.1",
+     "pass": true
+    },
+    {
+     "clip": "run",
+     "check": "duty_factor",
+     "value": 0.231,
+     "limit": "0.18-0.45",
+     "pass": true
+    },
+    {
+     "clip": "run",
+     "check": "arm_swing_span_A",
+     "value": 1.522,
+     "limit": ">= 0.7",
+     "pass": true
+    },
+    {
+     "clip": "run",
+     "check": "trunk_lean_deg",
+     "value": 19.3,
+     "limit": "10.0-28.0",
+     "pass": true
+    },
+    {
+     "clip": "run",
+     "check": "forward_hand_height",
+     "value": -0.194,
+     "limit": "-0.5..0.9 A",
+     "pass": true
+    },
+    {
+     "clip": "run",
+     "check": "hip_pop",
+     "value": 1.31,
+     "limit": "<= 3.0",
+     "pass": true
+    },
+    {
+     "clip": "run",
+     "check": "limb_in_torso",
+     "value": 0.143,
+     "limit": ">= -0.01 m",
+     "pass": true
+    },
+    {
+     "clip": "walk",
+     "check": "foot_skate_px",
+     "value": 0.008,
+     "limit": "<= 1.0",
+     "pass": true
+    },
+    {
+     "clip": "walk",
+     "check": "duty_factor",
+     "value": 0.625,
+     "limit": "0.55-0.75",
+     "pass": true
+    },
+    {
+     "clip": "walk",
+     "check": "hip_pop",
+     "value": 0.88,
+     "limit": "<= 3.0",
+     "pass": true
+    },
+    {
+     "clip": "walk",
+     "check": "limb_in_torso",
+     "value": 0.119,
+     "limit": ">= -0.01 m",
+     "pass": true
+    },
+    {
+     "clip": "crouch_walk",
+     "check": "foot_skate_px",
+     "value": 0.008,
+     "limit": "<= 1.0",
+     "pass": true
+    },
+    {
+     "clip": "crouch_walk",
+     "check": "hip_pop",
+     "value": 0.43,
+     "limit": "<= 3.0",
+     "pass": true
+    },
+    {
+     "clip": "crouch_walk",
+     "check": "limb_in_torso",
+     "value": 0.143,
+     "limit": ">= -0.01 m",
+     "pass": true
+    },
+    {
+     "clip": "jump_stand",
+     "check": "hip_pop",
+     "value": 1.29,
+     "limit": "<= 3.0",
+     "pass": true
+    },
+    {
+     "clip": "jump_stand",
+     "check": "push_off_toe_on_ground",
+     "value": 0.024,
+     "limit": "<= 0.04 m",
+     "pass": true
+    },
+    {
+     "clip": "jump_stand",
+     "check": "arc_no_flicker",
+     "value": 0,
+     "limit": "0 reversals on the way up",
+     "pass": true
+    },
+    {
+     "clip": "jump_stand",
+     "check": "limb_in_torso",
+     "value": 0.208,
+     "limit": ">= -0.01 m",
+     "pass": true
+    },
+    {
+     "clip": "jump_run",
+     "check": "hip_pop",
+     "value": 2.34,
+     "limit": "<= 3.0",
+     "pass": true
+    },
+    {
+     "clip": "jump_run",
+     "check": "push_off_toe_on_ground",
+     "value": 0.024,
+     "limit": "<= 0.04 m",
+     "pass": true
+    },
+    {
+     "clip": "jump_run",
+     "check": "arc_no_flicker",
+     "value": 0,
+     "limit": "0 reversals on the way up",
+     "pass": true
+    },
+    {
+     "clip": "jump_run",
+     "check": "limb_in_torso",
+     "value": 0.139,
+     "limit": ">= -0.01 m",
+     "pass": true
+    },
+    {
+     "clip": "crouch",
+     "check": "hip_pop",
+     "value": 2.06,
+     "limit": "<= 3.0",
+     "pass": true
+    },
+    {
+     "clip": "crouch",
+     "check": "limb_in_torso",
+     "value": 0.123,
+     "limit": ">= -0.01 m",
+     "pass": true
+    },
+    {
+     "clip": "crouch_idle",
+     "check": "hip_pop",
+     "value": 0.17,
+     "limit": "<= 3.0",
+     "pass": true
+    },
+    {
+     "clip": "crouch_idle",
+     "check": "limb_in_torso",
+     "value": 0.15,
+     "limit": ">= -0.01 m",
+     "pass": true
+    },
+    {
+     "clip": "land",
+     "check": "hip_pop",
+     "value": 11.79,
+     "limit": "<= 3.0",
+     "pass": true
+    },
+    {
+     "clip": "land",
+     "check": "limb_in_torso",
+     "value": 0.119,
+     "limit": ">= -0.01 m",
+     "pass": true
+    },
+    {
+     "clip": "run_stop",
+     "check": "hip_pop",
+     "value": 2.56,
+     "limit": "<= 3.0",
+     "pass": true
+    },
+    {
+     "clip": "run_stop",
+     "check": "limb_in_torso",
+     "value": 0.131,
+     "limit": ">= -0.01 m",
+     "pass": true
+    },
+    {
+     "clip": "idle",
+     "check": "hip_pop",
+     "value": 0.0,
+     "limit": "<= 3.0",
+     "pass": true
+    },
+    {
+     "clip": "idle",
+     "check": "limb_in_torso",
+     "value": 0.123,
+     "limit": ">= -0.01 m",
+     "pass": true
+    },
+    {
+     "clip": "crouch_idle",
+     "check": "crouch_clearance",
+     "value": 0.957,
+     "limit": "<= 1.0 m (low beam)",
+     "pass": true
+    },
+    {
+     "clip": "crouch_walk",
+     "check": "crouch_clearance",
+     "value": 0.965,
+     "limit": "<= 1.0 m (low beam)",
+     "pass": true
+    },
+    {
+     "clip": "build:walk",
+     "check": "runtime_foot_skate_px_max",
+     "value": 0.004,
+     "limit": "<= 1.0",
+     "pass": true
+    },
+    {
+     "clip": "build:run",
+     "check": "runtime_foot_skate_px_max",
+     "value": 0.015,
+     "limit": "<= 1.0",
+     "pass": true
+    },
+    {
+     "clip": "build:crouch_walk",
+     "check": "runtime_foot_skate_px_max",
+     "value": 0.019,
+     "limit": "<= 1.0",
+     "pass": true
+    }
+   ]
+  }
+ }
+}

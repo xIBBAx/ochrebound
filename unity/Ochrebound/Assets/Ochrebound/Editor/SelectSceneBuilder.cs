@@ -143,6 +143,8 @@ namespace Ochrebound.EditorTools
             Text("Title", "Ochrebound", display, 5.2f, new Vector2(0, 3.05f));
             Text("Question", "Who walks the Margin this morning?", italic, 2.2f, new Vector2(0, 2.55f), 0.85f);
             Text("Prompt", "Left / Right  to choose        Enter / A  to set off", text, 1.5f, new Vector2(0, -1.45f), 0.7f);
+            var indep = Text("Independence", "An independent personal project. Not affiliated with or endorsed by Anthropic, OpenAI or Anomaly.", text, 1.05f, new Vector2(0, -1.66f), 0.45f);
+            indep.rectTransform.sizeDelta = new Vector2(12f, 0.4f);
             var wash = new GameObject("Wash").AddComponent<SpriteRenderer>();
             wash.sprite = paper; wash.drawMode = SpriteDrawMode.Tiled; wash.size = new Vector2(30, 14); wash.sortingOrder = 100;
             wash.transform.position = new Vector3(0, 1, -1); wash.color = new Color(1, 1, 1, 0);

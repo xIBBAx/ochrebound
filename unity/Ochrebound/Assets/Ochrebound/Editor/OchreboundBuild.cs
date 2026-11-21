@@ -1,3 +1,4 @@
+using System.Linq;
 using UnityEditor;
 using UnityEditor.Build.Reporting;
 using UnityEngine;
@@ -10,7 +11,9 @@ namespace Ochrebound.EditorTools
         {
             var r = BuildPipeline.BuildPlayer(new BuildPlayerOptions
             {
-                scenes = new[] { SelectSceneBuilder.ScenePath, GateRoomBuilder.ScenePath },
+                // only scenes that exist: the Sunlit Margin is built once its painted world art has been exported
+                scenes = new[] { SelectSceneBuilder.ScenePath, WorldBuilder.ScenePath, GateRoomBuilder.ScenePath }
+                    .Where(System.IO.File.Exists).ToArray(),
                 locationPathName = "Builds/Windows/Ochrebound.exe",
                 target = BuildTarget.StandaloneWindows64,
                 options = BuildOptions.None,

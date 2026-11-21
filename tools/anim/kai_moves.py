@@ -28,7 +28,7 @@ FACING = base.FACING
 merge = base.merge
 
 
-def compose(spec, k_head=0.5, k_arm=0.78, upright=-3.0):
+def compose(spec, k_head=0.5, k_arm=0.86, upright=-3.0):
     s = dict(spec)
     for b in ("neck", "head"):
         if b in s and isinstance(s[b], list):
@@ -68,6 +68,20 @@ def idle_keys():
 
 
 ANIMS = copy.deepcopy(base.ANIMS)
+# v2 (21 Nov): Kai's own gait from his own legs (0.63 m vs her 0.55 m). Physics are shared; cadence is acting:
+# he takes longer, measured strides (0.44 s cycle, 1.5 m steps) where she scampers (0.40 s, 1.36 m).
+_KDIMS = Path(__file__).resolve().parents[2] / "art/build/kai/maquette/rig_dims.json"
+import json as _json  # noqa: E402
+import locomotion as _loco  # noqa: E402
+BODY = _loco.Body(_json.loads(_KDIMS.read_text())) if _KDIMS.exists() else base.BODY
+KAI_RUN_SWING = [(3.6, 0.38, 0.17, 60), (4.6, 0.26, 0.30, 66), (5.8, 0.05, 0.34, 48), (7.2, -0.18, 0.28, 20),
+                 (8.6, -0.32, 0.16, 0), (10.0, -0.36, 0.07, -8), (11.2, -0.31, 0.025, -9)]
+ANIMS["run"] = base.make_run(BODY, cycle_s=0.44, contact_y=-0.27, t_off=2.6, swing=KAI_RUN_SWING, drawings=26, toe_off=44.0)
+ANIMS["walk"] = base.make_walk(BODY, cycle_s=0.70, contact_y=-0.22)
+ANIMS["jump_stand"] = base.make_air(BODY, stand=True)
+ANIMS["jump_run"] = base.make_air(BODY, stand=False)
+ANIMS["run_stop"] = base.make_run_stop(BODY, idle_pose=KAI_IDLE)
+ANIMS.update(base.make_crouch_set(BODY, depth=0.42, walk_cycle_s=0.70, contact_y=-0.26, idle_pose=KAI_IDLE, lean=44.0))
 for name, a in ANIMS.items():
     if name == "idle":
         continue

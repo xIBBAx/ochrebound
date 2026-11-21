@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Text;
 using Ochrebound.Core.Movement;
+using Unity.Cinemachine;
 using UnityEngine;
 
 namespace Ochrebound.Game
@@ -18,7 +19,7 @@ namespace Ochrebound.Game
         public PlatformerController Body;
         public CharacterAnimationDriver Driver;
         public FrameAnimator Anim;
-        string dir;
+        string dir, telemetryPath;   // telemetry-only: a live playtest (real keyboard) logs without capturing
         int frame, maxFrames;
         StringBuilder log;
 
@@ -81,6 +82,26 @@ namespace Ochrebound.Game
                     : (t < 12 || !body.Contacts.Grounded) && t < 600 ? new MoveInput { X = x } : (MoveInput?)null);
                 return this;
             }
+            /// <summary>Tuck down for `seconds`, steering `x` (0 = crouch in place).</summary>
+            public Route CrouchHold(float seconds, float x)
+            {
+                int n = Mathf.RoundToInt(seconds * 120f);
+                acts.Add(t => t < n ? new MoveInput { X = x, Crouch = true } : (MoveInput?)null);
+                return this;
+            }
+            /// <summary>Crouch-walk until the body passes targetX.</summary>
+            public Route CrouchTo(float targetX, float x)
+            {
+                acts.Add(t => (x > 0 ? body.Position.x < targetX : body.Position.x > targetX) && t < 2400
+                    ? new MoveInput { X = x, Crouch = true } : (MoveInput?)null);
+                return this;
+            }
+            /// <summary>Press interact once (inspect), standing still.</summary>
+            public Route Interact()
+            {
+                acts.Add(t => { if (t == 0) InteractInput.ScriptedPulseFrame = Time.frameCount; return t < 2 ? new MoveInput() : (MoveInput?)null; });
+                return this;
+            }
             public int Length => 120 * 30;
             public MoveInput Sample(int step)
             {
@@ -105,7 +126,32 @@ namespace Ochrebound.Game
             .Wait(1.2f, 0).RunTo(10.5f, 1).RunTo(7.0f, -1).Wait(0.6f, 0)
             .Jump(0, 0.30f).Wait(0.5f, 0).Jump(0, 0.05f).Wait(0.5f, 0)
             .RunTo(13.4f, 1).Jump(1, 0.30f).RunTo(18.6f, 1).Jump(1, 0.30f).RunTo(23.2f, 1).Jump(1, 0.30f)
-            .RunTo(29.6f, 1).Jump(1, 0.30f).Wait(0.25f, 1).Wait(1.2f, 0).Wait(0.8f, 0.45f).Wait(1.0f, 0);
+            .RunTo(29.6f, 1).Jump(1, 0.30f).Wait(0.25f, 1)
+            .RunTo(40.8f, 1).CrouchHold(0.6f, 0).CrouchTo(45.9f, 1).CrouchHold(0.3f, 0).Wait(0.7f, 0)
+            .Wait(1.1f, 0.2f).Wait(1.2f, 0);
+
+        /// <summary>Camera acceptance (flat floor only): idle, sprint, running jump, landing, abrupt turnaround,
+        /// standing jump, jump the other way, crouch and crouch-walk. The lens must not change size and the
+        /// camera must not move vertically at any point (tools/qa/camera_check.py).</summary>
+        static Route CamTest(PlatformerController b) => new Route(b)
+            .Wait(1.0f, 0).RunTo(8.0f, 1).Jump(1, 0.30f).RunTo(13.4f, 1).RunTo(6.0f, -1).Wait(0.6f, 0)
+            .Jump(0, 0.30f).Wait(0.6f, 0).Jump(-1, 0.30f).Wait(0.9f, 0)
+            .CrouchHold(1.0f, 0).CrouchTo(-2.5f, -1).CrouchHold(0.4f, 0).Wait(1.0f, 0)
+            .RunTo(-8.0f, -1).Wait(0.25f, 0).RunTo(-4.0f, 1).Wait(1.0f, 0);
+
+        /// <summary>The Sunlit Margin, end to end: the notice board, the steps, Hesper's bridge (stand on it: it
+        /// gives), the tower ledges to Comma, the lintel on the Pillar stair, and all three Pillars.</summary>
+        static Route Margin(PlatformerController b) => new Route(b)
+            .Wait(1.0f, 0).RunTo(8.4f, 1).Wait(0.35f, 0).Interact().Wait(2.6f, 0)
+            .RunTo(22.6f, 1).Jump(1, 0.30f).RunTo(25.6f, 1).Jump(1, 0.25f)
+            .RunTo(30.0f, 1).Wait(0.35f, 0).Interact().Wait(2.4f, 0)
+            .RunTo(41.0f, 1).Wait(0.4f, 0).Interact().Wait(2.4f, 0)
+            .RunTo(56.7f, 1).Wait(0.35f, 0).Jump(0.45f, 0.30f).Wait(0.2f, 0).RunTo(59.8f, 0.6f).Jump(0.5f, 0.30f)
+            .RunTo(61.9f, 0.5f).Wait(0.35f, 0).Interact().Wait(2.6f, 0)
+            .RunTo(64.4f, 0.7f).Wait(0.3f, 0).Jump(0.35f, 0.12f).Wait(0.25f, 0).Interact().Wait(2.4f, 0)
+            .Jump(0.6f, 0.30f).RunTo(75.4f, 1).Wait(0.35f, 0).Interact().Wait(3.2f, 0)
+            .RunTo(86.4f, 1).Wait(0.35f, 0).Interact().Wait(2.6f, 0)
+            .RunTo(97.4f, 1).Wait(0.35f, 0).Interact().Wait(2.8f, 0).Wait(0.8f, 0);
 
         static Script Named(string name)
         {
@@ -132,14 +178,20 @@ namespace Ochrebound.Game
             {
                 if (args[i] == "-ochre-capture") dir = args[i + 1];
                 if (args[i] == "-ochre-script") script = args[i + 1];
+                if (args[i] == "-ochre-telemetry") telemetryPath = args[i + 1];
+            }
+            if (dir == null && telemetryPath != null)
+            {
+                log = new StringBuilder(Header);
+                return;   // real input, real frame rate: just record what happens
             }
             if (dir == null) { enabled = false; return; }
             Directory.CreateDirectory(dir);
-            if (script == "gate2")
+            if (script == "gate2" || script == "margin" || script == "camtest")
             {
-                route = Gate2(Body);
+                route = script == "gate2" ? Gate2(Body) : script == "camtest" ? CamTest(Body) : Margin(Body);
                 Body.Input.Script = route;
-                maxFrames = 60 * 40;   // upper bound; the capture ends one second after the route finishes
+                maxFrames = 60 * 150;   // upper bound; the capture ends one second after the route finishes
             }
             else
             {
@@ -149,19 +201,42 @@ namespace Ochrebound.Game
             }
             Time.captureFramerate = 60;
             QualitySettings.vSyncCount = 0;
-            log = new StringBuilder("frame,x,y,vx,vy,phase,anim,drawing,facing,input\n");
+            log = new StringBuilder(Header);
         }
+
+        const string Header = "frame,x,y,vx,vy,phase,anim,drawing,facing,input,rx,visx,offset,mode,crouch,camx,camy,ortho,live,time\n";
+
+        void OnApplicationQuit() { if (telemetryPath != null && dir == null && log != null) File.WriteAllText(telemetryPath, log.ToString()); }
 
         void LateUpdate()
         {
-            if (dir == null) return;
-            ScreenCapture.CaptureScreenshot(Path.Combine(dir, $"f{frame:D5}.png"));
+            if (dir == null && telemetryPath == null) return;
+            if (dir != null) ScreenCapture.CaptureScreenshot(Path.Combine(dir, $"f{frame:D5}.png"));
             var m = Body.Model;
             log.Append(frame).Append(',').Append(Body.Position.x.ToString("0.0000")).Append(',').Append(Body.Position.y.ToString("0.0000"))
                .Append(',').Append(m.Velocity.X.ToString("0.000")).Append(',').Append(m.Velocity.Y.ToString("0.000"))
                .Append(',').Append(m.Phase).Append(',').Append(Anim.Current).Append(',')
                .Append(Anim.CurrentDrawing != null && Anim.CurrentDrawing.Sprite != null ? Anim.CurrentDrawing.Sprite.name : "-")
-               .Append(',').Append(Driver.VisualFacing).Append(',').Append(Body.LastInput.X.ToString("0.00")).Append('\n');
+               .Append(',').Append(Driver.VisualFacing).Append(',').Append(Body.LastInput.X.ToString("0.00"))
+               .Append(',').Append(Body.RenderPosition.x.ToString("0.00000")).Append(',').Append(Anim.transform.position.x.ToString("0.00000"))
+               .Append(',').Append(Driver.FootLockOffset.ToString("0.00000")).Append(',').Append(Driver.Mode).Append(',').Append(m.Crouching ? 1 : 0);
+            var cam = Camera.main;
+            if (cam != null)
+            {
+                var brain = cam.GetComponent<CinemachineBrain>();
+                string live = brain != null && brain.ActiveVirtualCamera != null ? brain.ActiveVirtualCamera.Name : "-";
+                if (brain != null && brain.IsBlending) live += "+blend";
+                log.Append(',').Append(cam.transform.position.x.ToString("0.00000")).Append(',').Append(cam.transform.position.y.ToString("0.00000"))
+                   .Append(',').Append(cam.orthographicSize.ToString("0.00000")).Append(',').Append(live);
+            }
+            else log.Append(",,,,");
+            log.Append(',').Append(Time.unscaledTime.ToString("0.0000")).Append('\n');
+            if (dir == null)
+            {
+                frame++;
+                if (frame % 120 == 0) File.WriteAllText(telemetryPath, log.ToString());
+                return;
+            }
             frame++;
             if (route != null && route.Done && doneAt < 0) doneAt = frame;
             if (frame >= maxFrames || (doneAt >= 0 && frame >= doneAt + 60))

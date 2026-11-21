@@ -79,6 +79,19 @@ namespace Ochrebound.Tests
         }
 
         [Test]
+        public void ScarfTrailsLikeKnitAtASprintNotLikeAPole()
+        {
+            // still air, root moving at run speed: the tip should trail behind and below the knot, neither
+            // hanging straight down nor flying out flat (the defect the owner saw)
+            var r = new VerletRope(ClothMaterial.Wool(), new Vec2(0, 1.2f), new Vec2(0, -1));
+            float dt = 1f / 120f;
+            for (int i = 0; i < 600; i++) r.Step(new Vec2(i * dt * 6.8f, 1.2f), dt, null, new BodyCircle[0], 0);
+            var root = r.P[0]; var tip = r.P[r.P.Length - 1];
+            float angle = UnityEngine.Mathf.Atan2(root.X - tip.X, root.Y - tip.Y) * UnityEngine.Mathf.Rad2Deg;   // 0 = hanging, 90 = flat
+            Assert.That(angle, Is.InRange(35f, 75f), $"trail angle {angle:0.0} deg");
+        }
+
+        [Test]
         public void ClothNeverEntersTheBody()
         {
             var r = new VerletRope(ClothMaterial.Wool(), new Vec2(0, 1.2f), new Vec2(1, 0));

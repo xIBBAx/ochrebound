@@ -20,6 +20,10 @@ namespace Ochrebound.Game
         public MovementModel Model { get; private set; }
         public Contacts Contacts { get; private set; }
         public Vector2 Position { get; private set; }
+        /// <summary>The body's position interpolated to this rendered frame (what the camera follows).</summary>
+        public Vector2 RenderPosition { get; private set; }
+        /// <summary>The collision box in use: shorter while tucked down.</summary>
+        public Vector2 CurrentBox => Model != null && Model.Crouching ? new Vector2(BoxSize.x, Model.T.CrouchHeight) : BoxSize;
         public int Steps { get; private set; }
         public MoveInput LastInput { get; private set; }
         Vector2 prevPos;
@@ -31,9 +35,10 @@ namespace Ochrebound.Game
             Model = new MovementModel(Tuning != null ? Tuning.Values : new MovementTuning());
             Position = transform.position;
             prevPos = Position;
+            RenderPosition = Position;
         }
 
-        public void Teleport(Vector2 p) { Position = p; prevPos = p; transform.position = p; }
+        public void Teleport(Vector2 p) { Position = p; prevPos = p; RenderPosition = p; transform.position = p; }
 
         void FixedUpdate()
         {
@@ -56,24 +61,26 @@ namespace Ochrebound.Game
 
         void LateUpdate()
         {
-            if (Visual == null) return;
             float a = Mathf.Clamp01((Time.time - Time.fixedTime) / Time.fixedDeltaTime);
-            Vector2 render = Vector2.Lerp(prevPos, Position, a);
-            Visual.position = new Vector3(render.x, render.y, Visual.position.z);
+            RenderPosition = Vector2.Lerp(prevPos, Position, a);
+            if (Visual == null) return;
+            Visual.position = new Vector3(RenderPosition.x, RenderPosition.y, Visual.position.z);
         }
 
-        Vector2 Centre(Vector2 feet) => feet + new Vector2(0f, BoxSize.y * 0.5f);
+        Vector2 Centre(Vector2 feet) => feet + new Vector2(0f, CurrentBox.y * 0.5f);
 
         Contacts Probe(Vector2 feet)
         {
-            var size = BoxSize - new Vector2(Skin * 2f, Skin * 2f);
+            var size = CurrentBox - new Vector2(Skin * 2f, Skin * 2f);
             var c = Centre(feet);
+            var stand = BoxSize - new Vector2(Skin * 2f, Skin * 2f);
             return new Contacts
             {
                 Grounded = Model.Velocity.Y <= 0.01f && Physics2D.BoxCast(c, size, 0f, Vector2.down, Skin * 3f, WorldMask),
                 Ceiling = Physics2D.BoxCast(c, size, 0f, Vector2.up, Skin * 3f, WorldMask),
                 WallLeft = Physics2D.BoxCast(c, size, 0f, Vector2.left, Skin * 3f, WorldMask),
                 WallRight = Physics2D.BoxCast(c, size, 0f, Vector2.right, Skin * 3f, WorldMask),
+                Headroom = Physics2D.OverlapBox(feet + new Vector2(0f, BoxSize.y * 0.5f + Skin), stand, 0f, WorldMask) == null,
             };
         }
 
@@ -83,7 +90,7 @@ namespace Ochrebound.Game
             float dist = delta.magnitude;
             if (dist < 1e-7f) return feet;
             Vector2 dir = delta / dist;
-            var size = BoxSize - new Vector2(Skin * 2f, Skin * 2f);
+            var size = CurrentBox - new Vector2(Skin * 2f, Skin * 2f);
             var h = Physics2D.BoxCast(Centre(feet), size, 0f, dir, dist + Skin, WorldMask);
             if (h.collider != null)
             {

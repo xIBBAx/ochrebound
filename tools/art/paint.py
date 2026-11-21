@@ -266,7 +266,8 @@ class Painter:
         pm_s = cv2.resize(pm.astype(np.float32), (w // 2, h // 2), interpolation=cv2.INTER_AREA)
         a_s = cv2.resize(alpha.astype(np.float32), (w // 2, h // 2), interpolation=cv2.INTER_AREA)
         rgb = pm_s / np.maximum(a_s, 1e-4)[..., None]
-        a_s = self.despeck(a_s)
+        if self.meta.get("despeck", True):
+            a_s = self.despeck(a_s)
         rgba = np.dstack([np.clip(rgb, 0, 1), np.clip(a_s, 0, 1)])
         nm = cv2.resize(ncam.astype(np.float32), (w // 2, h // 2), interpolation=cv2.INTER_AREA)
         nm /= np.linalg.norm(nm, axis=-1, keepdims=True) + 1e-6
@@ -297,6 +298,10 @@ def main():
         rgba, nrm = painter.finish(col, alpha, ncam)
         Image.fromarray(rgba, "RGBA").save(out / f"{d['frame']:03d}.png", optimize=True)
         Image.fromarray(nrm, "RGBA").save(out / f"{d['frame']:03d}_n.png", optimize=True)
+        if meta.get("materials") and not meta.get("despeck") is False:   # characters: class mask for runtime dyes
+            m = P["mat"][::2, ::2][:rgba.shape[0], :rgba.shape[1]]
+            m = np.where(rgba[..., 3] > 0, np.clip(m, 0, 255), 0).astype(np.uint8)
+            Image.fromarray(m, "L").save(out / f"{d['frame']:03d}_m.png", optimize=True)
         print("painted", meta["name"], d["frame"], flush=True)
     m2 = dict(meta)
     m2["res"] = meta["res"] // 2

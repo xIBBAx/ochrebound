@@ -14,356 +14,1071 @@ MonoBehaviour:
   m_EditorClassIdentifier: Ochrebound.Game::Ochrebound.Game.CharacterArt
   CharacterId: kai
   PixelsPerMetre: 256
+  Classes:
+  - Name: skin
+    Id: 1
+    Srgb: {r: 0.7108, g: 0.5206, b: 0.3382, a: 1}
+  - Name: cream
+    Id: 2
+    Srgb: {r: 0.8225, g: 0.6627, b: 0.4716, a: 1}
+  - Name: hair
+    Id: 3
+    Srgb: {r: 0.1343, g: 0.0745, b: 0.0431, a: 1}
+  - Name: coat
+    Id: 4
+    Srgb: {r: 0.1863, g: 0.1216, b: 0.1176, a: 1}
+  - Name: leather
+    Id: 5
+    Srgb: {r: 0.3373, g: 0.2088, b: 0.1157, a: 1}
+  - Name: scarf
+    Id: 6
+    Srgb: {r: 0.5324, g: 0.2431, b: 0.1078, a: 1}
+  - Name: brass
+    Id: 7
+    Srgb: {r: 0.6814, g: 0.4902, b: 0.2657, a: 1}
+  - Name: lens
+    Id: 8
+    Srgb: {r: 0.6284, g: 0.5926, b: 0.5613, a: 1}
+  - Name: sclera
+    Id: 9
+    Srgb: {r: 1, g: 1, b: 1, a: 1}
   Clips:
-  - Name: fall
+  - Name: crouch
+    Loop: 0
+    SpeedMps: 0
+    StrideM: 0
+    Index: time
+    Drawings:
+    - Sprite: {fileID: 1542952346, guid: edb9197751209314387f08c3eb2efb38, type: 3}
+      Hold: 1
+      ScarfKnot: {x: -0.0883, y: 1.2916}
+      Yaw: 0
+      T: 0
+      Feet: {x: -0.0059, y: 0.1405, z: -0.1813, w: -0.0251}
+      Planted: 0
+    - Sprite: {fileID: -368787776, guid: edb9197751209314387f08c3eb2efb38, type: 3}
+      Hold: 1
+      ScarfKnot: {x: 0.0376, y: 1.1625}
+      Yaw: 0
+      T: 1
+      Feet: {x: 0.0125, y: 0.1581, z: -0.2056, w: -0.0491}
+      Planted: 0
+    - Sprite: {fileID: -17791031, guid: edb9197751209314387f08c3eb2efb38, type: 3}
+      Hold: 1
+      ScarfKnot: {x: 0.2535, y: 0.741}
+      Yaw: 0
+      T: 2
+      Feet: {x: 0.0507, y: 0.1947, z: -0.254, w: -0.1016}
+      Planted: 0
+    - Sprite: {fileID: -1490646838, guid: edb9197751209314387f08c3eb2efb38, type: 3}
+      Hold: 1
+      ScarfKnot: {x: 0.2969, y: 0.5697}
+      Yaw: 0
+      T: 3
+      Feet: {x: 0.063, y: 0.2064, z: -0.2689, w: -0.119}
+      Planted: 0
+  - Name: crouch_idle
     Loop: 1
     SpeedMps: 0
+    StrideM: 0
+    Index: time
     Drawings:
-    - Sprite: {fileID: -2145926608, guid: edb9197751209314387f08c3eb2efb38, type: 3}
-      Hold: 2
-      ScarfKnot: {x: -0.1271, y: 1.3436}
+    - Sprite: {fileID: 804263232, guid: edb9197751209314387f08c3eb2efb38, type: 3}
+      Hold: 6
+      ScarfKnot: {x: 0.2929, y: 0.5979}
       Yaw: 0
-    - Sprite: {fileID: 250049334, guid: edb9197751209314387f08c3eb2efb38, type: 3}
-      Hold: 2
-      ScarfKnot: {x: -0.1271, y: 1.3436}
+      T: 0
+      Feet: {x: 0.063, y: 0.2064, z: -0.2689, w: -0.119}
+      Planted: 0
+    - Sprite: {fileID: -715298726, guid: edb9197751209314387f08c3eb2efb38, type: 3}
+      Hold: 6
+      ScarfKnot: {x: 0.292, y: 0.6008}
       Yaw: 0
+      T: 6
+      Feet: {x: 0.063, y: 0.2064, z: -0.2689, w: -0.119}
+      Planted: 0
+    - Sprite: {fileID: 63803407, guid: edb9197751209314387f08c3eb2efb38, type: 3}
+      Hold: 6
+      ScarfKnot: {x: 0.2902, y: 0.6073}
+      Yaw: 0
+      T: 12
+      Feet: {x: 0.063, y: 0.2064, z: -0.2689, w: -0.119}
+      Planted: 0
+    - Sprite: {fileID: 1815196894, guid: edb9197751209314387f08c3eb2efb38, type: 3}
+      Hold: 6
+      ScarfKnot: {x: 0.2882, y: 0.6138}
+      Yaw: 0
+      T: 18
+      Feet: {x: 0.063, y: 0.2064, z: -0.2689, w: -0.119}
+      Planted: 0
+    - Sprite: {fileID: 1964898483, guid: edb9197751209314387f08c3eb2efb38, type: 3}
+      Hold: 6
+      ScarfKnot: {x: 0.2874, y: 0.6167}
+      Yaw: 0
+      T: 24
+      Feet: {x: 0.063, y: 0.2064, z: -0.2689, w: -0.119}
+      Planted: 0
+    - Sprite: {fileID: 1848853431, guid: edb9197751209314387f08c3eb2efb38, type: 3}
+      Hold: 6
+      ScarfKnot: {x: 0.2882, y: 0.6138}
+      Yaw: 0
+      T: 30
+      Feet: {x: 0.063, y: 0.2064, z: -0.2689, w: -0.119}
+      Planted: 0
+    - Sprite: {fileID: 2133732561, guid: edb9197751209314387f08c3eb2efb38, type: 3}
+      Hold: 6
+      ScarfKnot: {x: 0.2902, y: 0.6073}
+      Yaw: 0
+      T: 36
+      Feet: {x: 0.063, y: 0.2064, z: -0.2689, w: -0.119}
+      Planted: 0
+    - Sprite: {fileID: -202081069, guid: edb9197751209314387f08c3eb2efb38, type: 3}
+      Hold: 6
+      ScarfKnot: {x: 0.292, y: 0.6008}
+      Yaw: 0
+      T: 42
+      Feet: {x: 0.063, y: 0.2064, z: -0.2689, w: -0.119}
+      Planted: 0
+  - Name: crouch_walk
+    Loop: 1
+    SpeedMps: 1.6
+    StrideM: 1.12
+    Index: distance
+    Drawings:
+    - Sprite: {fileID: 1398901028, guid: edb9197751209314387f08c3eb2efb38, type: 3}
+      Hold: 0.75
+      ScarfKnot: {x: 0.2979, y: 0.5955}
+      Yaw: 0
+      T: 0
+      Feet: {x: -0.3561, y: -0.2029, z: 0.0738, w: 0.2194}
+      Planted: 3
+    - Sprite: {fileID: -1440789346, guid: edb9197751209314387f08c3eb2efb38, type: 3}
+      Hold: 0.75
+      ScarfKnot: {x: 0.3005, y: 0.6}
+      Yaw: 0
+      T: 0.75
+      Feet: {x: -0.4231, y: -0.2729, z: 0.0039, w: 0.1552}
+      Planted: 3
+    - Sprite: {fileID: 1412179442, guid: edb9197751209314387f08c3eb2efb38, type: 3}
+      Hold: 0.75
+      ScarfKnot: {x: 0.3013, y: 0.6074}
+      Yaw: 0
+      T: 1.5
+      Feet: {x: -0.4607, y: -0.3189, z: -0.0662, w: 0.0855}
+      Planted: 2
+    - Sprite: {fileID: 2061319339, guid: edb9197751209314387f08c3eb2efb38, type: 3}
+      Hold: 0.75
+      ScarfKnot: {x: 0.2994, y: 0.6147}
+      Yaw: 0
+      T: 2.25
+      Feet: {x: -0.2973, y: -0.1561, z: -0.1362, w: 0.0154}
+      Planted: 2
+    - Sprite: {fileID: 139832142, guid: edb9197751209314387f08c3eb2efb38, type: 3}
+      Hold: 0.75
+      ScarfKnot: {x: 0.2954, y: 0.6191}
+      Yaw: 0
+      T: 3
+      Feet: {x: -0.178, y: -0.0291, z: -0.2062, w: -0.0546}
+      Planted: 2
+    - Sprite: {fileID: -613171562, guid: edb9197751209314387f08c3eb2efb38, type: 3}
+      Hold: 0.75
+      ScarfKnot: {x: 0.2892, y: 0.6146}
+      Yaw: 0
+      T: 3.75
+      Feet: {x: -0.0704, y: 0.0828, z: -0.2762, w: -0.1246}
+      Planted: 2
+    - Sprite: {fileID: -999240044, guid: edb9197751209314387f08c3eb2efb38, type: 3}
+      Hold: 0.75
+      ScarfKnot: {x: 0.282, y: 0.6072}
+      Yaw: 0
+      T: 4.5
+      Feet: {x: 0.0476, y: 0.1997, z: -0.3462, w: -0.1946}
+      Planted: 2
+    - Sprite: {fileID: -1885286265, guid: edb9197751209314387f08c3eb2efb38, type: 3}
+      Hold: 0.75
+      ScarfKnot: {x: 0.2748, y: 0.5999}
+      Yaw: 0
+      T: 5.25
+      Feet: {x: 0.1407, y: 0.2892, z: -0.4167, w: -0.2646}
+      Planted: 2
+    - Sprite: {fileID: -1111060396, guid: edb9197751209314387f08c3eb2efb38, type: 3}
+      Hold: 0.75
+      ScarfKnot: {x: 0.2689, y: 0.5955}
+      Yaw: 0
+      T: 6
+      Feet: {x: 0.2055, y: 0.3511, z: -0.4877, w: -0.3346}
+      Planted: 3
+    - Sprite: {fileID: -1986184928, guid: edb9197751209314387f08c3eb2efb38, type: 3}
+      Hold: 0.75
+      ScarfKnot: {x: 0.2656, y: 0.6}
+      Yaw: 0
+      T: 6.75
+      Feet: {x: 0.1355, y: 0.2869, z: -0.5547, w: -0.4046}
+      Planted: 3
+    - Sprite: {fileID: 1882273511, guid: edb9197751209314387f08c3eb2efb38, type: 3}
+      Hold: 0.75
+      ScarfKnot: {x: 0.2653, y: 0.6074}
+      Yaw: 0
+      T: 7.5
+      Feet: {x: 0.0655, y: 0.2172, z: -0.5924, w: -0.4507}
+      Planted: 1
+    - Sprite: {fileID: 1812359675, guid: edb9197751209314387f08c3eb2efb38, type: 3}
+      Hold: 0.75
+      ScarfKnot: {x: 0.2683, y: 0.6147}
+      Yaw: 0
+      T: 8.25
+      Feet: {x: -0.0046, y: 0.1471, z: -0.429, w: -0.2878}
+      Planted: 1
+    - Sprite: {fileID: 901781082, guid: edb9197751209314387f08c3eb2efb38, type: 3}
+      Hold: 0.75
+      ScarfKnot: {x: 0.2735, y: 0.6191}
+      Yaw: 0
+      T: 9
+      Feet: {x: -0.0746, y: 0.0771, z: -0.3097, w: -0.1608}
+      Planted: 1
+    - Sprite: {fileID: -1065491606, guid: edb9197751209314387f08c3eb2efb38, type: 3}
+      Hold: 0.75
+      ScarfKnot: {x: 0.2802, y: 0.6146}
+      Yaw: 0
+      T: 9.75
+      Feet: {x: -0.1446, y: 0.0071, z: -0.202, w: -0.0489}
+      Planted: 1
+    - Sprite: {fileID: -241661018, guid: edb9197751209314387f08c3eb2efb38, type: 3}
+      Hold: 0.75
+      ScarfKnot: {x: 0.2871, y: 0.6072}
+      Yaw: 0
+      T: 10.5
+      Feet: {x: -0.2146, y: -0.0629, z: -0.0841, w: 0.068}
+      Planted: 1
+    - Sprite: {fileID: 1832028241, guid: edb9197751209314387f08c3eb2efb38, type: 3}
+      Hold: 0.75
+      ScarfKnot: {x: 0.2931, y: 0.5999}
+      Yaw: 0
+      T: 11.25
+      Feet: {x: -0.2851, y: -0.1329, z: 0.0091, w: 0.1575}
+      Planted: 1
   - Name: idle
     Loop: 1
     SpeedMps: 0
+    StrideM: 0
+    Index: time
     Drawings:
     - Sprite: {fileID: -391922098, guid: edb9197751209314387f08c3eb2efb38, type: 3}
       Hold: 2
       ScarfKnot: {x: -0.0684, y: 1.2897}
       Yaw: 0
+      T: 0
+      Feet: {x: -0.0059, y: 0.1405, z: -0.1813, w: -0.0251}
+      Planted: 0
     - Sprite: {fileID: 737057784, guid: edb9197751209314387f08c3eb2efb38, type: 3}
       Hold: 2
       ScarfKnot: {x: -0.0705, y: 1.2899}
       Yaw: 0
+      T: 2
+      Feet: {x: -0.0059, y: 0.1405, z: -0.1813, w: -0.0251}
+      Planted: 0
     - Sprite: {fileID: -647514937, guid: edb9197751209314387f08c3eb2efb38, type: 3}
       Hold: 2
       ScarfKnot: {x: -0.0739, y: 1.2902}
       Yaw: 0
+      T: 4
+      Feet: {x: -0.0059, y: 0.1405, z: -0.1813, w: -0.0251}
+      Planted: 0
     - Sprite: {fileID: -1028412193, guid: edb9197751209314387f08c3eb2efb38, type: 3}
       Hold: 2
       ScarfKnot: {x: -0.0777, y: 1.2905}
       Yaw: 0
+      T: 6
+      Feet: {x: -0.0059, y: 0.1405, z: -0.1813, w: -0.0251}
+      Planted: 0
     - Sprite: {fileID: 1672473301, guid: edb9197751209314387f08c3eb2efb38, type: 3}
       Hold: 2
       ScarfKnot: {x: -0.0813, y: 1.2907}
       Yaw: 0
+      T: 8
+      Feet: {x: -0.0059, y: 0.1405, z: -0.1813, w: -0.0251}
+      Planted: 0
     - Sprite: {fileID: -131216326, guid: edb9197751209314387f08c3eb2efb38, type: 3}
       Hold: 2
       ScarfKnot: {x: -0.0839, y: 1.2908}
       Yaw: 0
+      T: 10
+      Feet: {x: -0.0059, y: 0.1405, z: -0.1813, w: -0.0251}
+      Planted: 0
     - Sprite: {fileID: -934867588, guid: edb9197751209314387f08c3eb2efb38, type: 3}
       Hold: 2
       ScarfKnot: {x: -0.0849, y: 1.2909}
       Yaw: 0
+      T: 12
+      Feet: {x: -0.0059, y: 0.1405, z: -0.1813, w: -0.0251}
+      Planted: 0
     - Sprite: {fileID: -391340643, guid: edb9197751209314387f08c3eb2efb38, type: 3}
       Hold: 2
       ScarfKnot: {x: -0.0839, y: 1.2908}
       Yaw: 0
+      T: 14
+      Feet: {x: -0.0059, y: 0.1405, z: -0.1813, w: -0.0251}
+      Planted: 0
     - Sprite: {fileID: 367978920, guid: edb9197751209314387f08c3eb2efb38, type: 3}
       Hold: 2
       ScarfKnot: {x: -0.0813, y: 1.2907}
       Yaw: 0
+      T: 16
+      Feet: {x: -0.0059, y: 0.1405, z: -0.1813, w: -0.0251}
+      Planted: 0
     - Sprite: {fileID: 841429042, guid: edb9197751209314387f08c3eb2efb38, type: 3}
       Hold: 2
       ScarfKnot: {x: -0.0777, y: 1.2905}
       Yaw: 0
+      T: 18
+      Feet: {x: -0.0059, y: 0.1405, z: -0.1813, w: -0.0251}
+      Planted: 0
     - Sprite: {fileID: -952684751, guid: edb9197751209314387f08c3eb2efb38, type: 3}
       Hold: 2
       ScarfKnot: {x: -0.0739, y: 1.2902}
       Yaw: 0
+      T: 20
+      Feet: {x: -0.0059, y: 0.1405, z: -0.1813, w: -0.0251}
+      Planted: 0
     - Sprite: {fileID: 780910934, guid: edb9197751209314387f08c3eb2efb38, type: 3}
       Hold: 2
       ScarfKnot: {x: -0.0706, y: 1.2899}
       Yaw: 0
+      T: 22
+      Feet: {x: -0.0059, y: 0.1405, z: -0.1813, w: -0.0251}
+      Planted: 0
     - Sprite: {fileID: 1623000979, guid: edb9197751209314387f08c3eb2efb38, type: 3}
       Hold: 2
       ScarfKnot: {x: -0.0684, y: 1.2897}
       Yaw: 0
+      T: 24
+      Feet: {x: -0.0059, y: 0.1405, z: -0.1813, w: -0.0251}
+      Planted: 0
     - Sprite: {fileID: 1726957853, guid: edb9197751209314387f08c3eb2efb38, type: 3}
       Hold: 2
       ScarfKnot: {x: -0.0671, y: 1.2896}
       Yaw: 0
+      T: 26
+      Feet: {x: -0.0059, y: 0.1405, z: -0.1813, w: -0.0251}
+      Planted: 0
     - Sprite: {fileID: 975243247, guid: edb9197751209314387f08c3eb2efb38, type: 3}
       Hold: 2
       ScarfKnot: {x: -0.067, y: 1.2896}
       Yaw: 0
+      T: 28
+      Feet: {x: -0.0059, y: 0.1405, z: -0.1813, w: -0.0251}
+      Planted: 0
     - Sprite: {fileID: -1477141162, guid: edb9197751209314387f08c3eb2efb38, type: 3}
       Hold: 2
       ScarfKnot: {x: -0.0674, y: 1.2896}
       Yaw: 0
+      T: 30
+      Feet: {x: -0.0059, y: 0.1405, z: -0.1813, w: -0.0251}
+      Planted: 0
     - Sprite: {fileID: 1315677208, guid: edb9197751209314387f08c3eb2efb38, type: 3}
       Hold: 2
       ScarfKnot: {x: -0.0676, y: 1.2897}
       Yaw: 0
+      T: 32
+      Feet: {x: -0.0059, y: 0.1405, z: -0.1813, w: -0.0251}
+      Planted: 0
     - Sprite: {fileID: -463393689, guid: edb9197751209314387f08c3eb2efb38, type: 3}
       Hold: 2
       ScarfKnot: {x: -0.0676, y: 1.2897}
       Yaw: 0
+      T: 34
+      Feet: {x: -0.0059, y: 0.1405, z: -0.1813, w: -0.0251}
+      Planted: 0
     - Sprite: {fileID: -146703876, guid: edb9197751209314387f08c3eb2efb38, type: 3}
       Hold: 2
       ScarfKnot: {x: -0.0675, y: 1.2897}
       Yaw: 0
+      T: 36
+      Feet: {x: -0.0059, y: 0.1405, z: -0.1813, w: -0.0251}
+      Planted: 0
     - Sprite: {fileID: -626266241, guid: edb9197751209314387f08c3eb2efb38, type: 3}
       Hold: 2
       ScarfKnot: {x: -0.0676, y: 1.2897}
       Yaw: 0
+      T: 38
+      Feet: {x: -0.0059, y: 0.1405, z: -0.1813, w: -0.0251}
+      Planted: 0
     - Sprite: {fileID: 1629136576, guid: edb9197751209314387f08c3eb2efb38, type: 3}
       Hold: 2
       ScarfKnot: {x: -0.0676, y: 1.2897}
       Yaw: 0
+      T: 40
+      Feet: {x: -0.0059, y: 0.1405, z: -0.1813, w: -0.0251}
+      Planted: 0
     - Sprite: {fileID: -379716313, guid: edb9197751209314387f08c3eb2efb38, type: 3}
       Hold: 2
       ScarfKnot: {x: -0.0678, y: 1.2897}
       Yaw: 0
+      T: 42
+      Feet: {x: -0.0059, y: 0.1405, z: -0.1813, w: -0.0251}
+      Planted: 0
     - Sprite: {fileID: 829046331, guid: edb9197751209314387f08c3eb2efb38, type: 3}
       Hold: 2
       ScarfKnot: {x: -0.0681, y: 1.2897}
       Yaw: 0
+      T: 44
+      Feet: {x: -0.0059, y: 0.1405, z: -0.1813, w: -0.0251}
+      Planted: 0
     - Sprite: {fileID: 558663958, guid: edb9197751209314387f08c3eb2efb38, type: 3}
       Hold: 2
       ScarfKnot: {x: -0.0684, y: 1.2897}
       Yaw: 0
-  - Name: jump_apex
+      T: 46
+      Feet: {x: -0.0059, y: 0.1405, z: -0.1813, w: -0.0251}
+      Planted: 0
+  - Name: jump_run
     Loop: 0
     SpeedMps: 0
+    StrideM: 0
+    Index: air
     Drawings:
-    - Sprite: {fileID: -115922360, guid: edb9197751209314387f08c3eb2efb38, type: 3}
+    - Sprite: {fileID: -1110027935, guid: edb9197751209314387f08c3eb2efb38, type: 3}
       Hold: 1
-      ScarfKnot: {x: -0.0453, y: 1.4109}
+      ScarfKnot: {x: 0.1323, y: 1.2627}
       Yaw: 0
-    - Sprite: {fileID: 422152487, guid: edb9197751209314387f08c3eb2efb38, type: 3}
-      Hold: 2
-      ScarfKnot: {x: -0.0011, y: 1.4}
+      T: 0
+      Feet: {x: 0.0959, y: 0.24, z: -0.3321, w: -0.2461}
+      Planted: 0
+    - Sprite: {fileID: 401160806, guid: edb9197751209314387f08c3eb2efb38, type: 3}
+      Hold: 1
+      ScarfKnot: {x: 0.1242, y: 1.2846}
       Yaw: 0
-    - Sprite: {fileID: 1271948201, guid: edb9197751209314387f08c3eb2efb38, type: 3}
-      Hold: 3
-      ScarfKnot: {x: 0.0345, y: 1.3856}
+      T: 0.9
+      Feet: {x: 0.1078, y: 0.253, z: -0.4251, w: -0.3471}
+      Planted: 0
+    - Sprite: {fileID: -914814064, guid: edb9197751209314387f08c3eb2efb38, type: 3}
+      Hold: 1
+      ScarfKnot: {x: 0.1179, y: 1.3028}
       Yaw: 0
-  - Name: jump_rise
-    Loop: 1
-    SpeedMps: 0
-    Drawings:
-    - Sprite: {fileID: -279485375, guid: edb9197751209314387f08c3eb2efb38, type: 3}
-      Hold: 2
-      ScarfKnot: {x: -0.0453, y: 1.4109}
+      T: 2
+      Feet: {x: 0.1135, y: 0.2595, z: -0.4738, w: -0.3981}
+      Planted: 0
+    - Sprite: {fileID: 1187352334, guid: edb9197751209314387f08c3eb2efb38, type: 3}
+      Hold: 1
+      ScarfKnot: {x: 0.1123, y: 1.3298}
       Yaw: 0
-    - Sprite: {fileID: -68097650, guid: edb9197751209314387f08c3eb2efb38, type: 3}
-      Hold: 2
-      ScarfKnot: {x: -0.054, y: 1.412}
+      T: 3.4
+      Feet: {x: 0.0918, y: 0.2391, z: -0.3478, w: -0.2457}
+      Planted: 0
+    - Sprite: {fileID: 723804256, guid: edb9197751209314387f08c3eb2efb38, type: 3}
+      Hold: 1
+      ScarfKnot: {x: 0.1082, y: 1.3426}
       Yaw: 0
-  - Name: jump_takeoff
+      T: 4.8
+      Feet: {x: 0.0752, y: 0.224, z: -0.2668, w: -0.1442}
+      Planted: 0
+    - Sprite: {fileID: 1846228295, guid: edb9197751209314387f08c3eb2efb38, type: 3}
+      Hold: 1
+      ScarfKnot: {x: 0.1043, y: 1.3545}
+      Yaw: 0
+      T: 6
+      Feet: {x: 0.0595, y: 0.2094, z: -0.1865, w: -0.0487}
+      Planted: 0
+    - Sprite: {fileID: 2037176201, guid: edb9197751209314387f08c3eb2efb38, type: 3}
+      Hold: 1
+      ScarfKnot: {x: 0.0731, y: 1.3529}
+      Yaw: 0
+      T: 7.2
+      Feet: {x: 0.1074, y: 0.2604, z: -0.2212, w: -0.0764}
+      Planted: 0
+    - Sprite: {fileID: -2023598291, guid: edb9197751209314387f08c3eb2efb38, type: 3}
+      Hold: 1
+      ScarfKnot: {x: 0.0443, y: 1.3481}
+      Yaw: 0
+      T: 8.6
+      Feet: {x: 0.1491, y: 0.3018, z: -0.2478, w: -0.0987}
+      Planted: 0
+    - Sprite: {fileID: 2120253800, guid: edb9197751209314387f08c3eb2efb38, type: 3}
+      Hold: 1
+      ScarfKnot: {x: 0.003, y: 1.2975}
+      Yaw: 0
+      T: 10
+      Feet: {x: 0.1895, y: 0.3396, z: -0.2566, w: -0.1051}
+      Planted: 0
+    - Sprite: {fileID: 1686213799, guid: edb9197751209314387f08c3eb2efb38, type: 3}
+      Hold: 1
+      ScarfKnot: {x: -0.0014, y: 1.2401}
+      Yaw: 0
+      T: 12
+      Feet: {x: 0.2061, y: 0.3547, z: -0.2601, w: -0.1092}
+      Planted: 0
+  - Name: jump_stand
     Loop: 0
     SpeedMps: 0
+    StrideM: 0
+    Index: air
     Drawings:
-    - Sprite: {fileID: -1713045391, guid: edb9197751209314387f08c3eb2efb38, type: 3}
+    - Sprite: {fileID: -380336727, guid: edb9197751209314387f08c3eb2efb38, type: 3}
       Hold: 1
-      ScarfKnot: {x: 0.1718, y: 0.9717}
+      ScarfKnot: {x: -0.0215, y: 1.3279}
       Yaw: 0
-    - Sprite: {fileID: 1540256089, guid: edb9197751209314387f08c3eb2efb38, type: 3}
+      T: 0
+      Feet: {x: 0.0318, y: 0.1306, z: -0.1371, w: -0.0467}
+      Planted: 0
+    - Sprite: {fileID: 116783581, guid: edb9197751209314387f08c3eb2efb38, type: 3}
       Hold: 1
-      ScarfKnot: {x: 0.0043, y: 1.3879}
+      ScarfKnot: {x: -0.0112, y: 1.3417}
       Yaw: 0
-    - Sprite: {fileID: -2825029, guid: edb9197751209314387f08c3eb2efb38, type: 3}
+      T: 0.9
+      Feet: {x: -0.0289, y: 0.0899, z: -0.2041, w: -0.0924}
+      Planted: 0
+    - Sprite: {fileID: -1081547694, guid: edb9197751209314387f08c3eb2efb38, type: 3}
       Hold: 1
-      ScarfKnot: {x: -0.0195, y: 1.414}
+      ScarfKnot: {x: 0.0012, y: 1.347}
       Yaw: 0
+      T: 2
+      Feet: {x: -0.0637, y: 0.0685, z: -0.2425, w: -0.1161}
+      Planted: 0
+    - Sprite: {fileID: 1418790231, guid: edb9197751209314387f08c3eb2efb38, type: 3}
+      Hold: 1
+      ScarfKnot: {x: 0.0451, y: 1.3505}
+      Yaw: 0
+      T: 3.4
+      Feet: {x: -0.0213, y: 0.1242, z: -0.1936, w: -0.0518}
+      Planted: 0
+    - Sprite: {fileID: 998923351, guid: edb9197751209314387f08c3eb2efb38, type: 3}
+      Hold: 1
+      ScarfKnot: {x: 0.0843, y: 1.3497}
+      Yaw: 0
+      T: 4.8
+      Feet: {x: -0.004, y: 0.146, z: -0.1766, w: -0.0292}
+      Planted: 0
+    - Sprite: {fileID: 529225009, guid: edb9197751209314387f08c3eb2efb38, type: 3}
+      Hold: 1
+      ScarfKnot: {x: 0.1204, y: 1.3451}
+      Yaw: 0
+      T: 6
+      Feet: {x: 0.0127, y: 0.1652, z: -0.1604, w: -0.0095}
+      Planted: 0
+    - Sprite: {fileID: -1973305244, guid: edb9197751209314387f08c3eb2efb38, type: 3}
+      Hold: 1
+      ScarfKnot: {x: 0.0808, y: 1.3552}
+      Yaw: 0
+      T: 7.2
+      Feet: {x: 0.019, y: 0.1722, z: -0.1596, w: -0.0071}
+      Planted: 0
+    - Sprite: {fileID: -1244931388, guid: edb9197751209314387f08c3eb2efb38, type: 3}
+      Hold: 1
+      ScarfKnot: {x: 0.0404, y: 1.3595}
+      Yaw: 0
+      T: 8.6
+      Feet: {x: 0.0246, y: 0.1777, z: -0.1621, w: -0.0091}
+      Planted: 0
+    - Sprite: {fileID: 2134266762, guid: edb9197751209314387f08c3eb2efb38, type: 3}
+      Hold: 1
+      ScarfKnot: {x: -0.0465, y: 1.3449}
+      Yaw: 0
+      T: 10
+      Feet: {x: 0.0296, y: 0.1829, z: -0.1944, w: -0.0415}
+      Planted: 0
+    - Sprite: {fileID: 625121397, guid: edb9197751209314387f08c3eb2efb38, type: 3}
+      Hold: 1
+      ScarfKnot: {x: -0.0603, y: 1.3197}
+      Yaw: 0
+      T: 12
+      Feet: {x: 0.0363, y: 0.1895, z: -0.2096, w: -0.0572}
+      Planted: 0
   - Name: land
     Loop: 0
     SpeedMps: 0
+    StrideM: 0
+    Index: time
     Drawings:
     - Sprite: {fileID: -1031393087, guid: edb9197751209314387f08c3eb2efb38, type: 3}
       Hold: 2
-      ScarfKnot: {x: -0.1271, y: 1.3436}
+      ScarfKnot: {x: -0.0603, y: 1.3197}
       Yaw: 0
+      T: 0
+      Feet: {x: 0.0363, y: 0.1895, z: -0.2096, w: -0.0572}
+      Planted: 0
     - Sprite: {fileID: 342200084, guid: edb9197751209314387f08c3eb2efb38, type: 3}
       Hold: 2
-      ScarfKnot: {x: 0.0705, y: 1.0766}
+      ScarfKnot: {x: 0.0691, y: 1.1196}
       Yaw: 0
+      T: 2
+      Feet: {x: -0.0172, y: 0.1293, z: -0.1492, w: 0.0049}
+      Planted: 0
     - Sprite: {fileID: 2145994690, guid: edb9197751209314387f08c3eb2efb38, type: 3}
       Hold: 2
-      ScarfKnot: {x: -0.0787, y: 1.2993}
+      ScarfKnot: {x: -0.0806, y: 1.2842}
       Yaw: 0
+      T: 4
+      Feet: {x: 0.0348, y: 0.1765, z: -0.1973, w: -0.0388}
+      Planted: 0
     - Sprite: {fileID: 1134136394, guid: edb9197751209314387f08c3eb2efb38, type: 3}
       Hold: 2
-      ScarfKnot: {x: -0.0961, y: 1.3038}
+      ScarfKnot: {x: -0.0989, y: 1.2854}
       Yaw: 0
+      T: 6
+      Feet: {x: 0.0411, y: 0.1822, z: -0.2032, w: -0.0442}
+      Planted: 0
     - Sprite: {fileID: -839538923, guid: edb9197751209314387f08c3eb2efb38, type: 3}
       Hold: 2
-      ScarfKnot: {x: -0.0942, y: 1.2945}
+      ScarfKnot: {x: -0.096, y: 1.2823}
       Yaw: 0
+      T: 8
+      Feet: {x: 0.0414, y: 0.1822, z: -0.203, w: -0.0443}
+      Planted: 0
     - Sprite: {fileID: 175668237, guid: edb9197751209314387f08c3eb2efb38, type: 3}
       Hold: 2
-      ScarfKnot: {x: -0.092, y: 1.2825}
+      ScarfKnot: {x: -0.0925, y: 1.2784}
       Yaw: 0
+      T: 10
+      Feet: {x: 0.0417, y: 0.1822, z: -0.2027, w: -0.0444}
+      Planted: 0
     - Sprite: {fileID: 1239100228, guid: edb9197751209314387f08c3eb2efb38, type: 3}
       Hold: 2
       ScarfKnot: {x: -0.0909, y: 1.2764}
       Yaw: 0
+      T: 12
+      Feet: {x: 0.0418, y: 0.1822, z: -0.2026, w: -0.0444}
+      Planted: 0
   - Name: run
     Loop: 1
     SpeedMps: 6.8
+    StrideM: 2.992
+    Index: distance
     Drawings:
     - Sprite: {fileID: -1164647461, guid: edb9197751209314387f08c3eb2efb38, type: 3}
-      Hold: 1
-      ScarfKnot: {x: 0.1107, y: 1.1794}
+      Hold: 0.4615
+      ScarfKnot: {x: 0.1481, y: 1.1752}
       Yaw: 0
+      T: 0
+      Feet: {x: -0.0944, y: 0.0294, z: 0.0829, w: 0.23}
+      Planted: 2
     - Sprite: {fileID: 1849369447, guid: edb9197751209314387f08c3eb2efb38, type: 3}
-      Hold: 1
-      ScarfKnot: {x: 0.1258, y: 1.1106}
+      Hold: 0.4615
+      ScarfKnot: {x: 0.1575, y: 1.182}
       Yaw: 0
+      T: 0.4615
+      Feet: {x: -0.0147, y: 0.1223, z: -0.0322, w: 0.1194}
+      Planted: 2
     - Sprite: {fileID: -1464060269, guid: edb9197751209314387f08c3eb2efb38, type: 3}
-      Hold: 1
-      ScarfKnot: {x: 0.1047, y: 1.2325}
+      Hold: 0.4615
+      ScarfKnot: {x: 0.1668, y: 1.1694}
       Yaw: 0
+      T: 0.9231
+      Feet: {x: 0.063, y: 0.2096, z: -0.1473, w: 0.0044}
+      Planted: 2
     - Sprite: {fileID: -1123672380, guid: edb9197751209314387f08c3eb2efb38, type: 3}
-      Hold: 1
-      ScarfKnot: {x: 0.0949, y: 1.279}
+      Hold: 0.4615
+      ScarfKnot: {x: 0.165, y: 1.1703}
       Yaw: 0
+      T: 1.3846
+      Feet: {x: 0.1301, y: 0.2816, z: -0.2625, w: -0.1107}
+      Planted: 2
     - Sprite: {fileID: 2015295659, guid: edb9197751209314387f08c3eb2efb38, type: 3}
-      Hold: 1
-      ScarfKnot: {x: 0.0947, y: 1.2278}
+      Hold: 0.4615
+      ScarfKnot: {x: 0.1515, y: 1.1846}
       Yaw: 0
+      T: 1.8462
+      Feet: {x: 0.1878, y: 0.341, z: -0.3785, w: -0.2258}
+      Planted: 2
     - Sprite: {fileID: -456151284, guid: edb9197751209314387f08c3eb2efb38, type: 3}
-      Hold: 1
-      ScarfKnot: {x: 0.1097, y: 1.1874}
+      Hold: 0.4615
+      ScarfKnot: {x: 0.134, y: 1.2023}
       Yaw: 0
+      T: 2.3077
+      Feet: {x: 0.2356, y: 0.3883, z: -0.4824, w: -0.3409}
+      Planted: 2
     - Sprite: {fileID: -337530358, guid: edb9197751209314387f08c3eb2efb38, type: 3}
-      Hold: 1
-      ScarfKnot: {x: 0.1088, y: 1.1791}
+      Hold: 0.4615
+      ScarfKnot: {x: 0.1218, y: 1.2138}
       Yaw: 0
+      T: 2.7692
+      Feet: {x: 0.2715, y: 0.4225, z: -0.5488, w: -0.4307}
+      Planted: 0
     - Sprite: {fileID: 1220999774, guid: edb9197751209314387f08c3eb2efb38, type: 3}
-      Hold: 1
-      ScarfKnot: {x: 0.1359, y: 1.1106}
+      Hold: 0.4615
+      ScarfKnot: {x: 0.1172, y: 1.2187}
       Yaw: 0
+      T: 3.2308
+      Feet: {x: 0.2946, y: 0.444, z: -0.5667, w: -0.4628}
+      Planted: 0
     - Sprite: {fileID: 662153798, guid: edb9197751209314387f08c3eb2efb38, type: 3}
-      Hold: 1
-      ScarfKnot: {x: 0.1119, y: 1.2325}
+      Hold: 0.4615
+      ScarfKnot: {x: 0.1159, y: 1.1946}
       Yaw: 0
+      T: 3.6923
+      Feet: {x: 0.3065, y: 0.4545, z: -0.5568, w: -0.4644}
+      Planted: 0
     - Sprite: {fileID: 1009385922, guid: edb9197751209314387f08c3eb2efb38, type: 3}
-      Hold: 1
-      ScarfKnot: {x: 0.0974, y: 1.279}
+      Hold: 0.4615
+      ScarfKnot: {x: 0.1157, y: 1.1691}
       Yaw: 0
+      T: 4.1538
+      Feet: {x: 0.3083, y: 0.4551, z: -0.5123, w: -0.4295}
+      Planted: 0
     - Sprite: {fileID: 932578836, guid: edb9197751209314387f08c3eb2efb38, type: 3}
-      Hold: 1
-      ScarfKnot: {x: 0.0986, y: 1.2282}
+      Hold: 0.4615
+      ScarfKnot: {x: 0.1149, y: 1.1627}
       Yaw: 0
+      T: 4.6154
+      Feet: {x: 0.2941, y: 0.4405, z: -0.4509, w: -0.3692}
+      Planted: 0
     - Sprite: {fileID: -1162427754, guid: edb9197751209314387f08c3eb2efb38, type: 3}
-      Hold: 1
-      ScarfKnot: {x: 0.1098, y: 1.1877}
+      Hold: 0.4615
+      ScarfKnot: {x: 0.1145, y: 1.1647}
       Yaw: 0
-  - Name: run_start
+      T: 5.0769
+      Feet: {x: 0.2715, y: 0.4179, z: -0.3807, w: -0.2878}
+      Planted: 0
+    - Sprite: {fileID: -1671504755, guid: edb9197751209314387f08c3eb2efb38, type: 3}
+      Hold: 0.4615
+      ScarfKnot: {x: 0.1148, y: 1.1656}
+      Yaw: 0
+      T: 5.5385
+      Feet: {x: 0.2505, y: 0.3968, z: -0.3028, w: -0.1938}
+      Planted: 0
+    - Sprite: {fileID: 213972796, guid: edb9197751209314387f08c3eb2efb38, type: 3}
+      Hold: 0.4615
+      ScarfKnot: {x: 0.1164, y: 1.1749}
+      Yaw: 0
+      T: 6
+      Feet: {x: 0.2145, y: 0.3617, z: -0.2262, w: -0.1025}
+      Planted: 1
+    - Sprite: {fileID: -90224819, guid: edb9197751209314387f08c3eb2efb38, type: 3}
+      Hold: 0.4615
+      ScarfKnot: {x: 0.123, y: 1.182}
+      Yaw: 0
+      T: 6.4615
+      Feet: {x: 0.0995, y: 0.2511, z: -0.1464, w: -0.0094}
+      Planted: 1
+    - Sprite: {fileID: -677951644, guid: edb9197751209314387f08c3eb2efb38, type: 3}
+      Hold: 0.4615
+      ScarfKnot: {x: 0.1316, y: 1.1694}
+      Yaw: 0
+      T: 6.9231
+      Feet: {x: -0.0156, y: 0.1361, z: -0.0687, w: 0.0779}
+      Planted: 1
+    - Sprite: {fileID: -380498165, guid: edb9197751209314387f08c3eb2efb38, type: 3}
+      Hold: 0.4615
+      ScarfKnot: {x: 0.1338, y: 1.1703}
+      Yaw: 0
+      T: 7.3846
+      Feet: {x: -0.1308, y: 0.021, z: -0.0015, w: 0.1499}
+      Planted: 1
+    - Sprite: {fileID: 660529301, guid: edb9197751209314387f08c3eb2efb38, type: 3}
+      Hold: 0.4615
+      ScarfKnot: {x: 0.1285, y: 1.1846}
+      Yaw: 0
+      T: 7.8462
+      Feet: {x: -0.2469, y: -0.0941, z: 0.0562, w: 0.2093}
+      Planted: 1
+    - Sprite: {fileID: -297286266, guid: edb9197751209314387f08c3eb2efb38, type: 3}
+      Hold: 0.4615
+      ScarfKnot: {x: 0.1213, y: 1.2023}
+      Yaw: 0
+      T: 8.3077
+      Feet: {x: -0.3507, y: -0.2092, z: 0.104, w: 0.2566}
+      Planted: 1
+    - Sprite: {fileID: -1319882252, guid: edb9197751209314387f08c3eb2efb38, type: 3}
+      Hold: 0.4615
+      ScarfKnot: {x: 0.1187, y: 1.2138}
+      Yaw: 0
+      T: 8.7692
+      Feet: {x: -0.417, y: -0.2988, z: 0.1399, w: 0.2908}
+      Planted: 0
+    - Sprite: {fileID: -2099350455, guid: edb9197751209314387f08c3eb2efb38, type: 3}
+      Hold: 0.4615
+      ScarfKnot: {x: 0.1232, y: 1.2187}
+      Yaw: 0
+      T: 9.2308
+      Feet: {x: -0.4348, y: -0.3309, z: 0.163, w: 0.3123}
+      Planted: 0
+    - Sprite: {fileID: 1725774743, guid: edb9197751209314387f08c3eb2efb38, type: 3}
+      Hold: 0.4615
+      ScarfKnot: {x: 0.1306, y: 1.1951}
+      Yaw: 0
+      T: 9.6923
+      Feet: {x: -0.4249, y: -0.3324, z: 0.1749, w: 0.3228}
+      Planted: 0
+    - Sprite: {fileID: -1733860791, guid: edb9197751209314387f08c3eb2efb38, type: 3}
+      Hold: 0.4615
+      ScarfKnot: {x: 0.1373, y: 1.1696}
+      Yaw: 0
+      T: 10.1538
+      Feet: {x: -0.3804, y: -0.2975, z: 0.1766, w: 0.3234}
+      Planted: 0
+    - Sprite: {fileID: 1445429692, guid: edb9197751209314387f08c3eb2efb38, type: 3}
+      Hold: 0.4615
+      ScarfKnot: {x: 0.1408, y: 1.1631}
+      Yaw: 0
+      T: 10.6154
+      Feet: {x: -0.319, y: -0.2372, z: 0.1625, w: 0.3088}
+      Planted: 0
+    - Sprite: {fileID: 782809732, guid: edb9197751209314387f08c3eb2efb38, type: 3}
+      Hold: 0.4615
+      ScarfKnot: {x: 0.143, y: 1.165}
+      Yaw: 0
+      T: 11.0769
+      Feet: {x: -0.2488, y: -0.1559, z: 0.1399, w: 0.2862}
+      Planted: 0
+    - Sprite: {fileID: -2065792652, guid: edb9197751209314387f08c3eb2efb38, type: 3}
+      Hold: 0.4615
+      ScarfKnot: {x: 0.1451, y: 1.1659}
+      Yaw: 0
+      T: 11.5385
+      Feet: {x: -0.171, y: -0.0619, z: 0.1188, w: 0.2651}
+      Planted: 0
+  - Name: run_stop
     Loop: 0
     SpeedMps: 0
+    StrideM: 0
+    Index: time
     Drawings:
-    - Sprite: {fileID: 851089456, guid: edb9197751209314387f08c3eb2efb38, type: 3}
+    - Sprite: {fileID: -282733230, guid: edb9197751209314387f08c3eb2efb38, type: 3}
       Hold: 1
-      ScarfKnot: {x: -0.0909, y: 1.2764}
+      ScarfKnot: {x: 0.1155, y: 1.2181}
       Yaw: 0
-    - Sprite: {fileID: -78104747, guid: edb9197751209314387f08c3eb2efb38, type: 3}
+      T: 0
+      Feet: {x: 0.2548, y: 0.402, z: -0.3986, w: -0.304}
+      Planted: 0
+    - Sprite: {fileID: 316648047, guid: edb9197751209314387f08c3eb2efb38, type: 3}
       Hold: 1
-      ScarfKnot: {x: -0.0162, y: 1.2442}
+      ScarfKnot: {x: -0.0514, y: 1.2072}
       Yaw: 0
-    - Sprite: {fileID: 796224777, guid: edb9197751209314387f08c3eb2efb38, type: 3}
+      T: 1
+      Feet: {x: 0.2196, y: 0.3654, z: -0.3391, w: -0.2053}
+      Planted: 0
+    - Sprite: {fileID: 1390478888, guid: edb9197751209314387f08c3eb2efb38, type: 3}
       Hold: 1
-      ScarfKnot: {x: 0.1985, y: 1.0455}
+      ScarfKnot: {x: -0.0777, y: 1.2016}
       Yaw: 0
-    - Sprite: {fileID: 1386409718, guid: edb9197751209314387f08c3eb2efb38, type: 3}
+      T: 2
+      Feet: {x: 0.2145, y: 0.3601, z: -0.3294, w: -0.1915}
+      Planted: 0
+    - Sprite: {fileID: -894645185, guid: edb9197751209314387f08c3eb2efb38, type: 3}
       Hold: 1
-      ScarfKnot: {x: 0.1679, y: 1.1497}
+      ScarfKnot: {x: 0.0239, y: 1.2011}
       Yaw: 0
-    - Sprite: {fileID: 515962213, guid: edb9197751209314387f08c3eb2efb38, type: 3}
+      T: 3
+      Feet: {x: 0.1842, y: 0.3337, z: -0.2211, w: -0.0716}
+      Planted: 0
+    - Sprite: {fileID: 455241564, guid: edb9197751209314387f08c3eb2efb38, type: 3}
       Hold: 1
-      ScarfKnot: {x: 0.1565, y: 1.1887}
+      ScarfKnot: {x: 0.082, y: 1.1899}
       Yaw: 0
-    - Sprite: {fileID: 2103676669, guid: edb9197751209314387f08c3eb2efb38, type: 3}
+      T: 4
+      Feet: {x: 0.1661, y: 0.3174, z: -0.1541, w: -0.0014}
+      Planted: 0
+    - Sprite: {fileID: 1715333385, guid: edb9197751209314387f08c3eb2efb38, type: 3}
       Hold: 1
-      ScarfKnot: {x: 0.1548, y: 1.1943}
+      ScarfKnot: {x: 0.1008, y: 1.1839}
       Yaw: 0
-    - Sprite: {fileID: 1480667499, guid: edb9197751209314387f08c3eb2efb38, type: 3}
-      Hold: 1
-      ScarfKnot: {x: 0.1438, y: 1.1959}
+      T: 5
+      Feet: {x: 0.1602, y: 0.3118, z: -0.1315, w: 0.0216}
+      Planted: 0
+    - Sprite: {fileID: -1437597107, guid: edb9197751209314387f08c3eb2efb38, type: 3}
+      Hold: 2
+      ScarfKnot: {x: 0.0752, y: 1.2052}
       Yaw: 0
-    - Sprite: {fileID: -2020066730, guid: edb9197751209314387f08c3eb2efb38, type: 3}
-      Hold: 1
-      ScarfKnot: {x: 0.1226, y: 1.1978}
+      T: 6
+      Feet: {x: 0.1396, y: 0.2893, z: -0.1447, w: 0.0097}
+      Planted: 0
+    - Sprite: {fileID: -2124803804, guid: edb9197751209314387f08c3eb2efb38, type: 3}
+      Hold: 2
+      ScarfKnot: {x: -0.0011, y: 1.2564}
       Yaw: 0
+      T: 8
+      Feet: {x: 0.0811, y: 0.2246, z: -0.1813, w: -0.0251}
+      Planted: 0
+    - Sprite: {fileID: 1183523123, guid: edb9197751209314387f08c3eb2efb38, type: 3}
+      Hold: 2
+      ScarfKnot: {x: -0.0445, y: 1.2782}
+      Yaw: 0
+      T: 10
+      Feet: {x: 0.0376, y: 0.1825, z: -0.1813, w: -0.0251}
+      Planted: 0
   - Name: skid
     Loop: 0
     SpeedMps: 0
+    StrideM: 0
+    Index: time
     Drawings:
     - Sprite: {fileID: -1147836833, guid: edb9197751209314387f08c3eb2efb38, type: 3}
       Hold: 1
       ScarfKnot: {x: 0.1107, y: 1.1794}
       Yaw: 0
+      T: 0
+      Feet: {x: -0.0837, y: 0.0268, z: 0.0807, w: 0.2285}
+      Planted: 0
     - Sprite: {fileID: 908732793, guid: edb9197751209314387f08c3eb2efb38, type: 3}
       Hold: 1
       ScarfKnot: {x: -0.264, y: 1.0653}
       Yaw: 0
+      T: 1
+      Feet: {x: -0.1325, y: 0.0204, z: 0.1885, w: 0.3284}
+      Planted: 0
     - Sprite: {fileID: 1282447554, guid: edb9197751209314387f08c3eb2efb38, type: 3}
       Hold: 2
       ScarfKnot: {x: -0.3196, y: 1.0216}
       Yaw: 0
+      T: 2
+      Feet: {x: -0.1367, y: 0.0165, z: 0.204, w: 0.3427}
+      Planted: 0
     - Sprite: {fileID: -1727813401, guid: edb9197751209314387f08c3eb2efb38, type: 3}
       Hold: 2
       ScarfKnot: {x: -0.3484, y: 0.9625}
       Yaw: 0
+      T: 4
+      Feet: {x: -0.1371, y: 0.0163, z: 0.2306, w: 0.3662}
+      Planted: 0
     - Sprite: {fileID: -1775065647, guid: edb9197751209314387f08c3eb2efb38, type: 3}
       Hold: 2
       ScarfKnot: {x: -0.3778, y: 0.8933}
       Yaw: 0
+      T: 6
+      Feet: {x: -0.1373, y: 0.0161, z: 0.2571, w: 0.3896}
+      Planted: 0
     - Sprite: {fileID: -904052489, guid: edb9197751209314387f08c3eb2efb38, type: 3}
       Hold: 1
       ScarfKnot: {x: -0.2624, y: 0.8933}
       Yaw: -25
+      T: 8
+      Feet: {x: -0.0212, y: 0.0877, z: 0.1061, w: 0.2}
+      Planted: 0
     - Sprite: {fileID: -63981183, guid: edb9197751209314387f08c3eb2efb38, type: 3}
       Hold: 1
       ScarfKnot: {x: -0.0252, y: 1.1164}
       Yaw: -47.5
+      T: 9
+      Feet: {x: 0.0793, y: 0.1289, z: -0.1097, w: -0.06}
+      Planted: 0
     - Sprite: {fileID: 1579326918, guid: edb9197751209314387f08c3eb2efb38, type: 3}
       Hold: 2
       ScarfKnot: {x: -0.0252, y: 1.1385}
       Yaw: -70
+      T: 10
+      Feet: {x: 0.1771, y: 0.1638, z: -0.1494, w: -0.1636}
+      Planted: 0
     - Sprite: {fileID: -754510755, guid: edb9197751209314387f08c3eb2efb38, type: 3}
       Hold: 2
       ScarfKnot: {x: -0.1303, y: 1.1142}
       Yaw: -132.22223
+      T: 12
+      Feet: {x: 0.0596, y: -0.0871, z: 0.0793, w: -0.0737}
+      Planted: 0
   - Name: walk
     Loop: 1
     SpeedMps: 1.25
+    StrideM: 0.875
+    Index: distance
     Drawings:
     - Sprite: {fileID: -745329310, guid: edb9197751209314387f08c3eb2efb38, type: 3}
-      Hold: 2
-      ScarfKnot: {x: -0.015, y: 1.2335}
+      Hold: 0.75
+      ScarfKnot: {x: -0.015, y: 1.2515}
       Yaw: 0
+      T: 0
+      Feet: {x: -0.2686, y: -0.1166, z: 0.0376, w: 0.1794}
+      Planted: 3
+    - Sprite: {fileID: -1865669968, guid: edb9197751209314387f08c3eb2efb38, type: 3}
+      Hold: 0.75
+      ScarfKnot: {x: -0.0104, y: 1.2595}
+      Yaw: 0
+      T: 0.75
+      Feet: {x: -0.3156, y: -0.1713, z: -0.0171, w: 0.1324}
+      Planted: 3
     - Sprite: {fileID: 2010283253, guid: edb9197751209314387f08c3eb2efb38, type: 3}
-      Hold: 2
-      ScarfKnot: {x: -0.0063, y: 1.2632}
+      Hold: 0.75
+      ScarfKnot: {x: -0.0063, y: 1.2685}
       Yaw: 0
+      T: 1.5
+      Feet: {x: -0.32, y: -0.1852, z: -0.0718, w: 0.0798}
+      Planted: 2
+    - Sprite: {fileID: -910491021, guid: edb9197751209314387f08c3eb2efb38, type: 3}
+      Hold: 0.75
+      ScarfKnot: {x: -0.0035, y: 1.2781}
+      Yaw: 0
+      T: 2.25
+      Feet: {x: -0.2492, y: -0.1108, z: -0.1265, w: 0.0251}
+      Planted: 2
     - Sprite: {fileID: 319552827, guid: edb9197751209314387f08c3eb2efb38, type: 3}
-      Hold: 2
-      ScarfKnot: {x: -0.0022, y: 1.2763}
+      Hold: 0.75
+      ScarfKnot: {x: -0.0022, y: 1.2827}
       Yaw: 0
+      T: 3
+      Feet: {x: -0.1688, y: -0.0212, z: -0.1812, w: -0.0296}
+      Planted: 2
+    - Sprite: {fileID: -1358914986, guid: edb9197751209314387f08c3eb2efb38, type: 3}
+      Hold: 0.75
+      ScarfKnot: {x: -0.0034, y: 1.2812}
+      Yaw: 0
+      T: 3.75
+      Feet: {x: -0.0696, y: 0.083, z: -0.2359, w: -0.0842}
+      Planted: 2
     - Sprite: {fileID: 1438615909, guid: edb9197751209314387f08c3eb2efb38, type: 3}
-      Hold: 2
-      ScarfKnot: {x: -0.0066, y: 1.2602}
+      Hold: 0.75
+      ScarfKnot: {x: -0.0066, y: 1.2739}
       Yaw: 0
+      T: 4.5
+      Feet: {x: 0.0439, y: 0.1966, z: -0.2905, w: -0.1389}
+      Planted: 2
+    - Sprite: {fileID: -1353008945, guid: edb9197751209314387f08c3eb2efb38, type: 3}
+      Hold: 0.75
+      ScarfKnot: {x: -0.0119, y: 1.2666}
+      Yaw: 0
+      T: 5.25
+      Feet: {x: 0.1277, y: 0.2748, z: -0.3466, w: -0.1936}
+      Planted: 2
     - Sprite: {fileID: -1589401860, guid: edb9197751209314387f08c3eb2efb38, type: 3}
-      Hold: 2
-      ScarfKnot: {x: -0.0181, y: 1.2332}
+      Hold: 0.75
+      ScarfKnot: {x: -0.0181, y: 1.2513}
       Yaw: 0
+      T: 6
+      Feet: {x: 0.1692, y: 0.3111, z: -0.4002, w: -0.2483}
+      Planted: 3
+    - Sprite: {fileID: -1508871702, guid: edb9197751209314387f08c3eb2efb38, type: 3}
+      Hold: 0.75
+      ScarfKnot: {x: -0.024, y: 1.2593}
+      Yaw: 0
+      T: 6.75
+      Feet: {x: 0.1145, y: 0.2641, z: -0.4473, w: -0.303}
+      Planted: 3
     - Sprite: {fileID: -1193845536, guid: edb9197751209314387f08c3eb2efb38, type: 3}
-      Hold: 2
-      ScarfKnot: {x: -0.0285, y: 1.2631}
+      Hold: 0.75
+      ScarfKnot: {x: -0.0285, y: 1.2684}
       Yaw: 0
+      T: 7.5
+      Feet: {x: 0.0598, y: 0.2115, z: -0.4517, w: -0.317}
+      Planted: 1
+    - Sprite: {fileID: -711775429, guid: edb9197751209314387f08c3eb2efb38, type: 3}
+      Hold: 0.75
+      ScarfKnot: {x: -0.0307, y: 1.278}
+      Yaw: 0
+      T: 8.25
+      Feet: {x: 0.0051, y: 0.1568, z: -0.381, w: -0.2426}
+      Planted: 1
     - Sprite: {fileID: 174181849, guid: edb9197751209314387f08c3eb2efb38, type: 3}
-      Hold: 2
-      ScarfKnot: {x: -0.0306, y: 1.2763}
+      Hold: 0.75
+      ScarfKnot: {x: -0.0306, y: 1.2827}
       Yaw: 0
+      T: 9
+      Feet: {x: -0.0496, y: 0.1021, z: -0.3004, w: -0.1529}
+      Planted: 1
+    - Sprite: {fileID: 893427321, guid: edb9197751209314387f08c3eb2efb38, type: 3}
+      Hold: 0.75
+      ScarfKnot: {x: -0.0282, y: 1.2812}
+      Yaw: 0
+      T: 9.75
+      Feet: {x: -0.1042, y: 0.0475, z: -0.2013, w: -0.0488}
+      Planted: 1
     - Sprite: {fileID: 374649453, guid: edb9197751209314387f08c3eb2efb38, type: 3}
-      Hold: 2
-      ScarfKnot: {x: -0.0245, y: 1.2602}
+      Hold: 0.75
+      ScarfKnot: {x: -0.0245, y: 1.2739}
       Yaw: 0
+      T: 10.5
+      Feet: {x: -0.1589, y: -0.0072, z: -0.0878, w: 0.0649}
+      Planted: 1
+    - Sprite: {fileID: -1323471152, guid: edb9197751209314387f08c3eb2efb38, type: 3}
+      Hold: 0.75
+      ScarfKnot: {x: -0.0198, y: 1.2666}
+      Yaw: 0
+      T: 11.25
+      Feet: {x: -0.215, y: -0.0619, z: -0.0039, w: 0.1431}
+      Planted: 1

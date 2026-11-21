@@ -39,6 +39,7 @@ def parse():
     a.add_argument("--samples", type=int, default=48)
     a.add_argument("--out", default="")
     a.add_argument("--frames", default="", help="only these drawing frames, e.g. 0,6")
+    a.add_argument("--dry", action="store_true", help="write meta.json only (no renders)")
     return a.parse_args(sys.argv[sys.argv.index("--") + 1:])
 
 
@@ -132,12 +133,42 @@ def main():
         anim = moves.ANIMS[name]
         tl = Timeline(anim["keys"], anim["length"], loop=anim.get("loop", False))
         L = anim["length"]
-        travel = anim.get("travel", [0.0] * L)  # metres the root moves forward each frame (for follow-through)
+        loop = anim.get("loop", False)
+        foot_fn = anim.get("foot_fn")
+        # Sample grid: travelling cycles are drawn densely (anim["drawings"] evenly over the loop) so the game
+        # can pick drawings by distance travelled; velocity-indexed clips list their own sample times.
+        if anim.get("samples"):
+            times = [float(t) for t in anim["samples"]]
+            holds = anim.get("holds") or [1] * len(times)
+            sheet = list(zip(times, holds))
+        elif anim.get("drawings"):
+            n = int(anim["drawings"])
+            sheet = [(i * L / n, L / n) for i in range(n)]
+        else:
+            sheet = [(float(f), h) for f, h in exposures(anim.get("exposures", "twos"), L)]
+        grid = [t for t, _h in sheet] if (anim.get("drawings") or anim.get("samples")) else [float(f) for f in range(L)]
+        fps_grid = (len(grid) / anim["cycle_s"]) if anim.get("cycle_s") else (24.0 * len(grid) / L if anim.get("drawings") else 24.0)
+        speed = anim.get("speed", 0.0)
+        per_unit = speed / 24.0 if speed else 0.0
+
+        def pose_at(t):
+            spec = tl.sample(t)
+            if foot_fn is not None:
+                feet, planted = foot_fn(t)
+                spec.update(feet)
+            else:
+                planted = anim.get("planted", {}).get(str(int(t)), [])
+            return retarget.adapt(spec, prof), planted
+
+        travel = anim.get("travel")
+        if travel is None or len(travel) != len(grid):
+            step = (grid[1] - grid[0]) if len(grid) > 1 else 1.0
+            travel = [per_unit * step] * len(grid)
         # pass 1: carrier motion for follow-through
         head_pitch, head_z, hip_fwd, hip_z = [], [], [], []
         x = 0.0
-        for f in range(L):
-            spec = retarget.adapt(tl.sample(f), prof)
+        for f in range(len(grid)):
+            spec, _pl = pose_at(grid[f])
             spec.pop("yaw", None)
             poser.apply(spec)
             retarget.fix_reach(poser, rig, spec)
@@ -155,23 +186,21 @@ def main():
             if anim.get("loop"):
                 return [seq[(i + 1) % n] - 2 * seq[i] + seq[i - 1] for i in range(n)]
             return [0.0] + [seq[i + 1] - 2 * seq[i] + seq[i - 1] for i in range(1, n - 1)] + [0.0]
-        loop = anim.get("loop", False)
         if loop:
             # remove the steady forward travel so the loop closes; keep its wobble
-            mean = sum(travel) / L
-            hip_fwd = [hip_fwd[i] - mean * (i + 1) for i in range(L)]
+            mean = sum(travel) / len(grid)
+            hip_fwd = [hip_fwd[i] - mean * (i + 1) for i in range(len(grid))]
         pony_drive = [math.radians(a) * 0.9 + 1.6 * z for a, z in zip(d2(head_pitch), d2(head_z))]
-        pony = spring_chain(pony_drive, stiffness=150, damping=11, gain=1.0, loop=loop)
+        pony = spring_chain(pony_drive, fps=fps_grid, stiffness=150, damping=11, gain=1.0, loop=loop)
         sat_drive = [-(6.0 * a) + 2.0 * z for a, z in zip(d2(hip_fwd), d2(hip_z))]
-        sat = spring_chain(sat_drive, stiffness=120, damping=9, gain=1.0, loop=loop)
-        speed = anim.get("speed", 0.0)
+        sat = spring_chain(sat_drive, fps=fps_grid, stiffness=120, damping=9, gain=1.0, loop=loop)
         lift = anim.get("pony_lift", min(28.0, speed * 3.0))
-
-        sheet = exposures(anim.get("exposures", "twos"), L)
+        gi = {t: i for i, t in enumerate(grid)}
         only = {int(v) for v in args.frames.split(",") if v}
         out = out_root / name
         out.mkdir(parents=True, exist_ok=True)
         meta = {"name": name, "fps": 24, "length": L, "loop": loop, "speed_mps": speed,
+                "stride_m": float(anim.get("stride_m", 0.0)), "index": anim.get("index", "time"),
                 "canvas_m": CANVAS_M, "res": args.res, "px_per_m": args.res / CANVAS_M,
                 "ground_px": args.res * GROUND_FROM_TOP / CANVAS_M, "pivot_px": [args.res / 2, args.res * GROUND_FROM_TOP / CANVAS_M],
                 "facing": "right", "drawings": [],
@@ -179,26 +208,31 @@ def main():
                 "parts": json.loads(rig.get("ochre_parts", "{}")),
                 "class_rgb": json.loads(rig.get("ochre_class_rgb", "{}"))}
         for i, (f, hold) in enumerate(sheet):
-            spec = retarget.adapt(tl.sample(f), prof)
-            spec["ponytail"] = [lift + math.degrees(pony[f]) * -1.0, 0, 0]
-            spec["satchel"] = [math.degrees(sat[f]) + anim.get("satchel_lean", 0.0), 0, 0]
+            spec, planted = pose_at(f)
+            k = gi.get(f, min(int(f), len(grid) - 1))
+            spec["ponytail"] = [lift + math.degrees(pony[k]) * -1.0, 0, 0]
+            spec["satchel"] = [math.degrees(sat[k]) + anim.get("satchel_lean", 0.0), 0, 0]
             yaw = spec.pop("yaw", 0.0)
             rig.rotation_euler = (0, 0, math.radians(facing_deg + yaw))
             poser.apply(spec)
             rec_drop = retarget.fix_reach(poser, rig, spec)
-            retarget.drive_coat(poser, rig, lag_deg=-1.4 * math.degrees(sat[f]))
-            rec = {"frame": f, "hold": hold, "file": f"{f:03d}.exr", "yaw": yaw, "reach_drop_m": round(rec_drop, 4)}
+            retarget.drive_coat(poser, rig, lag_deg=-1.4 * math.degrees(sat[k]))
+            dense = bool(anim.get("drawings") or anim.get("samples"))
+            fi = i if dense else int(f)
+            rec = {"frame": fi, "t": round(f, 4), "hold": hold, "file": f"{fi:03d}.exr", "yaw": yaw, "reach_drop_m": round(rec_drop, 4)}
             for an, a in anchors.items():
                 rec[an] = to_px(sc, cam, poser.world(a["bone"], a["co"]), args.res)
             for t in ("L", "R"):
                 rec[f"ankle_{t}"] = to_px(sc, cam, poser.world(f"foot_{t}"), args.res)
-            rec["planted"] = anim.get("planted", {}).get(str(f), anim.get("planted", {}).get(f, []))
+            rec["planted"] = planted
             meta["drawings"].append(rec)
-            if only and f not in only:
+            if only and fi not in only:
                 continue
-            sc.render.filepath = str(out / f"{f:03d}.exr")
+            if args.dry:
+                continue
+            sc.render.filepath = str(out / f"{fi:03d}.exr")
             bpy.ops.render.render(write_still=True)
-            print(f"rendered {name} {f:03d} (hold {hold})", flush=True)
+            print(f"rendered {name} {fi:03d} (t {f:.2f})", flush=True)
         (out / "meta.json").write_text(json.dumps(meta, indent=1))
 
 

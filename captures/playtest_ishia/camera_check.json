@@ -1,0 +1,49 @@
+{
+ "frames": 16447,
+ "checks": {
+  "ortho_max_delta": {
+   "value": 0.0,
+   "limit": 0.001,
+   "pass": true
+  },
+  "flat_jump_cam_dy": {
+   "value": 0.0,
+   "limit": 0.01,
+   "pass": true
+  },
+  "apex_head_in_frame": {
+   "value": 0.298,
+   "limit": 0.0,
+   "pass": true
+  },
+  "turnaround_cam_flips": {
+   "value": 1,
+   "limit": 1,
+   "pass": true
+  }
+ },
+ "jumps": [
+  {
+   "from": 796,
+   "to": 884,
+   "apex_m": 2.353,
+   "cam_dy_m": 0.0,
+   "head_margin_m": 0.325
+  },
+  {
+   "from": 1417,
+   "to": 1508,
+   "apex_m": 2.38,
+   "cam_dy_m": 0.0,
+   "head_margin_m": 0.298
+  },
+  {
+   "from": 1623,
+   "to": 1670,
+   "apex_m": 0.964,
+   "cam_dy_m": 0.0,
+   "head_margin_m": 1.714
+  }
+ ],
+ "pass": true
+}

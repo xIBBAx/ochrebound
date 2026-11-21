@@ -25,6 +25,28 @@ in `art/spec/characters/<id>_maquette.json`. Change the spec, rerun the step; ne
 Checks: `tools/qa/pose_test.py` (deformation at the game angle and hand grips), `tools/qa/contact_sheet.py`
 (every drawing on one ground line). Look at real frames before calling anything done.
 
+Locomotion is drawn densely with ground-locked feet (`tools/anim/locomotion.py`: heel, flat foot and ball each
+move backward at exactly ground speed while planted) and the game picks run/walk/crouch-walk drawings by
+distance travelled, jumps by vertical speed (`CharacterAnimationDriver`). One pipeline per character:
+`tools/art/char_pipeline.sh <id> run,walk,...` renders, paints (3 workers) and packs.
+
+## Motion and camera QA (measure, don't eyeball)
+
+Nothing about movement or the camera is "done" until all of these pass and the frames have been looked at:
+
+| Gate | Command | Checks |
+|---|---|---|
+| Motion (drawings) | `cd tools/anim && blender -b ../../art/source/characters/<id>/<id>_rig.blend -P ../qa/dump_curves.py -- --moves <id>_moves` then `~/.venvs/ochrebound/bin/python tools/qa/motion_gate.py` | support-foot skate (px at gameplay scale), pelvis bounce / leg length, duty factor, arm-swing span, hand height, trunk lean, limb-in-torso, hip pops, jump push-off and arc, crouch clearance |
+| Camera | `tools/unity.sh capture camtest camtest -ochre-character <id>` then `python3 tools/qa/camera_check.py captures/camtest` | lens size constant, zero vertical camera motion on flat jumps, head in frame at the apex, no turnaround jitter |
+| Motion (build) | `motion_gate.py --capture <id>=captures/<dir>` | foot drift as the build actually draws it, from telemetry |
+| Live playtest | `D:\ochrebound-tools\wcu-venv\Scripts\python.exe D:\ochrebound\tools\qa\playtest.py --character <id>` | real scan-code keystrokes into the real build (select screen, run, jumps, turnarounds, run stop, crouch); frames, montage, telemetry in `captures/playtest_<id>/` |
+| Montage | `~/.venvs/ochrebound/bin/python tools/qa/montage.py captures/<dir> out.png --modes run,air,...` | character-centred frames per animation mode, labelled with the drawing |
+
+The live playtest uses sshh12/windows-computer-use-mcp, installed in `D:\ochrebound-tools\wcu-venv` (pinned to
+`mcp<2`: the package's unpinned dependency pulls MCP SDK 2.x, which breaks its server). It is also registered as
+the `windows-computer-use` MCP server for Claude Code sessions started in `/mnt/d`. The build writes the same
+telemetry columns in live play with `-ochre-telemetry FILE`.
+
 ## Engine
 
 Unity 6000.3.28f1, URP 2D, driven only through `tools/unity.sh` (the Unity CLI):
@@ -38,7 +60,11 @@ tools/unity.sh capture gate2 gate2_kai -ochre-character kai
 tools/unity.sh capture-select            # character select, scripted
 ```
 
-`Ochrebound.Core` is engine-free (movement model, wind field, cloth) and unit-tested. `Ochrebound.Game` is the
+Camera: Cinemachine 3.1 (`CameraRigBuilder`): `CM_Gameplay_Wide` keeps one orthographic size for the whole level
+and follows `CameraFocus`, whose height snaps to the platform she stands on (flat-ground jumps cannot move it);
+authored shots (`CM_Pillar_Claude`, the opening) are separate cameras enabled by `CameraZone` or the director.
+
+`Ochrebound.Core` is engine-free (movement model, wind field, cloth, camera focus) and unit-tested. `Ochrebound.Game` is the
 Unity runtime; `Ochrebound.Editor` builds scenes and imports art. Ishia and Kai share one MovementTuning:
 gameplay parity is absolute; personality lives in animation, silhouette and cloth.
 

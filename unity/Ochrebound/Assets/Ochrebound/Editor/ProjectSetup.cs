@@ -37,7 +37,9 @@ namespace Ochrebound.EditorTools
             AssetDatabase.SaveAssets();
             GateRoomBuilder.Build();
             SelectSceneBuilder.Build();
+            WorldBuilder.Build();
             EditorBuildSettings.scenes = new[] { new EditorBuildSettingsScene(SelectSceneBuilder.ScenePath, true),
+                                                 new EditorBuildSettingsScene(WorldBuilder.ScenePath, true),
                                                  new EditorBuildSettingsScene(GateRoomBuilder.ScenePath, true) };
             AssetDatabase.SaveAssets();
             Debug.Log("Ochrebound project set up");

@@ -14,9 +14,10 @@ namespace Ochrebound.EditorTools
     public static class CharacterArtImporter
     {
         [Serializable] class Page { public string color, normal; public int width, height; }
-        [Serializable] class DrawingJ { public string name; public int hold, frame, page; public float yaw; public float[] scarf, rect, pivot; }
-        [Serializable] class ClipJ { public string name; public bool loop; public float speed; public DrawingJ[] drawings; }
-        [Serializable] class AtlasJ { public string character; public float ppm; public Page[] pages; public ClipJ[] clips; }
+        [Serializable] class DrawingJ { public string name; public float hold, yaw, t; public int frame, page, planted; public float[] scarf, rect, pivot, feet; }
+        [Serializable] class ClipJ { public string name; public bool loop; public float speed, stride_m; public string index; public DrawingJ[] drawings; }
+        [Serializable] class ClassJ { public string name; public int id; public float[] rgb; }
+        [Serializable] class AtlasJ { public string character; public float ppm; public Page[] pages; public ClipJ[] clips; public ClassJ[] classes; }
 
         public const string Root = "Assets/Ochrebound/Art/Characters";
 
@@ -42,6 +43,18 @@ namespace Ochrebound.EditorTools
                 ni.textureCompression = TextureImporterCompression.CompressedHQ;
                 ni.SaveAndReimport();
                 var normalTex = AssetDatabase.LoadAssetAtPath<Texture2D>(nrmPath);
+                // paint-class mask (runtime dyes): exact ids, so point filtered, no mips, uncompressed
+                string mskPath = colPath.Replace(".png", "_m.png");
+                Texture2D maskTex = null;
+                var mi = (TextureImporter)AssetImporter.GetAtPath(mskPath);
+                if (mi != null)
+                {
+                    mi.textureType = TextureImporterType.SingleChannel; mi.sRGBTexture = false; mi.mipmapEnabled = false;
+                    mi.filterMode = FilterMode.Point; mi.wrapMode = TextureWrapMode.Clamp; mi.maxTextureSize = 4096;
+                    mi.textureCompression = TextureImporterCompression.Uncompressed;
+                    mi.SaveAndReimport();
+                    maskTex = AssetDatabase.LoadAssetAtPath<Texture2D>(mskPath);
+                }
 
                 var ci = (TextureImporter)AssetImporter.GetAtPath(colPath);
                 ci.textureType = TextureImporterType.Sprite;
@@ -83,7 +96,10 @@ namespace Ochrebound.EditorTools
                 var names = dp.GetDataProvider<ISpriteNameFileIdDataProvider>();
                 names?.SetNameFileIdPairs(rects.Select(r => new SpriteNameFileIdPair(r.name, r.spriteID)).ToArray());
                 var sec = dp.GetDataProvider<ISecondaryTextureDataProvider>();
-                if (sec != null) sec.textures = new[] { new SecondarySpriteTexture { name = "_NormalMap", texture = normalTex } };
+                if (sec != null)
+                    sec.textures = maskTex != null
+                        ? new[] { new SecondarySpriteTexture { name = "_NormalMap", texture = normalTex }, new SecondarySpriteTexture { name = "_ClassTex", texture = maskTex } }
+                        : new[] { new SecondarySpriteTexture { name = "_NormalMap", texture = normalTex } };
                 dp.Apply();
                 ci.SaveAndReimport();
             }
@@ -101,14 +117,24 @@ namespace Ochrebound.EditorTools
                     if (o is Sprite s) sprites[s.name] = s;
             foreach (var c in data.clips)
             {
-                var clip = new AnimClip { Name = c.name, Loop = c.loop, SpeedMps = c.speed };
+                var clip = new AnimClip { Name = c.name, Loop = c.loop, SpeedMps = c.speed, StrideM = c.stride_m,
+                                          Index = string.IsNullOrEmpty(c.index) ? "time" : c.index };
                 foreach (var d in c.drawings)
                 {
                     if (!sprites.TryGetValue(d.name, out var sp)) throw new Exception("missing sprite " + d.name);
-                    clip.Drawings.Add(new Drawing { Sprite = sp, Hold = d.hold, Yaw = d.yaw, ScarfKnot = new Vector2(d.scarf[0], d.scarf[1]) });
+                    clip.Drawings.Add(new Drawing
+                    {
+                        Sprite = sp, Hold = d.hold, Yaw = d.yaw, T = d.t, Planted = d.planted,
+                        ScarfKnot = new Vector2(d.scarf[0], d.scarf[1]),
+                        Feet = d.feet != null && d.feet.Length == 4 ? new Vector4(d.feet[0], d.feet[1], d.feet[2], d.feet[3]) : Vector4.zero,
+                    });
                 }
                 art.Clips.Add(clip);
             }
+            art.Classes.Clear();
+            if (data.classes != null)
+                foreach (var c in data.classes)
+                    art.Classes.Add(new CharacterArt.PaintClass { Name = c.name, Id = c.id, Srgb = new Color(c.rgb[0], c.rgb[1], c.rgb[2]) });
             EditorUtility.SetDirty(art);
             AssetDatabase.SaveAssets();
             Debug.Log($"Ochrebound: imported {cid}: {art.Clips.Count} clips, {sprites.Count} sprites");

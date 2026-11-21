@@ -133,5 +133,35 @@ namespace Ochrebound.Tests
             }
             Assert.That(Run(), Is.EqualTo(Run()));
         }
+
+        [Test]
+        public void CrouchSlowsOnTheFirstStepAndCannotStandUnderACeiling()
+        {
+            var t = new MovementTuning();
+            var m = new MovementModel(t);
+            var open = new Contacts { Grounded = true, Headroom = true };
+            var low = new Contacts { Grounded = true, Headroom = false };
+            m.Step(new MoveInput { X = 1, Crouch = true }, open, Dt);
+            Assert.That(m.Crouching, Is.True, "tucks down on the first step");
+            for (int i = 0; i < 120; i++) m.Step(new MoveInput { X = 1, Crouch = true }, open, Dt);
+            Assert.That(m.Velocity.X, Is.EqualTo(t.CrouchSpeed).Within(1e-3f), "crouch-walk speed");
+            m.Step(new MoveInput { X = 1 }, low, Dt);
+            Assert.That(m.Crouching, Is.True, "button released under a low ceiling: stays tucked");
+            m.Step(new MoveInput { X = 1, JumpPressed = true, JumpHeld = true }, low, Dt);
+            Assert.That(m.Phase, Is.EqualTo(MovePhase.Grounded), "no jump into the ceiling");
+            m.Step(new MoveInput { X = 1 }, open, Dt);
+            Assert.That(m.Crouching, Is.False, "stands as soon as there is room");
+        }
+
+        [Test]
+        public void JumpingFromACrouchStandsUpAndUsesTheSameJump()
+        {
+            var m = new MovementModel(new MovementTuning());
+            var open = new Contacts { Grounded = true, Headroom = true };
+            m.Step(new MoveInput { Crouch = true }, open, Dt);
+            m.Step(new MoveInput { Crouch = true, JumpPressed = true, JumpHeld = true }, open, Dt);
+            Assert.That(m.Crouching, Is.False);
+            Assert.That(m.Velocity.Y, Is.EqualTo(m.T.JumpSpeed).Within(1e-4f));
+        }
     }
 }

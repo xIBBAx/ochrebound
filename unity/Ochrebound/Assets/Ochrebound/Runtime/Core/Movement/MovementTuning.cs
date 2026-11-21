@@ -30,6 +30,8 @@ namespace Ochrebound.Core.Movement
         public float CoyoteTime = 0.10f;        // s after walking off a ledge that a jump still works
         public float JumpBuffer = 0.12f;        // s a jump press waits for the ground
         public float LandingRecovery = 0.06f;   // s of visual weight only: never blocks input
+        public float CrouchSpeed = 1.6f;        // m/s tucked down (owner request, 21 Nov)
+        public float CrouchHeight = 0.86f;      // m, collision box height while tucked (standing box: controller)
 
         public float Gravity => 2f * JumpHeight / (TimeToApex * TimeToApex);
         public float JumpSpeed => 2f * JumpHeight / TimeToApex;

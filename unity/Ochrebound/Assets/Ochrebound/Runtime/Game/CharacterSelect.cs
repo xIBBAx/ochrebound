@@ -32,7 +32,7 @@ namespace Ochrebound.Game
 
         public Candidate[] Candidates = Array.Empty<Candidate>();
         public SpriteRenderer Wash;               // full-screen paper sheet for the dissolve
-        public string NextScene = "GateRoom";
+        public string NextScene = "SunlitMargin";
         public float LitIntensity = 1.15f, ShadeIntensity = 0.32f;
 
         int index;
@@ -43,7 +43,12 @@ namespace Ochrebound.Game
         void Start()
         {
             var args = Environment.GetCommandLineArgs();
-            if (Array.IndexOf(args, "-ochre-script") >= 0) { SceneManager.LoadScene(NextScene); return; }
+            int si = Array.IndexOf(args, "-ochre-script");
+            if (si >= 0 && si + 1 < args.Length)   // captures skip the menu: gate scripts use the Gate room
+            {
+                SceneManager.LoadScene(args[si + 1].StartsWith("gate") || args[si + 1] == "camtest" || !Application.CanStreamedLevelBeLoaded(NextScene) ? "GateRoom" : NextScene);
+                return;
+            }
             demo = Array.IndexOf(args, "-ochre-select-demo") >= 0;
             string saved = PlayerPrefs.GetString(CharacterRoster.PrefKey, "ishia");
             index = Mathf.Max(0, Array.FindIndex(Candidates, c => c.Id == saved));
@@ -110,7 +115,7 @@ namespace Ochrebound.Game
                 if (!reduced && confirmT < 1.6f) c.Root.position += new Vector3(1.25f * c.WalkDirection * dt, 0, 0);
                 float a = Mathf.Clamp01((confirmT - (reduced ? 0.1f : 0.7f)) / 0.7f);
                 if (Wash != null) Wash.color = new Color(1, 1, 1, a * a * (3 - 2 * a));
-                if (a >= 1f && !demo) SceneManager.LoadScene(NextScene);
+                if (a >= 1f && !demo) SceneManager.LoadScene(Application.CanStreamedLevelBeLoaded(NextScene) ? NextScene : "GateRoom");
             }
         }
 
@@ -119,6 +124,7 @@ namespace Ochrebound.Game
             confirmed = true;
             var c = Candidates[index];
             PlayerPrefs.SetString(CharacterRoster.PrefKey, c.Id);
+            ProgressService.Instance.Record(new Ochrebound.Core.Progress.LedgerEvent(Ochrebound.Core.Progress.EventKind.CharacterChosen, c.Id));
             PlayerPrefs.Save();
             if (PlayerPrefs.GetInt("ochre.reduced_motion", 0) == 0) c.Anim.Play("walk", true);
         }

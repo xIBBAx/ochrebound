@@ -10,9 +10,12 @@ namespace Ochrebound.Game
     public sealed class Drawing
     {
         public Sprite Sprite;
-        public int Hold = 1;
+        public float Hold = 1;         // 24 fps frames (fractional for densely drawn cycles)
         public Vector2 ScarfKnot;
         public float Yaw;
+        public float T;                // timeline position the drawing was sampled at (air clips: 0..12)
+        public Vector4 Feet;           // ground-contact x of (left heel, left ball, right heel, right ball), metres from the pivot
+        public int Planted;            // bit 0 left, bit 1 right: which foot is on the ground in this drawing
     }
 
     [Serializable]
@@ -21,8 +24,10 @@ namespace Ochrebound.Game
         public string Name;
         public bool Loop;
         public float SpeedMps;        // ground speed the drawings were made for (0 = not travelling)
+        public float StrideM;         // screen metres the body travels per cycle (distance-indexed cycles)
+        public string Index = "time"; // "time": played by the clock; "distance": by distance travelled; "air": by vertical speed
         public List<Drawing> Drawings = new List<Drawing>();
-        public int Length { get { int n = 0; foreach (var d in Drawings) n += d.Hold; return n; } }
+        public float Length { get { float n = 0; foreach (var d in Drawings) n += d.Hold; return n; } }
     }
 
     /// <summary>Everything the game needs to draw one protagonist, built from the art pipeline's atlases.</summary>
@@ -31,6 +36,8 @@ namespace Ochrebound.Game
     {
         public string CharacterId;
         public float PixelsPerMetre = 256f;
+        [Serializable] public sealed class PaintClass { public string Name; public int Id; public Color Srgb; }
+        public List<PaintClass> Classes = new List<PaintClass>();   // ids in the _ClassTex mask; flat colours for dyes
         public List<AnimClip> Clips = new List<AnimClip>();
         Dictionary<string, AnimClip> map;
 

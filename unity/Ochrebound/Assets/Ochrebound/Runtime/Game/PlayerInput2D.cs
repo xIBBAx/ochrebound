@@ -10,7 +10,7 @@ namespace Ochrebound.Game
     {
         public interface IScript { MoveInput Sample(int step); }
         public IScript Script;
-        InputAction move, jump;
+        InputAction move, jump, crouch;
         bool jumpLatched;
         int step;
 
@@ -26,11 +26,18 @@ namespace Ochrebound.Game
             jump.AddBinding("<Keyboard>/w");
             jump.AddBinding("<Keyboard>/upArrow");
             jump.AddBinding("<Gamepad>/buttonSouth");
+            crouch = new InputAction("crouch", InputActionType.Button);   // tuck down
+            crouch.AddBinding("<Keyboard>/s");
+            crouch.AddBinding("<Keyboard>/downArrow");
+            crouch.AddBinding("<Keyboard>/leftCtrl");
+            crouch.AddBinding("<Gamepad>/dpad/down");
+            crouch.AddBinding("<Gamepad>/buttonEast");
             move.Enable();
             jump.Enable();
+            crouch.Enable();
         }
 
-        void OnDisable() { move?.Disable(); jump?.Disable(); }
+        void OnDisable() { move?.Disable(); jump?.Disable(); crouch?.Disable(); }
 
         void Update()
         {
@@ -46,7 +53,10 @@ namespace Ochrebound.Game
             {
                 float x = move.ReadValue<float>();
                 if (Mathf.Abs(x) < 0.2f) x = 0f; // dead zone
-                m = new MoveInput { X = x, JumpPressed = jumpLatched || jump.WasPressedThisFrame(), JumpHeld = jump.IsPressed() };
+                bool stickDown = Gamepad.current != null && Gamepad.current.leftStick.ReadValue().y < -0.6f
+                                 && Mathf.Abs(Gamepad.current.leftStick.ReadValue().x) < 0.7f;
+                m = new MoveInput { X = x, JumpPressed = jumpLatched || jump.WasPressedThisFrame(), JumpHeld = jump.IsPressed(),
+                                    Crouch = crouch.IsPressed() || stickDown };
                 jumpLatched = false;
             }
             step++;

@@ -20,7 +20,7 @@ from PIL import Image
 ROOT = Path(__file__).resolve().parents[2]
 PAGE = 4096
 PAD = 4
-SKIP = {"stand", "jump_anticip"}
+SKIP = {"stand", "jump_anticip", "jump_takeoff", "jump_rise", "jump_apex", "fall", "run_start"}   # v1 clips replaced on 21 Nov
 
 
 def main():
@@ -33,10 +33,12 @@ def main():
     for d in sorted(p for p in src.iterdir() if (p / "meta.json").exists() and p.name not in SKIP):
         meta = json.loads((d / "meta.json").read_text())
         clip = {"name": meta["name"], "loop": bool(meta.get("loop")), "speed": float(meta.get("speed_mps", 0.0)),
-                "drawings": []}
+                "stride_m": float(meta.get("stride_m", 0.0)), "index": meta.get("index", "time"), "drawings": []}
         for dr in meta["drawings"]:
             col = np.array(Image.open(d / dr["file"]).convert("RGBA"))
             nrm = np.array(Image.open(d / dr["file"].replace(".png", "_n.png")).convert("RGBA"))
+            mp = d / dr["file"].replace(".png", "_m.png")
+            msk = np.array(Image.open(mp)) if mp.exists() else np.zeros(col.shape[:2], np.uint8)
             a = col[..., 3] > 0
             ys, xs = np.nonzero(a)
             x0, x1 = max(xs.min() - PAD, 0), min(xs.max() + PAD + 1, col.shape[1])
@@ -44,11 +46,16 @@ def main():
             name = f"{cid}_{meta['name']}_{dr['frame']:03d}"
             px, py = meta["pivot_px"]
             ppm = meta["px_per_m"]
-            item = {"name": name, "col": col[y0:y1, x0:x1], "nrm": nrm[y0:y1, x0:x1], "w": x1 - x0, "h": y1 - y0,
+            item = {"name": name, "col": col[y0:y1, x0:x1], "nrm": nrm[y0:y1, x0:x1], "msk": msk[y0:y1, x0:x1], "w": x1 - x0, "h": y1 - y0,
                     "pivot_canvas": (px - x0, py - y0)}
             items.append(item)
             k = dr.get("scarf_knot", [px, py])
-            clip["drawings"].append({"name": name, "hold": dr["hold"], "frame": dr["frame"], "yaw": dr.get("yaw", 0.0),
+            # ground contacts (metres from the pivot) and which feet are planted: lets captures measure foot drift
+            feet = [round((dr[n][0] - px) / ppm, 4) if n in dr else 0.0 for n in ("heel_L", "ball_L", "heel_R", "ball_R")]
+            pl = dr.get("planted", [])
+            planted = (1 if any(p.startswith("L") for p in pl) else 0) | (2 if any(p.startswith("R") for p in pl) else 0)
+            clip["drawings"].append({"name": name, "hold": round(float(dr["hold"]), 4), "frame": dr["frame"], "yaw": dr.get("yaw", 0.0),
+                                     "t": float(dr.get("t", dr["frame"])), "feet": feet, "planted": planted,
                                      "scarf": [round((k[0] - px) / ppm, 4), round((py - k[1]) / ppm, 4)]})
         clips.append(clip)
     # shelf packing, tallest first
@@ -77,13 +84,16 @@ def main():
         col = np.zeros((H, PAGE, 4), np.uint8)
         nrm = np.zeros((H, PAGE, 4), np.uint8)
         nrm[..., :] = (128, 128, 255, 255)
+        msk = np.zeros((H, PAGE), np.uint8)
         for it in pg["items"]:
             col[it["y"]:it["y"] + it["h"], it["x"]:it["x"] + it["w"]] = it["col"]
             n = it["nrm"].copy()
             n[..., 3] = 255
             nrm[it["y"]:it["y"] + it["h"], it["x"]:it["x"] + it["w"]] = n
+            msk[it["y"]:it["y"] + it["h"], it["x"]:it["x"] + it["w"]] = it["msk"]
         Image.fromarray(col, "RGBA").save(dst / f"{cid}_{pi}.png", optimize=True)
         Image.fromarray(nrm, "RGBA").save(dst / f"{cid}_{pi}_n.png", optimize=True)
+        Image.fromarray(msk, "L").save(dst / f"{cid}_{pi}_m.png", optimize=True)
     by_name = {it["name"]: it for it in items}
     for clip in clips:
         for dr in clip["drawings"]:
@@ -96,6 +106,9 @@ def main():
     out = {"character": cid, "ppm": 256, "pages": [{"color": f"{cid}_{i}.png", "normal": f"{cid}_{i}_n.png",
                                                      "width": PAGE, "height": int(used_h[i])} for i in range(len(pages))],
            "clips": clips}
+    m0 = json.loads(next(p for p in sorted(src.iterdir()) if (p / "meta.json").exists()).joinpath("meta.json").read_text())
+    cls, rgb = m0.get("materials", {}), m0.get("class_rgb", {})
+    out["classes"] = [{"name": n, "id": int(i), "rgb": [float(v) for v in rgb.get(n, [1, 1, 1])]} for n, i in sorted(cls.items(), key=lambda kv: kv[1])]
     (dst / f"{cid}_atlas.json").write_text(json.dumps(out, indent=1))
     fill = sum(it["w"] * it["h"] for it in items) / sum(PAGE * h for h in used_h)
     print(f"{len(items)} drawings, {len(pages)} pages {used_h}, fill {fill:.0%} -> {dst}")

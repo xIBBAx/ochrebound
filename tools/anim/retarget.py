@@ -33,7 +33,7 @@ def adapt(spec, prof):
     return out
 
 
-def drive_coat(poser, rig, lag_deg=0.0, follow=0.55):
+def drive_coat(poser, rig, lag_deg=0.0, follow=0.36):
     """Coat panels follow about half of each thigh's swing; the back panel trails by the spring lag
     (the same follow-through signal as the satchel), so a heavy coat swings slower than the body."""
     import math
@@ -45,10 +45,17 @@ def drive_coat(poser, rig, lag_deg=0.0, follow=0.55):
         d0 = (pb.bone.tail_local - pb.bone.head_local).normalized()
         return math.degrees(math.atan2(-d.y, -d.z) - math.atan2(-d0.y, -d0.z))
     sl, sr = swing("L"), swing("R")
-    poser._set_rot("coat_L", [-follow * sl, 0, 0])
-    poser._set_rot("coat_R", [-follow * sr, 0, 0])
+    # gravity: the coat hangs from the shoulders, so when the pelvis tips forward (a running lean) the panels
+    # must swing back toward vertical instead of tipping out behind like a cape
+    hb = rig.pose.bones["hips"]
+    d = (hb.tail - hb.head).normalized()
+    d0 = (hb.bone.tail_local - hb.bone.head_local).normalized()
+    pitch = math.degrees(math.atan2(-d.y, d.z) - math.atan2(-d0.y, d0.z))
+    poser._set_rot("coat_L", [-follow * sl - 0.55 * pitch, 0, 0])
+    poser._set_rot("coat_R", [-follow * sr - 0.55 * pitch, 0, 0])
     # the back panel barely follows the legs; it trails on inertia (lag) and lifts a little when they tuck
-    poser._set_rot("coat_B", [max(-12.0, min(25.0, 0.08 * (sl + sr) + lag_deg)), 0, 0])
+    # a heavy drafting coat: the back panel trails a little, never flares like a cape (owner review, 21 Nov)
+    poser._set_rot("coat_B", [max(-8.0, min(13.0, 0.06 * (sl + sr) + 0.55 * lag_deg)) - 0.8 * pitch, 0, 0])
     bpy.context.view_layer.update()
 
 

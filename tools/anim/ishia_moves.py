@@ -74,9 +74,15 @@ def merge(*specs):
 
 
 def blend(a, b, t):
-    fa, fb = flatten(a), flatten(b)
+    """Mix two specs; named values (hand shapes) come from whichever side t is nearer."""
+    named = {k: (a.get(k) if t < 0.5 and k in a else b.get(k, a.get(k)))
+             for k in set(a) | set(b) if isinstance(a.get(k), str) or isinstance(b.get(k), str)}
+    fa = flatten({k: v for k, v in a.items() if k not in named})
+    fb = flatten({k: v for k, v in b.items() if k not in named})
     keys = set(fa) | set(fb)
-    return unflatten({k: fa.get(k, 0.0) * (1 - t) + fb.get(k, 0.0) * t for k in keys})
+    out = unflatten({k: fa.get(k, 0.0) * (1 - t) + fb.get(k, 0.0) * t for k in keys})
+    out.update({k: v for k, v in named.items() if v is not None})
+    return out
 
 
 # ------------------------------------------------------------------------------------------------ stand
@@ -347,3 +353,286 @@ ANIMS = {
                                     {"t": 4, "pose": BOUNCE, "ease": "smooth"}, {"t": 9, "pose": IDLE_BASE}],
              "exposures": [[0, 1], [1, 2], [3, 1], [4, 2], [6, 2], [8, 2]], "pony_lift": 0.0},
 }
+
+
+# ================================================================================================ v2 (21 Nov)
+# Owner playtest: the run read as hopping and the jump as being flung into the air. Root causes, measured:
+#   * run: 0.5 s cycles at 6.8 m/s made 1.7 m steps (three leg lengths for a 0.55 m leg), so two thirds of
+#     every step was flight, plus whole-body squash; the arms kept a ~100 deg elbow, so each hand moved only
+#     0.18 m in front of the chest;
+#   * jump: the first drawing threw both arms straight overhead with no visible leg push.
+# v2: a quicker, grounded run (0.40 s cycle, ~45% ground contact, ~3.5 cm bob, no squash) whose elbows open
+# on the backswing (hand behind the hip) and close on the forward swing (fist at the chin); ground-locked
+# analytic feet (tools/anim/locomotion.py) drawn densely so the game picks drawings by distance travelled;
+# standing and running jumps indexed by vertical speed, with a real push-off; a run stop; and a crouch.
+import locomotion as _loco  # noqa: E402
+
+if _DIMS.exists():
+    BODY = _loco.Body(_json.loads(_DIMS.read_text()))
+else:  # pragma: no cover
+    BODY = _loco.Body({"ankle_L": ANKLE_REST, "ball_L": BALL_REST, "heel_L": (ANKLE_REST[0], 0.115, 0.0)})
+
+RUN_HANDS_V2 = {"fingers_L": 0.72, "fingers_R": 0.72, "thumb_L": 0.55, "thumb_R": 0.55,
+                "knee_L": [0.03, -0.10, 0.02], "knee_R": [-0.03, -0.10, 0.02]}
+
+# Half a cycle, right foot planted, left arm forward. Times are timeline units (12 per cycle).
+#   0 contact, 1.2 mid-stance (lowest, arms at their extremes), 2.7 toe-off, 4.3 mid-flight (highest).
+RUN_BODY_V2 = [
+    # Reference-driven (21 Nov): lean from the ankles as ONE mass (pelvis carried ~5 cm ahead of the feet and
+    # tipped forward, little extra bend at the waist), head steady and level; pelvis drops on the swing side
+    # during stance (obliquity, hips y); thorax counter-rotates against the pelvis; trunk extends at push-off.
+    (0.0, {"hips": {"loc": [0, -0.020, -0.056], "rot": [21, 3, 7]}, "spine": [2, -1, -4], "chest": [2, -1, -12],
+           "neck": [-10, 0, 4], "head": [-13, 0, 7], "clavicle_L": [0, 0, -9], "clavicle_R": [0, 0, -7],
+           "upper_arm_L": [-60, 28, 6], "forearm_L": [-90, 0, 0], "hand_L": [-12, 0, 0],
+           "upper_arm_R": [56, -28, -6], "forearm_R": [-60, 0, 0], "hand_R": [10, 0, 0]}),
+    (1.2, {"hips": {"loc": [0, -0.020, -0.073], "rot": [22, 5, 3]}, "spine": [3, -1, -3], "chest": [3, -2, -8],
+           "neck": [-10, 0, 3], "head": [-14, 1, 5], "clavicle_L": [0, 0, -11], "clavicle_R": [0, 0, -9],
+           "upper_arm_L": [-66, 28, 6], "forearm_L": [-88, 0, 0], "hand_L": [-12, 0, 0],
+           "upper_arm_R": [62, -28, -6], "forearm_R": [-54, 0, 0], "hand_R": [12, 0, 0]}),
+    (2.7, {"hips": {"loc": [0, -0.022, -0.048], "rot": [21, 1, -1]}, "spine": [1, 0, -1], "chest": [-1, 0, -2],
+           "neck": [-9, 0, 1], "head": [-12, 0, 1], "clavicle_L": [0, 0, -4], "clavicle_R": [0, 0, -3],
+           "upper_arm_L": [-32, 28, 3], "forearm_L": [-96, 0, 0], "hand_L": [-4, 0, 0],
+           "upper_arm_R": [28, -28, -3], "forearm_R": [-72, 0, 0], "hand_R": [4, 0, 0]}),
+    (4.3, {"hips": {"loc": [0, -0.020, -0.036], "rot": [20, -1, -6]}, "spine": [2, 0, 2], "chest": [2, 0, 8],
+           "neck": [-9, 0, -2], "head": [-12, 0, -5], "clavicle_L": [0, 0, 6], "clavicle_R": [0, 0, 5],
+           "upper_arm_L": [26, 28, -4], "forearm_L": [-78, 0, 0], "hand_L": [8, 0, 0],
+           "upper_arm_R": [-30, -28, 4], "forearm_R": [-96, 0, 0], "hand_R": [-8, 0, 0]}),
+]
+RUN_SWING_V2 = [(3.4, 0.31, 0.15, 64), (4.4, 0.22, 0.28, 70), (5.6, 0.04, 0.32, 50), (7.0, -0.16, 0.26, 22),
+                (8.4, -0.27, 0.14, 0), (9.8, -0.29, 0.065, -8), (11.0, -0.25, 0.025, -9)]
+
+
+def cycle_keys(half_body, extra):
+    """Full-cycle body keys from the first half: the second half is the mirror, half a cycle later."""
+    keys = []
+    for t, pose in half_body:
+        keys.append({"t": t, "pose": merge(pose, extra)})
+    for t, pose in half_body:
+        keys.append({"t": t + _loco.LENGTH / 2, "pose": merge(mirror_x(pose), extra)})
+    return keys
+
+
+def make_cycle(body, speed, cycle_s, contact_y, t_off, swing, half_body, extra, drawings, **gait_kw):
+    g = _loco.Gait(body, speed, cycle_s, FACING, contact_y, t_off, swing, **gait_kw)
+    return {"length": int(_loco.LENGTH), "loop": True, "keys": cycle_keys(half_body, extra), "drawings": drawings,
+            "foot_fn": g.feet, "speed": speed, "stride_m": g.stride_m, "cycle_s": cycle_s, "index": "distance"}
+
+
+def make_run(body, cycle_s=0.36, contact_y=-0.22, t_off=2.6, swing=RUN_SWING_V2, half_body=RUN_BODY_V2,
+             drawings=22, toe_off=50.0, **kw):
+    # Ishia, measured by tools/qa/motion_gate.py: at 0.40 s her toe-off foot left her reach and the solver
+    # yanked the pelvis down 6 cm for two drawings (bounce 0.19 L, a hop). 0.36 s strides plus a sprinter's
+    # 50 deg push keep the foot in reach: bounce ~0.07 L, no pop.
+    kw.setdefault("toe_off", toe_off)
+    a = make_cycle(body, RUN_SPEED, cycle_s, contact_y, t_off, swing, half_body, RUN_HANDS_V2, drawings, **kw)
+    a.update(pony_lift=18.0, satchel_lean=12.0)
+    return a
+
+
+def walk_half_body(arm=20.0, lean=5.0):
+    """Walk body over half a cycle (right foot planted from 0): pelvis twist, counter-swinging arms."""
+    out = []
+    for t in (0.0, 1.5, 3.0, 4.5):
+        ph = t / _loco.LENGTH * 2 * math.pi
+        bob = -0.022 - 0.012 * math.cos(2 * ph)          # lowest just after contact, highest at passing
+        twist = 5 * math.cos(ph)
+        out.append((t, {"hips": {"loc": [0.010 * math.sin(ph), 0, bob], "rot": [lean, 2.5 * math.sin(ph), twist]},
+                        "spine": [2, 0, -twist * 0.4], "chest": [1, 0, -twist * 1.2], "neck": [-3, 0, twist * 0.3],
+                        "head": [-2, 0, twist * 0.4],
+                        "upper_arm_L": [-arm * math.cos(ph) - 2, 33, 4], "forearm_L": [-24 - 10 * max(0, math.cos(ph)), 0, 0],
+                        "upper_arm_R": [arm * math.cos(ph) - 2, -33, -4], "forearm_R": [-24 - 10 * max(0, -math.cos(ph)), 0, 0],
+                        "hand_L": [-4, 0, 0], "hand_R": [-4, 0, 0]}))
+    return out
+
+
+WALK_EXTRA = {"fingers_L": 0.42, "fingers_R": 0.42, "thumb_L": 0.32, "thumb_R": 0.32,
+              "knee_L": [0.02, -0.1, 0], "knee_R": [-0.02, -0.1, 0]}
+WALK_SWING_V2 = [(8.2, 0.20, 0.07, 34), (9.4, 0.07, 0.11, 18), (10.6, -0.10, 0.085, 2), (11.4, -0.17, 0.04, -10)]
+
+
+def make_walk(body, cycle_s=0.64, contact_y=-0.20, half_body=None, drawings=16):
+    a = make_cycle(body, WALK_SPEED, cycle_s, contact_y, 7.2, WALK_SWING_V2, half_body or walk_half_body(), WALK_EXTRA,
+                   drawings, strike=-14.0, toe_off=36.0, t_flat=1.2, t_roll=4.6)
+    a.update(pony_lift=4.0, satchel_lean=4.0)
+    return a
+
+
+# ------------------------------------------------------------------------------------------------ crouch
+def crouch_pose(depth=0.37, lean=40.0):
+    """Tucked down, weight forward on the front foot, eyes up and ahead, hands ready by the knees.
+    Deep enough that the silhouette passes under a 1.0 m beam (motion gate: crouch_clearance)."""
+    return {"hips": {"loc": [0, 0.05, -depth], "rot": [lean, 0, 2]}, "spine": [12, 0, 0], "chest": [12, 0, -2],
+            "neck": [-26, 0, 0], "head": [-30, 0, 2],
+            "upper_arm_L": [-38, 30, 6], "forearm_L": [-62, 0, 0], "hand_L": [10, 0, 0],
+            "upper_arm_R": [-30, -30, -6], "forearm_R": [-66, 0, 0], "hand_R": [10, 0, 0],
+            "fingers_L": 0.45, "fingers_R": 0.45, "thumb_L": 0.35, "thumb_R": 0.35,
+            "foot_L": {"loc": [0.0, -0.10, 0.0], "rot": [0, 0, -6]},
+            "foot_R": roll_ball_pose(0.12, 20),
+            "toe_R": [-17, 0, 0], "knee_L": [0.06, -0.15, 0], "knee_R": [-0.06, -0.15, 0]}
+
+
+def roll_ball_pose(ball_shift_y, heel_deg, body=None):
+    b = body or BODY
+    return _loco.roll_about(b, b.ball, heel_deg, ball_shift_y)
+
+
+CROUCH_SWING = [(8.4, 0.22, 0.08, 30), (9.6, 0.05, 0.12, 12), (10.8, -0.13, 0.085, -2), (11.5, -0.20, 0.04, -8)]
+
+
+def crouch_walk_half(depth=0.37, lean=40.0):
+    base = crouch_pose(depth, lean)
+    out = []
+    for t in (0.0, 1.5, 3.0, 4.5):
+        ph = t / _loco.LENGTH * 2 * math.pi
+        p = {k: v for k, v in base.items() if not k.startswith(("foot_", "toe_"))}
+        p["hips"] = {"loc": [0.008 * math.sin(ph), 0.05, -depth - 0.012 * math.cos(2 * ph)], "rot": [lean, 2 * math.sin(ph), 5 * math.cos(ph)]}
+        p["chest"] = [10, 0, -6 * math.cos(ph)]
+        p["upper_arm_L"] = [-38 - 14 * math.cos(ph), 30, 6]
+        p["upper_arm_R"] = [-30 + 14 * math.cos(ph), -30, -6]
+        out.append((t, p))
+    return out
+
+
+def make_crouch_set(body, depth=0.37, walk_cycle_s=0.66, contact_y=-0.24, idle_pose=None, lean=40.0):
+    cp = crouch_pose(depth, lean)
+    cp["foot_R"] = roll_ball_pose(0.12, 20, body)
+    ip = idle_pose or IDLE_BASE
+    mid = blend(ip, cp, 0.6)
+    enter = {"length": 4, "keys": [{"t": 0, "pose": ip, "ease": "in"}, {"t": 1.5, "pose": mid, "ease": "out"},
+                                   {"t": 3, "pose": merge(cp, {"hips": {"loc": [0, 0.05, -depth - 0.02], "rot": [lean + 1, 0, 2]}}), "ease": "out"}],
+             "exposures": "ones", "pony_lift": 6.0}
+    breathe = merge(cp, {"chest": [11, 0, -2], "hips": {"loc": [0, 0.05, -depth + 0.006], "rot": [lean - 1, 0, 2]}, "head": [-31, 0, 3]})
+    idle = {"length": 48, "loop": True, "keys": [{"t": 0, "pose": cp}, {"t": 24, "pose": breathe}],
+            "exposures": [[f, 6] for f in range(0, 48, 6)], "pony_lift": 2.0}
+    walk = make_cycle(body, 1.6, walk_cycle_s, contact_y, 7.4, CROUCH_SWING, crouch_walk_half(depth, lean),
+                      {"knee_L": [0.06, -0.15, 0], "knee_R": [-0.06, -0.15, 0]}, 16,
+                      strike=-10.0, toe_off=30.0, t_flat=0.9, t_roll=5.0)
+    walk.update(pony_lift=5.0, satchel_lean=3.0)
+    return {"crouch": enter, "crouch_idle": idle, "crouch_walk": walk}
+
+
+# ------------------------------------------------------------------------------------------------ air
+# Velocity-indexed: the game maps vertical speed to a position s on a 0..12 scale (0 = leaving the ground,
+# 6 = apex, 12 = falling fast) and shows the nearest drawing. The first drawing is the push: legs still
+# extending, toes leaving the ground, so the eye sees the jump come from the legs.
+AIR_SAMPLES = [0.0, 0.9, 2.0, 3.4, 4.8, 6.0, 7.2, 8.6, 10.0, 12.0]
+
+STAND_PUSH = {"hips": {"loc": [0, 0, 0.035], "rot": [8, 0, 0]}, "spine": [2, 0, 0], "chest": [-6, 0, 0],
+              "neck": [-4, 0, 0], "head": [-8, 0, 0],
+              "upper_arm_L": [-112, 24, 6], "forearm_L": [-24, 0, 0], "hand_L": [-8, 0, 0],
+              "upper_arm_R": [-104, -24, -6], "forearm_R": [-28, 0, 0], "hand_R": [-8, 0, 0],
+              "fingers_L": 0.35, "fingers_R": 0.35, "thumb_L": 0.25, "thumb_R": 0.25,
+              "foot_L": None, "foot_R": None, "toe_L": [-8, 0, 0], "toe_R": [-8, 0, 0],
+              "knee_L": [0.03, -0.10, 0], "knee_R": [-0.03, -0.10, 0]}
+STAND_RISE = merge(STAND_PUSH, {"hips": {"loc": [0, 0, 0.05], "rot": [9, 0, 0]}, "chest": [-4, 0, 0], "head": [-8, 0, 0],
+                                "upper_arm_L": [-120, 22, 6], "forearm_L": [-22, 0, 0], "upper_arm_R": [-112, -22, -6], "forearm_R": [-26, 0, 0],
+                                "foot_L": {"loc": [0, -0.01, 0.12], "rot": [40, 0, 0]}, "foot_R": {"loc": [0, 0.04, 0.10], "rot": [44, 0, 0]},
+                                "toe_L": [0, 0, 0], "toe_R": [0, 0, 0]})
+STAND_KNEES = merge(STAND_RISE, {"hips": {"loc": [0, 0, 0.07], "rot": [12, 0, 0]}, "chest": [2, 0, 0], "head": [-9, 0, 0],
+                                 "upper_arm_L": [-98, 22, 8], "forearm_L": [-40, 0, 0], "upper_arm_R": [-90, -22, -8], "forearm_R": [-44, 0, 0],
+                                 "foot_L": {"loc": [0, -0.05, 0.25], "rot": [26, 0, 0]}, "foot_R": {"loc": [0, -0.01, 0.22], "rot": [30, 0, 0]},
+                                 "knee_L": [0.04, -0.14, 0.04], "knee_R": [-0.04, -0.14, 0.04]})
+STAND_TUCK = merge(STAND_KNEES, {"hips": {"loc": [0, 0, 0.10], "rot": [16, 0, 0]}, "spine": [5, 0, 0], "chest": [8, 0, 0],
+                                 "neck": [-8, 0, 0], "head": [-12, 0, 0],
+                                 "upper_arm_L": [-66, 26, 10], "forearm_L": [-58, 0, 0], "upper_arm_R": [-60, -26, -10], "forearm_R": [-62, 0, 0],
+                                 "foot_L": {"loc": [0, -0.07, 0.36], "rot": [14, 0, 0]}, "foot_R": {"loc": [0, -0.03, 0.33], "rot": [18, 0, 0]},
+                                 "knee_L": [0.05, -0.16, 0.06], "knee_R": [-0.05, -0.16, 0.06]})
+STAND_OPEN = merge(STAND_TUCK, {"hips": {"loc": [0, 0, 0.08], "rot": [10, 0, 0]}, "chest": [2, 0, 0], "head": [-9, 0, 0],
+                                "upper_arm_L": [-46, 8, 14], "forearm_L": [-46, 0, 0], "upper_arm_R": [-40, -8, -14], "forearm_R": [-48, 0, 0],
+                                "foot_L": {"loc": [0, -0.07, 0.24], "rot": [6, 0, 0]}, "foot_R": {"loc": [0, -0.02, 0.21], "rot": [10, 0, 0]}})
+STAND_REACH = merge(STAND_OPEN, {"hips": {"loc": [0, 0, 0.04], "rot": [4, 0, 0]}, "spine": [0, 0, 0], "chest": [-3, 0, 0],
+                                 "neck": [0, 0, 0], "head": [-8, 0, 0],
+                                 "upper_arm_L": [-30, -6, 18], "forearm_L": [-36, 0, 0], "upper_arm_R": [-24, 6, -18], "forearm_R": [-38, 0, 0],
+                                 "fingers_L": 0.2, "fingers_R": 0.2, "thumb_L": 0.15, "thumb_R": 0.15,
+                                 "foot_L": {"loc": [0, -0.08, 0.10], "rot": [8, 0, 0]}, "foot_R": {"loc": [0, 0.02, 0.07], "rot": [12, 0, 0]},
+                                 "knee_L": [0.03, -0.12, 0.02], "knee_R": [-0.03, -0.12, 0.02]})
+STAND_LAND_READY = merge(STAND_REACH, {"foot_L": {"loc": [0, -0.09, 0.04], "rot": [10, 0, 0]},
+                                       "foot_R": {"loc": [0, 0.03, 0.03], "rot": [14, 0, 0]}, "chest": [-4, 0, 0]})
+
+RUN_PUSH = {"hips": {"loc": [0, 0, 0.02], "rot": [18, 0, 4]}, "spine": [5, 0, -2], "chest": [6, 0, -6],
+            "neck": [-10, 0, 2], "head": [-12, 0, 4],
+            "upper_arm_R": [-84, -26, -4], "forearm_R": [-82, 0, 0], "hand_R": [-8, 0, 0],
+            "upper_arm_L": [52, 26, 4], "forearm_L": [-48, 0, 0], "hand_L": [8, 0, 0],
+            "fingers_L": 0.6, "fingers_R": 0.6, "thumb_L": 0.45, "thumb_R": 0.45,
+            "foot_R": None, "toe_R": [-20, 0, 0],
+            "foot_L": {"loc": [0, -0.18, 0.32], "rot": [28, 0, 0]},
+            "knee_L": [0.04, -0.14, 0.04], "knee_R": [-0.03, -0.10, 0.02]}
+RUN_HITCH = merge(RUN_PUSH, {"hips": {"loc": [0, 0, 0.05], "rot": [17, 0, 2]}, "chest": [5, 0, -3],
+                             "upper_arm_R": [-92, -26, -4], "forearm_R": [-78, 0, 0], "upper_arm_L": [40, 26, 4], "forearm_L": [-56, 0, 0],
+                             "foot_R": {"loc": [0, 0.30, 0.20], "rot": [70, 0, 0]}, "toe_R": [0, 0, 0],
+                             "foot_L": {"loc": [0, -0.20, 0.37], "rot": [26, 0, 0]}})
+RUN_FOLD = merge(RUN_HITCH, {"hips": {"loc": [0, 0, 0.08], "rot": [16, 0, 0]}, "chest": [6, 0, 0],
+                             "upper_arm_R": [-70, -32, -6], "forearm_R": [-80, 0, 0], "upper_arm_L": [-10, 30, 4], "forearm_L": [-76, 0, 0],
+                             "foot_R": {"loc": [0, 0.14, 0.34], "rot": [56, 0, 0]}, "foot_L": {"loc": [0, -0.17, 0.37], "rot": [24, 0, 0]}})
+RUN_APEX = merge(RUN_FOLD, {"hips": {"loc": [0, 0, 0.10], "rot": [15, 0, 0]}, "chest": [6, 0, 0], "head": [-11, 0, 0],
+                            "upper_arm_R": [-62, -38, -8], "forearm_R": [-76, 0, 0], "upper_arm_L": [-44, 36, 8], "forearm_L": [-74, 0, 0],
+                            "foot_R": {"loc": [0, -0.02, 0.37], "rot": [34, 0, 0]}, "foot_L": {"loc": [0, -0.13, 0.39], "rot": [20, 0, 0]}})
+RUN_EXTEND = merge(RUN_APEX, {"hips": {"loc": [0, 0, 0.07], "rot": [10, 0, 0]}, "chest": [2, 0, 0], "head": [-9, 0, 0],
+                              "upper_arm_R": [-40, -10, -14], "forearm_R": [-50, 0, 0], "upper_arm_L": [-26, 10, 14], "forearm_L": [-48, 0, 0],
+                              "foot_R": {"loc": [0, 0.06, 0.22], "rot": [22, 0, 0]}, "foot_L": {"loc": [0, -0.20, 0.20], "rot": [4, 0, 0]}})
+RUN_REACH = merge(RUN_EXTEND, {"hips": {"loc": [0, 0, 0.03], "rot": [6, 0, 0]}, "chest": [-2, 0, 0],
+                               "upper_arm_R": [-26, 4, -18], "forearm_R": [-38, 0, 0], "upper_arm_L": [-16, -4, 18], "forearm_L": [-36, 0, 0],
+                               "foot_R": {"loc": [0, 0.08, 0.10], "rot": [16, 0, 0]}, "foot_L": {"loc": [0, -0.24, 0.07], "rot": [-4, 0, 0]}})
+RUN_LAND_READY = merge(RUN_REACH, {"foot_L": {"loc": [0, -0.25, 0.03], "rot": [-6, 0, 0]}, "foot_R": {"loc": [0, 0.08, 0.06], "rot": [18, 0, 0]}})
+
+
+def _push_feet(pose, body, both=True):
+    """Fill the push drawing's feet: toes still on the ground line, heels up, legs extending."""
+    p = dict(pose)
+    if both:
+        p["foot_L"] = _loco.roll_about(body, body.ball, 58, -0.01, 0.0)
+        p["foot_R"] = _loco.roll_about(body, body.ball, 62, 0.04, 0.0)
+    else:
+        p["foot_R"] = _loco.roll_about(body, body.ball, 64, 0.26, 0.0)
+    return p
+
+
+def make_air(body, stand=True):
+    if stand:
+        poses = [_push_feet(STAND_PUSH, body), STAND_RISE, STAND_KNEES, STAND_TUCK, STAND_OPEN, STAND_REACH, STAND_LAND_READY]
+    else:
+        poses = [_push_feet(RUN_PUSH, body, both=False), RUN_HITCH, RUN_FOLD, RUN_APEX, RUN_EXTEND, RUN_REACH, RUN_LAND_READY]
+    times = [0.0, 1.6, 3.6, 6.0, 8.2, 10.4, 12.0]
+    keys = [{"t": t, "pose": p, "ease": "smooth"} for t, p in zip(times, poses)]
+    return {"length": 12, "keys": keys, "samples": AIR_SAMPLES, "holds": [1] * len(AIR_SAMPLES), "index": "air",
+            "pony_lift": -10.0 if stand else 8.0, "satchel_lean": 0.0}
+
+
+# ------------------------------------------------------------------------------------------------ run stop
+def make_run_stop(body, idle_pose=None):
+    ip = idle_pose or IDLE_BASE
+    flight = merge(RUN_BODY_V2[3][1], RUN_HANDS_V2, {"foot_R": {"loc": [0, 0.20, 0.30], "rot": [60, 0, 0]},
+                                                      "foot_L": {"loc": [0, -0.30, 0.07], "rot": [-8, 0, 0]}})
+    brake = merge(RUN_HANDS_V2, {"hips": {"loc": [0, 0.03, -0.09], "rot": [4, 0, 4]}, "spine": [0, 0, -2], "chest": [-2, 0, -4],
+                                 "neck": [-4, 0, 2], "head": [-4, 0, 2],
+                                 "upper_arm_L": [-44, 30, 6], "forearm_L": [-74, 0, 0], "upper_arm_R": [-30, -30, -6], "forearm_R": [-64, 0, 0],
+                                 "foot_L": _loco.roll_about(body, body.heel, -10, -0.27), "foot_R": _loco.roll_about(body, body.ball, 34, 0.20),
+                                 "toe_R": [-26, 0, 0]})
+    over = merge(brake, {"hips": {"loc": [0, 0.0, -0.07], "rot": [13, 0, 2]}, "spine": [4, 0, 0], "chest": [10, 0, -2],
+                         "neck": [-8, 0, 0], "head": [-10, 0, 2],
+                         "upper_arm_L": [-56, 32, 6], "forearm_L": [-70, 0, 0], "upper_arm_R": [-46, -32, -6], "forearm_R": [-64, 0, 0],
+                         "foot_L": {"loc": [0, -0.21, 0.0], "rot": [0, 0, 0]}, "foot_R": {"loc": [0, -0.05, 0.06], "rot": [10, 0, 0]},
+                         "toe_R": [0, 0, 0]})
+    settle = merge(blend(over, ip, 0.55), {"foot_L": {"loc": [0.0, -0.12, 0.0], "rot": [0, 0, -6]},
+                                            "foot_R": {"loc": [0.0, 0.02, 0.0], "rot": [0, 0, 4]}})
+    keys = [{"t": 0, "pose": flight, "ease": "snap"}, {"t": 2, "pose": brake, "ease": "out"}, {"t": 5, "pose": over, "ease": "smooth"},
+            {"t": 8, "pose": settle, "ease": "smooth"}, {"t": 12, "pose": ip}]
+    return {"length": 12, "keys": keys, "exposures": [[0, 1], [1, 1], [2, 1], [3, 1], [4, 1], [5, 1], [6, 2], [8, 2], [10, 2]],
+            "pony_lift": 6.0, "satchel_lean": -8.0}
+
+
+# land: starts from the new reaching legs, absorbs with the knees (little squash), bounces lightly (Ishia)
+LAND_V2 = merge(LAND, {"squash": [1.03, 1.03, 0.95]})
+BOUNCE_V2 = merge(BOUNCE, {"squash": [1.0, 1.0, 1.01]})
+
+ANIMS["run"] = make_run(BODY)
+ANIMS["walk"] = make_walk(BODY)
+ANIMS["jump_stand"] = make_air(BODY, stand=True)
+ANIMS["jump_run"] = make_air(BODY, stand=False)
+ANIMS["run_stop"] = make_run_stop(BODY)
+ANIMS.update(make_crouch_set(BODY))
+ANIMS["land"] = {"length": 10, "keys": [{"t": 0, "pose": STAND_LAND_READY, "ease": "snap"}, {"t": 1, "pose": LAND_V2, "ease": "out"},
+                                        {"t": 4, "pose": BOUNCE_V2, "ease": "smooth"}, {"t": 9, "pose": IDLE_BASE}],
+                 "exposures": [[0, 1], [1, 2], [3, 1], [4, 2], [6, 2], [8, 2]], "pony_lift": 0.0}
+for _old in ("jump_takeoff", "jump_rise", "jump_apex", "fall", "jump_anticip", "run_start"):
+    ANIMS.pop(_old, None)
