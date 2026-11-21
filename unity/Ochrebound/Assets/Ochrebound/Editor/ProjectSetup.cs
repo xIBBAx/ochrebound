@@ -33,6 +33,7 @@ namespace Ochrebound.EditorTools
             TextureImports();
             SelectSceneBuilder.ImportTmpEssentials();
             CharacterArtImporter.ImportAll();
+            AudioBankBuilder.Build();
             MakeMaterials();
             AssetDatabase.SaveAssets();
             GateRoomBuilder.Build();

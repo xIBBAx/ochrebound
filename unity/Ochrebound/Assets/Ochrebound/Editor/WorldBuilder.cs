@@ -196,6 +196,52 @@ namespace Ochrebound.EditorTools
             guard.Body = body; guard.KillY = spec.kill_y; guard.Focus = camFocus;
             guard.Checkpoints = ReadCheckpoints(Path.Combine(root, "art/spec/world/margin_stage0.json"));
 
+            // the town at work, and what it sounds like (every sound is caused by something on screen)
+            var bank = AssetDatabase.LoadAssetAtPath<Ochrebound.Game.Audio.SoundBank>(AudioBankBuilder.BankPath);
+            AddFoley(body, anim, driver, bank);
+            PropJ P(string n) => props.FirstOrDefault(p => p.name == n);
+            if (P("prop_press_lever") != null && P("prop_orrin") != null)
+            {
+                var orrin = Sprite("Orrin (pressman)", PropSprite(P("prop_orrin")), propRoot, new Vector3(13.95f, 1.12f, 0), -9);
+                orrin.transform.localScale = Vector3.one * 0.9f;
+                var lever = Sprite("Press lever", PropSprite(P("prop_press_lever")), propRoot, new Vector3(14.35f, 2.15f, 0), -8);
+                var rp = lever.gameObject.AddComponent<RhythmicProp>();
+                rp.RestAngle = 18f; rp.HitAngle = -24f; rp.DownTime = 0.32f; rp.UpTime = 0.9f; rp.PeriodMin = 3.2f; rp.PeriodMax = 5.5f;
+                rp.Follower = orrin.transform; rp.FollowerShift = new Vector3(0.04f, -0.05f, 0); rp.FollowerTilt = -6f;
+                rp.Bank = bank; rp.Category = "press"; rp.Volume = 0.6f; rp.Listener = body.transform;
+            }
+            if (P("prop_hesper") != null && P("prop_hesper_arm") != null)
+            {
+                var hes = Sprite("Hesper (bridgewright)", PropSprite(P("prop_hesper")), propRoot, new Vector3(44.6f, 0.2f, 0), -6);
+                hes.transform.localScale = Vector3.one * 0.85f;
+                var arm = Sprite("Hesper's mallet", PropSprite(P("prop_hesper_arm")), hes.transform, new Vector3(0.2f, 1.0f, 0), -5);
+                var rp = arm.gameObject.AddComponent<RhythmicProp>();
+                rp.RestAngle = 30f; rp.HitAngle = 62f; rp.DownTime = 0.12f; rp.UpTime = 0.32f; rp.PeriodMin = 0.9f; rp.PeriodMax = 2.6f;
+                rp.Bank = bank; rp.Category = "plank_tap"; rp.Volume = 0.55f; rp.Listener = body.transform;
+            }
+            if (P("prop_comma_tail") != null)
+            {
+                var tail = Sprite("Comma's tail", PropSprite(P("prop_comma_tail")), propRoot, new Vector3(62.45f, 5.28f, 0), -8);
+                var rp = tail.gameObject.AddComponent<RhythmicProp>();
+                rp.RestAngle = 0f; rp.HitAngle = 28f; rp.DownTime = 0.18f; rp.UpTime = 0.7f; rp.Automatic = false;
+                var beamGo = new GameObject("Sunbeam on the drafting table");
+                beamGo.transform.position = new Vector3(61.3f, 5.6f, 0);
+                var beam = beamGo.AddComponent<Light2D>();
+                beam.lightType = Light2D.LightType.Point; beam.pointLightOuterRadius = 0.7f; beam.pointLightInnerRadius = 0.15f;
+                beam.intensity = 0.45f; beam.color = new Color(1f, 0.9f, 0.7f);
+                var sw = beamGo.AddComponent<SunbeamSweep>(); sw.MinX = 61.2f; sw.MaxX = 63.2f; sw.Period = 18f; sw.CatX = 62.2f; sw.Tail = rp;
+            }
+            if (bank != null)
+            {
+                var amb = new GameObject("Ambience").AddComponent<Ochrebound.Game.Audio.AmbienceDirector>();
+                amb.Bank = bank; amb.Listener = body.transform;
+                amb.Places.Add(new Ochrebound.Game.Audio.AmbienceDirector.Place { Name = "Saqiya and stream", Category = "water", X = 38f, Radius = 14f, Volume = 0.55f, Loop = true });
+                amb.Places.Add(new Ochrebound.Game.Audio.AmbienceDirector.Place { Name = "Bridge timbers", Category = "bridge", X = 38f, Radius = 9f, Volume = 0.4f, IntervalMin = 4f, IntervalMax = 9f });
+                amb.Places.Add(new Ochrebound.Game.Audio.AmbienceDirector.Place { Name = "Notices in the wind", Category = "paper", X = 9f, Radius = 8f, Volume = 0.4f, IntervalMin = 2.5f, IntervalMax = 6f, OnGust = true });
+                foreach (var lx in new[] { 22f, 48.5f, 70.5f, 81.5f, 92.5f })
+                    amb.Places.Add(new Ochrebound.Game.Audio.AmbienceDirector.Place { Name = $"Lantern {lx}", Category = "lantern", X = lx, Radius = 6f, Volume = 0.35f, IntervalMin = 3f, IntervalMax = 8f, OnGust = true });
+            }
+
             // the Pillars: official marks on their plaques, lamps, the Claude notice
             var pillars = new GameObject("Pillars").transform;
             // Claude Code's Pillar: an authored framing shot while she stands before its door (Stage 0 notice)
@@ -310,6 +356,16 @@ namespace Ochrebound.EditorTools
             var spawner = root.AddComponent<CharacterSpawner>();
             spawner.Roster = SelectSceneBuilder.LoadOrCreateRoster(); spawner.Animator = anim; spawner.ScarfTail = scarf;
             return body;
+        }
+
+        /// <summary>Footsteps and landings for the player body (shared by the Gate room).</summary>
+        public static void AddFoley(PlatformerController body, FrameAnimator anim, CharacterAnimationDriver driver, Ochrebound.Game.Audio.SoundBank bank)
+        {
+            if (bank == null) return;
+            var f = body.gameObject.AddComponent<Ochrebound.Game.Audio.FoleyPlayer>();
+            f.Bank = bank; f.Body = body; f.Anim = anim; f.Driver = driver;
+            var blot = Import(Art + "/dust.png", 128, new Vector2(0.5f, 0.15f), 128, false);
+            if (blot != null) { var dust = new GameObject("Footstep dust").AddComponent<DustPuffs>(); dust.Blot = blot; f.Dust = dust; }
         }
 
         static string ExtractObject(string s, int from)

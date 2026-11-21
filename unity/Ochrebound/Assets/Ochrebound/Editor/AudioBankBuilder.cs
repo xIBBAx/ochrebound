@@ -1,0 +1,60 @@
+using System.IO;
+using System.Linq;
+using Ochrebound.Game.Audio;
+using UnityEditor;
+using UnityEngine;
+
+namespace Ochrebound.EditorTools
+{
+    /// <summary>Builds Assets/Ochrebound/Audio/SoundBank.asset from the trimmed recordings in
+    /// Assets/Ochrebound/Audio/&lt;category&gt;/ (tools/audio/trim_sounds.py writes them; provenance in
+    /// audio/MANIFEST.json and docs/ASSET_LICENSES.md). Beds and loops stream; one-shots decompress on load.</summary>
+    public static class AudioBankBuilder
+    {
+        public const string Root = ProjectSetup.Root + "/Audio";
+        public const string BankPath = Root + "/SoundBank.asset";
+        static readonly (string cat, float vol, float pitch, bool loop)[] Table =
+        {
+            ("stone_step", 0.55f, 0.05f, false), ("wood_step", 0.62f, 0.05f, false), ("land", 0.7f, 0.04f, false),
+            ("wind", 0.55f, 0f, true), ("town", 0.32f, 0f, true), ("water", 0.5f, 0f, true),
+            ("press", 0.45f, 0.03f, false), ("plank_tap", 0.42f, 0.05f, false), ("lantern", 0.32f, 0.06f, false),
+            ("bridge", 0.38f, 0.05f, false), ("paper", 0.34f, 0.06f, false),
+        };
+
+        public static SoundBank Build()
+        {
+            if (!AssetDatabase.IsValidFolder(Root)) return null;
+            var bank = AssetDatabase.LoadAssetAtPath<SoundBank>(BankPath);
+            if (bank == null) { bank = ScriptableObject.CreateInstance<SoundBank>(); AssetDatabase.CreateAsset(bank, BankPath); }
+            bank.Categories.Clear();
+            foreach (var (cat, vol, pitch, loop) in Table)
+            {
+                string dir = $"{Root}/{cat}";
+                if (!AssetDatabase.IsValidFolder(dir)) continue;
+                var c = new SoundBank.Category { Name = cat, Volume = vol, PitchJitter = pitch, VolumeJitter = loop ? 0f : 0.12f };
+                foreach (var path in Directory.GetFiles(dir).Where(p => p.EndsWith(".ogg") || p.EndsWith(".wav")).OrderBy(p => p))
+                {
+                    string ap = path.Replace('\\', '/');
+                    var imp = (AudioImporter)AssetImporter.GetAtPath(ap);
+                    if (imp != null)
+                    {
+                        var s = imp.defaultSampleSettings;
+                        s.loadType = loop ? AudioClipLoadType.Streaming : AudioClipLoadType.DecompressOnLoad;
+                        s.compressionFormat = AudioCompressionFormat.Vorbis;
+                        s.quality = loop ? 0.6f : 0.8f;
+                        imp.defaultSampleSettings = s;
+                        imp.forceToMono = !loop;
+                        imp.SaveAndReimport();
+                    }
+                    var clip = AssetDatabase.LoadAssetAtPath<AudioClip>(ap);
+                    if (clip != null) c.Clips.Add(clip);
+                }
+                if (c.Clips.Count > 0) bank.Categories.Add(c);
+            }
+            EditorUtility.SetDirty(bank);
+            AssetDatabase.SaveAssets();
+            Debug.Log($"Ochrebound: sound bank {bank.Categories.Count} categories, {bank.Categories.Sum(x => x.Clips.Count)} clips");
+            return bank;
+        }
+    }
+}

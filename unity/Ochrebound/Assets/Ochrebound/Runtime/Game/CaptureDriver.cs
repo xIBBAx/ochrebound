@@ -120,6 +120,7 @@ namespace Ochrebound.Game
         Route route;
         int doneAt = -1;
 
+
         /// <summary>Gate 2 feel course: idle, full run, abrupt turnaround, brake, full and short jumps in
         /// place, low ledge, high ledge, bank under the shelf, a 4 m gap, landing, walk, idle.</summary>
         static Route Gate2(PlatformerController b) => new Route(b)
@@ -201,6 +202,7 @@ namespace Ochrebound.Game
             }
             Time.captureFramerate = 60;
             QualitySettings.vSyncCount = 0;
+
             log = new StringBuilder(Header);
         }
 

@@ -15,11 +15,15 @@ import json
 import math
 import random
 import sys
+import zlib
 from pathlib import Path
 
 import bmesh
 import bpy
 from mathutils import Vector
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import margin_kit as K  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[2]
 WID = sys.argv[sys.argv.index("--") + 1]
@@ -34,7 +38,14 @@ PALETTE = {   # class: (sRGB hex, noise)
     "water": ("#6fa6a5", 0.05), "glass": ("#b6d2c6", 0.04), "rope": ("#a88a58", 0.06), "paper": ("#f3ead4", 0.03),
     "smooth": ("#fbfbf8", 0.0), "chalk": ("#f4f1e6", 0.0), "ink": ("#2a1c17", 0.0), "cat": ("#e9dcc6", 0.05),
     "cat_dark": ("#5a4636", 0.05), "warm_glow": ("#ffcf87", 0.0), "copyhouse": ("#dfe1df", 0.0), "copper": ("#b9733f", 0.08),
+    # 21 Nov kit (tools/blender/margin_kit.py): limewashed and ochre-plastered walls, indigo shutters, olive and cypress
+    "limewash": ("#efe6d2", 0.05), "ochre_plaster": ("#d9a46a", 0.09), "rose_plaster": ("#dcb39a", 0.07),
+    "indigo_shutter": ("#46546f", 0.06), "linen_ochre": ("#d8b170", 0.05), "olive_leaf": ("#7d8656", 0.12),
+    "cypress": ("#3f5636", 0.10), "palm_leaf": ("#6b7f3e", 0.10), "hanji": ("#ece0c4", 0.04), "copyhouse_shade": ("#b9bdbc", 0.0),
+    "shadow_figure": ("#5a4134", 0.04), "shadow_cloth": ("#6e4b3a", 0.05),
+    "rock": ("#d29a62", 0.0),          # cliff strata: one class, banded in the shader (no face-grid staircase)
 }
+ROCK_BANDS = ["#e2b47e", "#cf9459", "#dcaa72", "#b8875f", "#d9a06a"]   # warm ochre beds and a cooler sandstone
 CLASSES = list(PALETTE)
 MATS = {}
 
@@ -64,6 +75,33 @@ def make_mat(name):
         nt.links.new(ramp.outputs["Color"], bsdf.inputs["Base Color"])
     else:
         bsdf.inputs["Base Color"].default_value = (*base, 1)
+    if name == "rock":
+        # strata: height warped by low-frequency noise, divided into beds, mapped through soft colour stops
+        geo = nt.nodes.new("ShaderNodeNewGeometry")
+        sep = nt.nodes.new("ShaderNodeSeparateXYZ"); nt.links.new(geo.outputs["Position"], sep.inputs[0])
+        warp = nt.nodes.new("ShaderNodeTexNoise"); warp.inputs["Scale"].default_value = 0.11; warp.inputs["Detail"].default_value = 2.0
+        nt.links.new(geo.outputs["Position"], warp.inputs["Vector"])
+        mul = nt.nodes.new("ShaderNodeMath"); mul.operation = "MULTIPLY"; mul.inputs[1].default_value = 2.4
+        nt.links.new(warp.outputs["Fac"], mul.inputs[0])
+        add = nt.nodes.new("ShaderNodeMath"); add.operation = "ADD"
+        nt.links.new(sep.outputs["Z"], add.inputs[0]); nt.links.new(mul.outputs[0], add.inputs[1])
+        div = nt.nodes.new("ShaderNodeMath"); div.operation = "DIVIDE"; div.inputs[1].default_value = 5.5
+        nt.links.new(add.outputs[0], div.inputs[0])
+        fr = nt.nodes.new("ShaderNodeMath"); fr.operation = "FRACT"; nt.links.new(div.outputs[0], fr.inputs[0])
+        ramp = nt.nodes.new("ShaderNodeValToRGB"); ramp.color_ramp.interpolation = "EASE"
+        cr = ramp.color_ramp
+        n = len(ROCK_BANDS)
+        while len(cr.elements) < n:
+            cr.elements.new(0.5)
+        for i, hx2 in enumerate(ROCK_BANDS):
+            cr.elements[i].position = i / n
+            cr.elements[i].color = (*srgb_lin(hx2), 1)
+        nt.links.new(fr.outputs[0], ramp.inputs["Fac"])
+        grain = nt.nodes.new("ShaderNodeTexNoise"); grain.inputs["Scale"].default_value = 2.2; grain.inputs["Detail"].default_value = 4.0
+        nt.links.new(geo.outputs["Position"], grain.inputs["Vector"])
+        mix = nt.nodes.new("ShaderNodeMix"); mix.data_type = "RGBA"; mix.blend_type = "MULTIPLY"; mix.inputs["Factor"].default_value = 0.18
+        nt.links.new(ramp.outputs["Color"], mix.inputs["A"]); nt.links.new(grain.outputs["Color"], mix.inputs["B"])
+        nt.links.new(mix.outputs["Result"], bsdf.inputs["Base Color"])
     if name in ("warm_glow",):
         bsdf.inputs["Emission Color"].default_value = (*base, 1); bsdf.inputs["Emission Strength"].default_value = 1.2
     aov = nt.nodes.new("ShaderNodeOutputAOV"); aov.aov_name = "rest"
@@ -126,11 +164,13 @@ class Builder:
 
     def sphere(self, col, obj, mat, c, r, sx=1, sy=1, sz=1, seg=12):
         bm, mi = self.bm(col, obj, mat)
+        seg = max(seg, 12)
         res = bmesh.ops.create_uvsphere(bm, u_segments=seg, v_segments=seg // 2 + 2, radius=r)
         for v in res["verts"]:
             v.co = Vector((c[0] + v.co.x * sx, c[1] + v.co.y * sy, c[2] + v.co.z * sz))
         for f in {f for v in res["verts"] for f in v.link_faces}:
             f.material_index = mi
+            f.smooth = True
 
     def slab(self, col, obj, mat, a, b, y0, y1, t):
         """A plank of thickness t from point a to point b in the XZ plane (rafters, roofs, braces)."""
@@ -210,36 +250,34 @@ def terrace(s):
         w = R.uniform(0.7, 1.1)
         B.box("play", obj, "stone_dark", x, min(x1, x + w - 0.02), -0.06, 2.6, top - 0.16, top)
         x += w
-    for _ in range(int((x1 - x0) / 2.2)):
+    Rt = random.Random(zlib.crc32(obj.encode()))
+    px = x0 + Rt.uniform(2.5, 4.5)
+    while px < x1 - 1.0 and top - bot > 1.6:          # buttress piers break the long courses
+        B.box("play", obj, "stone", px, px + 0.55, -0.22, 2.5, bot, top - 0.2)
+        B.box("play", obj, "stone_dark", px - 0.04, px + 0.59, -0.28, 2.5, top - 0.36, top - 0.2)
+        nxt = px + Rt.uniform(5.0, 7.5)
+        mid = (px + 0.55 + min(nxt, x1)) / 2
+        if Rt.random() < 0.45 and min(nxt, x1) - px > 3.0 and top - bot > 2.4:   # an arched cellar niche in the bay
+            o = K.arch_poly(mid, max(bot, top - 2.6), 1.1, 0.9, pointed=Rt.random() < 0.5)
+            B.prism("play", obj, "ink", o, -0.01, 0.02)
+            if Rt.random() < 0.5:                     # half of them closed with a timber cellar door
+                B.prism("play", obj, "timber", o, -0.03, -0.005)
+        elif Rt.random() < 0.5:                       # a stone drain spout with a stain below it
+            B.box("play", obj, "stone_dark", mid - 0.09, mid + 0.09, -0.35, 0.1, top - 0.75, top - 0.62)
+            B.box("play", obj, "stone_dark", mid - 0.12, mid + 0.12, -0.005, 0.01, max(bot, top - 2.4), top - 0.78)
+        px = nxt
+    for _ in range(int((x1 - x0) / 5.0)):
         tx = R.uniform(x0 + 0.3, x1 - 0.3)
         for k in range(R.randint(2, 4)):
             B.sphere("play", f"moss_{s['id']}", "foliage" if k % 2 else "foliage_dark",
                      (tx + R.uniform(-0.15, 0.15), R.uniform(0.0, 0.3), top + 0.02), R.uniform(0.07, 0.13), 1.4, 1.0, 0.7)
 
 
-def house(col, obj, x, y, w, h, roof_h=1.0, wall="plaster", roof="terracotta", windows=2, door=True, depth=2.0, base=0.0):
-    B.box(col, obj, wall, x, x + w, y, y + depth, base, base + h)
-    for k in range(3):   # timber frame: posts and a rail
-        px = x + 0.05 + k * (w - 0.18) / 2
-        B.box(col, obj, "timber_dark", px, px + 0.12, y - 0.04, y + 0.02, base, base + h)
-    B.box(col, obj, "timber_dark", x, x + w, y - 0.04, y + 0.02, base + h * 0.55, base + h * 0.55 + 0.1)
-    # gable roof: two sloped slabs from the ridge to past each eave, plus a gable-end wall
-    ov = 0.28
-    cx, ridge, eave = x + w / 2, base + h + roof_h, base + h
-    for side in (-1, 1):
-        B.slab(col, obj, roof, (cx, ridge + 0.04), (cx + side * (w / 2 + ov), eave - roof_h * ov / (w / 2)), y - 0.3, y + depth + 0.2, 0.12)
-    B.prism(col, obj, wall, [(x + 0.05, eave), (x + w - 0.05, eave), (cx, ridge - 0.05)], y + 0.08, y + depth)
-    for i in range(windows):   # shuttered windows with sills
-        wx = x + (i + 1) * w / (windows + 1) - 0.22
-        wz = base + h * 0.62
-        B.box(col, obj, "timber_dark", wx, wx + 0.44, y - 0.03, y + 0.02, wz, wz + 0.62)
-        B.box(col, obj, "ink", wx + 0.06, wx + 0.38, y - 0.04, y + 0.0, wz + 0.06, wz + 0.56)
-        B.box(col, obj, "timber", wx - 0.2, wx + 0.0, y - 0.06, y - 0.02, wz, wz + 0.62)
-        B.box(col, obj, "stone", wx - 0.05, wx + 0.49, y - 0.08, y + 0.02, wz - 0.07, wz)
-    if door:
-        dx = x + w * 0.5 - 0.35
-        B.box(col, obj, "timber", dx, dx + 0.7, y - 0.03, y + 0.01, base, base + 1.55)
-        B.arch(col, obj, "stone_dark", dx + 0.35, y - 0.05, y + 0.02, base + 1.55, 0.35, 0.09, seg=8)
+def house(col, obj, x, y, w, h, roof_h=1.0, wall=None, roof=None, windows=None, door=True, depth=2.0, base=0.0, **kw):
+    """A Margin house from the kit (each object name seeds its own variation). roof/roof_h are kept for callers."""
+    K.dar(B, col, obj, x, y, w, h, random.Random(zlib.crc32(obj.encode())), base=base, depth=depth,
+          wall=wall if wall not in (None, "plaster") else None,
+          door=door, windows=windows, detail=2 if col in ("play", "near") else 1, **kw)
 
 
 def market():
@@ -356,7 +394,7 @@ def drafting_tower():
     B.sphere("play", "comma", "cat", (tx - 0.2, 0.55, tz + 0.98), 0.095)
     for ex in (-0.26, -0.15):
         B.cyl("play", "comma", "cat_dark", (tx + ex, 0.55, tz + 1.04), (tx + ex, 0.56, tz + 1.12), 0.03, 0.0, seg=5)
-    B.cyl("play", "comma", "cat_dark", (tx + 0.25, 0.7, tz + 0.88), (tx - 0.1, 0.42, tz + 0.86), 0.035, 0.03, seg=6)
+    # her tail is a prop (prop_comma_tail): it flicks when the sunbeam crosses the table
 
 
 def pillar_stair():
@@ -445,68 +483,78 @@ def lamps_and_banners():
 
 
 def back_layers():
-    # near (0.25): a row of the lower town behind the play terraces
-    x = -6.0
-    i = 0
-    while x < 100:
-        w = R.uniform(3.0, 5.5); h = R.uniform(3.2, 6.0)
-        house("near", f"near_house_{i}", x, 0.0, w, h, roof_h=R.uniform(0.9, 1.6), wall=R.choice(["plaster", "plaster", "stone"]),
-              windows=R.randint(1, 3), base=R.uniform(-1.0, 1.0))
-        if R.random() < 0.4:
-            tx = x + w + 0.3
-            B.cyl("near", f"near_tree_{i}", "timber_dark", (tx, 0.5, -1), (tx, 0.5, 2.5), 0.12)
-            for k in range(6):
-                B.sphere("near", f"near_tree_{i}", "foliage" if k % 2 else "foliage_dark",
-                         (tx + R.uniform(-0.9, 0.9), 0.5 + R.uniform(-0.3, 0.3), 2.8 + R.uniform(-0.3, 0.9)), R.uniform(0.5, 0.8))
-        x += w + R.uniform(0.6, 2.2); i += 1
-    B.box("near", "near_ground", "stone_dark", -6, 100, 0, 3, -7, -0.6)
-    # mid (0.55): the upper town on cliff terraces, hanji glasshouses, lokta sails, the aqueduct
-    B.box("mid", "mid_cliff", "ochre_light", -6, 70, 0, 6, -7, 2.8)
-    x = -5.0; i = 0
-    while x < 66:
-        w = R.uniform(2.0, 3.6); h = R.uniform(2.0, 3.6)
-        if i % 4 == 2:
-            B.box("mid", f"glasshouse_{i}", "glass", x, x + w, 0.5, 2.5, 2.8, 2.8 + h * 0.7)
-            for k in range(5):
-                B.box("mid", f"glasshouse_{i}", "timber_dark", x + k * w / 4 - 0.03, x + k * w / 4 + 0.03, 0.45, 0.5, 2.8, 2.8 + h * 0.7)
-            B.cyl("mid", f"glasshouse_{i}", "vellum", (x - 0.1, 1.5, 2.8 + h * 0.7), (x + w + 0.1, 1.5, 2.8 + h * 0.7), 1.0, seg=8)
+    """Far cliffs and the Copyhouse, the upper town, the lower town on its rock, and low foreground planting."""
+    Rn = random.Random(21)
+    # near (0.25): the lower town stepping along its rock shelf behind the play terraces
+    K.cliff(B, "near", "near_rock", -7, 108, 2.0, -7.5, lambda x: -0.3 + 0.5 * K.vnoise(x * 0.2, 0, 5), seed=11,
+            relief=0.7, strata=1.2, mats=("rock",))
+    x = -6.5; i = 0
+    while x < 106:
+        # low enough that the upper town, the cliffs and the sky show above them in the 5.6 m gameplay frame
+        w = Rn.uniform(2.6, 5.2); h = Rn.uniform(1.9, 3.3)
+        base = -0.9 + Rn.uniform(-0.3, 0.5) + (1.2 if 46 < x < 66 else 0) + (2.4 if x > 68 else 0)
+        K.dar(B, "near", f"near_dar_{i}", x, Rn.uniform(0.3, 1.2), w, h, random.Random(1000 + i), base=base, depth=2.4, detail=2,
+              street=Rn.random() < 0.3)
+        if Rn.random() < 0.35:
+            tx = x + w + 0.4
+            kind = Rn.random()
+            if kind < 0.45:
+                K.olive(B, "near", f"near_tree_{i}", tx, 0.2, base, random.Random(2000 + i), Rn.uniform(0.9, 1.2))
+            elif kind < 0.85:
+                K.cypress(B, "near", f"near_tree_{i}", tx, 0.2, base, random.Random(2000 + i))
+            else:
+                K.palm(B, "near", f"near_tree_{i}", tx, 0.2, base, random.Random(2000 + i))
+            x += 1.2
+        x += w + Rn.uniform(0.1, 1.1); i += 1
+    # mid (0.55): the upper town climbing the cliff terraces, hanji glasshouses, the aqueduct, the asbad on the ridge
+    K.cliff(B, "mid", "mid_cliff", -7, 108, 1.7, -7.5, lambda x: 2.6 + 1.6 * K.vnoise(x * 0.07, 1, 7) + (1.2 if x > 60 else 0), seed=23,
+            relief=0.9, strata=1.4, mats=("rock",))
+    x = -6.0; i = 0
+    while x < 104:
+        w = Rn.uniform(1.8, 3.4); h = Rn.uniform(1.8, 3.4)
+        ground = 2.6 + 1.6 * K.vnoise(x * 0.07, 1, 7) + (1.2 if x > 60 else 0)
+        if i % 7 == 3:
+            K.glasshouse(B, "mid", f"glasshouse_{i}", x, 0.4, ground - 0.1, w + 1.0, random.Random(3000 + i))
+            x += w + 1.0 + Rn.uniform(0.4, 1.0)
         else:
-            house("mid", f"mid_house_{i}", x, 0.6, w, h, roof_h=R.uniform(0.7, 1.2), windows=1, door=False, base=2.8, depth=1.5)
-        x += w + R.uniform(0.3, 1.2); i += 1
-    for k in range(9):   # aqueduct
-        ax = 8 + k * 3.2
-        B.box("mid", "aqueduct", "stone", ax, ax + 0.6, 4.0, 4.6, 2.8, 7.4)
-        B.arch("mid", "aqueduct", "stone", ax + 1.9, 4.0, 4.6, 6.0, 1.3, 0.5, seg=10)
-    B.box("mid", "aqueduct", "stone", 8, 37, 4.0, 4.6, 7.4, 8.0)
-    for wx in (44.0, 55.0, 63.0):   # lokta-sail windmills
-        B.cyl("mid", f"mill_{wx}", "plaster", (wx, 1.0, 2.8), (wx, 1.0, 7.0), 0.9, 0.7, seg=12)
-        B.cyl("mid", f"mill_{wx}", "terracotta", (wx, 1.0, 7.0), (wx, 1.0, 8.2), 0.85, 0.0, seg=12)
-        for k in range(4):
-            a = math.pi / 4 + k * math.pi / 2
-            B.box("mid", f"mill_{wx}", "vellum", wx, wx + 2.6, 0.2, 0.25, 6.6 - 0.25, 6.6 + 0.25, rot=a, pivot=(wx, 0, 6.6))
-    # far (0.80): ochre cliffs in strata, the Copyhouse on its own cliff
-    x = -6.0
-    while x < 42:
-        w = R.uniform(4.0, 8.0); top = R.uniform(5.5, 9.5)
-        z = -7.0; band = 0
-        while z < top:
-            hh = R.uniform(0.6, 1.4)
-            inset = R.uniform(-0.25, 0.25)
-            B.box("far", "far_cliffs", "ochre" if band % 2 else "ochre_light", x + inset, x + w - inset, 0, 8, z, min(top, z + hh))
-            z += hh; band += 1
-        x += w - 0.4
+            K.dar(B, "mid", f"mid_dar_{i}", x, Rn.uniform(0.2, 1.4), w, h, random.Random(3000 + i), base=ground - 0.2, depth=1.6, detail=1,
+                  door=Rn.random() < 0.5)
+            x += w + Rn.uniform(-0.2, 0.7)
+        i += 1
+    for k in range(10):   # aqueduct carrying the glasshouses' water
+        ax = 6 + k * 3.0
+        B.box("mid", "aqueduct", "stone", ax, ax + 0.6, 3.9, 4.5, 1.0, 7.2)
+        B.arch("mid", "aqueduct", "stone", ax + 1.8, 3.9, 4.5, 5.9, 1.2, 0.45, seg=10)
+    B.box("mid", "aqueduct", "stone", 6, 36.6, 3.9, 4.5, 7.2, 7.75)
+    for k, ax in enumerate((49.0, 51.3, 53.6, 56.0)):   # a row of asbad windmills on the ridge, facing the wind
+        K.asbad(B, "mid", f"asbad_{k}", ax, 2.2, 4.0 + 1.6 * K.vnoise(ax * 0.07, 1, 7) + 0.4, random.Random(4000 + k))
+    # far (0.80): ochre cliffs in strata, a few far terraces of houses, the Copyhouse on its own cliff
     cx = 0.62 * 38 - 6 + 4
-    B.box("far", "copyhouse", "copyhouse", cx - 2.2, cx + 2.2, -0.5, 3, 9.0, 13.5)
-    B.box("far", "copyhouse", "copyhouse", cx - 2.5, cx + 2.5, -0.6, 3.2, 13.5, 13.9)
-    B.box("far", "copyhouse", "ink", cx - 0.3, cx + 0.3, -0.62, -0.5, 12.2, 13.1)
-    for k in range(3):
-        B.box("far", "copyhouse", "slate", cx - 1.8 + k * 1.3, cx - 1.4 + k * 1.3, -0.62, -0.5, 10.2, 11.3)
-    B.box("far", "copyhouse_cliff", "ochre", cx - 3.5, cx + 3.5, 0, 6, -7, 9.0)
-    # fore (-0.15): low plants below the walking line only
-    for x in (2.0, 11.0, 19.0, 33.0, 49.0, 58.0, 71.0, 90.0, 104.0):
-        for k in range(5):
-            B.sphere("fore", f"fore_plant_{x}", "foliage_dark", (x + R.uniform(-0.6, 0.6), -1.0, -0.9 + R.uniform(-0.2, 0.2)),
-                     R.uniform(0.3, 0.55), 1.2, 1.0, 0.9)
+    K.cliff(B, "far", "far_cliffs", -7, 112, 0.0, -7.5,
+            lambda x: 6.0 + 3.2 * K.vnoise(x * 0.05, 2, 13) + (3.0 * math.exp(-((x - cx) / 4.5) ** 2)), seed=31,
+            relief=1.4, strata=1.5, mats=("rock",))
+    for i in range(16):
+        fx = -4 + i * 7.3 + Rn.uniform(-1, 1)
+        if abs(fx - cx) < 6:
+            continue
+        ground = 6.0 + 3.2 * K.vnoise(fx * 0.05, 2, 13)
+        K.dar(B, "far", f"far_dar_{i}", fx, -0.2, Rn.uniform(1.6, 2.8), Rn.uniform(1.4, 2.6), random.Random(5000 + i),
+              base=ground - 0.3, depth=1.2, detail=0, door=False)
+    K.copyhouse(B, "far", "copyhouse", cx, -0.4, 6.0 + 3.2 * K.vnoise(cx * 0.05, 2, 13) + 2.8, Rn)
+    # fore (-0.15): ferns and low shrubs below the walking line only (never over a jump or a landing)
+    tops = sorted(((s["x0"], s["x1"], s["top"]) for s in W["solids"] if s["kind"] in ("terrace", "stair")), key=lambda t: t[0])
+    def ground_at(x):
+        for a, b_, t in tops:
+            if a <= x < b_:
+                return t
+        return None
+    for i, fx in enumerate((1.5, 7.0, 12.5, 19.5, 25.0, 48.5, 55.0, 61.5, 70.5, 80.5, 91.5, 102.5)):
+        g = ground_at(fx)
+        if g is None:
+            continue
+        Rf = random.Random(6000 + i)
+        for k in range(Rf.randint(1, 3)):
+            (K.fern if Rf.random() < 0.6 else K.shrub)(B, "fore", f"fore_{i}", fx + Rf.uniform(-0.6, 0.6), -1.0, g - 1.25, Rf, Rf.uniform(0.9, 1.2))
 
 
 def props():
@@ -544,6 +592,7 @@ def props():
         a = 2 * math.pi * k / 8
         B.box("props", o, "timber", -0.05, 1.4, -0.06, 0.06, -0.05, 0.05, rot=a, pivot=(0, 0, 0))
     B.cyl("props", o, "iron", (0, -0.3, 0), (0, 0.3, 0), 0.14)
+    K.props_life(B, W)
 
 
 def main():

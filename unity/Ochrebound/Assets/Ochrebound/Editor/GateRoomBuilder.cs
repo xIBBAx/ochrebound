@@ -88,6 +88,7 @@ namespace Ochrebound.EditorTools
             cap.Anim = anim;
 
             CameraRigBuilder.Build(cam, body, new Rect(-16f, -3f, 70f, 15f), out _);
+            WorldBuilder.AddFoley(body, anim, driver, AssetDatabase.LoadAssetAtPath<Ochrebound.Game.Audio.SoundBank>(AudioBankBuilder.BankPath));
 
             var spawner = root.AddComponent<CharacterSpawner>();   // Ishia or Kai, as chosen
             spawner.Roster = SelectSceneBuilder.LoadOrCreateRoster();

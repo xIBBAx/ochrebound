@@ -15,7 +15,9 @@ The mp4 is encoded afterwards from WSL (ffmpeg is not on the Windows PATH).
 import argparse
 import subprocess
 import sys
+import threading
 import time
+import wave
 from pathlib import Path
 
 from windows_computer_use import playscript, video, winfind
@@ -55,6 +57,37 @@ wait 0.6
 """
 
 
+class Loopback:
+    """Records what Windows actually plays (WASAPI loopback of the default output, PyAudioWPatch, MIT): the
+    build's real audio mix, not a reconstruction. t0 is on the same perf_counter clock as the play frames."""
+    def __init__(self, path):
+        import pyaudiowpatch as pa
+        self.pa, self.path, self.chunks, self.stop = pa.PyAudio(), path, [], threading.Event()
+        self.dev = self.pa.get_default_wasapi_loopback()
+        self.rate, self.ch = int(self.dev["defaultSampleRate"]), self.dev["maxInputChannels"]
+        self.t0 = None
+
+    def _run(self):
+        import pyaudiowpatch as pa
+        st = self.pa.open(format=pa.paInt16, channels=self.ch, rate=self.rate, input=True, frames_per_buffer=1024,
+                          input_device_index=self.dev["index"])
+        self.t0 = time.perf_counter()
+        while not self.stop.is_set():
+            self.chunks.append(st.read(1024, exception_on_overflow=False))
+        st.stop_stream(); st.close()
+
+    def start(self):
+        self.th = threading.Thread(target=self._run, daemon=True); self.th.start()
+        while self.t0 is None:
+            time.sleep(0.01)
+
+    def finish(self):
+        self.stop.set(); self.th.join(timeout=5)
+        with wave.open(str(self.path), "wb") as w:
+            w.setnchannels(self.ch); w.setsampwidth(2); w.setframerate(self.rate); w.writeframes(b"".join(self.chunks))
+        self.pa.terminate()
+
+
 def find_window(title="Ochrebound", timeout=30.0):
     t0 = time.time()
     while time.time() - t0 < timeout:
@@ -87,7 +120,16 @@ def main():
     # character select like a player: A = Ishia (left), D = Kai (right), Enter confirms
     pick = "tap a\nwait 0.6\n" if a.character == "ishia" else "tap d\nwait 0.6\n"
     playscript.run(pick + "tap enter\nwait 4.0\n", grab, 5)
-    res = playscript.run(SCRIPT, grab, a.fps)
+    rec = None
+    try:
+        rec = Loopback(out / "audio.wav"); rec.start()
+    except Exception as e:
+        print("audio loopback unavailable:", e)
+    t_play = time.perf_counter()
+    res = playscript.run(a.script_text if getattr(a, "script_text", None) else SCRIPT, grab, a.fps)
+    if rec is not None:
+        rec.finish()
+        (out / "audio_offset.txt").write_text(f"{t_play - rec.t0:.4f}\n")   # seconds of audio before the first frame
     frames = res["frames"]
     for i, (t, img) in enumerate(frames):
         img.convert("RGB").save(out / "frames" / f"{i:05d}.png")

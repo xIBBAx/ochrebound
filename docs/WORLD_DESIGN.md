@@ -23,7 +23,31 @@ other paper cultures. Meanings below are the plain dictionary sense; translitera
 | **the Sāqiya** | ساقية *sāqiya* | a water wheel | gorge, below the bridge |
 | **Köprü steps** | *köprü* (Turkish) | bridge | steps up to the Qanṭara |
 | **Hanji glasshouses** | 한지 *hanji* (Korean) | traditional mulberry paper | mid distance, vellum-roofed |
-| **Lokta sails** | *lokta* (Nepali) | Himalayan bark paper | windmills on the far terraces |
+| **the Āsbād** | آسباد *āsbād* (Persian) | windmill (*ās*, mill + *bād*, wind); the vertical-axis wind walls of eastern Iran, as at Nashtifan | a row on the upper ridge, their rotors sailed with reed and lokta paper |
+| **Lokta** | *lokta* (Nepali) | Himalayan bark paper | the paper of the Āsbād rotors |
+
+## How the town is built (architecture kit, 21 Nov)
+
+The first blockout repeated one European half-timbered gable house and Dutch windmills; both were wrong for this
+town and were replaced (`tools/blender/margin_kit.py`). The Margin builds the way dry terraced towns of the
+Arabic, Persian and Mediterranean worlds do, in its own materials:
+
+| Element | Word | Meaning | In the town |
+|---|---|---|---|
+| Flat roofs with parapets, roof beams poking through the wall | — | earth roofs laid on timber | every house; parapets plain, rounded or stepped |
+| Wind-catcher | بادگیر *bādgīr* (Persian) | "wind-catcher" (*bād*, wind + *gīr*, catching) | the taller houses: a tower with slots that pulls cool air down |
+| Timber lattice oriel | مشربية *mashrabiya* (Arabic) | commonly derived from *sh-r-b*, to drink (a cool place for water jars); the derivation is debated | latticed windows and corbelled oriels on the lower town |
+| Pointed and horseshoe arches | — | two-centred arches | doors, windows, cellar niches in the terrace walls |
+| Paper hung to dry on rooftop lines | — | — | a paper town works on its roofs |
+| Hanji glasshouses | 한지 *hanji* (Korean) | mulberry paper | barrel vaults of paper and glass panes, Saba's dye plants inside |
+
+Variety is structural, not decorative: every house draws its width, storeys, setback, parapet, openings, oriel,
+wind-catcher, dome and roof line from its own seed, so no two are alike, and colour stays in a narrow, mineral
+range (limewash, ochre plaster, raw stone, a little rose plaster, indigo shutters).
+
+The Copyhouse (*Dār an-Naskh*) is the one building that breaks the town's language on purpose: symmetrical,
+buttressed like a scriptorium, its blind arcades all identical, pale and cold under a steep slate roof with two
+brass flues. Nothing grows on it, no lamp is lit, its gate is chained, and one high shutter stands open and dark.
 
 ## The route (Stage 0)
 
@@ -44,14 +68,25 @@ smooth page leaves its high window and rides the wind across the sky.
 | Layer | Parallax | Content | Rule |
 |---|---|---|---|
 | Sky | 0.96 | painted morning sky, slow clouds | never busier than the cliffs |
-| Far | 0.80 | ochre cliffs in strata, the Copyhouse, lokta sails | hazed toward the sky colour |
-| Mid | 0.55 | the upper town, hanji glasshouses, aqueduct | lighter, cooler than near |
+| Far | 0.80 | ochre cliffs in strata, far terraces, the Copyhouse on its own cliff | hazed toward the sky colour |
+| Mid | 0.55 | the upper town on its cliff, hanji glasshouses, the aqueduct, the Āsbād | lighter, cooler than near |
 | Near | 0.25 | Presshouse, workshops, Drafting Tower, trees | full colour, behind play |
 | Play | 0 | terraces, bridge, stairs, Pillars, board, scaffolds, lamps | everything you can stand on |
 | Fore | −0.15 | low plants, rope posts | below the walking line only: never hides a jump or a landing |
 
 Every layer is rendered from 3D blockouts through the same gouache-and-ink compositor as the characters,
 so the town and its people share one line, one palette and one paper.
+
+## Life and sound
+
+One WindField moves everything: lanterns and banners swing on it (`WindSway`), the scarf and coat feel it, the
+wind bed rises with its gusts, and lanterns creak and notices flutter only when a gust actually reaches them.
+People at work are staged in shadow, never as lit figures beside the protagonists: Orrin pulling his press lever
+behind the Presshouse window, Hesper on the trestle under her bridge tapping planks with a mallet. Comma sleeps on
+the plans in the Drafting Tower; when the drifting sunbeam crosses her she flicks her tail. Each of those motions
+plays its own recording on the frame it happens (`RhythmicProp`); footsteps fall on the drawing where a foot
+touches down, on stone or on the bridge's timber. All recordings are real (Freesound CC0, chosen and verified with
+earshot); provenance in `audio/MANIFEST.json` and `docs/ASSET_LICENSES.md`.
 
 ## Stage 0 to Stage 4 (data only in Milestone 1)
 

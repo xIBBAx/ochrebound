@@ -1,0 +1,121 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 592b5bf59f580924e9d2240c6ef6f55e, type: 3}
+  m_Name: SoundBank
+  m_EditorClassIdentifier: Ochrebound.Game::Ochrebound.Game.Audio.SoundBank
+  Categories:
+  - Name: stone_step
+    Clips:
+    - {fileID: 8300000, guid: 88ed02a7e64d0a94eb61a628e1f66e57, type: 3}
+    - {fileID: 8300000, guid: 812d3ba5a29bfb34ea7979df19ee421a, type: 3}
+    - {fileID: 8300000, guid: 19e1500f6fccca046b141bd450b9d095, type: 3}
+    - {fileID: 8300000, guid: e0dfb20991164da4bbd9ddce1cece750, type: 3}
+    - {fileID: 8300000, guid: 45acac42bb2fd1d43aa23d0694251fab, type: 3}
+    - {fileID: 8300000, guid: 1c8847544b3b33048ac5ad2a9b8835d1, type: 3}
+    - {fileID: 8300000, guid: 95c6c87dbd758354cb78a69324f276ca, type: 3}
+    - {fileID: 8300000, guid: 92c3b45533e2eb94f8d00952f0de3036, type: 3}
+    - {fileID: 8300000, guid: 6215886a923b36b4e95f4bc1ed4fafd9, type: 3}
+    Volume: 0.55
+    PitchJitter: 0.05
+    VolumeJitter: 0.12
+  - Name: wood_step
+    Clips:
+    - {fileID: 8300000, guid: 7651c27adf892084e950007d84ae76b1, type: 3}
+    - {fileID: 8300000, guid: e4acb628483b3eb439c9c74e112a8e62, type: 3}
+    - {fileID: 8300000, guid: 82466fb90275dbc4180a49df4fca6305, type: 3}
+    - {fileID: 8300000, guid: a32f5208a66b64c4a9261e007ee10e72, type: 3}
+    - {fileID: 8300000, guid: bbb5f0cc3b6a4a742b03483c9fd8101b, type: 3}
+    - {fileID: 8300000, guid: 4511a8cc483322b42af6ec173ab17288, type: 3}
+    Volume: 0.62
+    PitchJitter: 0.05
+    VolumeJitter: 0.12
+  - Name: land
+    Clips:
+    - {fileID: 8300000, guid: f1c3ec8ad76a6194a8f6ad934949002b, type: 3}
+    - {fileID: 8300000, guid: 7857eb9f83318e444ab34dfcda0f103d, type: 3}
+    - {fileID: 8300000, guid: 16fc2a7188814aa45ab28cb56e6641ab, type: 3}
+    - {fileID: 8300000, guid: 06deed3f58beb24468337fad885e6b2f, type: 3}
+    Volume: 0.7
+    PitchJitter: 0.04
+    VolumeJitter: 0.12
+  - Name: wind
+    Clips:
+    - {fileID: 8300000, guid: 695a2bcd1b2216e4d8574776f68b15f0, type: 3}
+    - {fileID: 8300000, guid: 5973a11adb8f6354683bb9b594f008b2, type: 3}
+    Volume: 0.55
+    PitchJitter: 0
+    VolumeJitter: 0
+  - Name: town
+    Clips:
+    - {fileID: 8300000, guid: 3d3d8c27e7da9934b98abadb2816179a, type: 3}
+    Volume: 0.32
+    PitchJitter: 0
+    VolumeJitter: 0
+  - Name: water
+    Clips:
+    - {fileID: 8300000, guid: 5c924beed8db1ca4387b6535e5fb542f, type: 3}
+    - {fileID: 8300000, guid: d397e7319ed58ad4bac305ffb07ceb11, type: 3}
+    Volume: 0.5
+    PitchJitter: 0
+    VolumeJitter: 0
+  - Name: press
+    Clips:
+    - {fileID: 8300000, guid: 349a3d8e3c1eaad408d9332e0aed8817, type: 3}
+    - {fileID: 8300000, guid: e2f26aa3e34cf1c4d9adb8144c9f9241, type: 3}
+    - {fileID: 8300000, guid: 6e4da66b0cc96514f9b284e9f07d4984, type: 3}
+    - {fileID: 8300000, guid: 3dfd0dd546f603944b36704671098094, type: 3}
+    - {fileID: 8300000, guid: 5aaf4cb7167a84e469adbbd55946c4e8, type: 3}
+    Volume: 0.45
+    PitchJitter: 0.03
+    VolumeJitter: 0.12
+  - Name: plank_tap
+    Clips:
+    - {fileID: 8300000, guid: 01812e2dfbfddf04abfc4bf24fdf7ff3, type: 3}
+    - {fileID: 8300000, guid: 0a14f858843fe9d4bb832225c5b7bc85, type: 3}
+    - {fileID: 8300000, guid: 0c96a4e787296834da04b876a96fc249, type: 3}
+    - {fileID: 8300000, guid: 5f5d33ea7a97be64fa5b990a6ad8bfa5, type: 3}
+    - {fileID: 8300000, guid: 8dd97e2b82584cc43a8a959a88b19a5d, type: 3}
+    - {fileID: 8300000, guid: e6829e2d17688034d920241a7838c19a, type: 3}
+    - {fileID: 8300000, guid: f1e0d524f72583c458b1a6fd52ac6daa, type: 3}
+    - {fileID: 8300000, guid: daf7dc8dbdb433640b5db11ba6baa76b, type: 3}
+    Volume: 0.42
+    PitchJitter: 0.05
+    VolumeJitter: 0.12
+  - Name: lantern
+    Clips:
+    - {fileID: 8300000, guid: f5cb0ad2a30e04842b547cacfac6b515, type: 3}
+    - {fileID: 8300000, guid: 2045307cfa1f463429ff01f60961d030, type: 3}
+    - {fileID: 8300000, guid: f75a926379b8dd048b37726dfb987e96, type: 3}
+    - {fileID: 8300000, guid: 32cebf4eea068ef46ac131ba997a0120, type: 3}
+    Volume: 0.32
+    PitchJitter: 0.06
+    VolumeJitter: 0.12
+  - Name: bridge
+    Clips:
+    - {fileID: 8300000, guid: 29a2d7bf5e76b324ca37118ce297f23c, type: 3}
+    - {fileID: 8300000, guid: c9adba9812030cc4ba53a3fe3c082d6d, type: 3}
+    - {fileID: 8300000, guid: 5c61f6f89df46af46ba030185d958319, type: 3}
+    - {fileID: 8300000, guid: b21b79e842c1ede4eb9ebf32a7978726, type: 3}
+    Volume: 0.38
+    PitchJitter: 0.05
+    VolumeJitter: 0.12
+  - Name: paper
+    Clips:
+    - {fileID: 8300000, guid: 3d75b400c0f4888418dbaa7e3742af87, type: 3}
+    - {fileID: 8300000, guid: 478a520e34fcfd84694c34490750e52e, type: 3}
+    - {fileID: 8300000, guid: 688f1c156e2584448952e1ce380b4d48, type: 3}
+    - {fileID: 8300000, guid: 152ca4abb4927fe4b9073d39b354c573, type: 3}
+    - {fileID: 8300000, guid: 5c2d61657c2d8d04cb83649f1713bf47, type: 3}
+    - {fileID: 8300000, guid: c0e359b263917424e912b7f5ae955b17, type: 3}
+    Volume: 0.34
+    PitchJitter: 0.06
+    VolumeJitter: 0.12

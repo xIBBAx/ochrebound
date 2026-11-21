@@ -111,23 +111,6 @@
        "max_px": 0.019,
        "p95_px": 0.0
       }
-     },
-     "captures/gate2": {
-      "run": {
-       "frames": 106,
-       "max_px": 0.015,
-       "p95_px": 0.015
-      },
-      "walk": {
-       "frames": 64,
-       "max_px": 0.019,
-       "p95_px": 0.0
-      },
-      "crouch_walk": {
-       "frames": 220,
-       "max_px": 0.021,
-       "p95_px": 0.002
-      }
      }
     }
    },
@@ -397,27 +380,6 @@
      "value": 0.019,
      "limit": "<= 1.0",
      "pass": true
-    },
-    {
-     "clip": "build:run",
-     "check": "runtime_foot_skate_px_max",
-     "value": 0.015,
-     "limit": "<= 1.0",
-     "pass": true
-    },
-    {
-     "clip": "build:walk",
-     "check": "runtime_foot_skate_px_max",
-     "value": 0.019,
-     "limit": "<= 1.0",
-     "pass": true
-    },
-    {
-     "clip": "build:crouch_walk",
-     "check": "runtime_foot_skate_px_max",
-     "value": 0.021,
-     "limit": "<= 1.0",
-     "pass": true
     }
    ]
   },
@@ -506,23 +468,6 @@
       },
       "crouch_walk": {
        "frames": 196,
-       "max_px": 0.019,
-       "p95_px": 0.019
-      }
-     },
-     "captures/gate2_kai": {
-      "run": {
-       "frames": 116,
-       "max_px": 0.015,
-       "p95_px": 0.015
-      },
-      "walk": {
-       "frames": 63,
-       "max_px": 0.015,
-       "p95_px": 0.004
-      },
-      "crouch_walk": {
-       "frames": 220,
        "max_px": 0.019,
        "p95_px": 0.019
       }
@@ -786,27 +731,6 @@
      "clip": "build:walk",
      "check": "runtime_foot_skate_px_max",
      "value": 0.0,
-     "limit": "<= 1.0",
-     "pass": true
-    },
-    {
-     "clip": "build:crouch_walk",
-     "check": "runtime_foot_skate_px_max",
-     "value": 0.019,
-     "limit": "<= 1.0",
-     "pass": true
-    },
-    {
-     "clip": "build:run",
-     "check": "runtime_foot_skate_px_max",
-     "value": 0.015,
-     "limit": "<= 1.0",
-     "pass": true
-    },
-    {
-     "clip": "build:walk",
-     "check": "runtime_foot_skate_px_max",
-     "value": 0.015,
      "limit": "<= 1.0",
      "pass": true
     },

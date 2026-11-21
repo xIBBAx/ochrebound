@@ -4,7 +4,7 @@
 #   tools/art/world_pipeline.sh paint    # CPU: paints each layer once its render is complete, skipping done tiles
 cd "$(dirname "$0")/../.." || exit 1
 PY=~/.venvs/ochrebound/bin/python
-LAYERS="far mid near play fore props"
+LAYERS=${LAYERS:-"far mid near play fore props"}
 case "$1" in
   render)
     for L in $LAYERS; do
