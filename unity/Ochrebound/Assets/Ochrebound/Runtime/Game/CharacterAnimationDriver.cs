@@ -40,6 +40,8 @@ namespace Ochrebound.Game
         float exitClock;
         float skidStartSpeed; int skidFrom; bool inSkid, turning; float turnClock;
         int seenJumps, seenLands;
+        readonly WallContactModel wall = new WallContactModel();
+        WallState lastWall;
 
         void Start()
         {
@@ -66,6 +68,7 @@ namespace Ochrebound.Game
             if (!grounded)
             {
                 inSkid = turning = stopping = landing = exitingCrouch = false;
+                wall.Step(false, false, 0f, speed, dt);   // leaving a wall by jumping ends the wall pose
                 if (jumped || airClip == null)
                 {
                     airFromJump = jumped;
@@ -87,7 +90,15 @@ namespace Ochrebound.Game
                     else if (!m.Crouching) { landing = true; Anim.Play("land", true); }
                 }
 
-                if (m.Skidding || turning)
+                int wallSide = Body.Contacts.WallRight ? 1 : Body.Contacts.WallLeft ? -1 : 0;
+                bool chestHigh = wallSide != 0 && Physics2D.Raycast(Body.Position + new Vector2(0f, 1.0f), new Vector2(wallSide, 0f),
+                                                                     Body.BoxSize.x * 0.5f + 0.08f, Body.WorldMask).collider != null;
+                var ws = wall.Step(true, chestHigh && !m.Crouching, Body.LastInput.X * wallSide, speed, dt);
+                if (ws != WallState.None && !(m.Skidding || turning))
+                {
+                    WallPose(ws, wallSide, dt);
+                }
+                else if (m.Skidding || turning)
                 {
                     Skid(m, speed, dt);
                     Mode = "skid";
@@ -127,6 +138,7 @@ namespace Ochrebound.Game
                 }
             }
             wasCrouching = m.Crouching;
+            if (wall.State == WallState.None) lastWall = WallState.None;
 
             // foot lock: exact while a cycle is playing, eased out afterwards so nothing pops
             if (!locomotion) offset = Mathf.MoveTowards(offset, 0f, 2.5f * dt);
@@ -136,6 +148,19 @@ namespace Ochrebound.Game
         }
 
         bool Has(string clip) => Anim.Art != null && Anim.Art.Get(clip) != null;
+
+        /// <summary>Against a wall: bump (contact, absorb, brace), a sustained push, the release. Feet stay planted.</summary>
+        void WallPose(WallState ws, int side, float dt)
+        {
+            stopping = landing = false;
+            string clip = ws == WallState.Bump ? "wall_bump" : ws == WallState.Push ? "wall_push" : "wall_release";
+            if (!Has(clip)) clip = "idle";
+            if (ws != lastWall || Anim.Current != clip) Anim.Play(clip, ws != lastWall);
+            lastWall = ws;
+            Anim.Rate = 1f; Anim.Tick(dt);
+            if (side != 0) VisualFacing = side;
+            Mode = clip;
+        }
 
         /// <summary>Distance-indexed cycle with the planted foot held to the ground.</summary>
         void Cycle(string clip, float dx)

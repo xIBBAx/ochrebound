@@ -636,3 +636,7 @@ ANIMS["land"] = {"length": 10, "keys": [{"t": 0, "pose": STAND_LAND_READY, "ease
                  "exposures": [[0, 1], [1, 2], [3, 1], [4, 2], [6, 2], [8, 2]], "pony_lift": 0.0}
 for _old in ("jump_takeoff", "jump_rise", "jump_apex", "fall", "jump_anticip", "run_start"):
     ANIMS.pop(_old, None)
+
+# ------------------------------------------------------------------------------------------------ wall contact (WS3)
+import wall as _wall  # noqa: E402
+ANIMS.update(_wall.make_wall(sys.modules[__name__], BODY, "ishia", IDLE_BASE))

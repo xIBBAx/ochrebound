@@ -35,6 +35,7 @@ JOINTS = {
     "shoulder_L": ("upper_arm_L", False), "shoulder_R": ("upper_arm_R", False),
     "elbow_L": ("forearm_L", False), "elbow_R": ("forearm_R", False),
     "hand_L": ("hand_L", False), "hand_R": ("hand_R", False),
+    "handtip_L": ("hand_L", True), "handtip_R": ("hand_R", True),
     "knee_L": ("shin_L", False), "knee_R": ("shin_R", False),
     "ankle_L": ("foot_L", False), "ankle_R": ("foot_R", False),
 }

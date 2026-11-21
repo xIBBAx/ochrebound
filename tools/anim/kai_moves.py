@@ -104,3 +104,7 @@ land["keys"] = new_keys
 land["length"] = 1 + round((land["length"] - 1) * 1.4)
 if isinstance(land.get("exposures"), list):
     land["exposures"] = "twos"
+
+# wall contact (WS3): composed (upright, half the head lead) and slower to settle; arms solved for his own reach
+import wall as _wall  # noqa: E402
+ANIMS.update(_wall.make_wall(base, BODY, "kai", KAI_IDLE, upright=-3.0, head_k=0.5, settle=1.4))

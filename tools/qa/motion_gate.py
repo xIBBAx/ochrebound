@@ -109,6 +109,21 @@ def clip_checks(name, clip, dims, findings):
             u = np.clip(np.dot(p - h, nk - h) / np.dot(nk - h, nk - h), 0, 1)
             clear = min(clear, float(np.linalg.norm(p - (h + u * (nk - h))) - rad))
     out["limb_torso_clearance_m"] = round(clear, 3)
+    if name.startswith("wall_"):
+        # palms on the wall plane (0.21 m in front of the pivot on screen), never through it; feet planted still
+        palms, tips = [], []
+        for r in rows[(2 if name == "wall_bump" else 0):(-3 if name == "wall_release" else None)]:
+            for sd in ("L", "R"):
+                h0, h1 = r["s"][f"hand_{sd}"], r["s"][f"handtip_{sd}"]
+                palms.append((h0[0] + h1[0]) / 2); tips.append(max(h1[0], h0[0]))   # wrist or fingertip, whichever is further
+        if palms:
+            out["palm_x_range_m"] = [round(min(palms), 3), round(max(palms), 3)]
+            out["fingertip_max_x_m"] = round(max(tips), 3)
+        drift = 0.0
+        for a_, b_ in zip(rows, rows[1:]):
+            for k in ("ball_L", "heel_L", "ball_R"):
+                drift = max(drift, abs(b_["s"][k][0] - a_["s"][k][0]) * PX_PER_M)
+        out["planted_feet_drift_px"] = round(drift, 3)
     if clip["index"] == "air":
         r0 = rows[0]
         low = min(r0["w"][k][2] for k in ("ball_L", "ball_R", "ankle_L", "ankle_R") if k in r0["w"])
@@ -147,6 +162,11 @@ def judge(name, m, f):
         lo, hi = T["walk_duty"]; chk("duty_factor", lo <= m["duty"] <= hi, m["duty"], f"{lo}-{hi}")
     if "hip_pop_ratio" in m:
         chk("hip_pop", m["hip_pop_ratio"] <= T["hip_pop_factor"] or name in ("run_stop", "land", "crouch"), m["hip_pop_ratio"], f"<= {T['hip_pop_factor']}")
+    if "fingertip_max_x_m" in m:
+        chk("wall_no_pass_through", m["fingertip_max_x_m"] <= 0.222, m["fingertip_max_x_m"], "fingertips <= 0.222 m (wall at 0.21)")
+        chk("wall_palms_touch", m["palm_x_range_m"][1] >= 0.18, m["palm_x_range_m"], "a palm reaches >= 0.18 m")
+    if "planted_feet_drift_px" in m and name.startswith("wall_") and name != "wall_release":
+        chk("wall_feet_planted", m["planted_feet_drift_px"] <= 1.0, m["planted_feet_drift_px"], "<= 1 px between drawings")
     if "push_lowest_foot_m" in m:
         chk("push_off_toe_on_ground", m["push_lowest_foot_m"] <= T["push_toe_m"], m["push_lowest_foot_m"], f"<= {T['push_toe_m']} m")
         chk("arc_no_flicker", m["arc_reversals"] == 0, m["arc_reversals"], "0 reversals on the way up")

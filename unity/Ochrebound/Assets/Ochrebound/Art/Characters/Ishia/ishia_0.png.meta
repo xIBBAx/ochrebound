@@ -668,8 +668,8 @@ TextureImporter:
       name: ishia_land_001
       rect:
         serializedVersion: 2
-        x: 2167
-        y: 2197
+        x: 1978
+        y: 1814
         width: 171
         height: 308
       alignment: 9
@@ -778,8 +778,8 @@ TextureImporter:
       name: ishia_run_000
       rect:
         serializedVersion: 2
-        x: 3578
-        y: 2907
+        x: 3126
+        y: 2512
         width: 179
         height: 369
       alignment: 9
@@ -800,8 +800,8 @@ TextureImporter:
       name: ishia_run_001
       rect:
         serializedVersion: 2
-        x: 3765
-        y: 2907
+        x: 3313
+        y: 2512
         width: 182
         height: 369
       alignment: 9
@@ -822,8 +822,8 @@ TextureImporter:
       name: ishia_run_002
       rect:
         serializedVersion: 2
-        x: 2417
-        y: 2516
+        x: 2249
+        y: 2133
         width: 187
         height: 366
       alignment: 9
@@ -844,8 +844,8 @@ TextureImporter:
       name: ishia_run_003
       rect:
         serializedVersion: 2
-        x: 1060
-        y: 2514
+        x: 704
+        y: 2131
         width: 202
         height: 368
       alignment: 9
@@ -866,8 +866,8 @@ TextureImporter:
       name: ishia_run_004
       rect:
         serializedVersion: 2
-        x: 1726
-        y: 2903
+        x: 718
+        y: 2508
         width: 219
         height: 373
       alignment: 9
@@ -888,7 +888,7 @@ TextureImporter:
       name: ishia_run_005
       rect:
         serializedVersion: 2
-        x: 1138
+        x: 2977
         y: 2901
         width: 239
         height: 375
@@ -910,8 +910,8 @@ TextureImporter:
       name: ishia_run_006
       rect:
         serializedVersion: 2
-        x: 1626
-        y: 2515
+        x: 1270
+        y: 2132
         width: 243
         height: 367
       alignment: 9
@@ -932,8 +932,8 @@ TextureImporter:
       name: ishia_run_007
       rect:
         serializedVersion: 2
-        x: 2983
-        y: 2520
+        x: 2815
+        y: 2137
         width: 235
         height: 362
       alignment: 9
@@ -954,8 +954,8 @@ TextureImporter:
       name: ishia_run_008
       rect:
         serializedVersion: 2
-        x: 2612
-        y: 2516
+        x: 2444
+        y: 2133
         width: 219
         height: 366
       alignment: 9
@@ -976,8 +976,8 @@ TextureImporter:
       name: ishia_run_009
       rect:
         serializedVersion: 2
-        x: 4
-        y: 2513
+        x: 3503
+        y: 2512
         width: 196
         height: 369
       alignment: 9
@@ -998,8 +998,8 @@ TextureImporter:
       name: ishia_run_010
       rect:
         serializedVersion: 2
-        x: 2692
-        y: 2906
+        x: 2240
+        y: 2511
         width: 172
         height: 370
       alignment: 9
@@ -1020,8 +1020,8 @@ TextureImporter:
       name: ishia_run_011
       rect:
         serializedVersion: 2
-        x: 208
-        y: 2513
+        x: 3707
+        y: 2512
         width: 160
         height: 369
       alignment: 9
@@ -1042,8 +1042,8 @@ TextureImporter:
       name: ishia_skid_000
       rect:
         serializedVersion: 2
-        x: 547
-        y: 2513
+        x: 4
+        y: 2130
         width: 156
         height: 369
       alignment: 9
@@ -1064,8 +1064,8 @@ TextureImporter:
       name: ishia_skid_001
       rect:
         serializedVersion: 2
-        x: 713
-        y: 2163
+        x: 524
+        y: 1780
         width: 228
         height: 342
       alignment: 9
@@ -1086,8 +1086,8 @@ TextureImporter:
       name: ishia_skid_002
       rect:
         serializedVersion: 2
-        x: 1648
-        y: 2173
+        x: 1459
+        y: 1790
         width: 244
         height: 332
       alignment: 9
@@ -1108,8 +1108,8 @@ TextureImporter:
       name: ishia_skid_004
       rect:
         serializedVersion: 2
-        x: 1900
-        y: 2190
+        x: 1711
+        y: 1807
         width: 259
         height: 315
       alignment: 9
@@ -1130,8 +1130,8 @@ TextureImporter:
       name: ishia_skid_006
       rect:
         serializedVersion: 2
-        x: 2346
-        y: 2209
+        x: 2157
+        y: 1826
         width: 276
         height: 296
       alignment: 9
@@ -1152,8 +1152,8 @@ TextureImporter:
       name: ishia_skid_008
       rect:
         serializedVersion: 2
-        x: 2630
-        y: 2211
+        x: 2441
+        y: 1828
         width: 210
         height: 294
       alignment: 9
@@ -1174,8 +1174,8 @@ TextureImporter:
       name: ishia_skid_009
       rect:
         serializedVersion: 2
-        x: 949
-        y: 2163
+        x: 760
+        y: 1780
         width: 154
         height: 342
       alignment: 9
@@ -1196,8 +1196,8 @@ TextureImporter:
       name: ishia_skid_010
       rect:
         serializedVersion: 2
-        x: 3653
-        y: 2526
+        x: 3485
+        y: 2143
         width: 175
         height: 356
       alignment: 9
@@ -1218,8 +1218,8 @@ TextureImporter:
       name: ishia_skid_012
       rect:
         serializedVersion: 2
-        x: 379
-        y: 2156
+        x: 190
+        y: 1773
         width: 149
         height: 349
       alignment: 9
@@ -1240,7 +1240,7 @@ TextureImporter:
       name: ishia_walk_000
       rect:
         serializedVersion: 2
-        x: 4
+        x: 654
         y: 2890
         width: 160
         height: 386
@@ -1306,7 +1306,7 @@ TextureImporter:
       name: ishia_walk_006
       rect:
         serializedVersion: 2
-        x: 2893
+        x: 3037
         y: 3287
         width: 152
         height: 389
@@ -1328,7 +1328,7 @@ TextureImporter:
       name: ishia_walk_008
       rect:
         serializedVersion: 2
-        x: 172
+        x: 822
         y: 2890
         width: 196
         height: 386
@@ -1350,7 +1350,7 @@ TextureImporter:
       name: ishia_walk_010
       rect:
         serializedVersion: 2
-        x: 2702
+        x: 2846
         y: 3286
         width: 183
         height: 390
@@ -1394,7 +1394,7 @@ TextureImporter:
       name: ishia_walk_014
       rect:
         serializedVersion: 2
-        x: 3053
+        x: 3197
         y: 3287
         width: 131
         height: 389
@@ -1438,8 +1438,8 @@ TextureImporter:
       name: ishia_crouch_001
       rect:
         serializedVersion: 2
-        x: 2270
-        y: 2516
+        x: 2102
+        y: 2133
         width: 139
         height: 366
       alignment: 9
@@ -1460,8 +1460,8 @@ TextureImporter:
       name: ishia_crouch_002
       rect:
         serializedVersion: 2
-        x: 2848
-        y: 2225
+        x: 2659
+        y: 1842
         width: 187
         height: 280
       alignment: 9
@@ -1482,8 +1482,8 @@ TextureImporter:
       name: ishia_crouch_003
       rect:
         serializedVersion: 2
-        x: 464
-        y: 1632
+        x: 225
+        y: 1249
         width: 205
         height: 246
       alignment: 9
@@ -1504,8 +1504,8 @@ TextureImporter:
       name: ishia_crouch_idle_000
       rect:
         serializedVersion: 2
-        x: 2700
-        y: 1889
+        x: 2490
+        y: 1506
         width: 204
         height: 254
       alignment: 9
@@ -1526,8 +1526,8 @@ TextureImporter:
       name: ishia_crouch_idle_006
       rect:
         serializedVersion: 2
-        x: 3124
-        y: 1890
+        x: 2914
+        y: 1507
         width: 204
         height: 253
       alignment: 9
@@ -1548,8 +1548,8 @@ TextureImporter:
       name: ishia_crouch_idle_012
       rect:
         serializedVersion: 2
-        x: 1067
-        y: 1888
+        x: 857
+        y: 1505
         width: 202
         height: 255
       alignment: 9
@@ -1570,8 +1570,8 @@ TextureImporter:
       name: ishia_crouch_idle_018
       rect:
         serializedVersion: 2
-        x: 3693
-        y: 2248
+        x: 3504
+        y: 1865
         width: 202
         height: 257
       alignment: 9
@@ -1592,8 +1592,8 @@ TextureImporter:
       name: ishia_crouch_idle_024
       rect:
         serializedVersion: 2
-        x: 3254
-        y: 2247
+        x: 3065
+        y: 1864
         width: 201
         height: 258
       alignment: 9
@@ -1614,8 +1614,8 @@ TextureImporter:
       name: ishia_crouch_idle_030
       rect:
         serializedVersion: 2
-        x: 425
-        y: 1887
+        x: 215
+        y: 1504
         width: 201
         height: 256
       alignment: 9
@@ -1636,8 +1636,8 @@ TextureImporter:
       name: ishia_crouch_idle_036
       rect:
         serializedVersion: 2
-        x: 634
-        y: 1887
+        x: 424
+        y: 1504
         width: 202
         height: 256
       alignment: 9
@@ -1658,8 +1658,8 @@ TextureImporter:
       name: ishia_crouch_idle_042
       rect:
         serializedVersion: 2
-        x: 2912
-        y: 1889
+        x: 2702
+        y: 1506
         width: 204
         height: 254
       alignment: 9
@@ -1680,8 +1680,8 @@ TextureImporter:
       name: ishia_crouch_walk_000
       rect:
         serializedVersion: 2
-        x: 4
-        y: 1626
+        x: 3861
+        y: 1508
         width: 231
         height: 252
       alignment: 9
@@ -1702,8 +1702,8 @@ TextureImporter:
       name: ishia_crouch_walk_001
       rect:
         serializedVersion: 2
-        x: 3336
-        y: 1890
+        x: 3126
+        y: 1507
         width: 247
         height: 253
       alignment: 9
@@ -1724,8 +1724,8 @@ TextureImporter:
       name: ishia_crouch_walk_002
       rect:
         serializedVersion: 2
-        x: 1277
-        y: 1888
+        x: 1067
+        y: 1505
         width: 256
         height: 255
       alignment: 9
@@ -1746,8 +1746,8 @@ TextureImporter:
       name: ishia_crouch_walk_003
       rect:
         serializedVersion: 2
-        x: 844
-        y: 1887
+        x: 634
+        y: 1504
         width: 215
         height: 256
       alignment: 9
@@ -1768,8 +1768,8 @@ TextureImporter:
       name: ishia_crouch_walk_004
       rect:
         serializedVersion: 2
-        x: 3043
-        y: 2246
+        x: 2854
+        y: 1863
         width: 203
         height: 259
       alignment: 9
@@ -1790,8 +1790,8 @@ TextureImporter:
       name: ishia_crouch_walk_005
       rect:
         serializedVersion: 2
-        x: 4
-        y: 1886
+        x: 3714
+        y: 1865
         width: 202
         height: 257
       alignment: 9
@@ -1812,8 +1812,8 @@ TextureImporter:
       name: ishia_crouch_walk_006
       rect:
         serializedVersion: 2
-        x: 1541
-        y: 1888
+        x: 1331
+        y: 1505
         width: 212
         height: 255
       alignment: 9
@@ -1834,8 +1834,8 @@ TextureImporter:
       name: ishia_crouch_walk_007
       rect:
         serializedVersion: 2
-        x: 3591
-        y: 1890
+        x: 3381
+        y: 1507
         width: 225
         height: 253
       alignment: 9
@@ -1856,8 +1856,8 @@ TextureImporter:
       name: ishia_crouch_walk_008
       rect:
         serializedVersion: 2
-        x: 3824
-        y: 1890
+        x: 3614
+        y: 1507
         width: 239
         height: 253
       alignment: 9
@@ -1878,8 +1878,8 @@ TextureImporter:
       name: ishia_crouch_walk_009
       rect:
         serializedVersion: 2
-        x: 1761
-        y: 1888
+        x: 1551
+        y: 1505
         width: 252
         height: 255
       alignment: 9
@@ -1900,8 +1900,8 @@ TextureImporter:
       name: ishia_crouch_walk_010
       rect:
         serializedVersion: 2
-        x: 2021
-        y: 1888
+        x: 1811
+        y: 1505
         width: 260
         height: 255
       alignment: 9
@@ -1922,8 +1922,8 @@ TextureImporter:
       name: ishia_crouch_walk_011
       rect:
         serializedVersion: 2
-        x: 3463
-        y: 2247
+        x: 3274
+        y: 1864
         width: 222
         height: 258
       alignment: 9
@@ -1944,8 +1944,8 @@ TextureImporter:
       name: ishia_crouch_walk_012
       rect:
         serializedVersion: 2
-        x: 214
-        y: 1886
+        x: 4
+        y: 1503
         width: 203
         height: 257
       alignment: 9
@@ -1966,8 +1966,8 @@ TextureImporter:
       name: ishia_crouch_walk_013
       rect:
         serializedVersion: 2
-        x: 2289
-        y: 1888
+        x: 2079
+        y: 1505
         width: 198
         height: 255
       alignment: 9
@@ -1988,8 +1988,8 @@ TextureImporter:
       name: ishia_crouch_walk_014
       rect:
         serializedVersion: 2
-        x: 2495
-        y: 1888
+        x: 2285
+        y: 1505
         width: 197
         height: 255
       alignment: 9
@@ -2010,8 +2010,8 @@ TextureImporter:
       name: ishia_crouch_walk_015
       rect:
         serializedVersion: 2
-        x: 243
-        y: 1626
+        x: 4
+        y: 1243
         width: 213
         height: 252
       alignment: 9
@@ -2054,7 +2054,7 @@ TextureImporter:
       name: ishia_jump_run_001
       rect:
         serializedVersion: 2
-        x: 560
+        x: 1515
         y: 2894
         width: 191
         height: 382
@@ -2076,8 +2076,8 @@ TextureImporter:
       name: ishia_jump_run_002
       rect:
         serializedVersion: 2
-        x: 2302
-        y: 2906
+        x: 1850
+        y: 2511
         width: 203
         height: 370
       alignment: 9
@@ -2098,8 +2098,8 @@ TextureImporter:
       name: ishia_jump_run_003
       rect:
         serializedVersion: 2
-        x: 536
-        y: 2160
+        x: 347
+        y: 1777
         width: 169
         height: 345
       alignment: 9
@@ -2120,8 +2120,8 @@ TextureImporter:
       name: ishia_jump_run_004
       rect:
         serializedVersion: 2
-        x: 1111
-        y: 2164
+        x: 922
+        y: 1781
         width: 166
         height: 341
       alignment: 9
@@ -2142,8 +2142,8 @@ TextureImporter:
       name: ishia_jump_run_005
       rect:
         serializedVersion: 2
-        x: 1474
-        y: 2169
+        x: 1285
+        y: 1786
         width: 166
         height: 336
       alignment: 9
@@ -2164,8 +2164,8 @@ TextureImporter:
       name: ishia_jump_run_006
       rect:
         serializedVersion: 2
-        x: 3836
-        y: 2527
+        x: 3668
+        y: 2144
         width: 165
         height: 355
       alignment: 9
@@ -2186,8 +2186,8 @@ TextureImporter:
       name: ishia_jump_run_007
       rect:
         serializedVersion: 2
-        x: 711
-        y: 2514
+        x: 355
+        y: 2131
         width: 162
         height: 368
       alignment: 9
@@ -2208,7 +2208,7 @@ TextureImporter:
       name: ishia_jump_run_008
       rect:
         serializedVersion: 2
-        x: 376
+        x: 1331
         y: 2893
         width: 176
         height: 383
@@ -2230,7 +2230,7 @@ TextureImporter:
       name: ishia_jump_run_009
       rect:
         serializedVersion: 2
-        x: 759
+        x: 1714
         y: 2895
         width: 179
         height: 381
@@ -2318,8 +2318,8 @@ TextureImporter:
       name: ishia_jump_stand_003
       rect:
         serializedVersion: 2
-        x: 2513
-        y: 2906
+        x: 2061
+        y: 2511
         width: 171
         height: 370
       alignment: 9
@@ -2340,8 +2340,8 @@ TextureImporter:
       name: ishia_jump_stand_004
       rect:
         serializedVersion: 2
-        x: 4
-        y: 2151
+        x: 3841
+        y: 2145
         width: 181
         height: 354
       alignment: 9
@@ -2362,8 +2362,8 @@ TextureImporter:
       name: ishia_jump_stand_005
       rect:
         serializedVersion: 2
-        x: 1285
-        y: 2168
+        x: 1096
+        y: 1785
         width: 181
         height: 337
       alignment: 9
@@ -2384,8 +2384,8 @@ TextureImporter:
       name: ishia_jump_stand_006
       rect:
         serializedVersion: 2
-        x: 193
-        y: 2151
+        x: 4
+        y: 1768
         width: 178
         height: 354
       alignment: 9
@@ -2406,8 +2406,8 @@ TextureImporter:
       name: ishia_jump_stand_007
       rect:
         serializedVersion: 2
-        x: 881
-        y: 2514
+        x: 525
+        y: 2131
         width: 171
         height: 368
       alignment: 9
@@ -2472,8 +2472,8 @@ TextureImporter:
       name: ishia_run_012
       rect:
         serializedVersion: 2
-        x: 1953
-        y: 2905
+        x: 1501
+        y: 2510
         width: 135
         height: 371
       alignment: 9
@@ -2494,8 +2494,8 @@ TextureImporter:
       name: ishia_run_013
       rect:
         serializedVersion: 2
-        x: 2839
-        y: 2516
+        x: 2671
+        y: 2133
         width: 136
         height: 366
       alignment: 9
@@ -2516,8 +2516,8 @@ TextureImporter:
       name: ishia_run_014
       rect:
         serializedVersion: 2
-        x: 1270
-        y: 2514
+        x: 914
+        y: 2131
         width: 138
         height: 368
       alignment: 9
@@ -2538,8 +2538,8 @@ TextureImporter:
       name: ishia_run_015
       rect:
         serializedVersion: 2
-        x: 1556
-        y: 2902
+        x: 4
+        y: 2507
         width: 162
         height: 374
       alignment: 9
@@ -2560,7 +2560,7 @@ TextureImporter:
       name: ishia_run_016
       rect:
         serializedVersion: 2
-        x: 946
+        x: 2604
         y: 2900
         width: 184
         height: 376
@@ -2582,8 +2582,8 @@ TextureImporter:
       name: ishia_run_017
       rect:
         serializedVersion: 2
-        x: 1877
-        y: 2515
+        x: 1521
+        y: 2132
         width: 191
         height: 367
       alignment: 9
@@ -2604,8 +2604,8 @@ TextureImporter:
       name: ishia_run_018
       rect:
         serializedVersion: 2
-        x: 3226
-        y: 2520
+        x: 3058
+        y: 2137
         width: 193
         height: 362
       alignment: 9
@@ -2626,8 +2626,8 @@ TextureImporter:
       name: ishia_run_019
       rect:
         serializedVersion: 2
-        x: 2076
-        y: 2515
+        x: 1720
+        y: 2132
         width: 186
         height: 367
       alignment: 9
@@ -2648,8 +2648,8 @@ TextureImporter:
       name: ishia_run_020
       rect:
         serializedVersion: 2
-        x: 2872
-        y: 2906
+        x: 2420
+        y: 2511
         width: 175
         height: 370
       alignment: 9
@@ -2670,8 +2670,8 @@ TextureImporter:
       name: ishia_run_021
       rect:
         serializedVersion: 2
-        x: 3055
-        y: 2906
+        x: 2603
+        y: 2511
         width: 174
         height: 370
       alignment: 9
@@ -2692,8 +2692,8 @@ TextureImporter:
       name: ishia_run_stop_000
       rect:
         serializedVersion: 2
-        x: 3427
-        y: 2522
+        x: 3259
+        y: 2139
         width: 218
         height: 360
       alignment: 9
@@ -2714,8 +2714,8 @@ TextureImporter:
       name: ishia_run_stop_001
       rect:
         serializedVersion: 2
-        x: 1416
-        y: 2514
+        x: 1060
+        y: 2131
         width: 202
         height: 368
       alignment: 9
@@ -2736,8 +2736,8 @@ TextureImporter:
       name: ishia_run_stop_002
       rect:
         serializedVersion: 2
-        x: 2096
-        y: 2905
+        x: 1644
+        y: 2510
         width: 198
         height: 371
       alignment: 9
@@ -2758,8 +2758,8 @@ TextureImporter:
       name: ishia_run_stop_003
       rect:
         serializedVersion: 2
-        x: 3237
-        y: 2906
+        x: 2785
+        y: 2511
         width: 164
         height: 370
       alignment: 9
@@ -2780,8 +2780,8 @@ TextureImporter:
       name: ishia_run_stop_004
       rect:
         serializedVersion: 2
-        x: 3409
-        y: 2906
+        x: 2957
+        y: 2511
         width: 161
         height: 370
       alignment: 9
@@ -2802,8 +2802,8 @@ TextureImporter:
       name: ishia_run_stop_005
       rect:
         serializedVersion: 2
-        x: 376
-        y: 2513
+        x: 3875
+        y: 2512
         width: 163
         height: 369
       alignment: 9
@@ -2824,7 +2824,7 @@ TextureImporter:
       name: ishia_run_stop_006
       rect:
         serializedVersion: 2
-        x: 1385
+        x: 3224
         y: 2901
         width: 163
         height: 375
@@ -2846,8 +2846,8 @@ TextureImporter:
       name: ishia_run_stop_008
       rect:
         serializedVersion: 2
-        x: 3915
-        y: 3290
+        x: 503
+        y: 2890
         width: 143
         height: 386
       alignment: 9
@@ -2868,7 +2868,7 @@ TextureImporter:
       name: ishia_run_stop_010
       rect:
         serializedVersion: 2
-        x: 2274
+        x: 2418
         y: 3286
         width: 133
         height: 390
@@ -2890,7 +2890,7 @@ TextureImporter:
       name: ishia_walk_001
       rect:
         serializedVersion: 2
-        x: 3192
+        x: 3616
         y: 3288
         width: 169
         height: 388
@@ -2912,7 +2912,7 @@ TextureImporter:
       name: ishia_walk_003
       rect:
         serializedVersion: 2
-        x: 2415
+        x: 2559
         y: 3286
         width: 140
         height: 390
@@ -2934,7 +2934,7 @@ TextureImporter:
       name: ishia_walk_005
       rect:
         serializedVersion: 2
-        x: 2563
+        x: 2707
         y: 3286
         width: 131
         height: 390
@@ -2956,7 +2956,7 @@ TextureImporter:
       name: ishia_walk_007
       rect:
         serializedVersion: 2
-        x: 3369
+        x: 3793
         y: 3289
         width: 181
         height: 387
@@ -2978,8 +2978,8 @@ TextureImporter:
       name: ishia_walk_009
       rect:
         serializedVersion: 2
-        x: 3558
-        y: 3289
+        x: 4
+        y: 2889
         width: 195
         height: 387
       alignment: 9
@@ -3044,8 +3044,8 @@ TextureImporter:
       name: ishia_walk_015
       rect:
         serializedVersion: 2
-        x: 3761
-        y: 3289
+        x: 207
+        y: 2889
         width: 146
         height: 387
       alignment: 9
@@ -3058,6 +3058,490 @@ TextureImporter:
       bones: []
       spriteID: a321054f6cef9fb439c5ba9a0caf8b73
       internalID: -1179419509
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: ishia_wall_bump_000
+      rect:
+        serializedVersion: 2
+        x: 1901
+        y: 2896
+        width: 168
+        height: 380
+      alignment: 9
+      pivot: {x: 0.45833, y: 0.01579}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: cc5599e6024710e49bcc322e35a919d9
+      internalID: -1910633822
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: ishia_wall_bump_001
+      rect:
+        serializedVersion: 2
+        x: 168
+        y: 2130
+        width: 179
+        height: 369
+      alignment: 9
+      pivot: {x: 0.42458, y: 0.01897}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 247044063293fe44687850318e697509
+      internalID: -107811665
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: ishia_wall_bump_002
+      rect:
+        serializedVersion: 2
+        x: 1914
+        y: 2132
+        width: 180
+        height: 367
+      alignment: 9
+      pivot: {x: 0.41667, y: 0.01635}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: a49bd0607f0cccd42bcff9686a88b92e
+      internalID: 30298241
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: ishia_wall_bump_003
+      rect:
+        serializedVersion: 2
+        x: 1130
+        y: 2509
+        width: 176
+        height: 372
+      alignment: 9
+      pivot: {x: 0.43182, y: 0.01882}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 6cb059fe702c9eb4dbb93569ac8e5c70
+      internalID: -310090398
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: ishia_wall_bump_004
+      rect:
+        serializedVersion: 2
+        x: 174
+        y: 2507
+        width: 172
+        height: 374
+      alignment: 9
+      pivot: {x: 0.44186, y: 0.01604}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: b11329a214cbf1049bdb4ad02850bb46
+      internalID: -1838850127
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: ishia_wall_bump_006
+      rect:
+        serializedVersion: 2
+        x: 3395
+        y: 2901
+        width: 172
+        height: 375
+      alignment: 9
+      pivot: {x: 0.44186, y: 0.01867}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 5e8f5bca505f56046a34adade551a13e
+      internalID: 624595860
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: ishia_wall_push_000
+      rect:
+        serializedVersion: 2
+        x: 1314
+        y: 2509
+        width: 179
+        height: 372
+      alignment: 9
+      pivot: {x: 0.43017, y: 0.01613}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: d6daec744c77efc4d9a3236cac588970
+      internalID: -429415890
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: ishia_wall_push_004
+      rect:
+        serializedVersion: 2
+        x: 945
+        y: 2508
+        width: 177
+        height: 373
+      alignment: 9
+      pivot: {x: 0.42938, y: 0.01609}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 4d822a00d015a9043ae37662830378e7
+      internalID: 798942246
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: ishia_wall_push_008
+      rect:
+        serializedVersion: 2
+        x: 2796
+        y: 2900
+        width: 173
+        height: 376
+      alignment: 9
+      pivot: {x: 0.43931, y: 0.01862}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 8f47111ca8371164f8a313933ab39d45
+      internalID: 1495225090
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: ishia_wall_push_012
+      rect:
+        serializedVersion: 2
+        x: 3575
+        y: 2901
+        width: 170
+        height: 375
+      alignment: 9
+      pivot: {x: 0.44706, y: 0.016}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 7377d1a622fb001489ab13ccaeb6c9f7
+      internalID: 1262195075
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: ishia_wall_push_016
+      rect:
+        serializedVersion: 2
+        x: 2249
+        y: 2899
+        width: 169
+        height: 377
+      alignment: 9
+      pivot: {x: 0.4497, y: 0.01857}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 8d180af363c197f4e996e375ad8cb448
+      internalID: 404141586
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: ishia_wall_push_020
+      rect:
+        serializedVersion: 2
+        x: 2426
+        y: 2899
+        width: 170
+        height: 377
+      alignment: 9
+      pivot: {x: 0.44706, y: 0.01857}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: ebeaf92463c48044db38e1fa6b70f0f7
+      internalID: -582988737
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: ishia_wall_push_024
+      rect:
+        serializedVersion: 2
+        x: 3753
+        y: 2901
+        width: 173
+        height: 375
+      alignment: 9
+      pivot: {x: 0.43931, y: 0.016}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 4d24713113985c24b95d1a7fdd975d4a
+      internalID: -594055489
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: ishia_wall_push_028
+      rect:
+        serializedVersion: 2
+        x: 354
+        y: 2507
+        width: 176
+        height: 374
+      alignment: 9
+      pivot: {x: 0.4375, y: 0.01872}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: a872d37639e9cec47b48fc745fd42b1d
+      internalID: -1478618473
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: ishia_wall_release_000
+      rect:
+        serializedVersion: 2
+        x: 538
+        y: 2507
+        width: 172
+        height: 374
+      alignment: 9
+      pivot: {x: 0.44186, y: 0.01604}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 025bae9e3a8f824429b412c24df590c8
+      internalID: 1175262437
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: ishia_wall_release_001
+      rect:
+        serializedVersion: 2
+        x: 2077
+        y: 2898
+        width: 164
+        height: 378
+      alignment: 9
+      pivot: {x: 0.46341, y: 0.01852}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 6faaaf4654b3f664b8efc30559cc94ab
+      internalID: -884188175
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: ishia_wall_release_002
+      rect:
+        serializedVersion: 2
+        x: 1174
+        y: 2892
+        width: 149
+        height: 384
+      alignment: 9
+      pivot: {x: 0.51007, y: 0.01562}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: ea2250562b4f4194c81843c3764597f8
+      internalID: -1664067873
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: ishia_wall_release_003
+      rect:
+        serializedVersion: 2
+        x: 1026
+        y: 2891
+        width: 140
+        height: 385
+      alignment: 9
+      pivot: {x: 0.52143, y: 0.01558}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: b63e713962350bf41a67a797328d2a37
+      internalID: 1303417639
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: ishia_wall_release_004
+      rect:
+        serializedVersion: 2
+        x: 361
+        y: 2889
+        width: 134
+        height: 387
+      alignment: 9
+      pivot: {x: 0.50746, y: 0.01292}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 8dbd86a5d3b523147aba105fdfef0f41
+      internalID: 1670434835
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: ishia_wall_release_005
+      rect:
+        serializedVersion: 2
+        x: 3336
+        y: 3287
+        width: 134
+        height: 389
+      alignment: 9
+      pivot: {x: 0.49254, y: 0.01542}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 15a97c9943754884f8a2c11e57dff2c0
+      internalID: -2081419353
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: ishia_wall_release_006
+      rect:
+        serializedVersion: 2
+        x: 3478
+        y: 3287
+        width: 130
+        height: 389
+      alignment: 9
+      pivot: {x: 0.49231, y: 0.01542}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 212b3597bd9b28c4c957077071ae7cf3
+      internalID: -2120869254
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: ishia_wall_release_007
+      rect:
+        serializedVersion: 2
+        x: 2274
+        y: 3285
+        width: 136
+        height: 391
+      alignment: 9
+      pivot: {x: 0.50735, y: 0.01279}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 4c10a715b90dd3344816e48731fe44d4
+      internalID: 1005443304
       vertices: []
       indices: 
       edges: []
@@ -3214,6 +3698,28 @@ TextureImporter:
       ishia_walk_013: -1569436562
       ishia_walk_014: 926828021
       ishia_walk_015: -1179419509
+      ishia_wall_bump_000: -1910633822
+      ishia_wall_bump_001: -107811665
+      ishia_wall_bump_002: 30298241
+      ishia_wall_bump_003: -310090398
+      ishia_wall_bump_004: -1838850127
+      ishia_wall_bump_006: 624595860
+      ishia_wall_push_000: -429415890
+      ishia_wall_push_004: 798942246
+      ishia_wall_push_008: 1495225090
+      ishia_wall_push_012: 1262195075
+      ishia_wall_push_016: 404141586
+      ishia_wall_push_020: -582988737
+      ishia_wall_push_024: -594055489
+      ishia_wall_push_028: -1478618473
+      ishia_wall_release_000: 1175262437
+      ishia_wall_release_001: -884188175
+      ishia_wall_release_002: -1664067873
+      ishia_wall_release_003: 1303417639
+      ishia_wall_release_004: 1670434835
+      ishia_wall_release_005: -2081419353
+      ishia_wall_release_006: -2120869254
+      ishia_wall_release_007: 1005443304
   mipmapLimitGroupName: 
   pSDRemoveMatte: 0
   userData: 

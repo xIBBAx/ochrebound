@@ -668,8 +668,8 @@ TextureImporter:
       name: kai_land_002
       rect:
         serializedVersion: 2
-        x: 2009
-        y: 1561
+        x: 3016
+        y: 1133
         width: 215
         height: 384
       alignment: 9
@@ -734,7 +734,7 @@ TextureImporter:
       name: kai_land_008
       rect:
         serializedVersion: 2
-        x: 3444
+        x: 3811
         y: 3214
         width: 194
         height: 426
@@ -756,7 +756,7 @@ TextureImporter:
       name: kai_land_010
       rect:
         serializedVersion: 2
-        x: 401
+        x: 955
         y: 2779
         width: 194
         height: 425
@@ -778,7 +778,7 @@ TextureImporter:
       name: kai_land_012
       rect:
         serializedVersion: 2
-        x: 997
+        x: 1915
         y: 2780
         width: 193
         height: 424
@@ -800,8 +800,8 @@ TextureImporter:
       name: kai_run_000
       rect:
         serializedVersion: 2
-        x: 3561
-        y: 2369
+        x: 4
+        y: 1525
         width: 251
         height: 401
       alignment: 9
@@ -822,8 +822,8 @@ TextureImporter:
       name: kai_run_001
       rect:
         serializedVersion: 2
-        x: 3820
-        y: 2369
+        x: 263
+        y: 1525
         width: 253
         height: 401
       alignment: 9
@@ -844,8 +844,8 @@ TextureImporter:
       name: kai_run_002
       rect:
         serializedVersion: 2
-        x: 1924
-        y: 1955
+        x: 2869
+        y: 1527
         width: 255
         height: 399
       alignment: 9
@@ -866,8 +866,8 @@ TextureImporter:
       name: kai_run_003
       rect:
         serializedVersion: 2
-        x: 1469
-        y: 1954
+        x: 2414
+        y: 1526
         width: 251
         height: 400
       alignment: 9
@@ -888,8 +888,8 @@ TextureImporter:
       name: kai_run_004
       rect:
         serializedVersion: 2
-        x: 4
-        y: 1953
+        x: 524
+        y: 1525
         width: 245
         height: 401
       alignment: 9
@@ -910,7 +910,7 @@ TextureImporter:
       name: kai_run_005
       rect:
         serializedVersion: 2
-        x: 4
+        x: 3370
         y: 2362
         width: 261
         height: 408
@@ -932,8 +932,8 @@ TextureImporter:
       name: kai_run_006
       rect:
         serializedVersion: 2
-        x: 3575
-        y: 2795
+        x: 2069
+        y: 2361
         width: 285
         height: 409
       alignment: 9
@@ -954,8 +954,8 @@ TextureImporter:
       name: kai_run_007
       rect:
         serializedVersion: 2
-        x: 257
-        y: 1953
+        x: 777
+        y: 1525
         width: 296
         height: 401
       alignment: 9
@@ -976,8 +976,8 @@ TextureImporter:
       name: kai_run_008
       rect:
         serializedVersion: 2
-        x: 1481
-        y: 1560
+        x: 2488
+        y: 1132
         width: 297
         height: 385
       alignment: 9
@@ -998,8 +998,8 @@ TextureImporter:
       name: kai_run_009
       rect:
         serializedVersion: 2
-        x: 1186
-        y: 1559
+        x: 2193
+        y: 1131
         width: 287
         height: 386
       alignment: 9
@@ -1020,8 +1020,8 @@ TextureImporter:
       name: kai_run_010
       rect:
         serializedVersion: 2
-        x: 3676
-        y: 1966
+        x: 736
+        y: 1129
         width: 267
         height: 388
       alignment: 9
@@ -1042,8 +1042,8 @@ TextureImporter:
       name: kai_run_011
       rect:
         serializedVersion: 2
-        x: 2944
-        y: 1961
+        x: 4
+        y: 1124
         width: 251
         height: 393
       alignment: 9
@@ -1064,8 +1064,8 @@ TextureImporter:
       name: kai_skid_000
       rect:
         serializedVersion: 2
-        x: 1227
-        y: 1953
+        x: 1747
+        y: 1525
         width: 234
         height: 401
       alignment: 9
@@ -1086,8 +1086,8 @@ TextureImporter:
       name: kai_skid_001
       rect:
         serializedVersion: 2
-        x: 3618
-        y: 1582
+        x: 733
+        y: 753
         width: 239
         height: 363
       alignment: 9
@@ -1108,8 +1108,8 @@ TextureImporter:
       name: kai_skid_002
       rect:
         serializedVersion: 2
-        x: 4
-        y: 1196
+        x: 980
+        y: 763
         width: 259
         height: 353
       alignment: 9
@@ -1130,8 +1130,8 @@ TextureImporter:
       name: kai_skid_004
       rect:
         serializedVersion: 2
-        x: 271
-        y: 1214
+        x: 1247
+        y: 781
         width: 273
         height: 335
       alignment: 9
@@ -1152,8 +1152,8 @@ TextureImporter:
       name: kai_skid_006
       rect:
         serializedVersion: 2
-        x: 790
-        y: 1234
+        x: 1766
+        y: 801
         width: 288
         height: 315
       alignment: 9
@@ -1174,8 +1174,8 @@ TextureImporter:
       name: kai_skid_008
       rect:
         serializedVersion: 2
-        x: 552
-        y: 1233
+        x: 1528
+        y: 800
         width: 230
         height: 316
       alignment: 9
@@ -1196,8 +1196,8 @@ TextureImporter:
       name: kai_skid_009
       rect:
         serializedVersion: 2
-        x: 2669
-        y: 1571
+        x: 3676
+        y: 1143
         width: 212
         height: 374
       alignment: 9
@@ -1218,8 +1218,8 @@ TextureImporter:
       name: kai_skid_010
       rect:
         serializedVersion: 2
-        x: 459
-        y: 1558
+        x: 1466
+        y: 1130
         width: 199
         height: 387
       alignment: 9
@@ -1240,8 +1240,8 @@ TextureImporter:
       name: kai_skid_012
       rect:
         serializedVersion: 2
-        x: 2232
-        y: 1565
+        x: 3239
+        y: 1137
         width: 216
         height: 380
       alignment: 9
@@ -1262,8 +1262,8 @@ TextureImporter:
       name: kai_walk_000
       rect:
         serializedVersion: 2
-        x: 2676
-        y: 2785
+        x: 183
+        y: 2351
         width: 192
         height: 419
       alignment: 9
@@ -1284,7 +1284,7 @@ TextureImporter:
       name: kai_walk_002
       rect:
         serializedVersion: 2
-        x: 1406
+        x: 2324
         y: 2781
         width: 182
         height: 423
@@ -1306,8 +1306,8 @@ TextureImporter:
       name: kai_walk_004
       rect:
         serializedVersion: 2
-        x: 3842
-        y: 3214
+        x: 200
+        y: 2778
         width: 170
         height: 426
       alignment: 9
@@ -1328,7 +1328,7 @@ TextureImporter:
       name: kai_walk_006
       rect:
         serializedVersion: 2
-        x: 4
+        x: 378
         y: 2778
         width: 196
         height: 426
@@ -1350,7 +1350,7 @@ TextureImporter:
       name: kai_walk_008
       rect:
         serializedVersion: 2
-        x: 2441
+        x: 3728
         y: 2784
         width: 227
         height: 420
@@ -1372,7 +1372,7 @@ TextureImporter:
       name: kai_walk_010
       rect:
         serializedVersion: 2
-        x: 783
+        x: 1337
         y: 2779
         width: 206
         height: 425
@@ -1460,8 +1460,8 @@ TextureImporter:
       name: kai_crouch_001
       rect:
         serializedVersion: 2
-        x: 1728
-        y: 1955
+        x: 2673
+        y: 1527
         width: 188
         height: 399
       alignment: 9
@@ -1482,8 +1482,8 @@ TextureImporter:
       name: kai_crouch_002
       rect:
         serializedVersion: 2
-        x: 1086
-        y: 1259
+        x: 2062
+        y: 826
         width: 256
         height: 290
       alignment: 9
@@ -1504,8 +1504,8 @@ TextureImporter:
       name: kai_crouch_003
       rect:
         serializedVersion: 2
-        x: 292
-        y: 651
+        x: 1157
+        y: 198
         width: 282
         height: 260
       alignment: 9
@@ -1526,8 +1526,8 @@ TextureImporter:
       name: kai_crouch_idle_000
       rect:
         serializedVersion: 2
-        x: 3735
-        y: 925
+        x: 580
+        y: 195
         width: 281
         height: 263
       alignment: 9
@@ -1548,8 +1548,8 @@ TextureImporter:
       name: kai_crouch_idle_006
       rect:
         serializedVersion: 2
-        x: 4
-        y: 648
+        x: 869
+        y: 195
         width: 280
         height: 263
       alignment: 9
@@ -1570,8 +1570,8 @@ TextureImporter:
       name: kai_crouch_idle_012
       rect:
         serializedVersion: 2
-        x: 3448
-        y: 924
+        x: 293
+        y: 194
         width: 279
         height: 264
       alignment: 9
@@ -1592,8 +1592,8 @@ TextureImporter:
       name: kai_crouch_idle_018
       rect:
         serializedVersion: 2
-        x: 1443
-        y: 922
+        x: 2279
+        y: 470
         width: 279
         height: 266
       alignment: 9
@@ -1614,8 +1614,8 @@ TextureImporter:
       name: kai_crouch_idle_024
       rect:
         serializedVersion: 2
-        x: 1730
-        y: 922
+        x: 2566
+        y: 470
         width: 279
         height: 266
       alignment: 9
@@ -1636,8 +1636,8 @@ TextureImporter:
       name: kai_crouch_idle_030
       rect:
         serializedVersion: 2
-        x: 2017
-        y: 922
+        x: 2853
+        y: 470
         width: 278
         height: 266
       alignment: 9
@@ -1658,8 +1658,8 @@ TextureImporter:
       name: kai_crouch_idle_036
       rect:
         serializedVersion: 2
-        x: 2871
-        y: 923
+        x: 3707
+        y: 471
         width: 280
         height: 265
       alignment: 9
@@ -1680,8 +1680,8 @@ TextureImporter:
       name: kai_crouch_idle_042
       rect:
         serializedVersion: 2
-        x: 3159
-        y: 923
+        x: 4
+        y: 193
         width: 281
         height: 265
       alignment: 9
@@ -1702,8 +1702,8 @@ TextureImporter:
       name: kai_crouch_walk_000
       rect:
         serializedVersion: 2
-        x: 1350
-        y: 1269
+        x: 2326
+        y: 836
         width: 270
         height: 280
       alignment: 9
@@ -1724,8 +1724,8 @@ TextureImporter:
       name: kai_crouch_walk_001
       rect:
         serializedVersion: 2
-        x: 3037
-        y: 1279
+        x: 4
+        y: 466
         width: 269
         height: 270
       alignment: 9
@@ -1746,8 +1746,8 @@ TextureImporter:
       name: kai_crouch_walk_002
       rect:
         serializedVersion: 2
-        x: 2303
-        y: 922
+        x: 3139
+        y: 470
         width: 272
         height: 266
       alignment: 9
@@ -1768,8 +1768,8 @@ TextureImporter:
       name: kai_crouch_walk_003
       rect:
         serializedVersion: 2
-        x: 4
-        y: 919
+        x: 840
+        y: 467
         width: 281
         height: 269
       alignment: 9
@@ -1790,8 +1790,8 @@ TextureImporter:
       name: kai_crouch_walk_004
       rect:
         serializedVersion: 2
-        x: 2583
-        y: 922
+        x: 3419
+        y: 470
         width: 280
         height: 266
       alignment: 9
@@ -1812,8 +1812,8 @@ TextureImporter:
       name: kai_crouch_walk_005
       rect:
         serializedVersion: 2
-        x: 293
-        y: 921
+        x: 1129
+        y: 469
         width: 277
         height: 267
       alignment: 9
@@ -1834,8 +1834,8 @@ TextureImporter:
       name: kai_crouch_walk_006
       rect:
         serializedVersion: 2
-        x: 3314
-        y: 1279
+        x: 281
+        y: 466
         width: 272
         height: 270
       alignment: 9
@@ -1856,8 +1856,8 @@ TextureImporter:
       name: kai_crouch_walk_007
       rect:
         serializedVersion: 2
-        x: 2186
-        y: 1271
+        x: 3162
+        y: 838
         width: 268
         height: 278
       alignment: 9
@@ -1878,8 +1878,8 @@ TextureImporter:
       name: kai_crouch_walk_008
       rect:
         serializedVersion: 2
-        x: 1628
-        y: 1269
+        x: 2604
+        y: 836
         width: 267
         height: 280
       alignment: 9
@@ -1900,8 +1900,8 @@ TextureImporter:
       name: kai_crouch_walk_009
       rect:
         serializedVersion: 2
-        x: 2462
-        y: 1277
+        x: 3438
+        y: 844
         width: 283
         height: 272
       alignment: 9
@@ -1922,8 +1922,8 @@ TextureImporter:
       name: kai_crouch_walk_010
       rect:
         serializedVersion: 2
-        x: 578
-        y: 921
+        x: 1414
+        y: 469
         width: 291
         height: 267
       alignment: 9
@@ -1944,8 +1944,8 @@ TextureImporter:
       name: kai_crouch_walk_011
       rect:
         serializedVersion: 2
-        x: 3594
-        y: 1279
+        x: 561
+        y: 466
         width: 271
         height: 270
       alignment: 9
@@ -1966,8 +1966,8 @@ TextureImporter:
       name: kai_crouch_walk_012
       rect:
         serializedVersion: 2
-        x: 877
-        y: 921
+        x: 1713
+        y: 469
         width: 274
         height: 267
       alignment: 9
@@ -1988,8 +1988,8 @@ TextureImporter:
       name: kai_crouch_walk_013
       rect:
         serializedVersion: 2
-        x: 1159
-        y: 921
+        x: 1995
+        y: 469
         width: 276
         height: 267
       alignment: 9
@@ -2010,8 +2010,8 @@ TextureImporter:
       name: kai_crouch_walk_014
       rect:
         serializedVersion: 2
-        x: 2753
-        y: 1278
+        x: 3729
+        y: 845
         width: 276
         height: 271
       alignment: 9
@@ -2032,8 +2032,8 @@ TextureImporter:
       name: kai_crouch_walk_015
       rect:
         serializedVersion: 2
-        x: 1903
-        y: 1270
+        x: 2879
+        y: 837
         width: 275
         height: 279
       alignment: 9
@@ -2076,8 +2076,8 @@ TextureImporter:
       name: kai_jump_run_001
       rect:
         serializedVersion: 2
-        x: 2876
-        y: 2790
+        x: 579
+        y: 2356
         width: 211
         height: 414
       alignment: 9
@@ -2098,8 +2098,8 @@ TextureImporter:
       name: kai_jump_run_002
       rect:
         serializedVersion: 2
-        x: 3084
-        y: 2368
+        x: 3605
+        y: 1940
         width: 225
         height: 402
       alignment: 9
@@ -2120,8 +2120,8 @@ TextureImporter:
       name: kai_jump_run_003
       rect:
         serializedVersion: 2
-        x: 2456
-        y: 1569
+        x: 3463
+        y: 1141
         width: 205
         height: 376
       alignment: 9
@@ -2142,8 +2142,8 @@ TextureImporter:
       name: kai_jump_run_004
       rect:
         serializedVersion: 2
-        x: 2889
-        y: 1573
+        x: 4
+        y: 744
         width: 219
         height: 372
       alignment: 9
@@ -2164,8 +2164,8 @@ TextureImporter:
       name: kai_jump_run_005
       rect:
         serializedVersion: 2
-        x: 3116
-        y: 1577
+        x: 231
+        y: 748
         width: 231
         height: 368
       alignment: 9
@@ -2186,8 +2186,8 @@ TextureImporter:
       name: kai_jump_run_006
       rect:
         serializedVersion: 2
-        x: 3444
-        y: 1966
+        x: 504
+        y: 1129
         width: 224
         height: 388
       alignment: 9
@@ -2208,8 +2208,8 @@ TextureImporter:
       name: kai_jump_run_007
       rect:
         serializedVersion: 2
-        x: 2392
-        y: 2367
+        x: 2913
+        y: 1939
         width: 221
         height: 403
       alignment: 9
@@ -2230,8 +2230,8 @@ TextureImporter:
       name: kai_jump_run_008
       rect:
         serializedVersion: 2
-        x: 3095
-        y: 2792
+        x: 992
+        y: 2358
         width: 231
         height: 412
       alignment: 9
@@ -2252,8 +2252,8 @@ TextureImporter:
       name: kai_jump_run_009
       rect:
         serializedVersion: 2
-        x: 3334
-        y: 2794
+        x: 1231
+        y: 2360
         width: 233
         height: 410
       alignment: 9
@@ -2340,8 +2340,8 @@ TextureImporter:
       name: kai_jump_stand_003
       rect:
         serializedVersion: 2
-        x: 1716
-        y: 2366
+        x: 2027
+        y: 1938
         width: 250
         height: 404
       alignment: 9
@@ -2362,8 +2362,8 @@ TextureImporter:
       name: kai_jump_stand_004
       rect:
         serializedVersion: 2
-        x: 666
-        y: 1559
+        x: 1673
+        y: 1131
         width: 257
         height: 386
       alignment: 9
@@ -2384,8 +2384,8 @@ TextureImporter:
       name: kai_jump_stand_005
       rect:
         serializedVersion: 2
-        x: 3355
-        y: 1578
+        x: 470
+        y: 749
         width: 255
         height: 367
       alignment: 9
@@ -2406,8 +2406,8 @@ TextureImporter:
       name: kai_jump_stand_006
       rect:
         serializedVersion: 2
-        x: 931
-        y: 1559
+        x: 1938
+        y: 1131
         width: 247
         height: 386
       alignment: 9
@@ -2428,8 +2428,8 @@ TextureImporter:
       name: kai_jump_stand_007
       rect:
         serializedVersion: 2
-        x: 3317
-        y: 2368
+        x: 3838
+        y: 1940
         width: 236
         height: 402
       alignment: 9
@@ -2494,8 +2494,8 @@ TextureImporter:
       name: kai_run_012
       rect:
         serializedVersion: 2
-        x: 2187
-        y: 1956
+        x: 3132
+        y: 1528
         width: 244
         height: 398
       alignment: 9
@@ -2516,8 +2516,8 @@ TextureImporter:
       name: kai_run_013
       rect:
         serializedVersion: 2
-        x: 561
-        y: 1953
+        x: 1081
+        y: 1525
         width: 236
         height: 401
       alignment: 9
@@ -2538,8 +2538,8 @@ TextureImporter:
       name: kai_run_014
       rect:
         serializedVersion: 2
-        x: 1974
-        y: 2366
+        x: 2285
+        y: 1938
         width: 207
         height: 404
       alignment: 9
@@ -2560,8 +2560,8 @@ TextureImporter:
       name: kai_run_015
       rect:
         serializedVersion: 2
-        x: 805
-        y: 1953
+        x: 1325
+        y: 1525
         width: 204
         height: 401
       alignment: 9
@@ -2582,8 +2582,8 @@ TextureImporter:
       name: kai_run_016
       rect:
         serializedVersion: 2
-        x: 1017
-        y: 1953
+        x: 1537
+        y: 1525
         width: 202
         height: 401
       alignment: 9
@@ -2604,8 +2604,8 @@ TextureImporter:
       name: kai_run_017
       rect:
         serializedVersion: 2
-        x: 2189
-        y: 2366
+        x: 2500
+        y: 1938
         width: 195
         height: 404
       alignment: 9
@@ -2626,7 +2626,7 @@ TextureImporter:
       name: kai_run_018
       rect:
         serializedVersion: 2
-        x: 273
+        x: 3639
         y: 2362
         width: 187
         height: 408
@@ -2648,8 +2648,8 @@ TextureImporter:
       name: kai_run_019
       rect:
         serializedVersion: 2
-        x: 3868
-        y: 2795
+        x: 2362
+        y: 2361
         width: 202
         height: 409
       alignment: 9
@@ -2670,8 +2670,8 @@ TextureImporter:
       name: kai_run_020
       rect:
         serializedVersion: 2
-        x: 2621
-        y: 2367
+        x: 3142
+        y: 1939
         width: 210
         height: 403
       alignment: 9
@@ -2692,8 +2692,8 @@ TextureImporter:
       name: kai_run_021
       rect:
         serializedVersion: 2
-        x: 236
-        y: 1558
+        x: 1243
+        y: 1130
         width: 215
         height: 387
       alignment: 9
@@ -2714,8 +2714,8 @@ TextureImporter:
       name: kai_run_022
       rect:
         serializedVersion: 2
-        x: 1786
-        y: 1560
+        x: 2793
+        y: 1132
         width: 215
         height: 385
       alignment: 9
@@ -2736,8 +2736,8 @@ TextureImporter:
       name: kai_run_023
       rect:
         serializedVersion: 2
-        x: 4
-        y: 1557
+        x: 1011
+        y: 1129
         width: 224
         height: 388
       alignment: 9
@@ -2758,8 +2758,8 @@ TextureImporter:
       name: kai_run_024
       rect:
         serializedVersion: 2
-        x: 3203
-        y: 1962
+        x: 263
+        y: 1125
         width: 233
         height: 392
       alignment: 9
@@ -2780,8 +2780,8 @@ TextureImporter:
       name: kai_run_025
       rect:
         serializedVersion: 2
-        x: 2693
-        y: 1959
+        x: 3638
+        y: 1531
         width: 243
         height: 395
       alignment: 9
@@ -2802,8 +2802,8 @@ TextureImporter:
       name: kai_run_stop_000
       rect:
         serializedVersion: 2
-        x: 2439
-        y: 1957
+        x: 3384
+        y: 1529
         width: 246
         height: 397
       alignment: 9
@@ -2824,8 +2824,8 @@ TextureImporter:
       name: kai_run_stop_001
       rect:
         serializedVersion: 2
-        x: 705
-        y: 2363
+        x: 406
+        y: 1935
         width: 247
         height: 407
       alignment: 9
@@ -2846,8 +2846,8 @@ TextureImporter:
       name: kai_run_stop_002
       rect:
         serializedVersion: 2
-        x: 1210
-        y: 2365
+        x: 1521
+        y: 1937
         width: 251
         height: 405
       alignment: 9
@@ -2868,8 +2868,8 @@ TextureImporter:
       name: kai_run_stop_003
       rect:
         serializedVersion: 2
-        x: 960
-        y: 2363
+        x: 661
+        y: 1935
         width: 242
         height: 407
       alignment: 9
@@ -2890,8 +2890,8 @@ TextureImporter:
       name: kai_run_stop_004
       rect:
         serializedVersion: 2
-        x: 1469
-        y: 2365
+        x: 1780
+        y: 1937
         width: 239
         height: 405
       alignment: 9
@@ -2912,8 +2912,8 @@ TextureImporter:
       name: kai_run_stop_005
       rect:
         serializedVersion: 2
-        x: 2839
-        y: 2367
+        x: 3360
+        y: 1939
         width: 237
         height: 403
       alignment: 9
@@ -2934,7 +2934,7 @@ TextureImporter:
       name: kai_run_stop_006
       rect:
         serializedVersion: 2
-        x: 468
+        x: 3834
         y: 2362
         width: 229
         height: 408
@@ -2956,7 +2956,7 @@ TextureImporter:
       name: kai_run_stop_008
       rect:
         serializedVersion: 2
-        x: 1198
+        x: 2116
         y: 2781
         width: 200
         height: 423
@@ -2978,8 +2978,8 @@ TextureImporter:
       name: kai_run_stop_010
       rect:
         serializedVersion: 2
-        x: 3646
-        y: 3214
+        x: 4
+        y: 2778
         width: 188
         height: 426
       alignment: 9
@@ -3000,7 +3000,7 @@ TextureImporter:
       name: kai_walk_001
       rect:
         serializedVersion: 2
-        x: 2243
+        x: 3530
         y: 2784
         width: 190
         height: 420
@@ -3022,7 +3022,7 @@ TextureImporter:
       name: kai_walk_003
       rect:
         serializedVersion: 2
-        x: 603
+        x: 1157
         y: 2779
         width: 172
         height: 425
@@ -3066,7 +3066,7 @@ TextureImporter:
       name: kai_walk_007
       rect:
         serializedVersion: 2
-        x: 1793
+        x: 2711
         y: 2782
         width: 216
         height: 422
@@ -3088,7 +3088,7 @@ TextureImporter:
       name: kai_walk_009
       rect:
         serializedVersion: 2
-        x: 2017
+        x: 2935
         y: 2782
         width: 218
         height: 422
@@ -3110,7 +3110,7 @@ TextureImporter:
       name: kai_walk_011
       rect:
         serializedVersion: 2
-        x: 208
+        x: 582
         y: 2778
         width: 185
         height: 426
@@ -3154,7 +3154,7 @@ TextureImporter:
       name: kai_walk_015
       rect:
         serializedVersion: 2
-        x: 1596
+        x: 2514
         y: 2781
         width: 189
         height: 423
@@ -3168,6 +3168,556 @@ TextureImporter:
       bones: []
       spriteID: 3a1ff912cc9a86b4e8c4baddddf7e74b
       internalID: -1323471152
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: kai_wall_bump_000
+      rect:
+        serializedVersion: 2
+        x: 383
+        y: 2355
+        width: 188
+        height: 415
+      alignment: 9
+      pivot: {x: 0.53723, y: 0.01687}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 6775529634815db4590f61e8b0b693ae
+      internalID: -857808873
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: kai_wall_bump_001
+      rect:
+        serializedVersion: 2
+        x: 1989
+        y: 1525
+        width: 201
+        height: 401
+      alignment: 9
+      pivot: {x: 0.49751, y: 0.01746}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 06eacd071b63f844e909e419a43a175e
+      internalID: 1973766893
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: kai_wall_bump_002
+      rect:
+        serializedVersion: 2
+        x: 2198
+        y: 1525
+        width: 208
+        height: 401
+      alignment: 9
+      pivot: {x: 0.5, y: 0.01995}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 2951f1d303b56b0439f219b5f40d0099
+      internalID: -1973920318
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: kai_wall_bump_003
+      rect:
+        serializedVersion: 2
+        x: 2703
+        y: 1938
+        width: 202
+        height: 404
+      alignment: 9
+      pivot: {x: 0.51485, y: 0.01733}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: ed87ed111e63cc048b6b5991be702074
+      internalID: 1218466316
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: kai_wall_bump_004
+      rect:
+        serializedVersion: 2
+        x: 4
+        y: 1934
+        width: 194
+        height: 408
+      alignment: 9
+      pivot: {x: 0.52062, y: 0.01716}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 1ad2638c8429dbe4ea1d29b9d3c583cd
+      internalID: 588532734
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: kai_wall_bump_006
+      rect:
+        serializedVersion: 2
+        x: 1472
+        y: 2360
+        width: 192
+        height: 410
+      alignment: 9
+      pivot: {x: 0.52083, y: 0.01707}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: e7375c63371141a4ba3fbda102de8ee0
+      internalID: -2074122030
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: kai_wall_push_000
+      rect:
+        serializedVersion: 2
+        x: 911
+        y: 1935
+        width: 195
+        height: 407
+      alignment: 9
+      pivot: {x: 0.50256, y: 0.0172}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 57e37a3cd6ab4534cb7e73de87fb9972
+      internalID: 423987944
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: kai_wall_push_004
+      rect:
+        serializedVersion: 2
+        x: 1114
+        y: 1935
+        width: 196
+        height: 407
+      alignment: 9
+      pivot: {x: 0.5051, y: 0.0172}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: d6773072d0e33694586c1ede6b67f344
+      internalID: -1889894709
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: kai_wall_push_008
+      rect:
+        serializedVersion: 2
+        x: 2572
+        y: 2361
+        width: 194
+        height: 409
+      alignment: 9
+      pivot: {x: 0.51546, y: 0.01711}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 62112cd0e89773740929ca84e2c2bd79
+      internalID: -958355042
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: kai_wall_push_012
+      rect:
+        serializedVersion: 2
+        x: 2774
+        y: 2361
+        width: 190
+        height: 409
+      alignment: 9
+      pivot: {x: 0.52632, y: 0.01711}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 43372f037da780a4daa67e20c7b19fec
+      internalID: 1381370830
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: kai_wall_push_016
+      rect:
+        serializedVersion: 2
+        x: 1672
+        y: 2360
+        width: 190
+        height: 410
+      alignment: 9
+      pivot: {x: 0.53158, y: 0.01707}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 6f152d41e181bd048848b0f481633c26
+      internalID: -938674864
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: kai_wall_push_020
+      rect:
+        serializedVersion: 2
+        x: 2972
+        y: 2361
+        width: 191
+        height: 409
+      alignment: 9
+      pivot: {x: 0.5288, y: 0.01711}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: ff7eb807be2196a409199ca2f9b5b642
+      internalID: 2073706391
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: kai_wall_push_024
+      rect:
+        serializedVersion: 2
+        x: 206
+        y: 1934
+        width: 192
+        height: 408
+      alignment: 9
+      pivot: {x: 0.51562, y: 0.01716}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 8f500a64052756d44b43e262b61a4cb4
+      internalID: -1055770745
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: kai_wall_push_028
+      rect:
+        serializedVersion: 2
+        x: 1318
+        y: 1935
+        width: 195
+        height: 407
+      alignment: 9
+      pivot: {x: 0.50769, y: 0.0172}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 9292c65e4c5d5334489c486f10a85fec
+      internalID: 1397688260
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: kai_wall_release_000
+      rect:
+        serializedVersion: 2
+        x: 3171
+        y: 2361
+        width: 191
+        height: 409
+      alignment: 9
+      pivot: {x: 0.51832, y: 0.01711}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: b87baae6345a7d84392ef67f3ab14df3
+      internalID: 1466378656
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: kai_wall_release_001
+      rect:
+        serializedVersion: 2
+        x: 1870
+        y: 2360
+        width: 191
+        height: 410
+      alignment: 9
+      pivot: {x: 0.5288, y: 0.01707}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: acb253a2b39325f4f992d9dfdfa632d1
+      internalID: -2080736241
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: kai_wall_release_002
+      rect:
+        serializedVersion: 2
+        x: 798
+        y: 2356
+        width: 186
+        height: 414
+      alignment: 9
+      pivot: {x: 0.54839, y: 0.01691}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 96ea67ffce94f6341ab61f4010361125
+      internalID: 67778293
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: kai_wall_release_003
+      rect:
+        serializedVersion: 2
+        x: 3342
+        y: 2783
+        width: 180
+        height: 421
+      alignment: 9
+      pivot: {x: 0.58889, y: 0.01663}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 11cd141120722934695f3b2a49b418f1
+      internalID: 1990224149
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: kai_wall_release_004
+      rect:
+        serializedVersion: 2
+        x: 4
+        y: 2350
+        width: 171
+        height: 420
+      alignment: 9
+      pivot: {x: 0.61988, y: 0.01429}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 6ce2067eed284eb4b91efd1841b5be7f
+      internalID: -1838851557
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: kai_wall_release_005
+      rect:
+        serializedVersion: 2
+        x: 3161
+        y: 2782
+        width: 173
+        height: 422
+      alignment: 9
+      pivot: {x: 0.61272, y: 0.01422}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 82029e5e792fd974db22d8560fb9a4fa
+      internalID: -1419473754
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: kai_wall_release_006
+      rect:
+        serializedVersion: 2
+        x: 775
+        y: 2778
+        width: 172
+        height: 426
+      alignment: 9
+      pivot: {x: 0.62209, y: 0.01643}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 3b9e695f4f232b04aaecdcee911bde2f
+      internalID: -1057642032
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: kai_wall_release_007
+      rect:
+        serializedVersion: 2
+        x: 1551
+        y: 2779
+        width: 174
+        height: 425
+      alignment: 9
+      pivot: {x: 0.62069, y: 0.01412}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 845939b4593a7fb4c957cbae5b8b7029
+      internalID: 1086992244
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: kai_wall_release_008
+      rect:
+        serializedVersion: 2
+        x: 1733
+        y: 2779
+        width: 174
+        height: 425
+      alignment: 9
+      pivot: {x: 0.62069, y: 0.01412}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 69ac327e1fc9f9a47ab6e2acc13942a9
+      internalID: 1608141480
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: kai_wall_release_009
+      rect:
+        serializedVersion: 2
+        x: 3444
+        y: 3213
+        width: 175
+        height: 427
+      alignment: 9
+      pivot: {x: 0.62286, y: 0.01405}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 7cc57159590bb9b4dad98c2a80d4905e
+      internalID: -586953513
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: kai_wall_release_010
+      rect:
+        serializedVersion: 2
+        x: 3627
+        y: 3213
+        width: 176
+        height: 427
+      alignment: 9
+      pivot: {x: 0.63068, y: 0.01405}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: a3e4a8a5d07b43e4ba879820ddc7fd67
+      internalID: 1467289893
       vertices: []
       indices: 
       edges: []
@@ -3329,6 +3879,31 @@ TextureImporter:
       kai_walk_013: 893427321
       kai_walk_014: 374649453
       kai_walk_015: -1323471152
+      kai_wall_bump_000: -857808873
+      kai_wall_bump_001: 1973766893
+      kai_wall_bump_002: -1973920318
+      kai_wall_bump_003: 1218466316
+      kai_wall_bump_004: 588532734
+      kai_wall_bump_006: -2074122030
+      kai_wall_push_000: 423987944
+      kai_wall_push_004: -1889894709
+      kai_wall_push_008: -958355042
+      kai_wall_push_012: 1381370830
+      kai_wall_push_016: -938674864
+      kai_wall_push_020: 2073706391
+      kai_wall_push_024: -1055770745
+      kai_wall_push_028: 1397688260
+      kai_wall_release_000: 1466378656
+      kai_wall_release_001: -2080736241
+      kai_wall_release_002: 67778293
+      kai_wall_release_003: 1990224149
+      kai_wall_release_004: -1838851557
+      kai_wall_release_005: -1419473754
+      kai_wall_release_006: -1057642032
+      kai_wall_release_007: 1086992244
+      kai_wall_release_008: 1608141480
+      kai_wall_release_009: -586953513
+      kai_wall_release_010: 1467289893
   mipmapLimitGroupName: 
   pSDRemoveMatte: 0
   userData: 
