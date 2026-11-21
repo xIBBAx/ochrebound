@@ -38,12 +38,12 @@ namespace Ochrebound.EditorTools
             public PillarJ[] pillars; public InspectJ[] inspect;
         }
 
-        static Sprite Import(string path, float ppu, Vector2 pivot, int maxSize = 2048, bool normals = true)
+        static Sprite Import(string path, float ppu, Vector2 pivot, int maxSize = 2048, bool normals = true, bool mips = false)
         {
             var ti = (TextureImporter)AssetImporter.GetAtPath(path);
             if (ti == null) return null;
             ti.textureType = TextureImporterType.Sprite; ti.spriteImportMode = SpriteImportMode.Single;
-            ti.spritePixelsPerUnit = ppu; ti.mipmapEnabled = false; ti.alphaIsTransparency = true;
+            ti.spritePixelsPerUnit = ppu; ti.mipmapEnabled = mips; ti.alphaIsTransparency = true;   // scaled-down layers need mips
             ti.textureCompression = TextureImporterCompression.CompressedHQ; ti.maxTextureSize = maxSize;
             ti.wrapMode = TextureWrapMode.Clamp; ti.filterMode = FilterMode.Bilinear;
             var s = new TextureImporterSettings(); ti.ReadTextureSettings(s);
@@ -135,10 +135,23 @@ namespace Ochrebound.EditorTools
                 var lj = JsonUtility.FromJson<LayerJ>(ExtractObject(art, i + name.Length + 3));
                 var lg = new GameObject($"Layer {name}").AddComponent<ParallaxLayer>();
                 lg.Factor = lj.parallax;
+                // distant layers drawn at their perspective scale (they were modelled at play-plane size); the
+                // reference heights put the Copyhouse window and the upper town's ground where the frame shows them
+                float camX0 = spec.bounds.x0 + 4.98f, camX1 = spec.bounds.x1 - 4.98f;
+                if (name == "far")
+                {
+                    var (sc, off) = ParallaxLayer.Fit(lj.parallax, -7f, 112f, camX0, camX1, 4.98f, 17.0f, 4.0f, 1.5f);
+                    lg.Scale = sc; lg.Offset = off;
+                }
+                else if (name == "mid")
+                {
+                    var (sc, off) = ParallaxLayer.Fit(lj.parallax, -7f, 108f, camX0, camX1, 4.98f, 3.4f, 1.9f, 1.5f);
+                    lg.Scale = sc; lg.Offset = off;
+                }
                 layers[name] = lg.transform;
                 foreach (var t in lj.tiles)
                 {
-                    var sp = Import($"{Art}/{t.file}", 192, Vector2.zero, 1024);
+                    var sp = Import($"{Art}/{t.file}", 192, Vector2.zero, 1024, true, name == "far" || name == "mid");
                     var sr = Sprite(Path.GetFileNameWithoutExtension(t.file), sp, lg.transform, new Vector3(t.x, t.y, 0), orders[name]);
                 }
             }
@@ -318,7 +331,12 @@ namespace Ochrebound.EditorTools
             {
                 var pageSp = Import(Art + "/smooth_page.png", 96f / 0.30f, new Vector2(0.5f, 0.5f), 256, false);
                 var pg = Sprite("Smooth page", pageSp, far, Vector3.zero, -55, false);
-                pg.gameObject.AddComponent<SmoothPageDrift>().Window = new Vector2(21.56f, 12.6f);
+                var drift = pg.gameObject.AddComponent<SmoothPageDrift>();
+                drift.Window = new Vector2(21.56f, 17.0f);   // the new Copyhouse's open shutter (far-layer local)
+                var farLayer = far.GetComponent<ParallaxLayer>();
+                float fs = farLayer != null ? farLayer.Scale : 1f;
+                pg.transform.localScale = Vector3.one * (0.7f / Mathf.Max(0.05f, fs));   // ~0.2 m on screen: a distant sheet
+                drift.PathScale = 0.8f / Mathf.Max(0.05f, fs);
             }
 
             // Inkmarks, set in the corner like a page number
