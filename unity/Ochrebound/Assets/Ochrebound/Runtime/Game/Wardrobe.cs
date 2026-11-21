@@ -42,48 +42,4 @@ namespace Ochrebound.Game
 
         public static Dye Find(string item) => Dyes.Find(d => d.Item == item);
     }
-
-    /// <summary>Applies the equipped dyes (or a preview) to a character sprite through a property block.</summary>
-    [RequireComponent(typeof(SpriteRenderer))]
-    public sealed class DyeApplier : MonoBehaviour
-    {
-        public FrameAnimator Animator;
-        public string CharacterOverride;                 // select screen: each candidate is fixed
-        public readonly Dictionary<string, string> Preview = new Dictionary<string, string>();   // slot -> item
-        SpriteRenderer sr; MaterialPropertyBlock mpb;
-        static readonly int ClassId = Shader.PropertyToID("_DyeClass");
-        static readonly int[] RatioId = { Shader.PropertyToID("_DyeRatio0"), Shader.PropertyToID("_DyeRatio1"), Shader.PropertyToID("_DyeRatio2") };
-
-        void Awake() { sr = GetComponent<SpriteRenderer>(); mpb = new MaterialPropertyBlock(); }
-
-        static Vector3 Lin(Color c) => new Vector3(Mathf.GammaToLinearSpace(c.r), Mathf.GammaToLinearSpace(c.g), Mathf.GammaToLinearSpace(c.b));
-
-        void LateUpdate()
-        {
-            if (Animator == null || Animator.Art == null) return;
-            string ch = string.IsNullOrEmpty(CharacterOverride) ? Animator.Art.CharacterId : CharacterOverride;
-            var state = ProgressService.Instance.State;
-            var ids = Vector4.zero;
-            sr.GetPropertyBlock(mpb);
-            int k = 0;
-            foreach (var slot in Wardrobe.Slots(ch))
-            {
-                string item = Preview.TryGetValue(slot, out var p) ? p : (state.Equipped.TryGetValue($"{ch}/{slot}", out var e) ? e : null);
-                var dye = item != null ? Wardrobe.Find(item) : null;
-                var pc = dye != null ? Animator.Art.Classes.Find(c => c.Name == dye.Class) : null;
-                Vector4 ratio = Vector4.one;
-                if (dye != null && pc != null && !dye.Original)
-                {
-                    var a = Lin(dye.Srgb); var b = Lin(pc.Srgb);
-                    ratio = new Vector4(Mathf.Clamp(a.x / Mathf.Max(b.x, 0.01f), 0.05f, 4f), Mathf.Clamp(a.y / Mathf.Max(b.y, 0.01f), 0.05f, 4f),
-                                        Mathf.Clamp(a.z / Mathf.Max(b.z, 0.01f), 0.05f, 4f), 1);
-                    ids[k] = pc.Id;
-                }
-                mpb.SetVector(RatioId[k], ratio);
-                k++;
-            }
-            mpb.SetVector(ClassId, ids);
-            sr.SetPropertyBlock(mpb);
-        }
-    }
 }

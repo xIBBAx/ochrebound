@@ -315,6 +315,19 @@ namespace Ochrebound.EditorTools
                 }
             }
 
+            // the dyer's stall in the Paper Market: the Atelier, opened on the player in the town itself
+            {
+                var panel = new GameObject("Atelier").AddComponent<Atelier>();
+                panel.Display = display; panel.Text = text;
+                panel.Paper = Sprite("Atelier paper", Import(Art + "/slip.png", 1200f / 3.8f, new Vector2(0.5f, 0.5f), 2048, false), panel.transform, new Vector3(0, -0.15f, 0.05f), 59, false);
+                panel.Paper.transform.localScale = new Vector3(1f, 1.15f, 1f);
+                panel.gameObject.SetActive(false);
+                var st = new GameObject("Dyer's stall").AddComponent<AtelierStation>();
+                st.transform.position = new Vector3(6.3f, 0.9f, 0);
+                st.Panel = panel; st.Body = body; st.PlayerDye = anim.GetComponent<DyeApplier>();
+                st.Prompt = Text("Dyer prompt", "the dyer", italic, 1.6f, new Vector3(0, 1.45f, 0), st.transform, 0f, 2f);
+            }
+
             // canon clues: thumbprints on the bridge posts (a pair on the first: one is tiny), the stamped smooth page,
             // chalk outlines where the town means to build next
             var clueRoot = new GameObject("Clues").transform;
@@ -394,8 +407,9 @@ namespace Ochrebound.EditorTools
             body.Tuning = AssetDatabase.LoadAssetAtPath<MovementTuningAsset>(ProjectSetup.TuningPath);
             body.WorldMask = 1 << ProjectSetup.WorldLayer;
             var visual = new GameObject("Visual"); visual.transform.SetParent(root.transform, false);
-            var sr = visual.AddComponent<SpriteRenderer>(); sr.sharedMaterial = ProjectSetup.SpriteLit; sr.sortingOrder = 10;
+            var sr = visual.AddComponent<SpriteRenderer>(); sr.sharedMaterial = ProjectSetup.CharacterDye != null ? ProjectSetup.CharacterDye : ProjectSetup.SpriteLit; sr.sortingOrder = 10;
             anim = visual.AddComponent<FrameAnimator>();
+            visual.AddComponent<DyeApplier>().Animator = anim;
             anim.Art = AssetDatabase.LoadAssetAtPath<CharacterArt>(CharacterArtImporter.Root + "/Ishia/IshiaArt.asset");
             body.Visual = visual.transform;
             driver = root.AddComponent<CharacterAnimationDriver>();

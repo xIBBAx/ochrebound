@@ -125,24 +125,39 @@ namespace Ochrebound.EditorTools
                 root.position = new Vector3(x, 0, 0);
                 var vis = new GameObject("Visual"); vis.transform.SetParent(root, false);
                 if (i == 1) vis.transform.localScale = new Vector3(-1, 1, 1);   // they face each other
-                var sr = vis.AddComponent<SpriteRenderer>(); sr.sharedMaterial = ProjectSetup.SpriteLit; sr.sortingOrder = 10;
+                var sr = vis.AddComponent<SpriteRenderer>(); sr.sharedMaterial = ProjectSetup.CharacterDye != null ? ProjectSetup.CharacterDye : ProjectSetup.SpriteLit; sr.sortingOrder = 10;
                 var fa = vis.AddComponent<FrameAnimator>(); fa.Art = e.Art;
+                var dye = vis.AddComponent<DyeApplier>(); dye.Animator = fa; dye.CharacterOverride = e.Id;
                 var lamp = new GameObject("Lamp").AddComponent<Light2D>();
                 lamp.transform.position = new Vector3(x * 0.85f, 2.3f, 0);
                 lamp.lightType = Light2D.LightType.Point; lamp.pointLightOuterRadius = 2.6f; lamp.pointLightInnerRadius = 0.5f;
                 lamp.color = new Color(1f, 0.86f, 0.66f); lamp.intensity = 0.4f;
                 cands[i] = new CharacterSelect.Candidate
                 {
-                    Id = e.Id, Root = root, Anim = fa, Sprite = sr, Lamp = lamp, WalkDirection = i == 0 ? 1f : -1f,
+                    Id = e.Id, Root = root, Anim = fa, Sprite = sr, Lamp = lamp, WalkDirection = i == 0 ? 1f : -1f, Dye = dye,
                     Name = Text("Name", e.DisplayName, display, 3.4f, new Vector2(x, -0.56f)),
                     Epithet = Text("Epithet", e.Epithet, italic, 2.1f, new Vector2(x, -0.88f)),
                     Line = Text("Line", e.Line, text, 1.7f, new Vector2(x, -1.13f)),
                 };
             }
             select.Candidates = cands;
+            var atelier = new GameObject("Atelier").AddComponent<Atelier>();
+            atelier.Display = display; atelier.Text = text; atelier.Width = 3.6f;
+            atelier.transform.position = new Vector3(0, 0.55f, -0.5f);
+            var paperSp = AssetDatabase.LoadAssetAtPath<Sprite>(ProjectSetup.Root + "/Art/World/slip.png");
+            if (paperSp != null)
+            {
+                var pgo = new GameObject("Atelier paper"); pgo.transform.SetParent(atelier.transform, false);
+                pgo.transform.localPosition = new Vector3(0, -0.15f, 0.05f);
+                atelier.Paper = pgo.AddComponent<SpriteRenderer>(); atelier.Paper.sprite = paperSp; atelier.Paper.sortingOrder = 59;
+                float sx = 3.9f / paperSp.bounds.size.x, sy = 3.75f / paperSp.bounds.size.y;
+                pgo.transform.localScale = new Vector3(sx, sy, 1f);
+            }
+            atelier.gameObject.SetActive(false);
+            select.Atelier = atelier;
             Text("Title", "Ochrebound", display, 5.2f, new Vector2(0, 3.05f));
             Text("Question", "Who walks the Margin this morning?", italic, 2.2f, new Vector2(0, 2.55f), 0.85f);
-            Text("Prompt", "Left / Right  to choose        Enter / A  to set off", text, 1.5f, new Vector2(0, -1.45f), 0.7f);
+            Text("Prompt", "Left / Right  to choose      W / Y  the Atelier      Enter / A  to set off", text, 1.5f, new Vector2(0, -1.45f), 0.7f);
             var indep = Text("Independence", "An independent personal project. Not affiliated with or endorsed by Anthropic, OpenAI or Anomaly.", text, 1.05f, new Vector2(0, -1.66f), 0.45f);
             indep.rectTransform.sizeDelta = new Vector2(12f, 0.4f);
             var wash = new GameObject("Wash").AddComponent<SpriteRenderer>();

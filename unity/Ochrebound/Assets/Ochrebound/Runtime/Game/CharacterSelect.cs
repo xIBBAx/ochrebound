@@ -27,10 +27,12 @@ namespace Ochrebound.Game
             public Light2D Lamp;
             public TextMeshPro Name, Epithet, Line;
             public float WalkDirection = 1f;
+            public DyeApplier Dye;
             [NonSerialized] public float Lit, LitVel;
         }
 
         public Candidate[] Candidates = Array.Empty<Candidate>();
+        public Atelier Atelier;   // W / Tab / controller North on the chosen one: try dyes on before setting off
         public SpriteRenderer Wash;               // full-screen paper sheet for the dissolve
         public string NextScene = "SunlitMargin";
         public float LitIntensity = 1.15f, ShadeIntensity = 0.32f;
@@ -90,6 +92,13 @@ namespace Ochrebound.Game
         {
             float dt = Time.deltaTime;
             navCooldown -= dt;
+            if (Atelier != null && (Atelier.IsOpen || Atelier.ClosedFrame == Time.frameCount)) { t += dt; return; }
+            if (!confirmed && Atelier != null && !demo)
+            {
+                var kb = Keyboard.current; var gp = Gamepad.current;
+                bool wardrobe = (kb != null && (kb.wKey.wasPressedThisFrame || kb.tabKey.wasPressedThisFrame)) || (gp != null && gp.buttonNorth.wasPressedThisFrame);
+                if (wardrobe) { var c = Candidates[index]; Atelier.Open(c.Id, c.Dye, c.Anim); return; }
+            }
             if (!confirmed)
             {
                 int nav = ReadNav(out bool confirm);

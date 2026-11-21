@@ -38,6 +38,7 @@ namespace Ochrebound.Game
         public float PixelsPerMetre = 256f;
         [Serializable] public sealed class PaintClass { public string Name; public int Id; public Color Srgb; }
         public List<PaintClass> Classes = new List<PaintClass>();   // ids in the _ClassTex mask; flat colours for dyes
+        public Color Ink = new Color(0.165f, 0.11f, 0.09f);          // the line colour (art/spec/style.json): dyes never touch it
         public List<AnimClip> Clips = new List<AnimClip>();
         Dictionary<string, AnimClip> map;
 

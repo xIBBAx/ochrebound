@@ -65,10 +65,11 @@ namespace Ochrebound.EditorTools
             var visual = new GameObject("Visual");
             visual.transform.SetParent(root.transform, false);
             var sr = visual.AddComponent<SpriteRenderer>();
-            sr.sharedMaterial = ProjectSetup.SpriteLit;
+            sr.sharedMaterial = ProjectSetup.CharacterDye != null ? ProjectSetup.CharacterDye : ProjectSetup.SpriteLit;
             sr.sortingOrder = 10;
             var anim = visual.AddComponent<FrameAnimator>();
             anim.Art = AssetDatabase.LoadAssetAtPath<CharacterArt>(CharacterArtImporter.Root + "/Ishia/IshiaArt.asset");
+            visual.AddComponent<DyeApplier>().Animator = anim;   // wears whatever the ledger says is equipped
             body.Visual = visual.transform;
             var driver = root.AddComponent<CharacterAnimationDriver>();
             driver.Body = body;

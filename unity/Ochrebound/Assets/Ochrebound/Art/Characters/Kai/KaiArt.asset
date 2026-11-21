@@ -42,6 +42,7 @@ MonoBehaviour:
   - Name: sclera
     Id: 9
     Srgb: {r: 1, g: 1, b: 1, a: 1}
+  Ink: {r: 0.16470589, g: 0.10980392, b: 0.09019608, a: 1}
   Clips:
   - Name: crouch
     Loop: 0

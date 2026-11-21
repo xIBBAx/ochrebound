@@ -17,7 +17,7 @@ namespace Ochrebound.EditorTools
         [Serializable] class DrawingJ { public string name; public float hold, yaw, t; public int frame, page, planted; public float[] scarf, rect, pivot, feet; }
         [Serializable] class ClipJ { public string name; public bool loop; public float speed, stride_m; public string index; public DrawingJ[] drawings; }
         [Serializable] class ClassJ { public string name; public int id; public float[] rgb; }
-        [Serializable] class AtlasJ { public string character; public float ppm; public Page[] pages; public ClipJ[] clips; public ClassJ[] classes; }
+        [Serializable] class AtlasJ { public string character; public float ppm; public Page[] pages; public ClipJ[] clips; public ClassJ[] classes; public string ink; }
 
         public const string Root = "Assets/Ochrebound/Art/Characters";
 
@@ -43,15 +43,22 @@ namespace Ochrebound.EditorTools
                 ni.textureCompression = TextureImporterCompression.CompressedHQ;
                 ni.SaveAndReimport();
                 var normalTex = AssetDatabase.LoadAssetAtPath<Texture2D>(nrmPath);
-                // paint-class mask (runtime dyes): exact ids, so point filtered, no mips, uncompressed
+                // paint-class mask (runtime dyes): R = class id, G = ink coverage. Exact ids, so point filtered, no mips,
+                // uncompressed RG16 (the shader takes four taps and filters the dye itself)
                 string mskPath = colPath.Replace(".png", "_m.png");
                 Texture2D maskTex = null;
                 var mi = (TextureImporter)AssetImporter.GetAtPath(mskPath);
                 if (mi != null)
                 {
-                    mi.textureType = TextureImporterType.SingleChannel; mi.sRGBTexture = false; mi.mipmapEnabled = false;
+                    mi.textureType = TextureImporterType.Default; mi.sRGBTexture = false; mi.mipmapEnabled = false;
+                    mi.alphaSource = TextureImporterAlphaSource.None; mi.npotScale = TextureImporterNPOTScale.None;
                     mi.filterMode = FilterMode.Point; mi.wrapMode = TextureWrapMode.Clamp; mi.maxTextureSize = 4096;
                     mi.textureCompression = TextureImporterCompression.Uncompressed;
+                    mi.SetPlatformTextureSettings(new TextureImporterPlatformSettings
+                    {
+                        name = "Standalone", overridden = true, maxTextureSize = 4096,
+                        format = TextureImporterFormat.RG16, textureCompression = TextureImporterCompression.Uncompressed,
+                    });
                     mi.SaveAndReimport();
                     maskTex = AssetDatabase.LoadAssetAtPath<Texture2D>(mskPath);
                 }
@@ -131,6 +138,7 @@ namespace Ochrebound.EditorTools
                 }
                 art.Clips.Add(clip);
             }
+            if (!string.IsNullOrEmpty(data.ink) && ColorUtility.TryParseHtmlString(data.ink, out var inkColour)) art.Ink = inkColour;
             art.Classes.Clear();
             if (data.classes != null)
                 foreach (var c in data.classes)

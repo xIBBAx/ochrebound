@@ -74,26 +74,50 @@ Shader "Ochrebound/Sprite-Lit-Dye"
 
 
             // Ochrebound wardrobe: re-dye up to three paint classes (scarf, tunic, coat...) before lighting.
-            // The painted colour is scaled by (dye / original), so shading, pattern and ink survive the dye.
+            // Value transfer: the gouache under the line keeps its painted values (and a share, beta, of its painted hue
+            // variation) but takes the dye's real colour, so a red scarf dyed indigo is indigo, not a dark red. A plain
+            // per-channel multiply cannot do that: a red cloth has almost no blue to scale up.
+            // paint.py composited c = p*(1-k) + ink*k, so with W = (dye - beta*class) / Y(class) the dyed colour is
+            //     c' = W * (Y(c) - Y(ink)*k) + beta * (c - ink*k) + ink*k        (exact, no division; the line stays ink)
+            // _ClassTex: R = class id (point sampled), G = ink coverage k. Four taps over the bilinear footprint give the
+            // dye boundary the same soft edge the colour texture has, so dyed garments never shimmer in motion.
+            // tools/qa/dye_check.py runs this same formula on every drawing for every dye.
             TEXTURE2D(_ClassTex); SAMPLER(sampler_ClassTex);
             float4 _DyeClass;                    // class ids for slots x, y, z (0 = unused)
-            half4 _DyeRatio0, _DyeRatio1, _DyeRatio2;
+            half4 _DyeRatio0, _DyeRatio1, _DyeRatio2;   // W per slot (rgb)
+            half4 _DyeInk;                       // rgb: the line colour (linear); a: beta, the painted variation kept
+            float4 _DyeTexel;                    // 1 / class page size
 
-            half3 ApplyDye(half3 c, float2 uv)
+            half3 DyeTap(half2 s, half3 c, half yc, half3 inkC, half yi)
             {
-                float id = round(SAMPLE_TEXTURE2D(_ClassTex, sampler_ClassTex, uv).r * 255.0);
-                if (id > 0.5)
-                {
-                    if (abs(id - _DyeClass.x) < 0.5) c *= _DyeRatio0.rgb;
-                    else if (abs(id - _DyeClass.y) < 0.5) c *= _DyeRatio1.rgb;
-                    else if (abs(id - _DyeClass.z) < 0.5) c *= _DyeRatio2.rgb;
-                }
-                return c;
+                half id = round(s.r * 255.0);
+                half3 w;
+                if (id < 0.5) return c;
+                if (abs(id - _DyeClass.x) < 0.5) w = _DyeRatio0.rgb;
+                else if (abs(id - _DyeClass.y) < 0.5) w = _DyeRatio1.rgb;
+                else if (abs(id - _DyeClass.z) < 0.5) w = _DyeRatio2.rgb;
+                else return c;
+                half k = s.g;
+                return max(w * (yc - yi * k) + _DyeInk.a * (c - inkC * k) + inkC * k, 0);
+            }
+
+            half3 ApplyDye(half3 c, float2 uv, half3 tint)
+            {
+                if (dot(_DyeClass, float4(1, 1, 1, 1)) < 0.5) return c;          // nothing dyed: no taps
+                const half3 lum = half3(0.2126, 0.7152, 0.0722);
+                half3 inkC = tint * _DyeInk.rgb;
+                half yi = dot(inkC, lum), yc = dot(c, lum);
+                float2 o = _DyeTexel.xy * 0.5;
+                half3 acc = DyeTap(SAMPLE_TEXTURE2D(_ClassTex, sampler_ClassTex, uv + float2(-o.x, -o.y)).rg, c, yc, inkC, yi);
+                acc += DyeTap(SAMPLE_TEXTURE2D(_ClassTex, sampler_ClassTex, uv + float2( o.x, -o.y)).rg, c, yc, inkC, yi);
+                acc += DyeTap(SAMPLE_TEXTURE2D(_ClassTex, sampler_ClassTex, uv + float2(-o.x,  o.y)).rg, c, yc, inkC, yi);
+                acc += DyeTap(SAMPLE_TEXTURE2D(_ClassTex, sampler_ClassTex, uv + float2( o.x,  o.y)).rg, c, yc, inkC, yi);
+                return acc * 0.25;
             }
             half4 LitFragment(Varyings input) : SV_Target
             {
                 half4 main = input.color * SAMPLE_TEXTURE2D(_MainTex, sampler_MainTex, input.uv);
-                main.rgb = ApplyDye(main.rgb, input.uv);
+                main.rgb = ApplyDye(main.rgb, input.uv, input.color.rgb);
                 const half4 mask = SAMPLE_TEXTURE2D(_MaskTex, sampler_MaskTex, input.uv);
                 const half3 normalTS = UnpackNormal(SAMPLE_TEXTURE2D(_NormalMap, sampler_NormalMap, input.uv));
                 SurfaceData2D surfaceData;

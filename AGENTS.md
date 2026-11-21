@@ -28,7 +28,9 @@ Checks: `tools/qa/pose_test.py` (deformation at the game angle and hand grips), 
 Locomotion is drawn densely with ground-locked feet (`tools/anim/locomotion.py`: heel, flat foot and ball each
 move backward at exactly ground speed while planted) and the game picks run/walk/crouch-walk drawings by
 distance travelled, jumps by vertical speed (`CharacterAnimationDriver`). One pipeline per character:
-`tools/art/char_pipeline.sh <id> run,walk,...` renders, paints (3 workers) and packs.
+`tools/art/char_pipeline.sh <id> run,walk,...` renders, paints (3 workers) and packs. After a paint.py or
+style.json change, `tools/art/repaint.sh <id>` repaints every shipped clip from the saved passes (no render) and
+repacks. The class page `<id>_<n>_m.png` is R = paint class, G = ink coverage (imported RG16, point filtered).
 
 ## Motion and camera QA (measure, don't eyeball)
 
@@ -41,6 +43,10 @@ Nothing about movement or the camera is "done" until all of these pass and the f
 | Motion (build) | `motion_gate.py --capture <id>=captures/<dir>` | foot drift as the build actually draws it, from telemetry |
 | Live playtest | `D:\ochrebound-tools\wcu-venv\Scripts\python.exe D:\ochrebound\tools\qa\playtest.py --character <id>` | real scan-code keystrokes into the real build (select screen, run, jumps, turnarounds, run stop, crouch); frames, montage, telemetry in `captures/playtest_<id>/` |
 | Montage | `~/.venvs/ochrebound/bin/python tools/qa/montage.py captures/<dir> out.png --modes run,air,...` | character-centred frames per animation mode, labelled with the drawing |
+| Dyes | `~/.venvs/ochrebound/bin/python tools/qa/dye_check.py` | the shader's dye formula on every drawing of every shipped clip, every dye and outfit: coverage, leakage, ink never dyed, line legibility, shading, clipping, fidelity to the named colour, distinctness, garment separation (report in `captures/qa/dye_report.json`) |
+
+No recordings (owner, 21 Nov): the capture, playtest and montage rows are not run during Milestone 1; the
+capture-free gates (motion on dumped curves, dyes, EditMode tests, build) are the evidence.
 
 The live playtest uses sshh12/windows-computer-use-mcp, installed in `D:\ochrebound-tools\wcu-venv` (pinned to
 `mcp<2`: the package's unpinned dependency pulls MCP SDK 2.x, which breaks its server). It is also registered as

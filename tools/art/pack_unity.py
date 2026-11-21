@@ -39,6 +39,9 @@ def main():
             nrm = np.array(Image.open(d / dr["file"].replace(".png", "_n.png")).convert("RGBA"))
             mp = d / dr["file"].replace(".png", "_m.png")
             msk = np.array(Image.open(mp)) if mp.exists() else np.zeros(col.shape[:2], np.uint8)
+            if msk.ndim == 2:                       # class only (no ink channel): treat as uncovered
+                msk = np.dstack([msk, np.zeros_like(msk), np.zeros_like(msk)])
+            msk = msk[..., :3]
             a = col[..., 3] > 0
             ys, xs = np.nonzero(a)
             x0, x1 = max(xs.min() - PAD, 0), min(xs.max() + PAD + 1, col.shape[1])
@@ -84,7 +87,7 @@ def main():
         col = np.zeros((H, PAGE, 4), np.uint8)
         nrm = np.zeros((H, PAGE, 4), np.uint8)
         nrm[..., :] = (128, 128, 255, 255)
-        msk = np.zeros((H, PAGE), np.uint8)
+        msk = np.zeros((H, PAGE, 3), np.uint8)       # R class id, G ink coverage (imported as RG16)
         for it in pg["items"]:
             col[it["y"]:it["y"] + it["h"], it["x"]:it["x"] + it["w"]] = it["col"]
             n = it["nrm"].copy()
@@ -93,7 +96,7 @@ def main():
             msk[it["y"]:it["y"] + it["h"], it["x"]:it["x"] + it["w"]] = it["msk"]
         Image.fromarray(col, "RGBA").save(dst / f"{cid}_{pi}.png", optimize=True)
         Image.fromarray(nrm, "RGBA").save(dst / f"{cid}_{pi}_n.png", optimize=True)
-        Image.fromarray(msk, "L").save(dst / f"{cid}_{pi}_m.png", optimize=True)
+        Image.fromarray(msk, "RGB").save(dst / f"{cid}_{pi}_m.png", optimize=True)
     by_name = {it["name"]: it for it in items}
     for clip in clips:
         for dr in clip["drawings"]:
@@ -109,6 +112,7 @@ def main():
     m0 = json.loads(next(p for p in sorted(src.iterdir()) if (p / "meta.json").exists()).joinpath("meta.json").read_text())
     cls, rgb = m0.get("materials", {}), m0.get("class_rgb", {})
     out["classes"] = [{"name": n, "id": int(i), "rgb": [float(v) for v in rgb.get(n, [1, 1, 1])]} for n, i in sorted(cls.items(), key=lambda kv: kv[1])]
+    out["ink"] = json.loads((ROOT / "art/spec/style.json").read_text())["ink"]["color"]
     (dst / f"{cid}_atlas.json").write_text(json.dumps(out, indent=1))
     fill = sum(it["w"] * it["h"] for it in items) / sum(PAGE * h for h in used_h)
     print(f"{len(items)} drawings, {len(pages)} pages {used_h}, fill {fill:.0%} -> {dst}")

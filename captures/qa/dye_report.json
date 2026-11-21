@@ -1,0 +1,1591 @@
+{
+ "report": {
+  "ishia": {
+   "scarf_vermilion": {
+    "slot": "scarf",
+    "class": "scarf",
+    "hex": null,
+    "drawings_missing": 0,
+    "missing_examples": [],
+    "leak_share": 0.002,
+    "ink_moved_share": 0.0,
+    "ink_pixels": 14094,
+    "line_gap_L": 15.9,
+    "fidelity_dE": null,
+    "fidelity_dHue": null,
+    "clip_share": 0.0,
+    "shading_ratio_median": 1.0,
+    "dE_vs_original": 0.0,
+    "garment_lab": [
+     29.3,
+     40.3,
+     30.3
+    ]
+   },
+   "tunic_teal": {
+    "slot": "tunic",
+    "class": "tunic",
+    "hex": null,
+    "drawings_missing": 0,
+    "missing_examples": [],
+    "leak_share": 0.0009,
+    "ink_moved_share": 0.0,
+    "ink_pixels": 24815,
+    "line_gap_L": 12.4,
+    "fidelity_dE": null,
+    "fidelity_dHue": null,
+    "clip_share": 0.0,
+    "shading_ratio_median": 1.0,
+    "dE_vs_original": 0.0,
+    "garment_lab": [
+     25.1,
+     -8.3,
+     3.5
+    ]
+   },
+   "scarf_saffron": {
+    "slot": "scarf",
+    "class": "scarf",
+    "hex": "#d29a35",
+    "drawings_missing": 0,
+    "missing_examples": [],
+    "leak_share": 0.002,
+    "ink_moved_share": 0.0,
+    "ink_pixels": 14094,
+    "line_gap_L": 40.2,
+    "fidelity_dE": 0.2,
+    "fidelity_dHue": 0.2,
+    "clip_share": 0.0005,
+    "shading_ratio_median": 1.012,
+    "dE_vs_original": 49.3,
+    "garment_lab": [
+     61.0,
+     11.0,
+     54.0
+    ]
+   },
+   "scarf_indigo": {
+    "slot": "scarf",
+    "class": "scarf",
+    "hex": "#3e548f",
+    "drawings_missing": 0,
+    "missing_examples": [],
+    "leak_share": 0.002,
+    "ink_moved_share": 0.0,
+    "ink_pixels": 14094,
+    "line_gap_L": 18.8,
+    "fidelity_dE": 0.4,
+    "fidelity_dHue": 0.7,
+    "clip_share": 0.0,
+    "shading_ratio_median": 1.003,
+    "dE_vs_original": 70.0,
+    "garment_lab": [
+     32.6,
+     9.7,
+     -32.6
+    ]
+   },
+   "tunic_madder": {
+    "slot": "tunic",
+    "class": "tunic",
+    "hex": "#8c3b2f",
+    "drawings_missing": 0,
+    "missing_examples": [],
+    "leak_share": 0.0009,
+    "ink_moved_share": 0.0,
+    "ink_pixels": 24815,
+    "line_gap_L": 19.4,
+    "fidelity_dE": 0.4,
+    "fidelity_dHue": 0.6,
+    "clip_share": 0.0002,
+    "shading_ratio_median": 1.005,
+    "dE_vs_original": 45.8,
+    "garment_lab": [
+     33.6,
+     32.3,
+     22.9
+    ]
+   },
+   "tunic_ochre": {
+    "slot": "tunic",
+    "class": "tunic",
+    "hex": "#b7812f",
+    "drawings_missing": 0,
+    "missing_examples": [],
+    "leak_share": 0.0009,
+    "ink_moved_share": 0.001,
+    "ink_pixels": 24815,
+    "line_gap_L": 35.7,
+    "fidelity_dE": 0.3,
+    "fidelity_dHue": 0.2,
+    "clip_share": 0.0014,
+    "shading_ratio_median": 1.01,
+    "dE_vs_original": 57.6,
+    "garment_lab": [
+     54.8,
+     12.8,
+     48.1
+    ]
+   },
+   "_outfits_min_separation": {
+    "scarf_vermilion+tunic_madder": 25.2,
+    "scarf_vermilion+tunic_ochre": 25.2,
+    "scarf_saffron+tunic_teal": 31.8,
+    "scarf_saffron+tunic_madder": 25.2,
+    "scarf_saffron+tunic_ochre": 25.2,
+    "scarf_indigo+tunic_teal": 45.3,
+    "scarf_indigo+tunic_madder": 25.2,
+    "scarf_indigo+tunic_ochre": 25.2
+   },
+   "_original_design_separation": {
+    "scarf~skin": 27.6,
+    "scarf~hair": 52.4,
+    "scarf~leather": 33.3,
+    "tunic~leather": 23.5,
+    "tunic~cream": 51.3,
+    "tunic~embroidery": 22.3
+   },
+   "_neighbours": {
+    "scarf": [
+     "skin",
+     "hair",
+     "leather"
+    ],
+    "tunic": [
+     "leather",
+     "cream",
+     "embroidery"
+    ]
+   }
+  },
+  "kai": {
+   "coat_indigo": {
+    "slot": "coat",
+    "class": "coat",
+    "hex": null,
+    "drawings_missing": 0,
+    "missing_examples": [],
+    "leak_share": 0.0017,
+    "ink_moved_share": 0.0,
+    "ink_pixels": 82916,
+    "line_gap_L": 2.8,
+    "fidelity_dE": null,
+    "fidelity_dHue": null,
+    "clip_share": 0.0,
+    "shading_ratio_median": 1.0,
+    "dE_vs_original": 0.0,
+    "garment_lab": [
+     14.8,
+     6.4,
+     1.7
+    ]
+   },
+   "scarf_rust": {
+    "slot": "scarf",
+    "class": "scarf",
+    "hex": null,
+    "drawings_missing": 0,
+    "missing_examples": [],
+    "leak_share": 0.0044,
+    "ink_moved_share": 0.0,
+    "ink_pixels": 18066,
+    "line_gap_L": 19.1,
+    "fidelity_dE": null,
+    "fidelity_dHue": null,
+    "clip_share": 0.0,
+    "shading_ratio_median": 1.0,
+    "dE_vs_original": 0.0,
+    "garment_lab": [
+     32.7,
+     29.6,
+     33.0
+    ]
+   },
+   "coat_forest": {
+    "slot": "coat",
+    "class": "coat",
+    "hex": "#3d5a3e",
+    "drawings_missing": 0,
+    "missing_examples": [],
+    "leak_share": 0.0017,
+    "ink_moved_share": 0.0003,
+    "ink_pixels": 82916,
+    "line_gap_L": 22.6,
+    "fidelity_dE": 0.5,
+    "fidelity_dHue": 1.2,
+    "clip_share": 0.0003,
+    "shading_ratio_median": 1.009,
+    "dE_vs_original": 34.7,
+    "garment_lab": [
+     36.8,
+     -18.0,
+     12.8
+    ]
+   },
+   "coat_oxblood": {
+    "slot": "coat",
+    "class": "coat",
+    "hex": "#5b2727",
+    "drawings_missing": 0,
+    "missing_examples": [],
+    "leak_share": 0.0017,
+    "ink_moved_share": 0.0,
+    "ink_pixels": 82916,
+    "line_gap_L": 11.8,
+    "fidelity_dE": 0.8,
+    "fidelity_dHue": 1.1,
+    "clip_share": 0.0003,
+    "shading_ratio_median": 1.006,
+    "dE_vs_original": 22.2,
+    "garment_lab": [
+     24.2,
+     24.2,
+     11.1
+    ]
+   },
+   "scarf_ash": {
+    "slot": "scarf",
+    "class": "scarf",
+    "hex": "#8d8985",
+    "drawings_missing": 0,
+    "missing_examples": [],
+    "leak_share": 0.0044,
+    "ink_moved_share": 0.0,
+    "ink_pixels": 18066,
+    "line_gap_L": 35.5,
+    "fidelity_dE": 0.5,
+    "fidelity_dHue": 0.0,
+    "clip_share": 0.0,
+    "shading_ratio_median": 1.003,
+    "dE_vs_original": 46.5,
+    "garment_lab": [
+     53.3,
+     1.2,
+     2.5
+    ]
+   },
+   "_outfits_min_separation": {
+    "coat_indigo+scarf_ash": 22.3,
+    "coat_forest+scarf_rust": 33.2,
+    "coat_forest+scarf_ash": 22.3,
+    "coat_oxblood+scarf_rust": 14.5,
+    "coat_oxblood+scarf_ash": 14.5
+   },
+   "_original_design_separation": {
+    "coat~skin": 49.4,
+    "coat~hair": 8.3,
+    "coat~cream": 49.5,
+    "coat~leather": 19.5,
+    "scarf~hair": 41.8,
+    "scarf~leather": 24.9,
+    "scarf~skin": 24.8,
+    "scarf~brass": 27.3,
+    "scarf~coat": 42.9,
+    "scarf~cream": 35.4
+   },
+   "_neighbours": {
+    "coat": [
+     "skin",
+     "hair",
+     "cream",
+     "leather"
+    ],
+    "scarf": [
+     "hair",
+     "leather",
+     "skin",
+     "brass",
+     "coat",
+     "cream"
+    ]
+   }
+  }
+ },
+ "findings": [
+  {
+   "character": "ishia",
+   "item": "scarf_vermilion",
+   "check": "coverage",
+   "pass": true,
+   "value": 0,
+   "limit": "every drawing"
+  },
+  {
+   "character": "ishia",
+   "item": "scarf_vermilion",
+   "check": "leakage",
+   "pass": true,
+   "value": 0.002,
+   "limit": "<= 2%"
+  },
+  {
+   "character": "ishia",
+   "item": "scarf_vermilion",
+   "check": "ink",
+   "pass": true,
+   "value": 0.0,
+   "limit": "<= 1% of fully inked pixels move > 3 L*"
+  },
+  {
+   "character": "ishia",
+   "item": "scarf_vermilion",
+   "check": "shading",
+   "pass": true,
+   "value": 1.0,
+   "limit": "0.7-1.4"
+  },
+  {
+   "character": "ishia",
+   "item": "scarf_vermilion",
+   "check": "clipping",
+   "pass": true,
+   "value": 0.0,
+   "limit": "<= 1%"
+  },
+  {
+   "character": "ishia",
+   "item": "tunic_teal",
+   "check": "coverage",
+   "pass": true,
+   "value": 0,
+   "limit": "every drawing"
+  },
+  {
+   "character": "ishia",
+   "item": "tunic_teal",
+   "check": "leakage",
+   "pass": true,
+   "value": 0.0009,
+   "limit": "<= 2%"
+  },
+  {
+   "character": "ishia",
+   "item": "tunic_teal",
+   "check": "ink",
+   "pass": true,
+   "value": 0.0,
+   "limit": "<= 1% of fully inked pixels move > 3 L*"
+  },
+  {
+   "character": "ishia",
+   "item": "tunic_teal",
+   "check": "shading",
+   "pass": true,
+   "value": 1.0,
+   "limit": "0.7-1.4"
+  },
+  {
+   "character": "ishia",
+   "item": "tunic_teal",
+   "check": "clipping",
+   "pass": true,
+   "value": 0.0,
+   "limit": "<= 1%"
+  },
+  {
+   "character": "ishia",
+   "item": "scarf_saffron",
+   "check": "coverage",
+   "pass": true,
+   "value": 0,
+   "limit": "every drawing"
+  },
+  {
+   "character": "ishia",
+   "item": "scarf_saffron",
+   "check": "leakage",
+   "pass": true,
+   "value": 0.002,
+   "limit": "<= 2%"
+  },
+  {
+   "character": "ishia",
+   "item": "scarf_saffron",
+   "check": "ink",
+   "pass": true,
+   "value": 0.0,
+   "limit": "<= 1% of fully inked pixels move > 3 L*"
+  },
+  {
+   "character": "ishia",
+   "item": "scarf_saffron",
+   "check": "line_reads",
+   "pass": true,
+   "value": 40.2,
+   "limit": ">= 15.0 L* (min of 15, original)"
+  },
+  {
+   "character": "ishia",
+   "item": "scarf_saffron",
+   "check": "shading",
+   "pass": true,
+   "value": 1.012,
+   "limit": "0.7-1.4"
+  },
+  {
+   "character": "ishia",
+   "item": "scarf_saffron",
+   "check": "clipping",
+   "pass": true,
+   "value": 0.0005,
+   "limit": "<= 1%"
+  },
+  {
+   "character": "ishia",
+   "item": "scarf_saffron",
+   "check": "distinct_from_original",
+   "pass": true,
+   "value": 49.3,
+   "limit": ">= 12 dE"
+  },
+  {
+   "character": "ishia",
+   "item": "scarf_saffron",
+   "check": "fidelity",
+   "pass": true,
+   "value": [
+    0.2,
+    0.2
+   ],
+   "limit": "<= 8 dE, <= 10 deg hue"
+  },
+  {
+   "character": "ishia",
+   "item": "scarf_indigo",
+   "check": "coverage",
+   "pass": true,
+   "value": 0,
+   "limit": "every drawing"
+  },
+  {
+   "character": "ishia",
+   "item": "scarf_indigo",
+   "check": "leakage",
+   "pass": true,
+   "value": 0.002,
+   "limit": "<= 2%"
+  },
+  {
+   "character": "ishia",
+   "item": "scarf_indigo",
+   "check": "ink",
+   "pass": true,
+   "value": 0.0,
+   "limit": "<= 1% of fully inked pixels move > 3 L*"
+  },
+  {
+   "character": "ishia",
+   "item": "scarf_indigo",
+   "check": "line_reads",
+   "pass": true,
+   "value": 18.8,
+   "limit": ">= 15.0 L* (min of 15, original)"
+  },
+  {
+   "character": "ishia",
+   "item": "scarf_indigo",
+   "check": "shading",
+   "pass": true,
+   "value": 1.003,
+   "limit": "0.7-1.4"
+  },
+  {
+   "character": "ishia",
+   "item": "scarf_indigo",
+   "check": "clipping",
+   "pass": true,
+   "value": 0.0,
+   "limit": "<= 1%"
+  },
+  {
+   "character": "ishia",
+   "item": "scarf_indigo",
+   "check": "distinct_from_original",
+   "pass": true,
+   "value": 70.0,
+   "limit": ">= 12 dE"
+  },
+  {
+   "character": "ishia",
+   "item": "scarf_indigo",
+   "check": "fidelity",
+   "pass": true,
+   "value": [
+    0.4,
+    0.7
+   ],
+   "limit": "<= 8 dE, <= 10 deg hue"
+  },
+  {
+   "character": "ishia",
+   "item": "tunic_madder",
+   "check": "coverage",
+   "pass": true,
+   "value": 0,
+   "limit": "every drawing"
+  },
+  {
+   "character": "ishia",
+   "item": "tunic_madder",
+   "check": "leakage",
+   "pass": true,
+   "value": 0.0009,
+   "limit": "<= 2%"
+  },
+  {
+   "character": "ishia",
+   "item": "tunic_madder",
+   "check": "ink",
+   "pass": true,
+   "value": 0.0,
+   "limit": "<= 1% of fully inked pixels move > 3 L*"
+  },
+  {
+   "character": "ishia",
+   "item": "tunic_madder",
+   "check": "line_reads",
+   "pass": true,
+   "value": 19.4,
+   "limit": ">= 12.4 L* (min of 15, original)"
+  },
+  {
+   "character": "ishia",
+   "item": "tunic_madder",
+   "check": "shading",
+   "pass": true,
+   "value": 1.005,
+   "limit": "0.7-1.4"
+  },
+  {
+   "character": "ishia",
+   "item": "tunic_madder",
+   "check": "clipping",
+   "pass": true,
+   "value": 0.0002,
+   "limit": "<= 1%"
+  },
+  {
+   "character": "ishia",
+   "item": "tunic_madder",
+   "check": "distinct_from_original",
+   "pass": true,
+   "value": 45.8,
+   "limit": ">= 12 dE"
+  },
+  {
+   "character": "ishia",
+   "item": "tunic_madder",
+   "check": "fidelity",
+   "pass": true,
+   "value": [
+    0.4,
+    0.6
+   ],
+   "limit": "<= 8 dE, <= 10 deg hue"
+  },
+  {
+   "character": "ishia",
+   "item": "tunic_ochre",
+   "check": "coverage",
+   "pass": true,
+   "value": 0,
+   "limit": "every drawing"
+  },
+  {
+   "character": "ishia",
+   "item": "tunic_ochre",
+   "check": "leakage",
+   "pass": true,
+   "value": 0.0009,
+   "limit": "<= 2%"
+  },
+  {
+   "character": "ishia",
+   "item": "tunic_ochre",
+   "check": "ink",
+   "pass": true,
+   "value": 0.001,
+   "limit": "<= 1% of fully inked pixels move > 3 L*"
+  },
+  {
+   "character": "ishia",
+   "item": "tunic_ochre",
+   "check": "line_reads",
+   "pass": true,
+   "value": 35.7,
+   "limit": ">= 12.4 L* (min of 15, original)"
+  },
+  {
+   "character": "ishia",
+   "item": "tunic_ochre",
+   "check": "shading",
+   "pass": true,
+   "value": 1.01,
+   "limit": "0.7-1.4"
+  },
+  {
+   "character": "ishia",
+   "item": "tunic_ochre",
+   "check": "clipping",
+   "pass": true,
+   "value": 0.0014,
+   "limit": "<= 1%"
+  },
+  {
+   "character": "ishia",
+   "item": "tunic_ochre",
+   "check": "distinct_from_original",
+   "pass": true,
+   "value": 57.6,
+   "limit": ">= 12 dE"
+  },
+  {
+   "character": "ishia",
+   "item": "tunic_ochre",
+   "check": "fidelity",
+   "pass": true,
+   "value": [
+    0.3,
+    0.2
+   ],
+   "limit": "<= 8 dE, <= 10 deg hue"
+  },
+  {
+   "character": "ishia",
+   "item": "scarf_vermilion|scarf_saffron",
+   "check": "distinct_siblings",
+   "pass": true,
+   "value": 49.3,
+   "limit": ">= 10 dE"
+  },
+  {
+   "character": "ishia",
+   "item": "scarf_vermilion|scarf_indigo",
+   "check": "distinct_siblings",
+   "pass": true,
+   "value": 70.0,
+   "limit": ">= 10 dE"
+  },
+  {
+   "character": "ishia",
+   "item": "scarf_saffron|scarf_indigo",
+   "check": "distinct_siblings",
+   "pass": true,
+   "value": 91.1,
+   "limit": ">= 10 dE"
+  },
+  {
+   "character": "ishia",
+   "item": "tunic_teal|tunic_madder",
+   "check": "distinct_siblings",
+   "pass": true,
+   "value": 45.8,
+   "limit": ">= 10 dE"
+  },
+  {
+   "character": "ishia",
+   "item": "tunic_teal|tunic_ochre",
+   "check": "distinct_siblings",
+   "pass": true,
+   "value": 57.6,
+   "limit": ">= 10 dE"
+  },
+  {
+   "character": "ishia",
+   "item": "tunic_madder|tunic_ochre",
+   "check": "distinct_siblings",
+   "pass": true,
+   "value": 38.3,
+   "limit": ">= 10 dE"
+  },
+  {
+   "character": "ishia",
+   "item": "scarf_vermilion+tunic_madder",
+   "check": "separation:tunic~leather",
+   "pass": true,
+   "value": 25.2,
+   "limit": ">= 10 dE"
+  },
+  {
+   "character": "ishia",
+   "item": "scarf_vermilion+tunic_madder",
+   "check": "separation:tunic~cream",
+   "pass": true,
+   "value": 41.7,
+   "limit": ">= 10 dE"
+  },
+  {
+   "character": "ishia",
+   "item": "scarf_vermilion+tunic_madder",
+   "check": "separation:tunic~embroidery",
+   "pass": true,
+   "value": 31.9,
+   "limit": ">= 10 dE"
+  },
+  {
+   "character": "ishia",
+   "item": "scarf_vermilion+tunic_ochre",
+   "check": "separation:tunic~leather",
+   "pass": true,
+   "value": 44.8,
+   "limit": ">= 10 dE"
+  },
+  {
+   "character": "ishia",
+   "item": "scarf_vermilion+tunic_ochre",
+   "check": "separation:tunic~cream",
+   "pass": true,
+   "value": 25.2,
+   "limit": ">= 10 dE"
+  },
+  {
+   "character": "ishia",
+   "item": "scarf_vermilion+tunic_ochre",
+   "check": "separation:tunic~embroidery",
+   "pass": true,
+   "value": 35.7,
+   "limit": ">= 10 dE"
+  },
+  {
+   "character": "ishia",
+   "item": "scarf_saffron+tunic_teal",
+   "check": "separation:scarf~skin",
+   "pass": true,
+   "value": 31.8,
+   "limit": ">= 10 dE"
+  },
+  {
+   "character": "ishia",
+   "item": "scarf_saffron+tunic_teal",
+   "check": "separation:scarf~hair",
+   "pass": true,
+   "value": 75.7,
+   "limit": ">= 10 dE"
+  },
+  {
+   "character": "ishia",
+   "item": "scarf_saffron+tunic_teal",
+   "check": "separation:scarf~leather",
+   "pass": true,
+   "value": 53.3,
+   "limit": ">= 10 dE"
+  },
+  {
+   "character": "ishia",
+   "item": "scarf_saffron+tunic_madder",
+   "check": "separation:scarf~skin",
+   "pass": true,
+   "value": 31.8,
+   "limit": ">= 10 dE"
+  },
+  {
+   "character": "ishia",
+   "item": "scarf_saffron+tunic_madder",
+   "check": "separation:scarf~hair",
+   "pass": true,
+   "value": 75.7,
+   "limit": ">= 10 dE"
+  },
+  {
+   "character": "ishia",
+   "item": "scarf_saffron+tunic_madder",
+   "check": "separation:scarf~leather",
+   "pass": true,
+   "value": 53.3,
+   "limit": ">= 10 dE"
+  },
+  {
+   "character": "ishia",
+   "item": "scarf_saffron+tunic_madder",
+   "check": "separation:tunic~leather",
+   "pass": true,
+   "value": 25.2,
+   "limit": ">= 10 dE"
+  },
+  {
+   "character": "ishia",
+   "item": "scarf_saffron+tunic_madder",
+   "check": "separation:tunic~cream",
+   "pass": true,
+   "value": 41.7,
+   "limit": ">= 10 dE"
+  },
+  {
+   "character": "ishia",
+   "item": "scarf_saffron+tunic_madder",
+   "check": "separation:tunic~embroidery",
+   "pass": true,
+   "value": 31.9,
+   "limit": ">= 10 dE"
+  },
+  {
+   "character": "ishia",
+   "item": "scarf_saffron+tunic_ochre",
+   "check": "separation:scarf~skin",
+   "pass": true,
+   "value": 31.8,
+   "limit": ">= 10 dE"
+  },
+  {
+   "character": "ishia",
+   "item": "scarf_saffron+tunic_ochre",
+   "check": "separation:scarf~hair",
+   "pass": true,
+   "value": 75.7,
+   "limit": ">= 10 dE"
+  },
+  {
+   "character": "ishia",
+   "item": "scarf_saffron+tunic_ochre",
+   "check": "separation:scarf~leather",
+   "pass": true,
+   "value": 53.3,
+   "limit": ">= 10 dE"
+  },
+  {
+   "character": "ishia",
+   "item": "scarf_saffron+tunic_ochre",
+   "check": "separation:tunic~leather",
+   "pass": true,
+   "value": 44.8,
+   "limit": ">= 10 dE"
+  },
+  {
+   "character": "ishia",
+   "item": "scarf_saffron+tunic_ochre",
+   "check": "separation:tunic~cream",
+   "pass": true,
+   "value": 25.2,
+   "limit": ">= 10 dE"
+  },
+  {
+   "character": "ishia",
+   "item": "scarf_saffron+tunic_ochre",
+   "check": "separation:tunic~embroidery",
+   "pass": true,
+   "value": 35.7,
+   "limit": ">= 10 dE"
+  },
+  {
+   "character": "ishia",
+   "item": "scarf_indigo+tunic_teal",
+   "check": "separation:scarf~skin",
+   "pass": true,
+   "value": 64.2,
+   "limit": ">= 10 dE"
+  },
+  {
+   "character": "ishia",
+   "item": "scarf_indigo+tunic_teal",
+   "check": "separation:scarf~hair",
+   "pass": true,
+   "value": 45.3,
+   "limit": ">= 10 dE"
+  },
+  {
+   "character": "ishia",
+   "item": "scarf_indigo+tunic_teal",
+   "check": "separation:scarf~leather",
+   "pass": true,
+   "value": 51.0,
+   "limit": ">= 10 dE"
+  },
+  {
+   "character": "ishia",
+   "item": "scarf_indigo+tunic_madder",
+   "check": "separation:scarf~skin",
+   "pass": true,
+   "value": 64.2,
+   "limit": ">= 10 dE"
+  },
+  {
+   "character": "ishia",
+   "item": "scarf_indigo+tunic_madder",
+   "check": "separation:scarf~hair",
+   "pass": true,
+   "value": 45.3,
+   "limit": ">= 10 dE"
+  },
+  {
+   "character": "ishia",
+   "item": "scarf_indigo+tunic_madder",
+   "check": "separation:scarf~leather",
+   "pass": true,
+   "value": 51.0,
+   "limit": ">= 10 dE"
+  },
+  {
+   "character": "ishia",
+   "item": "scarf_indigo+tunic_madder",
+   "check": "separation:tunic~leather",
+   "pass": true,
+   "value": 25.2,
+   "limit": ">= 10 dE"
+  },
+  {
+   "character": "ishia",
+   "item": "scarf_indigo+tunic_madder",
+   "check": "separation:tunic~cream",
+   "pass": true,
+   "value": 41.7,
+   "limit": ">= 10 dE"
+  },
+  {
+   "character": "ishia",
+   "item": "scarf_indigo+tunic_madder",
+   "check": "separation:tunic~embroidery",
+   "pass": true,
+   "value": 31.9,
+   "limit": ">= 10 dE"
+  },
+  {
+   "character": "ishia",
+   "item": "scarf_indigo+tunic_ochre",
+   "check": "separation:scarf~skin",
+   "pass": true,
+   "value": 64.2,
+   "limit": ">= 10 dE"
+  },
+  {
+   "character": "ishia",
+   "item": "scarf_indigo+tunic_ochre",
+   "check": "separation:scarf~hair",
+   "pass": true,
+   "value": 45.3,
+   "limit": ">= 10 dE"
+  },
+  {
+   "character": "ishia",
+   "item": "scarf_indigo+tunic_ochre",
+   "check": "separation:scarf~leather",
+   "pass": true,
+   "value": 51.0,
+   "limit": ">= 10 dE"
+  },
+  {
+   "character": "ishia",
+   "item": "scarf_indigo+tunic_ochre",
+   "check": "separation:tunic~leather",
+   "pass": true,
+   "value": 44.8,
+   "limit": ">= 10 dE"
+  },
+  {
+   "character": "ishia",
+   "item": "scarf_indigo+tunic_ochre",
+   "check": "separation:tunic~cream",
+   "pass": true,
+   "value": 25.2,
+   "limit": ">= 10 dE"
+  },
+  {
+   "character": "ishia",
+   "item": "scarf_indigo+tunic_ochre",
+   "check": "separation:tunic~embroidery",
+   "pass": true,
+   "value": 35.7,
+   "limit": ">= 10 dE"
+  },
+  {
+   "character": "kai",
+   "item": "coat_indigo",
+   "check": "coverage",
+   "pass": true,
+   "value": 0,
+   "limit": "every drawing"
+  },
+  {
+   "character": "kai",
+   "item": "coat_indigo",
+   "check": "leakage",
+   "pass": true,
+   "value": 0.0017,
+   "limit": "<= 2%"
+  },
+  {
+   "character": "kai",
+   "item": "coat_indigo",
+   "check": "ink",
+   "pass": true,
+   "value": 0.0,
+   "limit": "<= 1% of fully inked pixels move > 3 L*"
+  },
+  {
+   "character": "kai",
+   "item": "coat_indigo",
+   "check": "shading",
+   "pass": true,
+   "value": 1.0,
+   "limit": "0.7-1.4"
+  },
+  {
+   "character": "kai",
+   "item": "coat_indigo",
+   "check": "clipping",
+   "pass": true,
+   "value": 0.0,
+   "limit": "<= 1%"
+  },
+  {
+   "character": "kai",
+   "item": "scarf_rust",
+   "check": "coverage",
+   "pass": true,
+   "value": 0,
+   "limit": "every drawing"
+  },
+  {
+   "character": "kai",
+   "item": "scarf_rust",
+   "check": "leakage",
+   "pass": true,
+   "value": 0.0044,
+   "limit": "<= 2%"
+  },
+  {
+   "character": "kai",
+   "item": "scarf_rust",
+   "check": "ink",
+   "pass": true,
+   "value": 0.0,
+   "limit": "<= 1% of fully inked pixels move > 3 L*"
+  },
+  {
+   "character": "kai",
+   "item": "scarf_rust",
+   "check": "shading",
+   "pass": true,
+   "value": 1.0,
+   "limit": "0.7-1.4"
+  },
+  {
+   "character": "kai",
+   "item": "scarf_rust",
+   "check": "clipping",
+   "pass": true,
+   "value": 0.0,
+   "limit": "<= 1%"
+  },
+  {
+   "character": "kai",
+   "item": "coat_forest",
+   "check": "coverage",
+   "pass": true,
+   "value": 0,
+   "limit": "every drawing"
+  },
+  {
+   "character": "kai",
+   "item": "coat_forest",
+   "check": "leakage",
+   "pass": true,
+   "value": 0.0017,
+   "limit": "<= 2%"
+  },
+  {
+   "character": "kai",
+   "item": "coat_forest",
+   "check": "ink",
+   "pass": true,
+   "value": 0.0003,
+   "limit": "<= 1% of fully inked pixels move > 3 L*"
+  },
+  {
+   "character": "kai",
+   "item": "coat_forest",
+   "check": "line_reads",
+   "pass": true,
+   "value": 22.6,
+   "limit": ">= 2.8 L* (min of 15, original)"
+  },
+  {
+   "character": "kai",
+   "item": "coat_forest",
+   "check": "shading",
+   "pass": true,
+   "value": 1.009,
+   "limit": "0.7-1.4"
+  },
+  {
+   "character": "kai",
+   "item": "coat_forest",
+   "check": "clipping",
+   "pass": true,
+   "value": 0.0003,
+   "limit": "<= 1%"
+  },
+  {
+   "character": "kai",
+   "item": "coat_forest",
+   "check": "distinct_from_original",
+   "pass": true,
+   "value": 34.7,
+   "limit": ">= 12 dE"
+  },
+  {
+   "character": "kai",
+   "item": "coat_forest",
+   "check": "fidelity",
+   "pass": true,
+   "value": [
+    0.5,
+    1.2
+   ],
+   "limit": "<= 8 dE, <= 10 deg hue"
+  },
+  {
+   "character": "kai",
+   "item": "coat_oxblood",
+   "check": "coverage",
+   "pass": true,
+   "value": 0,
+   "limit": "every drawing"
+  },
+  {
+   "character": "kai",
+   "item": "coat_oxblood",
+   "check": "leakage",
+   "pass": true,
+   "value": 0.0017,
+   "limit": "<= 2%"
+  },
+  {
+   "character": "kai",
+   "item": "coat_oxblood",
+   "check": "ink",
+   "pass": true,
+   "value": 0.0,
+   "limit": "<= 1% of fully inked pixels move > 3 L*"
+  },
+  {
+   "character": "kai",
+   "item": "coat_oxblood",
+   "check": "line_reads",
+   "pass": true,
+   "value": 11.8,
+   "limit": ">= 2.8 L* (min of 15, original)"
+  },
+  {
+   "character": "kai",
+   "item": "coat_oxblood",
+   "check": "shading",
+   "pass": true,
+   "value": 1.006,
+   "limit": "0.7-1.4"
+  },
+  {
+   "character": "kai",
+   "item": "coat_oxblood",
+   "check": "clipping",
+   "pass": true,
+   "value": 0.0003,
+   "limit": "<= 1%"
+  },
+  {
+   "character": "kai",
+   "item": "coat_oxblood",
+   "check": "distinct_from_original",
+   "pass": true,
+   "value": 22.2,
+   "limit": ">= 12 dE"
+  },
+  {
+   "character": "kai",
+   "item": "coat_oxblood",
+   "check": "fidelity",
+   "pass": true,
+   "value": [
+    0.8,
+    1.1
+   ],
+   "limit": "<= 8 dE, <= 10 deg hue"
+  },
+  {
+   "character": "kai",
+   "item": "scarf_ash",
+   "check": "coverage",
+   "pass": true,
+   "value": 0,
+   "limit": "every drawing"
+  },
+  {
+   "character": "kai",
+   "item": "scarf_ash",
+   "check": "leakage",
+   "pass": true,
+   "value": 0.0044,
+   "limit": "<= 2%"
+  },
+  {
+   "character": "kai",
+   "item": "scarf_ash",
+   "check": "ink",
+   "pass": true,
+   "value": 0.0,
+   "limit": "<= 1% of fully inked pixels move > 3 L*"
+  },
+  {
+   "character": "kai",
+   "item": "scarf_ash",
+   "check": "line_reads",
+   "pass": true,
+   "value": 35.5,
+   "limit": ">= 15.0 L* (min of 15, original)"
+  },
+  {
+   "character": "kai",
+   "item": "scarf_ash",
+   "check": "shading",
+   "pass": true,
+   "value": 1.003,
+   "limit": "0.7-1.4"
+  },
+  {
+   "character": "kai",
+   "item": "scarf_ash",
+   "check": "clipping",
+   "pass": true,
+   "value": 0.0,
+   "limit": "<= 1%"
+  },
+  {
+   "character": "kai",
+   "item": "scarf_ash",
+   "check": "distinct_from_original",
+   "pass": true,
+   "value": 46.5,
+   "limit": ">= 12 dE"
+  },
+  {
+   "character": "kai",
+   "item": "scarf_ash",
+   "check": "fidelity",
+   "pass": true,
+   "value": [
+    0.5,
+    0.0
+   ],
+   "limit": "<= 8 dE, <= 10 deg hue"
+  },
+  {
+   "character": "kai",
+   "item": "scarf_rust|scarf_ash",
+   "check": "distinct_siblings",
+   "pass": true,
+   "value": 46.5,
+   "limit": ">= 10 dE"
+  },
+  {
+   "character": "kai",
+   "item": "coat_indigo|coat_forest",
+   "check": "distinct_siblings",
+   "pass": true,
+   "value": 34.7,
+   "limit": ">= 10 dE"
+  },
+  {
+   "character": "kai",
+   "item": "coat_indigo|coat_oxblood",
+   "check": "distinct_siblings",
+   "pass": true,
+   "value": 22.2,
+   "limit": ">= 10 dE"
+  },
+  {
+   "character": "kai",
+   "item": "coat_forest|coat_oxblood",
+   "check": "distinct_siblings",
+   "pass": true,
+   "value": 44.1,
+   "limit": ">= 10 dE"
+  },
+  {
+   "character": "kai",
+   "item": "coat_indigo+scarf_ash",
+   "check": "separation:scarf~hair",
+   "pass": true,
+   "value": 44.9,
+   "limit": ">= 10 dE"
+  },
+  {
+   "character": "kai",
+   "item": "coat_indigo+scarf_ash",
+   "check": "separation:scarf~leather",
+   "pass": true,
+   "value": 35.7,
+   "limit": ">= 10 dE"
+  },
+  {
+   "character": "kai",
+   "item": "coat_indigo+scarf_ash",
+   "check": "separation:scarf~skin",
+   "pass": true,
+   "value": 32.1,
+   "limit": ">= 10 dE"
+  },
+  {
+   "character": "kai",
+   "item": "coat_indigo+scarf_ash",
+   "check": "separation:scarf~brass",
+   "pass": true,
+   "value": 37.4,
+   "limit": ">= 10 dE"
+  },
+  {
+   "character": "kai",
+   "item": "coat_indigo+scarf_ash",
+   "check": "separation:scarf~coat",
+   "pass": true,
+   "value": 38.9,
+   "limit": ">= 10 dE"
+  },
+  {
+   "character": "kai",
+   "item": "coat_indigo+scarf_ash",
+   "check": "separation:scarf~cream",
+   "pass": true,
+   "value": 22.3,
+   "limit": ">= 10 dE"
+  },
+  {
+   "character": "kai",
+   "item": "coat_forest+scarf_rust",
+   "check": "separation:coat~skin",
+   "pass": true,
+   "value": 42.1,
+   "limit": ">= 10 dE"
+  },
+  {
+   "character": "kai",
+   "item": "coat_forest+scarf_rust",
+   "check": "separation:coat~hair",
+   "pass": true,
+   "value": 37.3,
+   "limit": ">= 10 dE"
+  },
+  {
+   "character": "kai",
+   "item": "coat_forest+scarf_rust",
+   "check": "separation:coat~cream",
+   "pass": true,
+   "value": 37.2,
+   "limit": ">= 10 dE"
+  },
+  {
+   "character": "kai",
+   "item": "coat_forest+scarf_rust",
+   "check": "separation:coat~leather",
+   "pass": true,
+   "value": 33.2,
+   "limit": ">= 10 dE"
+  },
+  {
+   "character": "kai",
+   "item": "coat_forest+scarf_rust",
+   "check": "separation:scarf~coat",
+   "pass": true,
+   "value": 51.9,
+   "limit": ">= 10 dE"
+  },
+  {
+   "character": "kai",
+   "item": "coat_forest+scarf_ash",
+   "check": "separation:coat~skin",
+   "pass": true,
+   "value": 42.1,
+   "limit": ">= 10 dE"
+  },
+  {
+   "character": "kai",
+   "item": "coat_forest+scarf_ash",
+   "check": "separation:coat~hair",
+   "pass": true,
+   "value": 37.3,
+   "limit": ">= 10 dE"
+  },
+  {
+   "character": "kai",
+   "item": "coat_forest+scarf_ash",
+   "check": "separation:coat~cream",
+   "pass": true,
+   "value": 37.2,
+   "limit": ">= 10 dE"
+  },
+  {
+   "character": "kai",
+   "item": "coat_forest+scarf_ash",
+   "check": "separation:coat~leather",
+   "pass": true,
+   "value": 33.2,
+   "limit": ">= 10 dE"
+  },
+  {
+   "character": "kai",
+   "item": "coat_forest+scarf_ash",
+   "check": "separation:scarf~hair",
+   "pass": true,
+   "value": 44.9,
+   "limit": ">= 10 dE"
+  },
+  {
+   "character": "kai",
+   "item": "coat_forest+scarf_ash",
+   "check": "separation:scarf~leather",
+   "pass": true,
+   "value": 35.7,
+   "limit": ">= 10 dE"
+  },
+  {
+   "character": "kai",
+   "item": "coat_forest+scarf_ash",
+   "check": "separation:scarf~skin",
+   "pass": true,
+   "value": 32.1,
+   "limit": ">= 10 dE"
+  },
+  {
+   "character": "kai",
+   "item": "coat_forest+scarf_ash",
+   "check": "separation:scarf~brass",
+   "pass": true,
+   "value": 37.4,
+   "limit": ">= 10 dE"
+  },
+  {
+   "character": "kai",
+   "item": "coat_forest+scarf_ash",
+   "check": "separation:scarf~coat",
+   "pass": true,
+   "value": 27.3,
+   "limit": ">= 10 dE"
+  },
+  {
+   "character": "kai",
+   "item": "coat_forest+scarf_ash",
+   "check": "separation:scarf~cream",
+   "pass": true,
+   "value": 22.3,
+   "limit": ">= 10 dE"
+  },
+  {
+   "character": "kai",
+   "item": "coat_oxblood+scarf_rust",
+   "check": "separation:coat~skin",
+   "pass": true,
+   "value": 36.2,
+   "limit": ">= 10 dE"
+  },
+  {
+   "character": "kai",
+   "item": "coat_oxblood+scarf_rust",
+   "check": "separation:coat~hair",
+   "pass": true,
+   "value": 23.7,
+   "limit": ">= 10 dE"
+  },
+  {
+   "character": "kai",
+   "item": "coat_oxblood+scarf_rust",
+   "check": "separation:coat~cream",
+   "pass": true,
+   "value": 40.0,
+   "limit": ">= 10 dE"
+  },
+  {
+   "character": "kai",
+   "item": "coat_oxblood+scarf_rust",
+   "check": "separation:coat~leather",
+   "pass": true,
+   "value": 14.5,
+   "limit": ">= 10 dE"
+  },
+  {
+   "character": "kai",
+   "item": "coat_oxblood+scarf_rust",
+   "check": "separation:scarf~coat",
+   "pass": true,
+   "value": 24.1,
+   "limit": ">= 10 dE"
+  },
+  {
+   "character": "kai",
+   "item": "coat_oxblood+scarf_ash",
+   "check": "separation:coat~skin",
+   "pass": true,
+   "value": 36.2,
+   "limit": ">= 10 dE"
+  },
+  {
+   "character": "kai",
+   "item": "coat_oxblood+scarf_ash",
+   "check": "separation:coat~hair",
+   "pass": true,
+   "value": 23.7,
+   "limit": ">= 10 dE"
+  },
+  {
+   "character": "kai",
+   "item": "coat_oxblood+scarf_ash",
+   "check": "separation:coat~cream",
+   "pass": true,
+   "value": 40.0,
+   "limit": ">= 10 dE"
+  },
+  {
+   "character": "kai",
+   "item": "coat_oxblood+scarf_ash",
+   "check": "separation:coat~leather",
+   "pass": true,
+   "value": 14.5,
+   "limit": ">= 10 dE"
+  },
+  {
+   "character": "kai",
+   "item": "coat_oxblood+scarf_ash",
+   "check": "separation:scarf~hair",
+   "pass": true,
+   "value": 44.9,
+   "limit": ">= 10 dE"
+  },
+  {
+   "character": "kai",
+   "item": "coat_oxblood+scarf_ash",
+   "check": "separation:scarf~leather",
+   "pass": true,
+   "value": 35.7,
+   "limit": ">= 10 dE"
+  },
+  {
+   "character": "kai",
+   "item": "coat_oxblood+scarf_ash",
+   "check": "separation:scarf~skin",
+   "pass": true,
+   "value": 32.1,
+   "limit": ">= 10 dE"
+  },
+  {
+   "character": "kai",
+   "item": "coat_oxblood+scarf_ash",
+   "check": "separation:scarf~brass",
+   "pass": true,
+   "value": 37.4,
+   "limit": ">= 10 dE"
+  },
+  {
+   "character": "kai",
+   "item": "coat_oxblood+scarf_ash",
+   "check": "separation:scarf~coat",
+   "pass": true,
+   "value": 38.1,
+   "limit": ">= 10 dE"
+  },
+  {
+   "character": "kai",
+   "item": "coat_oxblood+scarf_ash",
+   "check": "separation:scarf~cream",
+   "pass": true,
+   "value": 22.3,
+   "limit": ">= 10 dE"
+  }
+ ]
+}

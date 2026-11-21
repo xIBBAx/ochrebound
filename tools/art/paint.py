@@ -253,6 +253,7 @@ class Painter:
         out_alpha = np.maximum(alpha, cover * smooth(0.0, 0.5, cover))
         col = np.where(inside[..., None], col, albedo)
         col = col * (1 - cover[..., None]) + self.ink * cover[..., None]
+        self.cover = cover.astype(np.float32)   # ink share of each pixel: runtime dyes leave the line alone
         # normals for 2D lights: camera space (x right, y up, z toward camera)
         n = P["normal"]
         ncam = np.stack([n[..., 0], n[..., 2], -n[..., 1]], -1)
@@ -299,9 +300,14 @@ def main():
         Image.fromarray(rgba, "RGBA").save(out / f"{d['frame']:03d}.png", optimize=True)
         Image.fromarray(nrm, "RGBA").save(out / f"{d['frame']:03d}_n.png", optimize=True)
         if meta.get("materials") and not meta.get("despeck") is False:   # characters: class mask for runtime dyes
+            # R = paint class id (nearest: ids must stay exact), G = ink coverage (area-averaged like the colour),
+            # so the shader dyes only the gouache under the line: c' = c*r + ink*k*(1-r)
             m = P["mat"][::2, ::2][:rgba.shape[0], :rgba.shape[1]]
             m = np.where(rgba[..., 3] > 0, np.clip(m, 0, 255), 0).astype(np.uint8)
-            Image.fromarray(m, "L").save(out / f"{d['frame']:03d}_m.png", optimize=True)
+            k = cv2.resize(painter.cover, (painter.cover.shape[1] // 2, painter.cover.shape[0] // 2), interpolation=cv2.INTER_AREA)
+            k = (np.clip(k[:rgba.shape[0], :rgba.shape[1]], 0, 1) * 255 + 0.5).astype(np.uint8)
+            k = np.where(rgba[..., 3] > 0, k, 0).astype(np.uint8)
+            Image.fromarray(np.dstack([m, k, np.zeros_like(m)]), "RGB").save(out / f"{d['frame']:03d}_m.png", optimize=True)
         print("painted", meta["name"], d["frame"], flush=True)
     m2 = dict(meta)
     m2["res"] = meta["res"] // 2

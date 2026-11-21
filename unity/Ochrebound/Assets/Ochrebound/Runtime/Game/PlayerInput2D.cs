@@ -10,6 +10,8 @@ namespace Ochrebound.Game
     {
         public interface IScript { MoveInput Sample(int step); }
         public IScript Script;
+        public static bool Blocked;   // a panel (the Atelier) is open: the body stands still
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)] static void ResetStatics() { Blocked = false; }
         InputAction move, jump, crouch;
         bool jumpLatched;
         int step;
@@ -49,6 +51,7 @@ namespace Ochrebound.Game
         {
             MoveInput m;
             if (Script != null) m = Script.Sample(step);
+            else if (Blocked) { m = default; jumpLatched = false; }
             else
             {
                 float x = move.ReadValue<float>();

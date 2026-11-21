@@ -140,8 +140,20 @@ namespace Ochrebound.EditorTools
 
         public static Material SpriteLit => AssetDatabase.LoadAssetAtPath<Material>("Packages/com.unity.render-pipelines.universal/Runtime/Materials/Sprite-Lit-Default.mat");
 
+        /// <summary>The protagonists' material: URP 2D lit sprite plus runtime dyes per paint class (Wardrobe).</summary>
+        public static Material CharacterDye => AssetDatabase.LoadAssetAtPath<Material>(Materials + "/CharacterDye.mat");
+
         static void MakeMaterials()
         {
+            var dyeShader = Shader.Find("Ochrebound/Sprite-Lit-Dye");
+            if (dyeShader != null)
+            {
+                string dp = Materials + "/CharacterDye.mat";
+                var dm = AssetDatabase.LoadAssetAtPath<Material>(dp);
+                if (dm == null) { dm = new Material(dyeShader); AssetDatabase.CreateAsset(dm, dp); }
+                dm.shader = dyeShader;
+                EditorUtility.SetDirty(dm);
+            }
             string p = Materials + "/ScarfTail.mat";
             var m = AssetDatabase.LoadAssetAtPath<Material>(p);
             var shader = Shader.Find("Universal Render Pipeline/2D/Sprite-Lit-Default");

@@ -44,6 +44,24 @@ Gameplay is identical for both; personality lives in drawing, acting and cloth.
 Defect-first review at gameplay size and speed is the gate: a frame that looks good in Blender but reads
 badly at 270 px in motion is a failed frame.
 
+## Wardrobe dyes (how a garment changes colour without a single new drawing)
+
+The painter also writes, for every drawing, a class page: R is the paint class of each pixel (skin, scarf,
+tunic, coat...), G is how much of that pixel is ink. The shader `Ochrebound/Sprite-Lit-Dye` recolours a class at
+runtime, so a dyed scarf moves, folds and catches light exactly like the original in every clip, by construction.
+
+- **Value transfer, not a tint.** The cloth keeps its painted values (and 35 % of its painted hue variation) but
+  takes the dye's real colour: `c' = W·(Y(c) − Y(ink)·k) + 0.35·(c − ink·k) + ink·k`, with
+  `W = (dye − 0.35·class) / Y(class)`. A plain multiply cannot turn a red scarf indigo (red cloth has almost no blue
+  to scale up; the old multiply produced a muddy olive and was replaced for that reason).
+- **The line is never dyed.** paint.py composited `paint·(1 − k) + ink·k`; the formula above re-dyes only the paint
+  share, exactly, with no division. Edge pixels that are part cloth lighten beside a bright dye, as painted lines do.
+- **Soft, stable edges.** Class ids are point sampled (exact), four taps over the bilinear footprint, so the dyed
+  boundary filters like the colour texture and does not shimmer in motion.
+- **Measured on every drawing.** `tools/qa/dye_check.py` runs the shader's formula on every drawing of every
+  shipped clip for every dye and every outfit: coverage, mask leakage, ink, line legibility, shading, clipping,
+  fidelity to the named colour, distinctness, and separation from what each garment touches.
+
 ## Type
 
 Fraunces (display, names and titles), Literata (text and italic epithets); both SIL OFL 1.1, licences in

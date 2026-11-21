@@ -12,6 +12,18 @@ Code: `Ochrebound.Core.Progress` (Economy.cs, SaveStore.cs). Tests: `Tests/EditM
 
 No real money, no randomness, no loot.
 
+## The Atelier (spending Inkmarks)
+
+The dyer's stall in the Paper Market and the Atelier slip in character select show the same rows
+(`AtelierModel`, engine-free and unit-tested): each of the character's garments with an honest status (worn,
+yours, a price you can pay, a price you cannot yet pay, or "needs a Proof-Seal (not in this build)"). Moving the
+selection tries the dye on the live character; Confirm records `ItemPurchased` (if needed) and `ItemEquipped`
+through the ledger, so the same rules apply as everywhere else: a seal item stays locked however many Inkmarks
+are held, and a refused event shows the rule's own reason. Purchases and outfits persist with the save
+(`AtelierTests.BuyingAndWearingSurvivesASaveAndReload`). Milestone 1 wardrobe: Ishia (scarf: vermilion, saffron
+15, indigo 25; tunic: teal, madder 20, ochre 30 + seal), Kai (coat: indigo, forest 20, oxblood 30 + seal; scarf:
+rust, ash 15). Stage 0 holds 40 Inkmarks, so every Inkmark-only item can be had, but not all at once.
+
 ## The ledger
 
 Progress is an append-only list of events: character chosen, Inkmark claimed, seal earned, item purchased,
