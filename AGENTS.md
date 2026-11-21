@@ -48,6 +48,8 @@ Nothing about movement or the camera is "done" until all of these pass and the f
 | Opening (PlayMode) | `tools/unity.sh test play` | "The Unchecked Page" in the real scene at a fixed 1/60 s step: input locked, body still, last frame = gameplay frame, controls return, skip lands on the end state; writes `Logs/opening_path.json` |
 | Opening edges | `~/.venvs/ochrebound/bin/python -I tools/qa/opening_check.py` | no painted layer shows a cut edge (or a missing tile) anywhere along the recorded camera path, at 4:3, 16:9 and 21:9 |
 | Release build | `~/.venvs/ochrebound/bin/python -I tools/qa/release_check.py` (after `tools/unity.sh build`) | the dev world-stage hook is compiled out of the release player and present in the editor |
+| Copy | `~/.venvs/ochrebound/bin/python -I tools/qa/copy_audit.py` | every player-facing line: placeholders, stock marketing phrases, shouting, duplicates; the whole script in `captures/qa/copy_audit.json` |
+| Performance | `Builds/Windows/Ochrebound.exe -screen-width 1920 -screen-height 1080 -screen-fullscreen 0 -ochre-script margin -ochre-perf FILE` | the scripted route in real time, uncapped; per-frame dt and Unity's CPU/GPU frame timings, GPU name in the header; nothing is captured |
 | Dyes | `~/.venvs/ochrebound/bin/python tools/qa/dye_check.py` | the shader's dye formula on every drawing of every shipped clip, every dye and outfit: coverage, leakage, ink never dyed, line legibility, shading, clipping, fidelity to the named colour, distinctness, garment separation (report in `captures/qa/dye_report.json`) |
 
 No recordings (owner, 21 Nov): the capture, playtest and montage rows are not run during Milestone 1; the

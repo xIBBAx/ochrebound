@@ -81,6 +81,7 @@ namespace Ochrebound.EditorTools
 
         static void Player()
         {
+            PlayerSettings.enableFrameTimingStats = true;   // CPU/GPU frame times for the WS8 performance runs
             PlayerSettings.companyName = "Ibrahim Sultan";
             PlayerSettings.productName = "Ochrebound";
             PlayerSettings.colorSpace = ColorSpace.Linear;

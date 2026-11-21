@@ -57,7 +57,9 @@ namespace Ochrebound.EditorTools
             {
                 var ni = (TextureImporter)AssetImporter.GetAtPath(npath);
                 ni.textureType = TextureImporterType.NormalMap; ni.mipmapEnabled = false;
-                ni.textureCompression = TextureImporterCompression.CompressedHQ; ni.maxTextureSize = maxSize;
+                // lighting normals are smooth: half resolution changes the light direction by 0.72 deg on average
+                // (p95 3.7 deg; measured in WS8), a fraction of a percent of diffuse light, for a quarter of the memory
+                ni.textureCompression = TextureImporterCompression.CompressedHQ; ni.maxTextureSize = Mathf.Min(maxSize, 512);
                 ni.SaveAndReimport();
                 var f = new SpriteDataProviderFactories(); f.Init();
                 var dp = f.GetSpriteEditorDataProviderFromObject(ti); dp.InitSpriteEditorDataProvider();
@@ -176,7 +178,8 @@ namespace Ochrebound.EditorTools
                 layers[name] = lg.transform;
                 foreach (var t in lj.tiles)
                 {
-                    var sp = Import($"{Art}/{t.file}", 192, Vector2.zero, 1024, true, name == "far" || name == "mid");
+                    // the far layer is drawn at 0.26 scale: 512 px still gives 1.9 texels per screen pixel at 1080p, 1:1 at 4K
+                    var sp = Import($"{Art}/{t.file}", 192, Vector2.zero, name == "far" ? 512 : 1024, true, name == "far" || name == "mid");
                     var sr = Sprite(Path.GetFileNameWithoutExtension(t.file), sp, lg.transform, new Vector3(t.x, t.y, 0), orders[name]);
                 }
             }
@@ -316,7 +319,7 @@ namespace Ochrebound.EditorTools
                            door.transform, new Vector3(0.9f, 4.95f - 4.2f, -0.05f), -7, false).transform.localRotation = Quaternion.Euler(0, 0, -8f);
                     Sprite("Thumbprint (small)", Import(Clues + "/thumb_small.png", 192f / 0.105f, new Vector2(0.5f, 0.5f), 256, false),
                            door.transform, new Vector3(0.99f, 4.62f - 4.2f, -0.05f), -7, false).transform.localRotation = Quaternion.Euler(0, 0, 6f);
-                    var lg = Import(Brand + "/claude_code_logo.png", 3638f / 1.5f, new Vector2(0.5f, 0.5f), 4096, false);
+                    var lg = Import(Brand + "/claude_code_logo.png", 3638f / 1.5f, new Vector2(0.5f, 0.5f), 1024, false);
                     Sprite("Claude Code logo", lg, door.transform, new Vector3(0, 6.55f - 4.2f, 0), -8, false);
                     // the town's printed notice, pinned on the warm door
                     door.NoticePaper = Paper("Notice paper", door.transform, new Vector3(0, 0.42f, -0.1f), 1.42f, 0.76f, 54);
@@ -325,7 +328,7 @@ namespace Ochrebound.EditorTools
                 }
                 else if (p.brand == "openai")
                 {
-                    var lg = Import(Brand + "/openai_blossom.png", 1280f / 0.95f, new Vector2(0.5f, 0.5f), 2048, false);
+                    var lg = Import(Brand + "/openai_blossom.png", 1280f / 0.95f, new Vector2(0.5f, 0.5f), 1024, false);
                     Sprite("OpenAI mark", lg, door.transform, new Vector3(0, 8.6f - 4.2f, 0), -8, false);
                     Text("Codex plaque", "Codex", display, 2.6f, new Vector3(0, 1.75f, 0), door.transform, 0.85f, 3f);
                 }

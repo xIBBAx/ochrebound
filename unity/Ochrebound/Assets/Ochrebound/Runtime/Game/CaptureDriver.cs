@@ -180,6 +180,17 @@ namespace Ochrebound.Game
                 if (args[i] == "-ochre-capture") dir = args[i + 1];
                 if (args[i] == "-ochre-script") script = args[i + 1];
                 if (args[i] == "-ochre-telemetry") telemetryPath = args[i + 1];
+                if (args[i] == "-ochre-perf") perfPath = args[i + 1];
+            }
+            if (perfPath != null)
+            {
+                // performance run: the scripted route in real time, uncapped, frame times measured; nothing is captured
+                route = script == "gate2" ? Gate2(Body) : script == "camtest" ? CamTest(Body) : Margin(Body);
+                Body.Input.Script = route;
+                QualitySettings.vSyncCount = 0; Application.targetFrameRate = -1;
+                perf = new StringBuilder($"# gpu={SystemInfo.graphicsDeviceName}; api={SystemInfo.graphicsDeviceType}; cpu={SystemInfo.processorType}; " +
+                                         $"screen={Screen.width}x{Screen.height}; unity={Application.unityVersion}\nframe,dt_ms,cpu_ms,gpu_ms,x,camx\n");
+                return;
             }
             if (dir == null && telemetryPath != null)
             {
@@ -210,8 +221,29 @@ namespace Ochrebound.Game
 
         void OnApplicationQuit() { if (telemetryPath != null && dir == null && log != null) File.WriteAllText(telemetryPath, log.ToString()); }
 
+        string perfPath; StringBuilder perf; int perfFrame; float perfDoneAt = -1f;
+        readonly FrameTiming[] timing = new FrameTiming[1];
+
+        void Perf()
+        {
+            FrameTimingManager.CaptureFrameTimings();
+            double cpu = -1, gpu = -1;
+            if (FrameTimingManager.GetLatestTimings(1, timing) > 0) { cpu = timing[0].cpuFrameTime; gpu = timing[0].gpuFrameTime; }
+            perf.Append(perfFrame++).Append(',').Append((Time.unscaledDeltaTime * 1000f).ToString("0.000", System.Globalization.CultureInfo.InvariantCulture))
+                .Append(',').Append(cpu.ToString("0.000", System.Globalization.CultureInfo.InvariantCulture)).Append(',').Append(gpu.ToString("0.000", System.Globalization.CultureInfo.InvariantCulture))
+                .Append(',').Append(Body.Position.x.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture))
+                .Append(',').Append(Camera.main != null ? Camera.main.transform.position.x.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture) : "").Append('\n');
+            if (route != null && route.Done && perfDoneAt < 0) perfDoneAt = Time.unscaledTime;
+            if ((perfDoneAt >= 0 && Time.unscaledTime > perfDoneAt + 1f) || perfFrame > 60 * 300)
+            {
+                File.WriteAllText(perfPath, perf.ToString());
+                Application.Quit();
+            }
+        }
+
         void LateUpdate()
         {
+            if (perf != null) { Perf(); return; }
             if (dir == null && telemetryPath == null) return;
             if (dir != null) ScreenCapture.CaptureScreenshot(Path.Combine(dir, $"f{frame:D5}.png"));
             var m = Body.Model;

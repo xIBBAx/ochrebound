@@ -1,0 +1,517 @@
+{
+ "lines": [
+  {
+   "source": "code:CaptionLayout.cs",
+   "text": "caption too long for # lines of #: \\\"#\\\""
+  },
+  {
+   "source": "code:UncheckedPage.cs",
+   "text": "[wind rises]"
+  },
+  {
+   "source": "code:Economy.cs",
+   "text": "Vermilion wool (Noor's knitting)"
+  },
+  {
+   "source": "code:Economy.cs",
+   "text": "Saffron-dyed wool"
+  },
+  {
+   "source": "code:Economy.cs",
+   "text": "Indigo-dyed wool"
+  },
+  {
+   "source": "code:Economy.cs",
+   "text": "Teal tunic"
+  },
+  {
+   "source": "code:Economy.cs",
+   "text": "Madder-red tunic"
+  },
+  {
+   "source": "code:Economy.cs",
+   "text": "Ochre tunic, gold thread"
+  },
+  {
+   "source": "code:Economy.cs",
+   "text": "Indigo drafting coat (Idris's)"
+  },
+  {
+   "source": "code:Economy.cs",
+   "text": "Forest-green coat"
+  },
+  {
+   "source": "code:Economy.cs",
+   "text": "Oxblood coat"
+  },
+  {
+   "source": "code:Economy.cs",
+   "text": "Rust wool"
+  },
+  {
+   "source": "code:Economy.cs",
+   "text": "Ash-grey wool"
+  },
+  {
+   "source": "code:Economy.cs",
+   "text": "unknown character"
+  },
+  {
+   "source": "code:Economy.cs",
+   "text": "unknown claim"
+  },
+  {
+   "source": "code:Economy.cs",
+   "text": "already claimed"
+  },
+  {
+   "source": "code:Economy.cs",
+   "text": "unknown seal"
+  },
+  {
+   "source": "code:Economy.cs",
+   "text": "seal already earned"
+  },
+  {
+   "source": "code:Economy.cs",
+   "text": "unknown item"
+  },
+  {
+   "source": "code:Economy.cs",
+   "text": "already owned"
+  },
+  {
+   "source": "code:Economy.cs",
+   "text": "not enough Inkmarks"
+  },
+  {
+   "source": "code:Economy.cs",
+   "text": "unknown item"
+  },
+  {
+   "source": "code:Economy.cs",
+   "text": "not owned"
+  },
+  {
+   "source": "code:Economy.cs",
+   "text": "unknown character"
+  },
+  {
+   "source": "code:Economy.cs",
+   "text": "item belongs to the other character"
+  },
+  {
+   "source": "code:Economy.cs",
+   "text": "unknown pillar"
+  },
+  {
+   "source": "code:Economy.cs",
+   "text": "already unlocked"
+  },
+  {
+   "source": "code:Economy.cs",
+   "text": "requires Proof-Seals"
+  },
+  {
+   "source": "code:Economy.cs",
+   "text": "unknown world event"
+  },
+  {
+   "source": "code:Economy.cs",
+   "text": "already applied"
+  },
+  {
+   "source": "code:Economy.cs",
+   "text": "unknown event"
+  },
+  {
+   "source": "code:Economy.cs",
+   "text": "impossible ledger: # (#)"
+  },
+  {
+   "source": "code:SaveStore.cs",
+   "text": "not an Ochrebound save"
+  },
+  {
+   "source": "code:SaveStore.cs",
+   "text": "no checksum (torn write?)"
+  },
+  {
+   "source": "code:SaveStore.cs",
+   "text": "checksum mismatch"
+  },
+  {
+   "source": "code:SaveStore.cs",
+   "text": "unknown schema '#'"
+  },
+  {
+   "source": "code:SaveStore.cs",
+   "text": "no migration from schema #"
+  },
+  {
+   "source": "code:SaveStore.cs",
+   "text": "bad line"
+  },
+  {
+   "source": "code:SaveStore.cs",
+   "text": "impossible state at event #: #"
+  },
+  {
+   "source": "code:SaveStore.cs",
+   "text": "save failed validation: "
+  },
+  {
+   "source": "code:SaveStore.cs",
+   "text": "save: #; an interrupted save was complete and is used"
+  },
+  {
+   "source": "code:SaveStore.cs",
+   "text": "an interrupted save was complete and extends the save; it is used"
+  },
+  {
+   "source": "code:SaveStore.cs",
+   "text": "complete but not a continuation of the save (ignored)"
+  },
+  {
+   "source": "code:SaveStore.cs",
+   "text": "save: #; backup: #; interrupted save: #"
+  },
+  {
+   "source": "code:WorldEvolution.cs",
+   "text": "apply market.lanterns_hung: #; apply again: # (#)"
+  },
+  {
+   "source": "code:WorldEvolution.cs",
+   "text": "dev view: market.lamps={dev.VariantOf("
+  },
+  {
+   "source": "code:WorldEvolution.cs",
+   "text": "player view (M1 cap 0): market.lamps={player.VariantOf("
+  },
+  {
+   "source": "code:Atelier.cs",
+   "text": "The Atelier"
+  },
+  {
+   "source": "code:Atelier.cs",
+   "text": "This one waits for a Proof-Seal. Not in this build."
+  },
+  {
+   "source": "code:Atelier.cs",
+   "text": "Not enough Inkmarks yet. The town hides a few more."
+  },
+  {
+   "source": "code:Atelier.cs",
+   "text": "Already worn."
+  },
+  {
+   "source": "code:Atelier.cs",
+   "text": "Bought, and worn."
+  },
+  {
+   "source": "code:CaptureDriver.cs",
+   "text": "unknown capture script "
+  },
+  {
+   "source": "code:ProgressService.cs",
+   "text": "Ochrebound save: # (#)"
+  },
+  {
+   "source": "code:ProgressService.cs",
+   "text": "Ochrebound save failed: "
+  },
+  {
+   "source": "code:DevWorldStage.cs",
+   "text": "#=# (no art in M1)"
+  },
+  {
+   "source": "code:DevWorldStage.cs",
+   "text": "Ochrebound dev stage #: recorded [{string.Join("
+  },
+  {
+   "source": "code:DevWorldStage.cs",
+   "text": ", shown)}]; player view unchanged: #"
+  },
+  {
+   "source": "code:InspectPoint.cs",
+   "text": "Stamped UNCHECKED. Perfect lines, no thumbprint: Copyhouse paper."
+  },
+  {
+   "source": "code:InspectPoint.cs",
+   "text": "Stamped UNCHECKED, and no print anywhere. Too clean to be real."
+  },
+  {
+   "source": "code:InspectPoint.cs",
+   "text": "Checked twice. Somebody didn't trust the first time."
+  },
+  {
+   "source": "code:InspectPoint.cs",
+   "text": "Two prints. One's tiny. Somebody brought a helper."
+  },
+  {
+   "source": "code:InspectPoint.cs",
+   "text": "One tick per plank. She's tested every one."
+  },
+  {
+   "source": "code:InspectPoint.cs",
+   "text": "She listens to the wood. I want to learn that."
+  },
+  {
+   "source": "code:InspectPoint.cs",
+   "text": "She has excellent taste in paperwork."
+  },
+  {
+   "source": "code:InspectPoint.cs",
+   "text": "She's on the bridge plans again."
+  },
+  {
+   "source": "code:InspectPoint.cs",
+   "text": "Everyone says it. Nobody says what it costs."
+  },
+  {
+   "source": "code:InspectPoint.cs",
+   "text": "Mum used to say it every time she pressed a print."
+  },
+  {
+   "source": "code:InspectPoint.cs",
+   "text": "Tuned. The others aren't. Why this one first?"
+  },
+  {
+   "source": "code:InspectPoint.cs",
+   "text": "It's warm. Something in there is waiting."
+  },
+  {
+   "source": "code:InspectPoint.cs",
+   "text": "Measured, not built. A metre between every tick."
+  },
+  {
+   "source": "code:InspectPoint.cs",
+   "text": "Someone's already drawn the door. Now it needs a builder."
+  },
+  {
+   "source": "code:InspectPoint.cs",
+   "text": "Untuned. Whatever opens these, we don't have it yet."
+  },
+  {
+   "source": "code:InspectPoint.cs",
+   "text": "Locked. I hate locked."
+  },
+  {
+   "source": "scene:CharacterSelect",
+   "text": "An independent personal project. Not affiliated with or endorsed by Anthropic, OpenAI or Anomaly."
+  },
+  {
+   "source": "scene:CharacterSelect",
+   "text": "Left / Right  to choose      W / Y  the Atelier      Enter / A  to set off"
+  },
+  {
+   "source": "scene:CharacterSelect",
+   "text": "the archivist\\u2019s daughter"
+  },
+  {
+   "source": "scene:CharacterSelect",
+   "text": "Kai Sahar"
+  },
+  {
+   "source": "scene:CharacterSelect",
+   "text": "Ochrebound"
+  },
+  {
+   "source": "scene:CharacterSelect",
+   "text": "Ishia Sahar"
+  },
+  {
+   "source": "scene:CharacterSelect",
+   "text": "the cartographer\\u2019s son"
+  },
+  {
+   "source": "scene:CharacterSelect",
+   "text": "Who walks the Margin this morning?"
+  },
+  {
+   "source": "scene:CharacterSelect",
+   "text": "He maps before he walks."
+  },
+  {
+   "source": "scene:CharacterSelect",
+   "text": "Press any key"
+  },
+  {
+   "source": "scene:CharacterSelect",
+   "text": "She touches before she reads the label."
+  },
+  {
+   "source": "scene:SunlitMargin",
+   "text": "look"
+  },
+  {
+   "source": "scene:SunlitMargin",
+   "text": "Hesper's Qan\\u1E6Dara"
+  },
+  {
+   "source": "scene:SunlitMargin",
+   "text": "look"
+  },
+  {
+   "source": "scene:SunlitMargin",
+   "text": "OpenCode"
+  },
+  {
+   "source": "scene:SunlitMargin",
+   "text": "the Paper Market"
+  },
+  {
+   "source": "scene:SunlitMargin",
+   "text": "look"
+  },
+  {
+   "source": "scene:SunlitMargin",
+   "text": "An independent personal project; not affiliated with Anthropic, OpenAI or Anomaly. Logos belong to their owners."
+  },
+  {
+   "source": "scene:SunlitMargin",
+   "text": "Codex"
+  },
+  {
+   "source": "scene:SunlitMargin",
+   "text": "D\\u0101r an-Naskh"
+  },
+  {
+   "source": "scene:SunlitMargin",
+   "text": "the Drafting Tower"
+  },
+  {
+   "source": "scene:SunlitMargin",
+   "text": "Darb al-A\\u02BFmida"
+  },
+  {
+   "source": "scene:SunlitMargin",
+   "text": "The path inside is not written in this build."
+  },
+  {
+   "source": "scene:SunlitMargin",
+   "text": "the workshops, still in chalk"
+  },
+  {
+   "source": "scene:SunlitMargin",
+   "text": "Hold Esc to skip   \\xB7   or press it twice"
+  },
+  {
+   "source": "scene:SunlitMargin",
+   "text": "look"
+  },
+  {
+   "source": "scene:SunlitMargin",
+   "text": "UNCHECKED \\xB7 NO PRINT \\xB7"
+  },
+  {
+   "source": "scene:SunlitMargin",
+   "text": "Inkmarks  0"
+  },
+  {
+   "source": "scene:SunlitMargin",
+   "text": "S\\u016Bq al-Waraq"
+  },
+  {
+   "source": "scene:SunlitMargin",
+   "text": "An independent personal project; not affiliated with Anthropic, OpenAI or Anomaly. Logos belong to their owners."
+  },
+  {
+   "source": "scene:SunlitMargin",
+   "text": "AL-H\\u0100MISH  \\xB7  THE MARGIN"
+  },
+  {
+   "source": "scene:SunlitMargin",
+   "text": "D\\u0101r a\\u1E6D-\\u1E6Cib\\u0101\\u02BFa"
+  },
+  {
+   "source": "scene:SunlitMargin",
+   "text": "the dyer"
+  },
+  {
+   "source": "scene:SunlitMargin",
+   "text": "look"
+  },
+  {
+   "source": "scene:SunlitMargin",
+   "text": "look"
+  },
+  {
+   "source": "scene:SunlitMargin",
+   "text": "look"
+  },
+  {
+   "source": "scene:SunlitMargin",
+   "text": "look"
+  },
+  {
+   "source": "scene:SunlitMargin",
+   "text": "K\\u0101rg\\u0101h Row"
+  },
+  {
+   "source": "scene:SunlitMargin",
+   "text": "the Copyhouse, on the far cliff"
+  },
+  {
+   "source": "scene:SunlitMargin",
+   "text": "An independent personal project; not affiliated with Anthropic, OpenAI or Anomaly. Logos belong to their owners."
+  },
+  {
+   "source": "scene:SunlitMargin",
+   "text": "the arched bridge"
+  },
+  {
+   "source": "scene:SunlitMargin",
+   "text": "look"
+  },
+  {
+   "source": "scene:SunlitMargin",
+   "text": "Burj ar-Rasm"
+  },
+  {
+   "source": "scene:SunlitMargin",
+   "text": "The Unchecked Page"
+  },
+  {
+   "source": "scene:SunlitMargin",
+   "text": "look"
+  },
+  {
+   "source": "scene:SunlitMargin",
+   "text": "the Pillar Stair"
+  },
+  {
+   "source": "scene:SunlitMargin",
+   "text": "the Presshouse"
+  },
+  {
+   "source": "places.json",
+   "text": "Sūq al-Waraq: the Paper Market"
+  },
+  {
+   "source": "places.json",
+   "text": "Dār aṭ-Ṭibāʿa: the Presshouse"
+  },
+  {
+   "source": "places.json",
+   "text": "Dār an-Naskh: the Copyhouse, on the far cliff"
+  },
+  {
+   "source": "places.json",
+   "text": "Hesper's Qanṭara: the arched bridge"
+  },
+  {
+   "source": "places.json",
+   "text": "Kārgāh Row: the workshops, still in chalk"
+  },
+  {
+   "source": "places.json",
+   "text": "Burj ar-Rasm: the Drafting Tower"
+  },
+  {
+   "source": "places.json",
+   "text": "Darb al-Aʿmida: the Pillar Stair"
+  }
+ ],
+ "findings": []
+}
