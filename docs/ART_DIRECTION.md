@@ -64,5 +64,34 @@ runtime, so a dyed scarf moves, folds and catches light exactly like the origina
 
 ## Type
 
-Fraunces (display, names and titles), Literata (text and italic epithets); both SIL OFL 1.1, licences in
-unity/Ochrebound/Assets/Ochrebound/Fonts. Ink-brown on paper; never pure black on pure white.
+Chosen by measurement, not by eye (`tools/qa/type_eval.py`: each face's outlines rendered at 1000 px/em, then
+scaled to the sizes the game draws at 720p and 1080p). Genuine upstream OFL files with their licences in
+`unity/Ochrebound/Assets/Ochrebound/Fonts`; TextMeshPro SDF atlases built by `Editor/TypeBuilder.cs`.
+
+| Role | Face | Measured | Used for |
+|---|---|---|---|
+| Display | Cormorant Garamond SemiBold (+ Italic), v4.002 | x-height 0.386 em, hairline 0.016 em (1 px needs a 64 px em) | titles, names, places, plaques, the Atelier's title |
+| Text | Newsreader 16pt Regular / Italic / Medium | x-height 0.43 em, hairline 0.032 em (twice Cormorant's) | lines, notices, inspect lines, Atelier items, epithets, prompts |
+| UI | IBM Plex Sans Medium / SemiBold, 1.3.6 | x-height 0.52 em, hairline 0.061 em | key hints, counts, small print, slot headings |
+| Arabic / Persian | Amiri 1.003, shaped by HarfBuzz | contextual forms, lam-alef, stacked joins | the place cards (offline plates, see below) |
+
+Newsreader was evaluated against Cormorant for text and won on the numbers: at 720p a Cormorant line at text size
+has 0.3-0.4 px hairlines (they break to grey), Newsreader's stay at 0.5-0.8 px. Cormorant is kept for display sizes,
+where its high contrast is a pleasure instead of a problem.
+
+**Rules, all gated by `tools/qa/type_check.py` on every text in every scene (1437 checks, all passing):**
+- Size: body height (descender to ascender) >= 18 px at 1080p and >= 12 px at 720p, the PC floor of the Xbox
+  Accessibility Guidelines (XAG 101), scaled. Hairlines >= 0.5 px at 720p.
+- Ink, never transparency: hierarchy is carried by `InkPalette` colours at full opacity (Ink, Soft, Muted). This project
+  blends in linear light, where 15 % paper through dark ink drops it from ~10:1 to ~4.2:1. Reading text >= 4.5:1,
+  display >= 3:1 against what is actually painted behind it (sampled from the sprite, lit by the scene light).
+- Floating labels ("look", "the dyer") sit on a small paper tab, so they read over any painting.
+- Everything fits: no overflow, inside its paper, no two texts of one slip or card overlapping, camera-held type on
+  screen from 4:3 to 21:9 (`ScreenAnchor` keeps it in place and in scale when a camera zone changes the lens).
+- Real weights: bold is Newsreader Medium and italics are the true italic faces (TMP's weight table), never faux.
+- Static atlases pre-filled with every character the game writes (literals, item names, places.json); the gate
+  proves every one is drawable. Fallbacks: Plex for symbols, then Cormorant (which alone has the ayn, ʿ).
+- Arabic and Persian: TextMeshPro has no complex-script shaper, and Amiri's letterforms live in its OpenType layout
+  (presentation-form shaping would join the letters but lose most of the calligraphy: measured glyph overlap 0.01-0.6
+  against HarfBuzz). The town's names are therefore typeset offline by HarfBuzz with Amiri (`tools/art/arabic_plates.py`,
+  language `ar` or `fa`) and drawn as mipmapped plates; the gate checks they are current, legible and in contrast.

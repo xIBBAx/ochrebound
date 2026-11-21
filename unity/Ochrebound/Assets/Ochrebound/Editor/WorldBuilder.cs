@@ -79,6 +79,27 @@ namespace Ochrebound.EditorTools
             return sr;
         }
 
+        // one paper slip, imported once at 1 m wide; every use sizes it explicitly (it used to be re-imported with a
+        // different pixels-per-unit per use, and the last import silently resized every earlier one)
+        static Sprite paperSprite;
+        static SpriteRenderer Paper(string name, Transform parent, Vector3 pos, float width, float height, int order, bool unlit = false)
+        {
+            if (paperSprite == null) paperSprite = ProjectSetup.PaperSprite;
+            var sr = Sprite(name, paperSprite, parent, pos, order, false);
+            if (unlit) sr.sharedMaterial = ProjectSetup.SpriteUnlit;
+            sr.transform.localScale = new Vector3(width / paperSprite.bounds.size.x, height / paperSprite.bounds.size.y, 1f);
+            return sr;
+        }
+
+        /// <summary>A small paper tab under a floating label ("look", "the dyer"), so it reads over any painting.</summary>
+        static SpriteRenderer PromptTab(TextMeshPro label)
+        {
+            float w = label.GetPreferredValues(label.text).x + 0.3f;
+            var tab = Paper(label.name + " tab", label.transform.parent, label.transform.localPosition + new Vector3(0, 0.01f, 0.05f), w, 0.3f, label.sortingOrder - 2);
+            tab.color = new Color(1, 1, 1, 0);
+            return tab;
+        }
+
         static TextMeshPro Text(string name, string s, TMP_FontAsset f, float size, Vector3 pos, Transform parent, float alpha, float width = 8f)
         {
             var go = new GameObject(name);
@@ -107,9 +128,11 @@ namespace Ochrebound.EditorTools
             string artJson = Art + "/world_art.json";
             if (!File.Exists(artJson)) { Debug.LogWarning("Ochrebound: world art not exported yet"); return; }
             var art = File.ReadAllText(artJson);
-            var display = AssetDatabase.LoadAssetAtPath<TMP_FontAsset>(ProjectSetup.Root + "/Fonts/Fraunces-Display-SemiBold SDF.asset");
-            var text = AssetDatabase.LoadAssetAtPath<TMP_FontAsset>(ProjectSetup.Root + "/Fonts/Literata-Text-Regular SDF.asset");
-            var italic = AssetDatabase.LoadAssetAtPath<TMP_FontAsset>(ProjectSetup.Root + "/Fonts/Literata-Text-Italic SDF.asset");
+            var display = TypeBuilder.Get(TypeBuilder.Role.Display);
+            var text = TypeBuilder.Get(TypeBuilder.Role.Text);
+            var italic = TypeBuilder.Get(TypeBuilder.Role.TextItalic);
+            var ui = TypeBuilder.Get(TypeBuilder.Role.UI);
+            paperSprite = null;
             var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
 
             var camGo = new GameObject("Camera") { tag = "MainCamera" };
@@ -296,10 +319,9 @@ namespace Ochrebound.EditorTools
                     var lg = Import(Brand + "/claude_code_logo.png", 3638f / 1.5f, new Vector2(0.5f, 0.5f), 4096, false);
                     Sprite("Claude Code logo", lg, door.transform, new Vector3(0, 6.55f - 4.2f, 0), -8, false);
                     // the town's printed notice, pinned on the warm door
-                    door.NoticePaper = Sprite("Notice paper", Import(Art + "/slip.png", 1200f / 1.25f, new Vector2(0.5f, 0.5f), 2048, false), door.transform, new Vector3(0, 0.42f, -0.1f), 54, false);
-                    door.NoticePaper.transform.localScale = new Vector3(1f, 2.2f, 1f);
+                    door.NoticePaper = Paper("Notice paper", door.transform, new Vector3(0, 0.42f, -0.1f), 1.42f, 0.76f, 54);
                     door.NoticePaper.color = new Color(1, 1, 1, 0);
-                    door.Notice = Text("Printed notice", "The path inside is not written in this build.", text, 1.15f, new Vector3(0, 0.42f, -0.2f), door.transform, 0f, 1.05f);
+                    door.Notice = Text("Printed notice", "The path inside is not written in this build.", text, 1.25f, new Vector3(0, 0.42f, -0.2f), door.transform, 0f, 1.16f);
                 }
                 else if (p.brand == "openai")
                 {
@@ -311,21 +333,21 @@ namespace Ochrebound.EditorTools
                 {
                     var lg = Import(Brand + "/opencode_logo.png", 600f / 0.9f, new Vector2(0.5f, 0.5f), 1024, false);
                     Sprite("OpenCode mark", lg, door.transform, new Vector3(0, 7.0f - 4.2f, 0), -8, false);
-                    Text("OpenCode plaque", "OpenCode", display, 2.4f, new Vector3(0, 2.0f, 0), door.transform, 0.85f, 3f);
+                    Text("OpenCode plaque", "OpenCode", display, 2.6f, new Vector3(0, 2.0f, 0), door.transform, 0.85f, 3f);
                 }
             }
 
             // the dyer's stall in the Paper Market: the Atelier, opened on the player in the town itself
             {
                 var panel = new GameObject("Atelier").AddComponent<Atelier>();
-                panel.Display = display; panel.Text = text;
-                panel.Paper = Sprite("Atelier paper", Import(Art + "/slip.png", 1200f / 3.8f, new Vector2(0.5f, 0.5f), 2048, false), panel.transform, new Vector3(0, -0.15f, 0.05f), 59, false);
-                panel.Paper.transform.localScale = new Vector3(1f, 1.15f, 1f);
+                panel.Display = display; panel.Text = text; panel.UI = ui; panel.Width = 4.1f;
+                panel.Paper = Paper("Atelier paper", panel.transform, new Vector3(0, -0.1f, 0.05f), 4.5f, 3.6f, 59);
                 panel.gameObject.SetActive(false);
                 var st = new GameObject("Dyer's stall").AddComponent<AtelierStation>();
                 st.transform.position = new Vector3(6.3f, 0.9f, 0);
                 st.Panel = panel; st.Body = body; st.PlayerDye = anim.GetComponent<DyeApplier>();
                 st.Prompt = Text("Dyer prompt", "the dyer", italic, 1.6f, new Vector3(0, 1.45f, 0), st.transform, 0f, 2f);
+                st.PromptSlip = PromptTab(st.Prompt);
             }
 
             // canon clues: thumbprints on the bridge posts (a pair on the first: one is tiny), the stamped smooth page,
@@ -338,7 +360,7 @@ namespace Ochrebound.EditorTools
             Sprite("Post thumbprint (small)", ts, clueRoot, new Vector3(spec.bridge.posts[0] + 0.05f, deck + 0.45f, 0), -7, false);
             for (int k = 1; k < spec.bridge.posts.Length; k++)
                 Sprite($"Post thumbprint {k}", tl, clueRoot, new Vector3(spec.bridge.posts[k] + 0.02f, deck + 0.62f, 0), -7, false);
-            var stamp = Text("UNCHECKED stamp", "UNCHECKED\n· NO PRINT ·", display, 0.42f, new Vector3(8.49f, 1.66f, -0.05f), clueRoot, 0.92f, 0.5f);
+            var stamp = Text("UNCHECKED stamp", "UNCHECKED\n· NO PRINT ·", display, 0.55f, new Vector3(8.49f, 1.66f, -0.05f), clueRoot, 0.92f, 0.5f);
             stamp.color = new Color(0.72f, 0.2f, 0.14f, 0.92f);
             stamp.transform.localRotation = Quaternion.Euler(0, 0, 10f);
             var chalk = Import(Clues + "/chalk_slot.png", 768f / 3.0f, new Vector2(0.5f, 0f), 1024, false);
@@ -346,7 +368,6 @@ namespace Ochrebound.EditorTools
             Sprite("Chalk outline (Pillar terrace)", chalk, clueRoot, new Vector3(103.6f, 0.45f, 0), -9, false);
 
             // things worth a look
-            var slipSp = Import(Art + "/slip.png", 1200f / 4.2f, new Vector2(0.5f, 0.5f), 2048, false);
             var looks = new GameObject("Inspect").transform;
             foreach (var ip in spec.inspect)
             {
@@ -355,12 +376,17 @@ namespace Ochrebound.EditorTools
                 var pt = go.AddComponent<InspectPoint>();
                 pt.Id = ip.id; pt.Radius = ip.radius; pt.Body = body;
                 pt.Prompt = Text("Look", "look", italic, 1.6f, new Vector3(0, 1.35f, 0), go.transform, 0f, 2f);
-                pt.Slip = Sprite("Slip", slipSp, go.transform, new Vector3(0, 2.05f, -0.1f), 55, false);
+                pt.PromptSlip = PromptTab(pt.Prompt);
+                bool pillar = ip.id.EndsWith("_door") || ip.id.EndsWith("_shutter");   // these carry the independence note too
+                pt.Slip = Paper("Slip", go.transform, new Vector3(0, pillar ? 1.98f : 2.05f, -0.1f), pillar ? 4.7f : 4.2f, pillar ? 1.06f : 0.82f, 55);
                 pt.Slip.color = new Color(1, 1, 1, 0);
-                pt.Line = Text("Line", "", italic, 2.0f, new Vector3(0, 2.05f, -0.2f), go.transform, 0f, 3.9f);
-                if (ip.id.EndsWith("_door") || ip.id.EndsWith("_shutter"))
+                pt.Line = Text("Line", "", italic, 2.0f, new Vector3(0, pillar ? 2.22f : 2.05f, -0.2f), go.transform, 0f, pillar ? 4.3f : 3.9f);
+                if (pillar)
+                {
                     pt.Footnote = Text("Independence", "An independent personal project; not affiliated with Anthropic, OpenAI or Anomaly. Logos belong to their owners.",
-                                       text, 0.9f, new Vector3(0, 1.62f, -0.2f), go.transform, 0f, 3.9f);
+                                       ui, 1.0f, new Vector3(0, 1.7f, -0.2f), go.transform, 0f, 4.4f);
+                    pt.Footnote.color = new Color(InkPalette.Soft.r, InkPalette.Soft.g, InkPalette.Soft.b, 0f);
+                }
             }
 
             // Inkmark tokens: one-time practice sources, claimed into the ledger
@@ -386,13 +412,98 @@ namespace Ochrebound.EditorTools
                 drift.PathScale = 0.8f / Mathf.Max(0.05f, fs);
             }
 
-            // Inkmarks, set in the corner like a page number
-            var hud = Text("Inkmarks", "Inkmarks  0", text, 1.7f, new Vector3(4.2f, 2.55f, 10f), camGo.transform, 0.8f, 3f);
-            hud.alignment = TextAlignmentOptions.Right;
+            // Inkmarks, set in the corner like a page number on its slip; held to the screen corner whatever the lens
+            var corner = new GameObject("Inkmarks corner").AddComponent<ScreenAnchor>();
+            corner.transform.SetParent(camGo.transform, false);
+            corner.Viewport = new Vector2(0.965f, 0.93f); corner.BaseOrtho = CameraRigBuilder.BaseOrtho;
+            corner.Place(CameraRigBuilder.BaseOrtho, 16f / 9f);
+            Paper("Inkmarks slip", corner.transform, new Vector3(-0.66f, -0.02f, 0.05f), 1.5f, 0.36f, 58, unlit: true).color = new Color(1, 1, 1, 0.92f);
+            var hud = Text("Inkmarks", "Inkmarks  0", ui, 1.6f, new Vector3(-0.66f, 0f, 0f), corner.transform, 1f, 1.4f);
+            hud.alignment = TextAlignmentOptions.Center; hud.sortingOrder = 61;
             camGo.AddComponent<InkHud>().Text = hud;
+
+            BuildPlaceCards(root, camGo, body, display, italic, ui);
 
             EditorSceneManager.SaveScene(scene, ScenePath);
             Debug.Log("Ochrebound: Sunlit Margin built");
+        }
+
+        // ---- place cards: the town teaches its own names (art/spec/world/places.json; plates by tools/art/arabic_plates.py)
+        [Serializable] class TownJ { public string name, meaning, native, lang; }
+        [Serializable] class PlaceJ { public string id, name, native, lang, meaning; public float x; }
+        [Serializable] class PlacesJ { public TownJ town; public PlaceJ[] places; }
+        [Serializable] class PlateJ { public string id, png; public float em_px, pad_px, width_px, height_px, baseline_from_top_px; }
+        [Serializable] class PlatesJ { public PlateJ[] plates; }
+        const string PlacesArt = ProjectSetup.Root + "/Art/Places";
+
+        static TextMeshPro CardText(string name, string s, TMP_FontAsset f, float size, Vector3 pos, Transform parent, float alpha)
+        {
+            var t = Text(name, s, f, size, pos, parent, alpha, 7f);
+            t.alignment = TextAlignmentOptions.TopLeft; t.textWrappingMode = TextWrappingModes.NoWrap;
+            t.rectTransform.pivot = new Vector2(0f, 1f); t.rectTransform.sizeDelta = new Vector2(7f, 0.5f);
+            t.sortingOrder = 64;
+            return t;
+        }
+
+        static void BuildPlaceCards(string root, GameObject camGo, PlatformerController body, TMP_FontAsset display, TMP_FontAsset italic, TMP_FontAsset ui)
+        {
+            var specPath = Path.Combine(root, "art/spec/world/places.json");
+            if (!File.Exists(specPath)) return;
+            var spec = JsonUtility.FromJson<PlacesJ>(File.ReadAllText(specPath));
+            var platesPath = PlacesArt + "/places_art.json";
+            var plates = File.Exists(platesPath) ? JsonUtility.FromJson<PlatesJ>(File.ReadAllText(platesPath)).plates.ToDictionary(p => p.id)
+                                                 : new Dictionary<string, PlateJ>();
+            var anchor = new GameObject("Place cards").AddComponent<ScreenAnchor>();
+            anchor.transform.SetParent(camGo.transform, false);
+            anchor.Viewport = new Vector2(0.03f, 0.94f); anchor.BaseOrtho = CameraRigBuilder.BaseOrtho;
+            anchor.Place(CameraRigBuilder.BaseOrtho, 16f / 9f);
+            var cards = anchor.gameObject.AddComponent<PlaceCards>();
+            cards.Body = body;
+            const float pad = 0.15f, nativeEm = 0.21f;
+            for (int i = 0; i < spec.places.Length; i++)
+            {
+                var pl = spec.places[i];
+                var card = new GameObject($"Card {pl.id}").transform;
+                card.SetParent(anchor.transform, false);
+                var texts = new List<TextMeshPro>(); var sprites = new List<SpriteRenderer>();
+                float y = -pad, w = 0f;
+                if (i == 0 && spec.town != null)
+                {
+                    var town = CardText("Town", $"{spec.town.name.ToUpperInvariant()}  ·  {spec.town.meaning.ToUpperInvariant()}", ui, 1.0f, new Vector3(pad, y, 0), card, 1f);
+                    town.characterSpacing = 6f; town.color = InkPalette.Soft;
+                    texts.Add(town); y -= 0.2f;
+                }
+                var name = CardText("Name", pl.name, display, 2.9f, new Vector3(pad, y, 0), card, 1f);
+                texts.Add(name); y -= 0.37f;
+                if (!string.IsNullOrEmpty(pl.native) && plates.TryGetValue(pl.id, out var pm))
+                {
+                    float k = nativeEm / pm.em_px;                                  // metres per plate pixel
+                    float ascent = (pm.baseline_from_top_px - pm.pad_px) * k, descent = (pm.height_px - pm.baseline_from_top_px - pm.pad_px) * k;
+                    var sp = Import($"{PlacesArt}/{pm.png}", 1f / k, new Vector2(pm.pad_px / pm.width_px, 1f - pm.baseline_from_top_px / pm.height_px), 1024, false, true);
+                    var plate = Sprite("Native script", sp, card, new Vector3(pad, y - ascent, 0), 64, false);
+                    plate.sharedMaterial = ProjectSetup.SpriteUnlit; plate.color = InkPalette.Ink;
+                    sprites.Add(plate);
+                    w = Mathf.Max(w, (pm.width_px - 2 * pm.pad_px) * k);
+                    y -= ascent + descent + 0.07f;
+                }
+                var meaning = CardText("Meaning", pl.meaning, italic, 1.6f, new Vector3(pad, y, 0), card, 1f);
+                meaning.color = InkPalette.Soft;
+                texts.Add(meaning);
+                // the paper is cut to what is actually drawn (rendered bounds, italic overhang included)
+                float bottom = 0f;
+                foreach (var t in texts)
+                {
+                    var pv = t.GetPreferredValues(t.text);
+                    w = Mathf.Max(w, t.transform.localPosition.x - pad + pv.x + 0.06f);          // + italic / accent overhang
+                    bottom = Mathf.Min(bottom, t.transform.localPosition.y - pv.y);
+                }
+                foreach (var spr in sprites) bottom = Mathf.Min(bottom, card.InverseTransformPoint(spr.bounds.min).y);
+                float pw = w + 2 * pad, ph = -bottom + pad * 0.8f;
+                var paper = Paper("Card paper", card, new Vector3(pw / 2f, -ph / 2f, 0.05f), pw, ph, 62, unlit: true);
+                paper.color = new Color(1, 1, 1, 0.94f);
+                sprites.Insert(0, paper);
+                cards.Cards.Add(new PlaceCards.Card { Id = pl.id, X = pl.x, Root = card, Texts = texts.ToArray(), Sprites = sprites.ToArray() });
+            }
         }
 
         [Serializable] class PropListJ { public PropJ[] props; }

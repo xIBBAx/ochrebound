@@ -15,18 +15,18 @@ namespace Ochrebound.Game
     /// </summary>
     public sealed class Atelier : MonoBehaviour
     {
-        public TMP_FontAsset Display, Text;
+        public TMP_FontAsset Display, Text, UI;   // UI: the purse and the key hints
         public SpriteRenderer Paper;
         public int SortingOrder = 60;
-        public float Width = 3.4f;
+        public float Width = 4.1f;                 // inner width of the slip (the paper is drawn a little wider)
         public bool IsOpen { get; private set; }
         public int ClosedFrame { get; private set; } = -1;   // hosts ignore input on the frame it closed
         int openedFrame = -1;
         static readonly string[] Showcase = { "idle", "walk", "run", "crouch_walk", "wall_push" };
         DyeApplier target; FrameAnimator showcase; string character;
         List<AtelierRow> rows = new List<AtelierRow>();
-        readonly List<TextMeshPro> lines = new List<TextMeshPro>();
-        TextMeshPro title, purse, footer;
+        readonly List<TextMeshPro> names = new List<TextMeshPro>(), notes = new List<TextMeshPro>(), heads = new List<TextMeshPro>();
+        TextMeshPro title, purse, footer, marker;
         int sel; float showClock; int showIndex; string message = ""; float messageUntil;
 
         public void Open(string who, DyeApplier dye, FrameAnimator modelForShowcase = null)
@@ -45,13 +45,15 @@ namespace Ochrebound.Game
             gameObject.SetActive(false);
         }
 
-        TextMeshPro Line(string name, TMP_FontAsset f, float size, Vector3 pos, TextAlignmentOptions align, float width)
+        TextMeshPro Line(string name, TMP_FontAsset f, float size, Vector3 pos, TextAlignmentOptions align, float width, float pivotX = 0.5f)
         {
-            var go = new GameObject(name); go.transform.SetParent(transform, false); go.transform.localPosition = pos;
+            var go = new GameObject(name); go.transform.SetParent(transform, false);
             var t = go.AddComponent<TextMeshPro>();
             t.font = f; t.fontSize = size; t.alignment = align; t.textWrappingMode = TextWrappingModes.NoWrap;
+            t.rectTransform.pivot = new Vector2(pivotX, 0.5f);
             t.rectTransform.sizeDelta = new Vector2(width, 0.5f);
-            t.color = new Color(0.17f, 0.11f, 0.09f);
+            go.transform.localPosition = pos;
+            t.color = InkPalette.Ink;
             t.sortingOrder = SortingOrder + 1;
             return t;
         }
@@ -59,37 +61,72 @@ namespace Ochrebound.Game
         void Refresh()
         {
             var svc = ProgressService.Instance;
-            rows = AtelierModel.Rows(svc.Catalog, svc.State, character);
+            Render(svc.Catalog, svc.State, character);
+        }
+
+        /// <summary>Lay the slip out for a catalog and state (the type audit calls this in the editor).</summary>
+        public void Render(Catalog catalog, State state, string who)
+        {
+            character = who;
+            rows = AtelierModel.Rows(catalog, state, who);
+            var ui = UI != null ? UI : Text;
             if (title == null)
             {
-                title = Line("Title", Display, 3.2f, new Vector3(0, 1.45f, 0), TextAlignmentOptions.Center, Width);
-                purse = Line("Purse", Text, 1.8f, new Vector3(0, 1.08f, 0), TextAlignmentOptions.Center, Width);
-                footer = Line("Footer", Text, 1.5f, new Vector3(0, -1.75f, 0), TextAlignmentOptions.Center, Width);
+                title = Line("Title", Display, 3.0f, new Vector3(0, 1.4f, 0), TextAlignmentOptions.Center, Width);
+                purse = Line("Purse", ui, 1.3f, new Vector3(0, 1.08f, 0), TextAlignmentOptions.Center, Width);
+                purse.color = InkPalette.Soft;
+                footer = Line("Footer", ui, 1.15f, new Vector3(0, -1.66f, 0), TextAlignmentOptions.Center, Width);
+                footer.color = InkPalette.Soft;
+                marker = Line("Marker", Text, 1.6f, Vector3.zero, TextAlignmentOptions.MidlineLeft, 0.3f, 0f);
+                marker.text = "\u2014";
             }
             title.text = "The Atelier";
-            purse.text = $"{svc.State.Inkmarks} Inkmarks";
-            while (lines.Count < rows.Count) lines.Add(Line($"Row {lines.Count}", Text, 1.9f, Vector3.zero, TextAlignmentOptions.Left, Width - 0.4f));
-            for (int i = 0; i < lines.Count; i++) lines[i].gameObject.SetActive(i < rows.Count);
+            purse.text = $"{state.Inkmarks} Inkmarks";
+            int slots = 0; string last = null;
+            foreach (var r in rows) if (r.Item.Slot != last) { slots++; last = r.Item.Slot; }
+            while (heads.Count < slots)
+            {
+                var h = Line($"Slot {heads.Count}", ui, 1.0f, Vector3.zero, TextAlignmentOptions.MidlineLeft, Width, 0f);
+                h.characterSpacing = 8f; h.color = InkPalette.Soft; heads.Add(h);
+            }
+            while (names.Count < rows.Count)
+            {
+                names.Add(Line($"Item {names.Count}", Text, 1.6f, Vector3.zero, TextAlignmentOptions.MidlineLeft, Width - 1.7f, 0f));
+                notes.Add(Line($"Note {notes.Count}", ui, 1.15f, Vector3.zero, TextAlignmentOptions.MidlineRight, 1.6f, 1f));
+            }
+            for (int i = 0; i < heads.Count; i++) heads[i].gameObject.SetActive(i < slots);
+            for (int i = 0; i < names.Count; i++) { names[i].gameObject.SetActive(i < rows.Count); notes[i].gameObject.SetActive(i < rows.Count); }
             Layout();
         }
 
         void Layout()
         {
-            string lastSlot = null; float y = 0.72f;
+            float left = -Width / 2f, right = Width / 2f, y = 0.74f;
+            string lastSlot = null; int h = 0;
             for (int i = 0; i < rows.Count; i++)
             {
                 var r = rows[i];
-                if (r.Item.Slot != lastSlot) { y -= lastSlot == null ? 0f : 0.14f; lastSlot = r.Item.Slot; }
-                var t = lines[i];
-                t.transform.localPosition = new Vector3(0.05f, y, 0);
-                bool on = i == sel;
-                string mark = on ? "— " : "   ";
-                string name = r.Status == AtelierStatus.NeedsSeal ? $"<color=#8a7a6a>{r.Item.Name}</color>" : r.Item.Name;
-                t.text = $"{mark}<b>{Cap(r.Item.Slot)}</b>  {name}   <size=75%><i>{r.Note}</i></size>";
-                t.alpha = on ? 1f : 0.82f;
-                y -= 0.27f;
+                if (r.Item.Slot != lastSlot)
+                {
+                    if (lastSlot != null) y -= 0.06f;
+                    heads[h].text = r.Item.Slot.ToUpperInvariant();
+                    heads[h].transform.localPosition = new Vector3(left, y, 0); h++;
+                    y -= 0.25f; lastSlot = r.Item.Slot;
+                }
+                bool on = i == sel, locked = r.Status == AtelierStatus.NeedsSeal;
+                var n = names[i]; var note = notes[i];
+                n.transform.localPosition = new Vector3(left + 0.24f, y, 0);
+                note.transform.localPosition = new Vector3(right, y, 0);
+                n.text = r.Item.Name;
+                n.fontStyle = on ? FontStyles.Bold : FontStyles.Normal;          // the real Medium weight (TypeBuilder pairs it)
+                n.color = locked ? InkPalette.Muted : InkPalette.Ink;
+                note.text = r.Note;
+                note.color = locked ? InkPalette.Muted : InkPalette.Soft;
+                if (on) marker.transform.localPosition = new Vector3(left, y, 0);
+                y -= 0.28f;
             }
-            footer.text = Time.time < messageUntil ? message : "Try on with ↑ ↓   ·   Enter to wear   ·   Esc to close";
+            marker.gameObject.SetActive(rows.Count > 0);
+            footer.text = Time.time < messageUntil ? message : "\u2191 \u2193  try on     \u00B7     Enter / A  wear     \u00B7     Esc / B  close";
         }
 
         static string Cap(string s) => string.IsNullOrEmpty(s) ? s : char.ToUpper(s[0]) + s.Substring(1);

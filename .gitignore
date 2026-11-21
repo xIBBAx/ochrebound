@@ -35,3 +35,5 @@ unity/*/.ai-game-dev/
 # Raw downloaded recordings (sourced by tools/audio; trimmed game sounds live in Unity Assets)
 audio/incoming/
 captures/**/*.wav
+# Downloaded font release archives (re-downloadable; shipped files + licences live in unity/.../Fonts, provenance in docs/ASSET_LICENSES.md)
+art/incoming/fonts/

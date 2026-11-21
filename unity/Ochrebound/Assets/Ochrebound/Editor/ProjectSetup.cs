@@ -32,6 +32,8 @@ namespace Ochrebound.EditorTools
             Tuning();
             TextureImports();
             SelectSceneBuilder.ImportTmpEssentials();
+            TypeBuilder.BuildAll();
+            _ = PaperSprite;
             CharacterArtImporter.ImportAll();
             AudioBankBuilder.Build();
             MakeMaterials();
@@ -139,6 +141,28 @@ namespace Ochrebound.EditorTools
         }
 
         public static Material SpriteLit => AssetDatabase.LoadAssetAtPath<Material>("Packages/com.unity.render-pipelines.universal/Runtime/Materials/Sprite-Lit-Default.mat");
+        /// <summary>The paper slip (Art/World/slip.png), imported once at 1 m wide with mips; every use sizes it with
+        /// its own scale. Imported here, before any scene is built, so no builder sees a stale size.</summary>
+        public static Sprite PaperSprite
+        {
+            get
+            {
+                const string path = Root + "/Art/World/slip.png";
+                var ti = (TextureImporter)AssetImporter.GetAtPath(path);
+                if (ti != null && (ti.textureType != TextureImporterType.Sprite || !Mathf.Approximately(ti.spritePixelsPerUnit, 1200f) || !ti.mipmapEnabled))
+                {
+                    ti.textureType = TextureImporterType.Sprite; ti.spriteImportMode = SpriteImportMode.Single;
+                    ti.spritePixelsPerUnit = 1200f; ti.mipmapEnabled = true; ti.alphaIsTransparency = true;
+                    ti.wrapMode = TextureWrapMode.Clamp; ti.filterMode = FilterMode.Trilinear;
+                    var s = new TextureImporterSettings(); ti.ReadTextureSettings(s);
+                    s.spriteAlignment = (int)SpriteAlignment.Center; s.spriteMeshType = SpriteMeshType.FullRect;
+                    ti.SetTextureSettings(s); ti.SaveAndReimport();
+                }
+                return AssetDatabase.LoadAssetAtPath<Sprite>(path);
+            }
+        }
+
+        public static Material SpriteUnlit => AssetDatabase.LoadAssetAtPath<Material>("Packages/com.unity.render-pipelines.universal/Runtime/Materials/Sprite-Unlit-Default.mat");
 
         /// <summary>The protagonists' material: URP 2D lit sprite plus runtime dyes per paint class (Wardrobe).</summary>
         public static Material CharacterDye => AssetDatabase.LoadAssetAtPath<Material>(Materials + "/CharacterDye.mat");

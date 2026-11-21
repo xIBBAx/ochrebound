@@ -46,6 +46,18 @@ trademark rights, so the use stays inside what the companies' brand pages allow 
 - the game is not distributed. If that ever changes, the marks are re-checked against each brand page first
   (the plaque-only fallback is described in `docs/research/brands-and-legal.md`).
 
+## Fonts (SIL Open Font License 1.1, shipped unmodified)
+
+| Font | Files | Source | Licence file |
+|---|---|---|---|
+| Cormorant Garamond v4.002 | `CormorantGaramond-SemiBold.otf`, `-SemiBoldItalic.otf` | github.com/CatharsisFonts/Cormorant, release v4.002 (`Cormorant_Install_v4.002.zip`) | `Fonts/OFL-cormorant-garamond.txt` |
+| Newsreader | `Newsreader16pt-Regular.ttf`, `-Italic.ttf`, `-Medium.ttf` | github.com/productiontype/Newsreader, `fonts/static/ttf` | `Fonts/OFL-newsreader.txt` |
+| IBM Plex Sans 1.3.6 | `IBMPlexSans-Medium.ttf`, `-SemiBold.ttf` | github.com/IBM/plex, release `@ibm/plex-sans@1.3.6` | `Fonts/OFL-ibm-plex-sans.txt` (Reserved Font Name "Plex": unmodified files only) |
+| Amiri 1.003 | `Amiri-Regular.ttf` | github.com/aliftype/amiri, release 1.003 | `Fonts/OFL-amiri.txt` |
+
+TextMeshPro SDF atlases and the Arabic/Persian place-name plates are renderings of these fonts, not modified
+fonts. Fraunces and Literata (used before Milestone 1 WS5) were removed from the project.
+
 ## Clue textures
 
 `Art/Clues/thumb_large.png`, `thumb_small.png`, `chalk_slot.png`: painted by `tools/art/paint_clues.py` (this repo).

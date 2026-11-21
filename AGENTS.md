@@ -43,6 +43,8 @@ Nothing about movement or the camera is "done" until all of these pass and the f
 | Motion (build) | `motion_gate.py --capture <id>=captures/<dir>` | foot drift as the build actually draws it, from telemetry |
 | Live playtest | `D:\ochrebound-tools\wcu-venv\Scripts\python.exe D:\ochrebound\tools\qa\playtest.py --character <id>` | real scan-code keystrokes into the real build (select screen, run, jumps, turnarounds, run stop, crouch); frames, montage, telemetry in `captures/playtest_<id>/` |
 | Montage | `~/.venvs/ochrebound/bin/python tools/qa/montage.py captures/<dir> out.png --modes run,air,...` | character-centred frames per animation mode, labelled with the drawing |
+| Type | `tools/unity.sh typeaudit` then `~/.venvs/ochrebound/bin/python -I tools/qa/type_check.py` | every text in every scene (and the Atelier and inspect lines with real content, both characters): XAG size floor at 1080p/720p, hairlines, contrast against the sampled backing, glyph coverage, overflow, fits its paper, no collisions, on screen 4:3-21:9; every literal drawable; Arabic plates current (report in `captures/qa/type_report.json`) |
+| Arabic plates | `~/.venvs/ochrebound/bin/python -I tools/art/arabic_plates.py` (`--check` to verify) | the place names shaped by HarfBuzz with Amiri from `art/spec/world/places.json` |
 | Dyes | `~/.venvs/ochrebound/bin/python tools/qa/dye_check.py` | the shader's dye formula on every drawing of every shipped clip, every dye and outfit: coverage, leakage, ink never dyed, line legibility, shading, clipping, fidelity to the named colour, distinctness, garment separation (report in `captures/qa/dye_report.json`) |
 
 No recordings (owner, 21 Nov): the capture, playtest and montage rows are not run during Milestone 1; the

@@ -423,7 +423,7 @@ namespace Ochrebound.Core.Cinematics
 - Settings come "before any sound is played" [S41].
 - ≥ **46 px at 1080p** (61 px at 1440p), mixed case, **≤ 40 characters per line, 2 lines**, on a plate,
   never over UI [S46]. Size 100–200%.
-- Literata, with Atkinson Hyperlegible Next as the "Legible text" option [R2].
+- Newsreader 16pt (the Text role, chosen in WS5 by measurement), with Atkinson Hyperlegible Next as the "Legible text" option [R2].
 - Speakers get a name and an ink glyph, never colour alone ("Provide a visual indication of who is
   currently speaking" [S41]). Sound captions sit in brackets on their own toggle [S41]. Folio handwriting
   also gets a typeset transcription.
@@ -436,7 +436,7 @@ namespace Ochrebound.Core.Cinematics
 | Setting | Values | Basis |
 |---|---|---|
 | Captions, sound captions, speaker labels | On or off (captions on by default) | [S41] |
-| Size, plate opacity, legible font | 100–200%; 70–100%; Literata or Atkinson | [S46]; contrast calculation |
+| Size, plate opacity, legible font | 100–200%; 70–100%; Newsreader or Atkinson | [S46]; contrast calculation |
 | Cinematic motion | Full / Reduced / Still | Background movement [S44]; sudden movement [S45] |
 | Background motion | 0–100%, driving `WindField.StrengthScale` | [S44][R6] |
 | Skip method | Hold 1.0 s / press twice / Pause → Skip | Holding alternatives [S42]; bypass option [S41] |

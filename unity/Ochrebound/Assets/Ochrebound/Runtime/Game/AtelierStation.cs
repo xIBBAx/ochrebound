@@ -9,16 +9,21 @@ namespace Ochrebound.Game
     {
         public Atelier Panel; public PlatformerController Body; public DyeApplier PlayerDye; public float Radius = 1.4f;
         public TextMeshPro Prompt;
+        public SpriteRenderer PromptSlip;
 
         void Update()
         {
             if (Body == null || Panel == null) return;
             bool near = Vector2.Distance(Body.Position, transform.position) < Radius;
-            if (Prompt != null) Prompt.alpha = Mathf.MoveTowards(Prompt.alpha, near && !Panel.IsOpen ? 0.85f : 0f, Time.deltaTime * 4f);
+            if (Prompt != null) Prompt.alpha = Mathf.MoveTowards(Prompt.alpha, near && !Panel.IsOpen ? 1f : 0f, Time.deltaTime * 4f);
+            if (PromptSlip != null && Prompt != null) PromptSlip.color = new Color(1, 1, 1, Prompt.alpha);
             if (!Panel.IsOpen && near && Time.frameCount != Panel.ClosedFrame && InteractInput.Pressed())
             {
                 string who = PlayerDye != null && PlayerDye.Animator != null && PlayerDye.Animator.Art != null ? PlayerDye.Animator.Art.CharacterId : "ishia";
-                Panel.transform.position = new Vector3(Body.Position.x + 2.6f, Body.Position.y + 1.6f, 0);
+                var cam = Camera.main;
+                Vector3 c = cam != null ? cam.transform.position : (Vector3)Body.Position;
+                float side = Body.Position.x <= c.x ? 1f : -1f;          // the half of the view the player is not in
+                Panel.transform.position = new Vector3(c.x + side * 2.3f, c.y + 0.25f, 0);
                 Panel.Open(who, PlayerDye);
             }
             PlayerInput2D.Blocked = Panel.IsOpen;

@@ -652,30 +652,6 @@
   },
   {
    "character": "ishia",
-   "item": "scarf_vermilion|scarf_saffron",
-   "check": "distinct_siblings",
-   "pass": true,
-   "value": 49.3,
-   "limit": ">= 10 dE"
-  },
-  {
-   "character": "ishia",
-   "item": "scarf_vermilion|scarf_indigo",
-   "check": "distinct_siblings",
-   "pass": true,
-   "value": 70.0,
-   "limit": ">= 10 dE"
-  },
-  {
-   "character": "ishia",
-   "item": "scarf_saffron|scarf_indigo",
-   "check": "distinct_siblings",
-   "pass": true,
-   "value": 91.1,
-   "limit": ">= 10 dE"
-  },
-  {
-   "character": "ishia",
    "item": "tunic_teal|tunic_madder",
    "check": "distinct_siblings",
    "pass": true,
@@ -696,6 +672,30 @@
    "check": "distinct_siblings",
    "pass": true,
    "value": 38.3,
+   "limit": ">= 10 dE"
+  },
+  {
+   "character": "ishia",
+   "item": "scarf_vermilion|scarf_saffron",
+   "check": "distinct_siblings",
+   "pass": true,
+   "value": 49.3,
+   "limit": ">= 10 dE"
+  },
+  {
+   "character": "ishia",
+   "item": "scarf_vermilion|scarf_indigo",
+   "check": "distinct_siblings",
+   "pass": true,
+   "value": 70.0,
+   "limit": ">= 10 dE"
+  },
+  {
+   "character": "ishia",
+   "item": "scarf_saffron|scarf_indigo",
+   "check": "distinct_siblings",
+   "pass": true,
+   "value": 91.1,
    "limit": ">= 10 dE"
   },
   {
@@ -1269,14 +1269,6 @@
   },
   {
    "character": "kai",
-   "item": "scarf_rust|scarf_ash",
-   "check": "distinct_siblings",
-   "pass": true,
-   "value": 46.5,
-   "limit": ">= 10 dE"
-  },
-  {
-   "character": "kai",
    "item": "coat_indigo|coat_forest",
    "check": "distinct_siblings",
    "pass": true,
@@ -1297,6 +1289,14 @@
    "check": "distinct_siblings",
    "pass": true,
    "value": 44.1,
+   "limit": ">= 10 dE"
+  },
+  {
+   "character": "kai",
+   "item": "scarf_rust|scarf_ash",
+   "check": "distinct_siblings",
+   "pass": true,
+   "value": 46.5,
    "limit": ">= 10 dE"
   },
   {

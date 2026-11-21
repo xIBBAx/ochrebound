@@ -34,6 +34,8 @@ namespace Ochrebound.Game
         public Candidate[] Candidates = Array.Empty<Candidate>();
         public Atelier Atelier;   // W / Tab / controller North on the chosen one: try dyes on before setting off
         public SpriteRenderer Wash;               // full-screen paper sheet for the dissolve
+        public TextMeshPro Prompt;                // the key hints: hidden while the Atelier (with its own hints) is open
+        float promptAlpha = -1f;
         public string NextScene = "SunlitMargin";
         public float LitIntensity = 1.15f, ShadeIntensity = 0.32f;
 
@@ -92,12 +94,24 @@ namespace Ochrebound.Game
         {
             float dt = Time.deltaTime;
             navCooldown -= dt;
+            if (Prompt != null)
+            {
+                if (promptAlpha < 0f) promptAlpha = Prompt.alpha;
+                Prompt.alpha = Mathf.MoveTowards(Prompt.alpha, Atelier != null && Atelier.IsOpen ? 0f : promptAlpha, dt * 5f);
+            }
             if (Atelier != null && (Atelier.IsOpen || Atelier.ClosedFrame == Time.frameCount)) { t += dt; return; }
             if (!confirmed && Atelier != null && !demo)
             {
                 var kb = Keyboard.current; var gp = Gamepad.current;
                 bool wardrobe = (kb != null && (kb.wKey.wasPressedThisFrame || kb.tabKey.wasPressedThisFrame)) || (gp != null && gp.buttonNorth.wasPressedThisFrame);
-                if (wardrobe) { var c = Candidates[index]; Atelier.Open(c.Id, c.Dye, c.Anim); return; }
+                if (wardrobe)
+                {
+                    var c = Candidates[index];
+                    // beside the one trying the dye on, never over them
+                    Atelier.transform.position = new Vector3(c.Root.position.x < 0f ? 2.05f : -2.05f, 0.4f, -0.5f);
+                    Atelier.Open(c.Id, c.Dye, c.Anim);
+                    return;
+                }
             }
             if (!confirmed)
             {
@@ -113,9 +127,10 @@ namespace Ochrebound.Game
                 c.Lit = Mathf.SmoothDamp(c.Lit, i == index ? 1f : 0f, ref c.LitVel, reduced ? 0.05f : 0.24f);
                 if (c.Lamp != null) c.Lamp.intensity = Mathf.Lerp(ShadeIntensity, LitIntensity, c.Lit);
                 c.Sprite.color = Color.Lerp(new Color(0.80f, 0.79f, 0.80f), Color.white, c.Lit);
-                SetAlpha(c.Name, Mathf.Lerp(0.42f, 1f, c.Lit));
-                SetAlpha(c.Epithet, Mathf.Lerp(0.30f, 0.92f, c.Lit));
-                SetAlpha(c.Line, Mathf.Lerp(0.0f, 0.85f, c.Lit));
+                // focus is carried by ink, at full opacity (alpha washes dark ink out in linear light)
+                SetInk(c.Name, Color.Lerp(InkPalette.Muted, InkPalette.Ink, c.Lit), 1f);
+                SetInk(c.Epithet, Color.Lerp(InkPalette.Muted, InkPalette.Soft, c.Lit), 1f);
+                SetInk(c.Line, InkPalette.Soft, c.Lit);
             }
             if (confirmed)
             {
@@ -138,10 +153,10 @@ namespace Ochrebound.Game
             if (PlayerPrefs.GetInt("ochre.reduced_motion", 0) == 0) c.Anim.Play("walk", true);
         }
 
-        static void SetAlpha(TextMeshPro t, float a)
+        static void SetInk(TextMeshPro t, Color ink, float a)
         {
             if (t == null) return;
-            var col = t.color; col.a = a; t.color = col;
+            t.color = new Color(ink.r, ink.g, ink.b, a);
         }
     }
 }

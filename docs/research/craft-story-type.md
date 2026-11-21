@@ -2,6 +2,10 @@
 
 Compiled 2026-11-20 for the Ochrebound art, design and UI teams.
 
+> Note (21 Nov, Milestone 1 WS5): the shipped type differs from the recommendation below. The owner's directive named
+> Cormorant Garamond, Newsreader (evaluated), IBM Plex Sans and Amiri; the choice between them was made by measurement
+> (docs/ART_DIRECTION.md, Type). This file is kept as the research record.
+
 **How to read this file**
 - Every factual claim comes from a URL that was actually fetched and read during this research. Each section ends with its source list.
 - **[secondary]** marks a claim taken from a press write-up, wiki or AI-generated summary of a primary source (for example a talk video I could not watch). Treat it as likely, not certain.

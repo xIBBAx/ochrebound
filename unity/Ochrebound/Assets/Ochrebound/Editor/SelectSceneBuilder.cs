@@ -44,29 +44,6 @@ namespace Ochrebound.EditorTools
             return r;
         }
 
-        static TMP_FontAsset FontAsset(string ttf)
-        {
-            string path = $"{Fonts}/{ttf} SDF.asset";
-            var fa = AssetDatabase.LoadAssetAtPath<TMP_FontAsset>(path);
-            if (fa != null) return fa;
-            var font = AssetDatabase.LoadAssetAtPath<Font>($"{Fonts}/{ttf}.ttf");
-            if (font == null || Shader.Find("TextMeshPro/Distance Field") == null)
-            {
-                Debug.LogWarning($"Ochrebound: font {ttf} not ready (font or TMP shader missing); run setup again");
-                return null;
-            }
-            fa = TMP_FontAsset.CreateFontAsset(font, 96, 10, GlyphRenderMode.SDFAA, 1024, 1024, AtlasPopulationMode.Dynamic);
-            fa.name = ttf + " SDF";
-            AssetDatabase.CreateAsset(fa, path);
-            fa.material.name = ttf + " SDF Material";
-            AssetDatabase.AddObjectToAsset(fa.material, fa);
-            foreach (var tex in fa.atlasTextures) { tex.name = ttf + " Atlas"; AssetDatabase.AddObjectToAsset(tex, fa); }
-            fa.TryAddCharacters("ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789 .,:;!?'’–—-/()");
-            EditorUtility.SetDirty(fa);
-            AssetDatabase.SaveAssets();
-            return fa;
-        }
-
         static TextMeshPro Text(string name, string s, TMP_FontAsset f, float size, Vector2 pos, float alpha = 1f, Transform parent = null)
         {
             var go = new GameObject(name);
@@ -86,9 +63,10 @@ namespace Ochrebound.EditorTools
 
         public static void Build()
         {
-            var display = FontAsset("Fraunces-Display-SemiBold");
-            var text = FontAsset("Literata-Text-Regular");
-            var italic = FontAsset("Literata-Text-Italic");
+            var display = TypeBuilder.Get(TypeBuilder.Role.Display);
+            var text = TypeBuilder.Get(TypeBuilder.Role.Text);
+            var italic = TypeBuilder.Get(TypeBuilder.Role.TextItalic);
+            var ui = TypeBuilder.Get(TypeBuilder.Role.UI);
             var roster = LoadOrCreateRoster();
             var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
             var stone = AssetDatabase.LoadAssetAtPath<Sprite>(ProjectSetup.Root + "/Art/Textures/stone.png");
@@ -142,23 +120,27 @@ namespace Ochrebound.EditorTools
             }
             select.Candidates = cands;
             var atelier = new GameObject("Atelier").AddComponent<Atelier>();
-            atelier.Display = display; atelier.Text = text; atelier.Width = 3.6f;
+            atelier.Display = display; atelier.Text = text; atelier.UI = ui; atelier.Width = 4.1f;
             atelier.transform.position = new Vector3(0, 0.55f, -0.5f);
-            var paperSp = AssetDatabase.LoadAssetAtPath<Sprite>(ProjectSetup.Root + "/Art/World/slip.png");
+            var paperSp = ProjectSetup.PaperSprite;
+            atelier.SortingOrder = 90;
             if (paperSp != null)
             {
                 var pgo = new GameObject("Atelier paper"); pgo.transform.SetParent(atelier.transform, false);
-                pgo.transform.localPosition = new Vector3(0, -0.15f, 0.05f);
-                atelier.Paper = pgo.AddComponent<SpriteRenderer>(); atelier.Paper.sprite = paperSp; atelier.Paper.sortingOrder = 59;
-                float sx = 3.9f / paperSp.bounds.size.x, sy = 3.75f / paperSp.bounds.size.y;
+                pgo.transform.localPosition = new Vector3(0, -0.1f, 0.05f);
+                atelier.Paper = pgo.AddComponent<SpriteRenderer>(); atelier.Paper.sprite = paperSp; atelier.Paper.sortingOrder = 89;
+                atelier.Paper.sharedMaterial = ProjectSetup.SpriteUnlit;
+                float sx = 4.5f / paperSp.bounds.size.x, sy = 3.6f / paperSp.bounds.size.y;
                 pgo.transform.localScale = new Vector3(sx, sy, 1f);
             }
             atelier.gameObject.SetActive(false);
             select.Atelier = atelier;
             Text("Title", "Ochrebound", display, 5.2f, new Vector2(0, 3.05f));
-            Text("Question", "Who walks the Margin this morning?", italic, 2.2f, new Vector2(0, 2.55f), 0.85f);
-            Text("Prompt", "Left / Right  to choose      W / Y  the Atelier      Enter / A  to set off", text, 1.5f, new Vector2(0, -1.45f), 0.7f);
-            var indep = Text("Independence", "An independent personal project. Not affiliated with or endorsed by Anthropic, OpenAI or Anomaly.", text, 1.05f, new Vector2(0, -1.66f), 0.45f);
+            Text("Question", "Who walks the Margin this morning?", italic, 2.2f, new Vector2(0, 2.55f)).color = InkPalette.Soft;
+            select.Prompt = Text("Prompt", "Left / Right  to choose      W / Y  the Atelier      Enter / A  to set off", ui, 1.3f, new Vector2(0, -1.45f), 1f);
+            select.Prompt.color = InkPalette.Soft;
+            var indep = Text("Independence", "An independent personal project. Not affiliated with or endorsed by Anthropic, OpenAI or Anomaly.", ui, 1.0f, new Vector2(0, -1.68f), 1f);
+            indep.color = InkPalette.Soft;
             indep.rectTransform.sizeDelta = new Vector2(12f, 0.4f);
             var wash = new GameObject("Wash").AddComponent<SpriteRenderer>();
             wash.sprite = paper; wash.drawMode = SpriteDrawMode.Tiled; wash.size = new Vector2(30, 14); wash.sortingOrder = 100;

@@ -26,6 +26,16 @@ other paper cultures. Meanings below are the plain dictionary sense; translitera
 | **the Āsbād** | آسباد *āsbād* (Persian) | windmill (*ās*, mill + *bād*, wind); the vertical-axis wind walls of eastern Iran, as at Nashtifan | a row on the upper ridge, their rotors sailed with reed and lokta paper |
 | **Lokta** | *lokta* (Nepali) | Himalayan bark paper | the paper of the Āsbād rotors |
 
+### Place cards (the town teaches its own names)
+
+Walking into a place for the first time shows a quiet paper card in the upper left: the name as the town says it
+(Cormorant), the word in its own script (Arabic or Persian, typeset with HarfBuzz and Amiri), and what it means
+(Newsreader italic); the first card also carries the town, AL-HĀMISH · THE MARGIN. One card at a time, once per
+visit; Reduced Motion keeps the fade and drops the rise. Seven places in Stage 0, from `art/spec/world/places.json`
+(the one source for the plates and the scene): Sūq al-Waraq, Dār aṭ-Ṭibāʿa, Dār an-Naskh, Hesper's Qanṭara,
+Kārgāh Row ("the workshops, still in chalk": the chalk outlines are the town's next buildings), Burj ar-Rasm and
+Darb al-Aʿmida. Words from scripts Amiri does not cover (Korean *hanji*) stay in the tables above, not on cards.
+
 ## How the town is built (architecture kit, 21 Nov)
 
 The first blockout repeated one European half-timbered gable house and Dutch windmills; both were wrong for this

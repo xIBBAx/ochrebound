@@ -19,6 +19,8 @@ for t in r.iter('test-case'):
         m = t.find('.//message'); print('FAILED', t.get('name'), (m.text or '')[:400] if m is not None else '')
 PY
          ;;
+  typeaudit) U run --no-tail --timeout 2300 --log-file 'D:\ochrebound\unity\Ochrebound\Logs\typeaudit.log' "$P" -- -executeMethod Ochrebound.EditorTools.TypographyAudit.Run
+         grep -E 'error CS|type audit|Exception' $L/typeaudit.log | cut -c1-220 | sort -u | tail -12 ;;
   build) U build --target StandaloneWindows64 --execute-method Ochrebound.EditorTools.OchreboundBuild.Windows --no-tail --log-file 'D:\ochrebound\unity\Ochrebound\Logs\build.log' "$P"
          grep -E 'Ochrebound build|error CS' $L/build.log | cut -c1-200 | tail -5 ;;
   capture) # capture SCRIPT [OUTNAME] [extra player args...], e.g. capture gate2 gate2_kai -ochre-character kai

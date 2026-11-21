@@ -1,0 +1,13 @@
+{
+ "notes": "Place cards for the Sunlit Margin (Stage 0): the town teaches its own names. A card appears once as the player first walks into each place. name: the transliteration used in the game; native: the word in its own script (Arabic or Persian, typeset offline with HarfBuzz + Amiri by tools/art/arabic_plates.py); lang: HarfBuzz language; meaning: the plain sense; x: where the place begins (metres). Sources and etymologies: docs/WORLD_DESIGN.md.",
+ "town": {"name": "al-Hāmish", "meaning": "the Margin", "native": "هامش", "lang": "ar"},
+ "places": [
+  {"id": "suq_al_waraq",  "name": "Sūq al-Waraq",     "native": "سوق الورق",   "lang": "ar", "meaning": "the Paper Market",            "x": 1.0},
+  {"id": "dar_at_tibaa",  "name": "Dār aṭ-Ṭibāʿa",    "native": "دار الطباعة", "lang": "ar", "meaning": "the Presshouse",              "x": 11.5},
+  {"id": "dar_an_naskh",  "name": "Dār an-Naskh",     "native": "دار النسخ",   "lang": "ar", "meaning": "the Copyhouse, on the far cliff", "x": 19.5},
+  {"id": "qantara",       "name": "Hesper's Qanṭara", "native": "قنطرة",       "lang": "ar", "meaning": "the arched bridge",           "x": 29.0},
+  {"id": "kargah",        "name": "Kārgāh Row",       "native": "کارگاه",      "lang": "fa", "meaning": "the workshops, still in chalk", "x": 50.0},
+  {"id": "burj_ar_rasm",  "name": "Burj ar-Rasm",     "native": "برج الرسم",   "lang": "ar", "meaning": "the Drafting Tower",          "x": 58.5},
+  {"id": "darb_al_amida", "name": "Darb al-Aʿmida",   "native": "درب الأعمدة", "lang": "ar", "meaning": "the Pillar Stair",            "x": 67.5}
+ ]
+}

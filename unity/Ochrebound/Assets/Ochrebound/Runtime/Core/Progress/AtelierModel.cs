@@ -29,9 +29,9 @@ namespace Ochrebound.Core.Progress
                 if (worn) { r.Status = AtelierStatus.Worn; r.Note = "worn"; }
                 else if (s.Owned.Contains(it.Id)) { r.Status = AtelierStatus.Owned; r.Note = "yours"; }
                 else if (it.RequiresSeals.Any(x => !s.Seals.Contains(x)))
-                { r.Status = AtelierStatus.NeedsSeal; r.Note = "needs a Proof-Seal (not in this build)"; }
+                { r.Status = AtelierStatus.NeedsSeal; r.Note = "needs a Proof-Seal"; }
                 else if (s.Inkmarks >= it.Price) { r.Status = AtelierStatus.Affordable; r.Note = $"{it.Price} Inkmarks"; }
-                else { r.Status = AtelierStatus.TooDear; r.Note = $"{it.Price} Inkmarks (you have {s.Inkmarks})"; }
+                else { r.Status = AtelierStatus.TooDear; r.Note = $"{it.Price} Inkmarks"; }
                 rows.Add(r);
             }
             return rows;
