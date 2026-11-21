@@ -1,23 +1,23 @@
 1.60s wait 1.6
 1.60s down d
-3.00s wait 1.4
-3.30s hold space 0.30
-4.20s wait 0.9
-4.21s up d
-4.76s hold a 0.55
-5.31s hold d 0.55
-5.86s hold a 0.55
-6.31s hold d 0.45
-7.31s wait 1.0
-7.63s hold space 0.32
-8.74s wait 1.1
-8.74s tap space
-9.64s wait 0.9
-10.84s hold s 1.2
-12.45s hold s+a 1.6
-13.45s wait 1.0
-13.45s down d
-15.65s wait 2.2
-15.65s up d
-16.25s wait 0.6
-stopped_by=end frames=483 warn=None
+3.01s wait 1.4
+3.32s hold space 0.30
+4.22s wait 0.9
+4.23s up d
+4.78s hold a 0.55
+5.34s hold d 0.55
+5.89s hold a 0.55
+6.34s hold d 0.45
+7.34s wait 1.0
+7.67s hold space 0.32
+8.77s wait 1.1
+8.77s tap space
+9.67s wait 0.9
+10.87s hold s 1.2
+12.48s hold s+a 1.6
+13.48s wait 1.0
+13.48s down d
+15.68s wait 2.2
+15.68s up d
+16.28s wait 0.6
+stopped_by=end frames=344 warn=None

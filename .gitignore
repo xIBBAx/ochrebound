@@ -37,3 +37,6 @@ audio/incoming/
 captures/**/*.wav
 # Downloaded font release archives (re-downloadable; shipped files + licences live in unity/.../Fonts, provenance in docs/ASSET_LICENSES.md)
 art/incoming/fonts/
+# Old capture frames (pre-21 Nov): kept on disk, never in git
+captures/margin/
+captures/**/f*.png
