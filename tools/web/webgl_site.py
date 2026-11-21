@@ -3,7 +3,7 @@
     ~/.venvs/ochrebound/bin/python -I tools/web/webgl_site.py [--build D:/ochrebound-web/Ochrebound/Builds/WebGL] [--out D:/ochrebound-web/dist]
     npx wrangler@4 pages deploy D:/ochrebound-web/dist --project-name ochrebound --branch main
 
-Unity's file names are read from the build's own index.html. Files over 24 MiB are split into parts named by content
+Unity's four files (loader, data, framework, code) are taken from the build folder by kind. Files over 24 MiB are split into parts named by content
 hash; the page downloads them (with a real progress bar and the browser's Cache API, so a second visit is instant),
 joins them into a Blob and hands Unity a blob URL. The build is gzip with Unity's own decompression, so no special
 server headers are needed. The page is noindex (an unlisted private preview), and says plainly who made it.
@@ -24,13 +24,15 @@ def main():
     ap.add_argument("--out", default="/mnt/d/ochrebound-web/dist")
     a = ap.parse_args()
     build, out = Path(a.build), Path(a.out)
-    html = (build / "index.html").read_text()
     names = {}
-    for key in ("loaderUrl", "dataUrl", "frameworkUrl", "codeUrl"):
-        m = re.search(rf'{key}\s*[:=]\s*buildUrl\s*\+\s*"/([^"]+)"', html)
-        if not m:
-            raise SystemExit(f"could not find {key} in the build's index.html")
-        names[key] = m.group(1)
+    kinds = {"loaderUrl": ".loader.js", "dataUrl": ".data", "frameworkUrl": ".framework.js", "codeUrl": ".wasm"}
+    for f in sorted((build / "Build").iterdir()):
+        for key, mark in kinds.items():
+            if mark in f.name and (key != "loaderUrl" or f.name.endswith(".loader.js")):
+                names[key] = f.name
+    missing = [k for k in kinds if k not in names]
+    if missing:
+        raise SystemExit(f"build is missing {missing}")
     if out.exists():
         shutil.rmtree(out)
     (out / "Build").mkdir(parents=True)

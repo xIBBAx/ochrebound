@@ -57,7 +57,9 @@ Branch: `m1/unity66` (from `main` at `db690f9`; that baseline is tagged `baselin
 
 ## Resume here
 
-Milestone 1 complete (WS1-WS8). Open items for the owner: (1) Kai's coat value (above); (2) a playable web build needs
-the Unity WebGL module (the installer is downloaded at D:/Unity/Cache/installers; running it needs the owner's OK),
-then a WebGL build from the project copy D:/ochrebound-web and hosting; (3) merging m1/unity66 into main by pull request.
+Milestone 1 complete (WS1-WS8). Open items for the owner: (1) Kai's coat value (above); (2) the playable web build is LIVE
+(owner approved the WebGL module, 21 Nov): https://ochrebound.ibrahim-sultan.workers.dev (Cloudflare, noindex, unlisted;
+built from the project copy D:/ochrebound-web with OchreboundBuild.WebGL, 104 MB data + 13.8 MB engine gzipped, split
+into <= 24 MiB parts by tools/web/webgl_site.py; boots in headless Chromium with no errors, locally and live). Note: it
+is public to anyone with the link, and it carries the brand logos and free-tier assets that were cleared for private use; (3) merging m1/unity66 into main by pull request.
 The browser preview (private claude.ai page) is rebuilt with tools/web/build_preview.py.
