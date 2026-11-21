@@ -41,5 +41,14 @@ Branch: `m1/unity66` (from `main` at `db690f9`; that baseline is tagged `baselin
 
 ## Resume here
 
-WS1 and WS2 are complete. Next: WS3 (wall-contact animation for both characters: contact, absorb, brace, push,
-release; no run-to-idle snap).
+WS1 and WS2 are complete (`538c26e`). Current: WS3 wall contact. Plan:
+1. Geometry: box 0.42 m wide, so the wall plane is +0.21 m (screen) from the sprite pivot. Palms must land at
+   ~0.205 m, fingertips never beyond 0.215 m. Ishia: shoulders z 0.99, screen x +0.03 (near) / -0.11 (far), arm 0.279 m;
+   Kai: shoulders z 1.18, x -0.04 / -0.19, arm 0.403 m. The far palm needs a torso lean + turn toward the wall.
+2. `tools/anim/wall.py`: clips `wall_bump` (contact > absorb > brace, ~0.35 s), `wall_push` (loop, slow pressure
+   and breath), `wall_release` (~0.25 s to idle stance); feet planted, no travel. Arm angles solved in Blender by
+   `tools/anim/wall_fit.py` (grid search: palm centre at x 0.205, fingertips <= 0.215) -> `art/build/<id>/qa/wall_arms.json`.
+3. Core `WallContactModel` (engine-free, EditMode-tested): None > Bump (hit at speed) / Push (slow approach) >
+   Release (input off or reversed) > None; only when the obstacle reaches chest height (raycast), never on low steps.
+4. Driver plays the clips; render/paint/pack both characters (`tools/art/char_pipeline.sh <id> wall_bump,wall_push,wall_release`);
+   motion gate gains wall checks (palm on the plane, no pass-through, planted feet still).
