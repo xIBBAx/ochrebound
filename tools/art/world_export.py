@@ -48,6 +48,8 @@ def export_layers():
         m = info["margin_px"]
         out = DST / layer
         out.mkdir(parents=True, exist_ok=True)
+        for old in list(out.glob("*.png")) + list(out.glob("*.png.meta")):   # this tool's own previous output
+            old.unlink()
         tiles = []
         amt, col = HAZE[layer]
         for t in info["tiles"]:
@@ -77,6 +79,8 @@ def export_layers():
     pj = SRC / "passes/props/tiles.json"
     if pj.exists():
         out = DST / "props"; out.mkdir(parents=True, exist_ok=True)
+        for old in list(out.glob("*.png")) + list(out.glob("*.png.meta")):
+            old.unlink()
         for p in json.loads(pj.read_text())["props"]:
             f = SRC / "frames/props" / f"{p['i']:03d}.png"
             if not f.exists():

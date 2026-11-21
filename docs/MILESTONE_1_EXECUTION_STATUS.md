@@ -2,6 +2,9 @@
 
 The resumable ledger for Milestone 1. Read this first in a new session. Every "done" line names its evidence.
 Work order (owner, 21 Nov): one workstream at a time, each finished and verified before the next.
+**No recordings (owner, 21 Nov):** no videos, gameplay captures, playtest recordings or audio recordings. Verification
+is by compile, Windows build, EditMode tests and capture-free numeric gates (motion gate on dumped curves, camera
+focus tests). Earlier captures in `captures/` predate this order.
 
 Branch: `m1/unity66` (from `main` at `db690f9`; that baseline is tagged `baseline-unity63`).
 
@@ -19,7 +22,7 @@ Branch: `m1/unity66` (from `main` at `db690f9`; that baseline is tagged `baselin
 
 | # | Workstream | Status | Evidence / notes |
 |---|---|---|---|
-| 1 | Sunlit Margin world | In progress (checkpoint `108d5df`, pushed) | Kit + audio + town life committed. Render state: far/mid/play/fore final and painted (shader-banded rock); near being re-rendered with LOWER houses (the first in-game capture showed near houses filling the whole frame: no sky, no depth) and props with a clothed Hesper (she read as a black stick figure). Stale versions kept in `art/build/world_v2_staircase_cliffs/`, `art/build/world_v3_tall_near/`. Audio: 51 CC0 clips, 11 categories. |
+| 1 | Sunlit Margin world | **Done** | Final art: far 94, mid 58, near 61, play 65, fore 15 tiles + 17 props, exported (`world_art.json` matches files). Unity 6.6: setup clean, EditMode 37/37, Windows build OK (847 MB: world textures, to optimise in WS8). Scene verified by content: five parallax layers, CM_Gameplay_Wide + CM_Pillar_Claude + bounds, Orrin + press lever, Hesper + mallet, Comma's tail + sunbeam, footstep dust, water wheel, ambience places with their sound categories. Composition checked by numbers (near roofs below the frame's upper third except rare setbacks; fore plants >= 0.25 m below every walking line). |
 | 2 | Three Pillar exteriors + clues | Not started | |
 | 3 | Wall-contact animation | Not started | known: running into a wall cuts to idle |
 | 4 | Character select, wardrobe, dye QA | Not started | |
@@ -36,17 +39,7 @@ Branch: `m1/unity66` (from `main` at `db690f9`; that baseline is tagged `baselin
 
 - Quaternius UAL download is browser-only (reference comparison optional).
 
-## Resume here (WS1)
+## Resume here
 
-1. Wait for `art/build/world/passes/near/meta.json` and `frames/near` (70 tiles) and `frames/props` (17) to finish
-   (`tools/art/world_pipeline.sh` logs in the session scratchpad; check counts with `ls art/build/world/frames/<L>`).
-2. `~/.venvs/ochrebound/bin/python tools/art/world_export.py` (writes Unity `Art/World/` + `world_art.json`;
-   remove stale layer folders there first if their tile counts disagree with `art/build/world/passes/<L>/tiles.json`).
-3. `tools/unity.sh setup && tools/unity.sh build`, then `tools/unity.sh capture margin margin -ochre-character ishia`
-   and `... margin margin_kai -ochre-character kai`; contact sheet + `tools/qa/montage.py`; camera_check.py on margin.
-4. Review defects first: sky/cliffs/upper town visible above the near houses at gameplay scale; Hesper and Orrin
-   read as people in shade; fore plants never cover the walking line; Comma's tail flick; dust restraint.
-5. Commit the final world art (`unity/.../Art/World/`), update this ledger, then WS2.
-
-Known blocker: live audio capture (WASAPI loopback) records silence on this machine; the Windows default output
-is "Steam Streaming Speakers". Owner to confirm the playback device; sounds are verified offline with earshot.
+WS1 is complete. Next: WS2 (Pillar exteriors + canon clues). Prepared: `tools/art/paint_clues.py` (ochre
+thumbprints, chalk outline of a future building) -> `unity/.../Art/Clues/`.
