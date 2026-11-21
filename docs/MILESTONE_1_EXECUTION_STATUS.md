@@ -55,6 +55,25 @@ Branch: `m1/unity66` (from `main` at `db690f9`; that baseline is tagged `baselin
   Recommended: lift the coat class one value step (about +6 L*, same hue) through a per-class paint adjustment, repaint
   Kai (tools/art/repaint.sh kai, ~10 min, no re-render) and rerun dye_check; the coat dyes on offer already read at 11.8-22.6 L*.
 
+## Post-M1 polish (owner order, 21 Nov: implement every remaining point, ambitiously)
+
+| # | Item | Status |
+|---|---|---|
+| P1 | Pause menu (Esc in play) + Settings (Reduced Motion, sound captions, caption size, volumes, fullscreen/resolution, controls page, back to title, quit), persisted | Not started |
+| P2 | Input: show keyboard or controller prompts by the device in use; key rebinding saved | Not started |
+| P3 | Audio buses (ambience / foley / interface) driven by Settings; the opening fades its bus, not the whole game | Not started |
+| P4 | Web: saves persist across reloads (IndexedDB sync); touch controls on phones; frame times in real Chrome on the GTX 1660 Ti | Not started |
+| P5 | PlayMode coverage: Title -> select -> arrival, Atelier buy/wear, place cards, inspect lines, door notice, dyes in play, pause/settings | Not started |
+| P6 | One command for every gate (tools/verify_all.sh) + GitHub Actions for the checks that need no Unity licence | Not started |
+| P7 | Runtime motion check from telemetry (no frames) | Not started |
+| P8 | Kai's coat one value step lighter (repaint, dye QA) | Not started |
+| P9 | Opening depth: painted foreground lantern string + mist band | Not started |
+| P10 | Stage 1 art for the four world slots | Not started |
+| P11 | Runtime Arabic shaping for future dynamic text (fallback beside the HarfBuzz plates) | Not started |
+| P12 | Version label, crash log, Windows installer | Not started |
+| P13 | Housekeeping: commit old captures as history, trim CINEMATIC_DIRECTION, PR to main, rebuild + redeploy web | Not started |
+| P14 | One still-frame defect review of the real game (owner allowed stills, no video) | Not started |
+
 ## Resume here
 
 Milestone 1 complete (WS1-WS8). Open items for the owner: (1) Kai's coat value (above); (2) the playable web build is LIVE
