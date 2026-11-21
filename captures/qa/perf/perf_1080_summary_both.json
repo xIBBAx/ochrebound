@@ -1,0 +1,30 @@
+{
+ "ishia": {
+  "frames": 6405,
+  "seconds": 42.8,
+  "mean_ms": 6.67,
+  "p50_ms": 6.36,
+  "p95_ms": 17.58,
+  "p99_ms": 21.89,
+  "max_ms": 35.3,
+  "fps_mean": 149,
+  "fps_1pct_low": 45,
+  "over_16_7": 405,
+  "cpu_p50": 6.38,
+  "gpu_p50": 0.65
+ },
+ "kai": {
+  "frames": 8345,
+  "seconds": 42.8,
+  "mean_ms": 5.13,
+  "p50_ms": 5.63,
+  "p95_ms": 11.76,
+  "p99_ms": 19.46,
+  "max_ms": 35.6,
+  "fps_mean": 195,
+  "fps_1pct_low": 51,
+  "over_16_7": 194,
+  "cpu_p50": 5.62,
+  "gpu_p50": 0.65
+ }
+}

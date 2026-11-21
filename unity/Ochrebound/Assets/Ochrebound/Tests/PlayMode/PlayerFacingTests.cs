@@ -143,7 +143,7 @@ namespace Ochrebound.Tests
             var tc = Object.FindAnyObjectByType<TouchControls>();
             var body = Object.FindAnyObjectByType<PlatformerController>();
             var cam = Camera.main;
-            Vector2 at = cam.WorldToScreenPoint(tc.Right.Tab.bounds.center);
+            Vector2 at = cam.WorldToScreenPoint(tc.Right.Tab.transform.position);
             float x0 = body.Position.x;
             BeginTouch(1, at, queueEventOnly: true);
             for (int i = 0; i < 40; i++) { MoveTouch(1, at, queueEventOnly: true); yield return null; }

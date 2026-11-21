@@ -26,7 +26,10 @@ namespace Ochrebound.Game
         static bool Hit(Pad p, Vector2 w)
         {
             if (p == null || p.Tab == null) return false;
-            var b = p.Tab.bounds; b.Expand(new Vector3(0.18f, 0.18f, 10f));   // generous targets for thumbs
+            // from the tab's own size and place (a switched-off renderer reports empty bounds); generous for thumbs
+            var t = p.Tab.transform;
+            var b = new Bounds(t.position, Vector3.Scale(p.Tab.sprite != null ? p.Tab.sprite.bounds.size : Vector3.one, t.lossyScale));
+            b.Expand(new Vector3(0.18f, 0.18f, 10f));
             return b.Contains(new Vector3(w.x, w.y, b.center.z));
         }
 
@@ -64,8 +67,9 @@ namespace Ochrebound.Game
             foreach (var p in All)
             {
                 if (p == null) continue;
-                if (p.Tab != null) { var c = p.Tab.color; c.a = a; p.Tab.color = c; }
-                if (p.Label != null) p.Label.alpha = a;
+                bool on = a > 0.001f;                             // hidden tabs are switched off, not drawn at zero
+                if (p.Tab != null) { if (p.Tab.gameObject.activeSelf != on) p.Tab.gameObject.SetActive(on); var c = p.Tab.color; c.a = a; p.Tab.color = c; }
+                if (p.Label != null) { if (p.Label.gameObject.activeSelf != on) p.Label.gameObject.SetActive(on); p.Label.alpha = a; }
             }
         }
 

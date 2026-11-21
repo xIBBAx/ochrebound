@@ -188,6 +188,14 @@ namespace Ochrebound.Game
                 route = script == "gate2" ? Gate2(Body) : script == "camtest" ? CamTest(Body) : Margin(Body);
                 Body.Input.Script = route;
                 QualitySettings.vSyncCount = 0; Application.targetFrameRate = -1;
+                perfMotion = Array.IndexOf(args, "-ochre-perf-motion") >= 0;   // telemetry costs CPU: only when asked
+                if (Array.IndexOf(args, "-ochre-perf-baseline") >= 0)       // A/B: the same build without the polish layer
+                {
+                    foreach (var t in FindObjectsByType<TouchControls>(FindObjectsInactive.Include, FindObjectsSortMode.None)) Destroy(t.gameObject);
+                    foreach (var m in FindObjectsByType<PauseMenu>(FindObjectsInactive.Include, FindObjectsSortMode.None)) Destroy(m.gameObject);
+                    foreach (var g in FindObjectsByType<InputGlyphTracker>(FindObjectsInactive.Include, FindObjectsSortMode.None)) Destroy(g.gameObject);
+                }
+                if (perfMotion) log = new StringBuilder(Header);
                 perf = new StringBuilder($"# gpu={SystemInfo.graphicsDeviceName}; api={SystemInfo.graphicsDeviceType}; cpu={SystemInfo.processorType}; " +
                                          $"screen={Screen.width}x{Screen.height}; unity={Application.unityVersion}\nframe,dt_ms,cpu_ms,gpu_ms,x,camx\n");
                 return;
@@ -221,7 +229,7 @@ namespace Ochrebound.Game
 
         void OnApplicationQuit() { if (telemetryPath != null && dir == null && log != null) File.WriteAllText(telemetryPath, log.ToString()); }
 
-        string perfPath; StringBuilder perf; int perfFrame; float perfDoneAt = -1f;
+        string perfPath; StringBuilder perf; int perfFrame; float perfDoneAt = -1f; bool perfMotion;
         readonly FrameTiming[] timing = new FrameTiming[1];
 
         void Perf()
@@ -233,19 +241,25 @@ namespace Ochrebound.Game
                 .Append(',').Append(cpu.ToString("0.000", System.Globalization.CultureInfo.InvariantCulture)).Append(',').Append(gpu.ToString("0.000", System.Globalization.CultureInfo.InvariantCulture))
                 .Append(',').Append(Body.Position.x.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture))
                 .Append(',').Append(Camera.main != null ? Camera.main.transform.position.x.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture) : "").Append('\n');
+            if (perfMotion) { AppendTelemetry(); frame++; }
             if (route != null && route.Done && perfDoneAt < 0) perfDoneAt = Time.unscaledTime;
             if ((perfDoneAt >= 0 && Time.unscaledTime > perfDoneAt + 1f) || perfFrame > 60 * 300)
             {
                 File.WriteAllText(perfPath, perf.ToString());
+                // the same run's telemetry, where motion_gate.py --capture CHAR=DIR looks for it (no frames are captured)
+                if (perfMotion)
+                {
+                    string runDir = Path.Combine(Path.GetDirectoryName(perfPath), Path.GetFileNameWithoutExtension(perfPath) + "_run");
+                    Directory.CreateDirectory(runDir);
+                    File.WriteAllText(Path.Combine(runDir, "telemetry.csv"), log.ToString());
+                }
                 Application.Quit();
             }
         }
 
-        void LateUpdate()
+        /// <summary>One telemetry row (the columns tools/qa/motion_gate.py reads for foot drift in the build).</summary>
+        void AppendTelemetry()
         {
-            if (perf != null) { Perf(); return; }
-            if (dir == null && telemetryPath == null) return;
-            if (dir != null) ScreenCapture.CaptureScreenshot(Path.Combine(dir, $"f{frame:D5}.png"));
             var m = Body.Model;
             log.Append(frame).Append(',').Append(Body.Position.x.ToString("0.0000")).Append(',').Append(Body.Position.y.ToString("0.0000"))
                .Append(',').Append(m.Velocity.X.ToString("0.000")).Append(',').Append(m.Velocity.Y.ToString("0.000"))
@@ -265,6 +279,14 @@ namespace Ochrebound.Game
             }
             else log.Append(",,,,");
             log.Append(',').Append(Time.unscaledTime.ToString("0.0000")).Append('\n');
+        }
+
+        void LateUpdate()
+        {
+            if (perf != null) { Perf(); return; }
+            if (dir == null && telemetryPath == null) return;
+            if (dir != null) ScreenCapture.CaptureScreenshot(Path.Combine(dir, $"f{frame:D5}.png"));
+            AppendTelemetry();
             if (dir == null)
             {
                 frame++;

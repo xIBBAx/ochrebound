@@ -14,11 +14,16 @@ namespace Ochrebound.Game
         public float BaseOrtho = 2.8f;                          // the lens the layout was drawn for
         public float Depth = 10f;
         Camera cam;
+        float lastOrtho = -1f, lastAspect = -1f;
 
         void LateUpdate()
         {
             if (cam == null) cam = GetComponentInParent<Camera>();
             if (cam == null || !cam.orthographic) return;
+            // only when the lens or the window changed: touching the transform every frame would make every text under
+            // it refresh every frame for nothing
+            if (Mathf.Approximately(cam.orthographicSize, lastOrtho) && Mathf.Approximately(cam.aspect, lastAspect)) return;
+            lastOrtho = cam.orthographicSize; lastAspect = cam.aspect;
             Place(cam.orthographicSize, cam.aspect);
         }
 

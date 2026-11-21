@@ -49,6 +49,8 @@
 | ishia | wall_release | limb_in_torso | 0.111 | >= -0.01 m | PASS |
 | ishia | crouch_idle | crouch_clearance | 0.965 | <= 1.0 m (low beam) | PASS |
 | ishia | crouch_walk | crouch_clearance | 0.969 | <= 1.0 m (low beam) | PASS |
+| ishia | build:walk | runtime_foot_skate_px_max | 0.019 | <= 1.0 | PASS |
+| ishia | build:run | runtime_foot_skate_px_max | 0.015 | <= 1.0 | PASS |
 | kai | run | foot_skate_px | 0.01 | <= 1.0 | PASS |
 | kai | run | pelvis_bounce_L | 0.079 | 0.03-0.1 | PASS |
 | kai | run | duty_factor | 0.231 | 0.18-0.45 | PASS |
@@ -98,3 +100,5 @@
 | kai | wall_release | limb_in_torso | 0.125 | >= -0.01 m | PASS |
 | kai | crouch_idle | crouch_clearance | 0.957 | <= 1.0 m (low beam) | PASS |
 | kai | crouch_walk | crouch_clearance | 0.965 | <= 1.0 m (low beam) | PASS |
+| kai | build:walk | runtime_foot_skate_px_max | 0.017 | <= 1.0 | PASS |
+| kai | build:run | runtime_foot_skate_px_max | 0.017 | <= 1.0 | PASS |

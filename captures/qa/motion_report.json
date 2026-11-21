@@ -123,6 +123,20 @@
      ],
      "fingertip_max_x_m": 0.214,
      "planted_feet_drift_px": 4.492
+    },
+    "runtime": {
+     "captures/qa/perf/perf_1080_ishia_run": {
+      "walk": {
+       "frames": 99,
+       "max_px": 0.019,
+       "p95_px": 0.0
+      },
+      "run": {
+       "frames": 1307,
+       "max_px": 0.015,
+       "p95_px": 0.013
+      }
+     }
     }
    },
    "findings": [
@@ -477,6 +491,20 @@
      "value": 0.969,
      "limit": "<= 1.0 m (low beam)",
      "pass": true
+    },
+    {
+     "clip": "build:walk",
+     "check": "runtime_foot_skate_px_max",
+     "value": 0.019,
+     "limit": "<= 1.0",
+     "pass": true
+    },
+    {
+     "clip": "build:run",
+     "check": "runtime_foot_skate_px_max",
+     "value": 0.015,
+     "limit": "<= 1.0",
+     "pass": true
     }
    ]
   },
@@ -580,6 +608,20 @@
      ],
      "fingertip_max_x_m": 0.214,
      "planted_feet_drift_px": 4.825
+    },
+    "runtime": {
+     "captures/qa/perf/perf_1080_kai_run": {
+      "walk": {
+       "frames": 93,
+       "max_px": 0.017,
+       "p95_px": 0.002
+      },
+      "run": {
+       "frames": 1306,
+       "max_px": 0.017,
+       "p95_px": 0.006
+      }
+     }
     }
    },
    "findings": [
@@ -933,6 +975,20 @@
      "check": "crouch_clearance",
      "value": 0.965,
      "limit": "<= 1.0 m (low beam)",
+     "pass": true
+    },
+    {
+     "clip": "build:walk",
+     "check": "runtime_foot_skate_px_max",
+     "value": 0.017,
+     "limit": "<= 1.0",
+     "pass": true
+    },
+    {
+     "clip": "build:run",
+     "check": "runtime_foot_skate_px_max",
+     "value": 0.017,
+     "limit": "<= 1.0",
      "pass": true
     }
    ]
