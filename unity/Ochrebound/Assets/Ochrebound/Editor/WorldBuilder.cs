@@ -129,6 +129,8 @@ namespace Ochrebound.EditorTools
             go.AddComponent<BoxCollider2D>().size = new Vector2(x1 - x0, y1 - y0);
         }
 
+        public const float FarScale = 0.5f, FarTargetY = 3.4f;   // the far town: drawn scale and where the Copyhouse window sits
+
         public static void Build()
         {
             string root = Path.GetFullPath(Path.Combine(Application.dataPath, "../../.."));
@@ -160,7 +162,7 @@ namespace Ochrebound.EditorTools
             var skyLayer = new GameObject("Layer sky").AddComponent<ParallaxLayer>(); skyLayer.Factor = 0.96f;
             // drawn 1.9x so it covers the opening's widest lens too (OB-14: at the wide shot its left edge stood 1.9 m inside
             // the frame and the flat clear colour showed as a blue strip); a soft painted sky takes the enlargement well
-            Sprite("Sky", skySp, skyLayer.transform, new Vector3(spec.spawn[0], 2.2f, 30), -100, false).transform.localScale = new Vector3(1.9f, 1.9f, 1f);
+            Sprite("Sky", skySp, skyLayer.transform, new Vector3(spec.spawn[0], 2.2f, 30), -100, false).transform.localScale = new Vector3(2.9f, 2.9f, 1f);
 
             // painted depth layers
             var orders = new Dictionary<string, int> { { "far", -60 }, { "mid", -50 }, { "near", -40 }, { "play", -10 }, { "fore", 40 } };
@@ -171,18 +173,22 @@ namespace Ochrebound.EditorTools
                 if (i < 0) continue;
                 var lj = JsonUtility.FromJson<LayerJ>(ExtractObject(art, i + name.Length + 3));
                 var lg = new GameObject($"Layer {name}").AddComponent<ParallaxLayer>();
-                lg.Factor = lj.parallax;
+                lg.Factor = name == "fore" ? -0.28f : lj.parallax;   // the foreground frame passes faster than the street (128 %)
                 // distant layers drawn at their perspective scale (they were modelled at play-plane size); the
                 // reference heights put the Copyhouse window and the upper town's ground where the frame shows them
-                float camX0 = spec.bounds.x0 + 4.98f, camX1 = spec.bounds.x1 - 4.98f;
+                float hv = CameraRigBuilder.BaseOrtho * 2.0f;                  // half the widest view (wide shot, up to 2:1)
+                float camX0 = spec.bounds.x0 + hv, camX1 = spec.bounds.x1 - hv;
                 if (name == "far")
                 {
-                    var (sc, off) = ParallaxLayer.Fit(lj.parallax, -7f, 112f, camX0, camX1, 4.98f, 17.0f, 4.0f, 1.5f);
+                    var (sc, off) = ParallaxLayer.Fit(lj.parallax, -7f, 112f, camX0, camX1, hv, 17.0f, 4.0f, 1.5f);
+                    // monumental: the far town drawn larger than its strict perspective scale, so it towers over the street
+                    sc = Mathf.Max(sc, FarScale);
+                    off = new Vector2((1f - lj.parallax) * camX0 - hv - sc * -7f, FarTargetY - lj.parallax * 1.5f - sc * 17.0f);
                     lg.Scale = sc; lg.Offset = off;
                 }
                 else if (name == "mid")
                 {
-                    var (sc, off) = ParallaxLayer.Fit(lj.parallax, -7f, 108f, camX0, camX1, 4.98f, 3.4f, 1.9f, 1.5f);
+                    var (sc, off) = ParallaxLayer.Fit(lj.parallax, -7f, 108f, camX0, camX1, hv, 3.4f, 1.9f, 1.5f);
                     lg.Scale = sc; lg.Offset = off;
                 }
                 layers[name] = lg.transform;
@@ -193,6 +199,34 @@ namespace Ochrebound.EditorTools
                     var sr = Sprite(Path.GetFileNameWithoutExtension(t.file), sp, lg.transform, new Vector3(t.x, t.y, 0), orders[name]);
                 }
             }
+            // Meadow Light value stack: each depth lifted toward the sunlit sky haze, its shadows periwinkle, its base in mist
+            Material Haze(string id, Color haze, float h, float shade, float sat, float bright, float mist, float top, float bottom)
+            {
+                string path = ProjectSetup.Materials + $"/Haze_{id}.mat";
+                var m = AssetDatabase.LoadAssetAtPath<Material>(path);
+                if (m == null) { m = new Material(Shader.Find("Ochrebound/SpriteHaze")); AssetDatabase.CreateAsset(m, path); }
+                m.shader = Shader.Find("Ochrebound/SpriteHaze");
+                m.SetColor("_HazeColor", haze); m.SetFloat("_Haze", h); m.SetColor("_ShadeColor", new Color(0.48f, 0.61f, 0.91f));
+                m.SetFloat("_Shade", shade); m.SetFloat("_Saturation", sat); m.SetFloat("_Brightness", bright);
+                m.SetColor("_MistColor", new Color(0.93f, 0.96f, 1f)); m.SetFloat("_Mist", mist); m.SetFloat("_MistTop", top); m.SetFloat("_MistBottom", bottom);
+                EditorUtility.SetDirty(m);
+                return m;
+            }
+            var skyHaze = new Color(0.90f, 0.94f, 1f);
+            var stack = new Dictionary<string, Material>
+            {
+                { "far", Haze("far", skyHaze, 0.10f, 0.55f, 0.85f, 1.16f, 0.65f, 3.2f, 1.0f) },
+                { "mid", Haze("mid", skyHaze, 0.17f, 0.45f, 0.80f, 1.04f, 0.42f, 3.0f, 0.8f) },
+                { "near", Haze("near", skyHaze, 0.06f, 0.30f, 0.92f, 1.00f, 0.22f, 1.6f, -0.4f) },
+                { "fore", Haze("fore", new Color(0.10f, 0.13f, 0.24f), 0.45f, 0f, 0.85f, 0.92f, 0f, 0f, -1f) },
+            };
+            foreach (var kv in stack)
+                if (layers.TryGetValue(kv.Key, out var lt))
+                    foreach (var r in lt.GetComponentsInChildren<SpriteRenderer>(true)) r.sharedMaterial = kv.Value;
+            // the sky: rich cobalt above, brightening to icy white at the horizon behind the town
+            foreach (var r in skyLayer.GetComponentsInChildren<SpriteRenderer>(true))
+                r.sharedMaterial = Haze("sky", skyHaze, 0f, 0f, 1.08f, 1.0f, 0.78f, 5.6f, 1.4f);
+
             var play = layers.ContainsKey("play") ? layers["play"] : new GameObject("Layer play").transform;
 
             // collision from the layout (the same numbers Blender modelled from)
@@ -343,7 +377,7 @@ namespace Ochrebound.EditorTools
             // Claude Code's Pillar: an authored framing shot while she stands before its door (Stage 0 notice)
             var claudeSpec = spec.pillars.FirstOrDefault(p => p.brand == "claude");
             if (claudeSpec != null)
-                CameraRigBuilder.AuthoredZone("CM_Pillar_Claude", body, new Vector2(claudeSpec.x - 0.2f, 3.2f + 1.7f), 2.3f,
+                CameraRigBuilder.AuthoredZone("CM_Pillar_Claude", body, new Vector2(claudeSpec.x - 0.2f, 3.2f + 1.7f), CameraRigBuilder.BaseOrtho,
                                               new Rect(claudeSpec.x - 3.2f, 2.6f, 6.4f, 4.5f));
             foreach (var p in spec.pillars)
             {
@@ -570,6 +604,7 @@ namespace Ochrebound.EditorTools
             inkHud.Status = status; inkHud.StatusSlip = statusSlip;
 
             BuildPlaceCards(root, camGo, body, display, italic, ui);
+            WorldFx.Add(cam);                                            // sun shafts, motes, wind ribbons, birds
             BuildOpening(camGo, gameplayCam, sun, layers.TryGetValue("far", out var openingFar) ? openingFar : null, display, text, ui);
             MenuBuilder.Pause(camGo, cam, CameraRigBuilder.BaseOrtho, false);
             MenuBuilder.Touch(camGo, cam, CameraRigBuilder.BaseOrtho);

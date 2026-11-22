@@ -32,6 +32,8 @@ namespace Ochrebound.Game
         public enum Page { Main, Settings, Controls, Recollections }
         public bool IsOpen { get; private set; }
         public static bool AnyOpen => open != null;
+        public Page CurrentPage => page;
+        public string TitleText => title != null ? title.text : "";
         public static int ClosedFrame { get; private set; } = -1;
         static PauseMenu open;
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)] static void Reset() { open = null; ClosedFrame = -1; }
@@ -241,7 +243,7 @@ namespace Ochrebound.Game
 
         void Layout()
         {
-            title.text = page == Page.Main ? (InTitleScene ? "Ochrebound" : "Paused") : page == Page.Settings ? "Settings" : "Controls";
+            title.text = page == Page.Main ? (InTitleScene ? "Ochrebound" : "Paused") : page == Page.Settings ? "Settings" : page == Page.Recollections ? "Recollections" : "Controls";
             title.transform.localPosition = new Vector3(0, 1.95f, 0);
             float left = -Width / 2f + 0.25f, right = Width / 2f - 0.05f, y = 1.35f, step = rows.Count > 8 ? 0.33f : 0.4f;
             for (int i = 0; i < rows.Count; i++)

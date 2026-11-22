@@ -69,3 +69,9 @@ Built by `tools/cinematic/seedance_refs.py` from this repo's own art. One outsid
 | File | Asset | Authors | Licence | Source | Fetched |
 |---|---|---|---|---|---|
 | `D:/ochrebound-refs/polyhaven/weathered_planks_diff_2k.jpg` (used in `plates/F03_Start_TwoPages_MarketCounter.png`, painted down) | Weathered Planks, diffuse, 2k | Dario Barresi (processing), Dimitrios Savva (photography) | CC0 1.0 | https://polyhaven.com/a/weathered_planks | 2026-11-22 |
+
+## Meadow Light air (22 Nov 2026)
+
+| Asset | Source | Licence | Use |
+|---|---|---|---|
+| Clouds with Transparency (FX_CloudAlpha01, 02, 04, 05, 07, 09, 10) | WickedInsignia, https://opengameart.org/content/clouds-with-transparency (fx_cloudalphas.zip, sha256 83514a391c765819...) | CC0 | re-toned sunlit white with periwinkle undersides; the drifting cloud layer (`Art/World/fx/clouds`) |

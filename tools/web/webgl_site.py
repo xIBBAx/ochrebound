@@ -3,7 +3,7 @@
     ~/.venvs/ochrebound/bin/python -I tools/web/webgl_site.py [--build D:/ochrebound-web/Ochrebound/Builds/WebGL] [--out D:/ochrebound-web/dist]
     npx wrangler@4 pages deploy D:/ochrebound-web/dist --project-name ochrebound --branch main
 
-Unity's four files (loader, data, framework, code) are taken from the build folder by kind. Files over 24 MiB are split into parts named by content
+Unity's four files (loader, data, framework, code) are taken from the build folder by kind; StreamingAssets (the films) is copied as is. Files over 24 MiB are split into parts named by content
 hash; the page downloads them (with a real progress bar and the browser's Cache API, so a second visit is instant),
 joins them into a Blob and hands Unity a blob URL. The build is gzip with Unity's own decompression, so no special
 server headers are needed. The page is noindex (an unlisted private preview), and says plainly who made it.
@@ -51,10 +51,20 @@ def main():
                 (out / "Build" / pn).write_bytes(chunk)
                 parts.append({"url": "Build/" + pn, "size": len(chunk)})
             manifest[key] = {"parts": parts, "size": len(data)}
+    # the films stream from StreamingAssets (VideoPlayer URLs), never through the bundle; each stays under the host's limit
+    sa = build / "StreamingAssets"
+    if sa.is_dir():
+        for f in sorted(sa.rglob("*")):
+            if f.is_file() and f.suffix != ".meta":
+                if f.stat().st_size > 25 * 1024 * 1024:
+                    raise SystemExit(f"{f.name} is over 25 MiB; a host like Pages would refuse it")
+                dst = out / "StreamingAssets" / f.relative_to(sa)
+                dst.parent.mkdir(parents=True, exist_ok=True)
+                shutil.copy(f, dst)
     tpl = (Path(__file__).parent / "webgl_index.html").read_text()
     (out / "index.html").write_text(tpl.replace("/*MANIFEST*/null", json.dumps(manifest)))
     (out / "robots.txt").write_text("User-agent: *\nDisallow: /\n")
-    (out / "_headers").write_text("/*\n  X-Robots-Tag: noindex\n  X-Content-Type-Options: nosniff\n/Build/*\n  Cache-Control: public, max-age=31536000, immutable\n")
+    (out / "_headers").write_text("/*\n  X-Robots-Tag: noindex\n  X-Content-Type-Options: nosniff\n/Build/*\n  Cache-Control: public, max-age=31536000, immutable\n/StreamingAssets/*\n  Cache-Control: public, max-age=86400\n")
     total = sum(f.stat().st_size for f in out.rglob("*") if f.is_file())
     big = max(f.stat().st_size for f in out.rglob("*") if f.is_file())
     print(json.dumps({k: (v.get("size"), len(v.get("parts", [])) or 1) for k, v in manifest.items()}))

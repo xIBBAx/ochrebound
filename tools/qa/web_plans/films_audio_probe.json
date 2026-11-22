@@ -1,0 +1,1 @@
+[{"do": "start"}, {"do": "wait", "ms": 4000}, {"do": "key", "key": "Space", "ms": 90}, {"do": "wait", "ms": 4000}, {"do": "shot", "name": "film_playing"}, {"do": "wait", "ms": 10000}, {"do": "shot", "name": "film_later"}]

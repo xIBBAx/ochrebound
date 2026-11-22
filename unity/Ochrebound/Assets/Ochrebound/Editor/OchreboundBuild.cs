@@ -51,6 +51,21 @@ namespace Ochrebound.EditorTools
             if (r.summary.result != BuildResult.Succeeded) EditorApplication.Exit(1);
         }
 
+        /// <summary>A development player beside the release one, for profiling only (-ochre-profile FILE); never shipped.</summary>
+        public static void WindowsProfile()
+        {
+            var r = BuildPipeline.BuildPlayer(new BuildPlayerOptions
+            {
+                scenes = new[] { SelectSceneBuilder.ScenePath, WorldBuilder.ScenePath, GateRoomBuilder.ScenePath }
+                    .Where(System.IO.File.Exists).ToArray(),
+                locationPathName = "Builds/WindowsProfile/Ochrebound.exe",
+                target = BuildTarget.StandaloneWindows64,
+                options = BuildOptions.Development,
+            });
+            Debug.Log($"Ochrebound profile build: {r.summary.result}, {r.summary.totalSize / (1024 * 1024)} MB, {r.summary.totalTime}");
+            if (r.summary.result != BuildResult.Succeeded) EditorApplication.Exit(1);
+        }
+
         /// <summary>The browser build (tools/web/webgl_site.py turns it into the hosted site). Gzip with the loader's own
         /// decompression, so any static host works; files named by hash, so the site can cache them for good.</summary>
         public static void WebGL()

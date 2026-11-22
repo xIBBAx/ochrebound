@@ -1,0 +1,22 @@
+[
+ {"do": "start"}, {"do": "wait", "ms": 2500}, {"do": "shot", "name": "title"},
+ {"do": "key", "key": "Space", "ms": 90},
+ {"do": "wait", "ms": 2500}, {"do": "eval", "js": "JSON.stringify([...document.querySelectorAll('video')].map(v => ({src: v.currentSrc.split('/').slice(-1)[0], t: +v.currentTime.toFixed(2), paused: v.paused, muted: v.muted, vol: v.volume, ready: v.readyState, w: v.videoWidth})))"},
+ {"do": "shots", "name": "opening_film", "n": 4, "every": 1800},
+ {"do": "eval", "js": "JSON.stringify([...document.querySelectorAll('video')].map(v => ({src: v.currentSrc.split('/').slice(-1)[0], t: +v.currentTime.toFixed(2), paused: v.paused})))"},
+ {"do": "down", "key": "Escape"}, {"do": "wait", "ms": 1500}, {"do": "up", "key": "Escape"},
+ {"do": "wait", "ms": 2200}, {"do": "shot", "name": "choice_after_skip"},
+ {"do": "key", "key": "Enter", "ms": 90},
+ {"do": "wait", "ms": 3500}, {"do": "eval", "js": "JSON.stringify([...document.querySelectorAll('video')].map(v => ({src: v.currentSrc.split('/').slice(-1)[0], t: +v.currentTime.toFixed(2), paused: v.paused, muted: v.muted})))"},
+ {"do": "shot", "name": "ishia_film"},
+ {"do": "wait", "ms": 9000}, {"do": "shots", "name": "after_film", "n": 3, "every": 3000},
+ {"do": "down", "key": "KeyD"}, {"do": "wait", "ms": 1600}, {"do": "up", "key": "KeyD"}, {"do": "wait", "ms": 600}, {"do": "shot", "name": "walked"},
+ {"do": "idb"},
+ {"do": "reload"}, {"do": "start"}, {"do": "wait", "ms": 2500}, {"do": "shot", "name": "second_visit_title"},
+ {"do": "key", "key": "Space", "ms": 90}, {"do": "wait", "ms": 1500},
+ {"do": "eval", "js": "JSON.stringify({videos: document.querySelectorAll('video').length})"},
+ {"do": "shot", "name": "second_visit_no_film"},
+ {"do": "key", "key": "Enter", "ms": 90}, {"do": "wait", "ms": 2500},
+ {"do": "eval", "js": "JSON.stringify({videos: [...document.querySelectorAll('video')].filter(v => !v.paused).length})"},
+ {"do": "wait", "ms": 9000}, {"do": "shot", "name": "second_visit_margin"}
+]

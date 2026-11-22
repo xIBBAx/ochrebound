@@ -134,6 +134,37 @@ namespace Ochrebound.Tests
         }
 
         [UnityTest]
+        public IEnumerator RecollectionsPlayAFilmAndComeBackToTheList()
+        {
+            yield return Load("SunlitMargin");                    // the prologue counts as seen (SetUp), so the row is there
+            yield return Frames(5);
+            yield return Tap(kb.escapeKey);
+            var menu = Object.FindAnyObjectByType<PauseMenu>();
+            Assert.That(PauseMenu.AnyOpen, Is.True);
+            for (int i = 0; i < 3; i++) yield return Tap(kb.downArrowKey);   // Resume, Settings, Controls, Recollections
+            yield return Tap(kb.enterKey);
+            Assert.That(menu.CurrentPage, Is.EqualTo(PauseMenu.Page.Recollections));
+            Assert.That(menu.TitleText, Is.EqualTo("Recollections"), "the page carries its own name");
+            yield return Tap(kb.enterKey);                        // the first row: the opening
+            yield return Frames(3);
+            Assert.That(FilmPlayer.Playing, Is.True, "choosing a recollection plays it");
+            Assert.That(PauseMenu.AnyOpen, Is.False, "the menu steps aside for the film");
+            Assert.That(PlayerInput2D.Blocked, Is.True);
+            var film = Object.FindAnyObjectByType<FilmPlayer>();
+            film.TestSkip = true; yield return Frames(3); film.TestSkip = true;
+            for (int i = 0; i < 30 && FilmPlayer.Playing; i++) yield return null;
+            Assert.That(FilmPlayer.Playing, Is.False, "a recollection can be skipped like any film");
+            Assert.That(PauseMenu.AnyOpen, Is.True, "after the film, the list again");
+            Assert.That(menu.CurrentPage, Is.EqualTo(PauseMenu.Page.Recollections));
+            Assert.That(Time.timeScale, Is.EqualTo(0f), "the world is still paused under the menu");
+            yield return Tap(kb.escapeKey);                       // back to the main page
+            yield return Tap(kb.escapeKey);                       // close
+            Assert.That(PauseMenu.AnyOpen, Is.False); Assert.That(Time.timeScale, Is.EqualTo(1f));
+            yield return Frames(15);
+            Assert.That(PlayerInput2D.Blocked, Is.False, "controls return after the menu");
+        }
+
+        [UnityTest]
         public IEnumerator APlaceCardTeachesItsNameWhereThePlaceBegins()
         {
             yield return Load("SunlitMargin");
