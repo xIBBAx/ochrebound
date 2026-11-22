@@ -17,7 +17,9 @@
    "narrative_role": "Prologue 1: One High Window",
    "in_game_use": "prologue (first run) + Recollections",
    "known_defects": "Kai smiles; tension carried by Insert A. Sill prints read well.",
-   "integration_status": "inventoried; edit + Unity integration in progress"
+   "integration_status": "integrated; verified in the Windows build and in headed Chrome (WebGL, real GPU) on 22 Nov 2026",
+   "shipped_in": "StreamingAssets/Cinematics/prologue.mp4",
+   "player_path": "First run: the title's first key plays the opening; then Recollections > \"The Smooth Page\"; and \"Watch the opening again\" at the door"
   },
   {
    "file": "Ochrebound_Cinematic_02.mp4",
@@ -36,7 +38,9 @@
    "narrative_role": "Prologue 2: No Print",
    "in_game_use": "prologue + Recollections",
    "known_defects": "Generated stamp letters are gibberish: covered by the real UNCHECKED \u00b7 NO PRINT. The print is tiny at 480p: authored close-up (Insert B, local).",
-   "integration_status": "inventoried; edit + Unity integration in progress"
+   "integration_status": "integrated; verified in the Windows build and in headed Chrome (WebGL, real GPU) on 22 Nov 2026",
+   "shipped_in": "StreamingAssets/Cinematics/prologue.mp4",
+   "player_path": "First run: the title's first key plays the opening; then Recollections > \"The Smooth Page\"; and \"Watch the opening again\" at the door"
   },
   {
    "file": "Ochrebound_Cinematic_03.mp4",
@@ -55,7 +59,9 @@
    "narrative_role": "Prologue 4: Her Mother's Print",
    "in_game_use": "prologue + Recollections",
    "known_defects": "Reads well.",
-   "integration_status": "inventoried; edit + Unity integration in progress"
+   "integration_status": "integrated; verified in the Windows build and in headed Chrome (WebGL, real GPU) on 22 Nov 2026",
+   "shipped_in": "StreamingAssets/Cinematics/prologue.mp4",
+   "player_path": "First run: the title's first key plays the opening; then Recollections > \"The Smooth Page\"; and \"Watch the opening again\" at the door"
   },
   {
    "file": "Ochrebound_Cinematic_04.mp4",
@@ -74,7 +80,9 @@
    "narrative_role": "Prologue 6: What Kai Carries",
    "in_game_use": "prologue + Recollections",
    "known_defects": "Doors dark at 480p: emphasised in the edit (Insert C, local). Raised hand reads as a wave: cut.",
-   "integration_status": "inventoried; edit + Unity integration in progress"
+   "integration_status": "integrated; verified in the Windows build and in headed Chrome (WebGL, real GPU) on 22 Nov 2026",
+   "shipped_in": "StreamingAssets/Cinematics/prologue.mp4",
+   "player_path": "First run: the title's first key plays the opening; then Recollections > \"The Smooth Page\"; and \"Watch the opening again\" at the door"
   },
   {
    "file": "Ochrebound_Cinematic_05.mp4",
@@ -93,7 +101,9 @@
    "narrative_role": "Prologue 8: Two Prints",
    "in_game_use": "prologue + Recollections",
    "known_defects": "Glowing press reads as magic: replaced by the child-print memory from Film 03 (Insert E, local).",
-   "integration_status": "inventoried; edit + Unity integration in progress"
+   "integration_status": "integrated; verified in the Windows build and in headed Chrome (WebGL, real GPU) on 22 Nov 2026",
+   "shipped_in": "StreamingAssets/Cinematics/prologue.mp4",
+   "player_path": "First run: the title's first key plays the opening; then Recollections > \"The Smooth Page\"; and \"Watch the opening again\" at the door"
   },
   {
    "file": "Ochrebound_Cinematic_06.mp4",
@@ -112,7 +122,9 @@
    "narrative_role": "Prologue 3: Every Morning",
    "in_game_use": "prologue + Recollections",
    "known_defects": "The copy shows a print around 2.5-5 s: those frames are cut.",
-   "integration_status": "inventoried; edit + Unity integration in progress"
+   "integration_status": "integrated; verified in the Windows build and in headed Chrome (WebGL, real GPU) on 22 Nov 2026",
+   "shipped_in": "StreamingAssets/Cinematics/prologue.mp4",
+   "player_path": "First run: the title's first key plays the opening; then Recollections > \"The Smooth Page\"; and \"Watch the opening again\" at the door"
   },
   {
    "file": "Ochrebound_Cinematic_07.mp4",
@@ -131,7 +143,9 @@
    "narrative_role": "Prologue 5: Who Carried Her",
    "in_game_use": "prologue + Recollections",
    "known_defects": "Reads well.",
-   "integration_status": "inventoried; edit + Unity integration in progress"
+   "integration_status": "integrated; verified in the Windows build and in headed Chrome (WebGL, real GPU) on 22 Nov 2026",
+   "shipped_in": "StreamingAssets/Cinematics/prologue.mp4",
+   "player_path": "First run: the title's first key plays the opening; then Recollections > \"The Smooth Page\"; and \"Watch the opening again\" at the door"
   },
   {
    "file": "Ochrebound_Cinematic_08.mp4",
@@ -150,7 +164,9 @@
    "narrative_role": "Prologue 7: What He Kept",
    "in_game_use": "prologue + Recollections",
    "known_defects": "Ishia runs toward the Copyhouse: cut before the run; authored stair shot leads to the door (Insert D, local).",
-   "integration_status": "inventoried; edit + Unity integration in progress"
+   "integration_status": "integrated; verified in the Windows build and in headed Chrome (WebGL, real GPU) on 22 Nov 2026",
+   "shipped_in": "StreamingAssets/Cinematics/prologue.mp4",
+   "player_path": "First run: the title's first key plays the opening; then Recollections > \"The Smooth Page\"; and \"Watch the opening again\" at the door"
   },
   {
    "file": "Ochrebound_Cinematic_09.mp4",
@@ -175,7 +191,9 @@
    "narrative_role": "Branch: Ishia chosen",
    "in_game_use": "after choosing Ishia; Recollections",
    "known_defects": "Ends on a European-style town: trimmed before it.",
-   "integration_status": "inventoried; edit + Unity integration in progress"
+   "integration_status": "integrated; verified in the Windows build and in headed Chrome (WebGL, real GPU) on 22 Nov 2026",
+   "shipped_in": "StreamingAssets/Cinematics/branch_ishia.mp4",
+   "player_path": "First time Ishia is chosen (once per character), then Recollections > \"Something in There Is Waiting\""
   },
   {
    "file": "Ochrebound_Cinematic_09_newest.mp4",
@@ -200,7 +218,10 @@
    "narrative_role": "Alternate take: Something in There Is Waiting",
    "in_game_use": "Recollections (alternate takes)",
    "known_defects": "Off-canon stone arch and cathedral town: archive only.",
-   "integration_status": "inventoried; edit + Unity integration in progress"
+   "integration_status": "integrated; verified in the Windows build and in headed Chrome (WebGL, real GPU) on 22 Nov 2026",
+   "shipped_in": "StreamingAssets/Cinematics/archive_09_alternate.mp4",
+   "player_path": "Pause menu (or title menu) > Recollections > \"Something in There Is Waiting, another morning\"",
+   "sound": "mixed from real CC0 recordings (meadow, breeze, steps, the door's hum, the motif's last note, a far cello); -20 LUFS, -2.7 dBTP"
   },
   {
    "file": "Ochrebound_Cinematic_10.mp4",
@@ -225,7 +246,10 @@
    "narrative_role": "Alternate take: The Empty Corner",
    "in_game_use": "Recollections (alternate takes)",
    "known_defects": "Aged parchment page: archive only.",
-   "integration_status": "inventoried; edit + Unity integration in progress"
+   "integration_status": "integrated; verified in the Windows build and in headed Chrome (WebGL, real GPU) on 22 Nov 2026",
+   "shipped_in": "StreamingAssets/Cinematics/archive_10_alternate.mp4",
+   "player_path": "Pause menu (or title menu) > Recollections > \"The Empty Corner, another morning\"",
+   "sound": "mixed from real CC0 recordings (meadow, breeze, paper, the Copyhouse cello tone); -19.5 LUFS, -2.7 dBTP"
   },
   {
    "file": "Ochrebound_Cinematic_10_newest.mp4",
@@ -250,7 +274,9 @@
    "narrative_role": "Branch: Kai chosen",
    "in_game_use": "after choosing Kai; Recollections",
    "known_defects": "Ends on the Copyhouse window: matches the in-game opening.",
-   "integration_status": "inventoried; edit + Unity integration in progress"
+   "integration_status": "integrated; verified in the Windows build and in headed Chrome (WebGL, real GPU) on 22 Nov 2026",
+   "shipped_in": "StreamingAssets/Cinematics/branch_kai.mp4",
+   "player_path": "First time Kai is chosen (once per character), then Recollections > \"The Empty Corner\""
   },
   {
    "file": "Ochrebound_Insert_A.mp4",
@@ -275,7 +301,9 @@
    "narrative_role": "Prologue 1b: Kai Sits Up (insert after Film 01)",
    "in_game_use": "prologue + Recollections (inside \"One High Window\")",
    "known_defects": "Last ~1.2 s loops back to the opening pose: trimmed.",
-   "integration_status": "inventoried; edit + Unity integration in progress"
+   "integration_status": "integrated; verified in the Windows build and in headed Chrome (WebGL, real GPU) on 22 Nov 2026",
+   "shipped_in": "StreamingAssets/Cinematics/prologue.mp4",
+   "player_path": "First run: the title's first key plays the opening; then Recollections > \"The Smooth Page\"; and \"Watch the opening again\" at the door"
   }
  ],
  "missing_inserts": [

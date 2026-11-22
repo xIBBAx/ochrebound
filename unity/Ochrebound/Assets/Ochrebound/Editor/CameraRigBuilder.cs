@@ -18,7 +18,7 @@ namespace Ochrebound.EditorTools
     /// </summary>
     public static class CameraRigBuilder
     {
-        public const float BaseOrtho = 2.8f;   // ~193 px per metre at 1080p: Ishia ~285 px, Kai ~310 px tall
+        public const float BaseOrtho = 4.2f;   // the wide platformer shot: ~129 px per metre at 1080p, the world above her
 
         public static CinemachineCamera Build(Camera cam, PlatformerController body, Rect bounds, out CameraFocus focus)
         {
@@ -41,7 +41,7 @@ namespace Ochrebound.EditorTools
             var compSet = ScreenComposerSettings.Default;
             // the focus (her chest) sits a little BELOW centre: more sky than ground, room for the full jump.
             // Cinemachine 3 measures this with +y down the screen (measured: -0.08 put her head out of frame)
-            compSet.ScreenPosition = new Vector2(0f, 0.08f);
+            compSet.ScreenPosition = new Vector2(0f, 0.26f);   // low in the wide frame: the street at the bottom, the town and sky above
             compSet.DeadZone = new ScreenComposerSettings.DeadZoneSettings { Enabled = true, Size = new Vector2(0.05f, 0.08f) };
             compSet.HardLimits = new ScreenComposerSettings.HardLimitSettings { Enabled = true, Size = new Vector2(0.7f, 0.8f) };
             comp.Composition = compSet;

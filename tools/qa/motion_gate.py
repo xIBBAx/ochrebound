@@ -26,7 +26,7 @@ from PIL import Image
 ROOT = Path(__file__).resolve().parents[2]
 PX_PER_M = 1080 / (2 * 2.8)   # gameplay camera: ortho 2.8 at 1080p (CameraRigBuilder.BaseOrtho)
 CROUCH_BOX_M = 0.86           # MovementTuning.CrouchHeight
-LOW_BEAM_CLEAR_M = 1.0        # the Gate room's low beam: what a tucked character must pass under
+LOW_BEAM_CLEAR_M = 1.12       # the Gate room's low beam underside above the bank (GateRoomBuilder): the drawn crouch passes under
 
 # Reference ranges. Leg length L = hip to ankle, arm length A = shoulder to wrist.
 THRESHOLDS = {

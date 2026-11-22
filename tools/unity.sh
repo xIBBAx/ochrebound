@@ -1,6 +1,6 @@
 #!/bin/bash
 # Drive the Unity project through the Unity CLI only (never Unity.exe directly).
-#   tools/unity.sh setup | test edit|play | build | capture SCRIPT
+#   tools/unity.sh setup | test edit|play | build | capture SCRIPT | profile-build | profile-report RAW OUT
 set -o pipefail
 P='D:\ochrebound\unity\Ochrebound'
 L=/mnt/d/ochrebound/unity/Ochrebound/Logs; mkdir -p $L
@@ -21,6 +21,10 @@ PY
          ;;
   typeaudit) U run --no-tail --timeout 2300 --log-file 'D:\ochrebound\unity\Ochrebound\Logs\typeaudit.log' "$P" -- -executeMethod Ochrebound.EditorTools.TypographyAudit.Run
          grep -E 'error CS|type audit|Exception' $L/typeaudit.log | cut -c1-220 | sort -u | tail -12 ;;
+  profile-build) U build --target StandaloneWindows64 --execute-method Ochrebound.EditorTools.OchreboundBuild.WindowsProfile --no-tail --log-file 'D:\ochrebound\unity\Ochrebound\Logs\profile_build.log' "$P"
+         grep -E 'Ochrebound profile build|error CS' $L/profile_build.log | cut -c1-200 | tail -3 ;;
+  profile-report) U run --no-tail --timeout 1200 --log-file 'D:\ochrebound\unity\Ochrebound\Logs\profile_report.log' "$P" -- -executeMethod Ochrebound.EditorTools.ProfileReport.Run -ochreRaw "$2" -ochreOut "$3"
+         grep -E 'ProfileReport|error CS|Exception' $L/profile_report.log | cut -c1-200 | tail -3 ;;
   build) U build --target StandaloneWindows64 --execute-method Ochrebound.EditorTools.OchreboundBuild.Windows --no-tail --log-file 'D:\ochrebound\unity\Ochrebound\Logs\build.log' "$P"
          grep -E 'Ochrebound build|error CS' $L/build.log | cut -c1-200 | tail -5 ;;
   capture) # capture SCRIPT [OUTNAME] [extra player args...], e.g. capture gate2 gate2_kai -ochre-character kai

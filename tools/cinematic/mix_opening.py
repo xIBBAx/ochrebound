@@ -3,7 +3,7 @@ the edit's own timeline (cinematic/edit/out/prologue_picture.timeline.json). No 
 trims, places, fades, levels and (for the piano motif only) resamples a real note to the next pitch; it generates
 nothing. earshot ranks every candidate and gates it on realness.
 
-    /mnt/d/earshot/.local/bin/earshot-python -I tools/cinematic/mix_opening.py
+    /mnt/d/earshot/.local/bin/earshot-python -I tools/cinematic/mix_opening.py [--archive]
 
 Writes cinematic/edit/out/{prologue,branch_ishia,branch_kai}.mp4 (picture + mixed AAC) and *.mix.json (the cue
 sheet with every source's provenance). Loudness: -20 LUFS integrated, true peak <= -2 dBTP (ffmpeg loudnorm, 2 pass).
@@ -110,12 +110,13 @@ def master(mix, picture, out, seconds):
     wav.unlink()
 
 
-def main():
-    tl = {r["part"]: r for r in json.loads((OUT / "prologue_picture.timeline.json").read_text())}
-    T = lambda part, dt=0.0: tl[part]["start"] + dt
-    dur = float(subprocess.run(["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0",
-                                str(OUT / "prologue_picture.mp4")], capture_output=True, text=True).stdout)
+def duration(path):
+    return float(subprocess.run(["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0",
+                                 str(path)], capture_output=True, text=True).stdout)
 
+
+def main():
+    archive_only = "--archive" in sys.argv
     meadow, wind = pick("meadow"), pick("wind")
     lamp, paper_air, paper, paper_lay = pick("lamp_hiss"), pick("paper_air"), pick("paper"), pick("paper_lay")
     press, steps = sorted((AUD / "press").glob("*.ogg")), sorted((AUD / "stone_step").glob("*.ogg"))
@@ -133,6 +134,11 @@ def main():
     motif = [note, shift(note, 2), shift(note, 4), shift(note, 7)]       # a gentle rising figure: 1, 2, 3, 5
     cr = fade(load(crickets)[: int(30 * SR)], 0.8, 0.8)
 
+    if archive_only:
+        return archive(meadow, wind, lamp, paper, paper_air, steps, motif, cel, piano, cello)
+    tl = {r["part"]: r for r in json.loads((OUT / "prologue_picture.timeline.json").read_text())}
+    T = lambda part, dt=0.0: tl[part]["start"] + dt
+    dur = duration(OUT / "prologue_picture.mp4")
     m = Mix(dur)
     # outdoors, the morning: meadow and breeze under every day scene; quieter in the market and the close shots
     for a, b, g in ((0, T("p02a"), 0.55), (T("p02a"), T("p03", 3.4), 0.30), (T("p03", 6.8), T("p07", 2.4), 0.45),
@@ -199,6 +205,33 @@ def main():
         (OUT / f"{name}.mix.json").write_text(json.dumps(SHEET, indent=1)); SHEET.clear()
         (OUT / f"{name}_mixed.mp4").replace(OUT / f"{name}.mp4")
     print("mixed: prologue.mp4, branch_ishia.mp4, branch_kai.mp4")
+
+
+def archive(meadow, wind, lamp, paper, paper_air, steps, motif, cel, piano, cello):
+    """The alternate takes in Recollections: the same quiet world under them (they came silent). Cues are placed on
+    what each picture shows (contact sheets at one frame a second): 09, the walk up, the palm on the door, the town;
+    10, the tube drawn, the copy unrolled and held, lowered, the look away."""
+    sa = ROOT / "unity/Ochrebound/Assets/StreamingAssets/Cinematics"
+    for name in ("archive_09_alternate", "archive_10_alternate"):
+        pic = sa / f"{name}.mp4"; d = duration(pic)
+        b = Mix(d)
+        b.bed(meadow, 0, d, 0.35, 0.8, 1.4, label="meadow"); b.bed(wind, 0, d, 0.22, 0.8, 1.4, label="breeze")
+        if name.startswith("archive_09"):
+            for k in range(5):
+                b.put(fade(load(steps[k % len(steps)]), 0.01, 0.05), 0.75 + k * 0.30, 0.14, -0.2 + k * 0.08, "steps to the door", steps[k % len(steps)])
+            b.bed(lamp, 2.0, 11.2, 0.28, 1.0, 1.4, label="the door's warm hum")
+            b.put(motif[3], 5.4, 0.24, 0.0, "the motif's last note", piano)
+            b.put(cel, 11.0, 0.16, 0.0, "the Copyhouse tone, far", cello)
+        else:
+            b.put(load(paper), 1.2, 0.40, 0.2, "the tube drawn", paper)
+            b.put(load(paper), 2.6, 0.42, 0.1, "the copy unrolled", paper)
+            b.put(load(paper_air), 7.1, 0.34, 0.3, "the page lowered", paper_air)
+            b.put(cel, 7.6, 0.20, 0.0, "the Copyhouse tone", cello)
+        tmp = OUT / f"{name}.mp4"
+        master(b, pic, tmp, d)
+        (OUT / f"{name}.mix.json").write_text(json.dumps(SHEET, indent=1)); SHEET.clear()
+        tmp.replace(pic)
+    print("mixed: archive_09_alternate.mp4, archive_10_alternate.mp4 (in StreamingAssets)")
 
 
 if __name__ == "__main__":

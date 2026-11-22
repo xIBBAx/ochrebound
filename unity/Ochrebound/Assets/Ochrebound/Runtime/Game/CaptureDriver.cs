@@ -186,6 +186,14 @@ namespace Ochrebound.Game
                 Body.Input.Script = route;
                 QualitySettings.vSyncCount = 0; Application.targetFrameRate = -1;
                 perfMotion = LaunchArgs.Has("ochre-perf-motion") && !LaunchArgs.Web;   // telemetry costs CPU: only when asked
+                // development builds only: Unity's profiler written to a file for the whole route (tools: ProfileReport)
+                if (Debug.isDebugBuild && LaunchArgs.Value("ochre-profile") is string prof && !LaunchArgs.Web)
+                {
+                    UnityEngine.Profiling.Profiler.maxUsedMemory = 256 * 1024 * 1024;
+                    UnityEngine.Profiling.Profiler.logFile = prof;
+                    UnityEngine.Profiling.Profiler.enableBinaryLog = true;
+                    UnityEngine.Profiling.Profiler.enabled = true;
+                }
                 if (LaunchArgs.Has("ochre-perf-baseline"))                   // A/B: the same build without the polish layer
                 {
                     foreach (var t in FindObjectsByType<TouchControls>(FindObjectsInactive.Include, FindObjectsSortMode.None)) Destroy(t.gameObject);
@@ -260,6 +268,7 @@ namespace Ochrebound.Game
             {
                 if (LaunchArgs.Web) { Debug.Log("OCHRE_PERF " + PerfSummary()); perf = null; return; }   // no files, no quit on the web
                 File.WriteAllText(perfPath, perf.ToString());
+                if (UnityEngine.Profiling.Profiler.enabled) { UnityEngine.Profiling.Profiler.enabled = false; UnityEngine.Profiling.Profiler.logFile = null; }
                 // the same run's telemetry, where motion_gate.py --capture CHAR=DIR looks for it (no frames are captured)
                 if (perfMotion)
                 {

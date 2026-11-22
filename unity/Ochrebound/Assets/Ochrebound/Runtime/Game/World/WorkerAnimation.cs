@@ -23,11 +23,16 @@ namespace Ochrebound.Game.World
         public int Seed = 1;
         SpriteRenderer sr; AudioSource src; System.Random rng;
         int index; float clock, extra; float lastLever;
+        // living between the drawings (pivot at the feet, so nothing lifts off the ground): breathing, a slow shift of
+        // weight, and a small settle as each new pose lands (weight arriving, then recovering), never a frozen statue
+        public float Breath = 0.011f, Sway = 0.7f, Settle = 0.03f;
+        Vector3 baseScale; float settle, phase;
 
         void Start()
         {
             sr = GetComponent<SpriteRenderer>();
             rng = new System.Random(Seed);
+            baseScale = transform.localScale; phase = (float)rng.NextDouble() * 10f;
             if (Bank != null) { src = gameObject.AddComponent<AudioSource>(); src.playOnAwake = false; src.spatialBlend = 0f; }
             index = rng.Next(Drawings != null && Drawings.Length > 0 ? Drawings.Length : 1);   // the town was already at work
             lastLever = FindLever(index);
@@ -58,8 +63,17 @@ namespace Ochrebound.Game.World
                 clock -= hold;
                 index = (index + 1) % Drawings.Length;
                 if (index == Drawings.Length - 1) extra = Mathf.Lerp(PauseMin, PauseMax, (float)rng.NextDouble());
-                Show();
+                Show(); settle = 1f;
                 if (!string.IsNullOrEmpty(Drawings[index].Sound)) Play(Drawings[index].Sound);
+            }
+            {
+                float k = reduced ? 0.5f : 1f, t = Time.time + phase;
+                settle = Mathf.MoveTowards(settle, 0f, Time.deltaTime / 0.24f);
+                float s = Mathf.Sin(settle * Mathf.PI) * settle;                                   // in, then out
+                float breathe = Mathf.Sin(t * Mathf.PI * 2f / 3.6f) * Breath * k;
+                float sy = 1f + breathe - Settle * s * k, sx = 1f - breathe * 0.35f + Settle * 0.5f * s * k;
+                transform.localScale = new Vector3(baseScale.x * sx, baseScale.y * sy, baseScale.z);
+                transform.localRotation = Quaternion.Euler(0, 0, Mathf.Sin(t * Mathf.PI * 2f / 7.3f) * Sway * k);
             }
             if (Lever != null)
             {
