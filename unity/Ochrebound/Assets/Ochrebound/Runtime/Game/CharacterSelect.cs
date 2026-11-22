@@ -40,10 +40,13 @@ namespace Ochrebound.Game
         public TextMeshPro TitleText, Question, PressKey;
         public TextMeshPro AtelierTab;            // touch screens: tap to open the Atelier for the focused character
         public Camera Cam;
-        public float TitleRestY = 3.05f, TitleOpenY = 0.95f, TitleOpenScale = 1.35f;
+        public float TitleRestY = 3.05f, TitleOpenY = 2.32f, TitleOpenScale = 1.22f;   // the name in the open sky above the two, never across them (OB-21)
         readonly Ochrebound.Core.Cinema.GameFlow flow = new Ochrebound.Core.Cinema.GameFlow();
         float titleT = -1f;
         bool titlePhase;
+        /// <summary>The illustrated prologue's director (title -> prologue -> choice, first run; -ochre-prologue forces it).</summary>
+        public Cinema.CinematicDirector Prologue;
+        bool inPrologue; float quietUntil = -1f;
         public string NextScene = "SunlitMargin";
         public float LitIntensity = 1.15f, ShadeIntensity = 0.32f;
 
@@ -140,7 +143,23 @@ namespace Ochrebound.Game
                 bool any = (kb != null && kb.anyKey.wasPressedThisFrame && !kb.escapeKey.wasPressedThisFrame) || tapped ||
                            (gp != null && (gp.buttonSouth.wasPressedThisFrame || gp.startButton.wasPressedThisFrame || gp.buttonEast.wasPressedThisFrame
                                            || gp.buttonNorth.wasPressedThisFrame || gp.buttonWest.wasPressedThisFrame));
-                if (titleT < 0f && any) { titleT = 0f; flow.Begin(); }
+                if (inPrologue)
+                {
+                    // the prologue owns the input until it hands back; the key that skipped it must not also choose
+                    if (Prologue == null || Prologue.Finished)
+                    {
+                        inPrologue = false; quietUntil = Time.time + 0.45f;
+                        PlayerPrefs.SetInt("ochre.prologue_seen", 1); PlayerPrefs.Save(); WebSync.Sync();
+                        flow.PrologueDone(); titleT = 0f;
+                    }
+                    t += dt; return;
+                }
+                if (titleT < 0f && any)
+                {
+                    bool wantPrologue = Prologue != null && !demo && (PlayerPrefs.GetInt("ochre.prologue_seen", 0) == 0 || LaunchArgs.Has("ochre-prologue"));
+                    if (wantPrologue && flow.BeginPrologue()) { inPrologue = true; Prologue.Play(); t += dt; return; }
+                    titleT = 0f; flow.Begin();
+                }
                 if (titleT >= 0f)
                 {
                     titleT += dt / (PlayerPrefs.GetInt("ochre.reduced_motion", 0) == 1 ? 0.35f : 0.9f);
@@ -151,6 +170,7 @@ namespace Ochrebound.Game
                 t += dt;
                 return;
             }
+            if (Time.time < quietUntil) { t += dt; return; }
             if (Prompt != null)
             {
                 if (promptAlpha < 0f) promptAlpha = Prompt.alpha;

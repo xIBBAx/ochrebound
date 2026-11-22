@@ -608,11 +608,15 @@ def props():
         B.box("props", o, "timber", -0.05, 1.4, -0.06, 0.06, -0.05, 0.05, rot=a, pivot=(0, 0, 0))
     B.cyl("props", o, "iron", (0, -0.3, 0), (0, 0.3, 0), 0.14)
     K.props_life(B, W)
+    import workers                      # the town at work, drawing by drawing, and the route's two ends (repair 22 Nov)
+    workers.build(B)
 
 
 def main():
     bpy.ops.wm.read_factory_settings(use_empty=True)
-    for c in ("fore", "play", "near", "mid", "far", "props"):
+    import prologue_kit as PK                                   # the illustrated prologue's sets (repair 22 Nov)
+    pro = [f"pro_{t}_{p}" for t in PK.SETS for p in ("bg", "mid", "near")]
+    for c in ("fore", "play", "near", "mid", "far", "props", *pro):
         bpy.context.scene.collection.children.link(bpy.data.collections.new(c))
     for s in W["solids"]:
         if s["kind"] in ("terrace", "stair"):
@@ -621,6 +625,7 @@ def main():
     for p in W["pillars"]:
         {"claude": pillar_claude, "openai": pillar_codex, "opencode": pillar_opencode}[p["brand"]](p["x"])
     lamps_and_banners(); back_layers(); props()
+    PK.build(B, K, random.Random(303))
     B.finish()
     sc = bpy.context.scene
     sc["ochre_classes"] = json.dumps({n: i + 1 for i, n in enumerate(CLASSES)})

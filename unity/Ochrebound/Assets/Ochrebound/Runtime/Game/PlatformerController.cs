@@ -15,6 +15,11 @@ namespace Ochrebound.Game
         public MovementTuningAsset Tuning;
         public Transform Visual;
         public Vector2 BoxSize = new Vector2(0.42f, 1.36f);
+        /// <summary>Risers up to this height are walked up (the Pillar Stair's 0.4 m steps, OB-11); taller lips (the market
+        /// terraces, 0.8 m) still need a jump.</summary>
+        public float StepUp = 0.42f;
+        public int StepsTaken { get; private set; }
+        float stepVisual;                       // the drawn body rises onto a step over a short time; physics does not wait
         public LayerMask WorldMask = ~0;
         public PlayerInput2D Input;
         public MovementModel Model { get; private set; }
@@ -58,7 +63,11 @@ namespace Ochrebound.Game
             InputTrace.Step(this);
             Vector2 v = new Vector2(Model.Velocity.X, Model.Velocity.Y);
             Vector2 p = Position;
+            var from = p;
             p = Sweep(p, new Vector2(v.x * dt, 0f), out bool hitX);
+            if (hitX && Contacts.Grounded && !Model.Crouching && Mathf.Abs(input.X) > 0.1f && Mathf.Sign(input.X) == Mathf.Sign(v.x)
+                && TryStep(from, new Vector2(v.x * dt, 0f), out var stepped))
+            { stepVisual -= stepped.y - p.y; p = stepped; hitX = false; StepsTaken++; }
             p = Sweep(p, new Vector2(0f, v.y * dt), out bool hitY);
             if (hitX) Model.Velocity = new Vec2(0f, Model.Velocity.Y);
             if (hitY) Model.Velocity = new Vec2(Model.Velocity.X, 0f);
@@ -71,8 +80,9 @@ namespace Ochrebound.Game
         {
             float a = Mathf.Clamp01((Time.time - Time.fixedTime) / Time.fixedDeltaTime);
             RenderPosition = Vector2.Lerp(prevPos, Position, a);
+            stepVisual = Mathf.MoveTowards(stepVisual, 0f, Time.deltaTime * 3.6f);      // ~0.12 s for a 0.4 m step
             if (Visual == null) return;
-            Visual.position = new Vector3(RenderPosition.x, RenderPosition.y, Visual.position.z);
+            Visual.position = new Vector3(RenderPosition.x, RenderPosition.y + stepVisual, Visual.position.z);
         }
 
         Vector2 Centre(Vector2 feet) => feet + new Vector2(0f, CurrentBox.y * 0.5f);
@@ -106,6 +116,26 @@ namespace Ochrebound.Game
             int n = Physics2D.OverlapBox(centre, size, 0f, solids, overlap);
             HeadroomBlocker = n > 0 && overlap[0] != null ? overlap[0].name : null;
             return n == 0;
+        }
+
+        /// <summary>A riser no taller than StepUp, with room to stand on top: lift, move, settle onto the step.</summary>
+        bool TryStep(Vector2 feet, Vector2 delta, out Vector2 result)
+        {
+            result = feet;
+            var size = CurrentBox - new Vector2(Skin * 2f, Skin * 2f);
+            float lift = StepUp + Skin;
+            if (Physics2D.BoxCast(Centre(feet), size, 0f, Vector2.up, solids, castHits, lift) > 0) return false;   // no headroom to rise
+            var up = feet + new Vector2(0f, lift);
+            float dist = Mathf.Max(delta.magnitude, 0.06f);                                                         // clear the lip
+            if (Physics2D.BoxCast(Centre(up), size, 0f, new Vector2(Mathf.Sign(delta.x), 0f), solids, castHits, dist + Skin) > 0) return false;
+            var over = up + new Vector2(Mathf.Sign(delta.x) * dist, 0f);
+            int n = Physics2D.BoxCast(Centre(over), size, 0f, Vector2.down, solids, castHits, lift + Skin);
+            if (n == 0) return false;                                                                                // nothing to stand on
+            float d = castHits[0].distance; for (int i = 1; i < n; i++) d = Mathf.Min(d, castHits[i].distance);
+            var top = over + new Vector2(0f, -Mathf.Max(0f, d - Skin));
+            if (top.y - feet.y < 0.05f) return false;                                                                // not a step
+            result = top;
+            return true;
         }
 
         Vector2 Sweep(Vector2 feet, Vector2 delta, out bool hit)

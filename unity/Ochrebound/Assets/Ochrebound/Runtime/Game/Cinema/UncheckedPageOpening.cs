@@ -20,7 +20,7 @@ namespace Ochrebound.Game.Cinema
         public Transform Window;                       // the Copyhouse's open shutter (a child of the far layer)
         public SpriteRenderer Page, Wash;
         public TextMeshPro Title;
-        public float PageWidth = 0.26f;
+        public float PageWidth = 0.40f;   // one distinct sheet the eye follows down (OB-13)
         public SpriteRenderer Lanterns, Mist;           // depth: a defocused lantern line crossing the lens; morning mist
 
         public double Length => UncheckedPage.Length;

@@ -27,6 +27,9 @@ namespace Ochrebound.Game.Audio
         public SoundBank Bank;
         public Transform Listener;               // the player (falls back to the camera)
         public float WindBedVolume = 0.32f, TownBedVolume = 0.14f;
+        /// <summary>The town grows quieter as the traveller climbs (the market's murmur below, the Pillars' hush above).</summary>
+        public float TownQuietFromY = 1.0f, TownQuietToY = 3.4f, TownQuietLevel = 0.35f;
+        public float PlaceFade = 0.9f;           // local sources cross-fade slowly as the traveller passes
         public List<Place> Places = new List<Place>();
         AudioSource wind, town;
         readonly System.Random rng = new System.Random(77);
@@ -78,14 +81,15 @@ namespace Ochrebound.Game.Audio
             }
             StartWhenReady(wind, 1f); StartWhenReady(town, 1f);
             if (wind != null) wind.volume = Mathf.Lerp(wind.volume, WindBedVolume * Mathf.Lerp(0.7f, 1.25f, gust) * Cat("wind") * AudioBus.Gain(Bus.Ambience), Time.deltaTime * 1.5f);
-            if (town != null) town.volume = Mathf.Lerp(town.volume, TownBedVolume * Cat("town") * AudioBus.Gain(Bus.Ambience), Time.deltaTime * 1.5f);
+            float climb = Mathf.Clamp01((lt.position.y - TownQuietFromY) / Mathf.Max(0.1f, TownQuietToY - TownQuietFromY));
+            if (town != null) town.volume = Mathf.Lerp(town.volume, TownBedVolume * Mathf.Lerp(1f, TownQuietLevel, climb) * Cat("town") * AudioBus.Gain(Bus.Ambience), Time.deltaTime * 0.8f);
             foreach (var p in Places)
             {
                 float dx = p.X - lx;
                 float near = Mathf.Clamp01(1f - Mathf.Abs(dx) / p.Radius);
                 near *= near;   // fall off faster at the edges
                 p.Src.panStereo = Mathf.Clamp(dx / 9f, -0.8f, 0.8f);
-                if (p.Loop) { StartWhenReady(p.Src, 0.9f); p.Src.volume = Mathf.Lerp(p.Src.volume, p.Volume * near * Cat(p.Category) * AudioBus.Gain(Bus.Ambience), Time.deltaTime * 2f); continue; }
+                if (p.Loop) { StartWhenReady(p.Src, 0.9f); p.Src.volume = Mathf.Lerp(p.Src.volume, p.Volume * near * Cat(p.Category) * AudioBus.Gain(Bus.Ambience), Time.deltaTime * PlaceFade); continue; }
                 if (Time.time < p.Next) continue;
                 p.Next = Time.time + Mathf.Lerp(p.IntervalMin, p.IntervalMax, (float)rng.NextDouble());
                 if (near <= 0.01f || (p.OnGust && gust < 0.35f)) continue;

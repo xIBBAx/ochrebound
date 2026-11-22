@@ -118,12 +118,12 @@ TextureImporter:
       name: kai_idle_000
       rect:
         serializedVersion: 2
-        x: 1357
-        y: 3663
+        x: 1360
+        y: 3664
         width: 177
-        height: 429
+        height: 428
       alignment: 9
-      pivot: {x: 0.63277, y: 0.01632}
+      pivot: {x: 0.63277, y: 0.01636}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -140,12 +140,12 @@ TextureImporter:
       name: kai_idle_002
       rect:
         serializedVersion: 2
-        x: 1728
-        y: 3664
+        x: 1917
+        y: 3665
         width: 177
-        height: 428
+        height: 427
       alignment: 9
-      pivot: {x: 0.62712, y: 0.01402}
+      pivot: {x: 0.62712, y: 0.01405}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -162,12 +162,12 @@ TextureImporter:
       name: kai_idle_004
       rect:
         serializedVersion: 2
-        x: 1913
-        y: 3664
+        x: 2102
+        y: 3665
         width: 178
-        height: 428
+        height: 427
       alignment: 9
-      pivot: {x: 0.62921, y: 0.01636}
+      pivot: {x: 0.62921, y: 0.01639}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -184,12 +184,12 @@ TextureImporter:
       name: kai_idle_006
       rect:
         serializedVersion: 2
-        x: 2099
-        y: 3664
+        x: 2288
+        y: 3665
         width: 177
-        height: 428
+        height: 427
       alignment: 9
-      pivot: {x: 0.63277, y: 0.01636}
+      pivot: {x: 0.63277, y: 0.01639}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -206,12 +206,12 @@ TextureImporter:
       name: kai_idle_008
       rect:
         serializedVersion: 2
-        x: 2284
-        y: 3664
+        x: 2473
+        y: 3665
         width: 177
-        height: 428
+        height: 427
       alignment: 9
-      pivot: {x: 0.62712, y: 0.01636}
+      pivot: {x: 0.62712, y: 0.01639}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -228,12 +228,12 @@ TextureImporter:
       name: kai_idle_010
       rect:
         serializedVersion: 2
-        x: 2469
-        y: 3664
+        x: 2658
+        y: 3665
         width: 178
-        height: 428
+        height: 427
       alignment: 9
-      pivot: {x: 0.62921, y: 0.01402}
+      pivot: {x: 0.62921, y: 0.01405}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -250,12 +250,12 @@ TextureImporter:
       name: kai_idle_012
       rect:
         serializedVersion: 2
-        x: 191
-        y: 3213
+        x: 190
+        y: 3216
         width: 178
-        height: 427
+        height: 426
       alignment: 9
-      pivot: {x: 0.62921, y: 0.01405}
+      pivot: {x: 0.62921, y: 0.01408}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -272,12 +272,12 @@ TextureImporter:
       name: kai_idle_014
       rect:
         serializedVersion: 2
-        x: 2655
-        y: 3664
+        x: 2844
+        y: 3665
         width: 178
-        height: 428
+        height: 427
       alignment: 9
-      pivot: {x: 0.62921, y: 0.01402}
+      pivot: {x: 0.62921, y: 0.01405}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -294,12 +294,12 @@ TextureImporter:
       name: kai_idle_016
       rect:
         serializedVersion: 2
-        x: 377
-        y: 3213
+        x: 376
+        y: 3216
         width: 178
-        height: 427
+        height: 426
       alignment: 9
-      pivot: {x: 0.62921, y: 0.01405}
+      pivot: {x: 0.62921, y: 0.01408}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -316,12 +316,12 @@ TextureImporter:
       name: kai_idle_018
       rect:
         serializedVersion: 2
-        x: 2841
-        y: 3664
+        x: 3030
+        y: 3665
         width: 177
-        height: 428
+        height: 427
       alignment: 9
-      pivot: {x: 0.62712, y: 0.01402}
+      pivot: {x: 0.62712, y: 0.01405}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -338,12 +338,12 @@ TextureImporter:
       name: kai_idle_020
       rect:
         serializedVersion: 2
-        x: 563
-        y: 3213
+        x: 562
+        y: 3216
         width: 179
-        height: 427
+        height: 426
       alignment: 9
-      pivot: {x: 0.63128, y: 0.01405}
+      pivot: {x: 0.63128, y: 0.01408}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -360,7 +360,7 @@ TextureImporter:
       name: kai_idle_022
       rect:
         serializedVersion: 2
-        x: 3026
+        x: 1545
         y: 3664
         width: 178
         height: 428
@@ -382,12 +382,12 @@ TextureImporter:
       name: kai_idle_024
       rect:
         serializedVersion: 2
-        x: 1542
-        y: 3663
+        x: 1731
+        y: 3664
         width: 178
-        height: 429
+        height: 428
       alignment: 9
-      pivot: {x: 0.62921, y: 0.01632}
+      pivot: {x: 0.62921, y: 0.01636}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -404,12 +404,12 @@ TextureImporter:
       name: kai_idle_026
       rect:
         serializedVersion: 2
-        x: 750
-        y: 3213
+        x: 749
+        y: 3216
         width: 177
-        height: 427
+        height: 426
       alignment: 9
-      pivot: {x: 0.62712, y: 0.01405}
+      pivot: {x: 0.62712, y: 0.01408}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -426,12 +426,12 @@ TextureImporter:
       name: kai_idle_028
       rect:
         serializedVersion: 2
-        x: 3212
-        y: 3664
+        x: 3215
+        y: 3665
         width: 176
-        height: 428
+        height: 427
       alignment: 9
-      pivot: {x: 0.63068, y: 0.01636}
+      pivot: {x: 0.63068, y: 0.01639}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -448,12 +448,12 @@ TextureImporter:
       name: kai_idle_030
       rect:
         serializedVersion: 2
-        x: 3396
-        y: 3664
+        x: 3399
+        y: 3665
         width: 177
-        height: 428
+        height: 427
       alignment: 9
-      pivot: {x: 0.63277, y: 0.01402}
+      pivot: {x: 0.63277, y: 0.01405}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -470,12 +470,12 @@ TextureImporter:
       name: kai_idle_032
       rect:
         serializedVersion: 2
-        x: 3581
-        y: 3664
+        x: 3584
+        y: 3665
         width: 178
-        height: 428
+        height: 427
       alignment: 9
-      pivot: {x: 0.62921, y: 0.01636}
+      pivot: {x: 0.62921, y: 0.01639}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -492,12 +492,12 @@ TextureImporter:
       name: kai_idle_034
       rect:
         serializedVersion: 2
-        x: 3767
-        y: 3664
+        x: 3770
+        y: 3665
         width: 177
-        height: 428
+        height: 427
       alignment: 9
-      pivot: {x: 0.63277, y: 0.01402}
+      pivot: {x: 0.63277, y: 0.01405}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -514,12 +514,12 @@ TextureImporter:
       name: kai_idle_036
       rect:
         serializedVersion: 2
-        x: 935
-        y: 3213
+        x: 934
+        y: 3216
         width: 178
-        height: 427
+        height: 426
       alignment: 9
-      pivot: {x: 0.62921, y: 0.01405}
+      pivot: {x: 0.62921, y: 0.01408}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -536,12 +536,12 @@ TextureImporter:
       name: kai_idle_038
       rect:
         serializedVersion: 2
-        x: 1121
-        y: 3213
+        x: 1120
+        y: 3216
         width: 178
-        height: 427
+        height: 426
       alignment: 9
-      pivot: {x: 0.62921, y: 0.01405}
+      pivot: {x: 0.62921, y: 0.01408}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -558,12 +558,12 @@ TextureImporter:
       name: kai_idle_040
       rect:
         serializedVersion: 2
-        x: 1307
-        y: 3213
+        x: 1306
+        y: 3216
         width: 178
-        height: 427
+        height: 426
       alignment: 9
-      pivot: {x: 0.62921, y: 0.01405}
+      pivot: {x: 0.62921, y: 0.01408}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -580,12 +580,12 @@ TextureImporter:
       name: kai_idle_042
       rect:
         serializedVersion: 2
-        x: 1493
-        y: 3213
+        x: 1492
+        y: 3216
         width: 178
-        height: 427
+        height: 426
       alignment: 9
-      pivot: {x: 0.62921, y: 0.01405}
+      pivot: {x: 0.62921, y: 0.01408}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -602,8 +602,8 @@ TextureImporter:
       name: kai_idle_044
       rect:
         serializedVersion: 2
-        x: 1679
-        y: 3213
+        x: 4
+        y: 3215
         width: 178
         height: 427
       alignment: 9
@@ -624,12 +624,12 @@ TextureImporter:
       name: kai_idle_046
       rect:
         serializedVersion: 2
-        x: 4
-        y: 3212
+        x: 1678
+        y: 3216
         width: 179
-        height: 428
+        height: 426
       alignment: 9
-      pivot: {x: 0.6257, y: 0.01402}
+      pivot: {x: 0.6257, y: 0.01408}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -646,12 +646,12 @@ TextureImporter:
       name: kai_land_000
       rect:
         serializedVersion: 2
-        x: 950
-        y: 3659
+        x: 953
+        y: 3660
         width: 214
-        height: 433
+        height: 432
       alignment: 9
-      pivot: {x: 0.52804, y: 0.01155}
+      pivot: {x: 0.52804, y: 0.01157}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -668,8 +668,8 @@ TextureImporter:
       name: kai_land_002
       rect:
         serializedVersion: 2
-        x: 3016
-        y: 1133
+        x: 2800
+        y: 1139
         width: 215
         height: 384
       alignment: 9
@@ -690,12 +690,12 @@ TextureImporter:
       name: kai_land_004
       rect:
         serializedVersion: 2
-        x: 2303
-        y: 3213
+        x: 2311
+        y: 3216
         width: 202
-        height: 427
+        height: 426
       alignment: 9
-      pivot: {x: 0.61881, y: 0.01639}
+      pivot: {x: 0.61881, y: 0.01643}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -712,12 +712,12 @@ TextureImporter:
       name: kai_land_006
       rect:
         serializedVersion: 2
-        x: 2513
-        y: 3213
+        x: 2521
+        y: 3216
         width: 191
-        height: 427
+        height: 426
       alignment: 9
-      pivot: {x: 0.59162, y: 0.01405}
+      pivot: {x: 0.59162, y: 0.01408}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -734,12 +734,12 @@ TextureImporter:
       name: kai_land_008
       rect:
         serializedVersion: 2
-        x: 3811
-        y: 3214
+        x: 3819
+        y: 3217
         width: 194
-        height: 426
+        height: 425
       alignment: 9
-      pivot: {x: 0.59794, y: 0.01408}
+      pivot: {x: 0.59794, y: 0.01412}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -756,12 +756,12 @@ TextureImporter:
       name: kai_land_010
       rect:
         serializedVersion: 2
-        x: 955
-        y: 2779
+        x: 775
+        y: 2783
         width: 194
-        height: 425
+        height: 424
       alignment: 9
-      pivot: {x: 0.59794, y: 0.01412}
+      pivot: {x: 0.59794, y: 0.01415}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -778,12 +778,12 @@ TextureImporter:
       name: kai_land_012
       rect:
         serializedVersion: 2
-        x: 1915
-        y: 2780
+        x: 1701
+        y: 2784
         width: 193
-        height: 424
+        height: 423
       alignment: 9
-      pivot: {x: 0.59585, y: 0.01415}
+      pivot: {x: 0.59585, y: 0.01418}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -800,12 +800,12 @@ TextureImporter:
       name: kai_run_000
       rect:
         serializedVersion: 2
-        x: 4
-        y: 1525
-        width: 251
-        height: 401
+        x: 814
+        y: 1532
+        width: 252
+        height: 400
       alignment: 9
-      pivot: {x: 0.47012, y: 0.01746}
+      pivot: {x: 0.46825, y: 0.0175}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -822,12 +822,12 @@ TextureImporter:
       name: kai_run_001
       rect:
         serializedVersion: 2
-        x: 263
-        y: 1525
-        width: 253
+        x: 248
+        y: 1531
+        width: 254
         height: 401
       alignment: 9
-      pivot: {x: 0.46245, y: 0.01496}
+      pivot: {x: 0.46063, y: 0.01496}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -844,12 +844,12 @@ TextureImporter:
       name: kai_run_002
       rect:
         serializedVersion: 2
-        x: 2869
-        y: 1527
-        width: 255
-        height: 399
+        x: 2904
+        y: 1534
+        width: 256
+        height: 398
       alignment: 9
-      pivot: {x: 0.45882, y: 0.01754}
+      pivot: {x: 0.45703, y: 0.01759}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -866,12 +866,12 @@ TextureImporter:
       name: kai_run_003
       rect:
         serializedVersion: 2
-        x: 2414
-        y: 1526
-        width: 251
+        x: 1074
+        y: 1532
+        width: 253
         height: 400
       alignment: 9
-      pivot: {x: 0.45817, y: 0.02}
+      pivot: {x: 0.45455, y: 0.02}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -888,12 +888,12 @@ TextureImporter:
       name: kai_run_004
       rect:
         serializedVersion: 2
-        x: 524
-        y: 1525
-        width: 245
-        height: 401
+        x: 1335
+        y: 1532
+        width: 247
+        height: 400
       alignment: 9
-      pivot: {x: 0.46531, y: 0.01247}
+      pivot: {x: 0.46154, y: 0.0125}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -910,12 +910,12 @@ TextureImporter:
       name: kai_run_005
       rect:
         serializedVersion: 2
-        x: 3370
-        y: 2362
+        x: 3371
+        y: 2367
         width: 261
-        height: 408
+        height: 407
       alignment: 9
-      pivot: {x: 0.50575, y: 0.01471}
+      pivot: {x: 0.50575, y: 0.01474}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -932,12 +932,12 @@ TextureImporter:
       name: kai_run_006
       rect:
         serializedVersion: 2
-        x: 2069
-        y: 2361
+        x: 2072
+        y: 2366
         width: 285
-        height: 409
+        height: 408
       alignment: 9
-      pivot: {x: 0.5193, y: 0.00978}
+      pivot: {x: 0.5193, y: 0.0098}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -954,8 +954,8 @@ TextureImporter:
       name: kai_run_007
       rect:
         serializedVersion: 2
-        x: 777
-        y: 1525
+        x: 510
+        y: 1531
         width: 296
         height: 401
       alignment: 9
@@ -976,8 +976,8 @@ TextureImporter:
       name: kai_run_008
       rect:
         serializedVersion: 2
-        x: 2488
-        y: 1132
+        x: 2200
+        y: 1138
         width: 297
         height: 385
       alignment: 9
@@ -998,12 +998,12 @@ TextureImporter:
       name: kai_run_009
       rect:
         serializedVersion: 2
-        x: 2193
-        y: 1131
+        x: 2505
+        y: 1138
         width: 287
-        height: 386
+        height: 385
       alignment: 9
-      pivot: {x: 0.49477, y: -0.02073}
+      pivot: {x: 0.49477, y: -0.02078}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -1020,12 +1020,12 @@ TextureImporter:
       name: kai_run_010
       rect:
         serializedVersion: 2
-        x: 736
-        y: 1129
+        x: 739
+        y: 1136
         width: 267
-        height: 388
+        height: 387
       alignment: 9
-      pivot: {x: 0.46816, y: -0.01031}
+      pivot: {x: 0.46816, y: -0.01034}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -1043,9 +1043,9 @@ TextureImporter:
       rect:
         serializedVersion: 2
         x: 4
-        y: 1124
+        y: 1131
         width: 251
-        height: 393
+        height: 392
       alignment: 9
       pivot: {x: 0.45817, y: 0}
       border: {x: 0, y: 0, z: 0, w: 0}
@@ -1064,12 +1064,12 @@ TextureImporter:
       name: kai_skid_000
       rect:
         serializedVersion: 2
-        x: 1747
-        y: 1525
-        width: 234
-        height: 401
+        x: 2239
+        y: 1532
+        width: 235
+        height: 400
       alignment: 9
-      pivot: {x: 0.50855, y: 0.01247}
+      pivot: {x: 0.50638, y: 0.0125}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -1086,12 +1086,12 @@ TextureImporter:
       name: kai_skid_001
       rect:
         serializedVersion: 2
-        x: 733
-        y: 753
+        x: 738
+        y: 761
         width: 239
-        height: 363
+        height: 362
       alignment: 9
-      pivot: {x: 0.60251, y: 0.02204}
+      pivot: {x: 0.60251, y: 0.0221}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -1108,8 +1108,8 @@ TextureImporter:
       name: kai_skid_002
       rect:
         serializedVersion: 2
-        x: 980
-        y: 763
+        x: 985
+        y: 770
         width: 259
         height: 353
       alignment: 9
@@ -1130,8 +1130,8 @@ TextureImporter:
       name: kai_skid_004
       rect:
         serializedVersion: 2
-        x: 1247
-        y: 781
+        x: 1252
+        y: 788
         width: 273
         height: 335
       alignment: 9
@@ -1152,12 +1152,12 @@ TextureImporter:
       name: kai_skid_006
       rect:
         serializedVersion: 2
-        x: 1766
-        y: 801
+        x: 1775
+        y: 809
         width: 288
-        height: 315
+        height: 314
       alignment: 9
-      pivot: {x: 0.61806, y: 0.03492}
+      pivot: {x: 0.61806, y: 0.03503}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -1174,12 +1174,12 @@ TextureImporter:
       name: kai_skid_008
       rect:
         serializedVersion: 2
-        x: 1528
-        y: 800
-        width: 230
-        height: 316
+        x: 1533
+        y: 808
+        width: 234
+        height: 315
       alignment: 9
-      pivot: {x: 0.63478, y: 0.03481}
+      pivot: {x: 0.62393, y: 0.03492}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -1196,12 +1196,12 @@ TextureImporter:
       name: kai_skid_009
       rect:
         serializedVersion: 2
-        x: 3676
-        y: 1143
-        width: 212
+        x: 3695
+        y: 1149
+        width: 215
         height: 374
       alignment: 9
-      pivot: {x: 0.5566, y: 0.0107}
+      pivot: {x: 0.54884, y: 0.0107}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -1218,12 +1218,12 @@ TextureImporter:
       name: kai_skid_010
       rect:
         serializedVersion: 2
-        x: 1466
-        y: 1130
+        x: 1473
+        y: 1137
         width: 199
-        height: 387
+        height: 386
       alignment: 9
-      pivot: {x: 0.50754, y: 0.0155}
+      pivot: {x: 0.50754, y: 0.01554}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -1240,8 +1240,8 @@ TextureImporter:
       name: kai_skid_012
       rect:
         serializedVersion: 2
-        x: 3239
-        y: 1137
+        x: 3249
+        y: 1143
         width: 216
         height: 380
       alignment: 9
@@ -1263,11 +1263,11 @@ TextureImporter:
       rect:
         serializedVersion: 2
         x: 183
-        y: 2351
+        y: 2356
         width: 192
-        height: 419
+        height: 418
       alignment: 9
-      pivot: {x: 0.57292, y: 0.01432}
+      pivot: {x: 0.57292, y: 0.01435}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -1284,8 +1284,8 @@ TextureImporter:
       name: kai_walk_002
       rect:
         serializedVersion: 2
-        x: 2324
-        y: 2781
+        x: 1902
+        y: 2784
         width: 182
         height: 423
       alignment: 9
@@ -1307,11 +1307,11 @@ TextureImporter:
       rect:
         serializedVersion: 2
         x: 200
-        y: 2778
+        y: 2782
         width: 170
-        height: 426
+        height: 425
       alignment: 9
-      pivot: {x: 0.66471, y: 0.01408}
+      pivot: {x: 0.66471, y: 0.01412}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -1329,11 +1329,11 @@ TextureImporter:
       rect:
         serializedVersion: 2
         x: 378
-        y: 2778
+        y: 2782
         width: 196
-        height: 426
+        height: 425
       alignment: 9
-      pivot: {x: 0.59694, y: 0.01643}
+      pivot: {x: 0.59694, y: 0.01647}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -1350,12 +1350,12 @@ TextureImporter:
       name: kai_walk_008
       rect:
         serializedVersion: 2
-        x: 3728
-        y: 2784
+        x: 3738
+        y: 2788
         width: 227
-        height: 420
+        height: 419
       alignment: 9
-      pivot: {x: 0.51982, y: 0.01429}
+      pivot: {x: 0.51982, y: 0.01432}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -1372,12 +1372,12 @@ TextureImporter:
       name: kai_walk_010
       rect:
         serializedVersion: 2
-        x: 1337
-        y: 2779
+        x: 2092
+        y: 2784
         width: 206
-        height: 425
+        height: 423
       alignment: 9
-      pivot: {x: 0.59709, y: 0.01647}
+      pivot: {x: 0.59709, y: 0.01655}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -1394,12 +1394,12 @@ TextureImporter:
       name: kai_walk_012
       rect:
         serializedVersion: 2
-        x: 2900
-        y: 3213
+        x: 2908
+        y: 3216
         width: 169
-        height: 427
+        height: 426
       alignment: 9
-      pivot: {x: 0.68047, y: 0.01405}
+      pivot: {x: 0.68047, y: 0.01408}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -1416,12 +1416,12 @@ TextureImporter:
       name: kai_walk_014
       rect:
         serializedVersion: 2
-        x: 3255
-        y: 3213
+        x: 3263
+        y: 3216
         width: 181
-        height: 427
+        height: 426
       alignment: 9
-      pivot: {x: 0.60773, y: 0.01639}
+      pivot: {x: 0.60773, y: 0.01643}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -1438,12 +1438,12 @@ TextureImporter:
       name: kai_crouch_000
       rect:
         serializedVersion: 2
-        x: 1172
-        y: 3663
+        x: 1175
+        y: 3664
         width: 177
-        height: 429
+        height: 428
       alignment: 9
-      pivot: {x: 0.62712, y: 0.01632}
+      pivot: {x: 0.62712, y: 0.01636}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -1460,12 +1460,12 @@ TextureImporter:
       name: kai_crouch_001
       rect:
         serializedVersion: 2
-        x: 2673
-        y: 1527
-        width: 188
-        height: 399
+        x: 3594
+        y: 1946
+        width: 182
+        height: 401
       alignment: 9
-      pivot: {x: 0.62766, y: 0.02005}
+      pivot: {x: 0.61538, y: 0.01995}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -1482,12 +1482,12 @@ TextureImporter:
       name: kai_crouch_002
       rect:
         serializedVersion: 2
-        x: 2062
-        y: 826
-        width: 256
-        height: 290
+        x: 2071
+        y: 811
+        width: 228
+        height: 312
       alignment: 9
-      pivot: {x: 0.49609, y: 0.02759}
+      pivot: {x: 0.50439, y: 0.02564}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -1504,12 +1504,12 @@ TextureImporter:
       name: kai_crouch_003
       rect:
         serializedVersion: 2
-        x: 1157
-        y: 198
-        width: 282
-        height: 260
+        x: 527
+        y: 168
+        width: 256
+        height: 277
       alignment: 9
-      pivot: {x: 0.48227, y: 0.08462}
+      pivot: {x: 0.48828, y: 0.02888}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -1526,12 +1526,12 @@ TextureImporter:
       name: kai_crouch_idle_000
       rect:
         serializedVersion: 2
-        x: 580
-        y: 195
-        width: 281
-        height: 263
+        x: 3131
+        y: 457
+        width: 253
+        height: 286
       alignment: 9
-      pivot: {x: 0.48399, y: 0.06844}
+      pivot: {x: 0.49012, y: 0.03147}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -1548,12 +1548,12 @@ TextureImporter:
       name: kai_crouch_idle_006
       rect:
         serializedVersion: 2
-        x: 869
-        y: 195
-        width: 280
-        height: 263
+        x: 4
+        y: 160
+        width: 253
+        height: 285
       alignment: 9
-      pivot: {x: 0.48571, y: 0.06464}
+      pivot: {x: 0.49407, y: 0.02807}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -1570,12 +1570,12 @@ TextureImporter:
       name: kai_crouch_idle_012
       rect:
         serializedVersion: 2
-        x: 293
-        y: 194
-        width: 279
-        height: 264
+        x: 1786
+        y: 456
+        width: 251
+        height: 287
       alignment: 9
-      pivot: {x: 0.48746, y: 0.06439}
+      pivot: {x: 0.49402, y: 0.02787}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -1592,12 +1592,12 @@ TextureImporter:
       name: kai_crouch_idle_018
       rect:
         serializedVersion: 2
-        x: 2279
-        y: 470
-        width: 279
-        height: 266
+        x: 257
+        y: 454
+        width: 249
+        height: 289
       alignment: 9
-      pivot: {x: 0.48746, y: 0.06391}
+      pivot: {x: 0.49799, y: 0.03114}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -1614,12 +1614,12 @@ TextureImporter:
       name: kai_crouch_idle_024
       rect:
         serializedVersion: 2
-        x: 2566
-        y: 470
-        width: 279
-        height: 266
+        x: 514
+        y: 454
+        width: 249
+        height: 289
       alignment: 9
-      pivot: {x: 0.49104, y: 0.06015}
+      pivot: {x: 0.49799, y: 0.02768}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -1636,12 +1636,12 @@ TextureImporter:
       name: kai_crouch_idle_030
       rect:
         serializedVersion: 2
-        x: 2853
-        y: 470
-        width: 278
-        height: 266
+        x: 1277
+        y: 455
+        width: 250
+        height: 288
       alignment: 9
-      pivot: {x: 0.48921, y: 0.06391}
+      pivot: {x: 0.496, y: 0.02778}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -1658,12 +1658,12 @@ TextureImporter:
       name: kai_crouch_idle_036
       rect:
         serializedVersion: 2
-        x: 3707
-        y: 471
-        width: 280
-        height: 265
+        x: 3392
+        y: 457
+        width: 251
+        height: 286
       alignment: 9
-      pivot: {x: 0.48929, y: 0.06415}
+      pivot: {x: 0.49402, y: 0.02797}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -1680,12 +1680,12 @@ TextureImporter:
       name: kai_crouch_idle_042
       rect:
         serializedVersion: 2
-        x: 4
-        y: 193
-        width: 281
-        height: 265
+        x: 265
+        y: 160
+        width: 254
+        height: 285
       alignment: 9
-      pivot: {x: 0.48399, y: 0.06792}
+      pivot: {x: 0.49213, y: 0.02807}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -1702,12 +1702,12 @@ TextureImporter:
       name: kai_crouch_walk_000
       rect:
         serializedVersion: 2
-        x: 2326
-        y: 836
-        width: 270
-        height: 280
+        x: 3300
+        y: 828
+        width: 238
+        height: 295
       alignment: 9
-      pivot: {x: 0.46296, y: 0.125}
+      pivot: {x: 0.46218, y: 0.06441}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -1724,12 +1724,12 @@ TextureImporter:
       name: kai_crouch_walk_001
       rect:
         serializedVersion: 2
-        x: 4
-        y: 466
-        width: 269
-        height: 270
+        x: 3651
+        y: 457
+        width: 246
+        height: 286
       alignment: 9
-      pivot: {x: 0.45725, y: 0.08519}
+      pivot: {x: 0.47561, y: 0.03147}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -1746,12 +1746,12 @@ TextureImporter:
       name: kai_crouch_walk_002
       rect:
         serializedVersion: 2
-        x: 3139
-        y: 470
-        width: 272
-        height: 266
+        x: 2045
+        y: 456
+        width: 255
+        height: 287
       alignment: 9
-      pivot: {x: 0.45956, y: 0.06767}
+      pivot: {x: 0.4902, y: 0.02787}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -1768,12 +1768,12 @@ TextureImporter:
       name: kai_crouch_walk_003
       rect:
         serializedVersion: 2
-        x: 840
-        y: 467
-        width: 281
-        height: 269
+        x: 771
+        y: 454
+        width: 238
+        height: 289
       alignment: 9
-      pivot: {x: 0.48399, y: 0.07435}
+      pivot: {x: 0.45798, y: 0.02768}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -1790,12 +1790,12 @@ TextureImporter:
       name: kai_crouch_walk_004
       rect:
         serializedVersion: 2
-        x: 3419
-        y: 470
-        width: 280
-        height: 266
+        x: 1017
+        y: 454
+        width: 252
+        height: 289
       alignment: 9
-      pivot: {x: 0.48571, y: 0.05639}
+      pivot: {x: 0.49206, y: 0.02422}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -1812,12 +1812,12 @@ TextureImporter:
       name: kai_crouch_walk_005
       rect:
         serializedVersion: 2
-        x: 1129
-        y: 469
-        width: 277
-        height: 267
+        x: 2308
+        y: 456
+        width: 249
+        height: 287
       alignment: 9
-      pivot: {x: 0.48736, y: 0.06742}
+      pivot: {x: 0.48193, y: 0.02439}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -1834,12 +1834,12 @@ TextureImporter:
       name: kai_crouch_walk_006
       rect:
         serializedVersion: 2
-        x: 281
-        y: 466
-        width: 272
-        height: 270
+        x: 2800
+        y: 827
+        width: 244
+        height: 296
       alignment: 9
-      pivot: {x: 0.48897, y: 0.08519}
+      pivot: {x: 0.46311, y: 0.05743}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -1856,12 +1856,12 @@ TextureImporter:
       name: kai_crouch_walk_007
       rect:
         serializedVersion: 2
-        x: 3162
-        y: 838
-        width: 268
-        height: 278
+        x: 2549
+        y: 820
+        width: 243
+        height: 303
       alignment: 9
-      pivot: {x: 0.48134, y: 0.11511}
+      pivot: {x: 0.47325, y: 0.08581}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -1878,12 +1878,12 @@ TextureImporter:
       name: kai_crouch_walk_008
       rect:
         serializedVersion: 2
-        x: 2604
-        y: 836
-        width: 267
-        height: 280
+        x: 3546
+        y: 828
+        width: 256
+        height: 295
       alignment: 9
-      pivot: {x: 0.49064, y: 0.125}
+      pivot: {x: 0.51562, y: 0.06441}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -1900,12 +1900,12 @@ TextureImporter:
       name: kai_crouch_walk_009
       rect:
         serializedVersion: 2
-        x: 3438
-        y: 844
-        width: 283
-        height: 272
+        x: 2565
+        y: 456
+        width: 271
+        height: 287
       alignment: 9
-      pivot: {x: 0.52297, y: 0.08824}
+      pivot: {x: 0.54613, y: 0.03136}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -1922,12 +1922,12 @@ TextureImporter:
       name: kai_crouch_walk_010
       rect:
         serializedVersion: 2
-        x: 1414
-        y: 469
-        width: 291
-        height: 267
+        x: 2844
+        y: 456
+        width: 279
+        height: 287
       alignment: 9
-      pivot: {x: 0.53608, y: 0.07116}
+      pivot: {x: 0.56272, y: 0.02787}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -1944,12 +1944,12 @@ TextureImporter:
       name: kai_crouch_walk_011
       rect:
         serializedVersion: 2
-        x: 561
-        y: 466
-        width: 271
-        height: 270
+        x: 3810
+        y: 833
+        width: 236
+        height: 290
       alignment: 9
-      pivot: {x: 0.49815, y: 0.07407}
+      pivot: {x: 0.48729, y: 0.03103}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -1966,12 +1966,12 @@ TextureImporter:
       name: kai_crouch_walk_012
       rect:
         serializedVersion: 2
-        x: 1713
-        y: 469
-        width: 274
-        height: 267
+        x: 4
+        y: 453
+        width: 245
+        height: 290
       alignment: 9
-      pivot: {x: 0.49635, y: 0.05993}
+      pivot: {x: 0.50204, y: 0.02759}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -1988,12 +1988,12 @@ TextureImporter:
       name: kai_crouch_walk_013
       rect:
         serializedVersion: 2
-        x: 1995
-        y: 469
-        width: 276
-        height: 267
+        x: 1535
+        y: 455
+        width: 243
+        height: 288
       alignment: 9
-      pivot: {x: 0.49275, y: 0.06742}
+      pivot: {x: 0.49383, y: 0.02431}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -2010,12 +2010,12 @@ TextureImporter:
       name: kai_crouch_walk_014
       rect:
         serializedVersion: 2
-        x: 3729
-        y: 845
-        width: 276
-        height: 271
+        x: 3052
+        y: 827
+        width: 240
+        height: 296
       alignment: 9
-      pivot: {x: 0.48551, y: 0.08487}
+      pivot: {x: 0.475, y: 0.05743}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -2032,12 +2032,12 @@ TextureImporter:
       name: kai_crouch_walk_015
       rect:
         serializedVersion: 2
-        x: 2879
-        y: 837
-        width: 275
-        height: 279
+        x: 2307
+        y: 819
+        width: 234
+        height: 304
       alignment: 9
-      pivot: {x: 0.47636, y: 0.11828}
+      pivot: {x: 0.45726, y: 0.08882}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -2055,11 +2055,11 @@ TextureImporter:
       rect:
         serializedVersion: 2
         x: 1865
-        y: 3213
-        width: 205
-        height: 427
+        y: 3216
+        width: 213
+        height: 426
       alignment: 9
-      pivot: {x: 0.56098, y: 0.02576}
+      pivot: {x: 0.53991, y: 0.02582}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -2076,12 +2076,12 @@ TextureImporter:
       name: kai_jump_run_001
       rect:
         serializedVersion: 2
-        x: 579
-        y: 2356
-        width: 211
-        height: 414
+        x: 772
+        y: 2362
+        width: 218
+        height: 412
       alignment: 9
-      pivot: {x: 0.55924, y: -0.02174}
+      pivot: {x: 0.54128, y: -0.02184}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -2098,12 +2098,12 @@ TextureImporter:
       name: kai_jump_run_002
       rect:
         serializedVersion: 2
-        x: 3605
-        y: 1940
-        width: 225
-        height: 402
+        x: 3784
+        y: 1946
+        width: 233
+        height: 401
       alignment: 9
-      pivot: {x: 0.58222, y: -0.06468}
+      pivot: {x: 0.56223, y: -0.06484}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -2120,12 +2120,12 @@ TextureImporter:
       name: kai_jump_run_003
       rect:
         serializedVersion: 2
-        x: 3463
-        y: 1141
-        width: 205
-        height: 376
+        x: 3473
+        y: 1148
+        width: 214
+        height: 375
       alignment: 9
-      pivot: {x: 0.56585, y: -0.15426}
+      pivot: {x: 0.54206, y: -0.15467}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -2143,11 +2143,11 @@ TextureImporter:
       rect:
         serializedVersion: 2
         x: 4
-        y: 744
-        width: 219
+        y: 751
+        width: 221
         height: 372
       alignment: 9
-      pivot: {x: 0.53425, y: -0.17473}
+      pivot: {x: 0.53846, y: -0.17473}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -2164,12 +2164,12 @@ TextureImporter:
       name: kai_jump_run_005
       rect:
         serializedVersion: 2
-        x: 231
-        y: 748
-        width: 231
+        x: 233
+        y: 755
+        width: 233
         height: 368
       alignment: 9
-      pivot: {x: 0.50216, y: -0.19565}
+      pivot: {x: 0.50644, y: -0.19565}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -2186,12 +2186,12 @@ TextureImporter:
       name: kai_jump_run_006
       rect:
         serializedVersion: 2
-        x: 504
-        y: 1129
+        x: 507
+        y: 1136
         width: 224
-        height: 388
+        height: 387
       alignment: 9
-      pivot: {x: 0.50893, y: -0.1366}
+      pivot: {x: 0.50893, y: -0.13695}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -2208,12 +2208,12 @@ TextureImporter:
       name: kai_jump_run_007
       rect:
         serializedVersion: 2
-        x: 2913
-        y: 1939
+        x: 2902
+        y: 1945
         width: 221
-        height: 403
+        height: 402
       alignment: 9
-      pivot: {x: 0.52036, y: -0.09181}
+      pivot: {x: 0.52036, y: -0.09204}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -2230,12 +2230,12 @@ TextureImporter:
       name: kai_jump_run_008
       rect:
         serializedVersion: 2
-        x: 992
-        y: 2358
+        x: 998
+        y: 2363
         width: 231
-        height: 412
+        height: 411
       alignment: 9
-      pivot: {x: 0.49784, y: -0.03155}
+      pivot: {x: 0.49784, y: -0.03163}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -2252,10 +2252,10 @@ TextureImporter:
       name: kai_jump_run_009
       rect:
         serializedVersion: 2
-        x: 1231
-        y: 2360
+        x: 1237
+        y: 2365
         width: 233
-        height: 410
+        height: 409
       alignment: 9
       pivot: {x: 0.48927, y: 0}
       border: {x: 0, y: 0, z: 0, w: 0}
@@ -2275,11 +2275,11 @@ TextureImporter:
       rect:
         serializedVersion: 2
         x: 4
-        y: 3648
-        width: 231
-        height: 444
+        y: 3650
+        width: 232
+        height: 442
       alignment: 9
-      pivot: {x: 0.48918, y: 0.02703}
+      pivot: {x: 0.48707, y: 0.02715}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -2296,12 +2296,12 @@ TextureImporter:
       name: kai_jump_stand_001
       rect:
         serializedVersion: 2
-        x: 243
-        y: 3650
-        width: 233
-        height: 442
+        x: 244
+        y: 3651
+        width: 234
+        height: 441
       alignment: 9
-      pivot: {x: 0.48927, y: 0.01357}
+      pivot: {x: 0.48718, y: 0.01361}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -2318,12 +2318,12 @@ TextureImporter:
       name: kai_jump_stand_002
       rect:
         serializedVersion: 2
-        x: 484
-        y: 3657
-        width: 236
-        height: 435
+        x: 486
+        y: 3658
+        width: 237
+        height: 434
       alignment: 9
-      pivot: {x: 0.48305, y: -0.0046}
+      pivot: {x: 0.48101, y: -0.00461}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -2340,12 +2340,12 @@ TextureImporter:
       name: kai_jump_stand_003
       rect:
         serializedVersion: 2
-        x: 2027
-        y: 1938
+        x: 2022
+        y: 1944
         width: 250
-        height: 404
+        height: 403
       alignment: 9
-      pivot: {x: 0.46, y: -0.08663}
+      pivot: {x: 0.46, y: -0.08685}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -2362,12 +2362,12 @@ TextureImporter:
       name: kai_jump_stand_004
       rect:
         serializedVersion: 2
-        x: 1673
-        y: 1131
+        x: 1680
+        y: 1138
         width: 257
-        height: 386
+        height: 385
       alignment: 9
-      pivot: {x: 0.45136, y: -0.13731}
+      pivot: {x: 0.45136, y: -0.13766}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -2384,12 +2384,12 @@ TextureImporter:
       name: kai_jump_stand_005
       rect:
         serializedVersion: 2
-        x: 470
-        y: 749
-        width: 255
-        height: 367
+        x: 474
+        y: 757
+        width: 256
+        height: 366
       alignment: 9
-      pivot: {x: 0.4549, y: -0.19074}
+      pivot: {x: 0.45703, y: -0.19126}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -2406,12 +2406,12 @@ TextureImporter:
       name: kai_jump_stand_006
       rect:
         serializedVersion: 2
-        x: 1938
-        y: 1131
+        x: 1945
+        y: 1138
         width: 247
-        height: 386
+        height: 385
       alignment: 9
-      pivot: {x: 0.46154, y: -0.14249}
+      pivot: {x: 0.46154, y: -0.14286}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -2428,12 +2428,12 @@ TextureImporter:
       name: kai_jump_stand_007
       rect:
         serializedVersion: 2
-        x: 3838
-        y: 1940
+        x: 4
+        y: 1531
         width: 236
-        height: 402
+        height: 401
       alignment: 9
-      pivot: {x: 0.47881, y: -0.0995}
+      pivot: {x: 0.47881, y: -0.09975}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -2450,12 +2450,12 @@ TextureImporter:
       name: kai_jump_stand_008
       rect:
         serializedVersion: 2
-        x: 2078
-        y: 3213
+        x: 2086
+        y: 3216
         width: 217
-        height: 427
+        height: 426
       alignment: 9
-      pivot: {x: 0.52535, y: -0.02108}
+      pivot: {x: 0.52535, y: -0.02113}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -2472,12 +2472,12 @@ TextureImporter:
       name: kai_jump_stand_009
       rect:
         serializedVersion: 2
-        x: 728
-        y: 3657
+        x: 731
+        y: 3659
         width: 214
-        height: 435
+        height: 433
       alignment: 9
-      pivot: {x: 0.52804, y: 0.01379}
+      pivot: {x: 0.52804, y: 0.01386}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -2494,8 +2494,8 @@ TextureImporter:
       name: kai_run_012
       rect:
         serializedVersion: 2
-        x: 3132
-        y: 1528
+        x: 3168
+        y: 1534
         width: 244
         height: 398
       alignment: 9
@@ -2516,12 +2516,12 @@ TextureImporter:
       name: kai_run_013
       rect:
         serializedVersion: 2
-        x: 1081
-        y: 1525
+        x: 1590
+        y: 1532
         width: 236
-        height: 401
+        height: 400
       alignment: 9
-      pivot: {x: 0.48729, y: 0.01496}
+      pivot: {x: 0.48729, y: 0.015}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -2538,12 +2538,12 @@ TextureImporter:
       name: kai_run_014
       rect:
         serializedVersion: 2
-        x: 2285
-        y: 1938
+        x: 2280
+        y: 1944
         width: 207
-        height: 404
+        height: 403
       alignment: 9
-      pivot: {x: 0.55072, y: 0.01485}
+      pivot: {x: 0.55072, y: 0.01489}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -2560,12 +2560,12 @@ TextureImporter:
       name: kai_run_015
       rect:
         serializedVersion: 2
-        x: 1325
-        y: 1525
-        width: 204
-        height: 401
+        x: 1834
+        y: 1532
+        width: 194
+        height: 400
       alignment: 9
-      pivot: {x: 0.55882, y: 0.01746}
+      pivot: {x: 0.58763, y: 0.0175}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -2582,12 +2582,12 @@ TextureImporter:
       name: kai_run_016
       rect:
         serializedVersion: 2
-        x: 1537
-        y: 1525
-        width: 202
-        height: 401
+        x: 2036
+        y: 1532
+        width: 195
+        height: 400
       alignment: 9
-      pivot: {x: 0.55941, y: 0.01746}
+      pivot: {x: 0.57949, y: 0.0175}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -2604,12 +2604,12 @@ TextureImporter:
       name: kai_run_017
       rect:
         serializedVersion: 2
-        x: 2500
-        y: 1938
-        width: 195
-        height: 404
+        x: 2495
+        y: 1944
+        width: 190
+        height: 403
       alignment: 9
-      pivot: {x: 0.57436, y: 0.01485}
+      pivot: {x: 0.58947, y: 0.01489}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -2626,12 +2626,12 @@ TextureImporter:
       name: kai_run_018
       rect:
         serializedVersion: 2
-        x: 3639
-        y: 2362
+        x: 3640
+        y: 2367
         width: 187
-        height: 408
+        height: 407
       alignment: 9
-      pivot: {x: 0.59358, y: 0.01471}
+      pivot: {x: 0.59358, y: 0.01474}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -2648,12 +2648,12 @@ TextureImporter:
       name: kai_run_019
       rect:
         serializedVersion: 2
-        x: 2362
-        y: 2361
+        x: 2365
+        y: 2366
         width: 202
-        height: 409
+        height: 408
       alignment: 9
-      pivot: {x: 0.57921, y: 0.00978}
+      pivot: {x: 0.57921, y: 0.0098}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -2670,12 +2670,12 @@ TextureImporter:
       name: kai_run_020
       rect:
         serializedVersion: 2
-        x: 3142
-        y: 1939
+        x: 3131
+        y: 1945
         width: 210
-        height: 403
+        height: 402
       alignment: 9
-      pivot: {x: 0.57143, y: -0.00993}
+      pivot: {x: 0.57143, y: -0.00995}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -2692,12 +2692,12 @@ TextureImporter:
       name: kai_run_021
       rect:
         serializedVersion: 2
-        x: 1243
-        y: 1130
-        width: 215
-        height: 387
+        x: 1249
+        y: 1137
+        width: 216
+        height: 386
       alignment: 9
-      pivot: {x: 0.54419, y: -0.03359}
+      pivot: {x: 0.54167, y: -0.03368}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -2714,12 +2714,12 @@ TextureImporter:
       name: kai_run_022
       rect:
         serializedVersion: 2
-        x: 2793
-        y: 1132
-        width: 215
-        height: 385
+        x: 3023
+        y: 1139
+        width: 218
+        height: 384
       alignment: 9
-      pivot: {x: 0.49302, y: -0.02078}
+      pivot: {x: 0.48624, y: -0.02083}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -2736,12 +2736,12 @@ TextureImporter:
       name: kai_run_023
       rect:
         serializedVersion: 2
-        x: 1011
-        y: 1129
-        width: 224
-        height: 388
+        x: 1014
+        y: 1136
+        width: 227
+        height: 387
       alignment: 9
-      pivot: {x: 0.47768, y: -0.00773}
+      pivot: {x: 0.47137, y: -0.00775}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -2759,11 +2759,11 @@ TextureImporter:
       rect:
         serializedVersion: 2
         x: 263
-        y: 1125
-        width: 233
-        height: 392
+        y: 1132
+        width: 236
+        height: 391
       alignment: 9
-      pivot: {x: 0.4721, y: 0.00255}
+      pivot: {x: 0.4661, y: 0.00256}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -2780,12 +2780,12 @@ TextureImporter:
       name: kai_run_025
       rect:
         serializedVersion: 2
-        x: 3638
-        y: 1531
-        width: 243
+        x: 3674
+        y: 1537
+        width: 245
         height: 395
       alignment: 9
-      pivot: {x: 0.47325, y: 0.01013}
+      pivot: {x: 0.46939, y: 0.01013}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -2802,12 +2802,12 @@ TextureImporter:
       name: kai_run_stop_000
       rect:
         serializedVersion: 2
-        x: 3384
-        y: 1529
+        x: 3420
+        y: 1536
         width: 246
-        height: 397
+        height: 396
       alignment: 9
-      pivot: {x: 0.46341, y: -0.02519}
+      pivot: {x: 0.46341, y: -0.02525}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -2824,12 +2824,12 @@ TextureImporter:
       name: kai_run_stop_001
       rect:
         serializedVersion: 2
-        x: 406
-        y: 1935
+        x: 404
+        y: 1941
         width: 247
-        height: 407
+        height: 406
       alignment: 9
-      pivot: {x: 0.50202, y: 0.01229}
+      pivot: {x: 0.50202, y: 0.01232}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -2846,12 +2846,12 @@ TextureImporter:
       name: kai_run_stop_002
       rect:
         serializedVersion: 2
-        x: 1521
-        y: 1937
+        x: 1763
+        y: 1943
         width: 251
-        height: 405
+        height: 404
       alignment: 9
-      pivot: {x: 0.51793, y: 0.01481}
+      pivot: {x: 0.51793, y: 0.01485}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -2868,12 +2868,12 @@ TextureImporter:
       name: kai_run_stop_003
       rect:
         serializedVersion: 2
-        x: 661
-        y: 1935
+        x: 659
+        y: 1941
         width: 242
-        height: 407
+        height: 406
       alignment: 9
-      pivot: {x: 0.52893, y: 0.01474}
+      pivot: {x: 0.52893, y: 0.01478}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -2890,8 +2890,8 @@ TextureImporter:
       name: kai_run_stop_004
       rect:
         serializedVersion: 2
-        x: 1780
-        y: 1937
+        x: 1516
+        y: 1942
         width: 239
         height: 405
       alignment: 9
@@ -2912,12 +2912,12 @@ TextureImporter:
       name: kai_run_stop_005
       rect:
         serializedVersion: 2
-        x: 3360
-        y: 1939
+        x: 3349
+        y: 1945
         width: 237
-        height: 403
+        height: 402
       alignment: 9
-      pivot: {x: 0.49789, y: 0.01737}
+      pivot: {x: 0.49789, y: 0.01741}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -2934,12 +2934,12 @@ TextureImporter:
       name: kai_run_stop_006
       rect:
         serializedVersion: 2
-        x: 3834
-        y: 2362
+        x: 3835
+        y: 2367
         width: 229
-        height: 408
+        height: 407
       alignment: 9
-      pivot: {x: 0.50655, y: 0.01471}
+      pivot: {x: 0.50655, y: 0.01474}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -2956,12 +2956,12 @@ TextureImporter:
       name: kai_run_stop_008
       rect:
         serializedVersion: 2
-        x: 2116
-        y: 2781
+        x: 2503
+        y: 2786
         width: 200
-        height: 423
+        height: 421
       alignment: 9
-      pivot: {x: 0.56, y: 0.01655}
+      pivot: {x: 0.56, y: 0.01663}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -2979,11 +2979,11 @@ TextureImporter:
       rect:
         serializedVersion: 2
         x: 4
-        y: 2778
+        y: 2782
         width: 188
-        height: 426
+        height: 425
       alignment: 9
-      pivot: {x: 0.59574, y: 0.01408}
+      pivot: {x: 0.59574, y: 0.01412}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -3000,12 +3000,12 @@ TextureImporter:
       name: kai_walk_001
       rect:
         serializedVersion: 2
-        x: 3530
-        y: 2784
+        x: 3540
+        y: 2788
         width: 190
-        height: 420
+        height: 419
       alignment: 9
-      pivot: {x: 0.57895, y: 0.01429}
+      pivot: {x: 0.57895, y: 0.01432}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -3022,12 +3022,12 @@ TextureImporter:
       name: kai_walk_003
       rect:
         serializedVersion: 2
-        x: 1157
-        y: 2779
+        x: 977
+        y: 2783
         width: 172
-        height: 425
+        height: 424
       alignment: 9
-      pivot: {x: 0.64535, y: 0.01412}
+      pivot: {x: 0.64535, y: 0.01415}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -3044,12 +3044,12 @@ TextureImporter:
       name: kai_walk_005
       rect:
         serializedVersion: 2
-        x: 2712
-        y: 3213
+        x: 2720
+        y: 3216
         width: 180
-        height: 427
+        height: 426
       alignment: 9
-      pivot: {x: 0.63889, y: 0.01405}
+      pivot: {x: 0.63889, y: 0.01408}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -3067,11 +3067,11 @@ TextureImporter:
       rect:
         serializedVersion: 2
         x: 2711
-        y: 2782
+        y: 2786
         width: 216
-        height: 422
+        height: 421
       alignment: 9
-      pivot: {x: 0.54167, y: 0.01185}
+      pivot: {x: 0.54167, y: 0.01188}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -3088,12 +3088,12 @@ TextureImporter:
       name: kai_walk_009
       rect:
         serializedVersion: 2
-        x: 2935
-        y: 2782
+        x: 3126
+        y: 2787
         width: 218
-        height: 422
+        height: 420
       alignment: 9
-      pivot: {x: 0.55963, y: 0.01422}
+      pivot: {x: 0.55963, y: 0.01429}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -3111,11 +3111,11 @@ TextureImporter:
       rect:
         serializedVersion: 2
         x: 582
-        y: 2778
+        y: 2782
         width: 185
-        height: 426
+        height: 425
       alignment: 9
-      pivot: {x: 0.62703, y: 0.01408}
+      pivot: {x: 0.62703, y: 0.01412}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -3132,12 +3132,12 @@ TextureImporter:
       name: kai_walk_013
       rect:
         serializedVersion: 2
-        x: 3077
-        y: 3213
+        x: 3085
+        y: 3216
         width: 170
-        height: 427
+        height: 426
       alignment: 9
-      pivot: {x: 0.65882, y: 0.01405}
+      pivot: {x: 0.65882, y: 0.01408}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -3154,8 +3154,8 @@ TextureImporter:
       name: kai_walk_015
       rect:
         serializedVersion: 2
-        x: 2514
-        y: 2781
+        x: 2306
+        y: 2784
         width: 189
         height: 423
       alignment: 9
@@ -3177,11 +3177,11 @@ TextureImporter:
       rect:
         serializedVersion: 2
         x: 383
-        y: 2355
-        width: 188
-        height: 415
+        y: 2360
+        width: 187
+        height: 414
       alignment: 9
-      pivot: {x: 0.53723, y: 0.01687}
+      pivot: {x: 0.54011, y: 0.01691}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -3198,12 +3198,12 @@ TextureImporter:
       name: kai_wall_bump_001
       rect:
         serializedVersion: 2
-        x: 1989
-        y: 1525
-        width: 201
-        height: 401
+        x: 2482
+        y: 1532
+        width: 200
+        height: 400
       alignment: 9
-      pivot: {x: 0.49751, y: 0.01746}
+      pivot: {x: 0.5, y: 0.0175}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -3220,12 +3220,12 @@ TextureImporter:
       name: kai_wall_bump_002
       rect:
         serializedVersion: 2
-        x: 2198
-        y: 1525
-        width: 208
-        height: 401
+        x: 2690
+        y: 1533
+        width: 206
+        height: 399
       alignment: 9
-      pivot: {x: 0.5, y: 0.01995}
+      pivot: {x: 0.50485, y: 0.02005}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -3242,12 +3242,12 @@ TextureImporter:
       name: kai_wall_bump_003
       rect:
         serializedVersion: 2
-        x: 2703
-        y: 1938
-        width: 202
-        height: 404
+        x: 2693
+        y: 1944
+        width: 201
+        height: 403
       alignment: 9
-      pivot: {x: 0.51485, y: 0.01733}
+      pivot: {x: 0.51741, y: 0.01737}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -3265,11 +3265,11 @@ TextureImporter:
       rect:
         serializedVersion: 2
         x: 4
-        y: 1934
-        width: 194
-        height: 408
+        y: 1940
+        width: 193
+        height: 407
       alignment: 9
-      pivot: {x: 0.52062, y: 0.01716}
+      pivot: {x: 0.52332, y: 0.0172}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -3286,12 +3286,12 @@ TextureImporter:
       name: kai_wall_bump_006
       rect:
         serializedVersion: 2
-        x: 1472
-        y: 2360
-        width: 192
-        height: 410
+        x: 2575
+        y: 2366
+        width: 191
+        height: 408
       alignment: 9
-      pivot: {x: 0.52083, y: 0.01707}
+      pivot: {x: 0.52356, y: 0.01716}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -3308,12 +3308,12 @@ TextureImporter:
       name: kai_wall_push_000
       rect:
         serializedVersion: 2
-        x: 911
-        y: 1935
-        width: 195
-        height: 407
+        x: 909
+        y: 1941
+        width: 194
+        height: 406
       alignment: 9
-      pivot: {x: 0.50256, y: 0.0172}
+      pivot: {x: 0.50515, y: 0.01724}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -3330,12 +3330,12 @@ TextureImporter:
       name: kai_wall_push_004
       rect:
         serializedVersion: 2
-        x: 1114
-        y: 1935
-        width: 196
-        height: 407
+        x: 1111
+        y: 1941
+        width: 195
+        height: 406
       alignment: 9
-      pivot: {x: 0.5051, y: 0.0172}
+      pivot: {x: 0.50769, y: 0.01724}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -3352,12 +3352,12 @@ TextureImporter:
       name: kai_wall_push_008
       rect:
         serializedVersion: 2
-        x: 2572
-        y: 2361
-        width: 194
-        height: 409
+        x: 2774
+        y: 2366
+        width: 193
+        height: 408
       alignment: 9
-      pivot: {x: 0.51546, y: 0.01711}
+      pivot: {x: 0.51813, y: 0.01716}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -3374,12 +3374,12 @@ TextureImporter:
       name: kai_wall_push_012
       rect:
         serializedVersion: 2
-        x: 2774
-        y: 2361
+        x: 2975
+        y: 2366
         width: 190
-        height: 409
+        height: 408
       alignment: 9
-      pivot: {x: 0.52632, y: 0.01711}
+      pivot: {x: 0.52632, y: 0.01716}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -3396,12 +3396,12 @@ TextureImporter:
       name: kai_wall_push_016
       rect:
         serializedVersion: 2
-        x: 1672
-        y: 2360
-        width: 190
-        height: 410
+        x: 1478
+        y: 2365
+        width: 189
+        height: 409
       alignment: 9
-      pivot: {x: 0.53158, y: 0.01707}
+      pivot: {x: 0.53439, y: 0.01711}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -3418,12 +3418,12 @@ TextureImporter:
       name: kai_wall_push_020
       rect:
         serializedVersion: 2
-        x: 2972
-        y: 2361
-        width: 191
+        x: 1675
+        y: 2365
+        width: 190
         height: 409
       alignment: 9
-      pivot: {x: 0.5288, y: 0.01711}
+      pivot: {x: 0.53158, y: 0.01711}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -3440,12 +3440,12 @@ TextureImporter:
       name: kai_wall_push_024
       rect:
         serializedVersion: 2
-        x: 206
-        y: 1934
-        width: 192
-        height: 408
+        x: 205
+        y: 1940
+        width: 191
+        height: 407
       alignment: 9
-      pivot: {x: 0.51562, y: 0.01716}
+      pivot: {x: 0.51832, y: 0.0172}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -3462,12 +3462,12 @@ TextureImporter:
       name: kai_wall_push_028
       rect:
         serializedVersion: 2
-        x: 1318
-        y: 1935
-        width: 195
-        height: 407
+        x: 1314
+        y: 1941
+        width: 194
+        height: 406
       alignment: 9
-      pivot: {x: 0.50769, y: 0.0172}
+      pivot: {x: 0.51031, y: 0.01724}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -3484,12 +3484,12 @@ TextureImporter:
       name: kai_wall_release_000
       rect:
         serializedVersion: 2
-        x: 3171
-        y: 2361
-        width: 191
-        height: 409
+        x: 3173
+        y: 2366
+        width: 190
+        height: 408
       alignment: 9
-      pivot: {x: 0.51832, y: 0.01711}
+      pivot: {x: 0.52105, y: 0.01716}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -3506,12 +3506,12 @@ TextureImporter:
       name: kai_wall_release_001
       rect:
         serializedVersion: 2
-        x: 1870
-        y: 2360
+        x: 1873
+        y: 2365
         width: 191
-        height: 410
+        height: 409
       alignment: 9
-      pivot: {x: 0.5288, y: 0.01707}
+      pivot: {x: 0.5288, y: 0.01711}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -3528,8 +3528,8 @@ TextureImporter:
       name: kai_wall_release_002
       rect:
         serializedVersion: 2
-        x: 798
-        y: 2356
+        x: 578
+        y: 2360
         width: 186
         height: 414
       alignment: 9
@@ -3550,12 +3550,12 @@ TextureImporter:
       name: kai_wall_release_003
       rect:
         serializedVersion: 2
-        x: 3342
-        y: 2783
+        x: 3352
+        y: 2787
         width: 180
-        height: 421
+        height: 420
       alignment: 9
-      pivot: {x: 0.58889, y: 0.01663}
+      pivot: {x: 0.58889, y: 0.01667}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -3573,11 +3573,11 @@ TextureImporter:
       rect:
         serializedVersion: 2
         x: 4
-        y: 2350
+        y: 2355
         width: 171
-        height: 420
+        height: 419
       alignment: 9
-      pivot: {x: 0.61988, y: 0.01429}
+      pivot: {x: 0.61988, y: 0.01432}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -3594,12 +3594,12 @@ TextureImporter:
       name: kai_wall_release_005
       rect:
         serializedVersion: 2
-        x: 3161
-        y: 2782
-        width: 173
-        height: 422
+        x: 2935
+        y: 2786
+        width: 183
+        height: 421
       alignment: 9
-      pivot: {x: 0.61272, y: 0.01422}
+      pivot: {x: 0.57923, y: 0.01425}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -3616,12 +3616,12 @@ TextureImporter:
       name: kai_wall_release_006
       rect:
         serializedVersion: 2
-        x: 775
-        y: 2778
+        x: 1157
+        y: 2783
         width: 172
-        height: 426
+        height: 424
       alignment: 9
-      pivot: {x: 0.62209, y: 0.01643}
+      pivot: {x: 0.62209, y: 0.01651}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -3638,12 +3638,12 @@ TextureImporter:
       name: kai_wall_release_007
       rect:
         serializedVersion: 2
-        x: 1551
-        y: 2779
+        x: 1337
+        y: 2783
         width: 174
-        height: 425
+        height: 424
       alignment: 9
-      pivot: {x: 0.62069, y: 0.01412}
+      pivot: {x: 0.62069, y: 0.01415}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -3660,12 +3660,12 @@ TextureImporter:
       name: kai_wall_release_008
       rect:
         serializedVersion: 2
-        x: 1733
-        y: 2779
+        x: 1519
+        y: 2783
         width: 174
-        height: 425
+        height: 424
       alignment: 9
-      pivot: {x: 0.62069, y: 0.01412}
+      pivot: {x: 0.62069, y: 0.01415}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -3682,12 +3682,12 @@ TextureImporter:
       name: kai_wall_release_009
       rect:
         serializedVersion: 2
-        x: 3444
-        y: 3213
+        x: 3452
+        y: 3216
         width: 175
-        height: 427
+        height: 426
       alignment: 9
-      pivot: {x: 0.62286, y: 0.01405}
+      pivot: {x: 0.62286, y: 0.01408}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -3704,12 +3704,12 @@ TextureImporter:
       name: kai_wall_release_010
       rect:
         serializedVersion: 2
-        x: 3627
-        y: 3213
+        x: 3635
+        y: 3216
         width: 176
-        height: 427
+        height: 426
       alignment: 9
-      pivot: {x: 0.63068, y: 0.01405}
+      pivot: {x: 0.63068, y: 0.01408}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []

@@ -45,6 +45,7 @@ namespace Ochrebound.Game.World
             if (Body == null) return;
             since += Time.deltaTime;
             float x = Body.Position.x;
+            if (Ochrebound.Game.Cinema.CinematicDirector.AnyPlaying) since = 0f;   // the first card comes after the handback
             if (since >= FirstDelay)
             {
                 // the place the player stands in (the last card whose start is behind them), first time only
@@ -55,9 +56,12 @@ namespace Ochrebound.Game.World
                     seen.Add(here.Id); queue.Clear(); queue.Enqueue(here);   // a newer place replaces any waiting card
                 }
             }
-            if (showing == null && queue.Count > 0) { showing = queue.Dequeue(); clock = 0f; showing.Root.gameObject.SetActive(true); }
+            // a story line on screen, or the opening still playing: the card waits its turn (OB-05, OB-13)
+            bool yield = StoryLane.Active || Ochrebound.Game.Cinema.CinematicDirector.AnyPlaying;
+            if (showing == null && queue.Count > 0 && !yield) { showing = queue.Dequeue(); clock = 0f; showing.Root.gameObject.SetActive(true); }
             if (showing == null) return;
-            clock += Time.deltaTime;
+            clock += Time.deltaTime * (yield ? 3f : 1f);
+            if (yield && clock < FadeIn + Hold) clock = Mathf.Max(clock, FadeIn + Hold);          // step aside quickly
             float total = FadeIn + Hold + FadeOut;
             float a = clock < FadeIn ? Smooth(clock / FadeIn) : clock < FadeIn + Hold ? 1f : 1f - Smooth((clock - FadeIn - Hold) / FadeOut);
             if (queue.Count > 0 && clock < FadeIn + Hold) clock = FadeIn + Hold;          // the next place is waiting: let go now

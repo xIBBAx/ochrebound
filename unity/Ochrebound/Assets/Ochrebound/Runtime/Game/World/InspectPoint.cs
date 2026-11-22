@@ -15,6 +15,11 @@ namespace Ochrebound.Game.World
         public SpriteRenderer Slip;
         float shown = -10f, promptA;
 
+        public const string IndependenceNote = "An independent personal project; not affiliated with Anthropic, OpenAI or Anomaly. Logos belong to their owners.";
+        bool IsPillar => Id != null && (Id.EndsWith("_door") || Id.EndsWith("_shutter"));
+        /// <summary>The line on screen now belongs to this point (tests and the type audit).</summary>
+        public bool Reading => StoryLane.Instance != null ? StoryLane.Instance.Showing(this) : Time.time - shown < 4f;
+
         public static string LineFor(string id, string who)   // public: the type audit fits every line to its slip
         {
             bool k = who == "kai";
@@ -44,8 +49,16 @@ namespace Ochrebound.Game.World
             if (near && InteractInput.Pressed())
             {
                 shown = Time.time;
-                if (Line != null) Line.text = LineFor(Id, ProgressService.Instance.State.Character);
+                string line = LineFor(Id, ProgressService.Instance.State.Character);
+                if (StoryLane.Instance != null)
+                {
+                    // the line is read in the one story lane on screen (never over the face, never off the frame)
+                    StoryLane.Instance.Show(this, line, Footnote != null || IsPillar ? IndependenceNote : null);
+                    return;
+                }
+                if (Line != null) Line.text = line;
             }
+            if (StoryLane.Instance != null) return;
             float t = Time.time - shown;
             float a = t < 0.25f ? t / 0.25f : t < 3.6f ? 1f : Mathf.Max(0f, 1f - (t - 3.6f) / 0.4f);
             if (Line != null) Line.color = new Color(Line.color.r, Line.color.g, Line.color.b, a);

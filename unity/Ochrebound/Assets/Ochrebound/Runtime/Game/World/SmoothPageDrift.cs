@@ -13,6 +13,8 @@ namespace Ochrebound.Game.World
 
         void Update()
         {
+            // the opening tells its one page; the town's own drifting sheets start after the handback (OB-13)
+            if (Ochrebound.Game.Cinema.CinematicDirector.AnyPlaying) { t = Interval - 3f; GetComponent<SpriteRenderer>().enabled = false; return; }
             t += Time.deltaTime;
             float u = t % Interval;
             var sr = GetComponent<SpriteRenderer>();

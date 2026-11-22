@@ -1,0 +1,23 @@
+{
+ "t1_bg": "t1_bg.png",
+ "t1_mid": "t1_mid.png",
+ "t1_near": "t1_near.png",
+ "t2_bg": "t2_bg.png",
+ "t2_mid": "t2_mid.png",
+ "t2_near": "t2_near.png",
+ "t3_bg": "t3_bg.png",
+ "t3_mid": "t3_mid.png",
+ "t3_near": "t3_near.png",
+ "ishia_pro_read": "ishia_pro_read.png",
+ "ishia_pro_read_pivot_px": [
+  288.0,
+  512.0
+ ],
+ "ishia_pro_read_px_per_m": 256.0,
+ "kai_pro_watch": "kai_pro_watch.png",
+ "kai_pro_watch_pivot_px": [
+  288.0,
+  512.0
+ ],
+ "kai_pro_watch_px_per_m": 256.0
+}

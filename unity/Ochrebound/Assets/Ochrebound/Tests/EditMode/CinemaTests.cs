@@ -136,5 +136,50 @@ namespace Ochrebound.Tests
             Assert.That(f.Choose(), Is.True); Assert.That(f.Stage, Is.EqualTo(FlowStage.Opening));
             Assert.That(f.OpeningDone(), Is.True); Assert.That(f.Stage, Is.EqualTo(FlowStage.Play));
         }
+
+        [Test]
+        public void TheFirstRunIsTitlePrologueChoiceOpeningPlay()
+        {
+            var f = new GameFlow();
+            Assert.That(f.BeginPrologue(), Is.True); Assert.That(f.Stage, Is.EqualTo(FlowStage.Prologue));
+            Assert.That(f.Choose(), Is.False, "nothing is chosen during the prologue");
+            Assert.That(f.Begin(), Is.False, "the title is behind us");
+            Assert.That(f.PrologueDone(), Is.True); Assert.That(f.Stage, Is.EqualTo(FlowStage.CharacterSelect));
+            Assert.That(f.Choose(), Is.True); Assert.That(f.OpeningDone(), Is.True); Assert.That(f.Stage, Is.EqualTo(FlowStage.Play));
+        }
+
+        [Test]
+        public void ThePrologueReadsInOrderAndHoldsItsImages()
+        {
+            // one tableau at a time except inside a short dissolve on each cut, and the end lands on the title's paper
+            for (double t = 0; t <= Prologue.Length; t += 0.05)
+            {
+                double sum = Prologue.Weight(0, t) + Prologue.Weight(1, t) + Prologue.Weight(2, t);
+                int live = 0; for (int i = 0; i < 3; i++) if (Prologue.Weight(i, t) > 0.01) live++;
+                Assert.That(live, Is.LessThanOrEqualTo(2), $"at most two tableaux overlap (t {t:0.00})");
+                if (t < Prologue.WashStart) Assert.That(sum, Is.GreaterThan(0.95).And.LessThan(1.05), $"the frame is always fully painted (t {t:0.00})");
+            }
+            Assert.That(Prologue.Wash(Prologue.Length, true), Is.EqualTo(1.0).Within(1e-6), "ends on the paper");
+            // every tableau holds at least ten seconds; each line is readable (15 characters per second at most) and
+            // never overlaps another
+            for (int i = 0; i < 3; i++) Assert.That(Prologue.Ends[i] - Prologue.Starts[i], Is.GreaterThanOrEqualTo(10.0));
+            for (int k = 0; k < Prologue.Lines.Length; k++)
+            {
+                var l = Prologue.Lines[k];
+                Assert.That(l.Text.Length / (l.Out - l.In), Is.LessThanOrEqualTo(CaptionLayout.MaxCharsPerSecond), l.Text);
+                if (k > 0) Assert.That(l.In, Is.GreaterThanOrEqualTo(Prologue.Lines[k - 1].Out));
+            }
+            // reduced motion never moves the camera; full motion starts and ends each move at rest
+            for (int i = 0; i < 3; i++)
+            {
+                Assert.That(Prologue.Camera(i, Prologue.Starts[i] + 3, false), Is.EqualTo((0.0, 0.0, 1.0)));
+                var a = Prologue.Camera(i, Prologue.Starts[i], true); var b = Prologue.Camera(i, Prologue.Starts[i] + 0.05, true);
+                Assert.That(System.Math.Abs(b.x - a.x) + System.Math.Abs(b.y - a.y), Is.LessThan(0.002), "eases in");
+            }
+            // the lamp finds the print before the cut and dims off it at the cut; the page lifts only near its cut
+            Assert.That(Prologue.Lamp(9.0).pos, Is.GreaterThan(0.95));
+            Assert.That(Prologue.Lamp(11.5).strength, Is.LessThan(0.3));
+            Assert.That(Prologue.PageCorner(16.0), Is.LessThan(0.1)); Assert.That(Prologue.PageCorner(23.0), Is.GreaterThan(0.6));
+        }
     }
 }

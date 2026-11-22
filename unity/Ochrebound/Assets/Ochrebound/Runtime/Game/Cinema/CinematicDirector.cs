@@ -46,12 +46,28 @@ namespace Ochrebound.Game.Cinema
         bool handedBack;
         float hintUntil;
 
+        /// <summary>Set false for a director that is started on demand by Play() (the prologue, from the title).</summary>
+        public bool AutoStart = true;
+        public string ForceArg = "ochre-opening";
+        /// <summary>The scene's session has finished and handed back (also true after a skip).</summary>
+        public bool Finished { get; private set; }
+
         void Start()
         {
             scene = SceneBehaviour as ICinematicScene;
-            bool asked = PlayerPrefs.GetInt(FlowKey, 0) == 1 || LaunchArgs.Has("ochre-opening");
+            if (!AutoStart) { if (Session == null) { Hide(); enabled = false; } return; }
+            bool asked = PlayerPrefs.GetInt(FlowKey, 0) == 1 || LaunchArgs.Has(ForceArg);
             if (scene == null || !asked) { Hide(); enabled = false; return; }
             PlayerPrefs.SetInt(FlowKey, 0);           // once per arrival from the select screen
+            Play();
+        }
+
+        /// <summary>Start the scene now (the title starts the prologue this way).</summary>
+        public void Play()
+        {
+            scene ??= SceneBehaviour as ICinematicScene;
+            if (scene == null) return;
+            enabled = true; Finished = false; handedBack = false; AnyPlaying = true;
             Profile = PlayerPrefs.GetInt("ochre.reduced_motion", 0) == 1 ? MotionProfile.Reduced : MotionProfile.Full;
             bool sound = PlayerPrefs.GetInt("ochre.sound_captions", 0) == 1;
             Session = new CinematicSession(scene.Length, sound ? scene.SoundCaptions : null);
@@ -104,12 +120,16 @@ namespace Ochrebound.Game.Cinema
             {
                 PlayerInput2D.Unlock(this, Quarantine);
                 AnyPlaying = false;
+                Finished = true;
                 Hide();
                 enabled = false;
             }
         }
 
         void OnDisable() { PlayerInput2D.Unlock(this); }
+        // a scene unloaded in the middle of a cinematic must not leave the whole game believing one still plays (found by
+        // the first-run PlayMode test: the pause menu could never open again after leaving the opening mid-way)
+        void OnDestroy() { if (Session != null && Session.Phase != SessionPhase.Done) AnyPlaying = false; }
 
         void SetCaption(string text)
         {

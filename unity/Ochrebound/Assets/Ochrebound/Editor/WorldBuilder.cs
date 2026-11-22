@@ -115,6 +115,10 @@ namespace Ochrebound.EditorTools
             return t;
         }
 
+        [Serializable] class WorkerDrawingJ { public string prop; public float t; public float hold; public string sound; public float lever; public bool has_lever; }
+        [Serializable] class WorkerJ { public string name; public float loop_s; public WorkerDrawingJ[] drawings; }
+        [Serializable] class WorkersJ { public WorkerJ[] workers; }
+
         static void Solid(Transform parent, string name, float x0, float x1, float y0, float y1)
         {
             var go = new GameObject(name) { layer = ProjectSetup.WorldLayer };
@@ -150,7 +154,9 @@ namespace Ochrebound.EditorTools
             // sky: painted, almost fixed to the camera
             var skySp = Import(Art + "/sky.png", 128, new Vector2(0.5f, 0.5f), 2048, false);
             var skyLayer = new GameObject("Layer sky").AddComponent<ParallaxLayer>(); skyLayer.Factor = 0.96f;
-            Sprite("Sky", skySp, skyLayer.transform, new Vector3(spec.spawn[0], 2.2f, 30), -100, false);
+            // drawn 1.9x so it covers the opening's widest lens too (OB-14: at the wide shot its left edge stood 1.9 m inside
+            // the frame and the flat clear colour showed as a blue strip); a soft painted sky takes the enlargement well
+            Sprite("Sky", skySp, skyLayer.transform, new Vector3(spec.spawn[0], 2.2f, 30), -100, false).transform.localScale = new Vector3(1.9f, 1.9f, 1f);
 
             // painted depth layers
             var orders = new Dictionary<string, int> { { "far", -60 }, { "mid", -50 }, { "near", -40 }, { "play", -10 }, { "fore", 40 } };
@@ -241,25 +247,65 @@ namespace Ochrebound.EditorTools
             var bank = AssetDatabase.LoadAssetAtPath<Ochrebound.Game.Audio.SoundBank>(AudioBankBuilder.BankPath);
             AddFoley(body, anim, driver, bank);
             PropJ P(string n) => props.FirstOrDefault(p => p.name == n);
-            if (P("prop_press_lever") != null && P("prop_orrin") != null)
+            // the town at work (tools/blender/workers.py): every worker drawn pose by pose, with the set pieces their work
+            // needs, and the sound of each contact on the drawing that makes it (OB-19)
+            var wjPath = Path.Combine(root, "art/spec/world/workers.json");
+            var workers = File.Exists(wjPath) ? JsonUtility.FromJson<WorkersJ>(File.ReadAllText(wjPath)) : null;
+            WorkerAnimation Worker(string name, Vector3 at, float scale, int order, float pauseMin, float pauseMax, float volume, int seed)
             {
-                var orrin = Sprite("Orrin (pressman)", PropSprite(P("prop_orrin")), propRoot, new Vector3(13.95f, 1.12f, 0), -9);
-                orrin.transform.localScale = Vector3.one * 0.9f;
-                var lever = Sprite("Press lever", PropSprite(P("prop_press_lever")), propRoot, new Vector3(14.35f, 2.15f, 0), -8);
-                var rp = lever.gameObject.AddComponent<RhythmicProp>();
-                rp.RestAngle = 18f; rp.HitAngle = -24f; rp.DownTime = 0.32f; rp.UpTime = 0.9f; rp.PeriodMin = 3.2f; rp.PeriodMax = 5.5f;
-                rp.Follower = orrin.transform; rp.FollowerShift = new Vector3(0.04f, -0.05f, 0); rp.FollowerTilt = -6f;
-                rp.Bank = bank; rp.Category = "press"; rp.Volume = 0.6f; rp.Listener = body.transform;
+                var wj = workers?.workers?.FirstOrDefault(w => w.name == name);
+                if (wj == null || wj.drawings == null || wj.drawings.Length == 0 || P(wj.drawings[0].prop) == null) return null;
+                var sr = Sprite($"Worker {name}", PropSprite(P(wj.drawings[0].prop)), propRoot, at, order);
+                sr.transform.localScale = Vector3.one * scale;
+                var wa = sr.gameObject.AddComponent<WorkerAnimation>();
+                wa.Drawings = wj.drawings.Where(d => P(d.prop) != null).Select(d => new WorkerAnimation.Drawing
+                    { Sprite = PropSprite(P(d.prop)), Hold = d.hold, Sound = d.sound, HasLever = d.has_lever, Lever = d.lever }).ToArray();
+                wa.PauseMin = pauseMin; wa.PauseMax = pauseMax; wa.Bank = bank; wa.Volume = volume; wa.Listener = body.transform; wa.Seed = seed;
+                return wa;
             }
-            if (P("prop_hesper") != null && P("prop_hesper_arm") != null)
+            SpriteRenderer SetPiece(string prop, Vector3 at, float scale, int order)
             {
-                var hes = Sprite("Hesper (bridgewright)", PropSprite(P("prop_hesper")), propRoot, new Vector3(44.6f, 0.2f, 0), -6);
-                hes.transform.localScale = Vector3.one * 0.85f;
-                var arm = Sprite("Hesper's mallet", PropSprite(P("prop_hesper_arm")), hes.transform, new Vector3(0.2f, 1.0f, 0), -5);
-                var rp = arm.gameObject.AddComponent<RhythmicProp>();
-                rp.RestAngle = 30f; rp.HitAngle = 62f; rp.DownTime = 0.12f; rp.UpTime = 0.32f; rp.PeriodMin = 0.9f; rp.PeriodMax = 2.6f;
-                rp.Bank = bank; rp.Category = "plank_tap"; rp.Volume = 0.55f; rp.Listener = body.transform;
+                if (P(prop) == null) return null;
+                var sr = Sprite(prop, PropSprite(P(prop)), propRoot, at, order); sr.transform.localScale = Vector3.one * scale; return sr;
             }
+            // the dyer, at the front of her stall (the Atelier is hers): basket, vat, line and the lengths already dyed
+            {
+                var at = new Vector3(5.35f, 0f, 0f);
+                SetPiece("prop_w_dyer_line", at, 1f, -6);
+                float[] pegs = { 5.95f, 6.55f, 7.1f, 4.75f };
+                float[] stiff = { 7f, 11f, 6f, 13f }, damp = { 1.1f, 1.5f, 0.9f, 1.7f }, gain = { 5.2f, 3.6f, 6.0f, 3.0f };   // heavier cloths swing slower
+                for (int k = 0; k < 4; k++)
+                {
+                    var cl = SetPiece($"prop_w_cloth_{k}", new Vector3(pegs[k], 2.0f, 0f), 1f, -5);
+                    if (cl == null) continue;
+                    var sw = cl.gameObject.AddComponent<WindSway>(); sw.Stiffness = stiff[k]; sw.Damping = damp[k]; sw.Gain = gain[k]; sw.MaxAngle = 22f;
+                }
+                Worker("dyer", at, 0.92f, -4, 1.2f, 3.6f, 0.5f, 11);
+                SetPiece("prop_w_dyer_vat", at, 0.92f, -3);
+            }
+            // Orrin in the press window: his two stacks, and the press arm that follows his hands
+            {
+                var at = new Vector3(13.65f, 1.12f, 0f);
+                SetPiece("prop_w_orrin_stacks", at, 0.88f, -10);
+                Transform leverT = null;
+                if (P("prop_press_lever") != null)
+                {
+                    var lever = Sprite("Press lever", PropSprite(P("prop_press_lever")), propRoot, new Vector3(14.35f, 2.15f, 0), -8);
+                    leverT = lever.transform; leverT.localRotation = Quaternion.Euler(0, 0, 18f);
+                }
+                var orrin = Worker("orrin", at, 0.88f, -9, 1.0f, 3.0f, 0.62f, 23);
+                if (orrin != null) orrin.Lever = leverT;
+            }
+            // Hesper on the trestle beam under her bridge: lift, strike, listen
+            Worker("hesper", new Vector3(44.6f, 0.2f, 0f), 0.85f, -6, 0.3f, 1.6f, 0.62f, 37);
+            // a joiner on Kārgāh Row, planing a board on trestles in front of the workshop
+            SetPiece("prop_w_joiner_bench", new Vector3(47.95f, 1.6f, 0f), 0.95f, -5);
+            Worker("joiner", new Vector3(47.6f, 1.6f, 0f), 0.95f, -4, 0.8f, 2.4f, 0.45f, 41);
+            // the drafter in the Drafting Tower's window: the quietest work on the route, long pauses
+            Worker("drafter", new Vector3(61.25f, 5.82f, 0f), 0.74f, -9, 3.0f, 7.0f, 0.3f, 53);
+            // the ends of the route, built where the body stops (OB-07, OB-08): faces = collision planes
+            SetPiece("prop_end_west", new Vector3(spec.solids.First(q => q.id == "west_cliff").x1, 0f, 0f), 1f, -3);
+            SetPiece("prop_end_east", new Vector3(spec.solids.First(q => q.id == "east_cliff").x0, 3.2f, 0f), 1f, -3);
             if (P("prop_comma_tail") != null)
             {
                 var tail = Sprite("Comma's tail", PropSprite(P("prop_comma_tail")), propRoot, new Vector3(62.45f, 5.28f, 0), -8);
@@ -278,7 +324,12 @@ namespace Ochrebound.EditorTools
                 amb.Bank = bank; amb.Listener = body.transform;
                 amb.Places.Add(new Ochrebound.Game.Audio.AmbienceDirector.Place { Name = "Saqiya and stream", Category = "water", X = 38f, Radius = 14f, Volume = 0.55f, Loop = true });
                 amb.Places.Add(new Ochrebound.Game.Audio.AmbienceDirector.Place { Name = "Bridge timbers", Category = "bridge", X = 38f, Radius = 9f, Volume = 0.4f, IntervalMin = 4f, IntervalMax = 9f });
-                amb.Places.Add(new Ochrebound.Game.Audio.AmbienceDirector.Place { Name = "Notices in the wind", Category = "paper", X = 9f, Radius = 8f, Volume = 0.4f, IntervalMin = 2.5f, IntervalMax = 6f, OnGust = true });
+                amb.Places.Add(new Ochrebound.Game.Audio.AmbienceDirector.Place { Name = "Notices in the wind", Category = bank.Get("paper_air") != null ? "paper_air" : "paper", X = 9f, Radius = 8f, Volume = 0.4f, IntervalMin = 2.5f, IntervalMax = 6f, OnGust = true });
+                // the Pillars, each by its material (and the town hushes as the stair climbs: AmbienceDirector.TownQuiet*)
+                if (bank.Get("lamp_hiss") != null)
+                    amb.Places.Add(new Ochrebound.Game.Audio.AmbienceDirector.Place { Name = "Claude's lamp", Category = "lamp_hiss", X = 76f, Radius = 4.5f, Volume = 0.35f, Loop = true });
+                if (bank.Get("lattice_wind") != null)
+                    amb.Places.Add(new Ochrebound.Game.Audio.AmbienceDirector.Place { Name = "Wind in OpenCode's lattice", Category = "lattice_wind", X = 98f, Radius = 6f, Volume = 0.4f, Loop = true });
                 foreach (var lx in new[] { 22f, 48.5f, 70.5f, 81.5f, 92.5f })
                     amb.Places.Add(new Ochrebound.Game.Audio.AmbienceDirector.Place { Name = $"Lantern {lx}", Category = "lantern", X = lx, Radius = 6f, Volume = 0.35f, IntervalMin = 3f, IntervalMax = 8f, OnGust = true });
             }
@@ -310,7 +361,7 @@ namespace Ochrebound.EditorTools
                                     new Vector3(0, (p.brand == "openai" ? 3.55f : 3.95f) - 4.2f, -0.05f), -8);
                     door.Shutter = sh.transform;
                     door.Bank = AssetDatabase.LoadAssetAtPath<Ochrebound.Game.Audio.SoundBank>(AudioBankBuilder.BankPath);
-                    door.ShutterSound = p.brand == "openai" ? "lantern" : "bridge";
+                    door.ShutterSound = p.brand == "openai" ? (door.Bank != null && door.Bank.Get("shutter_iron") != null ? "shutter_iron" : "lantern") : "bridge";
                 }
                 if (p.brand == "claude")
                 {
@@ -322,9 +373,9 @@ namespace Ochrebound.EditorTools
                     var lg = Import(Brand + "/claude_code_logo.png", 3638f / 1.5f, new Vector2(0.5f, 0.5f), 1024, false);
                     Sprite("Claude Code logo", lg, door.transform, new Vector3(0, 6.55f - 4.2f, 0), -8, false);
                     // the town's printed notice, pinned on the warm door
-                    door.NoticePaper = Paper("Notice paper", door.transform, new Vector3(0, 0.42f, -0.1f), 1.42f, 0.76f, 54);
+                    door.NoticePaper = Paper("Notice paper", door.transform, new Vector3(0, 1.02f, -0.1f), 1.42f, 0.76f, 54);   // above the traveller's head (OB-12)
                     door.NoticePaper.color = new Color(1, 1, 1, 0);
-                    door.Notice = Text("Printed notice", "The path inside is not written in this build.", text, 1.25f, new Vector3(0, 0.42f, -0.2f), door.transform, 0f, 1.16f);
+                    door.Notice = Text("Printed notice", "The path inside is not written in this build.", text, 1.25f, new Vector3(0, 1.02f, -0.2f), door.transform, 0f, 1.16f);
                 }
                 else if (p.brand == "openai")
                 {
@@ -344,7 +395,7 @@ namespace Ochrebound.EditorTools
             {
                 var panel = new GameObject("Atelier").AddComponent<Atelier>();
                 panel.Display = display; panel.Text = text; panel.UI = ui; panel.Width = 4.1f;
-                panel.Paper = Paper("Atelier paper", panel.transform, new Vector3(0, -0.1f, 0.05f), 4.5f, 3.6f, 59);
+                panel.Paper = Paper("Atelier paper", panel.transform, new Vector3(0, 0.02f, 0.05f), 4.5f, 3.92f, 59);   // room above the heading (OB-15)
                 panel.gameObject.SetActive(false);
                 var st = new GameObject("Dyer's stall").AddComponent<AtelierStation>();
                 st.transform.position = new Vector3(6.3f, 0.9f, 0);
@@ -380,16 +431,7 @@ namespace Ochrebound.EditorTools
                 pt.Id = ip.id; pt.Radius = ip.radius; pt.Body = body;
                 pt.Prompt = Text("Look", "look", italic, 1.6f, new Vector3(0, 1.35f, 0), go.transform, 0f, 2f);
                 pt.PromptSlip = PromptTab(pt.Prompt);
-                bool pillar = ip.id.EndsWith("_door") || ip.id.EndsWith("_shutter");   // these carry the independence note too
-                pt.Slip = Paper("Slip", go.transform, new Vector3(0, pillar ? 1.98f : 2.05f, -0.1f), pillar ? 4.7f : 4.2f, pillar ? 1.06f : 0.82f, 55);
-                pt.Slip.color = new Color(1, 1, 1, 0);
-                pt.Line = Text("Line", "", italic, 2.0f, new Vector3(0, pillar ? 2.22f : 2.05f, -0.2f), go.transform, 0f, pillar ? 4.3f : 3.9f);
-                if (pillar)
-                {
-                    pt.Footnote = Text("Independence", "An independent personal project; not affiliated with Anthropic, OpenAI or Anomaly. Logos belong to their owners.",
-                                       ui, 1.0f, new Vector3(0, 1.7f, -0.2f), go.transform, 0f, 4.4f);
-                    pt.Footnote.color = new Color(InkPalette.Soft.r, InkPalette.Soft.g, InkPalette.Soft.b, 0f);
-                }
+                // the line itself is read in the story lane on screen (StoryLane, built with the camera below)
             }
 
             // upgrade slots (docs/WORLD_DESIGN.md, "Stage 0 to Stage 4"): Milestone 1 ships Stage 0, which is part of the
@@ -451,6 +493,23 @@ namespace Ochrebound.EditorTools
                 drift.PathScale = 0.8f / Mathf.Max(0.05f, fs);
             }
 
+            // loose paper on the market's paving, each scrap moved by the gusts by its own weight
+            {
+                var scrapSp = Import(Art + "/smooth_page.png", 96f / 0.30f, new Vector2(0.5f, 0.5f), 256, false);
+                var scrapsGo = new GameObject("Paper scraps"); scrapsGo.transform.position = new Vector3(0, 0.012f, 0);
+                var ps = scrapsGo.AddComponent<PaperScraps>();
+                var list = new List<PaperScraps.Scrap>();
+                foreach (var (x, w, size, rot) in new[] { (1.8f, 0.7f, 0.16f, 12f), (4.1f, 1.25f, 0.19f, -20f), (8.3f, 0.9f, 0.14f, 64f), (10.6f, 1.5f, 0.2f, -8f), (12.2f, 1.0f, 0.15f, 30f) })
+                {
+                    var sr = Sprite("Scrap", scrapSp, scrapsGo.transform, new Vector3(x, 0, 0), -2, false);
+                    sr.transform.localScale = new Vector3(size / 0.3f, size * 0.55f / 0.3f, 1f);   // lying flat, seen edge-on from the street
+                    sr.transform.localRotation = Quaternion.Euler(0, 0, rot * 0.2f);
+                    sr.color = new Color(0.95f, 0.93f, 0.88f, 1f);
+                    list.Add(new PaperScraps.Scrap { T = sr.transform, Weight = w });
+                }
+                ps.Scraps = list.ToArray();
+            }
+
             // Inkmarks, set in the corner like a page number on its slip; held to the screen corner whatever the lens
             var corner = new GameObject("Inkmarks corner").AddComponent<ScreenAnchor>();
             corner.transform.SetParent(camGo.transform, false);
@@ -460,6 +519,22 @@ namespace Ochrebound.EditorTools
             var hud = Text("Inkmarks", "Inkmarks  0", ui, 1.6f, new Vector3(-0.66f, 0f, 0f), corner.transform, 1f, 1.4f);
             hud.alignment = TextAlignmentOptions.Center; hud.sortingOrder = 61;
             var inkHud = camGo.AddComponent<InkHud>(); inkHud.Text = hud;
+            inkHud.Slip = corner.transform.Find("Inkmarks slip")?.GetComponent<SpriteRenderer>();
+            // the story lane: one paper slip, top centre, held to the screen; every inspect line is read here (OB-05, OB-12)
+            {
+                var laneAnchor = new GameObject("Story lane").AddComponent<ScreenAnchor>();
+                laneAnchor.transform.SetParent(camGo.transform, false);
+                laneAnchor.Viewport = new Vector2(0.5f, 0.835f); laneAnchor.BaseOrtho = CameraRigBuilder.BaseOrtho;
+                laneAnchor.Place(CameraRigBuilder.BaseOrtho, 16f / 9f);
+                var lane = laneAnchor.gameObject.AddComponent<StoryLane>();
+                lane.Width = 5.0f; lane.SlipHeight = 0.82f;
+                lane.Slip = Paper("Lane slip", laneAnchor.transform, new Vector3(0, 0, 0.05f), 5.5f, 0.82f, 57, unlit: true);
+                lane.Slip.color = new Color(1, 1, 1, 0);
+                lane.Line = Text("Lane line", "", italic, 2.0f, new Vector3(0, 0, 0), laneAnchor.transform, 0f, 5.0f);
+                lane.Line.sortingOrder = 61;
+                lane.Footnote = Text("Lane footnote", InspectPoint.IndependenceNote, ui, 1.0f, new Vector3(0, -0.3f, 0), laneAnchor.transform, 0f, 5.1f);
+                lane.Footnote.color = new Color(InkPalette.Soft.r, InkPalette.Soft.g, InkPalette.Soft.b, 0f); lane.Footnote.sortingOrder = 61;
+            }
             // under it, only when there is something to say: "kept" once a change is in lasting storage, or why it is not
             var statusSlip = Paper("Save status slip", corner.transform, new Vector3(-0.66f, -0.40f, 0.05f), 1.5f, 0.28f, 58, unlit: true);
             statusSlip.color = new Color(1, 1, 1, 0.92f);
@@ -508,9 +583,10 @@ namespace Ochrebound.EditorTools
             held.Place(CameraRigBuilder.BaseOrtho, 16f / 9f);
             var wash = Paper("Paper wash", held.transform, new Vector3(0, 0, 0.5f), 17f, 7.5f, 300, unlit: true);
             wash.color = new Color(1, 1, 1, 0);
-            var title = Text("Opening title", "The Unchecked Page", display, 4.2f, new Vector3(0, 1.0f, 0f), held.transform, 0f, 9f);
+            // the chapter title: quiet, in the lower left, gone before the page leaves the window (OB-13)
+            var title = Text("Opening title", "The Unchecked Page", display, 3.0f, new Vector3(-2.75f, -1.86f, 0f), held.transform, 0f, 4.2f);
             title.sortingOrder = 302;
-            var titleSlip = Paper("Opening title slip", held.transform, new Vector3(0, 0.98f, 0.05f), 5.6f, 0.95f, 301, unlit: true);
+            var titleSlip = Paper("Opening title slip", held.transform, new Vector3(-2.75f, -1.87f, 0.05f), 4.3f, 0.72f, 301, unlit: true);
             titleSlip.color = new Color(1, 1, 1, 0);
             titleSlip.gameObject.AddComponent<FollowAlpha>().Source = title;
             var plate = Paper("Caption plate", held.transform, new Vector3(0, -2.05f, 0.05f), 6.2f, 0.72f, 302, unlit: true);

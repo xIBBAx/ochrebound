@@ -35,6 +35,17 @@ PLAN = {
     "wind": ("wind", "gentle outdoor wind breeze", "bed", 2, 1, 26.0),
     "town": ("town", "distant quiet town ambience", "bed", 1, 1, 30.0),
     "water": ("water", "a small stream of running water", "bed", 2, 1, 24.0),
+    # repair pass (22 Nov)
+    "dye_dip": ("dye_dip", "cloth plunged into a bucket of water, a splash and slosh", "event", 2, 2, 1.4),
+    "dye_wring": ("dye_wring", "a wet cloth wrung out, water dripping", "event", 2, 2, 1.8),
+    "cloth_hang": ("cloth_hang", "a piece of cloth flapped once", "event", 2, 2, 0.9),
+    "paper_lay": ("paper_lay", "a sheet of paper laid down on a table", "event", 2, 2, 0.8),
+    "mallet": ("mallet", "a wooden mallet striking a wooden plank once", "event", 2, 3, 0.6),
+    "plane": ("plane", "a hand plane shaving along a wooden board", "event", 2, 2, 1.2),
+    "paper_air": ("paper_air", "sheets of paper rustling in the air", "event", 2, 3, 1.6),
+    "lamp_hiss": ("lamp_hiss", "a quiet oil lamp flame", "bed", 1, 1, 16.0),
+    "shutter_iron": ("shutter_iron", "a metal shutter rattling briefly", "event", 2, 2, 1.4),
+    "lattice_wind": ("lattice_wind", "wind whistling softly through wooden slats", "bed", 1, 1, 18.0),
 }
 
 

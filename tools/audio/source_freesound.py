@@ -29,6 +29,18 @@ CATS = {
     "plank_tap": ["knock wood plank", "tapping wood", "hammer tap wood"],
     "water": ["water wheel", "stream gentle", "creek water flowing"],
     "town": ["distant village ambience", "town ambience distant", "market distant murmur"],
+    # repair pass (22 Nov): the sounds of the town's work, each caused by a contact on screen
+    "dye_dip": ["dipping cloth in water bucket", "water slosh bucket", "cloth into water splash"],
+    "dye_wring": ["wringing wet cloth", "wring towel water drip", "wet cloth squeeze water"],
+    "cloth_hang": ["cloth flap shake", "shaking fabric", "laundry flap"],
+    "paper_lay": ["paper sheet put down", "paper slide table", "sheet of paper handling"],
+    "mallet": ["wooden mallet hit wood", "mallet strike wood", "wood on wood knock hit"],
+    "plane": ["hand plane wood shaving", "planing wood", "wood plane"],
+    "paper_air": ["paper airborne rustling", "paper sheets wind", "paper flutter air"],
+    # the three Pillars, each by its material: a warm lamp in the copper rotunda, an iron shutter, a timber lattice
+    "lamp_hiss": ["oil lamp flame", "lantern flame burning", "gas lamp hiss quiet"],
+    "shutter_iron": ["metal shutter rattle", "iron gate rattle small", "metal shutter shake"],
+    "lattice_wind": ["wind through wooden slats", "wind whistle wood", "wind through fence"],
 }
 
 

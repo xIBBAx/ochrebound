@@ -140,7 +140,7 @@ TextureImporter:
       name: ishia_idle_002
       rect:
         serializedVersion: 2
-        x: 2332
+        x: 2334
         y: 3700
         width: 133
         height: 392
@@ -162,7 +162,7 @@ TextureImporter:
       name: ishia_idle_004
       rect:
         serializedVersion: 2
-        x: 2473
+        x: 2475
         y: 3700
         width: 135
         height: 392
@@ -184,7 +184,7 @@ TextureImporter:
       name: ishia_idle_006
       rect:
         serializedVersion: 2
-        x: 2616
+        x: 2618
         y: 3700
         width: 138
         height: 392
@@ -206,7 +206,7 @@ TextureImporter:
       name: ishia_idle_008
       rect:
         serializedVersion: 2
-        x: 1772
+        x: 1774
         y: 3699
         width: 141
         height: 393
@@ -228,7 +228,7 @@ TextureImporter:
       name: ishia_idle_010
       rect:
         serializedVersion: 2
-        x: 2762
+        x: 2764
         y: 3700
         width: 145
         height: 392
@@ -294,7 +294,7 @@ TextureImporter:
       name: ishia_idle_016
       rect:
         serializedVersion: 2
-        x: 2915
+        x: 2917
         y: 3700
         width: 148
         height: 392
@@ -316,7 +316,7 @@ TextureImporter:
       name: ishia_idle_018
       rect:
         serializedVersion: 2
-        x: 3071
+        x: 3073
         y: 3700
         width: 144
         height: 392
@@ -338,7 +338,7 @@ TextureImporter:
       name: ishia_idle_020
       rect:
         serializedVersion: 2
-        x: 3223
+        x: 3225
         y: 3700
         width: 143
         height: 392
@@ -360,7 +360,7 @@ TextureImporter:
       name: ishia_idle_022
       rect:
         serializedVersion: 2
-        x: 3374
+        x: 3376
         y: 3700
         width: 139
         height: 392
@@ -382,7 +382,7 @@ TextureImporter:
       name: ishia_idle_024
       rect:
         serializedVersion: 2
-        x: 1921
+        x: 1923
         y: 3699
         width: 136
         height: 393
@@ -404,7 +404,7 @@ TextureImporter:
       name: ishia_idle_026
       rect:
         serializedVersion: 2
-        x: 3521
+        x: 3523
         y: 3700
         width: 135
         height: 392
@@ -426,7 +426,7 @@ TextureImporter:
       name: ishia_idle_028
       rect:
         serializedVersion: 2
-        x: 3664
+        x: 3666
         y: 3700
         width: 135
         height: 392
@@ -448,7 +448,7 @@ TextureImporter:
       name: ishia_idle_030
       rect:
         serializedVersion: 2
-        x: 3807
+        x: 3809
         y: 3700
         width: 139
         height: 392
@@ -470,7 +470,7 @@ TextureImporter:
       name: ishia_idle_032
       rect:
         serializedVersion: 2
-        x: 1011
+        x: 1013
         y: 3698
         width: 142
         height: 394
@@ -646,7 +646,7 @@ TextureImporter:
       name: ishia_land_000
       rect:
         serializedVersion: 2
-        x: 499
+        x: 500
         y: 3690
         width: 162
         height: 402
@@ -668,12 +668,12 @@ TextureImporter:
       name: ishia_land_001
       rect:
         serializedVersion: 2
-        x: 1978
+        x: 2004
         y: 1814
-        width: 171
+        width: 175
         height: 308
       alignment: 9
-      pivot: {x: 0.33333, y: 0.01948}
+      pivot: {x: 0.34857, y: 0.01948}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -690,7 +690,7 @@ TextureImporter:
       name: ishia_land_003
       rect:
         serializedVersion: 2
-        x: 1161
+        x: 1163
         y: 3698
         width: 149
         height: 394
@@ -712,7 +712,7 @@ TextureImporter:
       name: ishia_land_004
       rect:
         serializedVersion: 2
-        x: 1318
+        x: 1320
         y: 3698
         width: 148
         height: 394
@@ -734,7 +734,7 @@ TextureImporter:
       name: ishia_land_006
       rect:
         serializedVersion: 2
-        x: 1474
+        x: 1476
         y: 3698
         width: 142
         height: 394
@@ -756,7 +756,7 @@ TextureImporter:
       name: ishia_land_008
       rect:
         serializedVersion: 2
-        x: 2065
+        x: 2067
         y: 3699
         width: 138
         height: 393
@@ -778,12 +778,12 @@ TextureImporter:
       name: ishia_run_000
       rect:
         serializedVersion: 2
-        x: 3126
+        x: 3129
         y: 2512
-        width: 179
+        width: 174
         height: 369
       alignment: 9
-      pivot: {x: 0.32961, y: 0.00813}
+      pivot: {x: 0.33333, y: 0.00813}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -800,12 +800,12 @@ TextureImporter:
       name: ishia_run_001
       rect:
         serializedVersion: 2
-        x: 3313
+        x: 3311
         y: 2512
-        width: 182
+        width: 177
         height: 369
       alignment: 9
-      pivot: {x: 0.32967, y: 0.01626}
+      pivot: {x: 0.33898, y: 0.01626}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -824,10 +824,10 @@ TextureImporter:
         serializedVersion: 2
         x: 2249
         y: 2133
-        width: 187
+        width: 182
         height: 366
       alignment: 9
-      pivot: {x: 0.34225, y: 0.01639}
+      pivot: {x: 0.34615, y: 0.01639}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -844,12 +844,12 @@ TextureImporter:
       name: ishia_run_003
       rect:
         serializedVersion: 2
-        x: 704
+        x: 851
         y: 2131
-        width: 202
+        width: 199
         height: 368
       alignment: 9
-      pivot: {x: 0.40099, y: 0.0163}
+      pivot: {x: 0.40704, y: 0.0163}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -868,10 +868,10 @@ TextureImporter:
         serializedVersion: 2
         x: 718
         y: 2508
-        width: 219
+        width: 217
         height: 373
       alignment: 9
-      pivot: {x: 0.47489, y: 0.01609}
+      pivot: {x: 0.47926, y: 0.01609}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -888,7 +888,7 @@ TextureImporter:
       name: ishia_run_005
       rect:
         serializedVersion: 2
-        x: 2977
+        x: 2978
         y: 2901
         width: 239
         height: 375
@@ -910,7 +910,7 @@ TextureImporter:
       name: ishia_run_006
       rect:
         serializedVersion: 2
-        x: 1270
+        x: 1417
         y: 2132
         width: 243
         height: 367
@@ -932,7 +932,7 @@ TextureImporter:
       name: ishia_run_007
       rect:
         serializedVersion: 2
-        x: 2815
+        x: 2814
         y: 2137
         width: 235
         height: 362
@@ -954,7 +954,7 @@ TextureImporter:
       name: ishia_run_008
       rect:
         serializedVersion: 2
-        x: 2444
+        x: 2439
         y: 2133
         width: 219
         height: 366
@@ -976,7 +976,7 @@ TextureImporter:
       name: ishia_run_009
       rect:
         serializedVersion: 2
-        x: 3503
+        x: 3496
         y: 2512
         width: 196
         height: 369
@@ -998,7 +998,7 @@ TextureImporter:
       name: ishia_run_010
       rect:
         serializedVersion: 2
-        x: 2240
+        x: 2244
         y: 2511
         width: 172
         height: 370
@@ -1020,12 +1020,12 @@ TextureImporter:
       name: ishia_run_011
       rect:
         serializedVersion: 2
-        x: 3707
+        x: 3700
         y: 2512
-        width: 160
+        width: 161
         height: 369
       alignment: 9
-      pivot: {x: 0.375, y: 0.00542}
+      pivot: {x: 0.37888, y: 0.00542}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -1064,7 +1064,7 @@ TextureImporter:
       name: ishia_skid_001
       rect:
         serializedVersion: 2
-        x: 524
+        x: 533
         y: 1780
         width: 228
         height: 342
@@ -1086,7 +1086,7 @@ TextureImporter:
       name: ishia_skid_002
       rect:
         serializedVersion: 2
-        x: 1459
+        x: 1485
         y: 1790
         width: 244
         height: 332
@@ -1108,7 +1108,7 @@ TextureImporter:
       name: ishia_skid_004
       rect:
         serializedVersion: 2
-        x: 1711
+        x: 1737
         y: 1807
         width: 259
         height: 315
@@ -1130,7 +1130,7 @@ TextureImporter:
       name: ishia_skid_006
       rect:
         serializedVersion: 2
-        x: 2157
+        x: 2187
         y: 1826
         width: 276
         height: 296
@@ -1152,7 +1152,7 @@ TextureImporter:
       name: ishia_skid_008
       rect:
         serializedVersion: 2
-        x: 2441
+        x: 2652
         y: 1828
         width: 210
         height: 294
@@ -1174,12 +1174,12 @@ TextureImporter:
       name: ishia_skid_009
       rect:
         serializedVersion: 2
-        x: 760
+        x: 769
         y: 1780
-        width: 154
+        width: 167
         height: 342
       alignment: 9
-      pivot: {x: 0.42857, y: 0.01462}
+      pivot: {x: 0.47305, y: 0.01462}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -1198,10 +1198,10 @@ TextureImporter:
         serializedVersion: 2
         x: 3485
         y: 2143
-        width: 175
+        width: 179
         height: 356
       alignment: 9
-      pivot: {x: 0.46286, y: 0.02247}
+      pivot: {x: 0.45251, y: 0.02247}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -1218,12 +1218,12 @@ TextureImporter:
       name: ishia_skid_012
       rect:
         serializedVersion: 2
-        x: 190
+        x: 191
         y: 1773
-        width: 149
+        width: 157
         height: 349
       alignment: 9
-      pivot: {x: 0.60403, y: 0.01719}
+      pivot: {x: 0.57325, y: 0.01719}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -1284,7 +1284,7 @@ TextureImporter:
       name: ishia_walk_004
       rect:
         serializedVersion: 2
-        x: 2211
+        x: 2213
         y: 3699
         width: 113
         height: 393
@@ -1416,7 +1416,7 @@ TextureImporter:
       name: ishia_crouch_000
       rect:
         serializedVersion: 2
-        x: 1624
+        x: 1626
         y: 3699
         width: 140
         height: 393
@@ -1438,12 +1438,12 @@ TextureImporter:
       name: ishia_crouch_001
       rect:
         serializedVersion: 2
-        x: 2102
-        y: 2133
-        width: 139
-        height: 366
+        x: 355
+        y: 2131
+        width: 138
+        height: 368
       alignment: 9
-      pivot: {x: 0.4964, y: 0.01913}
+      pivot: {x: 0.46377, y: 0.01902}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -1460,12 +1460,12 @@ TextureImporter:
       name: ishia_crouch_002
       rect:
         serializedVersion: 2
-        x: 2659
-        y: 1842
-        width: 187
-        height: 280
+        x: 2471
+        y: 1827
+        width: 173
+        height: 295
       alignment: 9
-      pivot: {x: 0.39572, y: 0.02143}
+      pivot: {x: 0.39306, y: 0.02034}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -1482,12 +1482,12 @@ TextureImporter:
       name: ishia_crouch_003
       rect:
         serializedVersion: 2
-        x: 225
-        y: 1249
-        width: 205
-        height: 246
+        x: 3848
+        y: 1492
+        width: 184
+        height: 268
       alignment: 9
-      pivot: {x: 0.37073, y: 0.02439}
+      pivot: {x: 0.36413, y: 0.02239}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -1504,12 +1504,12 @@ TextureImporter:
       name: ishia_crouch_idle_000
       rect:
         serializedVersion: 2
-        x: 2490
-        y: 1506
-        width: 204
-        height: 254
+        x: 1871
+        y: 1486
+        width: 183
+        height: 274
       alignment: 9
-      pivot: {x: 0.37255, y: 0.02756}
+      pivot: {x: 0.37158, y: 0.0219}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -1526,12 +1526,12 @@ TextureImporter:
       name: ishia_crouch_idle_006
       rect:
         serializedVersion: 2
-        x: 2914
-        y: 1507
-        width: 204
-        height: 253
+        x: 2062
+        y: 1486
+        width: 183
+        height: 274
       alignment: 9
-      pivot: {x: 0.37745, y: 0.02372}
+      pivot: {x: 0.37158, y: 0.0219}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -1548,12 +1548,12 @@ TextureImporter:
       name: ishia_crouch_idle_012
       rect:
         serializedVersion: 2
-        x: 857
-        y: 1505
-        width: 202
-        height: 255
+        x: 836
+        y: 1485
+        width: 182
+        height: 275
       alignment: 9
-      pivot: {x: 0.37624, y: 0.02353}
+      pivot: {x: 0.37912, y: 0.02182}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -1570,12 +1570,12 @@ TextureImporter:
       name: ishia_crouch_idle_018
       rect:
         serializedVersion: 2
-        x: 3504
-        y: 1865
-        width: 202
-        height: 257
+        x: 3840
+        y: 1846
+        width: 182
+        height: 276
       alignment: 9
-      pivot: {x: 0.38119, y: 0.02724}
+      pivot: {x: 0.37363, y: 0.02174}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -1592,12 +1592,12 @@ TextureImporter:
       name: ishia_crouch_idle_024
       rect:
         serializedVersion: 2
-        x: 3065
-        y: 1864
-        width: 201
-        height: 258
+        x: 2870
+        y: 1844
+        width: 184
+        height: 278
       alignment: 9
-      pivot: {x: 0.38308, y: 0.02713}
+      pivot: {x: 0.375, y: 0.02518}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -1614,12 +1614,12 @@ TextureImporter:
       name: ishia_crouch_idle_030
       rect:
         serializedVersion: 2
-        x: 215
-        y: 1504
-        width: 201
-        height: 256
+        x: 4
+        y: 1484
+        width: 183
+        height: 276
       alignment: 9
-      pivot: {x: 0.37811, y: 0.02344}
+      pivot: {x: 0.37705, y: 0.02174}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -1636,12 +1636,12 @@ TextureImporter:
       name: ishia_crouch_idle_036
       rect:
         serializedVersion: 2
-        x: 424
-        y: 1504
-        width: 202
-        height: 256
+        x: 1026
+        y: 1485
+        width: 181
+        height: 275
       alignment: 9
-      pivot: {x: 0.37624, y: 0.02344}
+      pivot: {x: 0.37569, y: 0.02182}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -1658,12 +1658,12 @@ TextureImporter:
       name: ishia_crouch_idle_042
       rect:
         serializedVersion: 2
-        x: 2702
-        y: 1506
-        width: 204
-        height: 254
+        x: 1215
+        y: 1485
+        width: 184
+        height: 275
       alignment: 9
-      pivot: {x: 0.37745, y: 0.02362}
+      pivot: {x: 0.375, y: 0.02182}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -1680,12 +1680,12 @@ TextureImporter:
       name: ishia_crouch_walk_000
       rect:
         serializedVersion: 2
-        x: 3861
-        y: 1508
-        width: 231
-        height: 252
+        x: 3399
+        y: 1488
+        width: 227
+        height: 272
       alignment: 9
-      pivot: {x: 0.45022, y: 0.02381}
+      pivot: {x: 0.45815, y: 0.02206}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -1702,12 +1702,12 @@ TextureImporter:
       name: ishia_crouch_walk_001
       rect:
         serializedVersion: 2
-        x: 3126
-        y: 1507
-        width: 247
-        height: 253
+        x: 2694
+        y: 1487
+        width: 241
+        height: 273
       alignment: 9
-      pivot: {x: 0.48178, y: 0.02372}
+      pivot: {x: 0.49378, y: 0.02198}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -1724,12 +1724,12 @@ TextureImporter:
       name: ishia_crouch_walk_002
       rect:
         serializedVersion: 2
-        x: 1067
-        y: 1505
-        width: 256
-        height: 255
+        x: 195
+        y: 1484
+        width: 247
+        height: 276
       alignment: 9
-      pivot: {x: 0.49609, y: 0.02353}
+      pivot: {x: 0.51417, y: 0.02536}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -1746,12 +1746,12 @@ TextureImporter:
       name: ishia_crouch_walk_003
       rect:
         serializedVersion: 2
-        x: 634
-        y: 1504
-        width: 215
-        height: 256
+        x: 450
+        y: 1484
+        width: 203
+        height: 276
       alignment: 9
-      pivot: {x: 0.4093, y: 0.02344}
+      pivot: {x: 0.4335, y: 0.02174}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -1768,12 +1768,12 @@ TextureImporter:
       name: ishia_crouch_walk_004
       rect:
         serializedVersion: 2
-        x: 2854
-        y: 1863
-        width: 203
-        height: 259
+        x: 3062
+        y: 1844
+        width: 171
+        height: 278
       alignment: 9
-      pivot: {x: 0.37931, y: 0.02703}
+      pivot: {x: 0.34503, y: 0.02158}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -1790,12 +1790,12 @@ TextureImporter:
       name: ishia_crouch_walk_005
       rect:
         serializedVersion: 2
-        x: 3714
-        y: 1865
-        width: 202
-        height: 257
+        x: 3241
+        y: 1844
+        width: 183
+        height: 278
       alignment: 9
-      pivot: {x: 0.38614, y: 0.02724}
+      pivot: {x: 0.39344, y: 0.02518}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -1812,12 +1812,12 @@ TextureImporter:
       name: ishia_crouch_walk_006
       rect:
         serializedVersion: 2
-        x: 1331
-        y: 1505
-        width: 212
-        height: 255
+        x: 1407
+        y: 1485
+        width: 199
+        height: 275
       alignment: 9
-      pivot: {x: 0.42925, y: 0.02353}
+      pivot: {x: 0.44724, y: 0.02182}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -1834,12 +1834,12 @@ TextureImporter:
       name: ishia_crouch_walk_007
       rect:
         serializedVersion: 2
-        x: 3381
-        y: 1507
-        width: 225
-        height: 253
+        x: 2943
+        y: 1487
+        width: 213
+        height: 273
       alignment: 9
-      pivot: {x: 0.47111, y: 0.02372}
+      pivot: {x: 0.49296, y: 0.02198}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -1856,12 +1856,12 @@ TextureImporter:
       name: ishia_crouch_walk_008
       rect:
         serializedVersion: 2
-        x: 3614
-        y: 1507
-        width: 239
-        height: 253
+        x: 3164
+        y: 1487
+        width: 227
+        height: 273
       alignment: 9
-      pivot: {x: 0.50628, y: 0.02372}
+      pivot: {x: 0.53304, y: 0.02198}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -1878,12 +1878,12 @@ TextureImporter:
       name: ishia_crouch_walk_009
       rect:
         serializedVersion: 2
-        x: 1551
-        y: 1505
-        width: 252
-        height: 255
+        x: 2253
+        y: 1486
+        width: 241
+        height: 274
       alignment: 9
-      pivot: {x: 0.53571, y: 0.02353}
+      pivot: {x: 0.56432, y: 0.0219}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -1900,12 +1900,12 @@ TextureImporter:
       name: ishia_crouch_walk_010
       rect:
         serializedVersion: 2
-        x: 1811
-        y: 1505
-        width: 260
-        height: 255
+        x: 1614
+        y: 1485
+        width: 249
+        height: 275
       alignment: 9
-      pivot: {x: 0.55, y: 0.02353}
+      pivot: {x: 0.57831, y: 0.02182}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -1922,12 +1922,12 @@ TextureImporter:
       name: ishia_crouch_walk_011
       rect:
         serializedVersion: 2
-        x: 3274
-        y: 1864
-        width: 222
-        height: 258
+        x: 3432
+        y: 1844
+        width: 210
+        height: 278
       alignment: 9
-      pivot: {x: 0.46847, y: 0.02713}
+      pivot: {x: 0.49524, y: 0.02518}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -1944,12 +1944,12 @@ TextureImporter:
       name: ishia_crouch_walk_012
       rect:
         serializedVersion: 2
-        x: 4
-        y: 1503
-        width: 203
-        height: 257
+        x: 3650
+        y: 1844
+        width: 182
+        height: 278
       alignment: 9
-      pivot: {x: 0.40887, y: 0.02335}
+      pivot: {x: 0.41209, y: 0.02158}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -1966,12 +1966,12 @@ TextureImporter:
       name: ishia_crouch_walk_013
       rect:
         serializedVersion: 2
-        x: 2079
-        y: 1505
-        width: 198
-        height: 255
+        x: 661
+        y: 1484
+        width: 167
+        height: 276
       alignment: 9
-      pivot: {x: 0.38384, y: 0.01961}
+      pivot: {x: 0.35928, y: 0.01812}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -1988,12 +1988,12 @@ TextureImporter:
       name: ishia_crouch_walk_014
       rect:
         serializedVersion: 2
-        x: 2285
-        y: 1505
-        width: 197
-        height: 255
+        x: 2502
+        y: 1486
+        width: 184
+        height: 274
       alignment: 9
-      pivot: {x: 0.36548, y: 0.02353}
+      pivot: {x: 0.38587, y: 0.0219}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -2010,12 +2010,12 @@ TextureImporter:
       name: ishia_crouch_walk_015
       rect:
         serializedVersion: 2
-        x: 4
-        y: 1243
-        width: 213
-        height: 252
+        x: 3634
+        y: 1488
+        width: 206
+        height: 272
       alignment: 9
-      pivot: {x: 0.40845, y: 0.02381}
+      pivot: {x: 0.42233, y: 0.02206}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -2032,7 +2032,7 @@ TextureImporter:
       name: ishia_jump_run_000
       rect:
         serializedVersion: 2
-        x: 834
+        x: 836
         y: 3696
         width: 169
         height: 396
@@ -2054,7 +2054,7 @@ TextureImporter:
       name: ishia_jump_run_001
       rect:
         serializedVersion: 2
-        x: 1515
+        x: 1516
         y: 2894
         width: 191
         height: 382
@@ -2076,7 +2076,7 @@ TextureImporter:
       name: ishia_jump_run_002
       rect:
         serializedVersion: 2
-        x: 1850
+        x: 1853
         y: 2511
         width: 203
         height: 370
@@ -2098,7 +2098,7 @@ TextureImporter:
       name: ishia_jump_run_003
       rect:
         serializedVersion: 2
-        x: 347
+        x: 356
         y: 1777
         width: 169
         height: 345
@@ -2120,7 +2120,7 @@ TextureImporter:
       name: ishia_jump_run_004
       rect:
         serializedVersion: 2
-        x: 922
+        x: 944
         y: 1781
         width: 166
         height: 341
@@ -2142,12 +2142,12 @@ TextureImporter:
       name: ishia_jump_run_005
       rect:
         serializedVersion: 2
-        x: 1285
+        x: 1309
         y: 1786
-        width: 166
+        width: 168
         height: 336
       alignment: 9
-      pivot: {x: 0.3494, y: -0.21131}
+      pivot: {x: 0.35714, y: -0.21131}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -2164,12 +2164,12 @@ TextureImporter:
       name: ishia_jump_run_006
       rect:
         serializedVersion: 2
-        x: 3668
+        x: 3672
         y: 2144
-        width: 165
+        width: 167
         height: 355
       alignment: 9
-      pivot: {x: 0.36364, y: -0.14366}
+      pivot: {x: 0.37126, y: -0.14366}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -2186,7 +2186,7 @@ TextureImporter:
       name: ishia_jump_run_007
       rect:
         serializedVersion: 2
-        x: 355
+        x: 501
         y: 2131
         width: 162
         height: 368
@@ -2208,7 +2208,7 @@ TextureImporter:
       name: ishia_jump_run_008
       rect:
         serializedVersion: 2
-        x: 1331
+        x: 1332
         y: 2893
         width: 176
         height: 383
@@ -2230,7 +2230,7 @@ TextureImporter:
       name: ishia_jump_run_009
       rect:
         serializedVersion: 2
-        x: 1714
+        x: 1715
         y: 2895
         width: 179
         height: 381
@@ -2276,10 +2276,10 @@ TextureImporter:
         serializedVersion: 2
         x: 167
         y: 3686
-        width: 155
+        width: 156
         height: 406
       alignment: 9
-      pivot: {x: 0.3871, y: 0.01724}
+      pivot: {x: 0.39103, y: 0.01724}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -2296,12 +2296,12 @@ TextureImporter:
       name: ishia_jump_stand_002
       rect:
         serializedVersion: 2
-        x: 669
+        x: 670
         y: 3693
-        width: 157
+        width: 158
         height: 399
       alignment: 9
-      pivot: {x: 0.38217, y: -0.00251}
+      pivot: {x: 0.38608, y: -0.00251}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -2318,12 +2318,12 @@ TextureImporter:
       name: ishia_jump_stand_003
       rect:
         serializedVersion: 2
-        x: 2061
+        x: 2064
         y: 2511
-        width: 171
+        width: 172
         height: 370
       alignment: 9
-      pivot: {x: 0.33918, y: -0.08919}
+      pivot: {x: 0.34302, y: -0.08919}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -2340,12 +2340,12 @@ TextureImporter:
       name: ishia_jump_stand_004
       rect:
         serializedVersion: 2
-        x: 3841
+        x: 3847
         y: 2145
-        width: 181
+        width: 182
         height: 354
       alignment: 9
-      pivot: {x: 0.32597, y: -0.14407}
+      pivot: {x: 0.32967, y: -0.14407}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -2362,12 +2362,12 @@ TextureImporter:
       name: ishia_jump_stand_005
       rect:
         serializedVersion: 2
-        x: 1096
+        x: 1118
         y: 1785
-        width: 181
+        width: 183
         height: 337
       alignment: 9
-      pivot: {x: 0.32597, y: -0.20178}
+      pivot: {x: 0.33333, y: -0.20178}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -2386,10 +2386,10 @@ TextureImporter:
         serializedVersion: 2
         x: 4
         y: 1768
-        width: 178
+        width: 179
         height: 354
       alignment: 9
-      pivot: {x: 0.33708, y: -0.14972}
+      pivot: {x: 0.34078, y: -0.14972}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -2406,12 +2406,12 @@ TextureImporter:
       name: ishia_jump_stand_007
       rect:
         serializedVersion: 2
-        x: 525
+        x: 671
         y: 2131
-        width: 171
+        width: 172
         height: 368
       alignment: 9
-      pivot: {x: 0.35088, y: -0.10326}
+      pivot: {x: 0.35465, y: -0.10326}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -2450,7 +2450,7 @@ TextureImporter:
       name: ishia_jump_stand_009
       rect:
         serializedVersion: 2
-        x: 330
+        x: 331
         y: 3690
         width: 161
         height: 402
@@ -2472,12 +2472,12 @@ TextureImporter:
       name: ishia_run_012
       rect:
         serializedVersion: 2
-        x: 1501
+        x: 1499
         y: 2510
-        width: 135
+        width: 140
         height: 371
       alignment: 9
-      pivot: {x: 0.41481, y: 0.01887}
+      pivot: {x: 0.42857, y: 0.01887}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -2494,12 +2494,12 @@ TextureImporter:
       name: ishia_run_013
       rect:
         serializedVersion: 2
-        x: 2671
+        x: 2666
         y: 2133
-        width: 136
+        width: 140
         height: 366
       alignment: 9
-      pivot: {x: 0.40441, y: 0.01639}
+      pivot: {x: 0.41429, y: 0.01639}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -2516,12 +2516,12 @@ TextureImporter:
       name: ishia_run_014
       rect:
         serializedVersion: 2
-        x: 914
+        x: 1058
         y: 2131
-        width: 138
+        width: 141
         height: 368
       alignment: 9
-      pivot: {x: 0.42754, y: 0.01359}
+      pivot: {x: 0.41844, y: 0.01359}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -2560,7 +2560,7 @@ TextureImporter:
       name: ishia_run_016
       rect:
         serializedVersion: 2
-        x: 2604
+        x: 2605
         y: 2900
         width: 184
         height: 376
@@ -2582,7 +2582,7 @@ TextureImporter:
       name: ishia_run_017
       rect:
         serializedVersion: 2
-        x: 1521
+        x: 1668
         y: 2132
         width: 191
         height: 367
@@ -2604,12 +2604,12 @@ TextureImporter:
       name: ishia_run_018
       rect:
         serializedVersion: 2
-        x: 3058
+        x: 3057
         y: 2137
-        width: 193
+        width: 194
         height: 362
       alignment: 9
-      pivot: {x: 0.49223, y: -0.03039}
+      pivot: {x: 0.48969, y: -0.03039}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -2626,7 +2626,7 @@ TextureImporter:
       name: ishia_run_019
       rect:
         serializedVersion: 2
-        x: 1720
+        x: 1867
         y: 2132
         width: 186
         height: 367
@@ -2648,7 +2648,7 @@ TextureImporter:
       name: ishia_run_020
       rect:
         serializedVersion: 2
-        x: 2420
+        x: 2424
         y: 2511
         width: 175
         height: 370
@@ -2670,12 +2670,12 @@ TextureImporter:
       name: ishia_run_021
       rect:
         serializedVersion: 2
-        x: 2603
+        x: 2607
         y: 2511
-        width: 174
+        width: 172
         height: 370
       alignment: 9
-      pivot: {x: 0.32759, y: 0.0027}
+      pivot: {x: 0.33721, y: 0.0027}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -2714,7 +2714,7 @@ TextureImporter:
       name: ishia_run_stop_001
       rect:
         serializedVersion: 2
-        x: 1060
+        x: 1207
         y: 2131
         width: 202
         height: 368
@@ -2736,7 +2736,7 @@ TextureImporter:
       name: ishia_run_stop_002
       rect:
         serializedVersion: 2
-        x: 1644
+        x: 1647
         y: 2510
         width: 198
         height: 371
@@ -2758,7 +2758,7 @@ TextureImporter:
       name: ishia_run_stop_003
       rect:
         serializedVersion: 2
-        x: 2785
+        x: 2787
         y: 2511
         width: 164
         height: 370
@@ -2780,12 +2780,12 @@ TextureImporter:
       name: ishia_run_stop_004
       rect:
         serializedVersion: 2
-        x: 2957
+        x: 2959
         y: 2511
-        width: 161
+        width: 162
         height: 370
       alignment: 9
-      pivot: {x: 0.3354, y: 0.01351}
+      pivot: {x: 0.33951, y: 0.01351}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -2802,12 +2802,12 @@ TextureImporter:
       name: ishia_run_stop_005
       rect:
         serializedVersion: 2
-        x: 3875
+        x: 3869
         y: 2512
-        width: 163
+        width: 164
         height: 369
       alignment: 9
-      pivot: {x: 0.33129, y: 0.01626}
+      pivot: {x: 0.33537, y: 0.01626}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -2824,7 +2824,7 @@ TextureImporter:
       name: ishia_run_stop_006
       rect:
         serializedVersion: 2
-        x: 3224
+        x: 3225
         y: 2901
         width: 163
         height: 375
@@ -3066,7 +3066,7 @@ TextureImporter:
       name: ishia_wall_bump_000
       rect:
         serializedVersion: 2
-        x: 1901
+        x: 1902
         y: 2896
         width: 168
         height: 380
@@ -3110,7 +3110,7 @@ TextureImporter:
       name: ishia_wall_bump_002
       rect:
         serializedVersion: 2
-        x: 1914
+        x: 2061
         y: 2132
         width: 180
         height: 367
@@ -3132,7 +3132,7 @@ TextureImporter:
       name: ishia_wall_bump_003
       rect:
         serializedVersion: 2
-        x: 1130
+        x: 1128
         y: 2509
         width: 176
         height: 372
@@ -3176,7 +3176,7 @@ TextureImporter:
       name: ishia_wall_bump_006
       rect:
         serializedVersion: 2
-        x: 3395
+        x: 3396
         y: 2901
         width: 172
         height: 375
@@ -3198,7 +3198,7 @@ TextureImporter:
       name: ishia_wall_push_000
       rect:
         serializedVersion: 2
-        x: 1314
+        x: 1312
         y: 2509
         width: 179
         height: 372
@@ -3220,7 +3220,7 @@ TextureImporter:
       name: ishia_wall_push_004
       rect:
         serializedVersion: 2
-        x: 945
+        x: 943
         y: 2508
         width: 177
         height: 373
@@ -3242,7 +3242,7 @@ TextureImporter:
       name: ishia_wall_push_008
       rect:
         serializedVersion: 2
-        x: 2796
+        x: 2797
         y: 2900
         width: 173
         height: 376
@@ -3264,7 +3264,7 @@ TextureImporter:
       name: ishia_wall_push_012
       rect:
         serializedVersion: 2
-        x: 3575
+        x: 3576
         y: 2901
         width: 170
         height: 375
@@ -3286,7 +3286,7 @@ TextureImporter:
       name: ishia_wall_push_016
       rect:
         serializedVersion: 2
-        x: 2249
+        x: 2250
         y: 2899
         width: 169
         height: 377
@@ -3308,7 +3308,7 @@ TextureImporter:
       name: ishia_wall_push_020
       rect:
         serializedVersion: 2
-        x: 2426
+        x: 2427
         y: 2899
         width: 170
         height: 377
@@ -3330,7 +3330,7 @@ TextureImporter:
       name: ishia_wall_push_024
       rect:
         serializedVersion: 2
-        x: 3753
+        x: 3754
         y: 2901
         width: 173
         height: 375
@@ -3396,7 +3396,7 @@ TextureImporter:
       name: ishia_wall_release_001
       rect:
         serializedVersion: 2
-        x: 2077
+        x: 2078
         y: 2898
         width: 164
         height: 378
@@ -3420,10 +3420,10 @@ TextureImporter:
         serializedVersion: 2
         x: 1174
         y: 2892
-        width: 149
+        width: 150
         height: 384
       alignment: 9
-      pivot: {x: 0.51007, y: 0.01562}
+      pivot: {x: 0.50667, y: 0.01562}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []

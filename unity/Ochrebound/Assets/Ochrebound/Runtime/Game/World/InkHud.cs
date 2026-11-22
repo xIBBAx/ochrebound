@@ -14,9 +14,19 @@ namespace Ochrebound.Game.World
         int last = -1, seenChanges, confirmFor = -1;
         float keptUntil;
         string shown;
+        public SpriteRenderer Slip;          // the corner slip; the whole corner waits for the handback (OB-13)
+        float shownA = -1f;
+
         void LateUpdate()
         {
             if (Text == null) return;
+            float want = Ochrebound.Game.Cinema.CinematicDirector.AnyPlaying ? 0f : 1f;
+            float a = shownA < 0f ? want : Mathf.MoveTowards(shownA, want, Time.unscaledDeltaTime * 1.6f);
+            if (!Mathf.Approximately(a, shownA))
+            {
+                shownA = a; Text.alpha = a;
+                if (Slip != null) Slip.color = new Color(1, 1, 1, 0.92f * a);
+            }
             var ps = ProgressService.Instance;
             int n = ps.State.Inkmarks;
             if (ps.Changes != seenChanges) { seenChanges = ps.Changes; confirmFor = seenChanges; }

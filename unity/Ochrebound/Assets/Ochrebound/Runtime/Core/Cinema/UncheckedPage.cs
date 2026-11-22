@@ -14,7 +14,8 @@ namespace Ochrebound.Core.Cinema
     public static class UncheckedPage
     {
         public const double Length = 10.0;          // handback (input unlocks) at the end
-        public const double TitleIn = 0.8, TitleOut = 2.8, PageRelease = 2.4, TravelStart = 3.4, Arrive = 8.8;
+        // the title has left before the page does (OB-13): the page alone leads the eye down
+        public const double TitleIn = 0.8, TitleOut = 2.3, PageRelease = 2.4, TravelStart = 3.4, Arrive = 8.8;
         public const double EaseIn = 1.2, EaseOut = 1.6;
         public const double Rise = 9.0, Drift = 1.2, StartZoom = 0.94;     // start: 9 m up, 1.2 m left, slightly wider
         public const double ReducedWashIn = 3.4, ReducedCut = 4.0, ReducedWashOut = 4.6;

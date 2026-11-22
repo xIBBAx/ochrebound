@@ -19,6 +19,11 @@ namespace Ochrebound.EditorTools
             ("wind", 0.55f, 0f, true), ("town", 0.32f, 0f, true), ("water", 0.5f, 0f, true),
             ("press", 0.45f, 0.03f, false), ("plank_tap", 0.42f, 0.05f, false), ("lantern", 0.32f, 0.06f, false),
             ("bridge", 0.38f, 0.05f, false), ("paper", 0.34f, 0.06f, false),
+            // repair pass (22 Nov): the work of the town, the air's paper, the Pillars' materials
+            ("dye_dip", 0.42f, 0.05f, false), ("dye_wring", 0.38f, 0.05f, false), ("cloth_hang", 0.3f, 0.06f, false),
+            ("paper_lay", 0.3f, 0.06f, false), ("mallet", 0.5f, 0.04f, false), ("plane", 0.34f, 0.05f, false),
+            ("paper_air", 0.3f, 0.06f, false), ("lamp_hiss", 0.4f, 0f, true), ("shutter_iron", 0.42f, 0.05f, false),
+            ("lattice_wind", 0.4f, 0f, true),
         };
 
         public static SoundBank Build()

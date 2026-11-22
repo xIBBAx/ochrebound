@@ -74,6 +74,7 @@ namespace Ochrebound.EditorTools
             zone.Body = body;
             zone.Shot = vcam.gameObject;
             zone.Area = area;
+            zone.Target = target; zone.FramePoint = framePoint;
             return zone;
         }
 

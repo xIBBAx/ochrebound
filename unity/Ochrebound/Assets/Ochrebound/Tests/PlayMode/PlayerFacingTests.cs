@@ -18,7 +18,7 @@ namespace Ochrebound.Tests
     /// </summary>
     public class PlayerFacingTests : InputTestFixture
     {
-        Keyboard kb; string savedSettings; bool hadSettings; int savedRm, savedSc;
+        Keyboard kb; string savedSettings; bool hadSettings; int savedRm, savedSc, savedPrologue;
 
         public override void Setup()
         {
@@ -29,6 +29,8 @@ namespace Ochrebound.Tests
             hadSettings = PlayerPrefs.HasKey("ochre.settings"); savedSettings = PlayerPrefs.GetString("ochre.settings", "");
             savedRm = PlayerPrefs.GetInt("ochre.reduced_motion", 0); savedSc = PlayerPrefs.GetInt("ochre.sound_captions", 0);
             PlayerPrefs.SetInt("ochre.opening", 0);
+            savedPrologue = PlayerPrefs.GetInt("ochre.prologue_seen", 0);
+            PlayerPrefs.SetInt("ochre.prologue_seen", 1);          // these tests start after the first run's prologue
         }
 
         public override void TearDown()
@@ -38,6 +40,7 @@ namespace Ochrebound.Tests
             PlayerPrefs.SetInt("ochre.reduced_motion", savedRm); PlayerPrefs.SetInt("ochre.sound_captions", savedSc);
             PlayerPrefs.Save(); SettingsService.Load(); SettingsService.Apply();
             PlayerPrefs.DeleteKey("ochre.opening");
+            PlayerPrefs.SetInt("ochre.prologue_seen", savedPrologue);
             base.TearDown();
         }
 
@@ -63,6 +66,32 @@ namespace Ochrebound.Tests
             yield return Frames(3);
             var dir = Object.FindAnyObjectByType<CinematicDirector>();
             Assert.That(dir != null && dir.Playing, Is.True, "arriving from the choice plays The Unchecked Page");
+        }
+
+        [UnityTest]
+        public IEnumerator FirstRunTitleThenPrologueThenTheChoice()
+        {
+            PlayerPrefs.SetInt("ochre.prologue_seen", 0);
+            yield return Load("CharacterSelect");
+            var select = Object.FindAnyObjectByType<CharacterSelect>();
+            Assert.That(select.Prologue, Is.Not.Null, "the title scene carries the prologue");
+            yield return Tap(kb.spaceKey);                        // the title's first key
+            yield return Frames(3);
+            Assert.That(CinematicDirector.AnyPlaying, Is.True, "the first run's first key plays the illustrated prologue");
+            yield return Frames(120);                             // two seconds in: still playing, nothing chosen
+            Assert.That(select.Prologue.Finished, Is.False);
+            Press(kb.escapeKey, queueEventOnly: true);            // hold to skip
+            for (int i = 0; i < 90 && !select.Prologue.Finished; i++) yield return null;
+            Release(kb.escapeKey, queueEventOnly: true);
+            Assert.That(select.Prologue.Finished, Is.True, "holding Esc skips it");
+            yield return Tap(kb.enterKey);                        // inside the quarantine: must not set off
+            yield return Frames(10);
+            Assert.That(SceneManager.GetActiveScene().name, Is.EqualTo("CharacterSelect"), "the skip key does not also choose");
+            Assert.That(PlayerPrefs.GetInt("ochre.prologue_seen", 0), Is.EqualTo(1), "the prologue is remembered as seen");
+            yield return Frames(70);
+            yield return Tap(kb.enterKey);                        // now the choice
+            for (int i = 0; i < 400 && SceneManager.GetActiveScene().name != "SunlitMargin"; i++) yield return null;
+            Assert.That(SceneManager.GetActiveScene().name, Is.EqualTo("SunlitMargin"), "then the choice leads into the town");
         }
 
         [UnityTest]
@@ -109,8 +138,10 @@ namespace Ochrebound.Tests
             yield return Frames(5);
             var ip = Object.FindObjectsByType<InspectPoint>(FindObjectsSortMode.None).First(p => p.Id == "notice_board");
             string who = ProgressService.Instance.State.Character;
-            Assert.That(ip.Line.text, Is.EqualTo(InspectPoint.LineFor("notice_board", who)));
-            StringAssert.Contains("UNCHECKED", ip.Line.text);
+            Assert.That(StoryLane.Instance, Is.Not.Null, "lines are read in the story lane");
+            Assert.That(ip.Reading, Is.True, "the notice board's line is the one on screen");
+            Assert.That(StoryLane.Instance.Line.text, Is.EqualTo(InspectPoint.LineFor("notice_board", who)));
+            StringAssert.Contains("UNCHECKED", StoryLane.Instance.Line.text);
         }
 
         [UnityTest]

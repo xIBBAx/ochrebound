@@ -64,9 +64,18 @@ namespace Ochrebound.EditorTools
                     var p = new Progression(c);
                     foreach (var at in atelierRows) at.Render(c, p.State, who);
                     foreach (var ip in inspects) if (ip.Line != null) ip.Line.text = InspectPoint.LineFor(ip.Id, who);
-                    if (who == "ishia") Measure(rep, sc.path, cam, ortho, lightMul, "", _ => true);
+                    var lane = UnityEngine.Object.FindObjectsByType<StoryLane>(FindObjectsInactive.Include, FindObjectsSortMode.None).FirstOrDefault();
+                    if (who == "ishia") Measure(rep, sc.path, cam, ortho, lightMul, "", t => t.GetComponentInParent<StoryLane>() == null);
                     else Measure(rep, sc.path, cam, ortho, lightMul, "kai",
                                  t => t.GetComponentInParent<Atelier>() != null || (t.name == "Line" && t.GetComponentInParent<InspectPoint>() != null));
+                    // every inspect line as it is really read: in the story lane, slip fitted, footnote on the Pillars
+                    if (lane != null)
+                        foreach (var id in inspects.Select(i => i.Id).Distinct())
+                        {
+                            bool pillar = id.EndsWith("_door") || id.EndsWith("_shutter");
+                            lane.Show(lane, InspectPoint.LineFor(id, who), pillar ? InspectPoint.IndependenceNote : null);
+                            Measure(rep, sc.path, cam, ortho, lightMul, $"lane:{who}:{id}", t => t.GetComponentInParent<StoryLane>() != null);
+                        }
                 }
                 foreach (var page in new[] { PauseMenu.Page.Settings, PauseMenu.Page.Controls })
                 {
