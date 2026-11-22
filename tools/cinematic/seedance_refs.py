@@ -946,3 +946,39 @@ def style_master_v3():
     tp2 = Image.open(ART / "Clues/thumb_small.png").convert("RGBA").resize((105, 105), Image.LANCZOS)
     out.alpha_composite(tp2, (x + 200, 950))
     return grain(out, 1.6)
+
+
+# ---- Films 06-08 (22 Nov): two new first frames; everything else reuses the hosted references ---------------------
+
+def plate_hillpath_ishia_v3():
+    """F07 start: the meadow below the Copyhouse, closer and lower than Film 01's frame; the real Ishia (her concept
+    side view, unaltered) standing in the long grass at the left third, looking up and right at the window."""
+    sky = meadow_loader("sky", "sky.png").resize((W, H), Image.LANCZOS)
+    sky = light(sky, 300, 120, 1400, (255, 255, 250), 0.18)
+    sc, base_y = 0.46, 520
+    ch_full = _copyhouse(); bb = ch_full.getchannel("A").getbbox()
+    ch = grade(ch_full, gain=(1.02, 1.02, 1.04), sat=0.95)
+    ch = light(ch, 200, 0, 1900, (255, 252, 244), 0.22); ch.putalpha(ch_full.getchannel("A"))
+    soot = _soot(); ch.alpha_composite(soot)
+    ch = ch.resize((int(W * sc), int(H * sc)), Image.LANCZOS)
+    layer = Image.new("RGBA", (W, H), (0, 0, 0, 0)); layer.alpha_composite(ch, (int(W * 0.50), base_y - int(bb[3] * sc)))
+    sky.alpha_composite(layer)
+    sky.alpha_composite(_cliff_band(base_y - 10, left_y=820))
+    sky = light(sky, W * 0.5, 1000, 1300, (200, 220, 250), 0.20)
+    girl = cutout(ROOT / "art/incoming/ishia/ishia_side.png")
+    hgt = 640; girl = girl.resize((int(girl.width * hgt / girl.height), hgt), Image.LANCZOS)
+    girl = grade(girl, gain=(1.02, 1.0, 0.98), sat=1.02)
+    shadow = Image.new("RGBA", (girl.width + 200, 60), (0, 0, 0, 0))
+    ImageDraw.Draw(shadow).ellipse((60, 10, girl.width + 140, 50), fill=(20, 50, 20, 110))
+    shadow = shadow.filter(ImageFilter.GaussianBlur(12))
+    gx, gy = 330, 1050 - hgt
+    sky.alpha_composite(shadow, (gx - 100, 1050 - 34))
+    sky.alpha_composite(girl, (gx, gy))
+    sky.alpha_composite(grass_lip(990, seed=33, blur=1.6))
+    return grain(vignette(noon(sky), 0.26), 2.2)
+
+
+def plate_pillar_stair_v3():
+    """F08 start: the Pillar Stair, the big stone steps climbing right toward the terrace, white houses above."""
+    im = view_cine(67.0, 2.4, 9.0, LENS_MEADOW, loader=meadow_loader)
+    return grain(vignette(noon(im), 0.26), 2.2)

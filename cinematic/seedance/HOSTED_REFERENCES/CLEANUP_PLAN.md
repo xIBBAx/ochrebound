@@ -1,7 +1,14 @@
 # Cleanup of the temporary reference hosting. NOT EXECUTED: waits for the owner's authorisation
 
-**When.** Only after all five films (Ochrebound_Cinematic_01.mp4 to Ochrebound_Cinematic_05.mp4) have been
-generated, downloaded and checked, and the owner says go.
+**When.** Only after **all eight** films (Ochrebound_Cinematic_01.mp4 to Ochrebound_Cinematic_08.mp4) meet these
+conditions, and the owner says go:
+- generated and downloaded;
+- archived (Drive) and checked for integrity;
+- assembled into the final cinematic and integrated in Unity;
+- with no generation or reference fetch still pending.
+
+The project now holds 13 PNGs: the 11 originals plus F07_Start_HillPath_Ishia.png and F08_Start_PillarStair.png.
+
 
 1. **Check nothing still needs the URLs.** No pending generation should reference
    `https://ochrebound-seedance-refs.pages.dev/`.

@@ -1,0 +1,36 @@
+FILM 06: "EVERY MORNING" (10 s). Playback position 3 of 8: 01, 02, [06], 03, 07, 04, 08, 05
+Narrative purpose: the disturbing discovery. The pages have been coming for years, they are all the same page, and Kai
+has been catching them in secret.
+Emotional purpose: unease. The calm brother is hiding something.
+
+First frame: Film 01's frame (the meadow below the Copyhouse), minutes later.
+0-2.5    SHOT 1. Kai (16) sits up out of the grass where he lay in Film 01, stands, and walks toward the foot of the blue
+         cliff. High clear sun, breeze in the grass.
+         Sound: breeze, larks; the Copyhouse's hollow tone, faint.
+2.5-7    SHOT 2. At the cliff foot a second white page is caught among the flowers. He crouches, looks at it without
+         expression (the same bridge plan, no print), rolls it tight, and pushes it into the brass scroll tube on his
+         back. INSERT: the tube's mouth, packed with dozens of identical rolled white sheets.
+         Sound: grass under a knee; dry paper rolling; paper sliding against paper inside the tube.
+7-10     SHOT 3. He caps the tube and looks down the hill toward the white market, where the first page went. His jaw
+         sets, and he starts down.
+         Sound: the tube's brass cap, a small click; breeze.
+Last frame: Kai heading downhill, the tube on his back, the market small below.
+
+Connections: it follows Film 02 (Ishia's eyeline up and right cuts to Kai below the cliff: parallel action) and leads
+into Film 03 (back to Ishia at the counter).
+Motif: the scroll tube (in Kai's concept art), and the identical copies.
+Intended reading: Kai has guarded this place every morning for years. Today one got past him, to her.
+
+Logic
+- Caused by: Film 01's page escaping toward town; his daily round under the window.
+- Before it, the audience thinks Kai is brooding. Now it learns he collects the copies, there are many, and they are
+  identical.
+- Pays off: Film 01 (the vigil), Film 02 (her copy is one of these).
+- Sets up: Film 08 (the tube spills), Film 05 (his last look at the Copyhouse).
+- Why he acts: he protects Ishia from hope in pages he believes are forgeries ("hope is the thing he can't afford",
+  STORY.md:137-138), and from the Copyhouse.
+- Emotional consequence: suspense. The audience now knows a secret Ishia doesn't.
+- Without it: Film 08's spill is unexplained, and Film 01's vigil stays a mood.
+- Canon note (addition A9): canon says smooth pages still drift from the one window (STORY.md:180-181). That they are
+  identical, and that Kai keeps them, is new. The game can later explain them as copies of the page the machine was
+  copying when the fire started (STORY.md:326-327). The film never says so.
