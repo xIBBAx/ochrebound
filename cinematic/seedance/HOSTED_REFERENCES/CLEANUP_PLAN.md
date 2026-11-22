@@ -1,4 +1,4 @@
-# Cleanup of the temporary reference hosting. NOT EXECUTED: waits for the owner's authorisation
+# Cleanup of the temporary reference hosting. EXECUTED 22 Nov 2026 (owner-authorised): see docs/STORAGE_CLEANUP_2026-11-22.md
 
 **When.** Only after **all eight** films (Ochrebound_Cinematic_01.mp4 to Ochrebound_Cinematic_08.mp4) meet these
 conditions, and the owner says go:
