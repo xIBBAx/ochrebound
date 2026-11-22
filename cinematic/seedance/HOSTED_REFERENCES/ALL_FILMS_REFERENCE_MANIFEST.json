@@ -1,5 +1,5 @@
 {
-  "host": "catbox",
+  "host": "pages",
   "settings": {
     "model": "bytedance/seedance-2.5/us/reference-to-video",
     "resolution": "480p",
@@ -17,7 +17,7 @@
         "position": "@Image1",
         "file": "1_F01_Start_Copyhouse_Morning.png",
         "sha256": "761215bd35934c950ecb6e6c43e62df9e52244db28ebfbfdc98cdca1751106c4",
-        "url": "https://files.catbox.moe/fy0m0k.png",
+        "url": "https://ochrebound-seedance-refs.pages.dev/F01_Start_Copyhouse_Morning.png",
         "bytes": 1792843,
         "size": [
           1920,
@@ -30,7 +30,7 @@
         "position": "@Image2",
         "file": "2_Kai_Canonical_Reference.png",
         "sha256": "9c3022389faaf12f60ff6786ac3219eacd0b1eba4d916a907faae22d477f1ae2",
-        "url": "https://files.catbox.moe/wxysla.png",
+        "url": "https://ochrebound-seedance-refs.pages.dev/Kai_Canonical_Reference.png",
         "bytes": 2014315,
         "size": [
           1920,
@@ -43,7 +43,7 @@
         "position": "@Image3",
         "file": "3_Pillar_Door_Thumbprints_Reference.png",
         "sha256": "eb40292d5c225191eb7a84c613512e615295e52cae6a1ead07485a052d8626f0",
-        "url": "https://files.catbox.moe/gtzxm6.png",
+        "url": "https://ochrebound-seedance-refs.pages.dev/Pillar_Door_Thumbprints_Reference.png",
         "bytes": 2193467,
         "size": [
           1920,
@@ -56,7 +56,7 @@
         "position": "@Image4",
         "file": "4_Ochrebound_Style_Master.png",
         "sha256": "0b8aebb2f9dc93f4c74cfc13c4695bf055797e1724557b132a7ef94e8e7a3bc4",
-        "url": "https://files.catbox.moe/hczmnj.png",
+        "url": "https://ochrebound-seedance-refs.pages.dev/Ochrebound_Style_Master.png",
         "bytes": 1679744,
         "size": [
           1920,
@@ -71,7 +71,7 @@
         "position": "@Image1",
         "file": "1_F02_Start_PaperMarket_NoticeBoard.png",
         "sha256": "9f125dff5f9e933cc7e6b133e0867eb615a144366a2b25da749443dd06c845dc",
-        "url": "https://files.catbox.moe/ih311p.png",
+        "url": "https://ochrebound-seedance-refs.pages.dev/F02_Start_PaperMarket_NoticeBoard.png",
         "bytes": 1588627,
         "size": [
           1920,
@@ -84,7 +84,7 @@
         "position": "@Image2",
         "file": "2_Ishia_Canonical_Reference.png",
         "sha256": "6bc57db511ebeae91317c974e3cd12580d0dc391fc14d324dcd3de74df798b81",
-        "url": "https://files.catbox.moe/wbof55.png",
+        "url": "https://ochrebound-seedance-refs.pages.dev/Ishia_Canonical_Reference.png",
         "bytes": 2312226,
         "size": [
           1920,
@@ -97,7 +97,7 @@
         "position": "@Image3",
         "file": "3_Unchecked_Page_Canonical_Reference.png",
         "sha256": "686cf653ae0acbef146f27e162c7e9146c35412091f5b359dec5728862b22b97",
-        "url": "https://files.catbox.moe/hjc60q.png",
+        "url": "https://ochrebound-seedance-refs.pages.dev/Unchecked_Page_Canonical_Reference.png",
         "bytes": 1911763,
         "size": [
           1920,
@@ -110,7 +110,7 @@
         "position": "@Image4",
         "file": "4_Ochrebound_Style_Master.png",
         "sha256": "0b8aebb2f9dc93f4c74cfc13c4695bf055797e1724557b132a7ef94e8e7a3bc4",
-        "url": "https://files.catbox.moe/hczmnj.png",
+        "url": "https://ochrebound-seedance-refs.pages.dev/Ochrebound_Style_Master.png",
         "bytes": 1679744,
         "size": [
           1920,
@@ -125,7 +125,7 @@
         "position": "@Image1",
         "file": "1_F03_Start_TwoPages_MarketCounter.png",
         "sha256": "9f6f4f99755ee1079dfcf1049bb632d30db3b1bd6ab7451a21ae310422650372",
-        "url": "https://files.catbox.moe/x7rxkf.png",
+        "url": "https://ochrebound-seedance-refs.pages.dev/F03_Start_TwoPages_MarketCounter.png",
         "bytes": 1962048,
         "size": [
           1920,
@@ -138,7 +138,7 @@
         "position": "@Image2",
         "file": "2_Ishia_Canonical_Reference.png",
         "sha256": "6bc57db511ebeae91317c974e3cd12580d0dc391fc14d324dcd3de74df798b81",
-        "url": "https://files.catbox.moe/wbof55.png",
+        "url": "https://ochrebound-seedance-refs.pages.dev/Ishia_Canonical_Reference.png",
         "bytes": 2312226,
         "size": [
           1920,
@@ -151,7 +151,7 @@
         "position": "@Image3",
         "file": "3_Memory_Lamplit_Workshop_Reference.png",
         "sha256": "aef889d1513f6704a9dff3a75fd4e42120e5237948c16f2ebb6c13fb3113465a",
-        "url": "https://files.catbox.moe/mj07h4.png",
+        "url": "https://ochrebound-seedance-refs.pages.dev/Memory_Lamplit_Workshop_Reference.png",
         "bytes": 1824931,
         "size": [
           1920,
@@ -164,7 +164,7 @@
         "position": "@Image4",
         "file": "4_Ochrebound_Style_Master.png",
         "sha256": "0b8aebb2f9dc93f4c74cfc13c4695bf055797e1724557b132a7ef94e8e7a3bc4",
-        "url": "https://files.catbox.moe/hczmnj.png",
+        "url": "https://ochrebound-seedance-refs.pages.dev/Ochrebound_Style_Master.png",
         "bytes": 1679744,
         "size": [
           1920,
@@ -179,7 +179,7 @@
         "position": "@Image1",
         "file": "1_F04_Start_Copyhouse_Night_ThreeYearsAgo.png",
         "sha256": "cde93ca5d164785961100fc24e242653e949b435227c5d09c4daf858e74aaf77",
-        "url": "https://files.catbox.moe/qb15bn.png",
+        "url": "https://ochrebound-seedance-refs.pages.dev/F04_Start_Copyhouse_Night_ThreeYearsAgo.png",
         "bytes": 1416020,
         "size": [
           1920,
@@ -192,7 +192,7 @@
         "position": "@Image2",
         "file": "2_Kai_Canonical_Reference.png",
         "sha256": "9c3022389faaf12f60ff6786ac3219eacd0b1eba4d916a907faae22d477f1ae2",
-        "url": "https://files.catbox.moe/wxysla.png",
+        "url": "https://ochrebound-seedance-refs.pages.dev/Kai_Canonical_Reference.png",
         "bytes": 2014315,
         "size": [
           1920,
@@ -205,7 +205,7 @@
         "position": "@Image3",
         "file": "3_Ishia_Canonical_Reference.png",
         "sha256": "6bc57db511ebeae91317c974e3cd12580d0dc391fc14d324dcd3de74df798b81",
-        "url": "https://files.catbox.moe/wbof55.png",
+        "url": "https://ochrebound-seedance-refs.pages.dev/Ishia_Canonical_Reference.png",
         "bytes": 2312226,
         "size": [
           1920,
@@ -218,7 +218,7 @@
         "position": "@Image4",
         "file": "4_Ochrebound_Style_Master.png",
         "sha256": "0b8aebb2f9dc93f4c74cfc13c4695bf055797e1724557b132a7ef94e8e7a3bc4",
-        "url": "https://files.catbox.moe/hczmnj.png",
+        "url": "https://ochrebound-seedance-refs.pages.dev/Ochrebound_Style_Master.png",
         "bytes": 1679744,
         "size": [
           1920,
@@ -233,7 +233,7 @@
         "position": "@Image1",
         "file": "1_F05_Start_ClaudePillar_Door.png",
         "sha256": "4e3fc244c680411d494f7cb7f2a32be4ea7eb2a556de323cccbd4d9d1ce06fd5",
-        "url": "https://files.catbox.moe/zcjys5.png",
+        "url": "https://ochrebound-seedance-refs.pages.dev/F05_Start_ClaudePillar_Door.png",
         "bytes": 1952377,
         "size": [
           1920,
@@ -246,7 +246,7 @@
         "position": "@Image2",
         "file": "2_Ishia_Canonical_Reference.png",
         "sha256": "6bc57db511ebeae91317c974e3cd12580d0dc391fc14d324dcd3de74df798b81",
-        "url": "https://files.catbox.moe/wbof55.png",
+        "url": "https://ochrebound-seedance-refs.pages.dev/Ishia_Canonical_Reference.png",
         "bytes": 2312226,
         "size": [
           1920,
@@ -259,7 +259,7 @@
         "position": "@Image3",
         "file": "3_Kai_Canonical_Reference.png",
         "sha256": "9c3022389faaf12f60ff6786ac3219eacd0b1eba4d916a907faae22d477f1ae2",
-        "url": "https://files.catbox.moe/wxysla.png",
+        "url": "https://ochrebound-seedance-refs.pages.dev/Kai_Canonical_Reference.png",
         "bytes": 2014315,
         "size": [
           1920,
@@ -272,7 +272,7 @@
         "position": "@Image4",
         "file": "4_Pillar_Door_Thumbprints_Reference.png",
         "sha256": "eb40292d5c225191eb7a84c613512e615295e52cae6a1ead07485a052d8626f0",
-        "url": "https://files.catbox.moe/gtzxm6.png",
+        "url": "https://ochrebound-seedance-refs.pages.dev/Pillar_Door_Thumbprints_Reference.png",
         "bytes": 2193467,
         "size": [
           1920,
@@ -285,7 +285,7 @@
         "position": "@Image5",
         "file": "5_Ochrebound_Style_Master.png",
         "sha256": "0b8aebb2f9dc93f4c74cfc13c4695bf055797e1724557b132a7ef94e8e7a3bc4",
-        "url": "https://files.catbox.moe/hczmnj.png",
+        "url": "https://ochrebound-seedance-refs.pages.dev/Ochrebound_Style_Master.png",
         "bytes": 1679744,
         "size": [
           1920,
