@@ -1,0 +1,11 @@
+@Image1 is the first frame.
+Ishia corresponds to @Image2. Use only her appearance, face, hairstyle and clothing. Do not use the image background.
+The deep-indigo coat with gold embroidered stars on its shoulders corresponds to the coat in @Image3. The night of the memory corresponds to @Image4. The painting style corresponds to @Image5.
+Painted fantasy illustration in motion, calm and bright: saturated cobalt-blue sky with a few white clouds, vivid emerald meadow grass full of tiny white wildflowers, pale white stone architecture with blue-violet shadows, deep blue cliffs, a long old stone wall with round towers climbing the green hill, clear high sunlight with crisp shadows, soft painterly brushwork, slow gliding camera. The memory alone is a quiet moonlit night.
+
+Shot 1 (0-2.5 s): The frame of @Image1. Ishia, fourteen, stands in the long grass looking up at the Copyhouse's high window, the breeze lifting her red scarf. Slowly she raises her fingertips to her left cheek.
+Shot 2 (2.5-8 s): Match cut on her cheek into a quiet moonlit night three years earlier, very close: a younger Ishia, eleven, rests her cheek against deep-indigo wool, right beside a gold embroidered star on the shoulder of a coat. A hand rests gently on the back of her head. The picture sways slowly with the steps of someone walking. Beyond the shoulder, out of focus, a few orange embers drift up like fireflies among the stars. Her red scarf hangs down. We never see the face of the one carrying her: only the coat, the star and the hand.
+Shot 3 (8-10 s): Back in the bright morning. Close-up of Ishia, fourteen, fingertips still on her cheek, eyes wet, a small warm smile. She turns and runs up the hill.
+
+Camera: still in shot 1 with a slow push toward her face; very close in shot 2, softly swaying with the walking steps; a still close-up in shot 3.
+Do not show the face of the person carrying her, and do not show any adult face or body. Do not show any written words, letters or numbers. No one speaks. Keep Ishia exactly as in @Image2, younger in shot 2.

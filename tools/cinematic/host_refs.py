@@ -34,6 +34,9 @@ EXPECT = {
     "03": ["1_F03_Start_TwoPages_MarketCounter.png", "2_Ishia_Canonical_Reference.png", "3_Memory_Lamplit_Workshop_Reference.png", "4_Ochrebound_Style_Master.png"],
     "04": ["1_F04_Start_Copyhouse_Night_ThreeYearsAgo.png", "2_Kai_Canonical_Reference.png", "3_Ishia_Canonical_Reference.png", "4_Ochrebound_Style_Master.png"],
     "05": ["1_F05_Start_ClaudePillar_Door.png", "2_Ishia_Canonical_Reference.png", "3_Kai_Canonical_Reference.png", "4_Pillar_Door_Thumbprints_Reference.png", "5_Ochrebound_Style_Master.png"],
+    "06": ["1_F01_Start_Copyhouse_Morning.png", "2_Kai_Canonical_Reference.png", "3_Unchecked_Page_Canonical_Reference.png", "4_Ochrebound_Style_Master.png"],
+    "07": ["1_F07_Start_HillPath_Ishia.png", "2_Ishia_Canonical_Reference.png", "3_Kai_Canonical_Reference.png", "4_F04_Start_Copyhouse_Night_ThreeYearsAgo.png", "5_Ochrebound_Style_Master.png"],
+    "08": ["1_F08_Start_PillarStair.png", "2_Ishia_Canonical_Reference.png", "3_Kai_Canonical_Reference.png", "4_Unchecked_Page_Canonical_Reference.png", "5_Ochrebound_Style_Master.png"],
 }
 SETTINGS = {"model": "bytedance/seedance-2.5/us/reference-to-video", "resolution": "480p", "duration": "10",
             "aspect_ratio": "16:9", "generate_audio": False, "task": "reference", "video_urls": [], "audio_urls": [],
@@ -82,6 +85,7 @@ def validate(url, src):
     with urllib.request.urlopen(req, timeout=60) as resp:
         body = resp.read()
         r["status"] = resp.status
+        r["final_url"] = resp.geturl()
         r["content_type"] = resp.headers.get("Content-Type", "")
     r["bytes"] = len(body)
     r["sha256_match"] = hashlib.sha256(body).hexdigest() == sha(src)
@@ -156,8 +160,8 @@ def main():
     (OUT / "ALL_FILMS_REFERENCE_MANIFEST.json").write_text(json.dumps(allm, indent=2) + "\n")
     lens = [len(json.loads((OUT / f"FILM_{n}_image_urls.json").read_text())["image_urls"]) for n in EXPECT]
     print("manifest lengths", lens)
-    assert lens == [4, 4, 4, 4, 5]
-    print("DONE: all five films hosted and verified; no model was called")
+    assert lens == [len(EXPECT[n]) for n in EXPECT]
+    print(f"DONE: all {len(EXPECT)} films hosted and verified; no model was called")
 
 
 if __name__ == "__main__":
