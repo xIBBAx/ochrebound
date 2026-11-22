@@ -25,6 +25,9 @@ namespace Ochrebound.EditorTools
                 else hash = head;
             }
             catch (System.Exception e) { Debug.LogWarning("Ochrebound: build stamp without git: " + e.Message); }
+            // a build made from a copy of the project (the web build copy) names the commit it was synced from
+            var forced = System.Environment.GetEnvironmentVariable("OCHRE_BUILD_HASH");
+            if (!string.IsNullOrEmpty(forced)) hash = forced;
             if (hash.Length > 7) hash = hash.Substring(0, 7);
             string dir = ProjectSetup.Root + "/Resources";
             System.IO.Directory.CreateDirectory(dir);
