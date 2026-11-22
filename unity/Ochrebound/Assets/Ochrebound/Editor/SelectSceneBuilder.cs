@@ -105,6 +105,18 @@ namespace Ochrebound.EditorTools
                         var r = SR(file, sp, tr, new Vector3(x, -1.69f, 0.08f), order + 5);
                         r.transform.localScale = Vector3.one * 1.29f;
                         planes.Add(new Ochrebound.Game.Cinema.PrologueScene.Plane { Sprite = r, Parallax = par[1] });
+                        if (file.StartsWith("ishia"))
+                        {
+                            // the Unfinished Atlas open between her hands: a madder-red cover and its cream page edge
+                            var cover = SR("Atlas (cover)", paper, tr, new Vector3(x + 0.21f, -1.69f + 1.19f, 0.07f), order + 6);
+                            cover.drawMode = SpriteDrawMode.Sliced; cover.size = new Vector2(0.09f, 0.3f); cover.color = new Color(0.56f, 0.2f, 0.15f, 1f);
+                            cover.transform.localRotation = Quaternion.Euler(0, 0, -24f);
+                            var pages = SR("Atlas (pages)", paper, tr, new Vector3(x + 0.17f, -1.69f + 1.2f, 0.072f), order + 6);
+                            pages.drawMode = SpriteDrawMode.Sliced; pages.size = new Vector2(0.05f, 0.27f); pages.color = new Color(0.95f, 0.91f, 0.82f, 1f);
+                            pages.transform.localRotation = Quaternion.Euler(0, 0, -24f);
+                            planes.Add(new Ochrebound.Game.Cinema.PrologueScene.Plane { Sprite = cover, Parallax = par[1] });
+                            planes.Add(new Ochrebound.Game.Cinema.PrologueScene.Plane { Sprite = pages, Parallax = par[1] });
+                        }
                     }
                 }
                 tabs[i] = new Ochrebound.Game.Cinema.PrologueScene.Tableau { Root = tr, Planes = planes.ToArray(), Bed = beds[i], BedVolume = i == 0 ? 0.35f : 0.45f };

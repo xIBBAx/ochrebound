@@ -29,7 +29,7 @@ namespace Ochrebound.Game
         public float Width = 5.0f;
         public string TitleScene = "CharacterSelect";
 
-        public enum Page { Main, Settings, Controls }
+        public enum Page { Main, Settings, Controls, Recollections }
         public bool IsOpen { get; private set; }
         public static bool AnyOpen => open != null;
         public static int ClosedFrame { get; private set; } = -1;
@@ -50,7 +50,7 @@ namespace Ochrebound.Game
 
         bool CanOpen()
         {
-            if (CinematicDirector.AnyPlaying || CharacterSelect.SettingOff) return false;
+            if (CinematicDirector.AnyPlaying || Ochrebound.Game.Cinema.FilmPlayer.Playing || CharacterSelect.SettingOff) return false;
             foreach (var a in FindObjectsByType<Atelier>(FindObjectsSortMode.None)) if (a.IsOpen || a.ClosedFrame == Time.frameCount) return false;
             return Time.frameCount != ClosedFrame;
         }
@@ -139,8 +139,23 @@ namespace Ochrebound.Game
                     r.Add(new Row { Label = InTitleScene ? "Back to the choice" : "Resume", Confirm = Close });
                     r.Add(new Row { Label = "Settings", Confirm = () => Show(Page.Settings) });
                     r.Add(new Row { Label = "Controls", Confirm = () => Show(Page.Controls) });
+                    if (PlayerPrefs.GetInt("ochre.prologue_seen", 0) == 1)
+                        r.Add(new Row { Label = "Recollections", Confirm = () => Show(Page.Recollections) });
                     if (!InTitleScene) r.Add(new Row { Label = "Back to the title", Confirm = () => { Close(); SceneManager.LoadScene(TitleScene); } });
                     if (!web) r.Add(new Row { Label = "Quit the game", Confirm = Application.Quit });
+                    break;
+                case Page.Recollections:
+                    // the opening, both mornings, and the other takes: each plays full screen and returns here
+                    foreach (var f in Ochrebound.Core.Cinema.Films.Recollections)
+                    {
+                        var film = f;
+                        r.Add(new Row { Label = film.Title, Confirm = () =>
+                        {
+                            Close();
+                            Ochrebound.Game.Cinema.FilmPlayer.Play(film, _ => { Open(); Show(Page.Recollections); });
+                        } });
+                    }
+                    r.Add(new Row { Label = "Back", Confirm = () => Show(Page.Main) });
                     break;
                 case Page.Settings:
                     r.Add(new Row { Label = "Reduced motion", Value = () => onOff(SettingsService.Current.ReducedMotion), Change = _ => SettingsService.Set(x => x.ReducedMotion = !x.ReducedMotion) });
