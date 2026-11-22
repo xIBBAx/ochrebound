@@ -11,7 +11,7 @@ else
   awk '{if (NR>1) printf "file '\''%s/frames/%s.jpg'\''\nduration %.4f\n", D, prev, $2-pt; prev=$1; pt=$2} END{printf "file '\''%s/frames/%s.jpg'\''\nduration 0.0333\n", D, prev}' D="$D" "$D/frames.txt" > $TMP/list.txt
 fi
 if [ -f "$D/audio.wav" ] && [ -z "$WEB" ]; then
-  OFF=$(cat "$D/audio_offset.txt" 2>/dev/null || echo 0)
+  OFF=$(tr -d '\r\n ' < "$D/audio_offset.txt" 2>/dev/null || echo 0)
   ffmpeg -y -loglevel error -f concat -safe 0 -i $TMP/list.txt -ss "$OFF" -i "$D/audio.wav" -map 0:v -map 1:a \
     -vf "fps=30,scale=trunc(iw/2)*2:trunc(ih/2)*2" -c:v libx264 -crf 18 -pix_fmt yuv420p -c:a aac -b:a 192k -shortest "$OUT"
 else

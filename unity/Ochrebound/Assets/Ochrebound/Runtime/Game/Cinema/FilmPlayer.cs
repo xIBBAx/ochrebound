@@ -84,7 +84,7 @@ namespace Ochrebound.Game.Cinema
             video.loopPointReached += _ => Finish(true, false);
             video.errorReceived += (_, msg) => { Debug.LogWarning($"[film] {Film.File}: {msg}"); Finish(false, false); };
             PlayerInput2D.Lock(this);
-            AudioPause.Set(this, true);
+            Ochrebound.Game.Audio.AudioBus.FilmDuck = 0f;            // the game's own sound out from under the film
             started = Time.unscaledTime;
             video.Prepare();
         }
@@ -127,7 +127,7 @@ namespace Ochrebound.Game.Cinema
             finished = true; Succeeded = ok;
             if (video != null) video.Stop();
             PlayerInput2D.Unlock(this, 0.15f);                          // the key that skipped must not also play
-            AudioPause.Set(this, false);
+            Ochrebound.Game.Audio.AudioBus.FilmDuck = 1f;
             if (current == this) current = null;
             var cb = done; done = null;
             if (rt != null) rt.Release();
@@ -137,7 +137,7 @@ namespace Ochrebound.Game.Cinema
 
         void OnDestroy()
         {
-            if (!finished) { PlayerInput2D.Unlock(this); AudioPause.Set(this, false); if (current == this) current = null; }
+            if (!finished) { PlayerInput2D.Unlock(this); Ochrebound.Game.Audio.AudioBus.FilmDuck = 1f; if (current == this) current = null; }
         }
     }
 }
