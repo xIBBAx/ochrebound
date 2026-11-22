@@ -61,3 +61,11 @@ fonts. Fraunces and Literata (used before Milestone 1 WS5) were removed from the
 ## Clue textures
 
 `Art/Clues/thumb_large.png`, `thumb_small.png`, `chalk_slot.png`: painted by `tools/art/paint_clues.py` (this repo).
+
+## Cinematic reference plates (cinematic/seedance)
+
+Built by `tools/cinematic/seedance_refs.py` from this repo's own art. One outside texture:
+
+| File | Asset | Authors | Licence | Source | Fetched |
+|---|---|---|---|---|---|
+| `D:/ochrebound-refs/polyhaven/weathered_planks_diff_2k.jpg` (used in `plates/F03_Start_TwoPages_MarketCounter.png`, painted down) | Weathered Planks, diffuse, 2k | Dario Barresi (processing), Dimitrios Savva (photography) | CC0 1.0 | https://polyhaven.com/a/weathered_planks | 2026-11-22 |
