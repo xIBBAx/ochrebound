@@ -1,0 +1,12 @@
+# First-run flow in the real Windows player (forced with -ochre-prologue -ochre-branch): title, the opening film
+# (a few seconds, then hold Esc to skip), the choice (Ishia is focused), her morning film, The Unchecked Page, play.
+wait 3
+tap space
+wait 9
+hold escape 1.4
+wait 2.2
+tap enter
+wait 11
+wait 13
+hold d 1.6
+wait 1.5

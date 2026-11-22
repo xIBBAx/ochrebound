@@ -13,6 +13,22 @@ is in force. **Story boundary:** the game ends when the Claude Code Pillar door 
 - **Earlier work.** EditMode 82/82, PlayMode 17/17, motion gate 104/104 and dye QA 158/158 passed before the meadow
   revamp. Re-run them after the current changes.
 
+## Done and verified since (22 Nov, later)
+- **The edit and its sound.** `tools/cinematic/assemble.py` and `mix_opening.py` produce the 90.3 s opening, both
+  mornings and the two other takes, now in `unity/Ochrebound/Assets/StreamingAssets/Cinematics`. Mix: -20 LUFS,
+  -2.3 dBTP (earshot). Every distinct video has a player-reachable use (catalog test).
+- **The game.** The Meadow Light world is exported (375 tiles, 851 .meta untouched). The films are in the game:
+  `FilmPlayer` (first run, the chosen one's morning, Recollections on the pause menu). The threshold ending is at the
+  Claude Code door (`ThresholdEnding`).
+- **Tests.** EditMode 86/86 and PlayMode 19/19 (threshold, films, flow).
+- **The real Windows build** (`unity/Ochrebound/Builds/Windows`):
+  - The first-run flow plays: title, opening film, skip, choice, Ishia's morning, The Unchecked Page, play
+    (`captures/repair/after/win_first_run/first_run.mp4`).
+  - The threshold works: door opens, card, keep walking (`captures/repair/after/win_threshold/threshold.mp4`).
+- **A bug found and fixed in the build.** The game went silent after any film, because pausing the AudioListener while
+  a VideoPlayer was playing left Windows audio at digital zero. Films now duck the game's buses (`AudioBus.FilmDuck`).
+  Re-verified: sound runs continuously, -19 to -26 dBFS.
+
 ## In progress, in this order
 1. The cinematic edit (`tools/cinematic/assemble.py`) into `cinematic/edit/out/`: prologue master, Ishia branch, Kai
    branch, archive clips, all 1280x720 H.264.
@@ -34,4 +50,7 @@ tools/art/paint.py, world_export.py and world_repaint.sh, art/spec/style.json, a
 AmbienceDirector.cs and AudioBankBuilder.cs (Meadow Light). Commit them after a passing setup and test run.
 
 ## Next concrete action
-Write `tools/cinematic/assemble.py` and render `cinematic/edit/out/prologue_master.mp4`.
+1. The WebGL candidate (sync to `/mnt/d/ochrebound-web/Ochrebound`, build, `webgl_site.py`), then headed Chrome with
+   `web_play.js`: films (autoplay after the first key), Recollections, the threshold, crouch, save, reopen.
+2. Perf (`-ochre-perf`), type audit, copy audit, opening_check, release_check.
+3. The remaining motion items and the audit-ID ledger (docs/MILESTONE_1_EXECUTION_STATUS.md), then the final report.

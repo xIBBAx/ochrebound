@@ -1,0 +1,8 @@
+# Returning player (opening and Ishia's morning already seen): title, choice, The Unchecked Page, play. No film.
+wait 3
+tap space
+wait 2.5
+tap enter
+wait 14
+hold d 1.6
+wait 2

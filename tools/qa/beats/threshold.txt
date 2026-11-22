@@ -1,0 +1,13 @@
+# The threshold (spawned at the Claude Code door with -ochre-spawn 75.8): press Interact, watch the door open and the
+# card come up, then choose "Keep walking the Margin" (down twice, Enter), and walk a step.
+wait 2.5
+tap e
+wait 6.5
+tap s
+wait 0.4
+tap s
+wait 0.6
+tap enter
+wait 2.5
+hold a 0.6
+wait 1
