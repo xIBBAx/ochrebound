@@ -1,0 +1,14 @@
+FILM 10: "THE EMPTY CORNER" (about 8 s). Plays only if Kai is chosen: after the choice, before "The Unchecked Page".
+Purpose: the choice has a consequence. Kai's motive: to face the Copyhouse and stop hiding its pages.
+Feeling: resolve, carried quietly.
+One continuous shot (first frame: Kai, as drawn, from behind on the terrace; the Copyhouse far off on its cliff).
+0-3   He draws one rolled copy from the brass tube on his back and unrolls it.
+3-6   He holds it up against the sky. The camera drifts over his shoulder: the thin, too-clean paper glows, and through it
+      the Copyhouse's dark window sits exactly in the empty corner where a thumbprint should be.
+6-8   He lowers the page, still looking at the window. His jaw sets.
+Camera: a slow over-the-shoulder drift.
+Sound (post): breeze over grass; larks; paper; the Copyhouse's hollow tone under it all.
+Last frame: the window. Cut to the game's opening frame (the same window), and "The Unchecked Page" plays into gameplay.
+Logic: it follows Film 05's split (Kai turned to the Copyhouse) and pays off Films 06 and 08 (the tube) and 02 (the empty
+corner). The image says it without words: the print is missing, and the window is where the answer is.
+Canon: smooth pages carry no print (STORY.md:66-69); the Copyhouse window (STORY.md:180-181). Nothing new is revealed.

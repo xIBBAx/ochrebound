@@ -982,3 +982,46 @@ def plate_pillar_stair_v3():
     """F08 start: the Pillar Stair, the big stone steps climbing right toward the terrace, white houses above."""
     im = view_cine(67.0, 2.4, 9.0, LENS_MEADOW, loader=meadow_loader)
     return grain(vignette(noon(im), 0.26), 2.2)
+
+
+# ---- Films 09/10 (22 Nov): the choice films, one per sibling, one attachment each (first frame with the character) --
+
+def _place(img, fig, x, feet_y, h):
+    fig = fig.resize((int(fig.width * h / fig.height), h), Image.LANCZOS)
+    sh = Image.new("RGBA", (fig.width + 160, 50), (0, 0, 0, 0))
+    ImageDraw.Draw(sh).ellipse((50, 8, fig.width + 110, 42), fill=(20, 30, 50, 90))
+    img.alpha_composite(sh.filter(ImageFilter.GaussianBlur(10)), (x - 80, feet_y - 28))
+    img.alpha_composite(fig, (x, feet_y - h))
+    return img
+
+
+def plate_ishia_door_v3():
+    """F09 start (Ishia chosen): Ishia, as drawn (concept side view), standing before the Claude Code Pillar's warm
+    door on the terrace, facing it; the door, plaque, lamp and prints exactly as the game places them (plate F05)."""
+    im = Image.open(OUT / "plates/F05_Start_ClaudePillar_Door.png").convert("RGBA")
+    girl = grade(cutout(ROOT / "art/incoming/ishia/ishia_side.png"), gain=(1.02, 1.0, 0.98), sat=1.02)
+    im = _place(im, girl, 560, 985, 400)
+    return grain(light(im, 960, 700, 520, (255, 200, 128), 0.12), 1.4)
+
+
+def plate_kai_terrace_v3():
+    """F10 start (Kai chosen): from behind Kai (concept back view) on the Pillar terrace's parapet, the Copyhouse far
+    off on its deep blue cliff across the meadows, cobalt sky."""
+    sky = meadow_loader("sky", "sky.png").resize((W, H), Image.LANCZOS)
+    sky = light(sky, 300, 120, 1400, (255, 255, 250), 0.18)
+    sc, base_y = 0.34, 470
+    ch_full = _copyhouse(); bb = ch_full.getchannel("A").getbbox()
+    ch = grade(ch_full, gain=(1.02, 1.02, 1.04), sat=0.95); ch.putalpha(ch_full.getchannel("A")); ch.alpha_composite(_soot())
+    ch = ch.resize((int(W * sc), int(H * sc)), Image.LANCZOS)
+    lay = Image.new("RGBA", (W, H), (0, 0, 0, 0)); lay.alpha_composite(ch, (int(W * 0.56), base_y - int(bb[3] * sc)))
+    sky.alpha_composite(lay)
+    sky.alpha_composite(_cliff_band(base_y - 8, left_y=700))
+    sky = light(sky, W * 0.5, 820, 1300, (200, 220, 250), 0.22)
+    sky.alpha_composite(grass_lip(760, seed=41, blur=3.0))                 # the meadows between, softer with distance
+    # the terrace parapet underfoot: the repainted play layer's own stone, a band across the bottom
+    wall = view(76.0, 3.6, 7.6, W, layers=["play"], sky=False, loader=meadow_loader).crop((0, 600, W, 1080))
+    band = Image.new("RGBA", (W, H), (0, 0, 0, 0)); band.alpha_composite(wall, (0, 860))
+    sky.alpha_composite(band)
+    boy = grade(cutout(ROOT / "art/incoming/kai/kai_back.png"), gain=(1.0, 1.0, 1.02), sat=1.0)
+    sky = _place(sky, boy, 420, 900, 640)
+    return grain(vignette(noon(sky), 0.26), 2.2)
