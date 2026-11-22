@@ -108,8 +108,14 @@ def main():
         print("PROBLEMS:\n  " + "\n  ".join(problems)); sys.exit(1)
     if dry:
         print("dry run: files, hashes and prompt mappings OK; nothing uploaded"); return
-    host = "catbox" if "--catbox" in sys.argv else "fal"
-    if host == "fal":
+    host = "catbox" if "--catbox" in sys.argv else ("pages" if "--pages" in sys.argv else "fal")
+    if host == "pages":
+        # owner's isolated Cloudflare Pages project (cinematic/seedance/pages_refs, deployed with wrangler): the files are
+        # already published; this maps each to its production URL and verifies it like any other upload
+        base = sys.argv[sys.argv.index("--pages") + 1].rstrip("/")
+        def upload(p):
+            return f"{base}/{re.sub(r'^[0-9]_', '', Path(p).name)}"
+    elif host == "fal":
         if not load_key():
             sys.exit("NO KEY: set FAL_KEY or write it to ~/.config/fal/key (mode 600). Nothing was uploaded.")
         import fal_client
