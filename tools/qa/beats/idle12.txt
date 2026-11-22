@@ -1,0 +1,2 @@
+# a stationary view: stand still and let the place work for twelve seconds
+wait 12

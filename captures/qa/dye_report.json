@@ -7,19 +7,19 @@
     "hex": null,
     "drawings_missing": 0,
     "missing_examples": [],
-    "leak_share": 0.002,
+    "leak_share": 0.0024,
     "ink_moved_share": 0.0,
-    "ink_pixels": 14094,
-    "line_gap_L": 15.9,
+    "ink_pixels": 13679,
+    "line_gap_L": 16.3,
     "fidelity_dE": null,
     "fidelity_dHue": null,
     "clip_share": 0.0,
     "shading_ratio_median": 1.0,
     "dE_vs_original": 0.0,
     "garment_lab": [
-     29.3,
+     29.6,
      40.3,
-     30.3
+     30.7
     ]
    },
    "tunic_teal": {
@@ -28,19 +28,19 @@
     "hex": null,
     "drawings_missing": 0,
     "missing_examples": [],
-    "leak_share": 0.0009,
+    "leak_share": 0.0008,
     "ink_moved_share": 0.0,
-    "ink_pixels": 24815,
-    "line_gap_L": 12.4,
+    "ink_pixels": 30709,
+    "line_gap_L": 12.1,
     "fidelity_dE": null,
     "fidelity_dHue": null,
     "clip_share": 0.0,
     "shading_ratio_median": 1.0,
     "dE_vs_original": 0.0,
     "garment_lab": [
-     25.1,
-     -8.3,
-     3.5
+     24.7,
+     -8.1,
+     2.9
     ]
    },
    "scarf_saffron": {
@@ -49,19 +49,19 @@
     "hex": "#d29a35",
     "drawings_missing": 0,
     "missing_examples": [],
-    "leak_share": 0.002,
+    "leak_share": 0.0024,
     "ink_moved_share": 0.0,
-    "ink_pixels": 14094,
-    "line_gap_L": 40.2,
+    "ink_pixels": 13679,
+    "line_gap_L": 40.7,
     "fidelity_dE": 0.2,
-    "fidelity_dHue": 0.2,
-    "clip_share": 0.0005,
+    "fidelity_dHue": 0.1,
+    "clip_share": 0.0006,
     "shading_ratio_median": 1.012,
-    "dE_vs_original": 49.3,
+    "dE_vs_original": 49.4,
     "garment_lab": [
-     61.0,
+     61.6,
      11.0,
-     54.0
+     54.4
     ]
    },
    "scarf_indigo": {
@@ -70,19 +70,19 @@
     "hex": "#3e548f",
     "drawings_missing": 0,
     "missing_examples": [],
-    "leak_share": 0.002,
+    "leak_share": 0.0024,
     "ink_moved_share": 0.0,
-    "ink_pixels": 14094,
-    "line_gap_L": 18.8,
-    "fidelity_dE": 0.4,
-    "fidelity_dHue": 0.7,
+    "ink_pixels": 13679,
+    "line_gap_L": 19.1,
+    "fidelity_dE": 0.3,
+    "fidelity_dHue": 0.5,
     "clip_share": 0.0,
     "shading_ratio_median": 1.003,
-    "dE_vs_original": 70.0,
+    "dE_vs_original": 70.6,
     "garment_lab": [
-     32.6,
-     9.7,
-     -32.6
+     33.0,
+     9.6,
+     -32.8
     ]
    },
    "tunic_madder": {
@@ -91,19 +91,19 @@
     "hex": "#8c3b2f",
     "drawings_missing": 0,
     "missing_examples": [],
-    "leak_share": 0.0009,
+    "leak_share": 0.0008,
     "ink_moved_share": 0.0,
-    "ink_pixels": 24815,
-    "line_gap_L": 19.4,
-    "fidelity_dE": 0.4,
-    "fidelity_dHue": 0.6,
+    "ink_pixels": 30709,
+    "line_gap_L": 18.9,
+    "fidelity_dE": 0.5,
+    "fidelity_dHue": 0.7,
     "clip_share": 0.0002,
     "shading_ratio_median": 1.005,
-    "dE_vs_original": 45.8,
+    "dE_vs_original": 45.4,
     "garment_lab": [
-     33.6,
-     32.3,
-     22.9
+     33.1,
+     32.0,
+     22.6
     ]
    },
    "tunic_ochre": {
@@ -112,38 +112,38 @@
     "hex": "#b7812f",
     "drawings_missing": 0,
     "missing_examples": [],
-    "leak_share": 0.0009,
+    "leak_share": 0.0008,
     "ink_moved_share": 0.001,
-    "ink_pixels": 24815,
-    "line_gap_L": 35.7,
+    "ink_pixels": 30709,
+    "line_gap_L": 35.3,
     "fidelity_dE": 0.3,
     "fidelity_dHue": 0.2,
-    "clip_share": 0.0014,
+    "clip_share": 0.0011,
     "shading_ratio_median": 1.01,
-    "dE_vs_original": 57.6,
+    "dE_vs_original": 57.3,
     "garment_lab": [
-     54.8,
-     12.8,
-     48.1
+     54.1,
+     12.7,
+     47.5
     ]
    },
    "_outfits_min_separation": {
-    "scarf_vermilion+tunic_madder": 25.2,
-    "scarf_vermilion+tunic_ochre": 25.2,
-    "scarf_saffron+tunic_teal": 31.8,
-    "scarf_saffron+tunic_madder": 25.2,
-    "scarf_saffron+tunic_ochre": 25.2,
-    "scarf_indigo+tunic_teal": 45.3,
-    "scarf_indigo+tunic_madder": 25.2,
-    "scarf_indigo+tunic_ochre": 25.2
+    "scarf_vermilion+tunic_madder": 24.6,
+    "scarf_vermilion+tunic_ochre": 26.3,
+    "scarf_saffron+tunic_teal": 32.9,
+    "scarf_saffron+tunic_madder": 24.6,
+    "scarf_saffron+tunic_ochre": 26.3,
+    "scarf_indigo+tunic_teal": 45.7,
+    "scarf_indigo+tunic_madder": 24.6,
+    "scarf_indigo+tunic_ochre": 26.3
    },
    "_original_design_separation": {
-    "scarf~skin": 27.6,
-    "scarf~hair": 52.4,
-    "scarf~leather": 33.3,
-    "tunic~leather": 23.5,
-    "tunic~cream": 51.3,
-    "tunic~embroidery": 22.3
+    "scarf~skin": 27.4,
+    "scarf~hair": 52.7,
+    "scarf~leather": 33.5,
+    "tunic~leather": 23.6,
+    "tunic~cream": 49.5,
+    "tunic~embroidery": 22.9
    },
    "_neighbours": {
     "scarf": [
@@ -165,18 +165,18 @@
     "hex": null,
     "drawings_missing": 0,
     "missing_examples": [],
-    "leak_share": 0.0155,
+    "leak_share": 0.0149,
     "ink_moved_share": 0.0,
-    "ink_pixels": 82916,
-    "line_gap_L": 14.6,
+    "ink_pixels": 84251,
+    "line_gap_L": 14.4,
     "fidelity_dE": null,
     "fidelity_dHue": null,
     "clip_share": 0.0,
     "shading_ratio_median": 1.0,
     "dE_vs_original": 0.0,
     "garment_lab": [
-     27.0,
-     8.3,
+     26.6,
+     8.6,
      -28.9
     ]
    },
@@ -186,19 +186,19 @@
     "hex": null,
     "drawings_missing": 0,
     "missing_examples": [],
-    "leak_share": 0.0046,
+    "leak_share": 0.0044,
     "ink_moved_share": 0.0,
-    "ink_pixels": 18066,
-    "line_gap_L": 19.1,
+    "ink_pixels": 15667,
+    "line_gap_L": 17.9,
     "fidelity_dE": null,
     "fidelity_dHue": null,
     "clip_share": 0.0,
     "shading_ratio_median": 1.0,
     "dE_vs_original": 0.0,
     "garment_lab": [
-     32.7,
-     29.6,
-     33.0
+     31.4,
+     29.5,
+     32.5
     ]
    },
    "coat_forest": {
@@ -207,18 +207,18 @@
     "hex": "#3d5a3e",
     "drawings_missing": 0,
     "missing_examples": [],
-    "leak_share": 0.0155,
+    "leak_share": 0.0149,
     "ink_moved_share": 0.0,
-    "ink_pixels": 82916,
-    "line_gap_L": 23.7,
+    "ink_pixels": 84251,
+    "line_gap_L": 23.5,
     "fidelity_dE": 2.1,
-    "fidelity_dHue": 4.1,
+    "fidelity_dHue": 4.0,
     "clip_share": 0.0,
     "shading_ratio_median": 1.003,
-    "dE_vs_original": 49.0,
+    "dE_vs_original": 49.1,
     "garment_lab": [
-     37.6,
-     -17.6,
+     37.3,
+     -17.5,
      11.3
     ]
    },
@@ -228,19 +228,19 @@
     "hex": "#682c2a",
     "drawings_missing": 0,
     "missing_examples": [],
-    "leak_share": 0.0155,
+    "leak_share": 0.0149,
     "ink_moved_share": 0.0,
-    "ink_pixels": 82916,
-    "line_gap_L": 15.9,
-    "fidelity_dE": 3.1,
-    "fidelity_dHue": 5.4,
+    "ink_pixels": 84251,
+    "line_gap_L": 15.7,
+    "fidelity_dE": 3.2,
+    "fidelity_dHue": 5.5,
     "clip_share": 0.0,
     "shading_ratio_median": 1.001,
-    "dE_vs_original": 45.5,
+    "dE_vs_original": 45.2,
     "garment_lab": [
-     28.4,
+     28.1,
      28.2,
-     12.0
+     11.9
     ]
    },
    "scarf_ash": {
@@ -249,53 +249,53 @@
     "hex": "#8d8985",
     "drawings_missing": 0,
     "missing_examples": [],
-    "leak_share": 0.0046,
+    "leak_share": 0.0044,
     "ink_moved_share": 0.0,
-    "ink_pixels": 18066,
-    "line_gap_L": 35.4,
-    "fidelity_dE": 0.5,
+    "ink_pixels": 15667,
+    "line_gap_L": 33.5,
+    "fidelity_dE": 0.7,
     "fidelity_dHue": 0.0,
     "clip_share": 0.0,
-    "shading_ratio_median": 1.003,
-    "dE_vs_original": 46.6,
+    "shading_ratio_median": 1.004,
+    "dE_vs_original": 45.9,
     "garment_lab": [
-     53.3,
-     1.2,
+     51.5,
+     1.3,
      2.5
     ]
    },
    "_outfits_min_separation": {
-    "coat_indigo+scarf_ash": 22.5,
+    "coat_indigo+scarf_ash": 22.9,
     "coat_forest+scarf_rust": 32.9,
-    "coat_forest+scarf_ash": 22.5,
-    "coat_oxblood+scarf_rust": 19.0,
-    "coat_oxblood+scarf_ash": 19.0
+    "coat_forest+scarf_ash": 22.9,
+    "coat_oxblood+scarf_rust": 18.8,
+    "coat_oxblood+scarf_ash": 18.8
    },
    "_original_design_separation": {
-    "coat~skin": 65.9,
-    "coat~hair": 40.8,
-    "coat~cream": 61.0,
-    "coat~leather": 48.0,
-    "scarf~hair": 41.8,
-    "scarf~leather": 25.0,
-    "scarf~skin": 24.8,
-    "scarf~brass": 27.3,
-    "scarf~coat": 65.8,
-    "scarf~cream": 35.8
+    "coat~skin": 65.2,
+    "coat~cream": 60.8,
+    "coat~hair": 41.0,
+    "coat~leather": 47.4,
+    "scarf~hair": 40.1,
+    "scarf~coat": 65.0,
+    "scarf~skin": 25.1,
+    "scarf~leather": 24.5,
+    "scarf~brass": 28.5,
+    "scarf~cream": 36.2
    },
    "_neighbours": {
     "coat": [
      "skin",
-     "hair",
      "cream",
+     "hair",
      "leather"
     ],
     "scarf": [
      "hair",
-     "leather",
-     "skin",
-     "brass",
      "coat",
+     "skin",
+     "leather",
+     "brass",
      "cream"
     ]
    }
@@ -315,7 +315,7 @@
    "item": "scarf_vermilion",
    "check": "leakage",
    "pass": true,
-   "value": 0.002,
+   "value": 0.0024,
    "limit": "<= 2%"
   },
   {
@@ -355,7 +355,7 @@
    "item": "tunic_teal",
    "check": "leakage",
    "pass": true,
-   "value": 0.0009,
+   "value": 0.0008,
    "limit": "<= 2%"
   },
   {
@@ -395,7 +395,7 @@
    "item": "scarf_saffron",
    "check": "leakage",
    "pass": true,
-   "value": 0.002,
+   "value": 0.0024,
    "limit": "<= 2%"
   },
   {
@@ -411,7 +411,7 @@
    "item": "scarf_saffron",
    "check": "line_reads",
    "pass": true,
-   "value": 40.2,
+   "value": 40.7,
    "limit": ">= 15.0 L* (min of 15, original)"
   },
   {
@@ -427,7 +427,7 @@
    "item": "scarf_saffron",
    "check": "clipping",
    "pass": true,
-   "value": 0.0005,
+   "value": 0.0006,
    "limit": "<= 1%"
   },
   {
@@ -435,7 +435,7 @@
    "item": "scarf_saffron",
    "check": "distinct_from_original",
    "pass": true,
-   "value": 49.3,
+   "value": 49.4,
    "limit": ">= 12 dE"
   },
   {
@@ -445,7 +445,7 @@
    "pass": true,
    "value": [
     0.2,
-    0.2
+    0.1
    ],
    "limit": "<= 8 dE, <= 10 deg hue"
   },
@@ -462,7 +462,7 @@
    "item": "scarf_indigo",
    "check": "leakage",
    "pass": true,
-   "value": 0.002,
+   "value": 0.0024,
    "limit": "<= 2%"
   },
   {
@@ -478,7 +478,7 @@
    "item": "scarf_indigo",
    "check": "line_reads",
    "pass": true,
-   "value": 18.8,
+   "value": 19.1,
    "limit": ">= 15.0 L* (min of 15, original)"
   },
   {
@@ -502,7 +502,7 @@
    "item": "scarf_indigo",
    "check": "distinct_from_original",
    "pass": true,
-   "value": 70.0,
+   "value": 70.6,
    "limit": ">= 12 dE"
   },
   {
@@ -511,8 +511,8 @@
    "check": "fidelity",
    "pass": true,
    "value": [
-    0.4,
-    0.7
+    0.3,
+    0.5
    ],
    "limit": "<= 8 dE, <= 10 deg hue"
   },
@@ -529,7 +529,7 @@
    "item": "tunic_madder",
    "check": "leakage",
    "pass": true,
-   "value": 0.0009,
+   "value": 0.0008,
    "limit": "<= 2%"
   },
   {
@@ -545,8 +545,8 @@
    "item": "tunic_madder",
    "check": "line_reads",
    "pass": true,
-   "value": 19.4,
-   "limit": ">= 12.4 L* (min of 15, original)"
+   "value": 18.9,
+   "limit": ">= 12.1 L* (min of 15, original)"
   },
   {
    "character": "ishia",
@@ -569,7 +569,7 @@
    "item": "tunic_madder",
    "check": "distinct_from_original",
    "pass": true,
-   "value": 45.8,
+   "value": 45.4,
    "limit": ">= 12 dE"
   },
   {
@@ -578,8 +578,8 @@
    "check": "fidelity",
    "pass": true,
    "value": [
-    0.4,
-    0.6
+    0.5,
+    0.7
    ],
    "limit": "<= 8 dE, <= 10 deg hue"
   },
@@ -596,7 +596,7 @@
    "item": "tunic_ochre",
    "check": "leakage",
    "pass": true,
-   "value": 0.0009,
+   "value": 0.0008,
    "limit": "<= 2%"
   },
   {
@@ -612,8 +612,8 @@
    "item": "tunic_ochre",
    "check": "line_reads",
    "pass": true,
-   "value": 35.7,
-   "limit": ">= 12.4 L* (min of 15, original)"
+   "value": 35.3,
+   "limit": ">= 12.1 L* (min of 15, original)"
   },
   {
    "character": "ishia",
@@ -628,7 +628,7 @@
    "item": "tunic_ochre",
    "check": "clipping",
    "pass": true,
-   "value": 0.0014,
+   "value": 0.0011,
    "limit": "<= 1%"
   },
   {
@@ -636,7 +636,7 @@
    "item": "tunic_ochre",
    "check": "distinct_from_original",
    "pass": true,
-   "value": 57.6,
+   "value": 57.3,
    "limit": ">= 12 dE"
   },
   {
@@ -655,7 +655,7 @@
    "item": "tunic_teal|tunic_madder",
    "check": "distinct_siblings",
    "pass": true,
-   "value": 45.8,
+   "value": 45.4,
    "limit": ">= 10 dE"
   },
   {
@@ -663,7 +663,7 @@
    "item": "tunic_teal|tunic_ochre",
    "check": "distinct_siblings",
    "pass": true,
-   "value": 57.6,
+   "value": 57.3,
    "limit": ">= 10 dE"
   },
   {
@@ -671,7 +671,7 @@
    "item": "tunic_madder|tunic_ochre",
    "check": "distinct_siblings",
    "pass": true,
-   "value": 38.3,
+   "value": 37.9,
    "limit": ">= 10 dE"
   },
   {
@@ -679,7 +679,7 @@
    "item": "scarf_vermilion|scarf_saffron",
    "check": "distinct_siblings",
    "pass": true,
-   "value": 49.3,
+   "value": 49.4,
    "limit": ">= 10 dE"
   },
   {
@@ -687,7 +687,7 @@
    "item": "scarf_vermilion|scarf_indigo",
    "check": "distinct_siblings",
    "pass": true,
-   "value": 70.0,
+   "value": 70.6,
    "limit": ">= 10 dE"
   },
   {
@@ -695,7 +695,7 @@
    "item": "scarf_saffron|scarf_indigo",
    "check": "distinct_siblings",
    "pass": true,
-   "value": 91.1,
+   "value": 91.8,
    "limit": ">= 10 dE"
   },
   {
@@ -703,7 +703,7 @@
    "item": "scarf_vermilion+tunic_madder",
    "check": "separation:tunic~leather",
    "pass": true,
-   "value": 25.2,
+   "value": 24.6,
    "limit": ">= 10 dE"
   },
   {
@@ -711,7 +711,7 @@
    "item": "scarf_vermilion+tunic_madder",
    "check": "separation:tunic~cream",
    "pass": true,
-   "value": 41.7,
+   "value": 40.0,
    "limit": ">= 10 dE"
   },
   {
@@ -719,7 +719,7 @@
    "item": "scarf_vermilion+tunic_madder",
    "check": "separation:tunic~embroidery",
    "pass": true,
-   "value": 31.9,
+   "value": 31.6,
    "limit": ">= 10 dE"
   },
   {
@@ -727,7 +727,7 @@
    "item": "scarf_vermilion+tunic_ochre",
    "check": "separation:tunic~leather",
    "pass": true,
-   "value": 44.8,
+   "value": 43.9,
    "limit": ">= 10 dE"
   },
   {
@@ -735,7 +735,7 @@
    "item": "scarf_vermilion+tunic_ochre",
    "check": "separation:tunic~cream",
    "pass": true,
-   "value": 25.2,
+   "value": 26.3,
    "limit": ">= 10 dE"
   },
   {
@@ -743,7 +743,7 @@
    "item": "scarf_vermilion+tunic_ochre",
    "check": "separation:tunic~embroidery",
    "pass": true,
-   "value": 35.7,
+   "value": 34.9,
    "limit": ">= 10 dE"
   },
   {
@@ -751,7 +751,7 @@
    "item": "scarf_saffron+tunic_teal",
    "check": "separation:scarf~skin",
    "pass": true,
-   "value": 31.8,
+   "value": 32.9,
    "limit": ">= 10 dE"
   },
   {
@@ -759,7 +759,7 @@
    "item": "scarf_saffron+tunic_teal",
    "check": "separation:scarf~hair",
    "pass": true,
-   "value": 75.7,
+   "value": 76.4,
    "limit": ">= 10 dE"
   },
   {
@@ -767,7 +767,7 @@
    "item": "scarf_saffron+tunic_teal",
    "check": "separation:scarf~leather",
    "pass": true,
-   "value": 53.3,
+   "value": 54.0,
    "limit": ">= 10 dE"
   },
   {
@@ -775,7 +775,7 @@
    "item": "scarf_saffron+tunic_madder",
    "check": "separation:scarf~skin",
    "pass": true,
-   "value": 31.8,
+   "value": 32.9,
    "limit": ">= 10 dE"
   },
   {
@@ -783,7 +783,7 @@
    "item": "scarf_saffron+tunic_madder",
    "check": "separation:scarf~hair",
    "pass": true,
-   "value": 75.7,
+   "value": 76.4,
    "limit": ">= 10 dE"
   },
   {
@@ -791,7 +791,7 @@
    "item": "scarf_saffron+tunic_madder",
    "check": "separation:scarf~leather",
    "pass": true,
-   "value": 53.3,
+   "value": 54.0,
    "limit": ">= 10 dE"
   },
   {
@@ -799,7 +799,7 @@
    "item": "scarf_saffron+tunic_madder",
    "check": "separation:tunic~leather",
    "pass": true,
-   "value": 25.2,
+   "value": 24.6,
    "limit": ">= 10 dE"
   },
   {
@@ -807,7 +807,7 @@
    "item": "scarf_saffron+tunic_madder",
    "check": "separation:tunic~cream",
    "pass": true,
-   "value": 41.7,
+   "value": 40.0,
    "limit": ">= 10 dE"
   },
   {
@@ -815,7 +815,7 @@
    "item": "scarf_saffron+tunic_madder",
    "check": "separation:tunic~embroidery",
    "pass": true,
-   "value": 31.9,
+   "value": 31.6,
    "limit": ">= 10 dE"
   },
   {
@@ -823,7 +823,7 @@
    "item": "scarf_saffron+tunic_ochre",
    "check": "separation:scarf~skin",
    "pass": true,
-   "value": 31.8,
+   "value": 32.9,
    "limit": ">= 10 dE"
   },
   {
@@ -831,7 +831,7 @@
    "item": "scarf_saffron+tunic_ochre",
    "check": "separation:scarf~hair",
    "pass": true,
-   "value": 75.7,
+   "value": 76.4,
    "limit": ">= 10 dE"
   },
   {
@@ -839,7 +839,7 @@
    "item": "scarf_saffron+tunic_ochre",
    "check": "separation:scarf~leather",
    "pass": true,
-   "value": 53.3,
+   "value": 54.0,
    "limit": ">= 10 dE"
   },
   {
@@ -847,7 +847,7 @@
    "item": "scarf_saffron+tunic_ochre",
    "check": "separation:tunic~leather",
    "pass": true,
-   "value": 44.8,
+   "value": 43.9,
    "limit": ">= 10 dE"
   },
   {
@@ -855,7 +855,7 @@
    "item": "scarf_saffron+tunic_ochre",
    "check": "separation:tunic~cream",
    "pass": true,
-   "value": 25.2,
+   "value": 26.3,
    "limit": ">= 10 dE"
   },
   {
@@ -863,7 +863,7 @@
    "item": "scarf_saffron+tunic_ochre",
    "check": "separation:tunic~embroidery",
    "pass": true,
-   "value": 35.7,
+   "value": 34.9,
    "limit": ">= 10 dE"
   },
   {
@@ -871,7 +871,7 @@
    "item": "scarf_indigo+tunic_teal",
    "check": "separation:scarf~skin",
    "pass": true,
-   "value": 64.2,
+   "value": 63.8,
    "limit": ">= 10 dE"
   },
   {
@@ -879,7 +879,7 @@
    "item": "scarf_indigo+tunic_teal",
    "check": "separation:scarf~hair",
    "pass": true,
-   "value": 45.3,
+   "value": 45.7,
    "limit": ">= 10 dE"
   },
   {
@@ -887,7 +887,7 @@
    "item": "scarf_indigo+tunic_teal",
    "check": "separation:scarf~leather",
    "pass": true,
-   "value": 51.0,
+   "value": 51.3,
    "limit": ">= 10 dE"
   },
   {
@@ -895,7 +895,7 @@
    "item": "scarf_indigo+tunic_madder",
    "check": "separation:scarf~skin",
    "pass": true,
-   "value": 64.2,
+   "value": 63.8,
    "limit": ">= 10 dE"
   },
   {
@@ -903,7 +903,7 @@
    "item": "scarf_indigo+tunic_madder",
    "check": "separation:scarf~hair",
    "pass": true,
-   "value": 45.3,
+   "value": 45.7,
    "limit": ">= 10 dE"
   },
   {
@@ -911,7 +911,7 @@
    "item": "scarf_indigo+tunic_madder",
    "check": "separation:scarf~leather",
    "pass": true,
-   "value": 51.0,
+   "value": 51.3,
    "limit": ">= 10 dE"
   },
   {
@@ -919,7 +919,7 @@
    "item": "scarf_indigo+tunic_madder",
    "check": "separation:tunic~leather",
    "pass": true,
-   "value": 25.2,
+   "value": 24.6,
    "limit": ">= 10 dE"
   },
   {
@@ -927,7 +927,7 @@
    "item": "scarf_indigo+tunic_madder",
    "check": "separation:tunic~cream",
    "pass": true,
-   "value": 41.7,
+   "value": 40.0,
    "limit": ">= 10 dE"
   },
   {
@@ -935,7 +935,7 @@
    "item": "scarf_indigo+tunic_madder",
    "check": "separation:tunic~embroidery",
    "pass": true,
-   "value": 31.9,
+   "value": 31.6,
    "limit": ">= 10 dE"
   },
   {
@@ -943,7 +943,7 @@
    "item": "scarf_indigo+tunic_ochre",
    "check": "separation:scarf~skin",
    "pass": true,
-   "value": 64.2,
+   "value": 63.8,
    "limit": ">= 10 dE"
   },
   {
@@ -951,7 +951,7 @@
    "item": "scarf_indigo+tunic_ochre",
    "check": "separation:scarf~hair",
    "pass": true,
-   "value": 45.3,
+   "value": 45.7,
    "limit": ">= 10 dE"
   },
   {
@@ -959,7 +959,7 @@
    "item": "scarf_indigo+tunic_ochre",
    "check": "separation:scarf~leather",
    "pass": true,
-   "value": 51.0,
+   "value": 51.3,
    "limit": ">= 10 dE"
   },
   {
@@ -967,7 +967,7 @@
    "item": "scarf_indigo+tunic_ochre",
    "check": "separation:tunic~leather",
    "pass": true,
-   "value": 44.8,
+   "value": 43.9,
    "limit": ">= 10 dE"
   },
   {
@@ -975,7 +975,7 @@
    "item": "scarf_indigo+tunic_ochre",
    "check": "separation:tunic~cream",
    "pass": true,
-   "value": 25.2,
+   "value": 26.3,
    "limit": ">= 10 dE"
   },
   {
@@ -983,7 +983,7 @@
    "item": "scarf_indigo+tunic_ochre",
    "check": "separation:tunic~embroidery",
    "pass": true,
-   "value": 35.7,
+   "value": 34.9,
    "limit": ">= 10 dE"
   },
   {
@@ -999,7 +999,7 @@
    "item": "coat_indigo",
    "check": "leakage",
    "pass": true,
-   "value": 0.0155,
+   "value": 0.0149,
    "limit": "<= 2%"
   },
   {
@@ -1039,7 +1039,7 @@
    "item": "scarf_rust",
    "check": "leakage",
    "pass": true,
-   "value": 0.0046,
+   "value": 0.0044,
    "limit": "<= 2%"
   },
   {
@@ -1079,7 +1079,7 @@
    "item": "coat_forest",
    "check": "leakage",
    "pass": true,
-   "value": 0.0155,
+   "value": 0.0149,
    "limit": "<= 2%"
   },
   {
@@ -1095,8 +1095,8 @@
    "item": "coat_forest",
    "check": "line_reads",
    "pass": true,
-   "value": 23.7,
-   "limit": ">= 14.6 L* (min of 15, original)"
+   "value": 23.5,
+   "limit": ">= 14.4 L* (min of 15, original)"
   },
   {
    "character": "kai",
@@ -1119,7 +1119,7 @@
    "item": "coat_forest",
    "check": "distinct_from_original",
    "pass": true,
-   "value": 49.0,
+   "value": 49.1,
    "limit": ">= 12 dE"
   },
   {
@@ -1129,7 +1129,7 @@
    "pass": true,
    "value": [
     2.1,
-    4.1
+    4.0
    ],
    "limit": "<= 8 dE, <= 10 deg hue"
   },
@@ -1146,7 +1146,7 @@
    "item": "coat_oxblood",
    "check": "leakage",
    "pass": true,
-   "value": 0.0155,
+   "value": 0.0149,
    "limit": "<= 2%"
   },
   {
@@ -1162,8 +1162,8 @@
    "item": "coat_oxblood",
    "check": "line_reads",
    "pass": true,
-   "value": 15.9,
-   "limit": ">= 14.6 L* (min of 15, original)"
+   "value": 15.7,
+   "limit": ">= 14.4 L* (min of 15, original)"
   },
   {
    "character": "kai",
@@ -1186,7 +1186,7 @@
    "item": "coat_oxblood",
    "check": "distinct_from_original",
    "pass": true,
-   "value": 45.5,
+   "value": 45.2,
    "limit": ">= 12 dE"
   },
   {
@@ -1195,8 +1195,8 @@
    "check": "fidelity",
    "pass": true,
    "value": [
-    3.1,
-    5.4
+    3.2,
+    5.5
    ],
    "limit": "<= 8 dE, <= 10 deg hue"
   },
@@ -1213,7 +1213,7 @@
    "item": "scarf_ash",
    "check": "leakage",
    "pass": true,
-   "value": 0.0046,
+   "value": 0.0044,
    "limit": "<= 2%"
   },
   {
@@ -1229,7 +1229,7 @@
    "item": "scarf_ash",
    "check": "line_reads",
    "pass": true,
-   "value": 35.4,
+   "value": 33.5,
    "limit": ">= 15.0 L* (min of 15, original)"
   },
   {
@@ -1237,7 +1237,7 @@
    "item": "scarf_ash",
    "check": "shading",
    "pass": true,
-   "value": 1.003,
+   "value": 1.004,
    "limit": "0.7-1.4"
   },
   {
@@ -1253,7 +1253,7 @@
    "item": "scarf_ash",
    "check": "distinct_from_original",
    "pass": true,
-   "value": 46.6,
+   "value": 45.9,
    "limit": ">= 12 dE"
   },
   {
@@ -1262,7 +1262,7 @@
    "check": "fidelity",
    "pass": true,
    "value": [
-    0.5,
+    0.7,
     0.0
    ],
    "limit": "<= 8 dE, <= 10 deg hue"
@@ -1272,7 +1272,7 @@
    "item": "coat_indigo|coat_forest",
    "check": "distinct_siblings",
    "pass": true,
-   "value": 49.0,
+   "value": 49.1,
    "limit": ">= 10 dE"
   },
   {
@@ -1280,7 +1280,7 @@
    "item": "coat_indigo|coat_oxblood",
    "check": "distinct_siblings",
    "pass": true,
-   "value": 45.5,
+   "value": 45.2,
    "limit": ">= 10 dE"
   },
   {
@@ -1288,7 +1288,7 @@
    "item": "coat_forest|coat_oxblood",
    "check": "distinct_siblings",
    "pass": true,
-   "value": 46.8,
+   "value": 46.6,
    "limit": ">= 10 dE"
   },
   {
@@ -1296,7 +1296,7 @@
    "item": "scarf_rust|scarf_ash",
    "check": "distinct_siblings",
    "pass": true,
-   "value": 46.6,
+   "value": 45.9,
    "limit": ">= 10 dE"
   },
   {
@@ -1304,31 +1304,7 @@
    "item": "coat_indigo+scarf_ash",
    "check": "separation:scarf~hair",
    "pass": true,
-   "value": 44.9,
-   "limit": ">= 10 dE"
-  },
-  {
-   "character": "kai",
-   "item": "coat_indigo+scarf_ash",
-   "check": "separation:scarf~leather",
-   "pass": true,
-   "value": 35.4,
-   "limit": ">= 10 dE"
-  },
-  {
-   "character": "kai",
-   "item": "coat_indigo+scarf_ash",
-   "check": "separation:scarf~skin",
-   "pass": true,
-   "value": 32.1,
-   "limit": ">= 10 dE"
-  },
-  {
-   "character": "kai",
-   "item": "coat_indigo+scarf_ash",
-   "check": "separation:scarf~brass",
-   "pass": true,
-   "value": 37.4,
+   "value": 42.7,
    "limit": ">= 10 dE"
   },
   {
@@ -1336,7 +1312,31 @@
    "item": "coat_indigo+scarf_ash",
    "check": "separation:scarf~coat",
    "pass": true,
-   "value": 41.6,
+   "value": 40.6,
+   "limit": ">= 10 dE"
+  },
+  {
+   "character": "kai",
+   "item": "coat_indigo+scarf_ash",
+   "check": "separation:scarf~skin",
+   "pass": true,
+   "value": 31.8,
+   "limit": ">= 10 dE"
+  },
+  {
+   "character": "kai",
+   "item": "coat_indigo+scarf_ash",
+   "check": "separation:scarf~leather",
+   "pass": true,
+   "value": 34.1,
+   "limit": ">= 10 dE"
+  },
+  {
+   "character": "kai",
+   "item": "coat_indigo+scarf_ash",
+   "check": "separation:scarf~brass",
+   "pass": true,
+   "value": 37.6,
    "limit": ">= 10 dE"
   },
   {
@@ -1344,7 +1344,7 @@
    "item": "coat_indigo+scarf_ash",
    "check": "separation:scarf~cream",
    "pass": true,
-   "value": 22.5,
+   "value": 22.9,
    "limit": ">= 10 dE"
   },
   {
@@ -1352,15 +1352,7 @@
    "item": "coat_forest+scarf_rust",
    "check": "separation:coat~skin",
    "pass": true,
-   "value": 42.2,
-   "limit": ">= 10 dE"
-  },
-  {
-   "character": "kai",
-   "item": "coat_forest+scarf_rust",
-   "check": "separation:coat~hair",
-   "pass": true,
-   "value": 37.5,
+   "value": 41.9,
    "limit": ">= 10 dE"
   },
   {
@@ -1368,7 +1360,15 @@
    "item": "coat_forest+scarf_rust",
    "check": "separation:coat~cream",
    "pass": true,
-   "value": 36.8,
+   "value": 37.0,
+   "limit": ">= 10 dE"
+  },
+  {
+   "character": "kai",
+   "item": "coat_forest+scarf_rust",
+   "check": "separation:coat~hair",
+   "pass": true,
+   "value": 36.7,
    "limit": ">= 10 dE"
   },
   {
@@ -1384,7 +1384,7 @@
    "item": "coat_forest+scarf_rust",
    "check": "separation:scarf~coat",
    "pass": true,
-   "value": 52.3,
+   "value": 52.0,
    "limit": ">= 10 dE"
   },
   {
@@ -1392,15 +1392,7 @@
    "item": "coat_forest+scarf_ash",
    "check": "separation:coat~skin",
    "pass": true,
-   "value": 42.2,
-   "limit": ">= 10 dE"
-  },
-  {
-   "character": "kai",
-   "item": "coat_forest+scarf_ash",
-   "check": "separation:coat~hair",
-   "pass": true,
-   "value": 37.5,
+   "value": 41.9,
    "limit": ">= 10 dE"
   },
   {
@@ -1408,7 +1400,15 @@
    "item": "coat_forest+scarf_ash",
    "check": "separation:coat~cream",
    "pass": true,
-   "value": 36.8,
+   "value": 37.0,
+   "limit": ">= 10 dE"
+  },
+  {
+   "character": "kai",
+   "item": "coat_forest+scarf_ash",
+   "check": "separation:coat~hair",
+   "pass": true,
+   "value": 36.7,
    "limit": ">= 10 dE"
   },
   {
@@ -1424,31 +1424,7 @@
    "item": "coat_forest+scarf_ash",
    "check": "separation:scarf~hair",
    "pass": true,
-   "value": 44.9,
-   "limit": ">= 10 dE"
-  },
-  {
-   "character": "kai",
-   "item": "coat_forest+scarf_ash",
-   "check": "separation:scarf~leather",
-   "pass": true,
-   "value": 35.4,
-   "limit": ">= 10 dE"
-  },
-  {
-   "character": "kai",
-   "item": "coat_forest+scarf_ash",
-   "check": "separation:scarf~skin",
-   "pass": true,
-   "value": 32.1,
-   "limit": ">= 10 dE"
-  },
-  {
-   "character": "kai",
-   "item": "coat_forest+scarf_ash",
-   "check": "separation:scarf~brass",
-   "pass": true,
-   "value": 37.4,
+   "value": 42.7,
    "limit": ">= 10 dE"
   },
   {
@@ -1456,7 +1432,31 @@
    "item": "coat_forest+scarf_ash",
    "check": "separation:scarf~coat",
    "pass": true,
-   "value": 26.1,
+   "value": 25.2,
+   "limit": ">= 10 dE"
+  },
+  {
+   "character": "kai",
+   "item": "coat_forest+scarf_ash",
+   "check": "separation:scarf~skin",
+   "pass": true,
+   "value": 31.8,
+   "limit": ">= 10 dE"
+  },
+  {
+   "character": "kai",
+   "item": "coat_forest+scarf_ash",
+   "check": "separation:scarf~leather",
+   "pass": true,
+   "value": 34.1,
+   "limit": ">= 10 dE"
+  },
+  {
+   "character": "kai",
+   "item": "coat_forest+scarf_ash",
+   "check": "separation:scarf~brass",
+   "pass": true,
+   "value": 37.6,
    "limit": ">= 10 dE"
   },
   {
@@ -1464,7 +1464,7 @@
    "item": "coat_forest+scarf_ash",
    "check": "separation:scarf~cream",
    "pass": true,
-   "value": 22.5,
+   "value": 22.9,
    "limit": ">= 10 dE"
   },
   {
@@ -1472,15 +1472,7 @@
    "item": "coat_oxblood+scarf_rust",
    "check": "separation:coat~skin",
    "pass": true,
-   "value": 33.6,
-   "limit": ">= 10 dE"
-  },
-  {
-   "character": "kai",
-   "item": "coat_oxblood+scarf_rust",
-   "check": "separation:coat~hair",
-   "pass": true,
-   "value": 29.5,
+   "value": 32.9,
    "limit": ">= 10 dE"
   },
   {
@@ -1488,7 +1480,15 @@
    "item": "coat_oxblood+scarf_rust",
    "check": "separation:coat~cream",
    "pass": true,
-   "value": 38.4,
+   "value": 38.0,
+   "limit": ">= 10 dE"
+  },
+  {
+   "character": "kai",
+   "item": "coat_oxblood+scarf_rust",
+   "check": "separation:coat~hair",
+   "pass": true,
+   "value": 29.0,
    "limit": ">= 10 dE"
   },
   {
@@ -1496,7 +1496,7 @@
    "item": "coat_oxblood+scarf_rust",
    "check": "separation:coat~leather",
    "pass": true,
-   "value": 19.0,
+   "value": 18.8,
    "limit": ">= 10 dE"
   },
   {
@@ -1504,7 +1504,7 @@
    "item": "coat_oxblood+scarf_rust",
    "check": "separation:scarf~coat",
    "pass": true,
-   "value": 21.6,
+   "value": 21.0,
    "limit": ">= 10 dE"
   },
   {
@@ -1512,69 +1512,13 @@
    "item": "coat_oxblood+scarf_ash",
    "check": "separation:coat~skin",
    "pass": true,
-   "value": 33.6,
-   "limit": ">= 10 dE"
-  },
-  {
-   "character": "kai",
-   "item": "coat_oxblood+scarf_ash",
-   "check": "separation:coat~hair",
-   "pass": true,
-   "value": 29.5,
+   "value": 32.9,
    "limit": ">= 10 dE"
   },
   {
    "character": "kai",
    "item": "coat_oxblood+scarf_ash",
    "check": "separation:coat~cream",
-   "pass": true,
-   "value": 38.4,
-   "limit": ">= 10 dE"
-  },
-  {
-   "character": "kai",
-   "item": "coat_oxblood+scarf_ash",
-   "check": "separation:coat~leather",
-   "pass": true,
-   "value": 19.0,
-   "limit": ">= 10 dE"
-  },
-  {
-   "character": "kai",
-   "item": "coat_oxblood+scarf_ash",
-   "check": "separation:scarf~hair",
-   "pass": true,
-   "value": 44.9,
-   "limit": ">= 10 dE"
-  },
-  {
-   "character": "kai",
-   "item": "coat_oxblood+scarf_ash",
-   "check": "separation:scarf~leather",
-   "pass": true,
-   "value": 35.4,
-   "limit": ">= 10 dE"
-  },
-  {
-   "character": "kai",
-   "item": "coat_oxblood+scarf_ash",
-   "check": "separation:scarf~skin",
-   "pass": true,
-   "value": 32.1,
-   "limit": ">= 10 dE"
-  },
-  {
-   "character": "kai",
-   "item": "coat_oxblood+scarf_ash",
-   "check": "separation:scarf~brass",
-   "pass": true,
-   "value": 37.4,
-   "limit": ">= 10 dE"
-  },
-  {
-   "character": "kai",
-   "item": "coat_oxblood+scarf_ash",
-   "check": "separation:scarf~coat",
    "pass": true,
    "value": 38.0,
    "limit": ">= 10 dE"
@@ -1582,9 +1526,65 @@
   {
    "character": "kai",
    "item": "coat_oxblood+scarf_ash",
+   "check": "separation:coat~hair",
+   "pass": true,
+   "value": 29.0,
+   "limit": ">= 10 dE"
+  },
+  {
+   "character": "kai",
+   "item": "coat_oxblood+scarf_ash",
+   "check": "separation:coat~leather",
+   "pass": true,
+   "value": 18.8,
+   "limit": ">= 10 dE"
+  },
+  {
+   "character": "kai",
+   "item": "coat_oxblood+scarf_ash",
+   "check": "separation:scarf~hair",
+   "pass": true,
+   "value": 42.7,
+   "limit": ">= 10 dE"
+  },
+  {
+   "character": "kai",
+   "item": "coat_oxblood+scarf_ash",
+   "check": "separation:scarf~coat",
+   "pass": true,
+   "value": 36.8,
+   "limit": ">= 10 dE"
+  },
+  {
+   "character": "kai",
+   "item": "coat_oxblood+scarf_ash",
+   "check": "separation:scarf~skin",
+   "pass": true,
+   "value": 31.8,
+   "limit": ">= 10 dE"
+  },
+  {
+   "character": "kai",
+   "item": "coat_oxblood+scarf_ash",
+   "check": "separation:scarf~leather",
+   "pass": true,
+   "value": 34.1,
+   "limit": ">= 10 dE"
+  },
+  {
+   "character": "kai",
+   "item": "coat_oxblood+scarf_ash",
+   "check": "separation:scarf~brass",
+   "pass": true,
+   "value": 37.6,
+   "limit": ">= 10 dE"
+  },
+  {
+   "character": "kai",
+   "item": "coat_oxblood+scarf_ash",
    "check": "separation:scarf~cream",
    "pass": true,
-   "value": 22.5,
+   "value": 22.9,
    "limit": ">= 10 dE"
   }
  ]
