@@ -3,7 +3,7 @@
 The playground's 422 (request 01a202a5-13cd-7c33-85f1-9c44c6a6cded) came from sending browser File objects as
 `image_urls`. This folder gives each film its references as public HTTPS URLs instead.
 
-**Status.** The URL files below exist only after `tools/cinematic/host_refs.py` has run and verified every URL. If
+**Status.** The URLs are hosted on Catbox (anonymous, owner-authorised, 22 Nov) by `tools/cinematic/host_refs.py --catbox`, which verified every one: HTTPS, unauthenticated GET 200, image/png, 1920x1080, SHA-256 identical to the source. The files below exist only after it has run and verified every URL. If
 `FILM_0N_image_urls.json` is missing, nothing has been hosted yet.
 
 ## For each film, 01 to 05

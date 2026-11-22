@@ -108,19 +108,35 @@ def main():
         print("PROBLEMS:\n  " + "\n  ".join(problems)); sys.exit(1)
     if dry:
         print("dry run: files, hashes and prompt mappings OK; nothing uploaded"); return
-    if not load_key():
-        sys.exit("NO KEY: set FAL_KEY or write it to ~/.config/fal/key (mode 600). Nothing was uploaded.")
-    import fal_client
+    host = "catbox" if "--catbox" in sys.argv else "fal"
+    if host == "fal":
+        if not load_key():
+            sys.exit("NO KEY: set FAL_KEY or write it to ~/.config/fal/key (mode 600). Nothing was uploaded.")
+        import fal_client
+        upload = fal_client.upload_file
+    else:
+        # owner-authorised (22 Nov): Catbox's anonymous upload API, curl exactly as documented; only these PNGs
+        import subprocess
+        def upload(p):
+            for attempt in range(4):
+                r = subprocess.run(["curl", "-fsS", "--max-time", "180", "-F", "reqtype=fileupload",
+                                    "-F", f"fileToUpload=@{Path(p).resolve()}", "https://catbox.moe/user/api.php"],
+                                   capture_output=True, text=True)
+                u = r.stdout.strip()
+                if r.returncode == 0 and u.startswith("https://"):
+                    return u
+                print(f"  catbox attempt {attempt + 1} failed for {Path(p).name}: {r.returncode} {r.stderr.strip()[:120]} {u[:120]}")
+            sys.exit(f"upload failed: {Path(p).name}")
     url_of, checks = {}, {}
     for h, p in unique.items():
-        url = fal_client.upload_file(p)
+        url = upload(p)
         chk = validate(url, p)
         if not chk["ok"]:
             sys.exit(f"validation failed for {p.name}: {chk}")
         url_of[h], checks[h] = url, chk
         print(f"hosted + verified {p.name}  {chk['bytes']} B  {chk['size'][0]}x{chk['size'][1]}  {chk['content_type']}  sha256 {'match' if chk['sha256_match'] else 'differs (re-encoded), pixels size match'}")
     OUT.mkdir(parents=True, exist_ok=True)
-    allm = {"settings": SETTINGS, "films": {}}
+    allm = {"host": host, "settings": SETTINGS, "films": {}}
     for n, f in films.items():
         urls = [url_of[hashes[p]] for p in f["files"]]
         doc = {"image_urls": urls}
