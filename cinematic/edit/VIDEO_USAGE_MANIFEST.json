@@ -1,0 +1,304 @@
+{
+ "videos": [
+  {
+   "file": "Ochrebound_Cinematic_01.mp4",
+   "path": "/mnt/d/Ochrebound_Cinematic_01.mp4",
+   "bytes": 1504482,
+   "duration_s": 10.042,
+   "width": 854,
+   "height": 480,
+   "video_codec": "h264",
+   "fps": "24/1",
+   "audio_streams": [],
+   "sha256": "b95a5018f808984a1ca869d138db9c4633bfe6175997ee46dddf266571cd988d",
+   "decodes_cleanly": true,
+   "decode_errors": "",
+   "duplicate_of": [],
+   "narrative_role": "Prologue 1: One High Window",
+   "in_game_use": "prologue (first run) + Recollections",
+   "known_defects": "Kai smiles; tension carried by Insert A. Sill prints read well.",
+   "integration_status": "inventoried; edit + Unity integration in progress"
+  },
+  {
+   "file": "Ochrebound_Cinematic_02.mp4",
+   "path": "/mnt/d/Ochrebound_Cinematic_02.mp4",
+   "bytes": 870361,
+   "duration_s": 10.042,
+   "width": 854,
+   "height": 480,
+   "video_codec": "h264",
+   "fps": "24/1",
+   "audio_streams": [],
+   "sha256": "014dca459cdfc1acdac5758d28b40a635cb65fb2d01cc96053c6f2b765c31a21",
+   "decodes_cleanly": true,
+   "decode_errors": "",
+   "duplicate_of": [],
+   "narrative_role": "Prologue 2: No Print",
+   "in_game_use": "prologue + Recollections",
+   "known_defects": "Generated stamp letters are gibberish: covered by the real UNCHECKED \u00b7 NO PRINT. The print is tiny at 480p: authored close-up (Insert B, local).",
+   "integration_status": "inventoried; edit + Unity integration in progress"
+  },
+  {
+   "file": "Ochrebound_Cinematic_03.mp4",
+   "path": "/mnt/d/Ochrebound_Cinematic_03.mp4",
+   "bytes": 870349,
+   "duration_s": 10.042,
+   "width": 854,
+   "height": 480,
+   "video_codec": "h264",
+   "fps": "24/1",
+   "audio_streams": [],
+   "sha256": "6e1f1f03734918cda79f876e87dda39f6691401af854d9f78a4b935061de670b",
+   "decodes_cleanly": true,
+   "decode_errors": "",
+   "duplicate_of": [],
+   "narrative_role": "Prologue 4: Her Mother's Print",
+   "in_game_use": "prologue + Recollections",
+   "known_defects": "Reads well.",
+   "integration_status": "inventoried; edit + Unity integration in progress"
+  },
+  {
+   "file": "Ochrebound_Cinematic_04.mp4",
+   "path": "/mnt/d/Ochrebound_Cinematic_04.mp4",
+   "bytes": 1118024,
+   "duration_s": 10.042,
+   "width": 854,
+   "height": 480,
+   "video_codec": "h264",
+   "fps": "24/1",
+   "audio_streams": [],
+   "sha256": "f0e6ae26f44b91c47250a1ef1e332a3c926b24a4e6474f6cfbc99ff4d268c356",
+   "decodes_cleanly": true,
+   "decode_errors": "",
+   "duplicate_of": [],
+   "narrative_role": "Prologue 6: What Kai Carries",
+   "in_game_use": "prologue + Recollections",
+   "known_defects": "Doors dark at 480p: emphasised in the edit (Insert C, local). Raised hand reads as a wave: cut.",
+   "integration_status": "inventoried; edit + Unity integration in progress"
+  },
+  {
+   "file": "Ochrebound_Cinematic_05.mp4",
+   "path": "/mnt/d/Ochrebound_Cinematic_05.mp4",
+   "bytes": 783458,
+   "duration_s": 10.042,
+   "width": 854,
+   "height": 480,
+   "video_codec": "h264",
+   "fps": "24/1",
+   "audio_streams": [],
+   "sha256": "00fc2f6bed83b472ff80460e9b2a23320574c542c103ae9d9f7c85127ba8f32c",
+   "decodes_cleanly": true,
+   "decode_errors": "",
+   "duplicate_of": [],
+   "narrative_role": "Prologue 8: Two Prints",
+   "in_game_use": "prologue + Recollections",
+   "known_defects": "Glowing press reads as magic: replaced by the child-print memory from Film 03 (Insert E, local).",
+   "integration_status": "inventoried; edit + Unity integration in progress"
+  },
+  {
+   "file": "Ochrebound_Cinematic_06.mp4",
+   "path": "/mnt/d/Ochrebound_Cinematic_06.mp4",
+   "bytes": 1560575,
+   "duration_s": 10.042,
+   "width": 854,
+   "height": 480,
+   "video_codec": "h264",
+   "fps": "24/1",
+   "audio_streams": [],
+   "sha256": "9f9337f41d7ad1ae8bad17fe5692de18f2ff26ddf0d181bcb2a8b6a1854bcfa4",
+   "decodes_cleanly": true,
+   "decode_errors": "",
+   "duplicate_of": [],
+   "narrative_role": "Prologue 3: Every Morning",
+   "in_game_use": "prologue + Recollections",
+   "known_defects": "The copy shows a print around 2.5-5 s: those frames are cut.",
+   "integration_status": "inventoried; edit + Unity integration in progress"
+  },
+  {
+   "file": "Ochrebound_Cinematic_07.mp4",
+   "path": "/mnt/d/Ochrebound_Cinematic_07.mp4",
+   "bytes": 1193310,
+   "duration_s": 10.042,
+   "width": 854,
+   "height": 480,
+   "video_codec": "h264",
+   "fps": "24/1",
+   "audio_streams": [],
+   "sha256": "a2554df0af096971e802f403809028dc4865cb24f5bb2d7560b13ad9af60801d",
+   "decodes_cleanly": true,
+   "decode_errors": "",
+   "duplicate_of": [],
+   "narrative_role": "Prologue 5: Who Carried Her",
+   "in_game_use": "prologue + Recollections",
+   "known_defects": "Reads well.",
+   "integration_status": "inventoried; edit + Unity integration in progress"
+  },
+  {
+   "file": "Ochrebound_Cinematic_08.mp4",
+   "path": "/mnt/d/Ochrebound_Cinematic_08.mp4",
+   "bytes": 1492469,
+   "duration_s": 10.042,
+   "width": 854,
+   "height": 480,
+   "video_codec": "h264",
+   "fps": "24/1",
+   "audio_streams": [],
+   "sha256": "ca9a964733e6a88988429c7adfde0ca38cdff3e028d5d0af9e2795d4683fe464",
+   "decodes_cleanly": true,
+   "decode_errors": "",
+   "duplicate_of": [],
+   "narrative_role": "Prologue 7: What He Kept",
+   "in_game_use": "prologue + Recollections",
+   "known_defects": "Ishia runs toward the Copyhouse: cut before the run; authored stair shot leads to the door (Insert D, local).",
+   "integration_status": "inventoried; edit + Unity integration in progress"
+  },
+  {
+   "file": "Ochrebound_Cinematic_09.mp4",
+   "path": "/mnt/d/Ochrebound_Cinematic_09.mp4",
+   "bytes": 5308930,
+   "duration_s": 8.043,
+   "width": 1280,
+   "height": 720,
+   "video_codec": "h264",
+   "fps": "24/1",
+   "audio_streams": [
+    {
+     "codec": "aac",
+     "channels": 2,
+     "rate": "48000"
+    }
+   ],
+   "sha256": "64d3aea7f895587e10aed709cf90e46a38d2ddd1164c42e044f6b8bce27f1930",
+   "decodes_cleanly": true,
+   "decode_errors": "",
+   "duplicate_of": [],
+   "narrative_role": "Branch: Ishia chosen",
+   "in_game_use": "after choosing Ishia; Recollections",
+   "known_defects": "Ends on a European-style town: trimmed before it.",
+   "integration_status": "inventoried; edit + Unity integration in progress"
+  },
+  {
+   "file": "Ochrebound_Cinematic_09_newest.mp4",
+   "path": "/mnt/d/Ochrebound_Cinematic_09_newest.mp4",
+   "bytes": 21827568,
+   "duration_s": 15.04,
+   "width": 1920,
+   "height": 1080,
+   "video_codec": "h264",
+   "fps": "24/1",
+   "audio_streams": [
+    {
+     "codec": "aac",
+     "channels": 2,
+     "rate": "48000"
+    }
+   ],
+   "sha256": "79190ea8b166994716e5365f09e0aea6ac7986f7b386ca2e677a61e2a3ecd215",
+   "decodes_cleanly": true,
+   "decode_errors": "",
+   "duplicate_of": [],
+   "narrative_role": "Alternate take: Something in There Is Waiting",
+   "in_game_use": "Recollections (alternate takes)",
+   "known_defects": "Off-canon stone arch and cathedral town: archive only.",
+   "integration_status": "inventoried; edit + Unity integration in progress"
+  },
+  {
+   "file": "Ochrebound_Cinematic_10.mp4",
+   "path": "/mnt/d/Ochrebound_Cinematic_10.mp4",
+   "bytes": 4708524,
+   "duration_s": 10.027,
+   "width": 1280,
+   "height": 720,
+   "video_codec": "h264",
+   "fps": "24/1",
+   "audio_streams": [
+    {
+     "codec": "aac",
+     "channels": 2,
+     "rate": "48000"
+    }
+   ],
+   "sha256": "9a4159d24e1f2a58ececcf7f377a6fe5cf457d5e0f651b1968153602c381f623",
+   "decodes_cleanly": true,
+   "decode_errors": "",
+   "duplicate_of": [],
+   "narrative_role": "Alternate take: The Empty Corner",
+   "in_game_use": "Recollections (alternate takes)",
+   "known_defects": "Aged parchment page: archive only.",
+   "integration_status": "inventoried; edit + Unity integration in progress"
+  },
+  {
+   "file": "Ochrebound_Cinematic_10_newest.mp4",
+   "path": "/mnt/d/Ochrebound_Cinematic_10_newest.mp4",
+   "bytes": 14260217,
+   "duration_s": 15.04,
+   "width": 1920,
+   "height": 1080,
+   "video_codec": "h264",
+   "fps": "24/1",
+   "audio_streams": [
+    {
+     "codec": "aac",
+     "channels": 2,
+     "rate": "48000"
+    }
+   ],
+   "sha256": "662dc9153fbc08e65a1418896afea1e12bbe8e13258c8d02df46d4f66ebe0998",
+   "decodes_cleanly": true,
+   "decode_errors": "",
+   "duplicate_of": [],
+   "narrative_role": "Branch: Kai chosen",
+   "in_game_use": "after choosing Kai; Recollections",
+   "known_defects": "Ends on the Copyhouse window: matches the in-game opening.",
+   "integration_status": "inventoried; edit + Unity integration in progress"
+  },
+  {
+   "file": "Ochrebound_Insert_A.mp4",
+   "path": "/mnt/d/Ochrebound_Insert_A.mp4",
+   "bytes": 10898475,
+   "duration_s": 10.027,
+   "width": 1920,
+   "height": 1080,
+   "video_codec": "h264",
+   "fps": "24/1",
+   "audio_streams": [
+    {
+     "codec": "aac",
+     "channels": 2,
+     "rate": "48000"
+    }
+   ],
+   "sha256": "8247b1177df38e3c805057b183d481a73116d4d8dd49b3ba2dffa33a15056beb",
+   "decodes_cleanly": true,
+   "decode_errors": "",
+   "duplicate_of": [],
+   "narrative_role": "Prologue 1b: Kai Sits Up (insert after Film 01)",
+   "in_game_use": "prologue + Recollections (inside \"One High Window\")",
+   "known_defects": "Last ~1.2 s loops back to the opening pose: trimmed.",
+   "integration_status": "inventoried; edit + Unity integration in progress"
+  }
+ ],
+ "missing_inserts": [
+  {
+   "insert": "B The Missing Print",
+   "status": "not generated (rate limit)",
+   "local_reconstruction": "authored close-up from the F03 plate (two sheets, crisp print): push into the print, pan to the empty corner"
+  },
+  {
+   "insert": "C The Doors Close",
+   "status": "not generated",
+   "local_reconstruction": "Film 04 doorway segment, reframed and held so the light narrowing reads"
+  },
+  {
+   "insert": "D Up the Last Steps",
+   "status": "not generated",
+   "local_reconstruction": "authored 2.5D pan up the Pillar Stair plate to the terrace light"
+  },
+  {
+   "insert": "E Small Hands",
+   "status": "not generated",
+   "local_reconstruction": "Film 03 child-print memory shot, cut into Film 05 after the thumbs"
+  }
+ ],
+ "source_dir": "/mnt/d (masters, untouched)"
+}
