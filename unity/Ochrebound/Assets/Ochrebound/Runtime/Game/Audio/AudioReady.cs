@@ -13,6 +13,7 @@ namespace Ochrebound.Game.Audio
     {
         static readonly HashSet<AudioClip> reported = new HashSet<AudioClip>();
         public static int NotReadyRequests { get; private set; }
+        static bool Web => Application.platform == RuntimePlatform.WebGLPlayer;
 
         public static bool Ready(AudioClip c)
         {
@@ -20,7 +21,11 @@ namespace Ochrebound.Game.Audio
             switch (c.loadState)
             {
                 case AudioDataLoadState.Loaded: return true;
-                case AudioDataLoadState.Unloaded: c.LoadAudioData(); NotReadyRequests++; return false;
+                case AudioDataLoadState.Unloaded:
+                    // in the browser every clip is preloaded and decodes on its own; asking it to load again makes the
+                    // engine read its metadata early (the very "not loaded yet" lines of OB-06), so only wait there
+                    if (!Web) c.LoadAudioData();
+                    NotReadyRequests++; return false;
                 case AudioDataLoadState.Failed:
                     if (reported.Add(c)) Debug.LogWarning("Ochrebound: sound failed to load: " + c.name);
                     return false;
@@ -32,7 +37,7 @@ namespace Ochrebound.Game.Audio
         /// it is still decoding.</summary>
         public static void Warm(SoundBank bank)
         {
-            if (bank == null) return;
+            if (bank == null || Web) return;
             foreach (var cat in bank.Categories)
                 foreach (var c in cat.Clips)
                     if (c != null && c.loadState == AudioDataLoadState.Unloaded) c.LoadAudioData();

@@ -49,6 +49,11 @@ namespace Ochrebound.Game
 
         int index;
         bool confirmed;
+        /// <summary>The chosen traveller is setting off (walk, wash, scene change): nothing else opens over it, so an Esc
+        /// meant to skip the opening that follows never opens the pause slip over the choice (found in the repair's
+        /// baseline playtest).</summary>
+        public static bool SettingOff { get; private set; }
+        void OnDisable() { SettingOff = false; }
         float confirmT, navCooldown, t;
         bool demo;
 
@@ -211,7 +216,7 @@ namespace Ochrebound.Game
 
         void Confirm()
         {
-            confirmed = true;
+            confirmed = true; SettingOff = true;
             flow.Choose();
             PlayerPrefs.SetInt("ochre.opening", 1);            // the Sunlit Margin opens with "The Unchecked Page"
             var c = Candidates[index];

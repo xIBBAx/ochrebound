@@ -383,21 +383,25 @@ RUN_BODY_V2 = [
     # during stance (obliquity, hips y); thorax counter-rotates against the pelvis; trunk extends at push-off.
     (0.0, {"hips": {"loc": [0, -0.020, -0.056], "rot": [21, 3, 7]}, "spine": [2, -1, -4], "chest": [2, -1, -12],
            "neck": [-10, 0, 4], "head": [-13, 0, 7], "clavicle_L": [0, 0, -9], "clavicle_R": [0, 0, -7],
-           "upper_arm_L": [-60, 28, 6], "forearm_L": [-90, 0, 0], "hand_L": [-12, 0, 0],
-           "upper_arm_R": [56, -28, -6], "forearm_R": [-60, 0, 0], "hand_R": [10, 0, 0]}),
+           "upper_arm_L": [-68, 25, 6], "forearm_L": [-100, 0, 0], "hand_L": [-12, 0, 0],
+           "upper_arm_R": [66, -25, -6], "forearm_R": [-86, 0, 0], "hand_R": [10, 0, 0]}),
     (1.2, {"hips": {"loc": [0, -0.020, -0.073], "rot": [22, 5, 3]}, "spine": [3, -1, -3], "chest": [3, -2, -8],
            "neck": [-10, 0, 3], "head": [-14, 1, 5], "clavicle_L": [0, 0, -11], "clavicle_R": [0, 0, -9],
-           "upper_arm_L": [-66, 28, 6], "forearm_L": [-88, 0, 0], "hand_L": [-12, 0, 0],
-           "upper_arm_R": [62, -28, -6], "forearm_R": [-54, 0, 0], "hand_R": [12, 0, 0]}),
+           "upper_arm_L": [-74, 25, 6], "forearm_L": [-98, 0, 0], "hand_L": [-12, 0, 0],
+           "upper_arm_R": [72, -25, -6], "forearm_R": [-82, 0, 0], "hand_R": [12, 0, 0]}),
     (2.7, {"hips": {"loc": [0, -0.022, -0.048], "rot": [21, 1, -1]}, "spine": [1, 0, -1], "chest": [-1, 0, -2],
            "neck": [-9, 0, 1], "head": [-12, 0, 1], "clavicle_L": [0, 0, -4], "clavicle_R": [0, 0, -3],
-           "upper_arm_L": [-32, 28, 3], "forearm_L": [-96, 0, 0], "hand_L": [-4, 0, 0],
-           "upper_arm_R": [28, -28, -3], "forearm_R": [-72, 0, 0], "hand_R": [4, 0, 0]}),
+           "upper_arm_L": [-38, 26, 3], "forearm_L": [-100, 0, 0], "hand_L": [-4, 0, 0],
+           "upper_arm_R": [36, -26, -3], "forearm_R": [-90, 0, 0], "hand_R": [4, 0, 0]}),
     (4.3, {"hips": {"loc": [0, -0.020, -0.036], "rot": [20, -1, -6]}, "spine": [2, 0, 2], "chest": [2, 0, 8],
            "neck": [-9, 0, -2], "head": [-12, 0, -5], "clavicle_L": [0, 0, 6], "clavicle_R": [0, 0, 5],
-           "upper_arm_L": [26, 28, -4], "forearm_L": [-78, 0, 0], "hand_L": [8, 0, 0],
-           "upper_arm_R": [-30, -28, 4], "forearm_R": [-96, 0, 0], "hand_R": [-8, 0, 0]}),
+           "upper_arm_L": [30, 26, -4], "forearm_L": [-88, 0, 0], "hand_L": [8, 0, 0],
+           "upper_arm_R": [-34, -26, 4], "forearm_R": [-102, 0, 0], "hand_R": [-8, 0, 0]}),
 ]
+# Repair (22 Nov): arm arcs set against the side-on study of the Quaternius CC0 sprint loop (KinemIQ sprint_loop.glb,
+# captures/repair/references/side/sprint_loop): the forward hand drives to chin height ~0.5 m ahead of the pelvis
+# (0.25-0.38 s) and the rear elbow clears the back at mid-stance (0.29-0.38 s), elbows near 90 deg. With the arm
+# weights repaired (tools/blender/weight_cleanup.py) the hands now leave the tunic instead of dragging it.
 RUN_SWING_V2 = [(3.4, 0.31, 0.15, 64), (4.4, 0.22, 0.28, 70), (5.6, 0.04, 0.32, 50), (7.0, -0.16, 0.26, 22),
                 (8.4, -0.27, 0.14, 0), (9.8, -0.29, 0.065, -8), (11.0, -0.25, 0.025, -9)]
 
@@ -459,16 +463,22 @@ def make_walk(body, cycle_s=0.64, contact_y=-0.20, half_body=None, drawings=16):
 
 # ------------------------------------------------------------------------------------------------ crouch
 def crouch_pose(depth=0.37, lean=40.0):
-    """Tucked down, weight forward on the front foot, eyes up and ahead, hands ready by the knees.
-    Deep enough that the silhouette passes under a 1.0 m beam (motion gate: crouch_clearance)."""
-    return {"hips": {"loc": [0, 0.05, -depth], "rot": [lean, 0, 2]}, "spine": [12, 0, 0], "chest": [12, 0, -2],
-            "neck": [-26, 0, 0], "head": [-30, 0, 2],
-            "upper_arm_L": [-38, 30, 6], "forearm_L": [-62, 0, 0], "hand_L": [10, 0, 0],
-            "upper_arm_R": [-30, -30, -6], "forearm_R": [-66, 0, 0], "hand_R": [10, 0, 0],
+    """Tucked down, weight over the feet, eyes up and ahead, hands ready by the knees. Deep enough that the
+    silhouette passes under a 1.0 m beam (motion gate: crouch_clearance).
+    Repair (22 Nov, audit + motion steer): the old pose pitched the PELVIS itself `lean` degrees and sat it 5 cm behind the
+    feet, which swung the seat out behind the heels (the jutting rear of crouch drawing 2). The lean now comes from the
+    spine and chest over a near-neutral pelvis carried over the feet, the knees travel forward over the toes and the
+    ankles flex, as in a balanced squat (KinemIQ crouch idle and 100STYLE crouched walk, side view)."""
+    pelvis = min(lean, 16.0)
+    trunk = lean - pelvis                  # the rest of the forward lean, up the spine
+    return {"hips": {"loc": [0, -0.03, -depth], "rot": [pelvis, 0, 2]}, "spine": [6 + 0.55 * trunk, 0, 0], "chest": [6 + 0.45 * trunk, 0, -2],
+            "neck": [-24, 0, 0], "head": [-28 - 0.2 * trunk, 0, 2],
+            "upper_arm_L": [-44, 30, 6], "forearm_L": [-58, 0, 0], "hand_L": [10, 0, 0],
+            "upper_arm_R": [-34, -30, -6], "forearm_R": [-62, 0, 0], "hand_R": [10, 0, 0],
             "fingers_L": 0.45, "fingers_R": 0.45, "thumb_L": 0.35, "thumb_R": 0.35,
             "foot_L": {"loc": [0.0, -0.10, 0.0], "rot": [0, 0, -6]},
-            "foot_R": roll_ball_pose(0.12, 20),
-            "toe_R": [-17, 0, 0], "knee_L": [0.06, -0.15, 0], "knee_R": [-0.06, -0.15, 0]}
+            "foot_R": roll_ball_pose(0.10, 24),
+            "toe_R": [-20, 0, 0], "knee_L": [0.05, -0.30, 0], "knee_R": [-0.05, -0.30, 0]}
 
 
 def roll_ball_pose(ball_shift_y, heel_deg, body=None):
@@ -485,8 +495,8 @@ def crouch_walk_half(depth=0.37, lean=40.0):
     for t in (0.0, 1.5, 3.0, 4.5):
         ph = t / _loco.LENGTH * 2 * math.pi
         p = {k: v for k, v in base.items() if not k.startswith(("foot_", "toe_"))}
-        p["hips"] = {"loc": [0.008 * math.sin(ph), 0.05, -depth - 0.012 * math.cos(2 * ph)], "rot": [lean, 2 * math.sin(ph), 5 * math.cos(ph)]}
-        p["chest"] = [10, 0, -6 * math.cos(ph)]
+        p["hips"] = {"loc": [0.008 * math.sin(ph), -0.03, -depth - 0.012 * math.cos(2 * ph)], "rot": [base["hips"]["rot"][0], 2 * math.sin(ph), 5 * math.cos(ph)]}
+        p["chest"] = [base["chest"][0] - 2, 0, -6 * math.cos(ph)]
         p["upper_arm_L"] = [-38 - 14 * math.cos(ph), 30, 6]
         p["upper_arm_R"] = [-30 + 14 * math.cos(ph), -30, -6]
         out.append((t, p))
@@ -499,13 +509,13 @@ def make_crouch_set(body, depth=0.37, walk_cycle_s=0.66, contact_y=-0.24, idle_p
     ip = idle_pose or IDLE_BASE
     mid = blend(ip, cp, 0.6)
     enter = {"length": 4, "keys": [{"t": 0, "pose": ip, "ease": "in"}, {"t": 1.5, "pose": mid, "ease": "out"},
-                                   {"t": 3, "pose": merge(cp, {"hips": {"loc": [0, 0.05, -depth - 0.02], "rot": [lean + 1, 0, 2]}}), "ease": "out"}],
+                                   {"t": 3, "pose": merge(cp, {"hips": {"loc": [0, -0.03, -depth - 0.02], "rot": [cp["hips"]["rot"][0] + 1, 0, 2]}}), "ease": "out"}],
              "exposures": "ones", "pony_lift": 6.0}
-    breathe = merge(cp, {"chest": [11, 0, -2], "hips": {"loc": [0, 0.05, -depth + 0.006], "rot": [lean - 1, 0, 2]}, "head": [-31, 0, 3]})
+    breathe = merge(cp, {"chest": [cp["chest"][0] - 1, 0, -2], "hips": {"loc": [0, -0.03, -depth + 0.006], "rot": [cp["hips"]["rot"][0] - 1, 0, 2]}, "head": [cp["head"][0] - 1, 0, 3]})
     idle = {"length": 48, "loop": True, "keys": [{"t": 0, "pose": cp}, {"t": 24, "pose": breathe}],
             "exposures": [[f, 6] for f in range(0, 48, 6)], "pony_lift": 2.0}
     walk = make_cycle(body, 1.6, walk_cycle_s, contact_y, 7.4, CROUCH_SWING, crouch_walk_half(depth, lean),
-                      {"knee_L": [0.06, -0.15, 0], "knee_R": [-0.06, -0.15, 0]}, 16,
+                      {"knee_L": [0.05, -0.30, 0], "knee_R": [-0.05, -0.30, 0]}, 16,
                       strike=-10.0, toe_off=30.0, t_flat=0.9, t_roll=5.0)
     walk.update(pony_lift=5.0, satchel_lean=3.0)
     return {"crouch": enter, "crouch_idle": idle, "crouch_walk": walk}

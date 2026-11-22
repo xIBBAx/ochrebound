@@ -50,7 +50,7 @@ namespace Ochrebound.Game
 
         bool CanOpen()
         {
-            if (CinematicDirector.AnyPlaying) return false;
+            if (CinematicDirector.AnyPlaying || CharacterSelect.SettingOff) return false;
             foreach (var a in FindObjectsByType<Atelier>(FindObjectsSortMode.None)) if (a.IsOpen || a.ClosedFrame == Time.frameCount) return false;
             return Time.frameCount != ClosedFrame;
         }

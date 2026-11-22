@@ -115,6 +115,34 @@ namespace Ochrebound.Tests
         [UnityTest] public IEnumerator IshiaStandsAfterEveryRelease() => TenTrialsEverywhere("ishia");
         [UnityTest] public IEnumerator KaiStandsAfterEveryRelease() => TenTrialsEverywhere("kai");
 
+        /// <summary>The root cause, measured on the real paving: the old standing check (the whole standing box, from 2 cm
+        /// above the feet) is decided by Box2D's ~1 cm contact skin on the floor and on the query box, so a traveller standing
+        /// on the market terrace at slightly different heights gets different answers ("no headroom" with nothing above).
+        /// The new check asks only about the space above the tucked body.</summary>
+        [UnityTest]
+        public IEnumerator TheOldStandingCheckTouchedTheFloorTheNewOneDoesNot()
+        {
+            yield return Margin("ishia");
+            var b = Body();
+            int mask = 1 << 8;
+            var stand = b.BoxSize - new Vector2(0.02f, 0.02f);
+            int oldHits = 0, newHits = 0, samples = 0;
+            var names = new System.Collections.Generic.HashSet<string>();
+            foreach (float x in new[] { 3.0f, 6.3f, 9.0f, 13.6f, 18.0f })
+                foreach (float dy in new[] { 0f, 0.0005f, 0.001f, 0.002f, 0.005f, 0.008f, 0.01f, 0.012f })
+                {
+                    var feet = new Vector2(x, dy);
+                    var hit = Physics2D.OverlapBox(feet + new Vector2(0f, b.BoxSize.y * 0.5f + 0.01f), stand, 0f, mask);   // the old formula
+                    if (hit != null) { oldHits++; names.Add(hit.name); }
+                    var size = new Vector2(b.BoxSize.x - 0.04f, b.BoxSize.y - 0.86f - 0.02f);                                // the new one
+                    if (Physics2D.OverlapBox(feet + new Vector2(0f, (0.86f + b.BoxSize.y) * 0.5f), size, 0f, mask) != null) newHits++;
+                    samples++;
+                }
+            Debug.Log($"OCHRE_ROOT_CAUSE old standing check reported a blocker in {oldHits}/{samples} open-paving samples ({string.Join(",", names)}); new check {newHits}/{samples}");
+            Assert.That(newHits, Is.EqualTo(0), "the new check never sees the floor");
+            Assert.That(oldHits, Is.GreaterThan(0), "the old check saw the floor as a ceiling (the stuck crouch)");
+        }
+
         [UnityTest]
         public IEnumerator ALowCeilingStillKeepsTheTuck()
         {
