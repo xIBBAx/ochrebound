@@ -62,6 +62,8 @@ namespace Ochrebound.Game
 
         void Start()
         {
+            // capture switch: -ochre-spawn X (with -ochre-character) goes straight into the town, standing at x
+            if (LaunchArgs.Has("ochre-spawn") && Application.CanStreamedLevelBeLoaded(NextScene)) { SceneManager.LoadScene(NextScene); return; }
             var script = LaunchArgs.Value("ochre-script");
             if (script != null)   // captures and performance runs skip the menu: gate scripts use the Gate room
             {
@@ -145,8 +147,9 @@ namespace Ochrebound.Game
                                            || gp.buttonNorth.wasPressedThisFrame || gp.buttonWest.wasPressedThisFrame));
                 if (inPrologue)
                 {
-                    // the prologue owns the input until it hands back; the key that skipped it must not also choose
-                    if (Prologue == null || Prologue.Finished)
+                    // the opening owns the input until it hands back; the key that skipped it must not also choose.
+                    // The film plays first; if it cannot (no file, a browser that refuses it), the painted prologue does.
+                    if (usePainted ? (Prologue == null || Prologue.Finished) : filmDone)
                     {
                         inPrologue = false; quietUntil = Time.time + 0.45f;
                         PlayerPrefs.SetInt("ochre.prologue_seen", 1); PlayerPrefs.Save(); WebSync.Sync();
@@ -156,8 +159,18 @@ namespace Ochrebound.Game
                 }
                 if (titleT < 0f && any)
                 {
-                    bool wantPrologue = Prologue != null && !demo && (PlayerPrefs.GetInt("ochre.prologue_seen", 0) == 0 || LaunchArgs.Has("ochre-prologue"));
-                    if (wantPrologue && flow.BeginPrologue()) { inPrologue = true; Prologue.Play(); t += dt; return; }
+                    bool wantPrologue = !demo && (PlayerPrefs.GetInt("ochre.prologue_seen", 0) == 0 || LaunchArgs.Has("ochre-prologue"));
+                    if (wantPrologue && flow.BeginPrologue())
+                    {
+                        inPrologue = true; filmDone = false; usePainted = false;
+                        Cinema.FilmPlayer.Play(Ochrebound.Core.Cinema.Films.Opening, ok =>
+                        {
+                            if (ok) { filmDone = true; return; }
+                            usePainted = Prologue != null;
+                            if (usePainted) Prologue.Play(); else filmDone = true;
+                        });
+                        t += dt; return;
+                    }
                     titleT = 0f; flow.Begin();
                 }
                 if (titleT >= 0f)
@@ -230,9 +243,25 @@ namespace Ochrebound.Game
                 if (!reduced && confirmT < 1.6f) c.Root.position += new Vector3(1.25f * c.WalkDirection * dt, 0, 0);
                 float a = Mathf.Clamp01((confirmT - (reduced ? 0.1f : 0.7f)) / 0.7f);
                 if (Wash != null) Wash.color = new Color(1, 1, 1, a * a * (3 - 2 * a));
-                if (a >= 1f && !demo) SceneManager.LoadScene(Application.CanStreamedLevelBeLoaded(NextScene) ? NextScene : "GateRoom");
+                if (a >= 1f && !demo && !branchStarted)
+                {
+                    // the chosen one's own film the first time they are chosen (Recollections keeps it after); it ends on
+                    // the Copyhouse window, where "The Unchecked Page" begins
+                    branchStarted = true;
+                    string id = Candidates[index].Id, key = "ochre.branch_seen_" + id;
+                    if (PlayerPrefs.GetInt(key, 0) == 0 || LaunchArgs.Has("ochre-branch"))
+                    {
+                        PlayerPrefs.SetInt(key, 1); PlayerPrefs.Save(); WebSync.Sync();
+                        Cinema.FilmPlayer.Play(Ochrebound.Core.Cinema.Films.BranchFor(id), _ => LoadNext());
+                    }
+                    else LoadNext();
+                }
             }
         }
+
+        bool filmDone, usePainted, branchStarted;
+
+        void LoadNext() => SceneManager.LoadScene(Application.CanStreamedLevelBeLoaded(NextScene) ? NextScene : "GateRoom");
 
         void Confirm()
         {

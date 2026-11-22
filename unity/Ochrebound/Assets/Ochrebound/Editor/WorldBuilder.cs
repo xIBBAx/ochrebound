@@ -29,6 +29,8 @@ namespace Ochrebound.EditorTools
         [Serializable] class PropJ { public string name, file; public float x, y, size_m; }
         [Serializable] class SolidJ { public string id, kind; public float x0, x1, top, bottom; }
         [Serializable] class PillarJ { public string id, state, brand; public float x; }
+        [Serializable] class DoorLeafJ { public float x0, x1, y0, y1; }
+        [Serializable] class DoorJ { public DoorLeafJ[] leaves; public DoorLeafJ light; public float px_per_m; }
         [Serializable] class InspectJ { public string id; public float x, y, radius; }
         [Serializable] class BridgeJ { public float x0, x1, deck, sag_max; public float[] posts; }
         [Serializable] class BoundsJ { public float x0, x1, y0, y1; }
@@ -144,11 +146,13 @@ namespace Ochrebound.EditorTools
             var camGo = new GameObject("Camera") { tag = "MainCamera" };
             var cam = camGo.AddComponent<Camera>();
             cam.orthographic = true; cam.orthographicSize = CameraRigBuilder.BaseOrtho;
-            cam.clearFlags = CameraClearFlags.SolidColor; cam.backgroundColor = new Color(0.79f, 0.85f, 0.87f);
+            // Meadow Light (owner's reference, 22 Nov): the clear colour is the cobalt sky's horizon blue
+            cam.clearFlags = CameraClearFlags.SolidColor; cam.backgroundColor = new Color(0.66f, 0.78f, 0.96f);
             camGo.transform.position = new Vector3(spec.spawn[0], spec.spawn[1] + 1.25f, -10);
             camGo.AddComponent<UniversalAdditionalCameraData>();
-            var sun = new GameObject("Morning sun (global)").AddComponent<Light2D>();
-            sun.lightType = Light2D.LightType.Global; sun.intensity = 0.9f; sun.color = new Color(1f, 0.96f, 0.88f);
+            // high clear sun: near-white, a little brighter than the old warm morning (the paint already carries the light)
+            var sun = new GameObject("High sun (global)").AddComponent<Light2D>();
+            sun.lightType = Light2D.LightType.Global; sun.intensity = 0.95f; sun.color = new Color(1f, 0.99f, 0.97f);
             new GameObject("Wind").AddComponent<WindService>();
 
             // sky: painted, almost fixed to the camera
@@ -376,6 +380,29 @@ namespace Ochrebound.EditorTools
                     door.NoticePaper = Paper("Notice paper", door.transform, new Vector3(0, 1.02f, -0.1f), 1.42f, 0.76f, 54);   // above the traveller's head (OB-12)
                     door.NoticePaper.color = new Color(1, 1, 1, 0);
                     door.Notice = Text("Printed notice", "The path inside is not written in this build.", text, 1.25f, new Vector3(0, 1.02f, -0.2f), door.transform, 0f, 1.16f);
+                    // the threshold, where the written story stops for now: the two leaves (cut from the painted tile,
+                    // art/spec/world/claude_door.json) over the doorway's light; Interact opens them (ThresholdEnding)
+                    var djPath = Path.Combine(root, "art/spec/world/claude_door.json");
+                    if (File.Exists(djPath))
+                    {
+                        var dj = JsonUtility.FromJson<DoorJ>(File.ReadAllText(djPath));
+                        var th = door.gameObject.AddComponent<ThresholdEnding>();
+                        th.Body = body; th.Display = display; th.Text = text; th.DoorLight = lamp;
+                        th.ResumeAt = new Vector2(p.x - 3.0f, 3.2f);
+                        var lightSp = Import(Art + "/props/prop_claude_doorway_light.png", dj.px_per_m, new Vector2(0f, 0f), 512, false);
+                        Vector3 Local(float x, float y) => new Vector3(x - p.x, y - door.transform.position.y, -0.06f);
+                        for (int k = 0; k < 2 && k < dj.leaves.Length; k++)
+                        {
+                            var L = dj.leaves[k];
+                            bool left = k == 0;
+                            var leafSp = Import(Art + $"/props/prop_claude_door_{(left ? "l" : "r")}.png", dj.px_per_m, new Vector2(left ? 0f : 1f, 0f), 512, false);
+                            var leaf = Sprite(left ? "Door leaf (left)" : "Door leaf (right)", leafSp, door.transform, Local(left ? L.x0 : L.x1, L.y0), -5);
+                            var glow = Sprite(left ? "Doorway light (left)" : "Doorway light (right)", lightSp, door.transform, Local(L.x0, L.y0), -6, false);
+                            float lw = dj.light.x1 - dj.light.x0, lh = dj.light.y1 - dj.light.y0;
+                            glow.transform.localScale = new Vector3((L.x1 - L.x0) / lw, (L.y1 - L.y0) / lh, 1f);
+                            if (left) { th.LeafL = leaf.transform; th.LightL = glow; } else { th.LeafR = leaf.transform; th.LightR = glow; }
+                        }
+                    }
                 }
                 else if (p.brand == "openai")
                 {

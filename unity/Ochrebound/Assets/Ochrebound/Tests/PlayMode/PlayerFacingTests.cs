@@ -57,15 +57,32 @@ namespace Ochrebound.Tests
         [UnityTest]
         public IEnumerator TitleThenChoiceThenTheMargin()
         {
+            PlayerPrefs.DeleteKey("ochre.branch_seen_ishia"); PlayerPrefs.DeleteKey("ochre.branch_seen_kai");
             yield return Load("CharacterSelect");
             yield return Tap(kb.spaceKey);                        // any key leaves the title
             yield return Frames(70);
             yield return Tap(kb.enterKey);                        // set off with the focused character
-            for (int i = 0; i < 400 && SceneManager.GetActiveScene().name != "SunlitMargin"; i++) yield return null;
+            bool sawMorning = false;                              // the chosen one's own film plays first (skippable)
+            yield return UntilMargin(v => sawMorning |= v);
+            Assert.That(sawMorning, Is.True, "choosing plays the chosen one's morning before the town");
             Assert.That(SceneManager.GetActiveScene().name, Is.EqualTo("SunlitMargin"));
             yield return Frames(3);
             var dir = Object.FindAnyObjectByType<CinematicDirector>();
             Assert.That(dir != null && dir.Playing, Is.True, "arriving from the choice plays The Unchecked Page");
+        }
+
+        /// <summary>Wait for the town, holding Esc through any film on the way (reports whether one played).</summary>
+        IEnumerator UntilMargin(System.Action<bool> sawFilm)
+        {
+            for (int i = 0; i < 900 && SceneManager.GetActiveScene().name != "SunlitMargin"; i++)
+            {
+                if (Ochrebound.Game.Cinema.FilmPlayer.Playing)
+                {
+                    sawFilm(true);
+                    Press(kb.escapeKey, queueEventOnly: true); yield return Frames(75); Release(kb.escapeKey, queueEventOnly: true);
+                }
+                yield return null;
+            }
         }
 
         [UnityTest]
@@ -77,20 +94,22 @@ namespace Ochrebound.Tests
             Assert.That(select.Prologue, Is.Not.Null, "the title scene carries the prologue");
             yield return Tap(kb.spaceKey);                        // the title's first key
             yield return Frames(3);
-            Assert.That(CinematicDirector.AnyPlaying, Is.True, "the first run's first key plays the illustrated prologue");
+            bool Opening() => Ochrebound.Game.Cinema.FilmPlayer.Playing || CinematicDirector.AnyPlaying;
+            Assert.That(Opening(), Is.True, "the first run's first key plays the opening (the film; the painted prologue if it cannot)");
             yield return Frames(120);                             // two seconds in: still playing, nothing chosen
-            Assert.That(select.Prologue.Finished, Is.False);
+            Assert.That(Opening(), Is.True);
+            Assert.That(SceneManager.GetActiveScene().name, Is.EqualTo("CharacterSelect"));
             Press(kb.escapeKey, queueEventOnly: true);            // hold to skip
-            for (int i = 0; i < 90 && !select.Prologue.Finished; i++) yield return null;
+            for (int i = 0; i < 180 && Opening(); i++) yield return null;
             Release(kb.escapeKey, queueEventOnly: true);
-            Assert.That(select.Prologue.Finished, Is.True, "holding Esc skips it");
+            Assert.That(Opening(), Is.False, "holding Esc skips it");
             yield return Tap(kb.enterKey);                        // inside the quarantine: must not set off
             yield return Frames(10);
             Assert.That(SceneManager.GetActiveScene().name, Is.EqualTo("CharacterSelect"), "the skip key does not also choose");
             Assert.That(PlayerPrefs.GetInt("ochre.prologue_seen", 0), Is.EqualTo(1), "the prologue is remembered as seen");
             yield return Frames(70);
             yield return Tap(kb.enterKey);                        // now the choice
-            for (int i = 0; i < 400 && SceneManager.GetActiveScene().name != "SunlitMargin"; i++) yield return null;
+            yield return UntilMargin(_ => { });
             Assert.That(SceneManager.GetActiveScene().name, Is.EqualTo("SunlitMargin"), "then the choice leads into the town");
         }
 

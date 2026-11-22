@@ -43,3 +43,5 @@ captures/**/f*.png
 
 # convenience copies of cinematic/seedance refs and plates (rebuilt by copying)
 cinematic/seedance/UPLOAD_NOW/**/*.png
+cinematic/edit/out/*.mp4
+cinematic/edit/work/
