@@ -1,0 +1,3 @@
+{"updated": "2026-11-22", "phase": "2-cinematic-edit", "storage_done": true, "cloudflare_deleted": true,
+ "videos_inventoried": 13, "inserts_present": ["A"], "inserts_local": ["B", "C", "D", "E"],
+ "next": "tools/cinematic/assemble.py -> cinematic/edit/out/prologue_master.mp4"}
