@@ -1,0 +1,16 @@
+FILM 09: "SOMETHING IN THERE IS WAITING" (about 8 s). Plays only if Ishia is chosen: after the choice, before "The
+Unchecked Page".
+Purpose: the choice has a consequence. Ishia's motive: to understand what her parents finished.
+Feeling: hope, steadied.
+One continuous shot (first frame: Ishia, as drawn, before the warm Claude Code Pillar door).
+0-3   She steps up and lays her palm flat on the warm door.
+3-6   She rests her ear against it, eyes closed, listening. The lamp's glow is on her face; the breeze lifts her scarf.
+      (Her own line in the game, unspoken here: "It's warm. Something in there is waiting.")
+6-8   She opens her eyes, takes one determined breath, and looks back over her shoulder at the Copyhouse on its cliff.
+Camera: a slow push from medium to close.
+Sound (post): breeze; the door's low warm hum; the print figure's last note, resolving.
+Last frame: her look toward the Copyhouse. Cut to the game's opening frame (the Copyhouse's dark window), and "The
+Unchecked Page" plays into gameplay.
+Logic: it follows Film 05's split (Ishia turned to the door). She wants what her parents made, not what the machine
+copied. It sets up play: she goes down into the town.
+Canon: the door is tuned and warm (STORY.md:215; InspectPoint claude_door). It stays shut, as in Milestone 1.
