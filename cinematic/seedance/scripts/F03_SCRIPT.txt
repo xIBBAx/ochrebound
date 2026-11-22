@@ -1,0 +1,30 @@
+FILM 03: "HER MOTHER'S PRINT" (10 s)
+Function: the personal cost. What the copy erases is people: Ishia's mother, and Ishia.
+
+0-3      SHOT 1. OVERHEAD. THE TWO PLANS ON THE DYER'S COUNTER.
+         Her fingertip runs along the checked plan's bridge, into the red ring, across to the same clean joint on the
+         copy, then back to the ochre print. It covers the print.
+         Sound: a fingertip on paper; the market far away.
+3-7      SHOT 2. MATCH CUT ON THE FINGERTIP. LAMPLIGHT, YEARS EARLIER. SAME ANGLE.
+         An old atlas page. A five-year-old's hand with a red wool cuff presses a tiny thumbprint beside a large one,
+         then lifts. At the edge of the frame, half-knitted vermilion wool hangs on two wooden needles; a ball of red
+         yarn rolls. The needles stop.
+         (The mother is never shown: only her print and her knitting.)
+         Sound: lamp hiss; needles clicking; the print figure, three felt-piano notes rising. The fourth never comes,
+         because the needles stop. Silence.
+7-10     SHOT 3. MORNING. CLOSE ON ISHIA (14).
+         She draws her hand to her throat and closes it around the vermilion scarf. She looks up past the camera, to
+         the right, toward the cliff. The fringe lifts a moment after her.
+         Sound: the breeze returns; under it, faint, the Copyhouse tone.
+Emotion: the hit. A child's habit, a mother's unfinished knitting, gone.
+
+Logic
+- Caused by: the empty corner in Film 02.
+- Ishia remembers pressing her tiny print beside her mother's ("to help", STORY.md:349), on her mother's lap with the
+  Atlas, while the scarf was being knitted (STORY.md:122-128). The large print on the board's plan has her mother's
+  whorl: the copy erased her mother.
+- The audience learns that children pressed their small prints beside their parents', and that the knitter is gone.
+- Withheld: how her mother died.
+- Earlier details: Film 02's print and empty corner. Film 01's small print can now be read as a child's.
+- Sets up: Film 04 (Kai sees her look toward the Copyhouse), Film 05 (children's prints).
+- Without it: no heart, and Film 05's prints are just marks.

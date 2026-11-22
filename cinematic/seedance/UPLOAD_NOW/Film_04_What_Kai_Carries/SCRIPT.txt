@@ -1,0 +1,32 @@
+FILM 04: "WHAT KAI CARRIES" (10 s)
+Function: the other side of the event. Kai's memory of the night of the fire changes what Film 01 meant: he was not
+watching a window, he was watching a door he saw close.
+
+0-3      SHOT 1. EXT. THE COPYHOUSE. NIGHT, THREE YEARS AGO. THE SAME FRAME AS FILM 01.
+         Stars. The open shutter glows orange from inside; a few embers drift up like fireflies over the moonlit
+         meadow. A slow tilt down the pale wall to the tall arched gate, open, soft firelight on the grass.
+         Sound: crickets; the far low hum of fire behind thick walls.
+3-7.5    SHOT 2. THE GATE.
+         Kai (13) walks out into the moonlit grass carrying Ishia (11). Both are wrapped in one long deep-indigo coat
+         with brass star badges, far too big for either of them; her scarf hangs down; her face is on his shoulder. A
+         few steps out he stops and looks back over his right shoulder. The doors close slowly from inside; the line of
+         warm light narrows to a thread and fades. He keeps her head on his shoulder so she does not turn.
+         Nobody is seen inside.
+         Sound: his breath; the doors meet with one soft wooden close; a full second of silence, only crickets.
+7.5-10   SHOT 3. MATCH CUT ON THE LOOK BACK. MORNING, NOW.
+         A sunlit meadow, the long old stone wall climbing the hill. Kai (16), in the same coat now cut down to fit,
+         turns his head back over the same shoulder, toward the cliff. He breathes out, turns forward, fastens the top
+         clasp. Far up the green hill, small, Ishia is already running up the path, scarf streaming.
+         Sound: breeze, larks; a cello note held.
+Emotion: grief carried quietly; a protective lie, kept for three years.
+
+Logic
+- Caused by: Ishia's look toward the Copyhouse at the end of Film 03. It sends Kai into the memory, and she runs uphill,
+  so he must follow.
+- Kai knows what he saw, and that he kept it from her. The kids were sent out first and Kai carried Ishia (STORY.md:
+  339-341); the coat was his father's (STORY.md:142).
+- The audience learns that the doors were closed from inside, that nobody followed, and that Kai protects his sister from that.
+- Withheld: who closed the doors, and why. That the parents chose it is the game's reveal.
+- Earlier details: Film 01's look up; Film 03's look; the same frame as Film 01.
+- Sets up: Film 05 (he arrives a step behind her; his last look back).
+- Without it: the siblings would be interchangeable, and Film 01's look would be unexplained.

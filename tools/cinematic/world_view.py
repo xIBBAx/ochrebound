@@ -14,14 +14,16 @@ ROOT = Path(__file__).resolve().parents[2]
 ART = ROOT / "unity/Ochrebound/Assets/Ochrebound/Art/World"
 
 
-def view(cx, cy, w, px=1920, aspect=16 / 9, layers=("far", "mid", "near", "play", "fore"), sky=True):
+def view(cx, cy, w, px=1920, aspect=16 / 9, layers=("far", "mid", "near", "play", "fore"), sky=True, loader=None):
+    """loader(layer, file) -> RGBA Image overrides where a tile comes from (e.g. a repainted look not yet exported)."""
     spec = json.loads((ART / "world_art.json").read_text())
     h = w / aspect
     W, H = px, int(round(px / aspect))
     s = W / w                                       # pixels per metre on screen
     out = Image.new("RGBA", (W, H), (0, 0, 0, 0))
     if sky:
-        out.alpha_composite(Image.open(ART / "sky.png").convert("RGBA").resize((W, H), Image.LANCZOS))
+        sky_img = loader("sky", "sky.png") if loader else Image.open(ART / "sky.png").convert("RGBA")
+        out.alpha_composite(sky_img.convert("RGBA").resize((W, H), Image.LANCZOS))
     for name in layers:
         L = spec["layers"][name]; p = L["parallax"]
         ox, oy = cx * (1 - p), cy * (1 - p)        # the layer travels p of the camera's way
@@ -30,7 +32,7 @@ def view(cx, cy, w, px=1920, aspect=16 / 9, layers=("far", "mid", "near", "play"
             x0, y0 = t["x"] - ox, t["y"] - oy           # tile bottom-left relative to the camera
             if x0 > w / 2 or x0 + sz < -w / 2 or y0 > h / 2 or y0 + sz < -h / 2:
                 continue
-            im = Image.open(ART / t["file"]).convert("RGBA")
+            im = loader(name, t["file"]) if loader else Image.open(ART / t["file"]).convert("RGBA")
             n = max(1, int(round(sz * s)))
             im = im.resize((n, n), Image.LANCZOS)
             X = int(round((x0 + w / 2) * s)); Y = int(round(H - (y0 + sz + h / 2) * s))

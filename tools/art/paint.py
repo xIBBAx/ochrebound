@@ -87,10 +87,16 @@ def class_overrides(character):
     return {k: [int(v[i:i + 2], 16) / 255 for i in (1, 3, 5)] for k, v in tab.items() if isinstance(v, str) and v.startswith("#")}
 
 
+def hex_srgb(h):
+    return [int(h[i:i + 2], 16) / 255 for i in (1, 3, 5)]
+
+
 class Painter:
     def __init__(self, meta, character=None):
         self.meta = meta
         self.overrides = class_overrides(character)
+        # the meadow (style.json "meadow"): up-facing ground of the listed classes becomes grass, with flowers
+        self.meadow = STYLE.get("meadow", {}).get(character or "")
         self.mat_names = {v: k for k, v in meta["materials"].items()}
         self.part_names = {v: k for k, v in meta["parts"].items()}
         self.noise_a = sdf.Noise3(101, STYLE["pigment"]["cell_m"])
@@ -119,6 +125,33 @@ class Painter:
             target = lin(self.overrides[name]) if name in self.overrides else r
             out[m] = target * np.power(np.clip(albedo[m] / np.maximum(r, 1e-4), 0.02, 50.0), k)
         return out
+
+    def grass(self, P, albedo):
+        """Up-facing surfaces of the meadow classes take the grass colour (keeping part of the texture's variation),
+        so ledges and terrace tops read as meadow and the faces below stay stone."""
+        fl = self.meadow
+        ids = [i for i, n in self.mat_names.items() if n in fl["classes"]]
+        cls = np.isin(P["mat"], ids) & (P["alpha"] > 0.5)
+        up = P["normal"][..., 2] > fl.get("up", 0.45)
+        m = cls & up
+        if fl.get("crest_m"):
+            # a grassy crest along the top edge of each rock face: pixels within a ragged depth below the first
+            # rock pixel of their column run (the cliffs of the reference wear meadow on their tops)
+            run = np.zeros(cls.shape, np.float32); cnt = np.zeros(cls.shape[1], np.float32)
+            for r in range(cls.shape[0]):
+                cnt = np.where(cls[r], cnt + 1, 0); run[r] = cnt
+            depth = fl["crest_m"] * self.meta.get("px_per_m", 384) or 60
+            R = np.moveaxis(P["rest"] / np.maximum(P["alpha"], 1e-4)[..., None], -1, 0)
+            rag = 0.65 + 0.7 * (0.5 + 0.5 * self.noise_a(R * 0.8))
+            m |= cls & (run > 0) & (run < depth * rag)
+        if not m.any():
+            return albedo, m
+        lin = lambda rgb: np.array([c / 12.92 if c <= 0.04045 else ((c + 0.055) / 1.055) ** 2.4 for c in rgb], np.float32)
+        g = lin(hex_srgb(fl["grass"]))
+        var = np.power(np.clip(albedo[m] / np.maximum(albedo[m].mean(axis=0), 1e-4), 0.2, 5.0), fl.get("keep", 0.5))
+        out = albedo.copy()
+        out[m] = g * var.mean(axis=-1, keepdims=True)
+        return out, m
 
     @staticmethod
     def despeck(alpha):
@@ -197,10 +230,16 @@ class Painter:
         a = np.maximum(alpha, 1e-4)[..., None]
         albedo = P["albedo"] / a
         albedo = self.flatten(albedo, P["mat"])
+        grass = None
         light = (lum(P["direct"]) + 0.65 * lum(P["indirect"])) / np.maximum(alpha, 1e-4) / st["light_ref"]
         rest = P["rest"] / a
         R = np.moveaxis(rest, -1, 0)
         brush = self.noise_c(R * 1.0)
+        if self.meadow:
+            albedo, grass = self.grass(P, albedo)
+            if grass.any():         # clumps: light and dark patches of grass, stuck to the surface
+                cl = self.noise_a(R * self.meadow.get("clump_scale", 0.35))
+                albedo[grass] *= (1 + self.meadow.get("clump", 0.22) * cl[grass])[..., None]
         l = light + st["tones"]["brush_jitter"] * brush
         sh_t = self.shadow_tints(P["mat"])
         lit = albedo * np.array(st["sun_tint"])
@@ -223,6 +262,17 @@ class Painter:
         gr = self.noise_b(R)
         shadowness = 1 - w_mid[..., 0]
         col *= (1 + pg["value_noise"] * vn + pg["granulation"] * gr * (0.5 + shadowness))[..., None]
+        if grass is not None and grass.any():
+            # flowers in the grass: sparse dots stuck to the surface (rest positions), white and a few pale yellow
+            fl = self.meadow
+            f = self.noise_b(R * fl.get("flower_scale", 1.6))
+            dots = ndimage.binary_dilation(grass & (f > fl.get("flower_cut", 0.62)), iterations=fl.get("flower_px", 2)) & grass
+            yellow = dots & (self.noise_a(R * 3.0) > 0.45)
+            wcol = np.array([c / 12.92 if c <= 0.04045 else ((c + 0.055) / 1.055) ** 2.4 for c in hex_srgb(fl.get("flower", "#f4f3ee"))], np.float32)
+            ycol = np.array([c / 12.92 if c <= 0.04045 else ((c + 0.055) / 1.055) ** 2.4 for c in hex_srgb(fl.get("flower_yellow", "#f2e2a0"))], np.float32)
+            lit_f = np.clip(0.55 + 0.45 * w_mid[..., 0], 0, 1)[..., None]
+            col = np.where(dots[..., None], wcol * lit_f, col)
+            col = np.where(yellow[..., None], ycol * lit_f, col)
         # wash edges: pigment pools at the edge of each painted part
         obj = P["obj"]
         bd = np.zeros_like(inside)
@@ -291,13 +341,14 @@ def main():
     ap.add_argument("passes")
     ap.add_argument("--out", default="")
     ap.add_argument("--only", default="")
+    ap.add_argument("--classes", default="", help="style.json class_color / meadow key (default: the character folder)")
     a = ap.parse_args()
     src = Path(a.passes)
     meta = json.loads((src / "meta.json").read_text())
     out = Path(a.out) if a.out else src.parent.parent / "frames" / src.name
     out.mkdir(parents=True, exist_ok=True)
     character = src.parents[1].name if len(src.parents) > 1 else None     # art/build/<character>/passes/<clip>
-    painter = Painter(meta, character)
+    painter = Painter(meta, a.classes or character)
     only = {int(x) for x in a.only.split(",") if x}
     for k, d in enumerate(meta["drawings"]):
         if only and d["frame"] not in only:

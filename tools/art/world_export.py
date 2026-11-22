@@ -19,6 +19,18 @@ DST = ROOT / "unity/Ochrebound/Assets/Ochrebound/Art/World"
 LAYERS = {"far": 0.80, "mid": 0.55, "near": 0.25, "play": 0.0, "fore": -0.15}
 HAZE = {"far": (0.46, (0.86, 0.87, 0.85)), "mid": (0.26, (0.90, 0.88, 0.82)), "near": (0.09, (0.93, 0.88, 0.80)),
         "play": (0.0, (1, 1, 1)), "fore": (0.0, (1, 1, 1))}
+# Meadow Light (owner's reference, 22 Nov): the air between the layers is the cobalt sky's light blue, kept thin so
+# the colour stays saturated
+HAZE_MEADOW = {"far": (0.24, (0.66, 0.76, 0.95)), "mid": (0.12, (0.72, 0.80, 0.96)), "near": (0.04, (0.80, 0.86, 0.97)),
+               "play": (0.0, (1, 1, 1)), "fore": (0.0, (1, 1, 1))}
+import argparse
+_ap = argparse.ArgumentParser()
+_ap.add_argument("--src", default="frames", help="painted frames folder under art/build/world")
+_ap.add_argument("--keep-meta", action="store_true", help="overwrite tiles in place; never delete a .meta")
+_ap.add_argument("--look", default="ochre", choices=["ochre", "meadow"])
+ARGS, _ = _ap.parse_known_args()
+if ARGS.look == "meadow":
+    HAZE = HAZE_MEADOW
 FORE_SHADE = 0.78   # foreground plants sit in shadow, darker than the lit play plane
 
 
@@ -48,12 +60,13 @@ def export_layers():
         m = info["margin_px"]
         out = DST / layer
         out.mkdir(parents=True, exist_ok=True)
-        for old in list(out.glob("*.png")) + list(out.glob("*.png.meta")):   # this tool's own previous output
-            old.unlink()
+        if not ARGS.keep_meta:
+            for old in list(out.glob("*.png")) + list(out.glob("*.png.meta")):   # this tool's own previous output
+                old.unlink()
         tiles = []
         amt, col = HAZE[layer]
         for t in info["tiles"]:
-            f = SRC / "frames" / layer / f"{t['i']:03d}.png"
+            f = SRC / ARGS.src / layer / f"{t['i']:03d}.png"
             if not f.exists():
                 continue
             im = np.asarray(Image.open(f).convert("RGBA"), dtype=np.float64) / 255
@@ -68,7 +81,7 @@ def export_layers():
             im[..., :3] = rgb
             name = f"{layer}_{t['i']:03d}"
             Image.fromarray((np.clip(im, 0, 1) * 255 + 0.5).astype(np.uint8), "RGBA").save(out / f"{name}.png", optimize=True)
-            nf = SRC / "frames" / layer / f"{t['i']:03d}_n.png"
+            nf = SRC / ARGS.src / layer / f"{t['i']:03d}_n.png"
             if nf.exists():
                 n = np.asarray(Image.open(nf).convert("RGBA"))
                 n = n[m:-m, m:-m] if m else n
@@ -79,14 +92,15 @@ def export_layers():
     pj = SRC / "passes/props/tiles.json"
     if pj.exists():
         out = DST / "props"; out.mkdir(parents=True, exist_ok=True)
-        for old in list(out.glob("*.png")) + list(out.glob("*.png.meta")):
-            old.unlink()
+        if not ARGS.keep_meta:
+            for old in list(out.glob("*.png")) + list(out.glob("*.png.meta")):
+                old.unlink()
         for p in json.loads(pj.read_text())["props"]:
-            f = SRC / "frames/props" / f"{p['i']:03d}.png"
+            f = SRC / ARGS.src / "props" / f"{p['i']:03d}.png"
             if not f.exists():
                 continue
             Image.open(f).save(out / f"{p['name']}.png", optimize=True)
-            nf = SRC / "frames/props" / f"{p['i']:03d}_n.png"
+            nf = SRC / ARGS.src / "props" / f"{p['i']:03d}_n.png"
             if nf.exists():
                 Image.open(nf).save(out / f"{p['name']}_n.png", optimize=True)
             meta["props"].append({"name": p["name"], "file": f"props/{p['name']}.png", "x": p["x"], "y": p["y"], "size_m": p["size_m"]})
@@ -94,7 +108,34 @@ def export_layers():
     (DST / "world_art.json").write_text(json.dumps(meta, indent=1))
 
 
+def paint_sky_meadow():
+    sky_meadow_image().save(DST / "sky.png", optimize=True)
+
+
+def sky_meadow_image():
+    """Cobalt overhead, paler toward the horizon, a few bright white cumulus with blue-violet undersides (the owner's
+    reference): high sun, clean air, no warm haze."""
+    W, H = 2048, 1152
+    y = np.linspace(0, 1, H)[:, None]
+    top, mid, low = hexrgb("#1c40c2"), hexrgb("#3b6fec"), hexrgb("#a9c8f6")
+    rows = np.where(y < 0.6, top + (mid - top) * (y / 0.6), mid + (low - mid) * ((y - 0.6) / 0.4))
+    sky = np.broadcast_to(rows[:, None, :] if rows.ndim == 2 else rows, (H, W, 3)).copy()
+    n = noise(H, W, 256, 11)
+    n2 = noise(H, W, 64, 23)
+    band = np.clip(1 - np.abs(y - 0.62) / 0.26, 0, 1)
+    cloud = np.clip((n + 0.25 * n2 - 0.62) * 7, 0, 1) * band
+    cloud = np.asarray(Image.fromarray((cloud * 255).astype(np.uint8)).filter(ImageFilter.GaussianBlur(2.5)), dtype=np.float64) / 255
+    under = np.clip(cloud - np.roll(cloud, -22, axis=0), 0, 1)
+    sky = sky * (1 - cloud[..., None]) + hexrgb("#ffffff") * cloud[..., None]
+    sky = sky * (1 - 0.55 * under[..., None]) + hexrgb("#9aa6dc") * 0.55 * under[..., None]
+    grain = noise(H, W, 8, 5)
+    sky *= (0.975 + 0.04 * grain)[..., None]
+    return Image.fromarray((np.clip(sky, 0, 1) * 255).astype(np.uint8), "RGB")
+
+
 def paint_sky():
+    if ARGS.look == "meadow":
+        return paint_sky_meadow()
     W, H = 2048, 1152
     y = np.linspace(0, 1, H)
     top, mid, low = hexrgb("#8fb6cf"), hexrgb("#c9dbe0"), hexrgb("#f3e2c0")

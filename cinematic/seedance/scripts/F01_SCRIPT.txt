@@ -1,0 +1,28 @@
+FILM 01: "ONE HIGH WINDOW" (10 s)
+Function: the impossible image. A building sealed since the fire that killed the Sahars still lets out a perfect page,
+and the page slides across two small ochre thumbprints on its sill. Kai watches.
+
+0.0-2.0  SHOT 1. EXT. THE MEADOW BELOW THE COPYHOUSE. MORNING.
+         Low glide over emerald grass and small white flowers toward the deep blue cliff. On top, the Copyhouse: white,
+         too clean, soot above its one dark open shutter. At 1.5 s a clean white sheet slides out of the dark.
+         Light: high clear sun, crisp shadows.
+         Sound: breeze through long grass, larks far off; faint under them, the shutter's hollow tone (wind across the
+         opening): the Copyhouse motif.
+2.0-5.5  SHOT 2. EXT. THE SHUTTER'S SILL. CLOSE.
+         Two faded ochre thumbprints pressed into the pale stone, one large, one small. The sheet slides across them
+         edge first, the breeze lifts it, and it leaves perfectly clean. The prints stay on the stone.
+         Sound: paper whispering over stone; the hollow tone holds.
+5.5-10.0 SHOT 3. EXT. HILLSIDE. CLOSE ON KAI (16).
+         Lying back in the long grass, one arm behind his head, already looking up. His eyes follow the page down and to
+         the left. His jaw tightens. He does not move.
+         Sound: one soft cello note under the breeze.
+Emotion: unease under calm.
+
+Logic
+- Caused by: the breeze through the open shutter. Paper still drifts from that one window (STORY.md:180-181); this morning
+  a page gets loose.
+- Kai sees a page leave the window. He is too far away to see the sill.
+- The audience sees the prints too: it knows more than Kai.
+- Withheld: whose prints; why the building still lets paper out; why Kai looks like that.
+- Sets up: Film 02 (the page lands in the market), Film 04 (why Kai watches), Film 05 (the same pair of prints).
+- Without it: no question, and Film 05 has nothing to turn over.

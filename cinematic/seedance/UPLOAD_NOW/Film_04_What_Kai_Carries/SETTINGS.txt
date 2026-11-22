@@ -1,0 +1,15 @@
+fal.ai model: bytedance/seedance-2.5/us/reference-to-video   (Seedance 2.5, Reference to Video)
+Checked against fal's published input schema on 22 Nov 2026.
+
+duration ........ 10           (default is auto: change it)
+resolution ...... 480p         (default is 720p: change it)
+aspect_ratio .... 16:9         (default is auto: change it)
+generate_audio .. OFF / false  (default is on: turn it off; the sound is built in post; the cost is the same)
+task ............ reference    (default)
+output_format ... mp4          (default)
+draft ........... off          (default)
+return_last_frame off          (default)
+seed, video_urls, audio_urls: leave empty
+
+Upload the images in the numbered order (1 = @Image1, 2 = @Image2 ...), then paste PROMPT.txt whole.
+Free tier: 5 videos, 10 s, 480p, valid until Sunday 22 Nov 2026, 11:59 PM PST.

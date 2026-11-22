@@ -1,0 +1,27 @@
+FILM 02: "NO PRINT" (10 s)
+Function: the evidence. The world's one rule, shown without a word: a checked plan carries an ochre thumbprint. The
+smooth page is a perfect copy with no print, and without the warning.
+
+0-3      SHOT 1. EXT. THE PAPER MARKET. THE NOTICE BOARD. MORNING.
+         The page floats in on the breeze from the upper right and skims the pinned papers. Ishia (14) runs in from the
+         left, her red scarf streaming behind her, and presses it flat with her palm, laughing.
+         Sound: the market at ease; boots on stone; a palm on paper.
+3-7      SHOT 2. CLOSE AT THE BOARD.
+         She holds the copy beside an older, warmer plan pinned there: the same bridge, line for line. The old plan has
+         an ochre thumbprint in its corner and a red ring on one joint (a warning). The copy has neither. Her eyes go
+         from corner to corner. Her smile fades.
+         Sound: the market drops away; only paper in the breeze.
+7-10     SHOT 3. INSERT, focus moving to Ishia.
+         A large ink-stained hand in a rolled work sleeve stamps the copy once: a red mark (the town's UNCHECKED · NO
+         PRINT, composited in post). Behind it, Ishia looks up and to the right, toward the cliff.
+         Sound: one soft wooden thump.
+Emotion: delight, then a cold doubt.
+
+Logic
+- Caused by: the page from Film 01, carried down by the same breeze (right to left).
+- Ishia sees that the copy is a plan someone once checked, and that the copy lost both the check and the warning.
+- The audience sees the same, plus the town's verdict.
+- Withheld: whose print it was; why that empty corner matters to her.
+- Earlier detail: the clean page of Film 01.
+- Sets up: Film 03 (whose print).
+- Without it: there is no rule, and the prints in Films 01, 03 and 05 mean nothing.

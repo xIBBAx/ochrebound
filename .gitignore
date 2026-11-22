@@ -40,3 +40,6 @@ art/incoming/fonts/
 # Old capture frames (pre-21 Nov): kept on disk, never in git
 captures/margin/
 captures/**/f*.png
+
+# convenience copies of cinematic/seedance refs and plates (rebuilt by copying)
+cinematic/seedance/UPLOAD_NOW/**/*.png

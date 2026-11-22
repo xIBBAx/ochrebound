@@ -1,0 +1,32 @@
+FILM 05: "TWO PRINTS" (10 s)
+Function: the revelation, and the choice. On the warm door their parents finished are two old prints, the same pair as
+on the Copyhouse sill. The siblings have outgrown both: they were pressed by two small children, by them.
+
+0-3      SHOT 1. EXT. THE GREEN HILLTOP TERRACE. THE CLAUDE CODE PILLAR. MORNING.
+         The warm door, its lamp lit, the Claude Code plaque above. Ishia comes up the last steps from the left, out of
+         breath, and stops in the warm light. Kai arrives a step behind, on her right.
+         Sound: breeze over the hilltop; the door's low warm hum; her breath.
+3-7      SHOT 2. MACRO. THE PALE STONE DOOR FRAME.
+         Two faded ochre thumbprints, one large and one small: the same pair, set the same way, as on Film 01's sill.
+         Ishia's thumb hovers over the small print, Kai's over the large one. Both thumbs are bigger than the prints
+         beneath them. Neither touches.
+         Sound: two breaths; the hum.
+7-10     SHOT 3. LOCKED-OFF SYMMETRICAL TWO-SHOT.
+         Ishia left, in the door's warm light; Kai right, in cool blue shade, the Copyhouse small on its cliff behind
+         him. They look at each other. Kai turns his head toward the Copyhouse; Ishia turns back to the warm door. Hold.
+         This frame becomes the choice.
+         Sound: the print figure completes, all four notes for the first time, and the last note rings into the choice.
+Emotion: recognition, and a quiet split between them.
+
+Logic
+- Caused by: Film 03 (Ishia climbs toward the parents' Pillar, which the Sahars finished before the fire, STORY.md:215)
+  and Film 04 (Kai follows her).
+- The siblings learn that they were here as small children, pressing prints beside their parents' work.
+- The audience learns more. The same pair is on the Copyhouse sill (Film 01), so the children were at the Copyhouse too,
+  and their family helped make the machine (STORY.md:152-153).
+- Withheld: what is behind the door; why the children were at the Copyhouse; what the parents did inside that night.
+- Recontextualizes Film 01: the escaping page slid over their own childhood prints. The building that took their parents
+  carries the children's marks.
+- Gameplay question: what did our family build, and what happened inside the Copyhouse that night?
+- The choice: Ishia (the open door: understanding) or Kai (the Copyhouse: the truth he carries).
+- Without it: there is no reveal, no recontextualization and no choice.

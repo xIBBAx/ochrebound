@@ -426,12 +426,13 @@ def style_master():
 
 # ---- v2: plates built like shots, not screenshots (22 Nov, after "try again") -------------------------------------
 
-def view_cine(cx, cy, w, fx, extra=None):
+def view_cine(cx, cy, w, fx, extra=None, loader=None):
     """world_view with a lens: each painted layer composited separately with its own focus blur and air (haze), the
     playfield sharp, the foreground soft and dark. extra(name, canvas) can draw onto a layer before it is treated."""
-    out = Image.open(ART / "World/sky.png").convert("RGBA").resize((W, H), Image.LANCZOS)
+    sky = loader("sky", "sky.png") if loader else Image.open(ART / "World/sky.png")
+    out = sky.convert("RGBA").resize((W, H), Image.LANCZOS)
     for name in ("far", "mid", "near", "play", "fore"):
-        L = view(cx, cy, w, W, layers=[name], sky=False)
+        L = view(cx, cy, w, W, layers=[name], sky=False, loader=loader)
         if extra:
             extra(name, L)
         blur, haze, amt, dark = fx.get(name, (0, (0, 0, 0), 0, 0))
@@ -670,3 +671,278 @@ def memory_room_ref():
     im = light(im, 560, 560, 1100, (255, 186, 110), 0.55)
     im = light(im, W, H, 1600, (60, 40, 40), 0.35, mode="multiply")
     return grain(vignette(im, 0.45), 2.5)
+
+
+# ---- v3: Meadow Light, the owner's reference look (22 Nov) ---------------------------------------------------------
+# Cobalt sky, emerald meadows with small white flowers, white stone with blue-violet shadow, deep blue cliffs, high
+# clear sun, one red accent. Plates read the repainted world (art/build/world/frames_meadow, paint.py --classes
+# world_<layer>) through the same crop and air as tools/art/world_export.py --look meadow.
+
+import json as _json
+import importlib.util as _ilu
+
+_spec = _ilu.spec_from_file_location("world_export", ROOT / "tools/art/world_export.py")
+WE = _ilu.module_from_spec(_spec)
+_argv, sys.argv = sys.argv, [sys.argv[0]]
+_spec.loader.exec_module(WE)
+sys.argv = _argv
+MEADOW_SRC = ROOT / "art/build/world/frames_meadow"
+_MARGIN = {L: _json.loads((ROOT / f"art/build/world/passes/{L}/tiles.json").read_text())["margin_px"]
+           for L in ("far", "mid", "near", "play", "fore")}
+_cache = {}
+
+
+def meadow_loader(layer, file):
+    if layer == "sky":
+        if "sky" not in _cache:
+            _cache["sky"] = WE.sky_meadow_image().convert("RGBA")
+        return _cache["sky"]
+    key = (layer, file)
+    if key in _cache:
+        return _cache[key]
+    i = int(file.split("_")[-1].split(".")[0])
+    f = MEADOW_SRC / layer / f"{i:03d}.png"
+    if not f.exists():
+        raise FileNotFoundError(f"meadow tile not painted yet: {f}")
+    im = np.asarray(Image.open(f).convert("RGBA"), dtype=np.float64) / 255
+    m = _MARGIN[layer]
+    im = im[m:-m, m:-m] if m else im
+    amt, col = WE.HAZE_MEADOW[layer]
+    if amt:
+        im[..., :3] = im[..., :3] * (1 - amt) + np.array(col) * amt
+    if layer == "fore":
+        im[..., :3] *= WE.FORE_SHADE
+    out = Image.fromarray((np.clip(im, 0, 1) * 255 + 0.5).astype(np.uint8), "RGBA")
+    _cache[key] = out
+    return out
+
+
+BLUE_AIR = (178, 202, 244)
+LENS_MEADOW = {"far": (6, BLUE_AIR, 0.16, 0), "mid": (3.5, BLUE_AIR, 0.07, 0), "near": (1.5, BLUE_AIR, 0.02, 0),
+               "play": (0, BLUE_AIR, 0, 0), "fore": (9, (18, 44, 26), 0.30, 0.18)}
+
+
+def noon(im):
+    """High clear sun: a touch more saturation, white light from the upper left, cool blue shade lower right."""
+    im = grade(im, gain=(1.0, 1.0, 1.02), gamma=0.98, sat=1.10)
+    im = light(im, -200, -250, 2300, (255, 250, 238), 0.16)
+    return light(im, W + 200, H + 200, 1700, (186, 198, 240), 0.14, mode="multiply")
+
+
+def grass_lip(top=950, seed=21, night=False, blur=2.2):
+    """The meadow right under a low lens: dense blades with a ragged top, emerald in the sun (deep teal at night),
+    small white flowers, a little soft like the near edge of a shallow focus."""
+    rng = np.random.default_rng(seed)
+    big = Image.new("RGBA", (W, H), (0, 0, 0, 0)); d = ImageDraw.Draw(big)
+    base = [(42, 110, 36), (58, 140, 40), (78, 164, 46), (34, 92, 34), (96, 178, 60)]
+    if night:
+        base = [(14, 36, 40), (18, 46, 48), (24, 56, 56), (10, 28, 34), (30, 64, 62)]
+    d.rectangle((0, top + 40, W, H), fill=base[0] + (255,))
+    for _ in range(4200):
+        x = rng.uniform(-20, W + 20); hgt = rng.uniform(18, 80) * (1.0 if rng.random() > 0.12 else 1.5)
+        y0 = rng.uniform(top + 30, H + 10); lean = rng.normal(-10, 14)
+        w0 = rng.uniform(3, 7)
+        c = base[rng.integers(0, len(base))]
+        d.polygon([(x - w0, y0), (x + w0, y0), (x + lean, y0 - hgt)], fill=c + (255,))
+    for _ in range(420):
+        x = rng.uniform(0, W); y = rng.uniform(top + 10, H); r = rng.uniform(2.0, 4.5)
+        col = (246, 246, 240) if rng.random() > 0.2 else (242, 226, 150)
+        if night:
+            col = (120, 140, 150)
+        d.ellipse((x - r, y - r, x + r, y + r), fill=col + (255,))
+    return big.filter(ImageFilter.GaussianBlur(blur))
+
+
+def _cliff_band(top_y, night=False, left_y=930):
+    """The deep blue cliff the Copyhouse stands on: the far layer's repainted rock (unhazed), deepened, with vertical
+    crags lit on their left faces, a grassy crest, and its top falling away diagonally to the left (the reference's
+    long diagonal)."""
+    raw = lambda layer, file: (_raw_tile(layer, file))
+    rock = view(8, 6, 13, W, layers=["far"], sky=False, loader=raw).crop((W // 2, 0, W, H // 2)).resize((W * 2, H), Image.LANCZOS)
+    rock = rock.crop((0, 0, W, H))
+    a = np.asarray(rock.convert("RGB")).astype(np.float32) / 255
+    rng = np.random.default_rng(8)
+    xs_ = np.arange(W, dtype=np.float32)
+    crag = np.zeros(W, np.float32)
+    for f, amp in ((1 / 460, 0.6), (1 / 190, 0.3), (1 / 97, 0.12)):
+        crag += amp * np.sin(xs_ * f * 2 * np.pi + rng.uniform(0, 6.28))
+    edge = np.clip(np.diff(np.concatenate([[0], crag])) * 60, -1, 1)          # lit where the crag turns toward the sun
+    yy = np.arange(H, dtype=np.float32)[:, None]
+    blot = WE.noise(H, W, 256, 31).astype(np.float32) - 0.5                  # big patches so no column runs straight down
+    shade = 0.80 + 0.16 * crag[None, :] + 0.12 * edge[None, :] + 0.35 * blot - 0.0002 * (yy - top_y).clip(0)
+    shade = np.asarray(Image.fromarray(np.clip(shade * 160, 0, 255).astype(np.uint8)).filter(ImageFilter.GaussianBlur(6))).astype(np.float32) / 160
+    a = a * shade[..., None]
+    deep = np.array([0.20, 0.26, 0.50], np.float32)
+    a = a * 0.55 + deep * 0.45 * (a.mean(axis=2, keepdims=True) / max(a.mean(), 1e-3))
+    if night:
+        a = a * np.array([0.32, 0.38, 0.58], np.float32)
+    rock = Image.fromarray((np.clip(a, 0, 1) * 255).astype(np.uint8)).convert("RGBA")
+    xs = np.linspace(0, W, 64)
+    base = np.interp(xs, [0, W * 0.55, W], [left_y, top_y, top_y - 6])
+    tops = base + np.cumsum(rng.normal(0, 4, 64)) * 0.6
+    poly = [(0, H)] + [(float(x), float(t)) for x, t in zip(xs, tops)] + [(W, H)]
+    m = Image.new("L", (W, H), 0); ImageDraw.Draw(m).polygon(poly, fill=255)
+    band = rock.copy(); band.putalpha(m.filter(ImageFilter.GaussianBlur(1)))
+    g = Image.new("L", (W, H), 0); dg = ImageDraw.Draw(g)
+    dg.line([(float(x), float(t) + 6) for x, t in zip(xs, tops)], fill=255, width=18)
+    for x, t in zip(np.linspace(0, W, 220), np.interp(np.linspace(0, W, 220), xs, tops)):   # grass hanging over the edge
+        dg.polygon([(x - 5, t + 10), (x + 5, t + 10), (x + rng.normal(0, 3), t + 14 + abs(rng.normal(0, 12)))], fill=255)
+    green = Image.new("RGBA", (W, H), ((30, 60, 50) if night else (78, 156, 48)) + (255,)); green.putalpha(ImageChops.multiply(g.filter(ImageFilter.GaussianBlur(1.2)), m.point(lambda v: 255)))
+    band.alpha_composite(green)
+    return band
+
+
+def _raw_tile(layer, file):
+    i = int(file.split("_")[-1].split(".")[0])
+    im = Image.open(MEADOW_SRC / layer / f"{i:03d}.png").convert("RGBA")
+    m = _MARGIN[layer]
+    return im.crop((m, m, im.width - m, im.height - m)) if m else im
+
+
+CH_SCALE, CH_BASE = 0.60, 600
+
+
+def _copyhouse_small(scale=CH_SCALE, base_y=CH_BASE):
+    ch = _copyhouse()
+    A = ch.getchannel("A")
+    bb = A.getbbox()
+    ch = ch.resize((int(W * scale), int(H * scale)), Image.LANCZOS)
+    out = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+    bottom = int(bb[3] * scale)
+    out.alpha_composite(ch, (int(W * (1 - scale) * 0.62), base_y - bottom))
+    return out
+
+
+def plate_copyhouse_day_v3():
+    """F01 start: from low in the meadow, the deep blue cliff and the sealed Copyhouse on top, white against cobalt."""
+    sky = meadow_loader("sky", "sky.png").resize((W, H), Image.LANCZOS)
+    sky = light(sky, 300, 120, 1400, (255, 255, 250), 0.18)
+    base = _copyhouse_small(); A = base.getchannel("A")
+    ch = grade(base, gain=(1.02, 1.02, 1.04), sat=0.95)
+    ch = light(ch, 200, 0, 1900, (255, 252, 244), 0.22)
+    ch = light(ch, W, H, 1600, (150, 165, 225), 0.22, mode="multiply")
+    ch.putalpha(A)
+    soot = _soot()
+    soot = soot.resize((int(W * CH_SCALE), int(H * CH_SCALE)), Image.LANCZOS)
+    s2 = Image.new("RGBA", (W, H), (0, 0, 0, 0)); bb = _copyhouse().getchannel("A").getbbox()
+    s2.alpha_composite(soot, (int(W * (1 - CH_SCALE) * 0.62), CH_BASE - int(bb[3] * CH_SCALE)))
+    ch.alpha_composite(s2)
+    sky.alpha_composite(ch)
+    sky.alpha_composite(_rim(A, (-1, -1), (255, 255, 250), 0.7))
+    sky.alpha_composite(_cliff_band(CH_BASE - 14))
+    sky = light(sky, W * 0.5, 1040, 1300, (200, 220, 250), 0.22)        # a little blue air at the foot of the cliff
+    sky.alpha_composite(grass_lip(1000))
+    return grain(vignette(noon(sky), 0.26), 2.2)
+
+
+def plate_copyhouse_night_v3():
+    """F04 start (three years ago): the same frame on a quiet moonlit night, the shutter glowing, a few embers."""
+    y = np.linspace(0, 1, H, dtype=np.float32)[:, None, None]
+    g = np.array((10, 16, 44), np.float32) * (1 - y) + np.array((30, 44, 92), np.float32) * y
+    sky = Image.fromarray(np.broadcast_to(g, (H, W, 3)).astype(np.uint8)).convert("RGBA")
+    rng = np.random.default_rng(4); d = ImageDraw.Draw(sky)
+    for _ in range(260):                                         # stars
+        x, yy = rng.uniform(0, W), rng.uniform(0, H * 0.62); r = rng.uniform(0.6, 1.8)
+        d.ellipse((x - r, yy - r, x + r, yy + r), fill=(230, 236, 255, int(rng.uniform(120, 255))))
+    sky = light(sky, 260, 160, 900, (190, 205, 255), 0.30)           # moonlight from the upper left
+    base = _copyhouse_small(); A = base.getchannel("A")
+    ch = grade(base, gain=(0.30, 0.36, 0.58), gamma=1.15, sat=0.6)
+    ch = light(ch, 200, 0, 1500, (170, 190, 255), 0.25)
+    ch.putalpha(A)
+    # the shutter, lit from inside (located in the scaled frame)
+    wm = _window_mask(_copyhouse()).filter(ImageFilter.MaxFilter(5))
+    wm = wm.resize((int(W * CH_SCALE), int(H * CH_SCALE)), Image.LANCZOS)
+    w2 = Image.new("L", (W, H), 0); bb = _copyhouse().getchannel("A").getbbox()
+    ox, oy = int(W * (1 - CH_SCALE) * 0.62), CH_BASE - int(bb[3] * CH_SCALE)
+    w2.paste(wm, (ox, oy))
+    wb = w2.getbbox(); cx, cy = (wb[0] + wb[2]) // 2, (wb[1] + wb[3]) // 2
+    glow = Image.new("RGBA", (W, H), (255, 176, 92, 255)); glow.putalpha(w2)
+    ch.alpha_composite(glow)
+    sky.alpha_composite(ch)
+    sky = light(sky, cx, cy, 300, (255, 160, 80), 0.45)
+    sky.alpha_composite(_cliff_band(CH_BASE - 14, night=True))
+    sky.alpha_composite(grass_lip(1000, night=True))
+    d = ImageDraw.Draw(sky)
+    for _ in range(9):                                           # a few embers drifting up, like fireflies
+        fx = cx + rng.normal(30, 70); fy = cy - abs(rng.normal(60, 140)); r = rng.uniform(1.8, 3.0)
+        d.ellipse((fx - r, fy - r, fx + r, fy + r), fill=(255, 196, 120, 230))
+    return grain(vignette(sky, 0.4), 2.6)
+
+
+def plate_market_v3():
+    im = view_cine(8.7, 1.42, 6.3, LENS_MEADOW, loader=meadow_loader)
+    return grain(vignette(noon(im), 0.26), 2.2)
+
+
+def plate_pillar_v3():
+    cx, cy, w = 76.0, 4.95, 7.6
+    s = W / w; h = w * 9 / 16
+    P = lambda x, y: (int((x - cx + w / 2) * s), int(H - (y - cy + h / 2) * s))
+
+    def marks(name, L):
+        if name != "play":
+            return
+        def put(path, x, y, width_m, rot=0.0):
+            g = Image.open(path).convert("RGBA")
+            g = g.resize((int(width_m * s), int(width_m * s * g.height / g.width)), Image.LANCZOS)
+            if rot:
+                g = g.rotate(rot, expand=True, resample=Image.BICUBIC)
+            px, py = P(x, y)
+            L.alpha_composite(g, (px - g.width // 2, py - g.height // 2))
+        put(ART / "Brand/claude_code_logo.png", 76.0, 6.55, 1.5)
+        put(ART / "Clues/thumb_large.png", 76.9, 4.95, 0.15, -8)
+        put(ART / "Clues/thumb_small.png", 76.99, 4.62, 0.105, 6)
+    im = view_cine(cx, cy, w, LENS_MEADOW, extra=marks, loader=meadow_loader)
+    lx, ly = P(76.0, 4.8)
+    im = noon(im)
+    im = light(im, lx, ly, 2.6 * s, (255, 200, 128), 0.34)
+    return grain(vignette(im, 0.28), 2.2)
+
+
+def sunlit_margin_ref_v3():
+    top = noon(view(11.0, 5.0, 24.0, W, loader=meadow_loader)).crop((0, 140, W, 680))
+    bot = noon(view(80.0, 6.6, 24.0, W, loader=meadow_loader)).crop((0, 300, W, 840))
+    out = Image.new("RGBA", (W, H)); out.alpha_composite(top, (0, 0)); out.alpha_composite(bot, (0, 540))
+    ImageDraw.Draw(out).line([(0, 540), (W, 540)], fill=(240, 240, 246), width=6)
+    return grain(out, 2.0)
+
+
+def plate_pages_v3():
+    """F03 start: as v2, in clear daylight (the awning's red-and-white shade stays: the one warm accent)."""
+    im = plate_pages_v2()
+    return grain(grade(im, gain=(0.98, 1.0, 1.05), sat=1.04), 1.5)
+
+
+def thumbprint_ref_v3():
+    im = thumbprint_ref()
+    a = np.asarray(im.convert("RGB")).astype(np.float32)
+    a[:, :1400] = a[:, :1400] * 0.35 + np.array([226, 226, 236], np.float32) * 0.65 * (a[:, :1400].mean(axis=2, keepdims=True) / a[:, :1400].mean())
+    out = Image.fromarray(np.clip(a, 0, 255).astype(np.uint8)).convert("RGBA")
+    tl = Image.open(ART / "Clues/thumb_large.png").convert("RGBA").resize((430, 430), Image.LANCZOS).rotate(-8, expand=True, resample=Image.BICUBIC)
+    ts = Image.open(ART / "Clues/thumb_small.png").convert("RGBA").resize((300, 300), Image.LANCZOS).rotate(6, expand=True, resample=Image.BICUBIC)
+    for _ in range(2):
+        out.alpha_composite(tl, (520, 140)); out.alpha_composite(ts, (760, 560))
+    return grain(light(out, 1100, 300, 1500, (255, 236, 200), 0.25), 2.0)
+
+
+def style_master_v3():
+    out = paper(tone=(236, 236, 242), grain=0.3)
+    out.alpha_composite(plate_market_v3().resize((936, 527), Image.LANCZOS), (16, 16))
+    out.alpha_composite(plate_copyhouse_day_v3().resize((936, 527), Image.LANCZOS), (968, 16))
+    x = 40
+    for cid in ("ishia", "kai"):
+        f = cutout(ROOT / "art/incoming" / cid / f"{cid}_front.png")
+        sc = 500 / f.height
+        f = f.resize((int(f.width * sc), 500), Image.LANCZOS)
+        out.alpha_composite(f, (x, 565)); x += f.width + 40
+    pal = [(28, 64, 194), (59, 111, 236), (169, 200, 246), (87, 170, 48), (44, 107, 34),        # cobalt, sky, horizon, meadow, deep grass
+           (241, 240, 246), (93, 102, 144), (61, 74, 124), (217, 68, 42), (46, 58, 96)]         # white stone, lavender shade, blue cliff, accent red, coat indigo
+    d = ImageDraw.Draw(out)
+    for k, col in enumerate(pal):
+        cx0 = x + 30 + (k % 5) * 150; cy0 = 600 + (k // 5) * 160
+        d.rectangle((cx0, cy0, cx0 + 130, cy0 + 130), fill=col + (255,), outline=(40, 44, 60, 255), width=2)
+    tp = Image.open(ART / "Clues/thumb_large.png").convert("RGBA").resize((150, 150), Image.LANCZOS)
+    out.alpha_composite(tp, (x + 30, 925))
+    tp2 = Image.open(ART / "Clues/thumb_small.png").convert("RGBA").resize((105, 105), Image.LANCZOS)
+    out.alpha_composite(tp2, (x + 200, 950))
+    return grain(out, 1.6)

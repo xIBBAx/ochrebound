@@ -1,12 +1,13 @@
 @Image1 is the first frame.
 Kai corresponds to @Image2. Use only his appearance, face, hairstyle and clothing: long deep-indigo coat with brass star badges, rust-red scarf, brass goggles pushed up on dark curly hair. Do not use the image background.
-The town below corresponds to @Image3. The painting style corresponds to @Image4: hand-painted gouache on warm paper, fine dark-brown ink outlines, flat painted planes with gentle parallax.
+The two old ochre thumbprints on the window sill correspond to @Image3: one large and one small, side by side. The painting style corresponds to @Image4.
+Painted fantasy illustration in motion, calm and bright: saturated cobalt-blue sky with a few white clouds, vivid emerald meadow grass full of tiny white wildflowers, pale white stone architecture with blue-violet shadows, deep blue cliffs, a long old stone wall with round towers climbing the green hill, clear high sunlight with crisp shadows, soft painterly brushwork, slow gliding camera.
 
-First light. The sealed Copyhouse stands on the cliff top, pale and too clean, soot above its one dark open shutter.
+The sealed, soot-scarred Copyhouse stands high on the deep blue cliff, white and too clean against the cobalt sky.
 
-Shot 1 (0-3.5 s): Hold on the frame of @Image1, then a very slow push in toward the dark open shutter high on the hall. Only dust and thin morning haze move.
-Shot 2 (3.5-6 s): Close on the open shutter. Out of the darkness one clean white sheet of paper slides over the sill, rests flat against the soot for one breath, then the wind lifts it and it tumbles away down and to the left, out of frame.
-Shot 3 (6-10 s): Close-up of Kai, sixteen, on a flat rooftop of the warm ochre town far below, low gold sun on the left side of his face, wind in his hair and scarf. He is already looking up at the window. His eyes follow the falling page down and to the left. His jaw tightens. He does not move. The page's small shadow crosses his face.
+Shot 1 (0-2 s): From the frame of @Image1 the camera glides low over the meadow toward the cliff. Almost at once, out of the dark open shutter high on the Copyhouse, one clean white sheet of paper slides into the light.
+Shot 2 (2-5.5 s): Close on the open shutter's pale stone sill. Two faded ochre thumbprints are pressed into the stone, one large and one small. The white sheet slides slowly across them, edge first, then the breeze lifts it away, perfectly clean; the two prints stay behind on the stone.
+Shot 3 (5.5-10 s): Kai, sixteen, lies back in the long meadow grass far below, one arm behind his head, sunlight on his face, the breeze moving the grass and his scarf. He is already looking up at the window. His eyes follow the drifting page down and to the left. His jaw tightens. He does not move.
 
-Camera: slow and deliberate, never shaky. Slow push in shot 1, static in shot 2, an almost imperceptible push in shot 3.
+Camera: slow, smooth and calm, never shaky; a low glide in shot 1, still in shot 2, a slow drift in shot 3.
 Do not show any written words, letters or numbers. Do not add any logo. Only one sheet of paper. No one speaks. Keep Kai's face, hair and clothing exactly as in @Image2.
