@@ -46,6 +46,7 @@ PLAN = {
     "lamp_hiss": ("lamp_hiss", "a quiet oil lamp flame", "bed", 1, 1, 16.0),
     "shutter_iron": ("shutter_iron", "a metal shutter rattling briefly", "event", 2, 2, 1.4),
     "lattice_wind": ("lattice_wind", "wind whistling softly through wooden slats", "bed", 1, 1, 18.0),
+    "meadow": ("meadow", "birds singing in a quiet summer meadow, a soft breeze through grass", "bed", 1, 1, 30.0),
 }
 
 

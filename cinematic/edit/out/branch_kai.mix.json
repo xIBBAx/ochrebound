@@ -1,0 +1,50 @@
+[
+ {
+  "t": 0,
+  "dur": 15.04,
+  "gain": 0.35,
+  "label": "meadow",
+  "source": "/mnt/d/ochrebound/unity/Ochrebound/Assets/Ochrebound/Audio/meadow/fs-426276_freesound-early-morning-birds-at-a-faz_loop.ogg",
+  "id": 426276,
+  "user": "marc.om",
+  "title": "Freesound - Early Morning Birds at a Fazenda in Goi\u00e1s, Brazil by marc.om",
+  "page": "https://freesound.org/people/marc.om/sounds/426276/",
+  "licence_seen": "CC0"
+ },
+ {
+  "t": 0,
+  "dur": 15.04,
+  "gain": 0.22,
+  "label": "breeze",
+  "source": "/mnt/d/ochrebound/unity/Ochrebound/Assets/Ochrebound/Audio/wind/fs-460178_freesound-forest-ambience-steady-breez_loop.ogg",
+  "id": 460178,
+  "user": "johanwestling",
+  "title": "Freesound - forest_ambience_steady_breeze_summer_sweden_leaves_light_wind_distant_highway_loop_m10.wav by johanwestling",
+  "page": "https://freesound.org/people/johanwestling/sounds/460178/",
+  "licence_seen": "CC0"
+ },
+ {
+  "t": 3.0,
+  "dur": 1.4,
+  "gain": 0.45,
+  "label": "the copy unrolled",
+  "source": "/mnt/d/ochrebound/unity/Ochrebound/Assets/Ochrebound/Audio/paper/fs-320913_freesound-paper-flutter-wav-by-mickdow_0.ogg",
+  "id": 320913,
+  "user": "mickdow",
+  "title": "Freesound - Paper Flutter .wav by mickdow",
+  "page": "https://freesound.org/people/mickdow/sounds/320913/",
+  "licence_seen": "CC0"
+ },
+ {
+  "t": 9.5,
+  "dur": 4.226,
+  "gain": 0.22,
+  "label": "the Copyhouse tone",
+  "source": "/mnt/d/ochrebound/audio/incoming/cello_note/fs-329777_freesound-cello-mono-wav-by-speedyrce.ogg",
+  "id": 329777,
+  "user": "speedyrce",
+  "title": "Freesound - Cello_mono.wav by speedyrce",
+  "page": "https://freesound.org/people/speedyrce/sounds/329777/",
+  "licence_seen": "CC0"
+ }
+]

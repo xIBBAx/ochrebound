@@ -41,6 +41,13 @@ CATS = {
     "lamp_hiss": ["oil lamp flame", "lantern flame burning", "gas lamp hiss quiet"],
     "shutter_iron": ["metal shutter rattle", "iron gate rattle small", "metal shutter shake"],
     "lattice_wind": ["wind through wooden slats", "wind whistle wood", "wind through fence"],
+    # Meadow Light (owner's reference, 22 Nov): a calm open meadow under the town, low cortisol, nothing sudden
+    "meadow": ["skylark meadow", "meadow birds summer ambience", "countryside birds field morning", "grassland birds breeze"],
+    # the opening's sound (22 Nov): night, the heartbeat clue, and real instruments for the score (no voices anywhere)
+    "night_crickets": ["crickets night ambience", "summer night crickets field", "night insects meadow"],
+    "heartbeat": ["heartbeat slow", "heart beat calm", "heartbeat close"],
+    "cello_note": ["cello long note", "cello sustained note", "cello drone note"],
+    "piano_felt": ["felt piano note", "soft piano single note", "muted piano note"],
 }
 
 
