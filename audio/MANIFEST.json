@@ -304,40 +304,6 @@
   "licence_seen": "CC0"
  },
  {
-  "file": "unity/Ochrebound/Assets/Ochrebound/Audio/wind/fs-528944_freesound-gentle-wind-by-fthgurdy_loop.ogg",
-  "category": "wind",
-  "trim_s": [
-   0.0,
-   9.532
-  ],
-  "loop_crossfade_s": 1.5,
-  "match_z": 3.48,
-  "p_real": 0.873,
-  "source": null,
-  "id": null,
-  "user": null,
-  "title": null,
-  "page": null,
-  "licence_seen": null
- },
- {
-  "file": "unity/Ochrebound/Assets/Ochrebound/Audio/wind/fs-460178_freesound-forest-ambience-steady-breez_loop.ogg",
-  "category": "wind",
-  "trim_s": [
-   2.0,
-   28.0
-  ],
-  "loop_crossfade_s": 1.5,
-  "match_z": 3.25,
-  "p_real": 0.908,
-  "source": null,
-  "id": null,
-  "user": null,
-  "title": null,
-  "page": null,
-  "licence_seen": null
- },
- {
   "file": "unity/Ochrebound/Assets/Ochrebound/Audio/plank_tap/fs-449427_freesound-hammer-on-wood-martelo-em-ma_0.ogg",
   "category": "plank_tap",
   "trim_s": [
@@ -818,6 +784,555 @@
   "user": "Vrymaa",
   "title": "Freesound - Body - Fall, heavy dangerous by Vrymaa",
   "page": "https://freesound.org/people/Vrymaa/sounds/734629/",
+  "licence_seen": "CC0"
+ },
+ {
+  "file": "unity/Ochrebound/Assets/Ochrebound/Audio/wind/fs-528944_freesound-gentle-wind-by-fthgurdy_loop.ogg",
+  "category": "wind",
+  "trim_s": [
+   0.0,
+   9.532
+  ],
+  "loop_crossfade_s": 1.5,
+  "match_z": 3.48,
+  "p_real": 0.873,
+  "source": "freesound",
+  "id": 528944,
+  "user": "fthgurdy",
+  "title": "Freesound - Gentle wind by fthgurdy",
+  "page": "https://freesound.org/people/fthgurdy/sounds/528944/",
+  "licence_seen": "CC0"
+ },
+ {
+  "file": "unity/Ochrebound/Assets/Ochrebound/Audio/wind/fs-460178_freesound-forest-ambience-steady-breez_loop.ogg",
+  "category": "wind",
+  "trim_s": [
+   2.0,
+   28.0
+  ],
+  "loop_crossfade_s": 1.5,
+  "match_z": 3.25,
+  "p_real": 0.908,
+  "source": "freesound",
+  "id": 460178,
+  "user": "johanwestling",
+  "title": "Freesound - forest_ambience_steady_breeze_summer_sweden_leaves_light_wind_distant_highway_loop_m10.wav by johanwestling",
+  "page": "https://freesound.org/people/johanwestling/sounds/460178/",
+  "licence_seen": "CC0"
+ },
+ {
+  "file": "unity/Ochrebound/Assets/Ochrebound/Audio/dye_dip/fs-388014_freesound-bucket-sloshing-mp3-by-super_0.ogg",
+  "category": "dye_dip",
+  "trim_s": [
+   12.634,
+   14.034
+  ],
+  "match_z": 4.94,
+  "p_real": 0.931,
+  "source": "freesound",
+  "id": 388014,
+  "user": "supersplat1",
+  "title": "Freesound - bucket sloshing.mp3 by supersplat1",
+  "page": "https://freesound.org/people/supersplat1/sounds/388014/",
+  "licence_seen": "CC0"
+ },
+ {
+  "file": "unity/Ochrebound/Assets/Ochrebound/Audio/dye_dip/fs-388014_freesound-bucket-sloshing-mp3-by-super_1.ogg",
+  "category": "dye_dip",
+  "trim_s": [
+   14.296,
+   15.696
+  ],
+  "match_z": 4.66,
+  "p_real": 0.931,
+  "source": "freesound",
+  "id": 388014,
+  "user": "supersplat1",
+  "title": "Freesound - bucket sloshing.mp3 by supersplat1",
+  "page": "https://freesound.org/people/supersplat1/sounds/388014/",
+  "licence_seen": "CC0"
+ },
+ {
+  "file": "unity/Ochrebound/Assets/Ochrebound/Audio/dye_dip/fs-173930_freesound-water-pour-by-johnsonbranded_0.ogg",
+  "category": "dye_dip",
+  "trim_s": [
+   7.55,
+   8.95
+  ],
+  "match_z": 3.56,
+  "p_real": 0.952,
+  "source": "freesound",
+  "id": 173930,
+  "user": "JohnsonBrandEditing",
+  "title": "Freesound - Water Pour by JohnsonBrandEditing",
+  "page": "https://freesound.org/people/JohnsonBrandEditing/sounds/173930/",
+  "licence_seen": "CC0"
+ },
+ {
+  "file": "unity/Ochrebound/Assets/Ochrebound/Audio/dye_dip/fs-173930_freesound-water-pour-by-johnsonbranded_1.ogg",
+  "category": "dye_dip",
+  "trim_s": [
+   1.236,
+   1.41
+  ],
+  "match_z": 2.95,
+  "p_real": 0.952,
+  "source": "freesound",
+  "id": 173930,
+  "user": "JohnsonBrandEditing",
+  "title": "Freesound - Water Pour by JohnsonBrandEditing",
+  "page": "https://freesound.org/people/JohnsonBrandEditing/sounds/173930/",
+  "licence_seen": "CC0"
+ },
+ {
+  "file": "unity/Ochrebound/Assets/Ochrebound/Audio/dye_wring/fs-391121_freesound-sponge-squeeze-wav-by-alexbu_0.ogg",
+  "category": "dye_wring",
+  "trim_s": [
+   5.03,
+   6.83
+  ],
+  "match_z": 5.28,
+  "p_real": 0.991,
+  "source": "freesound",
+  "id": 391121,
+  "user": "Alexbuk",
+  "title": "Freesound - Sponge squeeze .wav by Alexbuk",
+  "page": "https://freesound.org/people/Alexbuk/sounds/391121/",
+  "licence_seen": "CC0"
+ },
+ {
+  "file": "unity/Ochrebound/Assets/Ochrebound/Audio/dye_wring/fs-391121_freesound-sponge-squeeze-wav-by-alexbu_1.ogg",
+  "category": "dye_wring",
+  "trim_s": [
+   11.01,
+   12.155
+  ],
+  "match_z": 4.3,
+  "p_real": 0.991,
+  "source": "freesound",
+  "id": 391121,
+  "user": "Alexbuk",
+  "title": "Freesound - Sponge squeeze .wav by Alexbuk",
+  "page": "https://freesound.org/people/Alexbuk/sounds/391121/",
+  "licence_seen": "CC0"
+ },
+ {
+  "file": "unity/Ochrebound/Assets/Ochrebound/Audio/dye_wring/fs-518474_freesound-wringing-wet-cloth-onto-pavi_0.ogg",
+  "category": "dye_wring",
+  "trim_s": [
+   0.19,
+   1.355
+  ],
+  "match_z": 3.51,
+  "p_real": 0.99,
+  "source": "freesound",
+  "id": 518474,
+  "user": "phonoflora",
+  "title": "Freesound - wringing wet cloth onto paving.WAV by phonoflora",
+  "page": "https://freesound.org/people/phonoflora/sounds/518474/",
+  "licence_seen": "CC0"
+ },
+ {
+  "file": "unity/Ochrebound/Assets/Ochrebound/Audio/dye_wring/fs-518474_freesound-wringing-wet-cloth-onto-pavi_1.ogg",
+  "category": "dye_wring",
+  "trim_s": [
+   5.943,
+   7.485
+  ],
+  "match_z": 3.31,
+  "p_real": 0.99,
+  "source": "freesound",
+  "id": 518474,
+  "user": "phonoflora",
+  "title": "Freesound - wringing wet cloth onto paving.WAV by phonoflora",
+  "page": "https://freesound.org/people/phonoflora/sounds/518474/",
+  "licence_seen": "CC0"
+ },
+ {
+  "file": "unity/Ochrebound/Assets/Ochrebound/Audio/cloth_hang/fs-637534_freesound-flap-flag-throw-unfurl-drama_0.ogg",
+  "category": "cloth_hang",
+  "trim_s": [
+   3.0,
+   3.9
+  ],
+  "match_z": 3.96,
+  "p_real": 0.951,
+  "source": "freesound",
+  "id": 637534,
+  "user": "kyles",
+  "title": "Freesound - flap flag throw unfurl dramatically, or laundry sheet or blanket.flac by kyles",
+  "page": "https://freesound.org/people/kyles/sounds/637534/",
+  "licence_seen": "CC0"
+ },
+ {
+  "file": "unity/Ochrebound/Assets/Ochrebound/Audio/cloth_hang/fs-637534_freesound-flap-flag-throw-unfurl-drama_1.ogg",
+  "category": "cloth_hang",
+  "trim_s": [
+   1.24,
+   1.937
+  ],
+  "match_z": 3.46,
+  "p_real": 0.951,
+  "source": "freesound",
+  "id": 637534,
+  "user": "kyles",
+  "title": "Freesound - flap flag throw unfurl dramatically, or laundry sheet or blanket.flac by kyles",
+  "page": "https://freesound.org/people/kyles/sounds/637534/",
+  "licence_seen": "CC0"
+ },
+ {
+  "file": "unity/Ochrebound/Assets/Ochrebound/Audio/cloth_hang/fs-580967_freesound-fabric-flaps-by-pelicanpolic_0.ogg",
+  "category": "cloth_hang",
+  "trim_s": [
+   15.0,
+   15.9
+  ],
+  "match_z": 3.77,
+  "p_real": 0.983,
+  "source": "freesound",
+  "id": 580967,
+  "user": "PelicanPolice",
+  "title": "Freesound - Fabric flaps by PelicanPolice",
+  "page": "https://freesound.org/people/PelicanPolice/sounds/580967/",
+  "licence_seen": "CC0"
+ },
+ {
+  "file": "unity/Ochrebound/Assets/Ochrebound/Audio/cloth_hang/fs-580967_freesound-fabric-flaps-by-pelicanpolic_1.ogg",
+  "category": "cloth_hang",
+  "trim_s": [
+   3.59,
+   4.15
+  ],
+  "match_z": 3.07,
+  "p_real": 0.983,
+  "source": "freesound",
+  "id": 580967,
+  "user": "PelicanPolice",
+  "title": "Freesound - Fabric flaps by PelicanPolice",
+  "page": "https://freesound.org/people/PelicanPolice/sounds/580967/",
+  "licence_seen": "CC0"
+ },
+ {
+  "file": "unity/Ochrebound/Assets/Ochrebound/Audio/paper_lay/fs-831374_freesound-picking-up-putting-down-pape_0.ogg",
+  "category": "paper_lay",
+  "trim_s": [
+   5.39,
+   6.19
+  ],
+  "match_z": 4.14,
+  "p_real": 0.953,
+  "source": "freesound",
+  "id": 831374,
+  "user": "steenish",
+  "title": "Freesound - picking_up_putting_down_paper by steenish",
+  "page": "https://freesound.org/people/steenish/sounds/831374/",
+  "licence_seen": "CC0"
+ },
+ {
+  "file": "unity/Ochrebound/Assets/Ochrebound/Audio/paper_lay/fs-831374_freesound-picking-up-putting-down-pape_1.ogg",
+  "category": "paper_lay",
+  "trim_s": [
+   16.879,
+   17.679
+  ],
+  "match_z": 3.84,
+  "p_real": 0.953,
+  "source": "freesound",
+  "id": 831374,
+  "user": "steenish",
+  "title": "Freesound - picking_up_putting_down_paper by steenish",
+  "page": "https://freesound.org/people/steenish/sounds/831374/",
+  "licence_seen": "CC0"
+ },
+ {
+  "file": "unity/Ochrebound/Assets/Ochrebound/Audio/paper_lay/fs-46625_freesound-dropping-and-sliding-paper-wa_0.ogg",
+  "category": "paper_lay",
+  "trim_s": [
+   0.0,
+   0.8
+  ],
+  "match_z": 3.15,
+  "p_real": 0.936,
+  "source": "freesound",
+  "id": 46625,
+  "user": "123jorre456",
+  "title": "Freesound - dropping and sliding paper.wav by 123jorre456",
+  "page": "https://freesound.org/people/123jorre456/sounds/46625/",
+  "licence_seen": "CC0"
+ },
+ {
+  "file": "unity/Ochrebound/Assets/Ochrebound/Audio/paper_lay/fs-46625_freesound-dropping-and-sliding-paper-wa_1.ogg",
+  "category": "paper_lay",
+  "trim_s": [
+   1.41,
+   2.21
+  ],
+  "match_z": 2.66,
+  "p_real": 0.936,
+  "source": "freesound",
+  "id": 46625,
+  "user": "123jorre456",
+  "title": "Freesound - dropping and sliding paper.wav by 123jorre456",
+  "page": "https://freesound.org/people/123jorre456/sounds/46625/",
+  "licence_seen": "CC0"
+ },
+ {
+  "file": "unity/Ochrebound/Assets/Ochrebound/Audio/mallet/fs-386227_ldezem_wood-on-wood_0.ogg",
+  "category": "mallet",
+  "trim_s": [
+   5.936,
+   6.175
+  ],
+  "match_z": 3.39,
+  "p_real": 0.992,
+  "source": "freesound",
+  "id": 386227,
+  "user": "ldezem",
+  "title": "Wood - Wood on wood 4 stereo",
+  "page": "https://freesound.org/people/ldezem/sounds/386227/",
+  "licence_seen": "CC0"
+ },
+ {
+  "file": "unity/Ochrebound/Assets/Ochrebound/Audio/plane/fs-847375_freesound-wood-block-plane-by-deqsters_0.ogg",
+  "category": "plane",
+  "trim_s": [
+   18.667,
+   19.867
+  ],
+  "match_z": 5.34,
+  "p_real": 0.991,
+  "source": "freesound",
+  "id": 847375,
+  "user": "DeqstersLab",
+  "title": "Freesound - Wood block plane by DeqstersLab",
+  "page": "https://freesound.org/people/DeqstersLab/sounds/847375/",
+  "licence_seen": "CC0"
+ },
+ {
+  "file": "unity/Ochrebound/Assets/Ochrebound/Audio/plane/fs-847375_freesound-wood-block-plane-by-deqsters_1.ogg",
+  "category": "plane",
+  "trim_s": [
+   4.667,
+   5.867
+  ],
+  "match_z": 5.08,
+  "p_real": 0.991,
+  "source": "freesound",
+  "id": 847375,
+  "user": "DeqstersLab",
+  "title": "Freesound - Wood block plane by DeqstersLab",
+  "page": "https://freesound.org/people/DeqstersLab/sounds/847375/",
+  "licence_seen": "CC0"
+ },
+ {
+  "file": "unity/Ochrebound/Assets/Ochrebound/Audio/paper_air/fs-472642_freesound-paper-airborne-rustling-by-s_0.ogg",
+  "category": "paper_air",
+  "trim_s": [
+   5.532,
+   7.132
+  ],
+  "match_z": 5.23,
+  "p_real": 0.923,
+  "source": "freesound",
+  "id": 472642,
+  "user": "SoundsLikeFoley",
+  "title": "Freesound - Paper Airborne Rustling by SoundsLikeFoley",
+  "page": "https://freesound.org/people/SoundsLikeFoley/sounds/472642/",
+  "licence_seen": "CC0"
+ },
+ {
+  "file": "unity/Ochrebound/Assets/Ochrebound/Audio/paper_air/fs-472642_freesound-paper-airborne-rustling-by-s_1.ogg",
+  "category": "paper_air",
+  "trim_s": [
+   1.383,
+   2.983
+  ],
+  "match_z": 5.02,
+  "p_real": 0.923,
+  "source": "freesound",
+  "id": 472642,
+  "user": "SoundsLikeFoley",
+  "title": "Freesound - Paper Airborne Rustling by SoundsLikeFoley",
+  "page": "https://freesound.org/people/SoundsLikeFoley/sounds/472642/",
+  "licence_seen": "CC0"
+ },
+ {
+  "file": "unity/Ochrebound/Assets/Ochrebound/Audio/paper_air/fs-472642_freesound-paper-airborne-rustling-by-s_2.ogg",
+  "category": "paper_air",
+  "trim_s": [
+   12.446,
+   14.046
+  ],
+  "match_z": 4.97,
+  "p_real": 0.923,
+  "source": "freesound",
+  "id": 472642,
+  "user": "SoundsLikeFoley",
+  "title": "Freesound - Paper Airborne Rustling by SoundsLikeFoley",
+  "page": "https://freesound.org/people/SoundsLikeFoley/sounds/472642/",
+  "licence_seen": "CC0"
+ },
+ {
+  "file": "unity/Ochrebound/Assets/Ochrebound/Audio/paper_air/fs-472642_soundslikefoley_paper-airborne_0.ogg",
+  "category": "paper_air",
+  "trim_s": [
+   5.532,
+   7.132
+  ],
+  "match_z": 5.23,
+  "p_real": 0.923,
+  "source": null,
+  "id": null,
+  "user": null,
+  "title": null,
+  "page": null,
+  "licence_seen": null
+ },
+ {
+  "file": "unity/Ochrebound/Assets/Ochrebound/Audio/paper_air/fs-472642_soundslikefoley_paper-airborne_1.ogg",
+  "category": "paper_air",
+  "trim_s": [
+   1.383,
+   2.983
+  ],
+  "match_z": 5.02,
+  "p_real": 0.923,
+  "source": null,
+  "id": null,
+  "user": null,
+  "title": null,
+  "page": null,
+  "licence_seen": null
+ },
+ {
+  "file": "unity/Ochrebound/Assets/Ochrebound/Audio/paper_air/fs-472642_soundslikefoley_paper-airborne_2.ogg",
+  "category": "paper_air",
+  "trim_s": [
+   12.446,
+   14.046
+  ],
+  "match_z": 4.97,
+  "p_real": 0.923,
+  "source": null,
+  "id": null,
+  "user": null,
+  "title": null,
+  "page": null,
+  "licence_seen": null
+ },
+ {
+  "file": "unity/Ochrebound/Assets/Ochrebound/Audio/lamp_hiss/fs-734665_freesound-candle-amp-oil-lamps-lightin_loop.ogg",
+  "category": "lamp_hiss",
+  "trim_s": [
+   2.0,
+   18.0
+  ],
+  "loop_crossfade_s": 1.5,
+  "match_z": 2.75,
+  "p_real": 0.934,
+  "source": "freesound",
+  "id": 734665,
+  "user": "Vrymaa",
+  "title": "Freesound - Candle &amp; oil lamps - Lighting by Vrymaa",
+  "page": "https://freesound.org/people/Vrymaa/sounds/734665/",
+  "licence_seen": "CC0"
+ },
+ {
+  "file": "unity/Ochrebound/Assets/Ochrebound/Audio/shutter_iron/fs-407313_freesound-metal-door-shutters-close-im_0.ogg",
+  "category": "shutter_iron",
+  "trim_s": [
+   8.011,
+   9.411
+  ],
+  "match_z": 3.74,
+  "p_real": 0.962,
+  "source": "freesound",
+  "id": 407313,
+  "user": "kyles",
+  "title": "Freesound - metal door shutters close impact rattle at the same time and light chain movement after.wav by kyles",
+  "page": "https://freesound.org/people/kyles/sounds/407313/",
+  "licence_seen": "CC0"
+ },
+ {
+  "file": "unity/Ochrebound/Assets/Ochrebound/Audio/shutter_iron/fs-407313_freesound-metal-door-shutters-close-im_1.ogg",
+  "category": "shutter_iron",
+  "trim_s": [
+   1.602,
+   3.002
+  ],
+  "match_z": 3.39,
+  "p_real": 0.962,
+  "source": "freesound",
+  "id": 407313,
+  "user": "kyles",
+  "title": "Freesound - metal door shutters close impact rattle at the same time and light chain movement after.wav by kyles",
+  "page": "https://freesound.org/people/kyles/sounds/407313/",
+  "licence_seen": "CC0"
+ },
+ {
+  "file": "unity/Ochrebound/Assets/Ochrebound/Audio/shutter_iron/fs-416561_freesound-shutters-by-alexbuk_0.ogg",
+  "category": "shutter_iron",
+  "trim_s": [
+   65.0,
+   66.4
+  ],
+  "match_z": 3.5,
+  "p_real": 0.983,
+  "source": "freesound",
+  "id": 416561,
+  "user": "Alexbuk",
+  "title": "Freesound - SHUTTERS by Alexbuk",
+  "page": "https://freesound.org/people/Alexbuk/sounds/416561/",
+  "licence_seen": "CC0"
+ },
+ {
+  "file": "unity/Ochrebound/Assets/Ochrebound/Audio/shutter_iron/fs-416561_freesound-shutters-by-alexbuk_1.ogg",
+  "category": "shutter_iron",
+  "trim_s": [
+   30.0,
+   31.4
+  ],
+  "match_z": 3.12,
+  "p_real": 0.983,
+  "source": "freesound",
+  "id": 416561,
+  "user": "Alexbuk",
+  "title": "Freesound - SHUTTERS by Alexbuk",
+  "page": "https://freesound.org/people/Alexbuk/sounds/416561/",
+  "licence_seen": "CC0"
+ },
+ {
+  "file": "unity/Ochrebound/Assets/Ochrebound/Audio/lattice_wind/fs-250502_freesound-attic-storm-lim1-wav-by-fiel_loop.ogg",
+  "category": "lattice_wind",
+  "trim_s": [
+   2.0,
+   20.0
+  ],
+  "loop_crossfade_s": 1.5,
+  "match_z": 4.14,
+  "p_real": 0.88,
+  "source": "freesound",
+  "id": 250502,
+  "user": "fielastro",
+  "title": "Freesound - ATTIC_STORM - LIM1.wav by fielastro",
+  "page": "https://freesound.org/people/fielastro/sounds/250502/",
+  "licence_seen": "CC0"
+ },
+ {
+  "file": "unity/Ochrebound/Assets/Ochrebound/Audio/meadow/fs-426276_freesound-early-morning-birds-at-a-faz_loop.ogg",
+  "category": "meadow",
+  "trim_s": [
+   2.0,
+   32.0
+  ],
+  "loop_crossfade_s": 1.5,
+  "match_z": 4.28,
+  "p_real": 0.971,
+  "source": "freesound",
+  "id": 426276,
+  "user": "marc.om",
+  "title": "Freesound - Early Morning Birds at a Fazenda in Goi\u00e1s, Brazil by marc.om",
+  "page": "https://freesound.org/people/marc.om/sounds/426276/",
   "licence_seen": "CC0"
  }
 ]

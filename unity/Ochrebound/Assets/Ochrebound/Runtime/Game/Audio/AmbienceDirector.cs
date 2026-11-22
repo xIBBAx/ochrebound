@@ -27,11 +27,15 @@ namespace Ochrebound.Game.Audio
         public SoundBank Bank;
         public Transform Listener;               // the player (falls back to the camera)
         public float WindBedVolume = 0.32f, TownBedVolume = 0.14f;
+        /// <summary>Meadow Light (owner's reference, 22 Nov): the open meadow (larks, breeze in long grass) replaces the
+        /// town murmur as the second bed when the bank has it; calm and even, it never swells.</summary>
+        public float MeadowBedVolume = 0.22f;
         /// <summary>The town grows quieter as the traveller climbs (the market's murmur below, the Pillars' hush above).</summary>
         public float TownQuietFromY = 1.0f, TownQuietToY = 3.4f, TownQuietLevel = 0.35f;
         public float PlaceFade = 0.9f;           // local sources cross-fade slowly as the traveller passes
         public List<Place> Places = new List<Place>();
         AudioSource wind, town;
+        string townCat = "town";
         readonly System.Random rng = new System.Random(77);
 
         AudioSource Bed(string cat)
@@ -57,7 +61,8 @@ namespace Ochrebound.Game.Audio
             if (Bank == null) { enabled = false; return; }
             AudioReady.Warm(Bank);
             wind = Bed("wind");
-            town = Bed("town");
+            townCat = Bank.Get("meadow") != null ? "meadow" : "town";
+            town = Bed(townCat);
             foreach (var p in Places)
             {
                 p.Src = gameObject.AddComponent<AudioSource>();
@@ -82,7 +87,8 @@ namespace Ochrebound.Game.Audio
             StartWhenReady(wind, 1f); StartWhenReady(town, 1f);
             if (wind != null) wind.volume = Mathf.Lerp(wind.volume, WindBedVolume * Mathf.Lerp(0.7f, 1.25f, gust) * Cat("wind") * AudioBus.Gain(Bus.Ambience), Time.deltaTime * 1.5f);
             float climb = Mathf.Clamp01((lt.position.y - TownQuietFromY) / Mathf.Max(0.1f, TownQuietToY - TownQuietFromY));
-            if (town != null) town.volume = Mathf.Lerp(town.volume, TownBedVolume * Mathf.Lerp(1f, TownQuietLevel, climb) * Cat("town") * AudioBus.Gain(Bus.Ambience), Time.deltaTime * 0.8f);
+            float bed = townCat == "meadow" ? MeadowBedVolume * Mathf.Lerp(1f, 0.7f, climb) : TownBedVolume * Mathf.Lerp(1f, TownQuietLevel, climb);
+            if (town != null) town.volume = Mathf.Lerp(town.volume, bed * Cat(townCat) * AudioBus.Gain(Bus.Ambience), Time.deltaTime * 0.8f);
             foreach (var p in Places)
             {
                 float dx = p.X - lx;

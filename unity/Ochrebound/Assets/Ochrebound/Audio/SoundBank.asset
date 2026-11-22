@@ -119,3 +119,90 @@ MonoBehaviour:
     Volume: 0.34
     PitchJitter: 0.06
     VolumeJitter: 0.12
+  - Name: dye_dip
+    Clips:
+    - {fileID: 8300000, guid: 8fa4ccdbb31d3944586da96123883bb1, type: 3}
+    - {fileID: 8300000, guid: be8d6d596fd57444387da85cbf24aaae, type: 3}
+    - {fileID: 8300000, guid: ca39f6bded6ad2d4a9fea97ca4578418, type: 3}
+    - {fileID: 8300000, guid: 77cdf52c61336554b8e8d92e4394b424, type: 3}
+    Volume: 0.42
+    PitchJitter: 0.05
+    VolumeJitter: 0.12
+  - Name: dye_wring
+    Clips:
+    - {fileID: 8300000, guid: 3ddf4968a0c1da54896533ffe2a564b1, type: 3}
+    - {fileID: 8300000, guid: edecab4c48d204f4a9344bbb1c7a1f72, type: 3}
+    - {fileID: 8300000, guid: dd64bb2247cdbef4884f44a21a5660bc, type: 3}
+    - {fileID: 8300000, guid: b4e583d7efc48864a85644cd75b975e2, type: 3}
+    Volume: 0.38
+    PitchJitter: 0.05
+    VolumeJitter: 0.12
+  - Name: cloth_hang
+    Clips:
+    - {fileID: 8300000, guid: b16e3e6264ee13f4eab944071bf06d61, type: 3}
+    - {fileID: 8300000, guid: 9b031eae231465545a247b80f6f086d6, type: 3}
+    - {fileID: 8300000, guid: 58f4e4586c4e85445baea36b8d386bd2, type: 3}
+    - {fileID: 8300000, guid: 7054ed89ca6b28441b45c6e89b521e99, type: 3}
+    Volume: 0.3
+    PitchJitter: 0.06
+    VolumeJitter: 0.12
+  - Name: paper_lay
+    Clips:
+    - {fileID: 8300000, guid: 1336a0f7a371b6448a818589f4e5307b, type: 3}
+    - {fileID: 8300000, guid: ca1390cd258a12545bc6d05be517c631, type: 3}
+    - {fileID: 8300000, guid: a8471419e2c6738428c318de702be064, type: 3}
+    - {fileID: 8300000, guid: ad4ad38e47ffb0b4987f716dd27336c7, type: 3}
+    Volume: 0.3
+    PitchJitter: 0.06
+    VolumeJitter: 0.12
+  - Name: mallet
+    Clips:
+    - {fileID: 8300000, guid: 69fc5014b904ea44e99f3ff9d087bc99, type: 3}
+    Volume: 0.5
+    PitchJitter: 0.04
+    VolumeJitter: 0.12
+  - Name: plane
+    Clips:
+    - {fileID: 8300000, guid: 9e6468102d1b8d64cabc26e8ef109e68, type: 3}
+    - {fileID: 8300000, guid: 3b5f6c5ac86278449bd8a0023e7e8873, type: 3}
+    Volume: 0.34
+    PitchJitter: 0.05
+    VolumeJitter: 0.12
+  - Name: paper_air
+    Clips:
+    - {fileID: 8300000, guid: b776e4733d67deb4494dd05194611541, type: 3}
+    - {fileID: 8300000, guid: f18bba5eb3c90764e8764f04ce83e6dd, type: 3}
+    - {fileID: 8300000, guid: e3707f83eeb70be4b87dd0a7fbe0dd7f, type: 3}
+    - {fileID: 8300000, guid: 61a911c5e35ab324ebdb5959d68b567a, type: 3}
+    - {fileID: 8300000, guid: 1822611030140dc4396bb7a526ac4002, type: 3}
+    - {fileID: 8300000, guid: 6cf8819b80c5d9348a6e687a94e90877, type: 3}
+    Volume: 0.3
+    PitchJitter: 0.06
+    VolumeJitter: 0.12
+  - Name: lamp_hiss
+    Clips:
+    - {fileID: 8300000, guid: 406c853fe1f9ff6439fe987d00d60f15, type: 3}
+    Volume: 0.4
+    PitchJitter: 0
+    VolumeJitter: 0
+  - Name: shutter_iron
+    Clips:
+    - {fileID: 8300000, guid: 2ee95c890cf427a4cbc3a6bc8f772fc0, type: 3}
+    - {fileID: 8300000, guid: dc2b1dad97c746c40b7f7ea6c9f8abd2, type: 3}
+    - {fileID: 8300000, guid: 3828b8bae38103e449529f66cb01c92a, type: 3}
+    - {fileID: 8300000, guid: e817e5768b5f1174baf3f9d5c549a1f1, type: 3}
+    Volume: 0.42
+    PitchJitter: 0.05
+    VolumeJitter: 0.12
+  - Name: lattice_wind
+    Clips:
+    - {fileID: 8300000, guid: 7bc62bc10bb4e144ab4a8e5745881f8a, type: 3}
+    Volume: 0.4
+    PitchJitter: 0
+    VolumeJitter: 0
+  - Name: meadow
+    Clips:
+    - {fileID: 8300000, guid: c3f4388f109847c4fbf8ffde3c3133c5, type: 3}
+    Volume: 0.5
+    PitchJitter: 0
+    VolumeJitter: 0
