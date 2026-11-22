@@ -459,7 +459,13 @@ namespace Ochrebound.EditorTools
             Paper("Inkmarks slip", corner.transform, new Vector3(-0.66f, -0.02f, 0.05f), 1.5f, 0.36f, 58, unlit: true).color = new Color(1, 1, 1, 0.92f);
             var hud = Text("Inkmarks", "Inkmarks  0", ui, 1.6f, new Vector3(-0.66f, 0f, 0f), corner.transform, 1f, 1.4f);
             hud.alignment = TextAlignmentOptions.Center; hud.sortingOrder = 61;
-            camGo.AddComponent<InkHud>().Text = hud;
+            var inkHud = camGo.AddComponent<InkHud>(); inkHud.Text = hud;
+            // under it, only when there is something to say: "kept" once a change is in lasting storage, or why it is not
+            var statusSlip = Paper("Save status slip", corner.transform, new Vector3(-0.66f, -0.40f, 0.05f), 1.5f, 0.28f, 58, unlit: true);
+            statusSlip.color = new Color(1, 1, 1, 0.92f);
+            var status = Text("Save status", "kept", ui, 1.2f, new Vector3(-0.66f, -0.39f, 0f), statusSlip.transform.parent, 1f, 1.4f);
+            status.alignment = TextAlignmentOptions.Center; status.sortingOrder = 61;
+            inkHud.Status = status; inkHud.StatusSlip = statusSlip;
 
             BuildPlaceCards(root, camGo, body, display, italic, ui);
             BuildOpening(camGo, gameplayCam, sun, layers.TryGetValue("far", out var openingFar) ? openingFar : null, display, text, ui);

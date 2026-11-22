@@ -33,6 +33,11 @@
   .keys { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 6px 24px; font-family: var(--ui); font-size: 14px; color: var(--soft); }
   .keys b { color: var(--ink); font-weight: 600; }
   p.note { font-family: var(--ui); font-size: 13px; color: var(--soft); margin: 0; max-width: 80ch; }
+  .notice { font-family: var(--ui); font-size: 14px; color: var(--ink); background: var(--paper-2); border: 1px solid var(--edge); border-radius: 2px; padding: 8px 12px; }
+  .stage:fullscreen { width: 100vw; height: 100vh; aspect-ratio: auto; border-radius: 0; }
+  .stage:fullscreen canvas { object-fit: contain; }
+  .turn { display: none; }
+  @media (orientation: portrait) and (pointer: coarse) { .turn { display: block; } }
   [hidden] { display: none !important; }
 </style>
 </head>
@@ -51,13 +56,16 @@
     </div>
   </div>
   <div class="row"><button class="quiet" id="full" type="button">Full screen</button><span>Best on a computer with a keyboard or a controller.</span></div>
+  <p class="notice" id="note" role="status" aria-live="polite" hidden></p>
+  <p class="notice turn" id="turn">Ochrebound plays sideways. Turn your phone to landscape and the controls appear on the screen, or open this page on a computer with a keyboard or controller.</p>
   <div class="keys">
     <div><b>A D</b> or <b>← →</b> walk and run</div>
     <div><b>Space</b>, <b>W</b> or <b>↑</b> jump</div>
-    <div><b>S</b>, <b>↓</b> or <b>Ctrl</b> tuck down</div>
+    <div><b>S</b> or <b>↓</b> tuck down</div>
     <div><b>E</b> look, use the dyer's stall</div>
+    <div><b>Esc</b> pause and settings</div>
     <div>In the choice of character: <b>W</b> the Atelier, <b>Enter</b> set off</div>
-    <div>Hold <b>Esc</b> for a second to skip the opening</div>
+    <div>Hold <b>Esc</b> for a second, or press it twice, to skip the opening</div>
   </div>
   <p class="note">An independent personal project by Ibrahim Sultan. Not affiliated with or endorsed by Anthropic, OpenAI or Anomaly; the logos in the town belong to their owners. Fonts: Cormorant Garamond, Newsreader, IBM Plex Sans and Amiri (SIL Open Font License).</p>
 </div>
@@ -97,10 +105,15 @@
       if (M.dataUrl.parts) got = Math.max(got, M.dataUrl.size);
       await script(M.loaderUrl.url);
       const cv = $("game");
+      const drawn = new Promise((res) => { window.ochreFirstFrame = res; });
       instance = await createUnityInstance(cv, {
         dataUrl: data, frameworkUrl: fw, codeUrl: code, streamingAssetsUrl: "StreamingAssets",
         companyName: "Ibrahim Sultan", productName: "Ochrebound", productVersion: "M1",
+        autoSyncPersistentDataPath: true,                // Unity 6: saves reach IndexedDB on every write (OB-02, OB-27)
+        showBanner: (msg, type) => { if (type === "error") note("Something went wrong in the game: " + msg); else console.warn(msg); },
       }, (p) => { $("say").textContent = "Setting out…"; $("fill").style.width = (100 * p).toFixed(1) + "%"; $("num").textContent = (100 * p).toFixed(0) + " %"; });
+      $("say").textContent = "Setting out…";
+      await Promise.race([drawn, new Promise((r) => setTimeout(r, 8000))]);   // the title is on screen: never a black canvas in between
       $("gate").hidden = true; cv.focus();
     } catch (e) {
       $("say").textContent = "The game could not start in this browser: " + e.message + ". A recent desktop Chrome, Edge or Firefox works best.";
@@ -109,7 +122,19 @@
   }
   $("start").addEventListener("click", start);
   if (/[?&](autostart|ochre-perf)(=|&|$)/.test(location.search)) start();      // test and performance runs start by themselves
-  $("full").addEventListener("click", () => { if (instance) instance.SetFullscreen(1); else $("game").requestFullscreen?.(); });
+  function note(text) { const n = $("note"); n.textContent = text; n.hidden = !text; if (text) setTimeout(() => { if (n.textContent === text) n.hidden = true; }, 7000); }
+  // full screen is asked for inside the click (a user activation), on the stage that holds the canvas; if the browser
+  // refuses, the game stays playable in the page and says so in one line (OB-17)
+  function fullscreen() {
+    const st = document.querySelector(".stage");
+    if (document.fullscreenElement) { document.exitFullscreen().catch(() => {}); return; }
+    const req = st.requestFullscreen || st.webkitRequestFullscreen;
+    if (!req) { note("This browser cannot show the game full screen. It plays here in the page."); $("game").focus(); return; }
+    Promise.resolve(req.call(st, { navigationUI: "hide" })).catch(() => { note("The browser did not allow full screen. The game plays on here in the page."); $("game").focus(); });
+  }
+  window.ochreFullscreen = fullscreen;
+  $("full").addEventListener("click", fullscreen);
+  document.addEventListener("fullscreenchange", () => { $("full").textContent = document.fullscreenElement ? "Leave full screen" : "Full screen"; $("game").focus(); });
   window.addEventListener("keydown", (e) => { if (document.activeElement === $("game") && ["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", " "].includes(e.key)) e.preventDefault(); }, { passive: false });
   $("game").addEventListener("click", () => $("game").focus());
 })();

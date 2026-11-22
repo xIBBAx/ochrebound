@@ -102,7 +102,7 @@ namespace Ochrebound.Game
         {
             IsOpen = true; open = this;
             PlayerInput2D.Lock(this);
-            if (!InTitleScene) { Time.timeScale = 0f; AudioListener.pause = true; }
+            if (!InTitleScene) { Time.timeScale = 0f; AudioPause.Set(this, true); }
             Show(Page.Main);
         }
 
@@ -110,7 +110,7 @@ namespace Ochrebound.Game
         {
             IsOpen = false; if (open == this) open = null; ClosedFrame = Time.frameCount;
             if (Panel != null) Panel.gameObject.SetActive(false);
-            Time.timeScale = 1f; AudioListener.pause = false;
+            Time.timeScale = 1f; AudioPause.Set(this, false);
             PlayerInput2D.Unlock(this, 0.15f);
         }
 
@@ -167,6 +167,8 @@ namespace Ochrebound.Game
                             },
                         });
                     }
+                    if (web)   // the page asks the browser (this key press is the user activation it needs); a refusal keeps play inline
+                        r.Add(new Row { Label = "Full screen", Value = () => WebSync.Fullscreen ? "On" : "Off", Confirm = WebSync.RequestFullscreen, Change = _ => WebSync.RequestFullscreen() });
                     r.Add(new Row { Label = "Back", Confirm = () => Show(Page.Main) });
                     break;
                 case Page.Controls:

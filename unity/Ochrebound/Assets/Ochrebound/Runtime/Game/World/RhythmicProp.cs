@@ -74,7 +74,7 @@ namespace Ochrebound.Game.World
             float near = Mathf.Clamp01(1f - Mathf.Abs(dx) / Radius); near *= near;
             if (near < 0.01f) return;
             var clip = Bank.Pick(Category, rng, out var c);
-            if (clip == null) return;
+            if (clip == null || !Ochrebound.Game.Audio.AudioReady.Ready(clip)) return;
             src.panStereo = Mathf.Clamp(dx / 9f, -0.8f, 0.8f);
             src.pitch = 1f + ((float)rng.NextDouble() * 2f - 1f) * c.PitchJitter;
             src.PlayOneShot(clip, Volume * near * c.Volume * Ochrebound.Game.Audio.AudioBus.Gain(Ochrebound.Game.Audio.Bus.World));

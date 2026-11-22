@@ -26,12 +26,19 @@ namespace Ochrebound.Game
         public Vector2 CurrentBox => Model != null && Model.Crouching ? new Vector2(BoxSize.x, Model.T.CrouchHeight) : BoxSize;
         public int Steps { get; private set; }
         public MoveInput LastInput { get; private set; }
+        /// <summary>The collider that refused the standing box on the last step (null when there was room): the input
+        /// trace reports it, so a false "no headroom" can be told from a key-up the game never saw.</summary>
+        public string HeadroomBlocker { get; private set; }
         Vector2 prevPos;
         const float Skin = 0.01f;
+        ContactFilter2D solids;
+        readonly Collider2D[] overlap = new Collider2D[4];
 
         void Awake()
         {
             Time.fixedDeltaTime = 1f / 120f;
+            // only solid world colliders count: never a trigger, whatever the project's "queries hit triggers" says
+            solids = new ContactFilter2D { useTriggers = false, useLayerMask = true, layerMask = WorldMask };
             Model = new MovementModel(Tuning != null ? Tuning.Values : new MovementTuning());
             Position = transform.position;
             prevPos = Position;
@@ -48,6 +55,7 @@ namespace Ochrebound.Game
             LastInput = input;
             Contacts = Probe(Position);
             Model.Step(input, Contacts, dt);
+            InputTrace.Step(this);
             Vector2 v = new Vector2(Model.Velocity.X, Model.Velocity.Y);
             Vector2 p = Position;
             p = Sweep(p, new Vector2(v.x * dt, 0f), out bool hitX);
@@ -73,15 +81,31 @@ namespace Ochrebound.Game
         {
             var size = CurrentBox - new Vector2(Skin * 2f, Skin * 2f);
             var c = Centre(feet);
-            var stand = BoxSize - new Vector2(Skin * 2f, Skin * 2f);
             return new Contacts
             {
-                Grounded = Model.Velocity.Y <= 0.01f && Physics2D.BoxCast(c, size, 0f, Vector2.down, Skin * 3f, WorldMask),
-                Ceiling = Physics2D.BoxCast(c, size, 0f, Vector2.up, Skin * 3f, WorldMask),
-                WallLeft = Physics2D.BoxCast(c, size, 0f, Vector2.left, Skin * 3f, WorldMask),
-                WallRight = Physics2D.BoxCast(c, size, 0f, Vector2.right, Skin * 3f, WorldMask),
-                Headroom = Physics2D.OverlapBox(feet + new Vector2(0f, BoxSize.y * 0.5f + Skin), stand, 0f, WorldMask) == null,
+                Grounded = Model.Velocity.Y <= 0.01f && Cast(c, size, Vector2.down, Skin * 3f),
+                Ceiling = Cast(c, size, Vector2.up, Skin * 3f),
+                WallLeft = Cast(c, size, Vector2.left, Skin * 3f),
+                WallRight = Cast(c, size, Vector2.right, Skin * 3f),
+                Headroom = StandingRoom(feet),
             };
+        }
+
+        static readonly RaycastHit2D[] castHits = new RaycastHit2D[4];
+        bool Cast(Vector2 centre, Vector2 size, Vector2 dir, float dist) => Physics2D.BoxCast(centre, size, 0f, dir, solids, castHits, dist) > 0;
+
+        /// <summary>Is there room to stand up here? Only the space the body grows into when it stands is asked about
+        /// (from the top of the tucked box to the top of the standing box), a skin narrower than the body, so the floor
+        /// it stands on, a wall it leans on or a step at its heel can never read as a ceiling. Records the blocker.</summary>
+        bool StandingRoom(Vector2 feet)
+        {
+            float lo = Model != null && Model.Crouching ? Model.T.CrouchHeight : BoxSize.y * 0.5f;
+            float hi = BoxSize.y;
+            var size = new Vector2(BoxSize.x - Skin * 4f, Mathf.Max(0.02f, hi - lo - Skin * 2f));
+            var centre = feet + new Vector2(0f, (lo + hi) * 0.5f);
+            int n = Physics2D.OverlapBox(centre, size, 0f, solids, overlap);
+            HeadroomBlocker = n > 0 && overlap[0] != null ? overlap[0].name : null;
+            return n == 0;
         }
 
         Vector2 Sweep(Vector2 feet, Vector2 delta, out bool hit)
@@ -91,11 +115,13 @@ namespace Ochrebound.Game
             if (dist < 1e-7f) return feet;
             Vector2 dir = delta / dist;
             var size = CurrentBox - new Vector2(Skin * 2f, Skin * 2f);
-            var h = Physics2D.BoxCast(Centre(feet), size, 0f, dir, dist + Skin, WorldMask);
-            if (h.collider != null)
+            int n = Physics2D.BoxCast(Centre(feet), size, 0f, dir, solids, castHits, dist + Skin);
+            if (n > 0)
             {
+                float d = castHits[0].distance;
+                for (int i = 1; i < n; i++) d = Mathf.Min(d, castHits[i].distance);
                 hit = true;
-                float move = Mathf.Max(0f, h.distance - Skin);
+                float move = Mathf.Max(0f, d - Skin);
                 return feet + dir * move;
             }
             return feet + delta;

@@ -31,7 +31,7 @@ namespace Ochrebound.Game.Audio
             src.playOnAwake = false; src.spatialBlend = 0f;
         }
 
-        void Start() { if (Body != null) seenLands = Body.Model.LandCount; }
+        void Start() { if (Body != null) seenLands = Body.Model.LandCount; AudioReady.Warm(Bank); }
 
         void LateUpdate()
         {
@@ -76,7 +76,7 @@ namespace Ochrebound.Game.Audio
         void Play(string cat, float volume, float pitch)
         {
             var clip = Bank.Pick(cat, rng, out var c);
-            if (clip == null) return;
+            if (clip == null || !AudioReady.Ready(clip)) return;
             src.pitch = PitchBias * pitch * (1f + ((float)rng.NextDouble() * 2f - 1f) * c.PitchJitter);
             src.PlayOneShot(clip, volume * c.Volume * AudioBus.Gain(Bus.World) * (1f + ((float)rng.NextDouble() * 2f - 1f) * c.VolumeJitter));
         }

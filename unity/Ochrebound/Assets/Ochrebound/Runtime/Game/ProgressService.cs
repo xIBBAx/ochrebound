@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.IO;
 using Ochrebound.Core.Progress;
@@ -32,11 +33,32 @@ namespace Ochrebound.Game
 
         public State State => Progression.State;
 
+        /// <summary>Why the last save did not reach lasting storage (the disk, or the browser's IndexedDB), or null. The
+        /// previous good save is untouched whenever this is set (SaveStore never removes the only good copy).</summary>
+        public string SaveProblem
+        {
+            get
+            {
+                if (writeProblem != null) return writeProblem;
+                return WebSync.State == WebSync.Persist.Failed ? "this browser did not keep the save" : null;
+            }
+        }
+        /// <summary>True once the newest change is in lasting storage (always at once on the desktop: SaveStore fsyncs).</summary>
+        public bool Kept => writeProblem == null && WebSync.State == WebSync.Persist.Kept;
+        /// <summary>Counts changes recorded since the game started (the HUD confirms each once it is kept).</summary>
+        public int Changes { get; private set; }
+        string writeProblem;
+
         public bool Record(LedgerEvent e, out string why)
         {
             if (!Progression.TryRecord(e, out why)) return false;
-            try { store.Write(Progression.Ledger, Catalog); }
-            catch (IOException ex) { Debug.LogError("Ochrebound save failed: " + ex.Message); }
+            Changes++;
+            try { store.Write(Progression.Ledger, Catalog); writeProblem = null; }
+            catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException || ex is NotSupportedException)
+            {
+                writeProblem = "the save could not be written";
+                Debug.LogError("Ochrebound save failed: " + ex.Message);
+            }
             WebSync.Sync();
             return true;
         }

@@ -8,7 +8,7 @@ namespace Ochrebound.EditorTools
 {
     /// <summary>Builds Assets/Ochrebound/Audio/SoundBank.asset from the trimmed recordings in
     /// Assets/Ochrebound/Audio/&lt;category&gt;/ (tools/audio/trim_sounds.py writes them; provenance in
-    /// audio/MANIFEST.json and docs/ASSET_LICENSES.md). Beds and loops stream; one-shots decompress on load.</summary>
+    /// audio/MANIFEST.json and docs/ASSET_LICENSES.md). Beds and loops stream on the desktop and stay compressed in memory in the browser; one-shots decompress on load.</summary>
     public static class AudioBankBuilder
     {
         public const string Root = ProjectSetup.Root + "/Audio";
@@ -41,8 +41,16 @@ namespace Ochrebound.EditorTools
                         var s = imp.defaultSampleSettings;
                         s.loadType = loop ? AudioClipLoadType.Streaming : AudioClipLoadType.DecompressOnLoad;
                         s.compressionFormat = AudioCompressionFormat.Vorbis;
-                        s.quality = loop ? 0.6f : 0.8f;
+                        s.quality = loop ? 0.85f : 0.95f;
+                        s.preloadAudioData = true;
                         imp.defaultSampleSettings = s;
+                        // the browser decodes every clip itself and has no streaming path worth the name: beds stay
+                        // compressed in memory and are decoded once, one-shots are decoded up front (OB-06)
+                        var w = s;
+                        w.loadType = loop ? AudioClipLoadType.CompressedInMemory : AudioClipLoadType.DecompressOnLoad;
+                        w.compressionFormat = AudioCompressionFormat.AAC;
+                        imp.SetOverrideSampleSettings("WebGL", w);
+                        imp.loadInBackground = false;
                         imp.forceToMono = !loop;
                         imp.SaveAndReimport();
                     }

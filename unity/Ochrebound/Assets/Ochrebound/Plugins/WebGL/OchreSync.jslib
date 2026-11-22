@@ -1,8 +1,51 @@
+// The page side of WebBridge.cs: what the browser itself knows that the engine can miss.
+//  * which play keys the browser says are down (a key-up lost to a browser shortcut, a dialog or a focus change would
+//    otherwise leave the engine holding the key: the stuck crouch of the audit, OB-01);
+//  * focus and visibility changes (the game releases every key and pauses its sound while the tab is hidden);
+//  * the save flush to IndexedDB with an honest result the game can show (OB-02): pending, done, or failed;
+//  * "the first frame is on screen" for the host page, so its loader never hides over a black canvas (OB-21).
 mergeInto(LibraryManager.library, {
-  // flush Application.persistentDataPath (IDBFS) to IndexedDB after the game writes its save or settings
+  OchreWebInit: function () {
+    if (window.__ochre) return;
+    var o = window.__ochre = { keys: 0, focusLost: 0, hidden: document.hidden ? 1 : 0, pending: 0, done: 0, failed: 0, lastError: "" };
+    var bit = { KeyA: 1, KeyD: 2, ArrowLeft: 4, ArrowRight: 8, Space: 16, KeyW: 32, ArrowUp: 64, KeyS: 128, ArrowDown: 256,
+                ControlLeft: 512, KeyE: 1024, Escape: 2048, ControlRight: 4096, Enter: 8192 };
+    o.bit = bit;
+    window.addEventListener("keydown", function (e) { var b = bit[e.code]; if (b) o.keys |= b; }, true);
+    window.addEventListener("keyup", function (e) { var b = bit[e.code]; if (b) o.keys &= ~b; }, true);
+    var lost = function () { o.keys = 0; o.focusLost++; };
+    window.addEventListener("blur", lost, true);
+    document.addEventListener("visibilitychange", function () { o.hidden = document.hidden ? 1 : 0; if (document.hidden) lost(); });
+    // the last chance to keep progress when the tab closes or reloads mid-flush
+    window.addEventListener("pagehide", function () { try { if (typeof FS !== "undefined" && FS.syncfs) FS.syncfs(false, function () {}); } catch (e) {} });
+  },
+  OchreBrowserKeys: function () { return window.__ochre ? window.__ochre.keys : -1; },
+  OchreFocusLostCount: function () { return window.__ochre ? window.__ochre.focusLost : 0; },
+  OchrePageHidden: function () { return document.hidden ? 1 : 0; },
+  // flush Application.persistentDataPath (IDBFS) to IndexedDB now, and remember how it went
   OchreSyncFs: function () {
-    if (typeof FS !== "undefined" && FS.syncfs) {
-      FS.syncfs(false, function (err) { if (err) console.warn("Ochrebound: save sync failed: " + err); });
-    }
-  }
+    var o = window.__ochre; if (!o) return;
+    if (typeof FS === "undefined" || !FS.syncfs) { o.failed++; o.lastOk = false; o.lastError = "no file system"; return; }
+    if (o.pending > 0) { o.again = true; return; }          // one flush at a time; a write during it flushes once more after
+    o.pending = 1;
+    var run = function () {
+      FS.syncfs(false, function (err) {
+        if (err) { o.failed++; o.lastOk = false; o.lastError = String(err && (err.message || err.name || err)); console.warn("Ochrebound: save sync failed: " + o.lastError); }
+        else { o.done++; o.lastOk = true; }
+        if (o.again) { o.again = false; run(); } else o.pending = 0;
+      });
+    };
+    run();
+  },
+  // 0 = nothing pending and the last flush succeeded, 1 = a flush is in flight, 2 = a flush failed (until the next success)
+  OchreSyncState: function () {
+    var o = window.__ochre; if (!o) return 0;
+    if (o.pending > 0) return 1;
+    return o.lastOk === false ? 2 : 0;
+  },
+  OchreSyncCounts: function () { var o = window.__ochre; return o ? (o.done * 1000 + Math.min(999, o.failed)) : 0; },
+  OchreFirstFrame: function () { try { if (typeof window.ochreFirstFrame === "function") window.ochreFirstFrame(); } catch (e) {} },
+  OchreRequestFullscreen: function () { try { if (typeof window.ochreFullscreen === "function") window.ochreFullscreen(); } catch (e) {} },
+  OchreIsFullscreen: function () { return document.fullscreenElement ? 1 : 0; },
+  OchreLog: function (ptr) { console.log(UTF8ToString(ptr)); }
 });

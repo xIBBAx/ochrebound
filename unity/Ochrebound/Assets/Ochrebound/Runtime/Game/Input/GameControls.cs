@@ -27,10 +27,14 @@ namespace Ochrebound.Game
             Jump = Map.AddAction("Jump", InputActionType.Button);
             Jump.AddBinding("<Keyboard>/space"); Jump.AddBinding("<Keyboard>/w"); Jump.AddBinding("<Keyboard>/upArrow"); Jump.AddBinding("<Gamepad>/buttonSouth");
             Crouch = Map.AddAction("Crouch", InputActionType.Button);
-            Crouch.AddBinding("<Keyboard>/s"); Crouch.AddBinding("<Keyboard>/downArrow"); Crouch.AddBinding("<Keyboard>/leftCtrl");
+            Crouch.AddBinding("<Keyboard>/s"); Crouch.AddBinding("<Keyboard>/downArrow");
+            // Ctrl tucks down on the desktop only: in a browser Ctrl+W closes the tab, Ctrl+D opens a bookmark dialog that
+            // takes the focus (and the key-ups with it), Ctrl+S a save dialog
+            if (Application.platform != RuntimePlatform.WebGLPlayer) Crouch.AddBinding("<Keyboard>/leftCtrl");
             Crouch.AddBinding("<Gamepad>/dpad/down"); Crouch.AddBinding("<Gamepad>/buttonEast");
             Interact = Map.AddAction("Interact", InputActionType.Button);
-            Interact.AddBinding("<Keyboard>/e"); Interact.AddBinding("<Keyboard>/upArrow"); Interact.AddBinding("<Keyboard>/w");
+            // one key, one meaning (audit OB-22): W and Up only ever jump; looking and using is E (West or North on a pad)
+            Interact.AddBinding("<Keyboard>/e");
             Interact.AddBinding("<Gamepad>/buttonWest"); Interact.AddBinding("<Gamepad>/buttonNorth");
             Map.Enable();
         }
@@ -57,9 +61,19 @@ namespace Ochrebound.Game
             return "";
         }
 
-        /// <summary>Make sure the play controls are listening (idempotent; anything that resets the input system, such as
-        /// a test fixture, leaves actions disabled).</summary>
-        public static void Ensure() { Map.Disable(); Map.Enable(); }
+        /// <summary>Make sure the play controls are listening. Anything that resets the input system (a test fixture, a
+        /// device reset) can leave the map enabled but bound to nothing, so when no binding resolves to a device that
+        /// exists, the map is built again, keeping the player's rebinding.</summary>
+        public static void Ensure()
+        {
+            Map.Disable(); Map.Enable();
+            bool anyDevice = Keyboard.current != null || Gamepad.current != null;
+            if (!anyDevice || Jump.controls.Count > 0) return;
+            string overrides = Map.SaveBindingOverridesAsJson();
+            Map.Disable(); Map.Dispose();
+            Build();
+            if (!string.IsNullOrEmpty(overrides)) { try { Map.LoadBindingOverridesFromJson(overrides); } catch (Exception) { } }
+        }
 
         public static string SaveOverrides() => Map.SaveBindingOverridesAsJson();
 
