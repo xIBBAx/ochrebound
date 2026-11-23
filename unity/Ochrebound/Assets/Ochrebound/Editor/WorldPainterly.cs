@@ -118,6 +118,17 @@ namespace Ochrebound.EditorTools
         }
 
         /// <summary>Import a painted world sprite with its sun mask and (if painted) normal map as secondary textures.</summary>
+        /// <summary>A painted plane on the website: BC7 (the browser's block format with no banding on painted skies and
+        /// washes; same memory as DXT5), at full size. Only for sides in multiples of 4 (tools/art/pad4.py).</summary>
+        public static void WebFormat(TextureImporter ti)
+        {
+            if (ti == null) return;
+            var w = ti.GetPlatformTextureSettings("WebGL");
+            if (w.overridden && w.format == TextureImporterFormat.BC7 && w.maxTextureSize == ti.maxTextureSize) return;
+            w.overridden = true; w.format = TextureImporterFormat.BC7; w.maxTextureSize = ti.maxTextureSize; w.compressionQuality = 100;
+            ti.SetPlatformTextureSettings(w); ti.SaveAndReimport();
+        }
+
         public static Sprite Import(string path, float ppu, Vector2 pivot, int maxSize, bool mips, string maskPath = null, int normalMax = 512, bool premultiplied = false)
         {
             var ti = (TextureImporter)AssetImporter.GetAtPath(path);
@@ -130,6 +141,7 @@ namespace Ochrebound.EditorTools
             s.spriteAlignment = (int)SpriteAlignment.Custom; s.spritePivot = pivot; s.spriteMeshType = SpriteMeshType.FullRect;
             ti.SetTextureSettings(s);
             ti.SaveAndReimport();
+            if (maxSize >= 4096 && System.Text.RegularExpressions.Regex.IsMatch(Path.GetFileNameWithoutExtension(path), @"^L[0-5]$")) WebFormat(ti);
             var sec = new List<SecondarySpriteTexture>();
             maskPath ??= path.Replace(".png", "_m.png");
             if (File.Exists(maskPath))

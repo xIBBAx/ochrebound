@@ -98,6 +98,20 @@ namespace Ochrebound.EditorTools
         public static void WebGLLiving()
         {
             StampBuild();
+            // every texture block-compressed (a build-wide "force uncompressed" override would leave the painted planes as
+            // raw RGBA32, ~1 GB in a browser tab); the planes carry an explicit WebGL BC7 format from their importer
+            Debug.Log($"Ochrebound web textures: override was {EditorUserBuildSettings.overrideTextureCompression}, max size override {EditorUserBuildSettings.overrideMaxTextureSize}");
+            EditorUserBuildSettings.overrideTextureCompression = OverrideTextureCompression.NoOverride;
+            EditorUserBuildSettings.overrideMaxTextureSize = 0;
+            foreach (var guid in AssetDatabase.FindAssets("t:Texture2D", new[] { "Assets/Ochrebound/Art/HeroFrame" }))
+            {
+                var path = AssetDatabase.GUIDToAssetPath(guid);
+                var name = System.IO.Path.GetFileNameWithoutExtension(path);
+                if (!System.Text.RegularExpressions.Regex.IsMatch(name, @"^L[0-5]$")) continue;
+                WorldPainterly.WebFormat(AssetImporter.GetAtPath(path) as TextureImporter);
+                var t = AssetDatabase.LoadAssetAtPath<Texture2D>(path);
+                Debug.Log($"Ochrebound web plane {path.Substring(path.IndexOf("HeroFrame"))}: {t.width}x{t.height} {t.format}");
+            }
             PlayerSettings.WebGL.compressionFormat = WebGLCompressionFormat.Gzip;
             PlayerSettings.WebGL.decompressionFallback = true;
             PlayerSettings.WebGL.dataCaching = true;
