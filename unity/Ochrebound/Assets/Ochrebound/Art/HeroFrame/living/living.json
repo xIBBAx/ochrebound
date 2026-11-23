@@ -18,64 +18,40 @@
    "origin_x": 0
   },
   {
-   "file": "flags/flag_p1_L2_1.png",
-   "panel": 1,
+   "file": "flags/flag_p2_L2_1.png",
+   "panel": 2,
    "plane": "L2",
    "rect_px": [
-    1361,
-    641,
-    1409,
-    679
+    542,
+    463,
+    579,
+    488
    ],
-   "origin_x": 0
+   "origin_x": 3488
   },
   {
-   "file": "flags/flag_p1_L2_2.png",
-   "panel": 1,
+   "file": "flags/flag_p2_L2_2.png",
+   "panel": 2,
    "plane": "L2",
    "rect_px": [
-    1628,
-    805,
-    1706,
-    842
+    906,
+    474,
+    936,
+    497
    ],
-   "origin_x": 0
+   "origin_x": 3488
   },
   {
-   "file": "flags/flag_p1_L2_3.png",
-   "panel": 1,
+   "file": "flags/flag_p2_L2_3.png",
+   "panel": 2,
    "plane": "L2",
    "rect_px": [
-    1919,
-    1150,
-    1963,
-    1173
+    1252,
+    491,
+    1287,
+    515
    ],
-   "origin_x": 0
-  },
-  {
-   "file": "flags/flag_p3_L2_4.png",
-   "panel": 3,
-   "plane": "L2",
-   "rect_px": [
-    3526,
-    525,
-    3553,
-    546
-   ],
-   "origin_x": 6832
-  },
-  {
-   "file": "flags/flag_p3_L2_5.png",
-   "panel": 3,
-   "plane": "L2",
-   "rect_px": [
-    745,
-    702,
-    792,
-    729
-   ],
-   "origin_x": 6832
+   "origin_x": 3488
   }
  ],
  "walkers": [

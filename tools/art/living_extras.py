@@ -103,6 +103,38 @@ def planes():
 
 
 _PLATE = None
+_FAR = None
+
+
+def far_backdrop_plane(panel, k):
+    """The continuous far backdrop (tools/art/far_backdrop.py: one painted strip for the whole street, the opening
+    view's own pixels exact) for this panel's L1 / L2, and its normal map written beside the plane. None if the strip
+    has not been painted."""
+    global _FAR
+    import sys as _sys; _sys.path.insert(0, str(Path(__file__).resolve().parent))
+    import far_backdrop as fb
+    if not (fb.FAR / "strip_full.png").exists():
+        return None
+    if _FAR is None:
+        _FAR = fb.canvases()
+    c8, n8 = _FAR[(panel, k)]
+    d = ART if panel == 1 else ART / f"Panel{panel}"
+    Image.fromarray(n8, "RGBA").save(d / f"{k}_n.png", compress_level=6)
+    return c8.copy()
+
+
+def far_sky():
+    """The sky plane (L0) from the far backdrop: Panel 1's whole and clean (the opening view's own sky exact),
+    Panels 2-3's empty (Panel 1's now covers the whole walk; their torn edges made a seam in the sky)."""
+    for panel in (1, 2, 3):
+        d = ART if panel == 1 else ART / f"Panel{panel}"
+        if not (d / "L0.png").exists():
+            continue
+        c8 = far_backdrop_plane(panel, "L0")
+        if c8 is None:
+            return
+        Image.fromarray(c8, "RGBA").save(d / "L0.png", compress_level=6)
+        print(f"far sky: panel {panel} L0: {(c8[..., 3] > 127).mean():.0%} solid", flush=True)
 
 
 def painted_only(a, panel, k, ox):
@@ -111,6 +143,11 @@ def painted_only(a, panel, k, ox):
     under removed houses and trees) is let go, so the walk shows the sky's own haze there, never a made-up slab. Small
     islands of sunlit leaves that depth sorted onto a far plane go too (a tree's tips, never the far blue cypresses)."""
     global _PLATE
+    if k in ("L1", "L2"):
+        far = far_backdrop_plane(panel, k)
+        if far is not None:
+            print(f"far backdrop: panel {panel} {k}: {(far[..., 3] > 127).mean():.0%} solid", flush=True)
+            return far, True
     if k == "L3":
         # the mid-town block keeps its grade (its fills hold it together for the small camera moves round the hero
         # frame); only what lies well right of its painted block goes (a plant on a ledge, the ledge's lip and fill),
@@ -333,8 +370,101 @@ def bridge_fill():
             done += 1
         if done:
             a[..., :3] = np.clip(rgb + 0.5, 0, 255).astype(np.uint8)
+        panel = 1 if p.parent.name == "HeroFrame" else int(p.parent.name[5:])
+        opened = gaps(a, panel, p)
+        if done or opened:
             Image.fromarray(a).save(p); mark.write_text(sha(p))
         print(f"bridge fill: {p.parent.name}/{p.name}: {done} smears refilled with the painting's own masonry", flush=True)
+
+
+def join_fix():
+    """The join of Panel 1's and Panel 2's near planes on the rock and the bridge face (canvas rows 1380 down):
+    Panel 1's real paint ends near global x 3550 there (beyond it the plane only carries a blurred edge extension),
+    yet its cut ran on to x 3555-3671, so the walk showed a smeared ghost arch beside Panel 2's own. Panel 1 now
+    ends at its paint and Panel 2 starts where its own paint starts; the strip between (no painting has it) is
+    Panel 1's own pier continued: its masonry from the same rows, shifted sideways by the offset that joins best."""
+    p1, p2 = ART / "L4.png", ART / "Panel2" / "L4.png"
+    if not (p1.exists() and p2.exists()):
+        return
+    ox = json.loads((ART / "Panel2/panel2.json").read_text())["origin_px"][0]
+    a1 = np.asarray(Image.open(p1).convert("RGBA")).copy(); a2 = np.asarray(Image.open(p2).convert("RGBA")).copy()
+    y0, X0 = 1380, 3552                                                   # the opening view ends at 3551: untouched
+    H = min(a1.shape[0], a2.shape[0])
+    raw = (a2[y0:H, :, :3].max(2) > 0) & (a2[y0:H, :, :3].astype(np.int16).sum(2) > 30)
+    starts = np.full(H - y0, -1)
+    for r in range(H - y0):
+        xs = np.nonzero(raw[r])[0]
+        if len(xs):
+            starts[r] = max(int(xs.min()) + 6 + ox, X0)
+    ok = starts > 0
+    hw = int((starts[ok] - X0).max()) if ok.any() else 0
+    # the sideways offset: the copied column at X0 should continue column X0-1 (courses and joints line up)
+    f1 = a1[y0:H, :, :3].astype(np.float32)
+    best = None
+    for d in range(hw + 16, hw + 160):
+        e = float(np.mean(np.abs(f1[:, X0 - 1] - f1[:, X0 - d])) + np.mean(np.abs(f1[:, X0 - 2] - f1[:, X0 - 1 - d])))
+        if best is None or e < best[0]:
+            best = (e, d)
+    d = best[1]
+    n1 = 0
+    for r in range(H - y0):
+        if not ok[r]:
+            continue
+        xe = min(int(starts[r]) + 12, a1.shape[1])
+        xs = np.arange(X0, xe)
+        a1[y0 + r, xs] = a1[y0 + r, xs - d]; n1 += len(xs)
+        a1[y0 + r, xe:, 3] = 0                                            # beyond: Panel 2's own paint
+    n_fixed = 0
+    for r in range(H - y0):
+        if not ok[r]:
+            continue
+        start = int(starts[r]) - ox
+        ramp = np.clip((np.arange(a2.shape[1]) - start) / 10.0, 0, 1)
+        ramp[:start] = 0
+        row = a2[y0 + r, :, 3].astype(np.float32)
+        new = np.maximum(row, ramp * 255 * raw[r])
+        n_fixed += int((new > row + 1).sum()); a2[y0 + r, :, 3] = (new + 0.5).astype(np.uint8)
+    print(f"join: Panel 1's pier continued over {hw} px (offset {d}, {n1} px)", flush=True)
+    for p, a in ((p1, a1), (p2, a2)):
+        Image.fromarray(a).save(p)
+        mark = WK / (p.parent.name + "_" + p.name + ".written")
+        mark.write_text(sha(p))
+    print(f"join: Panel 2 opened {n_fixed} px of its own paint", flush=True)
+
+
+def gaps(a, panel, p):
+    """In place: the far paint and LaMa fog in a near plane's alley gaps opened onto the far backdrop
+    (far_backdrop.open_gaps), and a gap's repainted near part laid in (ArtDirection/far/alley_p<N>_patch.png, RGBA on
+    the plane's canvas) with its normals. True if anything changed."""
+    import sys as _sys; _sys.path.insert(0, str(Path(__file__).resolve().parent))
+    import far_backdrop as fb
+    import hero_frame as hf
+    out, opened = fb.open_gaps(a, panel)
+    changed = bool((opened > 0.01).any())
+    patch = fb.FAR / f"alley_p{panel}_patch.png"
+    if patch.exists():
+        f = np.asarray(Image.open(patch).convert("RGBA")).astype(np.float32) / 255
+        o = out.astype(np.float32) / 255
+        clr = fb.FAR / f"alley_p{panel}_clear.png"
+        if clr.exists():                                   # the old smear and far paint under the new block go first
+            o[..., 3] *= 1 - np.asarray(Image.open(clr).convert("L")).astype(np.float32) / 255
+        fa = f[..., 3:4]
+        ca = fa + o[..., 3:4] * (1 - fa)
+        rgb = (f[..., :3] * fa + o[..., :3] * o[..., 3:4] * (1 - fa)) / np.maximum(ca, 1e-4)
+        out = (np.clip(np.dstack([rgb, ca]), 0, 1) * 255 + 0.5).astype(np.uint8)
+        np_ = p.with_name(p.stem + "_n.png")
+        if np_.exists():
+            n = np.asarray(Image.open(np_).convert("RGBA")).copy()
+            nn = hf.normal_map(np.ascontiguousarray(out[..., :3]), out[..., 3].astype(np.float32) / 255)
+            z = f[..., 3] > 0.01
+            n[z] = nn[z]; n[..., 3] = out[..., 3]
+            Image.fromarray(n, "RGBA").save(np_, compress_level=6)
+        changed = True
+        print(f"gaps: {p.parent.name}/{p.name}: alley repainted ({int((f[..., 3] > 0.5).sum())} px)", flush=True)
+    if changed:
+        a[...] = out
+        print(f"gaps: {p.parent.name}/{p.name}: {int((opened > 0.5).sum())} px of far paint / fog opened", flush=True)
+    return changed
 
 
 def flags():
@@ -349,6 +479,9 @@ def flags():
                 Image.fromarray(a).save(p); mark.write_text(sha(p))
             continue
         rgb, al = a[..., :3], a[..., 3]
+        # Panel 1: the graded original's air counts too (the far backdrop made the opening view's hidden surroundings
+        # solid, but its own pennants keep their flutter)
+        al_air = np.asarray(Image.open(key).convert("RGBA"))[..., 3] if panel == 1 else al
         hsv = cv2.cvtColor(rgb, cv2.COLOR_RGB2HSV)
         h, s_, v = hsv[..., 0].astype(int), hsv[..., 1], hsv[..., 2]
         red = (((h <= 14) | (h >= 172)) & (s_ > 110) & (v > 90) & (al > 180)).astype(np.uint8)
@@ -361,18 +494,27 @@ def flags():
             if not (40 <= area <= 1200 and w >= 10 and w >= 1.3 * hh and hh <= 40 and area / float(w * hh) <= 0.62):
                 continue
             ring = cv2.dilate((lab == i).astype(np.uint8), np.ones((25, 25), np.uint8)).astype(bool) & (lab != i)
-            open_air = ((lum > 170) & (hsv[..., 1] < 90)) | (al < 100)
+            open_air = ((lum > 170) & (hsv[..., 1] < 90)) | (al < 100) | (al_air < 100)
             if ring.sum() == 0 or (open_air & ring).sum() / ring.sum() < 0.7:
                 continue
             m = cv2.dilate((lab == i).astype(np.uint8), np.ones((3, 3), np.uint8))
             x0, y0, x1, y1 = max(0, x - 6), max(0, y - 6), x + w + 6, y + hh + 6
+            if panel == 2 and x1 + ox < 3948 - 4:          # also on Panel 1's canvas (the far strip overlaps there)
+                mm = cv2.dilate(m, np.ones((5, 5), np.uint8))
+                a[..., :3] = cv2.inpaint(np.ascontiguousarray(a[..., :3]), mm, 5, cv2.INPAINT_TELEA)
+                changed = True
+                continue
             sa = cv2.GaussianBlur(m.astype(np.float32), (0, 0), 0.7)[y0:y1, x0:x1]
             spr = np.dstack([rgb[y0:y1, x0:x1], (sa * 255).astype(np.uint8)])
             name = f"flag_p{panel}_{k}_{len(found)}"
             Image.fromarray(spr).save(OUT / "flags" / f"{name}.png")
-            # paint the pennant out of its plane (a few dozen pixels: Telea from the sky and stone around it)
+            # paint the pennant out of its plane (a few dozen pixels: Telea from the sky and stone around it); where
+            # the plane around it is open air, the painted-out cloth is air too (else a sky-coloured flag shape stays)
             mm = cv2.dilate(m, np.ones((5, 5), np.uint8))
             a[..., :3] = cv2.inpaint(np.ascontiguousarray(a[..., :3]), mm, 5, cv2.INPAINT_TELEA)
+            ring_a = al[ring] if ring.any() else np.array([255])
+            if np.median(ring_a) < 128:
+                a[..., 3] = np.where(mm > 0, np.minimum(a[..., 3], int(np.median(ring_a))), a[..., 3])
             changed = True
             found.append({"file": f"flags/{name}.png", "panel": panel, "plane": k, "rect_px": [int(x0), int(y0), int(x1), int(y1)], "origin_x": int(ox)})
         if changed:
@@ -411,7 +553,9 @@ def main():
     Image.fromarray(tileable_noise()).save(OUT / "fx/cloud_noise.png")
     Image.fromarray(bokeh()).save(OUT / "fx/bokeh.png")
     meta = {"petals": petals(), "flags": flags(), "walkers": walkers()}
+    far_sky()
     bridge_fill()
+    join_fix()
     (OUT / "living.json").write_text(json.dumps(meta, indent=1))
     print("petals", len(meta["petals"]), "flags", len(meta["flags"]), "walkers", len(meta["walkers"]))
     pad4.apply()                                                     # last: GPU-compressible sizes
