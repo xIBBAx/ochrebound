@@ -24,8 +24,8 @@ namespace Ochrebound.EditorTools
         const string Brand = ProjectSetup.Root + "/Art/Brand";
         static readonly Color Ink = new Color(0.165f, 0.11f, 0.09f);
 
-        [Serializable] class TileJ { public string file; public float x, y, size_m; }
-        [Serializable] class LayerJ { public float parallax; public TileJ[] tiles; }
+        [Serializable] class TileJ { public string file, mask; public float x, y, size_m; }
+        [Serializable] class LayerJ { public float parallax, ppm; public bool painted2d; public float[] copyhouse_window; public TileJ[] tiles; }
         [Serializable] class PropJ { public string name, file; public float x, y, size_m; }
         [Serializable] class SolidJ { public string id, kind; public float x0, x1, top, bottom; }
         [Serializable] class PillarJ { public string id, state, brand; public float x; }
@@ -129,6 +129,16 @@ namespace Ochrebound.EditorTools
             go.AddComponent<BoxCollider2D>().size = new Vector2(x1 - x0, y1 - y0);
         }
 
+        /// <summary>The Copyhouse's open shutter in far-layer coordinates, as tools/art/plane_painter.py painted it.</summary>
+        static Vector2 CopyhouseWindow(string art)
+        {
+            int i = art.IndexOf("\"copyhouse_window\":", StringComparison.Ordinal);
+            if (i < 0) return new Vector2(21.56f, 17.0f);
+            int a = art.IndexOf('[', i), b = art.IndexOf(']', a);
+            var v = art.Substring(a + 1, b - a - 1).Split(',');
+            return new Vector2(float.Parse(v[0], System.Globalization.CultureInfo.InvariantCulture), float.Parse(v[1], System.Globalization.CultureInfo.InvariantCulture));
+        }
+
         public const float FarScale = 0.5f, FarTargetY = 3.4f, CamYRef = 3.2f;   // CamYRef: the wide shot's usual camera height over the street   // the far town: drawn scale and where the Copyhouse window sits
 
         public static void Build()
@@ -152,17 +162,16 @@ namespace Ochrebound.EditorTools
             cam.clearFlags = CameraClearFlags.SolidColor; cam.backgroundColor = new Color(0.66f, 0.78f, 0.96f);
             camGo.transform.position = new Vector3(spec.spawn[0], spec.spawn[1] + 1.25f, -10);
             camGo.AddComponent<UniversalAdditionalCameraData>();
-            // high clear sun: near-white, a little brighter than the old warm morning (the paint already carries the light)
-            var sun = new GameObject("High sun (global)").AddComponent<Light2D>();
-            sun.lightType = Light2D.LightType.Global; sun.intensity = 0.95f; sun.color = new Color(1f, 0.99f, 0.97f);
+            Light2D sun = null;                                  // the one sun (SceneLighting), made once the traveller exists
             new GameObject("Wind").AddComponent<WindService>();
 
             // sky: painted, almost fixed to the camera
             var skySp = Import(Art + "/sky.png", 128, new Vector2(0.5f, 0.5f), 2048, false);
-            var skyLayer = new GameObject("Layer sky").AddComponent<ParallaxLayer>(); skyLayer.Factor = 0.96f;
-            // drawn 1.9x so it covers the opening's widest lens too (OB-14: at the wide shot its left edge stood 1.9 m inside
-            // the frame and the flat clear colour showed as a blue strip); a soft painted sky takes the enlargement well
-            Sprite("Sky", skySp, skyLayer.transform, new Vector3(spec.spawn[0], 2.2f, 30), -100, false).transform.localScale = new Vector3(2.9f, 2.9f, 1f);
+            var skyLayer = new GameObject("Layer sky").AddComponent<ParallaxLayer>(); skyLayer.Factor = 0.97f;
+            // Plane 1 (Painterly revamp): the painted afternoon sky, cerulean overhead into apricot behind the town. Drawn
+            // 2.4x (38 x 22 m) so it covers the opening's widest lens too (OB-14); unlit, it carries its own light
+            var skySr = Sprite("Sky", skySp, skyLayer.transform, new Vector3(0.12f, 0.53f, 30), -100, false);
+            skySr.transform.localScale = new Vector3(2.4f, 2.4f, 1f); skySr.sharedMaterial = ProjectSetup.SpriteUnlit;
 
             // painted depth layers
             var orders = new Dictionary<string, int> { { "far", -60 }, { "mid", -50 }, { "near", -40 }, { "play", -10 }, { "fore", 40 } };
@@ -173,7 +182,8 @@ namespace Ochrebound.EditorTools
                 if (i < 0) continue;
                 var lj = JsonUtility.FromJson<LayerJ>(ExtractObject(art, i + name.Length + 3));
                 var lg = new GameObject($"Layer {name}").AddComponent<ParallaxLayer>();
-                lg.Factor = name == "fore" ? -0.28f : lj.parallax;   // the foreground frame passes faster than the street (128 %)
+                lg.Factor = lj.parallax;                               // the brief's scrolls: far 15 %, mid 40 %, near 75 %, fore 118 %
+                if (name == "fore") lg.VerticalFactor = 0f;           // framing placed by the walkway below it: no vertical drift
                 // distant layers drawn at their perspective scale (they were modelled at play-plane size); the
                 // reference heights put the Copyhouse window and the upper town's ground where the frame shows them
                 float hv = CameraRigBuilder.BaseOrtho * 2.0f;                  // half the widest view (wide shot, up to 2:1)
@@ -195,38 +205,22 @@ namespace Ochrebound.EditorTools
                 foreach (var t in lj.tiles)
                 {
                     // the far layer is drawn at 0.26 scale: 512 px still gives 1.9 texels per screen pixel at 1080p, 1:1 at 4K
-                    var sp = Import($"{Art}/{t.file}", 192, Vector2.zero, name == "far" ? 512 : 1024, true, name == "far" || name == "mid");
+                    float ppu = lj.ppm > 0 ? lj.ppm : 192f;
+                    var sp = WorldPainterly.Import($"{Art}/{t.file}", ppu, Vector2.zero, 1024, name == "far" || name == "mid" || name == "near",
+                                                   string.IsNullOrEmpty(t.mask) ? null : $"{Art}/{t.mask}");
                     var sr = Sprite(Path.GetFileNameWithoutExtension(t.file), sp, lg.transform, new Vector3(t.x, t.y, 0), orders[name]);
                 }
             }
-            // Meadow Light value stack: each depth lifted toward the sunlit sky haze, its shadows periwinkle, its base in mist
-            Material Haze(string id, Color haze, float h, float shade, float sat, float bright, float mist, float top, float bottom, float ink = 0f)
-            {
-                string path = ProjectSetup.Materials + $"/Haze_{id}.mat";
-                var m = AssetDatabase.LoadAssetAtPath<Material>(path);
-                if (m == null) { m = new Material(Shader.Find("Ochrebound/SpriteHaze")); AssetDatabase.CreateAsset(m, path); }
-                m.shader = Shader.Find("Ochrebound/SpriteHaze");
-                m.SetColor("_HazeColor", haze); m.SetFloat("_Haze", h); m.SetColor("_ShadeColor", new Color(0.48f, 0.61f, 0.91f));
-                m.SetFloat("_Shade", shade); m.SetFloat("_Saturation", sat); m.SetFloat("_Brightness", bright);
-                m.SetColor("_MistColor", new Color(0.95f, 0.95f, 0.97f)); m.SetFloat("_Mist", mist); m.SetFloat("_MistTop", top); m.SetFloat("_MistBottom", bottom);
-                m.SetFloat("_InkSoften", ink);
-                EditorUtility.SetDirty(m);
-                return m;
-            }
-            var skyHaze = new Color(0.90f, 0.94f, 1f);
-            var stack = new Dictionary<string, Material>
-            {
-                { "far", Haze("far", skyHaze, 0.24f, 0.55f, 0.45f, 0.98f, 0.6f, 3.2f, 1.0f, 0.85f) },
-                { "mid", Haze("mid", skyHaze, 0.12f, 0.75f, 0.65f, 0.80f, 0.45f, 3.0f, 0.8f, 0.55f) },
-                { "near", Haze("near", skyHaze, 0.05f, 0.55f, 0.82f, 0.88f, 0.25f, 1.6f, -0.4f, 0.25f) },
-                { "fore", Haze("fore", new Color(0.09f, 0.11f, 0.2f), 0.55f, 0f, 0.7f, 0.85f, 0f, 0f, -1f, 0f) },
-            };
-            foreach (var kv in stack)
-                if (layers.TryGetValue(kv.Key, out var lt))
-                    foreach (var r in lt.GetComponentsInChildren<SpriteRenderer>(true)) r.sharedMaterial = kv.Value;
-            // the sky: rich cobalt above, brightening to icy white at the horizon behind the town
-            foreach (var r in skyLayer.GetComponentsInChildren<SpriteRenderer>(true))
-                r.sharedMaterial = Haze("sky", skyHaze, 0f, 0f, 1.08f, 1.0f, 0.78f, 5.6f, 1.4f);
+            // the painterly value bands (art/spec/world/plane_looks.json), one WorldLit material per plane: each plane lit by
+            // the one sun and ambient, then held in its own lightness range so the planes separate even in greyscale
+            var bible = WorldPainterly.Bible();
+            var hazeC = bible != null && bible.haze_color != null ? new Color(bible.haze_color[0], bible.haze_color[1], bible.haze_color[2]) : new Color(0.95f, 0.87f, 0.76f);
+            foreach (var name in new[] { "far", "mid", "near", "play", "fore" })
+                if (layers.TryGetValue(name, out var lt))
+                {
+                    var pm = WorldPainterly.PlaneMaterial(name, hazeC);
+                    foreach (var r in lt.GetComponentsInChildren<SpriteRenderer>(true)) r.sharedMaterial = pm;
+                }
 
             var play = layers.ContainsKey("play") ? layers["play"] : new GameObject("Layer play").transform;
 
@@ -237,7 +231,7 @@ namespace Ochrebound.EditorTools
 
             // live props (rendered alone in Blender; the world origin is each prop's pivot)
             var props = JsonUtility.FromJson<PropListJ>("{\"props\":" + ExtractArray(art, art.IndexOf("\"props\":", StringComparison.Ordinal) + 8) + "}").props;
-            Sprite PropSprite(PropJ p) => Import($"{Art}/{p.file}", 192, new Vector2(-p.x / p.size_m, -p.y / p.size_m), 1024);
+            Sprite PropSprite(PropJ p) => WorldPainterly.Import($"{Art}/{p.file}", 192, new Vector2(-p.x / p.size_m, -p.y / p.size_m), 1024, false);
             var deckSegs = new List<Transform>();
             var propRoot = new GameObject("Props").transform;
             foreach (var p in props.Where(p => p.name.StartsWith("prop_deck_")).OrderBy(p => p.name))
@@ -299,6 +293,8 @@ namespace Ochrebound.EditorTools
 
             // player (the same rig as the Gate room), camera, respawn
             var body = BuildPlayer(spec.spawn, camGo, out var anim, out var driver);
+            var lighting = WorldPainterly.Lights(body.transform);          // ambient, the masked sun, the heroes' rim
+            sun = lighting.Sun;
             var gameplayCam = CameraRigBuilder.Build(cam, body, new Rect(spec.bounds.x0, spec.bounds.y0, spec.bounds.x1 - spec.bounds.x0, spec.bounds.y1 - spec.bounds.y0), out var camFocus);
             var flex = new GameObject("Bridge flex").AddComponent<BridgeFlex>();
             flex.Segments = deckSegs.ToArray(); flex.Posts = spec.bridge.posts; flex.Deck = spec.bridge.deck; flex.SagMax = spec.bridge.sag_max; flex.Body = body;
@@ -369,6 +365,9 @@ namespace Ochrebound.EditorTools
             Worker("joiner", new Vector3(47.6f, 1.6f, 0f), 0.95f, -4, 0.8f, 2.4f, 0.45f, 41);
             // the drafter in the Drafting Tower's window: the quietest work on the route, long pauses
             Worker("drafter", new Vector3(61.25f, 5.82f, 0f), 0.74f, -9, 3.0f, 7.0f, 0.3f, 53);
+            // the town's background inhabitants (Painterly revamp): townsfolk, rooftop runners, the colossus in the valley
+            WorldLife.Add(body.transform, layers, bank, art);
+            camGo.AddComponent<CameraNudge>();
             // the ends of the route, built where the body stops (OB-07, OB-08): faces = collision planes
             SetPiece("prop_end_west", new Vector3(spec.solids.First(q => q.id == "west_cliff").x1, 0f, 0f), 1f, -3);
             SetPiece("prop_end_east", new Vector3(spec.solids.First(q => q.id == "east_cliff").x0, 3.2f, 0f), 1f, -3);
@@ -577,7 +576,7 @@ namespace Ochrebound.EditorTools
                 var pageSp = Import(Art + "/smooth_page.png", 96f / 0.30f, new Vector2(0.5f, 0.5f), 256, false);
                 var pg = Sprite("Smooth page", pageSp, far, Vector3.zero, -55, false);
                 var drift = pg.gameObject.AddComponent<SmoothPageDrift>();
-                drift.Window = new Vector2(21.56f, 17.0f);   // the new Copyhouse's open shutter (far-layer local)
+                drift.Window = CopyhouseWindow(art);         // the Copyhouse's open shutter (far-layer local, from the painting)
                 var farLayer = far.GetComponent<ParallaxLayer>();
                 float fs = farLayer != null ? farLayer.Scale : 1f;
                 pg.transform.localScale = Vector3.one * (0.7f / Mathf.Max(0.05f, fs));   // ~0.2 m on screen: a distant sheet
@@ -663,7 +662,7 @@ namespace Ochrebound.EditorTools
             {
                 window = new GameObject("Copyhouse window").transform;      // the open shutter the smooth pages leave from
                 window.SetParent(far, false);
-                window.localPosition = new Vector3(21.56f, 17.0f, 0f);
+                window.localPosition = (Vector3)CopyhouseWindow(File.ReadAllText(Art + "/world_art.json"));
             }
             var pageSp = AssetDatabase.LoadAssetAtPath<Sprite>(Art + "/smooth_page.png");
             var page = Sprite("Unchecked page", pageSp, root, Vector3.zero, 45, true);

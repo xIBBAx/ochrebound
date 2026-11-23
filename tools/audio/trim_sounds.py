@@ -24,6 +24,8 @@ DST = ROOT / "unity/Ochrebound/Assets/Ochrebound/Audio"
 SR = 48000
 # category: (source folder, description, kind, files to use, cuts per file, max seconds)
 PLAN = {
+    # Painterly revamp (23 Nov): the colossus's footfall across the valley, low, soft and far, felt more than heard
+    "giant_step": ("giant_step", "a distant deep low thud, a heavy footstep far away", "event", 2, 2, 2.2),
     "stone_step": ("foot_stone", "a single boot footstep on stone", "event", 3, 3, 0.6),
     "wood_step": ("foot_wood", "a single footstep on a wooden plank", "event", 3, 3, 0.6),
     "land": ("land", "a person landing on the ground after a jump, a dull thud", "event", 3, 2, 0.8),

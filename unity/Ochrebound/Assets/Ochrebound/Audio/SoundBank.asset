@@ -206,3 +206,10 @@ MonoBehaviour:
     Volume: 0.5
     PitchJitter: 0
     VolumeJitter: 0
+  - Name: giant_step
+    Clips:
+    - {fileID: 8300000, guid: 24732fe84a3932041980677a7235dc81, type: 3}
+    - {fileID: 8300000, guid: 0f5222bdf73d4aa40b30b6a6abc64686, type: 3}
+    Volume: 0.35
+    PitchJitter: 0.04
+    VolumeJitter: 0.12

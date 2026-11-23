@@ -147,6 +147,8 @@ TextureImporter:
     edges: []
     weights: []
     secondaryTextures:
+    - texture: {fileID: 2800000, guid: 2bec9da291bc619409af0326231151e0, type: 3}
+      name: _MaskTex
     - texture: {fileID: 2800000, guid: 786e2223621f2474ab5c026f17d26da3, type: 3}
       name: _NormalMap
     spriteCustomMetadata:

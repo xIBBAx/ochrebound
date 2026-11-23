@@ -27,10 +27,15 @@ import argparse
 _ap = argparse.ArgumentParser()
 _ap.add_argument("--src", default="frames", help="painted frames folder under art/build/world")
 _ap.add_argument("--keep-meta", action="store_true", help="overwrite tiles in place; never delete a .meta")
-_ap.add_argument("--look", default="ochre", choices=["ochre", "meadow"])
+_ap.add_argument("--look", default="ochre", choices=["ochre", "meadow", "painterly"])
+_ap.add_argument("--layers", default="", help="only these layers (comma list, plus 'props'); merges into world_art.json")
+_ap.add_argument("--no-sky", action="store_true", help="leave sky.png alone (tools/art/plane_painter.py paints it)")
 ARGS, _ = _ap.parse_known_args()
 if ARGS.look == "meadow":
     HAZE = HAZE_MEADOW
+if ARGS.look == "painterly":    # Painterly revamp: the value bands live in the WorldLit materials, not in the pixels
+    HAZE = {k: (0.0, (1, 1, 1)) for k in HAZE}
+ONLY = {v for v in ARGS.layers.split(",") if v}
 FORE_SHADE = 0.78   # foreground plants sit in shadow, darker than the lit play plane
 
 
@@ -51,8 +56,15 @@ def noise(h, w, cell, seed):
 
 
 def export_layers():
+    old_meta = json.loads((DST / "world_art.json").read_text()) if (DST / "world_art.json").exists() else None
     meta = {"ppm": 192, "layers": {}, "props": []}
+    if ONLY and old_meta:            # keep what this run does not touch (the 2D painted planes above all)
+        meta = old_meta
     for layer, par in LAYERS.items():
+        if ONLY and layer not in ONLY:
+            continue
+        if meta["layers"].get(layer, {}).get("painted2d"):
+            print("keep", layer, "(painted in 2D)"); continue
         tj = SRC / "passes" / layer / "tiles.json"
         if not tj.exists():
             print("skip", layer); continue
@@ -70,7 +82,7 @@ def export_layers():
             if not f.exists():
                 continue
             im = np.asarray(Image.open(f).convert("RGBA"), dtype=np.float64) / 255
-            if layer == "fore" and ARGS.look == "meadow":
+            if layer == "fore" and ARGS.look in ("meadow", "painterly"):
                 # pre-blurred foreground (art bible: lens softness on the framing plane, zero runtime cost); blurred
                 # premultiplied so silhouettes keep clean edges, before the margin crop so tiles never seam
                 import cv2
@@ -94,11 +106,19 @@ def export_layers():
                 n = np.asarray(Image.open(nf).convert("RGBA"))
                 n = n[m:-m, m:-m] if m else n
                 Image.fromarray(n, "RGBA").save(out / f"{name}_n.png", optimize=True)
-            tiles.append({"file": f"{layer}/{name}.png", "x": t["x"], "y": t["y"], "size_m": t["size_m"]})
+            entry = {"file": f"{layer}/{name}.png", "x": t["x"], "y": t["y"], "size_m": t["size_m"]}
+            mf = SRC / ARGS.src / layer / f"{t['i']:03d}_m.png"
+            if mf.exists():                              # the sun mask (R) for the runtime light
+                mm = np.asarray(Image.open(mf).convert("L"))
+                mm = mm[m:-m, m:-m] if m else mm
+                Image.fromarray(mm, "L").save(out / f"{name}_m.png", optimize=True)
+                entry["mask"] = f"{layer}/{name}_m.png"
+            tiles.append(entry)
         meta["layers"][layer] = {"parallax": par, "tiles": tiles}
         print(layer, len(tiles), "tiles")
     pj = SRC / "passes/props/tiles.json"
-    if pj.exists():
+    if pj.exists() and (not ONLY or "props" in ONLY):
+        meta["props"] = []
         out = DST / "props"; out.mkdir(parents=True, exist_ok=True)
         if not ARGS.keep_meta:
             for old in list(out.glob("*.png")) + list(out.glob("*.png.meta")):
@@ -111,9 +131,40 @@ def export_layers():
             nf = SRC / ARGS.src / "props" / f"{p['i']:03d}_n.png"
             if nf.exists():
                 Image.open(nf).save(out / f"{p['name']}_n.png", optimize=True)
+            mf = SRC / ARGS.src / "props" / f"{p['i']:03d}_m.png"
+            if mf.exists():
+                Image.open(mf).save(out / f"{p['name']}_m.png", optimize=True)
             meta["props"].append({"name": p["name"], "file": f"props/{p['name']}.png", "x": p["x"], "y": p["y"], "size_m": p["size_m"]})
         print("props", len(meta["props"]))
     (DST / "world_art.json").write_text(json.dumps(meta, indent=1))
+
+
+def cut_claude_door():
+    """The threshold's two door leaves (ThresholdEnding), cut from the play tile that holds the Claude Code Pillar's
+    door at the rectangles in art/spec/world/claude_door.json, with their sun masks, so the leaves always match the
+    painting behind them."""
+    dj = ROOT / "art/spec/world/claude_door.json"
+    tj = SRC / "passes/play/tiles.json"
+    if not dj.exists() or not tj.exists():
+        return
+    door = json.loads(dj.read_text()); info = json.loads(tj.read_text())
+    m, ppm = info["margin_px"], info["ppm"]
+    for k, side in enumerate(("l", "r")):
+        L = door["leaves"][k]
+        cx, cy = (L["x0"] + L["x1"]) / 2, (L["y0"] + L["y1"]) / 2
+        t = next((t for t in info["tiles"] if t["x"] <= cx < t["x"] + t["size_m"] and t["y"] <= cy < t["y"] + t["size_m"]), None)
+        if t is None:
+            continue
+        f = SRC / ARGS.src / "play" / f"{t['i']:03d}.png"
+        if not f.exists():
+            continue
+        u0 = int(round((L["x0"] - t["x"]) * ppm)) + m; u1 = int(round((L["x1"] - t["x"]) * ppm)) + m
+        v0 = int(round((t["y"] + t["size_m"] - L["y1"]) * ppm)) + m; v1 = int(round((t["y"] + t["size_m"] - L["y0"]) * ppm)) + m
+        Image.open(f).convert("RGBA").crop((u0, v0, u1, v1)).save(DST / "props" / f"prop_claude_door_{side}.png", optimize=True)
+        mf = f.with_name(f.stem + "_m.png")
+        if mf.exists():
+            Image.open(mf).convert("L").crop((u0, v0, u1, v1)).save(DST / "props" / f"prop_claude_door_{side}_m.png", optimize=True)
+        print("door leaf", side, "from play tile", t["i"])
 
 
 def paint_sky_meadow():
@@ -195,4 +246,8 @@ def paint_small():
 
 if __name__ == "__main__":
     DST.mkdir(parents=True, exist_ok=True)
-    paint_sky(); paint_small(); export_layers()
+    if not ARGS.no_sky:
+        paint_sky()
+    paint_small(); export_layers()
+    if not ONLY or "play" in ONLY:
+        cut_claude_door()

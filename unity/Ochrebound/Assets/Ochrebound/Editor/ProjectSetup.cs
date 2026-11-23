@@ -61,6 +61,22 @@ namespace Ochrebound.EditorTools
             var so = new SerializedObject(r2d);
             var styles = so.FindProperty("m_LightBlendStyles");
             Debug.Log($"Ochrebound: 2D renderer light blend styles = {(styles != null ? styles.arraySize : -1)}");
+            // Painterly revamp: style 2 is the sun (Multiply with Mask R: the painted world's sun term), style 3 the heroes'
+            // rim (Multiply with Mask G: world masks are single-channel R, so only unmasked sprites, Ishia and Kai, take it)
+            if (styles != null && styles.arraySize >= 4)
+            {
+                void Style(int i, string name, int mask, int mode)
+                {
+                    var e = styles.GetArrayElementAtIndex(i);
+                    e.FindPropertyRelative("name").stringValue = name;
+                    e.FindPropertyRelative("maskTextureChannel").intValue = mask;
+                    e.FindPropertyRelative("blendMode").intValue = mode;
+                }
+                Style(2, "Sun (Multiply, mask R)", 1, 1);
+                Style(3, "Rim (Multiply, mask G)", 2, 1);
+                so.ApplyModifiedPropertiesWithoutUndo();
+                EditorUtility.SetDirty(r2d);
+            }
             var urp = AssetDatabase.LoadAssetAtPath<UniversalRenderPipelineAsset>(pPath);
             if (urp == null)
             {

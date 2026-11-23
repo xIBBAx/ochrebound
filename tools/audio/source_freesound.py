@@ -18,6 +18,7 @@ ROOT = Path(__file__).resolve().parents[2]
 OUT = ROOT / "audio/incoming"
 UA = {"User-Agent": "Mozilla/5.0 (game foley sourcing; polite)"}
 CATS = {
+    "giant_step": ["distant boom thud", "deep impact distant", "low thud rumble", "heavy footstep boom"],   # Painterly revamp: the colossus
     "foot_stone": ["footsteps stone", "footstep stone single", "footsteps cobblestone"],
     "foot_wood": ["footsteps wooden planks", "footsteps wood bridge", "walking wooden floor boots"],
     "land": ["jump land ground", "landing feet thud", "body land dirt"],

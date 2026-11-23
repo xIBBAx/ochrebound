@@ -104,6 +104,11 @@ class Painter:
         self.noise_b = sdf.Noise3(202, STYLE["pigment"]["grain_m"])
         self.noise_c = sdf.Noise3(303, 0.02)
         self.ink = hex_lin(STYLE["ink"]["color"])
+        # Painterly revamp (owner's PDF, 22 Nov): world tiles are painted as unlit diffuse with no outlines; the sun's
+        # baked n.l and cast shadows go to a mask (R) that the URP 2D sun light reads at runtime
+        wp = STYLE.get("world_painterly")
+        self.world = wp if (wp and (character or "").startswith("world_")) else None
+        self.sun_mask = None
 
     def flatten(self, albedo, mat):
         """Pull each paint class toward its own median colour in log space: baked shading and grime in a
@@ -226,7 +231,58 @@ class Painter:
             width_scale[obj == idx] = s
         return sil, part, deep, crease, width_scale
 
+    def paint_world(self, P, seed):
+        """Unlit-diffuse world paint: albedo with pigment, granulation, occlusion and a soft wash at silhouettes, no
+        ink; the sun term (direct light over the full-sun reference, banded like gouache, cast shadows included) is
+        kept in self.sun_mask for the runtime light."""
+        wp = self.world
+        alpha = P["alpha"]
+        inside = alpha > 0.5
+        a = np.maximum(alpha, 1e-4)[..., None]
+        albedo = self.flatten(P["albedo"] / a, P["mat"])
+        rest = P["rest"] / a
+        R = np.moveaxis(rest, -1, 0)
+        grass = None
+        if self.meadow:
+            albedo, grass = self.grass(P, albedo)
+            if grass.any():
+                cl = self.noise_a(R * self.meadow.get("clump_scale", 0.35))
+                albedo[grass] *= (1 + self.meadow.get("clump", 0.22) * cl[grass])[..., None]
+        brush = self.noise_c(R * 1.0)
+        d = lum(P["direct"]) / np.maximum(alpha, 1e-4) / wp["direct_ref"] + wp.get("jitter", 0.05) * brush
+        b0, b1 = wp["band"]
+        sun = smooth(b0, b1, d) * (0.82 + 0.18 * smooth(0.3, 0.65, d))
+        col = albedo.copy()
+        ao = smooth(0.15, 0.95, P["ao"] / np.maximum(alpha, 1e-4))
+        col *= (wp["ao_floor"] + (1 - wp["ao_floor"]) * ao)[..., None]
+        up = np.clip(P["normal"][..., 2], 0, 1)             # sky light on what faces up keeps the shade from going dead
+        col *= (1 + wp.get("sky_lift", 0.08) * up)[..., None]
+        pg = STYLE["pigment"]
+        vn = self.noise_a(R); gr = self.noise_b(R)
+        col *= (1 + pg["value_noise"] * vn + pg["granulation"] * gr * (0.5 + (1 - sun)))[..., None]
+        if grass is not None and grass.any():
+            fl = self.meadow
+            f = self.noise_b(R * fl.get("flower_scale", 1.6))
+            dots = ndimage.binary_dilation(grass & (f > fl.get("flower_cut", 0.62)), iterations=fl.get("flower_px", 2)) & grass
+            col = np.where(dots[..., None], hex_lin(fl.get("flower", "#f4f3ee")), col)
+        obj = P["obj"]
+        bd = np.zeros_like(inside)
+        for dy, dx in ((0, 1), (1, 0), (0, -1), (-1, 0)):
+            bd |= inside & ~np.roll(np.roll(inside, dy, 0), dx, 1)
+        dist = ndimage.distance_transform_edt(~bd)
+        we = STYLE["wash_edge"]
+        col *= (1 - wp.get("wash", 0.5) * we["darken"] * np.clip(1 - dist / (we["px"] * 2), 0, 1))[..., None]
+        col = np.where(inside[..., None], col, albedo)
+        self.cover = np.zeros(alpha.shape, np.float32)
+        self.sun_mask = np.where(inside, sun, 1.0).astype(np.float32)
+        n = P["normal"]
+        ncam = np.stack([n[..., 0], n[..., 2], -n[..., 1]], -1)
+        ncam[~inside] = (0, 0, 1)
+        return col, alpha, ncam
+
     def paint(self, P, seed):
+        if self.world:
+            return self.paint_world(P, seed)
         st, tn = STYLE, STYLE["tones"]
         alpha = P["alpha"]
         inside = alpha > 0.5
@@ -364,6 +420,11 @@ def main():
         rgba, nrm = painter.finish(col, alpha, ncam)
         Image.fromarray(rgba, "RGBA").save(out / f"{d['frame']:03d}.png", optimize=True)
         Image.fromarray(nrm, "RGBA").save(out / f"{d['frame']:03d}_n.png", optimize=True)
+        if painter.sun_mask is not None:                 # world: the sun term for the runtime light (R)
+            sm = painter.sun_mask
+            sm = cv2.resize(sm, (sm.shape[1] // 2, sm.shape[0] // 2), interpolation=cv2.INTER_AREA)[:rgba.shape[0], :rgba.shape[1]]
+            sm = cv2.GaussianBlur(sm, (0, 0), STYLE["world_painterly"].get("mask_soften", 1.2))   # thin joints go half-tone
+            Image.fromarray((np.clip(sm, 0, 1) * 255 + 0.5).astype(np.uint8), "L").save(out / f"{d['frame']:03d}_m.png", optimize=True)
         if meta.get("materials") and not meta.get("despeck") is False:   # characters: class mask for runtime dyes
             # R = paint class id (nearest: ids must stay exact), G = ink coverage (area-averaged like the colour),
             # so the shader dyes only the gouache under the line: c' = c*r + ink*k*(1-r)
