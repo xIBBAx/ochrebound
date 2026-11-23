@@ -1,0 +1,178 @@
+"""A painted actor's motion as a hand-made-looking flipbook (owner, 23 Nov: only the stiff rigs; Omni 1.2 Flash in Google
+Flow, first frame = last frame = the actor's own crop, so the clip loops):
+
+    ~/.venvs/ochrebound/bin/python -I tools/art/flipbook.py smith  CLIP.mp4
+    ~/.venvs/ochrebound/bin/python -I tools/art/flipbook.py porter CLIP.mp4
+
+  1. frames at 12 fps over the clip; the last one dropped when it repeats the first (the loop never stutters)
+  2. every frame stabilised onto frame 0 (OpenCV ECC, euclidean, on the static region), so the background never swims
+  3. colour locked: a per-channel linear fit of each frame's static region onto the graded plate (or frame 0)
+  4. the matte:
+       smith  - the clip is his own corner of the painting: the moving region (the largest temporal change against
+                frame 0 over the loop), grown, closed and feathered, united with his painted silhouette, so only he and
+                what he moves (hammer, sparks, apron) is drawn over the plate; the rest stays the plate's own pixels
+       porter - the clip is him on a plain backdrop: keyed off the backdrop colour (soft Lab distance, guided-filtered)
+  5. edge bleed + premultiplied alpha in linear light (hero_frame_grade.edge_premultiply: no halo, no shimmer)
+  6. Art/HeroFrame/flipbooks/<name>/f_NN.png + <name>.json (fps, frame count, where it sits on the plate, feet)
+"""
+from __future__ import annotations
+
+import json
+import sys
+from pathlib import Path
+
+import cv2
+import numpy as np
+from PIL import Image
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import hero_frame_grade as hg  # noqa: E402
+
+Image.MAX_IMAGE_PIXELS = None
+ROOT = Path("/mnt/d/ochrebound")
+ART = ROOT / "unity/Ochrebound/Assets/Ochrebound/Art/HeroFrame"
+FPS = 12
+
+
+def frames_of(clip):
+    cap = cv2.VideoCapture(str(clip)); src_fps = cap.get(cv2.CAP_PROP_FPS) or 24.0
+    n = int(cap.get(cv2.CAP_PROP_FRAME_COUNT)); dur = n / src_fps
+    want = [int(round(i * src_fps / FPS)) for i in range(int(dur * FPS))]
+    out, i, k = [], 0, 0
+    while True:
+        ok, f = cap.read()
+        if not ok:
+            break
+        if k < len(want) and i == want[k]:
+            out.append(cv2.cvtColor(f, cv2.COLOR_BGR2RGB)); k += 1
+        i += 1
+    if len(out) > 2 and np.abs(out[-1].astype(np.float32) - out[0].astype(np.float32)).mean() < 6.0:
+        out = out[:-1]                                   # the clip ends on its first frame: drop the repeat
+    return out
+
+
+def stabilise(fr, static):
+    ref = cv2.cvtColor(fr[0], cv2.COLOR_RGB2GRAY).astype(np.float32) / 255
+    out = [fr[0]]
+    for f in fr[1:]:
+        g = cv2.cvtColor(f, cv2.COLOR_RGB2GRAY).astype(np.float32) / 255
+        M = np.eye(2, 3, dtype=np.float32)
+        try:
+            _, M = cv2.findTransformECC(ref, g, M, cv2.MOTION_EUCLIDEAN, (cv2.TERM_CRITERIA_EPS | cv2.TERM_CRITERIA_COUNT, 80, 1e-5), static.astype(np.uint8), 5)
+        except cv2.error:
+            pass
+        out.append(cv2.warpAffine(f, M, (f.shape[1], f.shape[0]), flags=cv2.INTER_LINEAR + cv2.WARP_INVERSE_MAP, borderMode=cv2.BORDER_REFLECT))
+    return out
+
+
+def colour_lock(fr, target, static):
+    res = []
+    for f in fr:
+        o = f.astype(np.float32).copy()
+        for c in range(3):
+            x, y = f[..., c][static].astype(np.float32), target[..., c][static].astype(np.float32)
+            a = np.cov(x, y)[0, 1] / max(np.var(x), 1e-3)
+            a = float(np.clip(a, 0.8, 1.25))
+            o[..., c] = f[..., c] * a + (y.mean() - a * x.mean())
+        res.append(np.clip(o, 0, 255).astype(np.uint8))
+    return res
+
+
+def guided(I, p, r=6, eps=1e-3):
+    mI = cv2.boxFilter(I, -1, (r, r)); mp = cv2.boxFilter(p, -1, (r, r))
+    a = (cv2.boxFilter(I * p, -1, (r, r)) - mI * mp) / (cv2.boxFilter(I * I, -1, (r, r)) - mI * mI + eps)
+    b = mp - a * mI
+    return np.clip(cv2.boxFilter(a, -1, (r, r)) * I + cv2.boxFilter(b, -1, (r, r)), 0, 1)
+
+
+def save(name, fr, alpha, meta):
+    d = ART / "flipbooks" / name; d.mkdir(parents=True, exist_ok=True)
+    for f in d.glob("f_*.png"):
+        f.unlink()
+    for i, (f, a) in enumerate(zip(fr, alpha)):
+        p = d / f"f_{i:02d}.png"
+        Image.fromarray(np.dstack([f, (np.clip(a, 0, 1) * 255 + 0.5).astype(np.uint8)])).save(p)
+        hg.edge_premultiply(p)
+    meta.update({"fps": FPS, "frames": len(fr), "files": [f"f_{i:02d}.png" for i in range(len(fr))]})
+    (d / f"{name}.json").write_text(json.dumps(meta, indent=1))
+    print(name, len(fr), "frames", meta)
+
+
+def smith(clip):
+    box = json.loads((ROOT / "cinematic/opening/flip_smith_frame.json").read_text())["box_plate_px"]
+    bw, bh = box[2] - box[0], box[3] - box[1]
+    plate = np.asarray(Image.open(ROOT / "ArtDirection/plate_12_x2.png").convert("RGB"))[box[1]:box[3], box[0]:box[2]]
+    fr = [cv2.resize(f, (bw, bh), interpolation=cv2.INTER_AREA) for f in frames_of(clip)]
+    # the moving region over the whole loop (against frame 0), before stabilising (it only grows the static set's margin)
+    diff = np.max([np.abs(f.astype(np.int16) - fr[0].astype(np.int16)).max(2) for f in fr], 0)
+    moving = cv2.morphologyEx((diff > 22).astype(np.uint8), cv2.MORPH_OPEN, np.ones((3, 3), np.uint8))
+    n, lab, st, _ = cv2.connectedComponentsWithStats(moving, 8)
+    moving = np.isin(lab, [i for i in range(1, n) if st[i, 4] > 60]).astype(np.uint8)
+    # his painted silhouette (the cut-out from the split) on this crop
+    p2 = json.loads((ART / "Panel2/panel2.json").read_text())
+    r = p2["sprites"]["blacksmith"]["rect_px"]; sx0, sy0 = r[0] - 200 - box[0], r[1] - 200 - box[1]
+    s = np.asarray(Image.open(ROOT / "ArtDirection/panel2/S_blacksmith.png").convert("RGBA"))[..., 3] > 40
+    sil = np.zeros((bh, bw), np.uint8)
+    y0, x0 = max(0, sy0), max(0, sx0); y1, x1 = min(bh, sy0 + s.shape[0]), min(bw, sx0 + s.shape[1])
+    sil[y0:y1, x0:x1] = s[y0 - sy0:y1 - sy0, x0 - sx0:x1 - sx0]
+    env = cv2.dilate(np.maximum(moving, sil), np.ones((15, 15), np.uint8))
+    env = cv2.morphologyEx(env, cv2.MORPH_CLOSE, np.ones((31, 31), np.uint8))
+    static = (cv2.dilate(env, np.ones((41, 41), np.uint8)) == 0)
+    fr = stabilise(fr, static)
+    fr = colour_lock(fr, plate, static)
+    a = cv2.GaussianBlur(env.astype(np.float32), (0, 0), 6)
+    a = np.clip((a - 0.15) / 0.7, 0, 1)
+    # the blows: the frames where the moving region suddenly brightens (the sparks off the iron); the forge light
+    # flashes on them (the clip draws its own sparks, so no particles are added)
+    lum = np.array([(cv2.cvtColor(f, cv2.COLOR_RGB2GRAY).astype(np.float32) * (env > 0)).sum() / max(1, (env > 0).sum()) for f in fr])
+    jump = np.r_[0, np.diff(lum)]
+    bursts = []
+    for i in np.argsort(-jump):
+        if jump[i] <= 1.0 or len(bursts) >= 4:
+            break
+        if all(abs(int(i) - b) >= 6 for b in bursts):
+            bursts.append(int(i))
+    # only what the matte covers is kept (texture memory in the browser): every frame cropped to the matte's box
+    ys, xs = np.nonzero(a > 0.01)
+    cx0, cy0, cx1, cy1 = int(xs.min()), int(ys.min()), int(xs.max()) + 1, int(ys.max()) + 1
+    fr = [f[cy0:cy1, cx0:cx1] for f in fr]; a = a[cy0:cy1, cx0:cx1]
+    box = [box[0] + cx0, box[1] + cy0, box[0] + cx1, box[1] + cy1]
+    save("smith", fr, [a] * len(fr), {"plate_box_px": box, "kind": "in_place", "bursts": sorted(bursts)})
+
+
+def porter(clip):
+    fr = frames_of(clip)
+    H, W = fr[0].shape[:2]
+    bgc = np.array([196, 182, 160], np.float32)
+    # the backdrop as the clip renders it: the median of the frame border
+    border = np.concatenate([fr[0][:20].reshape(-1, 3), fr[0][-6:].reshape(-1, 3), fr[0][:, :20].reshape(-1, 3), fr[0][:, -20:].reshape(-1, 3)])
+    bgc = np.median(border, 0).astype(np.float32)
+    lab_bg = cv2.cvtColor(bgc.reshape(1, 1, 3).astype(np.uint8), cv2.COLOR_RGB2LAB).astype(np.float32)[0, 0]
+    alphas, cut = [], []
+    for f in fr:
+        lab = cv2.cvtColor(f, cv2.COLOR_RGB2LAB).astype(np.float32)
+        d = np.linalg.norm(lab - lab_bg, axis=2)
+        a = np.clip((d - 10.0) / 16.0, 0, 1)
+        a = cv2.morphologyEx((a > 0.5).astype(np.uint8), cv2.MORPH_OPEN, np.ones((3, 3), np.uint8)).astype(np.float32) * 0.5 + a * 0.5
+        n, lab_, st, _ = cv2.connectedComponentsWithStats((a > 0.5).astype(np.uint8), 8)
+        if n > 1:
+            keep = 1 + int(np.argmax(st[1:, 4])); a = a * cv2.dilate((lab_ == keep).astype(np.uint8), np.ones((9, 9), np.uint8))
+        a = guided(cv2.cvtColor(f, cv2.COLOR_RGB2GRAY).astype(np.float32) / 255, a.astype(np.float32), 4, 1e-3)
+        alphas.append(a); cut.append(f)
+    # one box for all frames, his feet on its bottom edge
+    ys, xs = np.nonzero(np.max(alphas, 0) > 0.1)
+    x0, x1, y0, y1 = max(0, xs.min() - 6), min(W, xs.max() + 7), max(0, ys.min() - 6), min(H, ys.max() + 3)
+    feet = []
+    for a in alphas:
+        yy, xx = np.nonzero(a[y0:y1, x0:x1] > 0.5)
+        feet.append(float(yy.max()) if len(yy) else float(y1 - y0))
+    # scale back to plate px: the porter stood 520 px tall in the 720p source frame for his painted height
+    p2 = json.loads((ART / "Panel2/panel2.json").read_text()); r = p2["sprites"]["porter"]["rect_px"]
+    painted_h = r[3] - r[1]; scale = painted_h / (520.0 * H / 720.0)
+    fr2 = [cv2.resize(f[y0:y1, x0:x1], None, fx=scale, fy=scale, interpolation=cv2.INTER_AREA) for f in cut]
+    al2 = [cv2.resize(a[y0:y1, x0:x1], None, fx=scale, fy=scale, interpolation=cv2.INTER_AREA) for a in alphas]
+    save("porter", fr2, al2, {"kind": "walk_in_place", "feet_px": float(np.median(feet) * scale), "size_px": [fr2[0].shape[1], fr2[0].shape[0]], "speed": 1.0})
+
+
+if __name__ == "__main__":
+    {"smith": smith, "porter": porter}[sys.argv[1]](Path(sys.argv[2]))

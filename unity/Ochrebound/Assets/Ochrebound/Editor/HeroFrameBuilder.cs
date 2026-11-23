@@ -17,7 +17,7 @@ namespace Ochrebound.EditorTools
     /// the workshop at its press, the Door in the ivy at the right, and the prosperous Upper City in its haze. Nothing
     /// here is procedural art: every pixel is the painting's; the engine adds light, air and motion.
     /// </summary>
-    public static class HeroFrameBuilder
+    public static partial class HeroFrameBuilder
     {
         public const string ScenePath = ProjectSetup.Root + "/Scenes/HeroFrame_OldQuarter.unity";
         const string Dir = ProjectSetup.Root + "/Art/HeroFrame";
@@ -26,6 +26,8 @@ namespace Ochrebound.EditorTools
         [Serializable] class SpriteJ { public string file, host; public int[] rect_px; }
         [Serializable] class WalkJ { public float bridge_top_px, landing_top_px; public float[] landing_x_px, door_px, lantern_px, chimney_px; }
         [Serializable] class MetaJ { public int[] canvas_px, plate_px; public int pad_px; public float ppm; }
+        [Serializable] class Panel2J { public int[] origin_px, plate_px; public float[] seam_px; }
+        [Serializable] class MarksJ { public float[] road_top, forge_fire, oven_fire, anvil, chimney; }
 
         static string Obj(string txt, string key)
         {
@@ -38,6 +40,31 @@ namespace Ochrebound.EditorTools
                 else if (txt[k] == '}' && --depth == 0) return txt.Substring(s, k - s + 1);
             }
             return null;
+        }
+
+        /// <summary>The keys of a JSON object's top level, in order (JsonUtility cannot list a dictionary).</summary>
+        static System.Collections.Generic.List<string> Keys(string obj)
+        {
+            var keys = new System.Collections.Generic.List<string>();
+            if (obj == null) return keys;
+            int depth = 0;
+            for (int i = 0; i < obj.Length; i++)
+            {
+                char ch = obj[i];
+                if (ch == '{' || ch == '[') depth++;
+                else if (ch == '}' || ch == ']') depth--;
+                else if (ch == '"')
+                {
+                    int e = obj.IndexOf('"', i + 1);
+                    if (depth == 1)
+                    {
+                        int k = e + 1; while (k < obj.Length && char.IsWhiteSpace(obj[k])) k++;
+                        if (k < obj.Length && obj[k] == ':') keys.Add(obj.Substring(i + 1, e - i - 1));
+                    }
+                    i = e;
+                }
+            }
+            return keys;
         }
 
         static float ppm, pad, plateH, plateW;
@@ -72,6 +99,11 @@ namespace Ochrebound.EditorTools
             camGo.AddComponent<UniversalAdditionalCameraData>().renderPostProcessing = true;
             new GameObject("Wind").AddComponent<WindService>();
             var lit = Mat("HeroFrame_Plate", "Ochrebound/WorldLit");
+            var skyMat = Mat("HeroFrame_Sky", "Ochrebound/WorldLit");            // the sky never takes a cloud's shadow
+            // every cut-out that moves is edge-bled and premultiplied in linear light (tools/art/hero_frame_grade.py), so
+            // mips, filtering and rotation average coverage-weighted colour: no halo, no shimmer on thin ink
+            Material Premul(Material m) { m.SetFloat("_Premul", 1f); m.SetFloat("_SrcBlend", (float)BlendMode.One); return m; }
+            var litS = Premul(Mat("HeroFrame_Sprite", "Ochrebound/WorldLit"));
             var planeOrder = new System.Collections.Generic.Dictionary<string, int> { { "L0", -100 }, { "L1", -90 }, { "L2", -80 }, { "L3", -60 }, { "L4", -30 }, { "L5", 40 } };
             var planes = new System.Collections.Generic.Dictionary<string, Transform>();
             foreach (var k in new[] { "L0", "L1", "L2", "L3", "L4", "L5" })
@@ -85,23 +117,23 @@ namespace Ochrebound.EditorTools
                 var sp = WorldPainterly.Import($"{Dir}/{lj.file}", ppm, Vector2.zero, 4096, true, maskR, 2048);
                 var go = new GameObject(k); go.transform.SetParent(root.transform, false);
                 go.transform.localPosition = new Vector3(-pad / ppm, -pad / ppm, 0f);
-                var sr = go.AddComponent<SpriteRenderer>(); sr.sprite = sp; sr.sharedMaterial = lit; sr.sortingOrder = planeOrder[k];
+                var sr = go.AddComponent<SpriteRenderer>(); sr.sprite = sp; sr.sharedMaterial = k == "L0" ? skyMat : lit; sr.sortingOrder = planeOrder[k];
                 planes[k] = root.transform;
             }
 
             // what moves in the painting: the people at work (skinned cut-outs), the press screw riding the pull, the
             // sky-ships, the cloth and leaves on the wind, the lantern on its hook, the chimney's smoke
-            var wind = Mat("HeroFrame_Wind", "Ochrebound/SpriteLitWind");
+            var wind = Premul(Mat("HeroFrame_Wind", "Ochrebound/SpriteLitWind"));
             wind.SetFloat("_Sway", 0.035f); wind.SetFloat("_Flutter", 0.35f); wind.SetFloat("_Speed", 1.2f); wind.SetFloat("_Bend", 1.8f); wind.SetFloat("_Anchor", 1f);
-            var leafWind = Mat("HeroFrame_LeafWind", "Ochrebound/SpriteLitWind");
+            var leafWind = Premul(Mat("HeroFrame_LeafWind", "Ochrebound/SpriteLitWind"));
             leafWind.SetFloat("_Sway", 0.05f); leafWind.SetFloat("_Flutter", 0.5f); leafWind.SetFloat("_Speed", 0.9f); leafWind.SetFloat("_Bend", 1.4f); leafWind.SetFloat("_Anchor", 0f);
             Material Ripple(string n, float amp, float freq, float speed, float from, float to, float rise)
             {
-                var r = Mat("HeroFrame_Ripple_" + n, "Ochrebound/SpriteLitRipple");
+                var r = Premul(Mat("HeroFrame_Ripple_" + n, "Ochrebound/SpriteLitRipple"));
                 r.SetFloat("_Amp", amp); r.SetFloat("_Freq", freq); r.SetFloat("_Speed", speed); r.SetFloat("_BandFrom", from); r.SetFloat("_BandTo", to); r.SetFloat("_Rise", rise);
                 r.SetTexture("_MaskTex", AssetDatabase.LoadAssetAtPath<Texture2D>(maskR)); return r;
             }
-            var cutoutMat = Mat("HeroFrame_Cutout", "Ochrebound/CutoutLit");
+            var cutoutMat = Premul(Mat("HeroFrame_Cutout", "Ochrebound/CutoutLit"));
             cutoutMat.SetTexture("_MaskTex", AssetDatabase.LoadAssetAtPath<Texture2D>(maskR));
             Transform pressScrew = null; CutoutMotion pressman = null;
             foreach (var name in new[] { "platen", "pressman", "woman", "balcony", "market", "ship_big", "ship_small", "banner", "awning", "vines", "lantern", "smoke", "laundry_a", "laundry_b", "leaves_bl", "leaves_br", "leaves_bc" })
@@ -119,14 +151,20 @@ namespace Ochrebound.EditorTools
                     if (name == "pressman") pressman = mo;
                     continue;
                 }
+                if (name == "banner" || name.StartsWith("laundry"))
+                {   // cloth on its line or bracket: a Verlet sheet that bellies in the gusts and parts round a passing child
+                    var tc = W((sj.rect_px[0] + sj.rect_px[2]) / 2f, sj.rect_px[1]);
+                    Cloth(name, $"{Dir}/{sj.file}", host, new Vector3(tc.x, tc.y, 0f), cutoutMat, order, name == "banner" ? 80f : 55f);
+                    continue;
+                }
                 bool ship = name.StartsWith("ship"), leaf = name.StartsWith("leaves"), hang = name == "banner" || name.StartsWith("laundry") || name == "lantern" || name == "vines" || name == "awning";
                 var pivot = ship || name == "platen" || name == "smoke" ? new Vector2(0.5f, 0.5f) : leaf ? new Vector2(0.5f, 0f) : hang ? new Vector2(0.5f, 1f) : new Vector2(0.5f, 0f);
-                var sp = WorldPainterly.Import($"{Dir}/{sj.file}", ppm, pivot, 2048, true, maskR);
+                var sp = WorldPainterly.Import($"{Dir}/{sj.file}", ppm, pivot, 2048, true, maskR, 512, true);
                 float px = Mathf.Lerp(sj.rect_px[0], sj.rect_px[2], pivot.x), py = Mathf.Lerp(sj.rect_px[3], sj.rect_px[1], pivot.y);
                 var pos = W(px, py);
                 var go = new GameObject($"Plate {name}"); go.transform.SetParent(host, false);
                 go.transform.localPosition = new Vector3(pos.x, pos.y, 0f);
-                var sr = go.AddComponent<SpriteRenderer>(); sr.sprite = sp; sr.sortingOrder = order; sr.sharedMaterial = lit;
+                var sr = go.AddComponent<SpriteRenderer>(); sr.sprite = sp; sr.sortingOrder = order; sr.sharedMaterial = litS;
                 if (name == "platen") pressScrew = go.transform;
                 else if (ship)
                 {
@@ -141,7 +179,7 @@ namespace Ochrebound.EditorTools
                 else if (name == "smoke") { sr.sharedMaterial = Ripple("smoke", 0.035f, 1.6f, 0.35f, 0.05f, 0.85f, 1f); var life = go.AddComponent<PlateLife>(); life.Kind = PlateLife.Mode.Breathe; life.Period = 6.5f; life.Amount = 2f; }
                 else if (name == "lantern")
                 {
-                    var swing = go.AddComponent<WindSway>(); swing.Stiffness = 9f; swing.Damping = 0.8f; swing.Gain = 2.6f; swing.MaxAngle = 6f;
+                    Chain(go, 0.42f, 0.55f);                                    // a real pendulum on its hook
                     var l = new GameObject("Lantern flame").AddComponent<Light2D>(); l.transform.SetParent(go.transform, false);
                     l.transform.localPosition = new Vector3(0f, -sp.bounds.size.y * 0.55f, 0f);
                     l.lightType = Light2D.LightType.Point; l.color = new Color(1f, 0.7f, 0.38f); l.pointLightOuterRadius = 2.4f; l.pointLightInnerRadius = 0.25f; l.intensity = 0.55f;
@@ -151,6 +189,95 @@ namespace Ochrebound.EditorTools
                 }
             }
             if (pressman != null && pressScrew != null) { pressman.Follower = pressScrew; pressman.FollowerMove = new Vector2(0f, -0.012f); }
+
+            // Panels 2, 3, ... (tools/art/panel_stitch.py, panel_frame.py, panel_grade.py): the same planes run on to the
+            // right, each cut from the owner's next painting where it joins the last; Panel 2's smith at his anvil, the
+            // carpenter, a porter hitching his sack, the baker at her oven; Panel 3's scribe, potter, the dyer's cloth, the
+            // well's bucket and the pigeons on the cornices; their cloth on the wind
+            float WmAll = Wm, roadY = 0f, roadX0 = Wm; CutoutMotion smith = null; FlipbookActor smithFlip = null;
+            var allMarks = new System.Collections.Generic.List<MarksJ>();
+            var roads = new System.Collections.Generic.List<(float x0, float y)>();      // each panel's road, from its seam
+            float halfW = Hm / 2f * 16f / 9f;
+            for (int pn = 2; File.Exists($"{Dir}/Panel{pn}/panel{pn}.json"); pn++)
+            {
+                string pdir = $"{Dir}/Panel{pn}";
+                var t2 = File.ReadAllText($"{pdir}/panel{pn}.json");
+                var m2 = JsonUtility.FromJson<Panel2J>(t2);
+                var marks = JsonUtility.FromJson<MarksJ>(Obj(t2, "marks_px")); allMarks.Add(marks);
+                WmAll = Mathf.Max(WmAll, m2.plate_px[0] / ppm);
+                float y = (plateH - marks.road_top[1]) / ppm;
+                roads.Add((pn == 2 ? RoadFromPx / ppm : (m2.seam_px[0] + m2.seam_px[1]) / 2f / ppm, y));
+                foreach (var k in new[] { "L0", "L1", "L2", "L3", "L4" })
+                {
+                    var o = Obj(t2, k); if (o == null) continue;
+                    var lj = JsonUtility.FromJson<LayerJ>(o);
+                    var sp = WorldPainterly.Import($"{pdir}/{lj.file}", ppm, Vector2.zero, 8192, true, maskR, 4096);
+                    var go = new GameObject($"{k} (panel {pn})"); go.transform.SetParent(planes[k], false);
+                    go.transform.localPosition = new Vector3((m2.origin_px[0] - pad) / ppm, -pad / ppm, 0f);
+                    var sr = go.AddComponent<SpriteRenderer>(); sr.sprite = sp; sr.sharedMaterial = k == "L0" ? skyMat : lit; sr.sortingOrder = planeOrder[k] + pn - 1;   // over the last panel across the seam's feather
+                }
+                foreach (var name in Keys(Obj(t2, "sprites")))
+                {
+                    var sj = JsonUtility.FromJson<SpriteJ>(Obj(Obj(t2, "sprites"), name));
+                    var host = planes[sj.host]; int order = planeOrder[sj.host] + 5;
+                    string path = $"{pdir}/{sj.file}";
+                    // the stiff rigs (owner's triage, 23 Nov) play as painted flipbooks when tools/art/flipbook.py has made them
+                    if ((name == "blacksmith" || name == "porter") && Flip(name == "blacksmith" ? "smith" : "porter", sj, host, order, litS) is FlipbookActor fa)
+                    {
+                        if (name == "blacksmith") smithFlip = fa;
+                        continue;
+                    }
+                    if (Rigs2.TryGetValue(name, out var rig))
+                    {
+                        var at = W((sj.rect_px[0] + sj.rect_px[2]) / 2f, sj.rect_px[3]);
+                        var sc = Skinned(name, path, host, new Vector3(at.x, at.y, 0f), rig.bones, cutoutMat, order);
+                        if (name == "porter")
+                        {   // he walks the street with his sack, back and forth between the forge and the bakery
+                            var wk = sc.gameObject.AddComponent<CutoutWalker>(); wk.Cutout = sc; wk.XA = 20.8f; wk.XB = 26.4f;
+                            continue;
+                        }
+                        var mo = sc.gameObject.AddComponent<CutoutMotion>(); mo.Cutout = sc; mo.Channels = rig.channels; mo.Seed = name.Length * 7 + 3 + pn;
+                        if (name == "blacksmith") smith = mo;
+                        continue;
+                    }
+                    bool leaf = name.StartsWith("leaves"), cloth = name.StartsWith("laundry") || name.StartsWith("cloth"), bird = name.StartsWith("pigeon");
+                    if (cloth)
+                    {
+                        var tc = W((sj.rect_px[0] + sj.rect_px[2]) / 2f, sj.rect_px[1]);
+                        float Fc = host.GetComponent<ParallaxLayer>().Factor, cc = Mathf.Clamp(tc.x, refCam.x, WmAll - halfW);
+                        Cloth($"{name} (panel {pn})", path, host, new Vector3(tc.x - (cc - refCam.x) * Fc, tc.y, 0f), cutoutMat, order, name.StartsWith("cloth") ? 45f : 55f);
+                        continue;
+                    }
+                    bool hang = cloth || name.StartsWith("awning") || name == "lantern" || name == "vines" || name == "bucket";
+                    var pivot = name == "smoke" ? new Vector2(0.5f, 0.5f) : leaf || bird ? new Vector2(0.5f, 0f) : hang ? new Vector2(0.5f, 1f) : new Vector2(0.5f, 0f);
+                        var sp = WorldPainterly.Import(path, ppm, pivot, 2048, true, maskR, 512, true);
+                    var pos = W(Mathf.Lerp(sj.rect_px[0], sj.rect_px[2], pivot.x), Mathf.Lerp(sj.rect_px[3], sj.rect_px[1], pivot.y));
+                    // a plane that does not scroll with the walkway shows this sprite as painted when the camera reaches it
+                    float F = host.GetComponent<ParallaxLayer>().Factor, ca = Mathf.Clamp(pos.x, refCam.x, WmAll - halfW);
+                    var go = new GameObject($"Plate {name} (panel {pn})"); go.transform.SetParent(host, false);
+                    go.transform.localPosition = new Vector3(pos.x - (ca - refCam.x) * F, pos.y, 0f);
+                    var sr = go.AddComponent<SpriteRenderer>(); sr.sprite = sp; sr.sortingOrder = order; sr.sharedMaterial = litS;
+                    if (leaf) sr.sharedMaterial = leafWind;
+                    else if (cloth) sr.sharedMaterial = wind;
+                    else if (name.StartsWith("awning")) sr.sharedMaterial = Ripple("awning", 0.004f, 3.5f, 1.1f, 0.4f, 0.0f, 0f);
+                    else if (name == "vines") sr.sharedMaterial = Ripple("vines", 0.005f, 2.6f, 0.8f, 0.85f, 0.15f, 0f);
+                    else if (name == "smoke") { sr.sharedMaterial = Ripple("smoke", 0.035f, 1.6f, 0.35f, 0.05f, 0.85f, 1f); var life = go.AddComponent<PlateLife>(); life.Kind = PlateLife.Mode.Breathe; life.Period = 7.1f; life.Amount = 2f; life.Seed = 5; }
+                    else if (bird)
+                    {   // a pigeon pecks, bobs, ruffles and hops, and takes off if a child sprints by (PerchedBird)
+                        var pb = go.AddComponent<PerchedBird>(); pb.Seed = name.Length + name[name.Length - 1];
+                    }
+                    else if (name == "bucket") Chain(go, 0.55f, 1.4f);                 // the well's bucket on its rope
+                    else if (name == "lantern")
+                    {
+                        Chain(go, 0.42f, 0.55f);
+                        var l = new GameObject("Lantern flame").AddComponent<Light2D>(); l.transform.SetParent(go.transform, false);
+                        l.transform.localPosition = new Vector3(0f, -sp.bounds.size.y * 0.55f, 0f);
+                        l.lightType = Light2D.LightType.Point; l.color = new Color(1f, 0.7f, 0.38f); l.pointLightOuterRadius = 2.2f; l.pointLightInnerRadius = 0.22f; l.intensity = 0.5f;
+                        l.gameObject.AddComponent<LightFlicker>().Base = 0.5f;
+                    }
+                }
+            }
+            if (roads.Count > 0) { roadY = roads[0].y; roadX0 = roads[0].x0; }
 
             // the painting's own ink birds, flapping through the aqueduct's arches (frames sorted wings-up to wings-level)
             AddBirds(txt, planes["L2"]);
@@ -172,9 +299,24 @@ namespace Ochrebound.EditorTools
                 float x0 = Mathf.Lerp(stairX0, stairX1, i / (float)steps), x1 = Mathf.Lerp(stairX0, stairX1, (i + 1) / (float)steps);
                 Solid($"stair {i + 1}", x0, x1 + (i == steps - 1 ? 0f : 0.01f), bridge - 2f, Mathf.Lerp(bridge, landing, (i + 1) / (float)steps));
             }
-            Solid("door landing", stairX1, Wm + 1f, landing - 2f, landing);
+            float landX1 = WmAll > Wm ? SlopeFromPx / ppm : Wm + 1f;
+            Solid("door landing", stairX1, landX1, landing - 2f, landing);
+            if (WmAll > Wm)
+            {
+                // past the Door the grass slopes down to the workshops' road: four low steps (each well under StepUp)
+                for (int i = 0; i < 4; i++)
+                {
+                    float x0 = Mathf.Lerp(landX1, roadX0, i / 4f), x1 = Mathf.Lerp(landX1, roadX0, (i + 1) / 4f);
+                    Solid($"slope step {i + 1}", x0, x1 + 0.01f, roadY - 2f, Mathf.Lerp(landing, roadY, (i + 1) / 4f));
+                }
+                for (int r = 0; r < roads.Count; r++)
+                {
+                    float x1 = r + 1 < roads.Count ? roads[r + 1].x0 : WmAll + 1f;
+                    Solid($"road (panel {r + 2})", roads[r].x0, x1, roads[r].y - 2f, roads[r].y);       // a joint of a few cm is a step
+                }
+            }
             Solid("wall west", -2f, 0f, -2f, Hm + 2f);
-            Solid("wall east", Wm, Wm + 2f, -2f, Hm + 2f);
+            Solid("wall east", WmAll, WmAll + 2f, -2f, Hm + 2f);
 
             // Ishia, playable, where the painted girl walked; Kai standing a step behind her, as the painting set them
             var body = WorldBuilder.BuildPlayer(new[] { 7.42f, bridge }, camGo, out var anim, out var driver);
@@ -193,7 +335,7 @@ namespace Ochrebound.EditorTools
                 sh.transform.localPosition = new Vector3(0.02f, 0.015f, 0f); sh.transform.localScale = new Vector3(w, 0.55f, 1f);
                 var s = sh.AddComponent<SpriteRenderer>(); s.sprite = shadowSp; s.sharedMaterial = ProjectSetup.SpriteUnlit; s.sortingOrder = 7;
             }
-            var gameplay = CameraRigBuilder.Build(cam, body, new Rect(0f, 0f, Wm, Hm), out var focus);
+            var gameplay = CameraRigBuilder.Build(cam, body, new Rect(0f, 0f, WmAll, Hm), out var focus);
             var lens = gameplay.Lens; lens.OrthographicSize = Hm / 2f; gameplay.Lens = lens;
 
             // one golden afternoon: ambient and sun nearly neutral (the plate is already painted in that light), a faint
@@ -246,11 +388,58 @@ namespace Ochrebound.EditorTools
                 gsr.sharedMaterial = AssetDatabase.LoadAssetAtPath<Material>(ProjectSetup.Materials + "/FxAdditive.mat");
                 var life = gl.AddComponent<PlateLife>(); life.Kind = PlateLife.Mode.Breathe; life.Period = 5.5f; life.Amount = 6f;
             }
-            var bridgeMotes = Ps("Sunlit dust over the bridge", new Vector2(Wm * 0.5f, bridge + 1.4f), null, 30);
-            { var mm = bridgeMotes.main; mm.startLifetime = new ParticleSystem.MinMaxCurve(8f, 13f); mm.startSpeed = 0f; mm.startSize = new ParticleSystem.MinMaxCurve(0.015f, 0.04f); mm.startColor = new Color(1f, 0.88f, 0.6f, 0.55f); mm.maxParticles = 90; }
-            { var e = bridgeMotes.emission; e.rateOverTime = 7f; var sh = bridgeMotes.shape; sh.shapeType = ParticleSystemShapeType.Box; sh.scale = new Vector3(Wm, 2.6f, 0.1f); }
+            foreach (var marks in allMarks)
+            {
+                if (marks.forge_fire == null || marks.forge_fire.Length < 2) continue;      // only the panel with the smithy
+                // the forge and the oven: fire light that breathes, a glow on the wall; sparks off the anvil on each blow
+                Vector2 M(float[] px) => W(px[0] + pad, px[1] + pad);
+                var forge = Point("Forge fire", M(marks.forge_fire) + new Vector2(0f, 0.05f), new Color(1f, 0.55f, 0.26f), 2.6f, 0.62f, 0.9f);
+                var ff = forge.gameObject.AddComponent<LightFlicker>(); ff.Base = 0.62f; ff.Depth = 0.2f; ff.Speed = 2.4f;
+                var oven = Point("Oven fire", M(marks.oven_fire), new Color(1f, 0.6f, 0.3f), 2.0f, 0.5f, 0.9f);
+                var of = oven.gameObject.AddComponent<LightFlicker>(); of.Base = 0.5f; of.Depth = 0.16f; of.Speed = 1.7f;
+                if (glowSp != null)
+                    foreach (var (n, at, sz, per) in new[] { ("Forge glow", M(marks.forge_fire), 1.2f, 3.1f), ("Oven glow", M(marks.oven_fire), 1.0f, 4.3f) })
+                    {
+                        var g = new GameObject(n); g.transform.position = new Vector3(at.x, at.y, 0f); g.transform.localScale = Vector3.one * sz;
+                        var gsr = g.AddComponent<SpriteRenderer>(); gsr.sprite = glowSp; gsr.sortingOrder = -24; gsr.color = new Color(1f, 0.75f, 0.5f, 0.28f);
+                        gsr.sharedMaterial = add;
+                        var life = g.AddComponent<PlateLife>(); life.Kind = PlateLife.Mode.Breathe; life.Period = per; life.Amount = 5f;
+                    }
+                var sparks = Ps("Sparks off the anvil", M(marks.anvil), null, -22);
+                { var mm = sparks.main; mm.loop = true; mm.prewarm = false; mm.startLifetime = new ParticleSystem.MinMaxCurve(0.25f, 0.55f); mm.startSpeed = new ParticleSystem.MinMaxCurve(1.1f, 2.6f); mm.startSize = new ParticleSystem.MinMaxCurve(0.012f, 0.026f); mm.startColor = new Color(1f, 0.72f, 0.32f, 1f); mm.gravityModifier = 0.9f; mm.maxParticles = 80; }
+                { var e = sparks.emission; e.rateOverTime = 0f; var sh = sparks.shape; sh.shapeType = ParticleSystemShapeType.Cone; sh.angle = 55f; sh.radius = 0.02f; sh.rotation = new Vector3(-90f, 0f, 0f); }
+                { var c = sparks.colorOverLifetime; c.enabled = true; var g = new Gradient(); g.SetKeys(new[] { new GradientColorKey(new Color(1f, 0.85f, 0.5f), 0), new GradientColorKey(new Color(1f, 0.4f, 0.15f), 1) }, new[] { new GradientAlphaKey(1, 0), new GradientAlphaKey(0, 1) }); c.color = g; }
+                if (smith != null)
+                {
+                    var ss = sparks.gameObject.AddComponent<StrikeSparks>(); ss.Motion = smith; ss.Channel = 0; ss.Sparks = sparks; ss.Flash = forge;
+                }
+                else if (smithFlip != null) { smithFlip.Burst = null; smithFlip.Flash = forge; }      // the flipbook draws its own sparks; the forge flashes on each blow
+                var smoke2 = Ps("Forge chimney smoke", M(marks.chimney), null, -29);
+                { var mm = smoke2.main; mm.startLifetime = new ParticleSystem.MinMaxCurve(5f, 8f); mm.startSpeed = 0f; mm.startSize = new ParticleSystem.MinMaxCurve(0.25f, 0.45f); mm.startColor = new Color(0.92f, 0.9f, 0.88f, 0.10f); mm.maxParticles = 40; }
+                { var e = smoke2.emission; e.rateOverTime = 2.4f; var v = smoke2.velocityOverLifetime; v.enabled = true; v.space = ParticleSystemSimulationSpace.World; v.x = new ParticleSystem.MinMaxCurve(0.06f, 0.14f); v.y = new ParticleSystem.MinMaxCurve(0.2f, 0.32f); }
+                { var sz = smoke2.sizeOverLifetime; sz.enabled = true; sz.size = new ParticleSystem.MinMaxCurve(1f, AnimationCurve.Linear(0, 0.6f, 1, 2.6f)); var n = smoke2.noise; n.enabled = true; n.strength = 0.1f; n.frequency = 0.25f; }
+                { var c = smoke2.colorOverLifetime; c.enabled = true; var g = new Gradient(); g.SetKeys(new[] { new GradientColorKey(Color.white, 0), new GradientColorKey(Color.white, 1) }, new[] { new GradientAlphaKey(0, 0), new GradientAlphaKey(1, 0.25f), new GradientAlphaKey(0, 1) }); c.color = g; }
+            }
+            var bridgeMotes = Ps("Sunlit dust over the bridge", new Vector2(WmAll * 0.5f, bridge + 1.4f), null, 30);
+            { var mm = bridgeMotes.main; mm.startLifetime = new ParticleSystem.MinMaxCurve(8f, 13f); mm.startSpeed = 0f; mm.startSize = new ParticleSystem.MinMaxCurve(0.015f, 0.04f); mm.startColor = new Color(1f, 0.88f, 0.6f, 0.55f); mm.maxParticles = Mathf.RoundToInt(90 * WmAll / Wm); }
+            { var e = bridgeMotes.emission; e.rateOverTime = 7f * WmAll / Wm; var sh = bridgeMotes.shape; sh.shapeType = ParticleSystemShapeType.Box; sh.scale = new Vector3(WmAll, 2.6f, 0.1f); }
             { var v = bridgeMotes.velocityOverLifetime; v.enabled = true; v.space = ParticleSystemSimulationSpace.World; v.x = new ParticleSystem.MinMaxCurve(0.05f, 0.16f); v.y = new ParticleSystem.MinMaxCurve(-0.02f, 0.04f); var n = bridgeMotes.noise; n.enabled = true; n.strength = 0.1f; n.frequency = 0.3f; }
             { var c = bridgeMotes.colorOverLifetime; c.enabled = true; var g = new Gradient(); g.SetKeys(new[] { new GradientColorKey(Color.white, 0), new GradientColorKey(Color.white, 1) }, new[] { new GradientAlphaKey(0, 0), new GradientAlphaKey(1, 0.3f), new GradientAlphaKey(1, 0.7f), new GradientAlphaKey(0, 1) }); c.color = g; }
+
+            // the living painting: one air, cloud shadows, god rays, Verlet cloth, gliding ships, birds, pennants, walkers, petals,
+            // pollen, the potter's wheel; the forge's and the oven's heat; the lo-fi music
+            AddLiving(planes, planeOrder, refCam, Wm, WmAll, Hm, body.transform, kai.transform, lit, litS, skyMat, doorC, maskR);
+            if (WmAll > Wm)
+            {
+                Haze("Heat over the forge", $"{Dir}/Panel2", $"{Dir}/Panel2/panel2.json", 4630f, 905f, 4825f, 1085f, planes["L4"], planeOrder["L4"] + 2, maskR);
+                if (File.Exists($"{Dir}/Panel3/panel3.json"))
+                    Haze("Heat over the oven", $"{Dir}/Panel3", $"{Dir}/Panel3/panel3.json", 6690f, 865f, 6840f, 1040f, planes["L4"], planeOrder["L4"] + 3, maskR);
+                var dustMat = TexMat("HeroFrame_Dust", "Universal Render Pipeline/2D/Sprite-Unlit-Default", ProjectSetup.Root + "/Art/World/fx/mote.png");
+                var saw = Particles("Sawdust at the carpenter's bench", W(5371f + pad, 1129f + pad), null, -24, dustMat);
+                var sm = saw.main; sm.startLifetime = new ParticleSystem.MinMaxCurve(0.9f, 1.8f); sm.startSpeed = new ParticleSystem.MinMaxCurve(0.05f, 0.25f);
+                sm.startSize = new ParticleSystem.MinMaxCurve(0.008f, 0.018f); sm.startColor = new Color(0.62f, 0.47f, 0.3f, 0.85f); sm.gravityModifier = 0.22f; sm.maxParticles = 40;
+                var se = saw.emission; se.rateOverTime = 5f; var ssh = saw.shape; ssh.shapeType = ParticleSystemShapeType.Box; ssh.scale = new Vector3(0.35f, 0.04f, 0.1f);
+            }
 
             // one sheet of cold-press paper over everything, and the film finish (LUT, a little bloom, a soft vignette)
             var paperTex = AssetDatabase.LoadAssetAtPath<Texture2D>(Dir + "/paper_grain.png");
@@ -292,6 +481,43 @@ namespace Ochrebound.EditorTools
                          new[] { Ch(1, CutoutMotion.Kind.Sine, 0.6f, 4.4f), Ch(2, CutoutMotion.Kind.Gesture, 5f, 5f, 0, 1.2f), Ch(3, CutoutMotion.Kind.Sine, 0.5f, 3.8f, 0.4f), Ch(4, CutoutMotion.Kind.Gesture, -6f, 4.2f, 0, 1f) }) },
         };
 
+        // Panel 2's people (bones as fractions of each cut-out, y from the top, as above)
+        static readonly System.Collections.Generic.Dictionary<string, ((Vector2, Vector2, int)[] bones, CutoutMotion.Channel[] channels)> Rigs2 = new()
+        {
+            { "blacksmith", (new[] { (new Vector2(0.3f, 0.99f), new Vector2(0.3f, 0.55f), -1), (new Vector2(0.33f, 0.55f), new Vector2(0.62f, 0.16f), 0),
+                                     (new Vector2(0.64f, 0.15f), new Vector2(0.76f, 0.04f), 1), (new Vector2(0.72f, 0.27f), new Vector2(0.88f, 0.47f), 1),
+                                     (new Vector2(0.42f, 0.26f), new Vector2(0.38f, 0.42f), 1) },
+                             new[] { Ch(3, CutoutMotion.Kind.Strike, 24f, 1.3f), Ch(1, CutoutMotion.Kind.Strike, 2.2f, 1.3f), Ch(2, CutoutMotion.Kind.Strike, 2.5f, 1.3f),
+                                     Ch(4, CutoutMotion.Kind.Sine, 1.2f, 2.6f, 0.25f) }) },
+            { "carpenter", (new[] { (new Vector2(0.22f, 0.99f), new Vector2(0.3f, 0.62f), -1), (new Vector2(0.28f, 0.62f), new Vector2(0.56f, 0.2f), 0),
+                                    (new Vector2(0.6f, 0.18f), new Vector2(0.72f, 0.05f), 1), (new Vector2(0.33f, 0.38f), new Vector2(0.45f, 0.82f), 1),
+                                    (new Vector2(0.62f, 0.36f), new Vector2(0.78f, 0.82f), 1), (new Vector2(0.93f, 0.86f), new Vector2(0.93f, 0.74f), -1) },
+                            new[] { Ch(1, CutoutMotion.Kind.Stroke, -3.5f, 2.2f), Ch(3, CutoutMotion.Kind.Stroke, 3f, 2.2f), Ch(4, CutoutMotion.Kind.Stroke, 3f, 2.2f),
+                                    Ch(2, CutoutMotion.Kind.Sine, 1f, 2.2f, 0.2f) }) },
+            // the porter walks (CutoutWalker): pelvis, trunk, sack and arms, head; two bones per leg, measured on his stride
+            { "porter", (new[] { (new Vector2(0.47f, 0.6f), new Vector2(0.47f, 0.52f), -1), (new Vector2(0.48f, 0.58f), new Vector2(0.7f, 0.22f), 0),
+                                 (new Vector2(0.62f, 0.25f), new Vector2(0.18f, 0.12f), 1), (new Vector2(0.8f, 0.18f), new Vector2(0.88f, 0.05f), 1),
+                                 (new Vector2(0.53f, 0.62f), new Vector2(0.63f, 0.77f), 0), (new Vector2(0.63f, 0.77f), new Vector2(0.84f, 0.94f), 4),
+                                 (new Vector2(0.44f, 0.62f), new Vector2(0.32f, 0.77f), 0), (new Vector2(0.32f, 0.77f), new Vector2(0.13f, 0.92f), 6) },
+                         new CutoutMotion.Channel[0]) },
+            // Panel 3: the old scribe writing (a scratch of the pen, now and then a dip of the quill, a glance at the page)
+            { "scribe", (new[] { (new Vector2(0.38f, 0.99f), new Vector2(0.38f, 0.72f), -1), (new Vector2(0.38f, 0.72f), new Vector2(0.47f, 0.3f), 0),
+                                 (new Vector2(0.5f, 0.3f), new Vector2(0.56f, 0.06f), 1), (new Vector2(0.55f, 0.33f), new Vector2(0.88f, 0.42f), 1),
+                                 (new Vector2(0.42f, 0.36f), new Vector2(0.62f, 0.48f), 1) },
+                         new[] { Ch(1, CutoutMotion.Kind.Sine, 0.6f, 4.4f), Ch(2, CutoutMotion.Kind.Gesture, -4f, 5.5f, 0, 1.2f), Ch(3, CutoutMotion.Kind.Sine, 1.1f, 0.85f),
+                                 Ch(3, CutoutMotion.Kind.Gesture, 7f, 6.5f, 0, 0.7f), Ch(4, CutoutMotion.Kind.Sine, 0.5f, 3.1f, 0.3f) }) },
+            // the potter shaping clay at the wheel: a steady rhythm of the hands, the trunk following, a look at the pot
+            { "potter", (new[] { (new Vector2(0.42f, 0.99f), new Vector2(0.42f, 0.75f), -1), (new Vector2(0.42f, 0.75f), new Vector2(0.52f, 0.3f), 0),
+                                 (new Vector2(0.58f, 0.26f), new Vector2(0.66f, 0.05f), 1), (new Vector2(0.56f, 0.33f), new Vector2(0.88f, 0.42f), 1) },
+                         new[] { Ch(1, CutoutMotion.Kind.Sine, 0.8f, 3.2f), Ch(3, CutoutMotion.Kind.Sine, 1.6f, 0.95f), Ch(3, CutoutMotion.Kind.Sine, 0.6f, 2.3f, 0.4f),
+                                 Ch(2, CutoutMotion.Kind.Gesture, -3f, 6f, 0, 1.4f) }) },
+            { "baker", (new[] { (new Vector2(0.45f, 0.99f), new Vector2(0.45f, 0.56f), -1), (new Vector2(0.45f, 0.56f), new Vector2(0.5f, 0.16f), 0),
+                                (new Vector2(0.52f, 0.15f), new Vector2(0.62f, 0.03f), 1), (new Vector2(0.6f, 0.26f), new Vector2(0.97f, 0.4f), 1) },
+                        new[] { Ch(1, CutoutMotion.Kind.Sine, 0.6f, 4.3f), Ch(3, CutoutMotion.Kind.Gesture, 7f, 4.5f, 0, 1.3f), Ch(2, CutoutMotion.Kind.Gesture, -4f, 6f, 0, 1.5f) }) },
+        };
+
+        const float SlopeFromPx = 3450f, RoadFromPx = 3650f;   // plate px: the Door's landing ends; the grass slope reaches the road
+
         static float SegDist(Vector2 p, Vector2 a, Vector2 b)
         {
             var ab = b - a; float t = Mathf.Clamp01(Vector2.Dot(p - a, ab) / Mathf.Max(1e-6f, ab.sqrMagnitude));
@@ -305,7 +531,7 @@ namespace Ochrebound.EditorTools
             var read = new Texture2D(2, 2); read.LoadImage(File.ReadAllBytes(path));
             int TW = read.width, TH = read.height; var px = read.GetPixels32();
             var ti = (TextureImporter)AssetImporter.GetAtPath(path);
-            ti.textureType = TextureImporterType.Default; ti.alphaIsTransparency = true; ti.mipmapEnabled = true; ti.wrapMode = TextureWrapMode.Clamp;
+            ti.textureType = TextureImporterType.Default; ti.alphaIsTransparency = false; ti.mipmapEnabled = true; ti.wrapMode = TextureWrapMode.Clamp;   // premultiplied
             ti.textureCompression = TextureImporterCompression.CompressedHQ; ti.SaveAndReimport();
             float ox = TW / 2f, oy = TH;
             Vector3 L(float x, float y) => new Vector3((x - ox) / ppm, (oy - y) / ppm, 0f);
@@ -355,6 +581,29 @@ namespace Ochrebound.EditorTools
             return sc;
         }
 
+        [Serializable] class FlipJ { public int fps, frames; public string[] files; public int[] plate_box_px, size_px, bursts; public string kind; public float feet_px, speed; }
+
+        /// <summary>A painted flipbook in place of a stiff rig: the smith over his own corner of the painting (in place), the
+        /// porter's stride carried along the street. Null when the flipbook has not been made.</summary>
+        static FlipbookActor Flip(string key, SpriteJ sj, Transform host, int order, Material mat)
+        {
+            string dir = $"{Dir}/flipbooks/{key}", jp = $"{dir}/{key}.json";
+            if (!File.Exists(jp)) return null;
+            var fj = JsonUtility.FromJson<FlipJ>(File.ReadAllText(jp));
+            if (fj.files == null || fj.files.Length == 0) return null;
+            bool walk = fj.kind == "walk_in_place";
+            Vector2 pivot = walk ? new Vector2(0.5f, Mathf.Clamp01((fj.size_px[1] - fj.feet_px) / Mathf.Max(1f, fj.size_px[1]))) : Vector2.zero;
+            var frames = new Sprite[fj.files.Length];
+            for (int i = 0; i < frames.Length; i++) frames[i] = WorldPainterly.Import($"{dir}/{fj.files[i]}", ppm, pivot, 2048, true, null, 512, true);
+            var go = new GameObject($"Plate {key} (flipbook)"); go.transform.SetParent(host, false);
+            Vector2 at = walk ? W((sj.rect_px[0] + sj.rect_px[2]) / 2f, sj.rect_px[3]) : W(fj.plate_box_px[0] + pad, fj.plate_box_px[3] + pad);
+            go.transform.localPosition = new Vector3(at.x, at.y, 0f);
+            var sr = go.AddComponent<SpriteRenderer>(); sr.sprite = frames[0]; sr.sharedMaterial = mat; sr.sortingOrder = order;
+            var fa = go.AddComponent<FlipbookActor>(); fa.Frames = frames; fa.Fps = fj.fps > 0 ? fj.fps : 12f; fa.BurstFrames = fj.bursts;
+            if (walk) { fa.Walk = true; fa.XA = 20.8f; fa.XB = 26.4f; fa.Speed = fj.speed > 0f ? fj.speed : 1.0f; }
+            return fa;
+        }
+
         [Serializable] class BirdJ { public string file; public int w, h; public int[] at_px; }
 
         static void AddBirds(string txt, Transform plane)
@@ -368,7 +617,7 @@ namespace Ochrebound.EditorTools
             var frames = new System.Collections.Generic.List<(float lift, Sprite sp)>();
             foreach (var b in arr)
             {
-                var sp = WorldPainterly.Import($"{Dir}/{b.file}", ppm, new Vector2(0.5f, 0.5f), 256, true, null);
+                var sp = WorldPainterly.Import($"{Dir}/{b.file}", ppm, new Vector2(0.5f, 0.5f), 256, true, null, 512, true);
                 if (sp != null) frames.Add((b.h / (float)Mathf.Max(1, b.w), sp));
             }
             frames.Sort((x, y) => y.lift.CompareTo(x.lift));                  // wings highest first: a flap cycle
@@ -380,7 +629,7 @@ namespace Ochrebound.EditorTools
                                  new Vector2(3420, 420), new Vector2(3000, 330), new Vector2(2500, 360), new Vector2(2200, 430) };
             var path = new Vector2[pathPx.Length];
             for (int k = 0; k < path.Length; k++) path[k] = W(pathPx[k].x + pad, pathPx[k].y + pad);
-            var lit = AssetDatabase.LoadAssetAtPath<Material>(ProjectSetup.Materials + "/HeroFrame_Plate.mat");
+            var lit = AssetDatabase.LoadAssetAtPath<Material>(ProjectSetup.Materials + "/HeroFrame_Sprite.mat");
             for (int n = 0; n < 5; n++)
             {
                 var go = new GameObject($"Bird {n}"); go.transform.SetParent(plane, false);

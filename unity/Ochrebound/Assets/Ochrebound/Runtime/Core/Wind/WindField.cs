@@ -47,8 +47,24 @@ namespace Ochrebound.Core.Wind
         public void ClearWakes() => wakes.Clear();
         public void AddWake(WakeEmitter w) => wakes.Add(w);
 
-        /// <summary>Wind velocity (m/s) at a point and time.</summary>
+        /// <summary>Wind velocity (m/s) at a point and time, wakes included.</summary>
         public Vec2 Sample(Vec2 p, double time)
+        {
+            Vec2 w = SampleAir(p, time);
+            foreach (var e in wakes)
+            {
+                Vec2 rel = p - e.Position;
+                float behind = -Vec2.Dot(rel, e.Velocity.Normalized);
+                float r2 = rel.LengthSq / (e.Radius * e.Radius);
+                if (r2 > 9f) continue;
+                float f = MathF.Exp(-r2) * (behind > 0 ? 1f : 0.35f);
+                w = w + e.Velocity * (0.6f * f);
+            }
+            return w;
+        }
+
+        /// <summary>The open air at a point and time: gusts and turbulence, no wakes.</summary>
+        public Vec2 SampleAir(Vec2 p, double time)
         {
             Vec2 dir = Direction;
             float along = Vec2.Dot(p, dir);
@@ -76,15 +92,6 @@ namespace Ochrebound.Core.Wind
             Vec2 w = dir * (S.BaseStrength + S.GustStrength * gust + S.Turbulence * n1)
                    + perp * (S.Turbulence * 0.6f * n2 + S.GustStrength * lift);
             w = w * StrengthScale;
-            foreach (var e in wakes)
-            {
-                Vec2 rel = p - e.Position;
-                float behind = -Vec2.Dot(rel, e.Velocity.Normalized);
-                float r2 = rel.LengthSq / (e.Radius * e.Radius);
-                if (r2 > 9f) continue;
-                float f = MathF.Exp(-r2) * (behind > 0 ? 1f : 0.35f);
-                w = w + e.Velocity * (0.6f * f);
-            }
             return w;
         }
 

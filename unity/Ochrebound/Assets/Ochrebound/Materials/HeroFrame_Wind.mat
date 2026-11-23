@@ -45,7 +45,9 @@ Material:
     - _Bend: 1.8
     - _EnableExternalAlpha: 0
     - _Flutter: 0.35
+    - _Premul: 1
     - _Speed: 1.2
+    - _SrcBlend: 1
     - _Sway: 0.035
     - _ZWrite: 0
     m_Colors:

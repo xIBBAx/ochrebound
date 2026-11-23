@@ -118,12 +118,12 @@ namespace Ochrebound.EditorTools
         }
 
         /// <summary>Import a painted world sprite with its sun mask and (if painted) normal map as secondary textures.</summary>
-        public static Sprite Import(string path, float ppu, Vector2 pivot, int maxSize, bool mips, string maskPath = null, int normalMax = 512)
+        public static Sprite Import(string path, float ppu, Vector2 pivot, int maxSize, bool mips, string maskPath = null, int normalMax = 512, bool premultiplied = false)
         {
             var ti = (TextureImporter)AssetImporter.GetAtPath(path);
             if (ti == null) return null;
             ti.textureType = TextureImporterType.Sprite; ti.spriteImportMode = SpriteImportMode.Single;
-            ti.spritePixelsPerUnit = ppu; ti.mipmapEnabled = mips; ti.alphaIsTransparency = true;
+            ti.spritePixelsPerUnit = ppu; ti.mipmapEnabled = mips; ti.alphaIsTransparency = !premultiplied;   // a premultiplied cut-out is already edge-bled: Unity must not refill its empty pixels
             ti.textureCompression = TextureImporterCompression.CompressedHQ; ti.maxTextureSize = maxSize;
             ti.wrapMode = TextureWrapMode.Clamp; ti.filterMode = FilterMode.Bilinear;
             var s = new TextureImporterSettings(); ti.ReadTextureSettings(s);

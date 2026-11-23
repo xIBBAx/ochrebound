@@ -5,6 +5,8 @@ Shader "Ochrebound/CutoutLit"
 {
     Properties
     {
+        [HideInInspector] _Premul("Premultiplied (cut-outs: edge-bled, premultiplied in linear light)", Float) = 0
+        [HideInInspector] _SrcBlend("Src blend", Float) = 5
         [PerRendererData] _MainTex("Diffuse", 2D) = "white" {}
         _MaskTex("Mask", 2D) = "white" {}
         _NormalMap("Normal Map", 2D) = "bump" {}
@@ -13,7 +15,7 @@ Shader "Ochrebound/CutoutLit"
     SubShader
     {
         Tags {"Queue" = "Transparent" "RenderType" = "Transparent" "RenderPipeline" = "UniversalPipeline" }
-        Blend SrcAlpha OneMinusSrcAlpha, One OneMinusSrcAlpha
+        Blend [_SrcBlend] OneMinusSrcAlpha, One OneMinusSrcAlpha
         Cull Off ZWrite Off
         Pass
         {
@@ -26,8 +28,8 @@ Shader "Ochrebound/CutoutLit"
             struct Attributes { COMMON_2D_INPUTS half4 color : COLOR; };
             struct Varyings { COMMON_2D_LIT_OUTPUTS half4 color : COLOR; };
             #include "Packages/com.unity.render-pipelines.universal/Shaders/2D/Include/Lit2DCommon.hlsl"
-            CBUFFER_START(UnityPerMaterial) half4 _Color; CBUFFER_END
-            Varyings LitVertex(Attributes input) { Varyings o = CommonLitVertex(input); o.color = input.color * _Color; return o; }
+            CBUFFER_START(UnityPerMaterial) half4 _Color;  float _Premul; CBUFFER_END
+            Varyings LitVertex(Attributes input) { Varyings o = CommonLitVertex(input); o.color = input.color * _Color; o.color.rgb *= lerp(1.0, o.color.a, _Premul); return o; }
             half4 LitFragment(Varyings input) : SV_Target { return CommonLitFragment(input, input.color); }
             ENDHLSL
         }
@@ -41,8 +43,8 @@ Shader "Ochrebound/CutoutLit"
             struct Attributes { COMMON_2D_INPUTS half4 color : COLOR; };
             struct Varyings { COMMON_2D_OUTPUTS half4 color : COLOR; };
             #include "Packages/com.unity.render-pipelines.universal/Shaders/2D/Include/2DCommon.hlsl"
-            CBUFFER_START(UnityPerMaterial) half4 _Color; CBUFFER_END
-            Varyings UnlitVertex(Attributes input) { Varyings o = CommonUnlitVertex(input); o.color = input.color * _Color; return o; }
+            CBUFFER_START(UnityPerMaterial) half4 _Color;  float _Premul; CBUFFER_END
+            Varyings UnlitVertex(Attributes input) { Varyings o = CommonUnlitVertex(input); o.color = input.color * _Color; o.color.rgb *= lerp(1.0, o.color.a, _Premul); return o; }
             half4 UnlitFragment(Varyings input) : SV_Target { return CommonUnlitFragment(input, input.color); }
             ENDHLSL
         }

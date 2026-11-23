@@ -1,0 +1,206 @@
+{
+ "origin_px": [
+  3488,
+  0
+ ],
+ "canvas_px": [
+  3831,
+  2174
+ ],
+ "pad_px": 200,
+ "ppm": 233.0,
+ "plate_px": [
+  6919,
+  1774
+ ],
+ "seam_px": [
+  3306.1494140625,
+  3469.983642578125
+ ],
+ "layers": {
+  "L0": {
+   "file": "L0.png",
+   "normal": "L0_n.png",
+   "scroll": 0.04
+  },
+  "L1": {
+   "file": "L1.png",
+   "normal": "L1_n.png",
+   "scroll": 0.12
+  },
+  "L2": {
+   "file": "L2.png",
+   "normal": "L2_n.png",
+   "scroll": 0.24
+  },
+  "L4": {
+   "file": "L4.png",
+   "normal": "L4_n.png",
+   "scroll": 1.0
+  }
+ },
+ "sprites": {
+  "blacksmith": {
+   "file": "S_blacksmith.png",
+   "host": "L4",
+   "rect_px": [
+    4606,
+    1139,
+    4804,
+    1520
+   ]
+  },
+  "carpenter": {
+   "file": "S_carpenter.png",
+   "host": "L4",
+   "rect_px": [
+    5483,
+    1157,
+    5683,
+    1333
+   ]
+  },
+  "porter": {
+   "file": "S_porter.png",
+   "host": "L4",
+   "rect_px": [
+    6065,
+    1162,
+    6328,
+    1536
+   ]
+  },
+  "baker": {
+   "file": "S_baker.png",
+   "host": "L4",
+   "rect_px": [
+    6680,
+    1139,
+    6882,
+    1505
+   ]
+  },
+  "smoke": {
+   "file": "S_smoke.png",
+   "host": "L4",
+   "rect_px": [
+    4739,
+    318,
+    5062,
+    579
+   ]
+  },
+  "laundry_alley": {
+   "file": "S_laundry_alley.png",
+   "host": "L4",
+   "rect_px": [
+    3941,
+    964,
+    4279,
+    1189
+   ]
+  },
+  "laundry_street": {
+   "file": "S_laundry_street.png",
+   "host": "L4",
+   "rect_px": [
+    5892,
+    770,
+    6448,
+    1063
+   ]
+  },
+  "awning_forge": {
+   "file": "S_awning_forge.png",
+   "host": "L4",
+   "rect_px": [
+    4412,
+    851,
+    5179,
+    1090
+   ]
+  },
+  "awning_carp": {
+   "file": "S_awning_carp.png",
+   "host": "L4",
+   "rect_px": [
+    5271,
+    898,
+    5944,
+    1088
+   ]
+  },
+  "awning_bake": {
+   "file": "S_awning_bake.png",
+   "host": "L4",
+   "rect_px": [
+    6484,
+    779,
+    7088,
+    984
+   ]
+  },
+  "lantern": {
+   "file": "S_lantern.png",
+   "host": "L4",
+   "rect_px": [
+    5952,
+    978,
+    6034,
+    1150
+   ]
+  },
+  "vines": {
+   "file": "S_vines.png",
+   "host": "L4",
+   "rect_px": [
+    4843,
+    471,
+    5137,
+    939
+   ]
+  },
+  "leaves_fc": {
+   "file": "S_leaves_fc.png",
+   "host": "L5",
+   "rect_px": [
+    3792,
+    1753,
+    5127,
+    1974
+   ]
+  },
+  "leaves_fr": {
+   "file": "S_leaves_fr.png",
+   "host": "L5",
+   "rect_px": [
+    6336,
+    1520,
+    7119,
+    1974
+   ]
+  }
+ },
+ "marks_px": {
+  "road_top": [
+   5338.17264284516,
+   1312.6251452535612
+  ],
+  "forge_fire": [
+   4720.3262165396045,
+   1078.7261410093156
+  ],
+  "oven_fire": [
+   6776.872178385236,
+   1034.5942534160617
+  ],
+  "anvil": [
+   4583.517365000518,
+   1144.9239723991964
+  ],
+  "chimney": [
+   4568.071204342879,
+   372.61593951725314
+  ]
+ }
+}

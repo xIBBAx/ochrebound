@@ -7,6 +7,8 @@ Shader "Ochrebound/SpriteLitWind"
 {
     Properties
     {
+        [HideInInspector] _Premul("Premultiplied (cut-outs: edge-bled, premultiplied in linear light)", Float) = 0
+        [HideInInspector] _SrcBlend("Src blend", Float) = 5
         _MainTex("Diffuse", 2D) = "white" {}
         _MaskTex("Mask", 2D) = "white" {}
         _NormalMap("Normal Map", 2D) = "bump" {}
@@ -28,7 +30,7 @@ Shader "Ochrebound/SpriteLitWind"
     {
         Tags {"Queue" = "Transparent" "RenderType" = "Transparent" "RenderPipeline" = "UniversalPipeline" }
 
-        Blend SrcAlpha OneMinusSrcAlpha, One OneMinusSrcAlpha
+        Blend [_SrcBlend] OneMinusSrcAlpha, One OneMinusSrcAlpha
         Cull Off
         ZWrite [_ZWrite]
 
@@ -68,7 +70,7 @@ Shader "Ochrebound/SpriteLitWind"
             CBUFFER_START(UnityPerMaterial)
                 half4 _Color;
                 float _Sway, _Flutter, _Speed, _Bend, _Anchor;
-            CBUFFER_END
+             float _Premul; CBUFFER_END
             #include "Assets/Ochrebound/Shaders/WindSway.hlsl"
 
             Varyings LitVertex(Attributes input)
@@ -79,7 +81,7 @@ Shader "Ochrebound/SpriteLitWind"
                 input.positionOS = OchreWind(input.positionOS, input.uv);
 
                 Varyings o = CommonLitVertex(input);
-                o.color = input.color * _Color * unity_SpriteColor;
+                o.color = input.color * _Color * unity_SpriteColor; o.color.rgb *= lerp(1.0, o.color.a, _Premul);
 
                 return o;
             }
@@ -124,7 +126,7 @@ Shader "Ochrebound/SpriteLitWind"
             CBUFFER_START( UnityPerMaterial )
                 half4 _Color;
                 float _Sway, _Flutter, _Speed, _Bend, _Anchor;
-            CBUFFER_END
+             float _Premul; CBUFFER_END
             #include "Assets/Ochrebound/Shaders/WindSway.hlsl"
 
             Varyings NormalsRenderingVertex(Attributes input)
@@ -135,7 +137,7 @@ Shader "Ochrebound/SpriteLitWind"
                 input.positionOS = OchreWind(input.positionOS, input.uv);
 
                 Varyings o = CommonNormalsVertex(input);
-                o.color = input.color * _Color * unity_SpriteColor;
+                o.color = input.color * _Color * unity_SpriteColor; o.color.rgb *= lerp(1.0, o.color.a, _Premul);
 
                 return o;
             }
@@ -183,7 +185,7 @@ Shader "Ochrebound/SpriteLitWind"
             CBUFFER_START(UnityPerMaterial)
                 half4 _Color;
                 float _Sway, _Flutter, _Speed, _Bend, _Anchor;
-            CBUFFER_END
+             float _Premul; CBUFFER_END
             #include "Assets/Ochrebound/Shaders/WindSway.hlsl"
 
             Varyings UnlitVertex(Attributes input)
@@ -194,7 +196,7 @@ Shader "Ochrebound/SpriteLitWind"
                 input.positionOS = OchreWind(input.positionOS, input.uv);
 
                 Varyings o = CommonUnlitVertex(input);
-                o.color = input.color *_Color * unity_SpriteColor;
+                o.color = input.color *_Color * unity_SpriteColor; o.color.rgb *= lerp(1.0, o.color.a, _Premul);
                 return o;
             }
 

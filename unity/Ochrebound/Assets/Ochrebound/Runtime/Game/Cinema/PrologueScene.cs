@@ -71,7 +71,7 @@ namespace Ochrebound.Game.Cinema
                 }
                 if (tb.Src != null)
                 {
-                    if (!tb.Src.isPlaying && w > 0.01f && AudioReady.Ready(tb.Src.clip)) tb.Src.Play();
+                    // [AMBIENCE-FOCUS-MUTE] if (!tb.Src.isPlaying && w > 0.01f && AudioReady.Ready(tb.Src.clip)) tb.Src.Play();
                     tb.Src.volume = tb.BedVolume * w * AudioBus.Gain(Bus.Ambience);
                 }
             }

@@ -91,5 +91,31 @@ namespace Ochrebound.EditorTools
             Debug.Log($"Ochrebound WebGL build: {r.summary.result}, {r.summary.totalSize / (1024 * 1024)} MB, {r.summary.totalTime}");
             if (r.summary.result != BuildResult.Succeeded) EditorApplication.Exit(1);
         }
+
+        /// <summary>The living Old Quarter for the website (owner, 23 Nov): the Hero Frame world, Panels 1-3, alone; the page
+        /// itself is the menu and plays the opening film over it while it loads. Gzip with Unity's own decompression, so
+        /// any static host serves it without special headers.</summary>
+        public static void WebGLLiving()
+        {
+            StampBuild();
+            PlayerSettings.WebGL.compressionFormat = WebGLCompressionFormat.Gzip;
+            PlayerSettings.WebGL.decompressionFallback = true;
+            PlayerSettings.WebGL.dataCaching = true;
+            PlayerSettings.WebGL.nameFilesAsHashes = true;
+            PlayerSettings.WebGL.exceptionSupport = WebGLExceptionSupport.ExplicitlyThrownExceptionsOnly;
+            PlayerSettings.WebGL.initialMemorySize = 256;
+            PlayerSettings.WebGL.maximumMemorySize = 4096;
+            PlayerSettings.WebGL.memoryGrowthMode = WebGLMemoryGrowthMode.Geometric;
+            PlayerSettings.WebGL.template = "APPLICATION:Minimal";
+            var r = BuildPipeline.BuildPlayer(new BuildPlayerOptions
+            {
+                scenes = new[] { HeroFrameBuilder.ScenePath },
+                locationPathName = "Builds/WebGLLiving",
+                target = BuildTarget.WebGL,
+                options = BuildOptions.None,
+            });
+            Debug.Log($"Ochrebound WebGL living build: {r.summary.result}, {r.summary.totalSize / (1024 * 1024)} MB, {r.summary.totalTime}");
+            if (r.summary.result != BuildResult.Succeeded) EditorApplication.Exit(1);
+        }
     }
 }

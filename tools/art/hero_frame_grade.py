@@ -64,6 +64,38 @@ def bleed_edges(path):
     Image.fromarray(np.clip(im, 0, 255).astype(np.uint8), "RGBA").save(path, optimize=True)
 
 
+def srgb_to_linear(c):
+    return np.where(c <= 0.04045, c / 12.92, ((c + 0.055) / 1.055) ** 2.4)
+
+
+def linear_to_srgb(c):
+    return np.where(c <= 0.0031308, c * 12.92, 1.055 * np.power(np.maximum(c, 0), 1 / 2.4) - 0.055)
+
+
+def bleed(rgb, a, solid_at=0.6):
+    """Flood the colour of a cut-out's solid interior outward over its rim and into the empty pixels (multi-scale), so a
+    semi-transparent edge carries the object's own colour, never the plate's background caught under the soft alpha."""
+    solid = (a > solid_at).astype(np.float32)
+    out = rgb * solid[..., None]; w = solid.copy()
+    for r in (3, 9, 27, 81, 243):
+        num = cv2.blur(out, (r, r)); den = cv2.blur(w, (r, r))[..., None]
+        hole = (w < 0.5)[..., None] & (den > 1e-3)
+        out = np.where(hole, num / np.maximum(den, 1e-4), out); w = np.maximum(w, (den[..., 0] > 1e-3).astype(np.float32))
+    return np.where((a > solid_at)[..., None], rgb, out)
+
+
+def edge_premultiply(path):
+    """The cut-out edge rule (owner, 23 Nov; the AASpriteStacker edge math only): RGB edge dilation from the solid
+    interior, then alpha premultiplied in linear light (stored = sRGB(linear(rgb) x a)). The GPU decodes to linear
+    before filtering, so mips, bilinear taps, blur and rotation all average coverage-weighted colour: no white or dark
+    halo round a moving cut-out, no shimmer on thin sepia ink. The materials blend One / OneMinusSrcAlpha (_Premul)."""
+    im = np.asarray(Image.open(path).convert("RGBA")).astype(np.float32) / 255
+    a = im[..., 3]
+    rgb = bleed(im[..., :3], a)
+    pm = linear_to_srgb(srgb_to_linear(np.clip(rgb, 0, 1)) * a[..., None])
+    Image.fromarray((np.dstack([np.clip(pm, 0, 1), a]) * 255 + 0.5).astype(np.uint8), "RGBA").save(path, optimize=True)
+
+
 def pc(src, dst, steps):
     cmd = [str(PC), "run", str(src)]
     for cid, params in steps:
@@ -130,9 +162,11 @@ def main():
         pc(SRC / sp["file"], DST / sp["file"], GRADES[PLANE_GRADE[sp["host"]]])
         if PLANE_GRADE[sp["host"]] == "fore":
             bleed_edges(DST / sp["file"]); lens_blur(DST / sp["file"])
+        edge_premultiply(DST / sp["file"])
         print("graded sprite", name, flush=True)
-    for b in meta.get("birds", []):                    # the painting's own ink birds, as they are
+    for b in meta.get("birds", []):                    # the painting's own ink birds, as they are (edge rule applied)
         shutil.copy(SRC / b["file"], DST / b["file"])
+        edge_premultiply(DST / b["file"])
     lut(); extras()
     (DST / "hero_frame.json").write_text(json.dumps(meta, indent=1))
     print("exported to", DST)

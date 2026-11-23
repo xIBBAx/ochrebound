@@ -1,0 +1,180 @@
+{
+ "origin_px": [
+  6832,
+  0
+ ],
+ "canvas_px": [
+  3913,
+  2174
+ ],
+ "pad_px": 200,
+ "ppm": 233.0,
+ "plate_px": [
+  10345,
+  1774
+ ],
+ "seam_px": [
+  6650.05859375,
+  6850.2353515625
+ ],
+ "layers": {
+  "L0": {
+   "file": "L0.png",
+   "normal": "L0_n.png",
+   "scroll": 0.04
+  },
+  "L1": {
+   "file": "L1.png",
+   "normal": "L1_n.png",
+   "scroll": 0.12
+  },
+  "L2": {
+   "file": "L2.png",
+   "normal": "L2_n.png",
+   "scroll": 0.24
+  },
+  "L4": {
+   "file": "L4.png",
+   "normal": "L4_n.png",
+   "scroll": 1.0
+  }
+ },
+ "sprites": {
+  "scribe": {
+   "file": "S_scribe.png",
+   "host": "L4",
+   "rect_px": [
+    7450,
+    1166,
+    7692,
+    1496
+   ]
+  },
+  "potter": {
+   "file": "S_potter.png",
+   "host": "L4",
+   "rect_px": [
+    8941,
+    1106,
+    9133,
+    1428
+   ]
+  },
+  "cloth_red": {
+   "file": "S_cloth_red.png",
+   "host": "L4",
+   "rect_px": [
+    9444,
+    908,
+    9721,
+    1303
+   ]
+  },
+  "cloth_blue": {
+   "file": "S_cloth_blue.png",
+   "host": "L4",
+   "rect_px": [
+    9719,
+    934,
+    9929,
+    1328
+   ]
+  },
+  "awning_scribe": {
+   "file": "S_awning_scribe.png",
+   "host": "L4",
+   "rect_px": [
+    7249,
+    840,
+    7844,
+    1113
+   ]
+  },
+  "awning_potter": {
+   "file": "S_awning_potter.png",
+   "host": "L4",
+   "rect_px": [
+    8716,
+    946,
+    9222,
+    1085
+   ]
+  },
+  "lantern": {
+   "file": "S_lantern.png",
+   "host": "L4",
+   "rect_px": [
+    7266,
+    996,
+    7363,
+    1178
+   ]
+  },
+  "bucket": {
+   "file": "S_bucket.png",
+   "host": "L4",
+   "rect_px": [
+    8346,
+    1186,
+    8449,
+    1320
+   ]
+  },
+  "pigeon_a": {
+   "file": "S_pigeon_a.png",
+   "host": "L4",
+   "rect_px": [
+    7287,
+    463,
+    7399,
+    556
+   ]
+  },
+  "pigeon_b": {
+   "file": "S_pigeon_b.png",
+   "host": "L4",
+   "rect_px": [
+    7390,
+    497,
+    7498,
+    584
+   ]
+  },
+  "pigeon_c": {
+   "file": "S_pigeon_c.png",
+   "host": "L4",
+   "rect_px": [
+    7924,
+    900,
+    8016,
+    983
+   ]
+  },
+  "pigeon_d": {
+   "file": "S_pigeon_d.png",
+   "host": "L4",
+   "rect_px": [
+    9405,
+    684,
+    9504,
+    765
+   ]
+  },
+  "leaves_fr": {
+   "file": "S_leaves_fr.png",
+   "host": "L5",
+   "rect_px": [
+    10107,
+    1516,
+    10545,
+    1892
+   ]
+  }
+ },
+ "marks_px": {
+  "road_top": [
+   8531.955249336039,
+   1282.0919692153468
+  ]
+ }
+}

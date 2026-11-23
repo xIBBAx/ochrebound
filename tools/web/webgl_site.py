@@ -22,6 +22,9 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--build", default="/mnt/d/ochrebound-web/Ochrebound/Builds/WebGL")
     ap.add_argument("--out", default="/mnt/d/ochrebound-web/dist")
+    ap.add_argument("--template", default="webgl_index.html")
+    ap.add_argument("--film", default=None, help="the opening cinematic (mp4), played over the loading game")
+    ap.add_argument("--title", default=None, help="the title backdrop image (any format; written as title.webp)")
     a = ap.parse_args()
     build, out = Path(a.build), Path(a.out)
     names = {}
@@ -61,10 +64,18 @@ def main():
                 dst = out / "StreamingAssets" / f.relative_to(sa)
                 dst.parent.mkdir(parents=True, exist_ok=True)
                 shutil.copy(f, dst)
-    tpl = (Path(__file__).parent / "webgl_index.html").read_text()
-    (out / "index.html").write_text(tpl.replace("/*MANIFEST*/null", json.dumps(manifest)))
+    tpl = (Path(__file__).parent / a.template).read_text()
+    film = None
+    if a.film and Path(a.film).exists():
+        if Path(a.film).stat().st_size > 25 * 1024 * 1024:
+            raise SystemExit("the film is over 25 MiB")
+        (out / "film").mkdir(exist_ok=True); shutil.copy(a.film, out / "film" / "opening.mp4"); film = "film/opening.mp4"
+    if a.title:
+        from PIL import Image
+        im = Image.open(a.title).convert("RGB"); im.thumbnail((2560, 1440)); im.save(out / "title.webp", "WEBP", quality=86, method=6)
+    (out / "index.html").write_text(tpl.replace("/*MANIFEST*/null", json.dumps(manifest)).replace("/*FILM*/null", json.dumps(film)))
     (out / "robots.txt").write_text("User-agent: *\nDisallow: /\n")
-    (out / "_headers").write_text("/*\n  X-Robots-Tag: noindex\n  X-Content-Type-Options: nosniff\n/Build/*\n  Cache-Control: public, max-age=31536000, immutable\n/StreamingAssets/*\n  Cache-Control: public, max-age=86400\n")
+    (out / "_headers").write_text("/*\n  X-Robots-Tag: noindex\n  X-Content-Type-Options: nosniff\n/Build/*\n  Cache-Control: public, max-age=31536000, immutable\n/StreamingAssets/*\n  Cache-Control: public, max-age=86400\n/film/*\n  Cache-Control: public, max-age=86400\n")
     total = sum(f.stat().st_size for f in out.rglob("*") if f.is_file())
     big = max(f.stat().st_size for f in out.rglob("*") if f.is_file())
     print(json.dumps({k: (v.get("size"), len(v.get("parts", [])) or 1) for k, v in manifest.items()}))
