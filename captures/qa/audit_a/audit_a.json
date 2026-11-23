@@ -32,7 +32,7 @@
  "seams": {
   "B_b1": {
    "seam_x_px": 909,
-   "seam_strip_dE": 25.3,
+   "seam_strip_dE": 23.0,
    "control_strips_dE": [
     5.6,
     25.7,
@@ -48,7 +48,7 @@
     7.6,
     9.3,
     6.4,
-    6.5
+    6.7
    ],
    "stands_out": false
   }

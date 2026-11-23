@@ -7,7 +7,7 @@
       0.45
     ],
     "sample_radius_px": 4,
-    "source_sha256": "b88d7c0a4c6e538ba67f0ac1957fd4fe0c5567526e1bf341b0e8b9bedd78d62e",
+    "source_sha256": "b441788a0f6b9ab52e438f86e3ba0cd5f8072dfae38f30896f26abf608d35ecf",
     "reference_id": null,
     "note": "Median encoded RGB; review ICC/color interpretation before locking."
   },
@@ -19,7 +19,7 @@
       0.48
     ],
     "sample_radius_px": 4,
-    "source_sha256": "b88d7c0a4c6e538ba67f0ac1957fd4fe0c5567526e1bf341b0e8b9bedd78d62e",
+    "source_sha256": "b441788a0f6b9ab52e438f86e3ba0cd5f8072dfae38f30896f26abf608d35ecf",
     "reference_id": null,
     "note": "Median encoded RGB; review ICC/color interpretation before locking."
   },
@@ -31,7 +31,7 @@
       0.86
     ],
     "sample_radius_px": 4,
-    "source_sha256": "b88d7c0a4c6e538ba67f0ac1957fd4fe0c5567526e1bf341b0e8b9bedd78d62e",
+    "source_sha256": "b441788a0f6b9ab52e438f86e3ba0cd5f8072dfae38f30896f26abf608d35ecf",
     "reference_id": null,
     "note": "Median encoded RGB; review ICC/color interpretation before locking."
   },
@@ -43,7 +43,7 @@
       0.73
     ],
     "sample_radius_px": 4,
-    "source_sha256": "b88d7c0a4c6e538ba67f0ac1957fd4fe0c5567526e1bf341b0e8b9bedd78d62e",
+    "source_sha256": "b441788a0f6b9ab52e438f86e3ba0cd5f8072dfae38f30896f26abf608d35ecf",
     "reference_id": null,
     "note": "Median encoded RGB; review ICC/color interpretation before locking."
   },
@@ -55,7 +55,7 @@
       0.36
     ],
     "sample_radius_px": 4,
-    "source_sha256": "b88d7c0a4c6e538ba67f0ac1957fd4fe0c5567526e1bf341b0e8b9bedd78d62e",
+    "source_sha256": "b441788a0f6b9ab52e438f86e3ba0cd5f8072dfae38f30896f26abf608d35ecf",
     "reference_id": null,
     "note": "Median encoded RGB; review ICC/color interpretation before locking."
   }
