@@ -105,6 +105,7 @@ namespace Ochrebound.EditorTools
             cam.backgroundColor = new Color(0.78f, 0.84f, 0.9f);
             camGo.transform.position = new Vector3(refCam.x, refCam.y, -10f);
             camGo.AddComponent<UniversalAdditionalCameraData>().renderPostProcessing = true;
+            camGo.AddComponent<AudioListener>();                           // the scene's ears (the lo-fi track is heard through them)
             new GameObject("Wind").AddComponent<WindService>();
             var lit = Mat("HeroFrame_Plate", "Ochrebound/WorldLit");
             var skyMat = Mat("HeroFrame_Sky", "Ochrebound/WorldLit");            // the sky never takes a cloud's shadow
