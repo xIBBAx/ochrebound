@@ -337,6 +337,11 @@ namespace Ochrebound.EditorTools
             }
             var gameplay = CameraRigBuilder.Build(cam, body, new Rect(0f, 0f, WmAll, Hm), out var focus);
             var lens = gameplay.Lens; lens.OrthographicSize = Hm / 2f; gameplay.Lens = lens;
+            // the street slides sideways only: one painting tall, clamped to its ends (a 2D confiner box exactly as tall as
+            // the view has no room and pins the camera to the street's middle)
+            var confiner = gameplay.GetComponent<Unity.Cinemachine.CinemachineConfiner2D>();
+            if (confiner != null) UnityEngine.Object.DestroyImmediate(confiner);
+            var framing = gameplay.gameObject.AddComponent<StreetFraming>(); framing.Left = 0f; framing.Right = WmAll; framing.Y = Hm / 2f;
 
             // one golden afternoon: ambient and sun nearly neutral (the plate is already painted in that light), a faint
             // normal-mapped key from the upper left for the stone, the workshop lantern, the Door's warmth, the heroes' rims
