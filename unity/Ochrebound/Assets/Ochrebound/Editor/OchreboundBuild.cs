@@ -101,7 +101,7 @@ namespace Ochrebound.EditorTools
             // every texture block-compressed (a build-wide "force uncompressed" override would leave the painted planes as
             // raw RGBA32, ~1 GB in a browser tab); the planes carry an explicit WebGL BC7 format from their importer
             Debug.Log($"Ochrebound web textures: override was {EditorUserBuildSettings.overrideTextureCompression}, max size override {EditorUserBuildSettings.overrideMaxTextureSize}");
-            EditorUserBuildSettings.overrideTextureCompression = OverrideTextureCompression.NoOverride;
+            EditorUserBuildSettings.overrideTextureCompression = default;                    // NoOverride
             EditorUserBuildSettings.overrideMaxTextureSize = 0;
             foreach (var guid in AssetDatabase.FindAssets("t:Texture2D", new[] { "Assets/Ochrebound/Art/HeroFrame" }))
             {
