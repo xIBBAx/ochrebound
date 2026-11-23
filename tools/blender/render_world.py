@@ -51,7 +51,10 @@ bg = sc.world.node_tree.nodes.get("Background")
 # arcades and right-facing planes throw crisp shadows across sunlit white walls; the open sky fills them with blue
 bg.inputs[0].default_value = (0.42, 0.56, 0.92, 1.0); bg.inputs[1].default_value = 0.42
 sun = bpy.data.objects.new("key_sun", bpy.data.lights.new("key_sun", "SUN")); sc.collection.objects.link(sun)
-sun.data.energy = 4.6; sun.data.angle = math.radians(3); sun.rotation_euler = (math.radians(20), math.radians(-40), 0)
+# Painterly revamp (art/spec/world/lighting_bible.json): the sun from the upper left at ~35 degrees, a little from the
+# camera side: light travel (0.655, 0.6, -0.459) in Blender space = Euler (36.87, -55, 0). Only its shadows and its
+# n.l are baked (paint.py writes them as the sun mask); colour and strength are the runtime lights'.
+sun.data.energy = 4.6; sun.data.angle = math.radians(2); sun.rotation_euler = (math.radians(36.87), math.radians(-55.0), 0)
 
 for c in bpy.data.collections:
     c.hide_render = c.name != LAYER

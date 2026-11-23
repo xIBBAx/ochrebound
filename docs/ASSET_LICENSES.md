@@ -79,3 +79,18 @@ Built by `tools/cinematic/seedance_refs.py` from this repo's own art. One outsid
 | Ochrebound/SpriteHaze, Ochrebound/SpriteAdditive | written for Ochrebound | ours | aerial value stack per depth; sun shafts, motes, wind ribbons |
 | Sky gradient, sun shaft, mote and bird textures (`Art/World/fx`) | generated for Ochrebound (numpy) | ours | the reference sky (owner's clip), light and air |
 | Citadels, Presshouse masonry, bridge piers and trusses, Drafting Tower masonry, carved motto, grass and wildflower tufts, foreground balustrades and boughs, worker garb and in-betweens | modelled in `tools/blender/build_world.py`, `margin_kit.py`, `workers.py`; rendered and painted by the world pipeline | ours | the Meadow Light architecture pass; motto set in Cormorant Garamond (OFL, already listed) |
+
+## Painterly 2D environment revamp (23 Nov 2026)
+
+Owner's brief: *Ochrebound Painterly 2D Environment Revamp*. Everything below is drawn by this repo's own tools; the
+brief's references were read for technique only, and no outside code or art was copied.
+
+| Asset | Source | Licence | Use |
+|---|---|---|---|
+| Sky, far citadel plane (ridges, ochre strata, plateau town, the Copyhouse), mid aqueduct city (upper town, aqueduct, Āsbād, hanji glasshouses), foreground framing, colour-grading LUT (`Art/World/sky.png`, `far/`, `mid/`, `fore/`, `fx/grade_lut.png`) | painted by `tools/art/plane_painter.py` (numpy/OpenCV) | ours | planes 1, 2, 3, 6 and the shared grade |
+| Townsfolk, rooftop runners, the colossus, its monolith and rope (`Art/World/actors/`) | painted by `tools/art/figure_painter.py` | ours | 2D cutout rigs on one skeleton (`CutoutRig`) |
+| Near and play planes, props, workers (re-rendered with the lighting bible's sun; random-ashlar terrace walls) | `tools/blender/build_world.py`, `render_world.py`; painted unlit with a sun mask by `tools/art/paint.py` (world mode) | ours | planes 4 and 5 |
+| Ochrebound/WorldLit (`Shaders/WorldLit.shader`) | URP 17 2D includes (`Lit2DCommon`, `CombinedShapeLightShared`, `Normals2DCommon`) with our value band and mist | Unity Companion License (includes); band: ours | every painted plane under the one sun |
+| Ochrebound/GiantHaze, Ochrebound/GodRay (`Shaders/`) | written for Ochrebound | ours | the colossus's vertical haze and backlit rim; crepuscular rays |
+| Colossus footfall (`Audio/giant_step/fs-191657_*.ogg`, two cuts at 10.435-12.635 s and 2.165-4.365 s) | "Big scary Footsteps" by mmaruska, https://freesound.org/people/mmaruska/sounds/191657/ (chosen by earshot: match z 3.19, p_real 0.95; a ~50 Hz sub thud) | CC0 | `GiantStride` plays it at low, distance-scaled gain |
+| Techniques consulted (no code or art copied) | Cyanilux, "Sun Beams / God Rays Shader Breakdown"; RetroStyle Games, "2D Parallax Background Art: The Complete Guide" (ArtStation); Makko, "Layered Backgrounds, Play Space, and Parallax"; Unity manual, "Add a normal map or a mask map to a sprite in URP" | — | god-ray shape, value bands and scroll ratios, mask-map lighting |

@@ -24,7 +24,8 @@ namespace Ochrebound.EditorTools
             ("paper_lay", 0.3f, 0.06f, false), ("mallet", 0.5f, 0.04f, false), ("plane", 0.34f, 0.05f, false),
             ("paper_air", 0.3f, 0.06f, false), ("lamp_hiss", 0.4f, 0f, true), ("shutter_iron", 0.42f, 0.05f, false),
             ("lattice_wind", 0.4f, 0f, true),
-            ("meadow", 0.5f, 0f, true),    // Meadow Light: larks and breeze over long grass, the calm second bed
+            ("meadow", 0.5f, 0f, true),
+            ("giant_step", 0.35f, 0.04f, false),   // Painterly revamp: the colossus's distant footfall, a sub thud felt more than heard    // Meadow Light: larks and breeze over long grass, the calm second bed
         };
 
         public static SoundBank Build()

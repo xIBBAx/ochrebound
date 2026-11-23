@@ -1,0 +1,53 @@
+{
+ "_doc": "Per-plane WorldLit material (value bands of the Painterly 2D Environment Revamp): saturation, contrast around mid-grey, lift, brightness, haze toward the dusty amber air, and mist pooling at the plane's base (world y). Editor/WorldBuilder.cs and tools/art/plane_preview.py both read this file.",
+ "far": {
+  "saturation": 0.48,
+  "contrast": 0.62,
+  "lift": 0.05,
+  "brightness": 1.0,
+  "haze": 0.34,
+  "mist": 0.55,
+  "mist_top": 3.0,
+  "mist_bottom": 0.6
+ },
+ "mid": {
+  "saturation": 0.76,
+  "contrast": 0.84,
+  "lift": -0.02,
+  "brightness": 0.8,
+  "haze": 0.12,
+  "mist": 0.4,
+  "mist_top": 2.2,
+  "mist_bottom": 0.2
+ },
+ "near": {
+  "saturation": 0.82,
+  "contrast": 0.86,
+  "lift": 0.0,
+  "brightness": 0.8,
+  "haze": 0.1,
+  "mist": 0.25,
+  "mist_top": 1.0,
+  "mist_bottom": -1.0
+ },
+ "fore": {
+  "saturation": 0.7,
+  "contrast": 0.8,
+  "lift": 0.0,
+  "brightness": 0.42,
+  "haze": 0.0,
+  "haze_color": [
+   0.12,
+   0.1,
+   0.16
+  ]
+ },
+ "play": {
+  "saturation": 0.9,
+  "contrast": 0.94,
+  "lift": 0.0,
+  "brightness": 0.97,
+  "haze": 0.0,
+  "mist": 0.0
+ }
+}

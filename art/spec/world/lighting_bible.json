@@ -1,0 +1,24 @@
+{
+  "_doc": "One-sentence lighting bible (owner's Painterly 2D Environment Revamp): warm late-afternoon golden-ochre sunlight streams down from the upper left at about 35 degrees, casting cool indigo-violet ambient shadows across weathered limestone, with dusty amber haze separating the valley planes and crisp warm rims on the midground and the heroes. tools/art/plane_painter.py paints with these numbers and Editor/WorldBuilder.cs configures SceneLighting from them, so the art and the lights cannot disagree.",
+  "sun_dir": [-0.655, 0.459, 0.6],
+  "sun_color": [0.60, 0.47, 0.20],
+  "ambient_color": [0.50, 0.52, 0.76],
+  "rim_color": [1.0, 0.80, 0.52],
+  "haze_color": [0.95, 0.87, 0.76],
+  "sky": {"top": "#5f93cf", "mid": "#9fbfdc", "low": "#f3d2a2", "glow": "#fff0d2"},
+  "palette": {
+    "limewash": "#ebe0c8", "ochre_plaster": "#d9ab6c", "rose_plaster": "#d8a58f", "raw_stone": "#c9b08b",
+    "terracotta": "#b4663f", "indigo": "#3f4b84", "timber": "#7b5638", "slate": "#5c6475", "brass": "#b48b4a",
+    "copyhouse": "#cfd2d8", "cliff_a": "#c9995d", "cliff_b": "#b7834f", "cliff_c": "#d9b27c",
+    "olive": "#7d8550", "cypress": "#4f5b3a", "scrub": "#9a9a5e", "paper": "#f1e6cc", "opening": "#3a2c3a"
+  },
+  "planes": {
+    "sky":  {"scroll": 0.03, "value": [0.85, 0.95]},
+    "far":  {"scroll": 0.15, "value": [0.65, 0.80], "saturation": 0.42, "haze": 0.34, "ppm": 96},
+    "giants": {"scroll": 0.25},
+    "mid":  {"scroll": 0.40, "value": [0.40, 0.65], "saturation": 0.68, "haze": 0.16, "ppm": 112},
+    "near": {"scroll": 0.75},
+    "play": {"scroll": 1.00, "value": [0.20, 0.85]},
+    "fore": {"scroll": 1.18, "value": [0.10, 0.40], "ppm": 64}
+  }
+}

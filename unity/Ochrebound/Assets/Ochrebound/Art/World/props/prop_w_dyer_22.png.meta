@@ -50,7 +50,7 @@ TextureImporter:
   spriteExtrude: 1
   spriteMeshType: 0
   alignment: 9
-  spritePivot: {x: 0.4303351, y: 0.057932824}
+  spritePivot: {x: 0.31186774, y: 0.06224081}
   spritePixelsToUnits: 192
   spriteBorder: {x: 0, y: 0, z: 0, w: 0}
   spriteGenerateFallbackPhysicsShape: 1
@@ -147,6 +147,8 @@ TextureImporter:
     edges: []
     weights: []
     secondaryTextures:
+    - texture: {fileID: 2800000, guid: f5eaabd02212d6f47b6503bb764dd5d4, type: 3}
+      name: _MaskTex
     - texture: {fileID: 2800000, guid: 117d9776d864d5e43899ca5f6c4e1a86, type: 3}
       name: _NormalMap
     spriteCustomMetadata:

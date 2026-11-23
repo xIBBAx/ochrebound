@@ -66,6 +66,26 @@ AmbienceDirector.cs and AudioBankBuilder.cs (Meadow Light). Commit them after a 
   live editor (`/mnt/d/ochrebound-tools/um.sh`), full-route panorama (`um/pano.cs`), fix, Windows + WebGL builds,
   commit, push, merge, deploy (`wrangler deploy --name ochrebound --assets .` from D:/ochrebound-web/dist).
 
+
+## Painterly 2D environment revamp (owner's PDF, 22 Nov 16:24; done 23 Nov in session 336b63a4)
+The owner's last order in the exhausted session was `D:\Ochrebound Painterly 2D Environment Revamp.pdf`. It
+supersedes the cobalt / chalk-white specifics of Meadow Light. The method and the plane table are in
+docs/PAINTERLY_PIPELINE.md.
+
+- **Lighting bible:** `art/spec/world/lighting_bible.json`, read by the painters, the Blender sun and `SceneLighting`.
+- **2D planes:** `tools/art/plane_painter.py sky far mid fore lut`. Preview them without Unity with
+  `tools/art/plane_preview.py OUT.png X,X [--grey]`.
+- **Blender planes:** near, play and props, re-rendered with the bible's sun and random ashlar walls, then painted
+  unlit with sun masks: `world_repaint.sh frames_painterly`, then
+  `world_export.py --src frames_painterly --keep-meta --look painterly --layers near,play,props --no-sky` (also re-cuts
+  the Claude door leaves).
+- **Living actors:** `tools/art/figure_painter.py`, then `CutoutRig`, `Townsfolk`, `RooftopRunner`, `GiantStride` and
+  `CameraNudge`, built by `WorldLife`. The colossus's footfall is `audio giant_step` (CC0 fs-191657).
+- **Unity:** `WorldLit`, `GiantHaze`, `SceneLighting`, `WorldPainterly`; blend styles 2 (sun, mask R) and 3 (rim,
+  mask G) are enforced by `ProjectSetup`.
+- **Live-editor stills:** `/mnt/d/ochrebound-tools/um/shot2.cs`. It sets the parallax transforms explicitly; editor
+  `SendMessage` to `LateUpdate` was not reliable.
+
 ## Next concrete action
 1. The WebGL candidate (sync to `/mnt/d/ochrebound-web/Ochrebound`, build, `webgl_site.py`), then headed Chrome with
    `web_play.js`: films (autoplay after the first key), Recollections, the threshold, crouch, save, reopen.

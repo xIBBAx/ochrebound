@@ -232,19 +232,23 @@ def terrace(s):
     """Coursed stone retaining wall from bottom to top, cap stones, moss tufts. Front face at y = 0."""
     x0, x1, top, bot = s["x0"], s["x1"], s["top"], max(s["bottom"], -6.6)
     obj = f"wall_{s['id']}"
-    B.box("play", obj, "stone_dark", x0, x1, 0.04, 2.5, bot, top - 0.14)   # mortar bed behind the courses
+    B.box("play", obj, "stone", x0, x1, 0.06, 2.5, bot, top - 0.14)   # lime mortar bed, close to the stone
+    # random ashlar (Painterly revamp: no uniform brick grid): courses of uneven height, stones of uneven length,
+    # through-stones spanning two courses, each set at its own depth so the sun picks out their faces
     z = top - 0.16
     course = 0
     while z > bot:
-        h = 0.30 if course % 3 else 0.36
+        h = R.uniform(0.24, 0.46)
         zb = max(bot, z - h)
-        x = x0 - (0.25 if course % 2 else 0.0)
+        x = x0 - R.uniform(0.0, 0.5)
         while x < x1:
-            w = R.uniform(0.55, 0.95)
-            xa, xb = max(x0, x), min(x1, x + w - 0.025)
+            w = R.uniform(0.42, 1.25) * (0.75 + h)
+            xa, xb = max(x0, x), min(x1, x + w - R.uniform(0.02, 0.04))
+            tall = R.random() < 0.12 and zb - bot > 0.5
+            zlo = max(bot, zb - R.uniform(0.22, 0.4)) if tall else zb
             if xb - xa > 0.08:
-                inset = R.uniform(0.0, 0.025)
-                B.box("play", obj, "stone" if R.random() > 0.18 else "stone_dark", xa, xb, inset, 2.5, zb + 0.012, z - 0.012)
+                inset = R.uniform(0.0, 0.055)
+                B.box("play", obj, "stone" if R.random() > 0.22 else "stone_dark", xa, xb, inset, 2.5, zlo + R.uniform(0.01, 0.025), z - R.uniform(0.01, 0.025))
             x += w
         z = zb; course += 1
     # cap stones: a projecting coping course
@@ -494,7 +498,8 @@ def pillar_stair():
               rot=a - math.pi / 2, pivot=(cxv, 0.8, czv))
     B.box("play", "pillar_stair", "stone_dark", x0 - 0.3, x1 + 0.3, 0.7, 1.65, 5.24, 5.32)        # lintel mouldings
     B.box("play", "pillar_stair", "stone_dark", x0 - 0.3, x1 + 0.3, 0.7, 1.65, 5.98, 6.08)
-    bpy.ops.object.text_add(location=((x0 + x1) / 2, 0.815, 5.62), rotation=(math.radians(90), 0, 0))
+    # the letters sit just proud of the lintel's face (0.70), in darker stone: in the bake they read as cut into it
+    bpy.ops.object.text_add(location=((x0 + x1) / 2, 0.694, 5.62), rotation=(math.radians(90), 0, 0))
     t = bpy.context.object
     t.data.body = "TO THE WORLD, FOR THE WORLD"
     serif = ROOT / "unity/Ochrebound/Assets/Ochrebound/Fonts/CormorantGaramond-SemiBold.otf"
@@ -504,7 +509,7 @@ def pillar_stair():
     if serif:
         t.data.font = bpy.data.fonts.load(str(serif))
     t.data.align_x = "CENTER"; t.data.align_y = "CENTER"; t.data.size = 0.24; t.data.space_character = 1.12
-    t.data.extrude = 0.03          # set into the stone: the letter faces sit behind the lintel face, their walls take the shade
+    t.data.extrude = 0.004
     t.data.materials.append(M("stone_dark"))
     for c in t.users_collection:
         c.objects.unlink(t)

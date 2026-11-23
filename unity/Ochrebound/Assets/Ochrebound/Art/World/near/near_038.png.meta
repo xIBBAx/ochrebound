@@ -9,7 +9,7 @@ TextureImporter:
   serializedVersion: 13
   mipmaps:
     mipMapMode: 0
-    enableMipMap: 0
+    enableMipMap: 1
     sRGBTexture: 1
     linearTexture: 0
     fadeOut: 0
@@ -147,6 +147,8 @@ TextureImporter:
     edges: []
     weights: []
     secondaryTextures:
+    - texture: {fileID: 2800000, guid: 5a9894b597e7392488ef8914f2aa0c2d, type: 3}
+      name: _MaskTex
     - texture: {fileID: 2800000, guid: 8622e59629c855143b4eb67147d005e6, type: 3}
       name: _NormalMap
     spriteCustomMetadata:
