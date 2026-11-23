@@ -607,7 +607,7 @@ namespace Ochrebound.EditorTools
             bool walk = fj.kind == "walk_in_place";
             Vector2 pivot = walk ? new Vector2(0.5f, Mathf.Clamp01((fj.size_px[1] - fj.feet_px) / Mathf.Max(1f, fj.size_px[1]))) : Vector2.zero;
             var frames = new Sprite[fj.files.Length];
-            for (int i = 0; i < frames.Length; i++) frames[i] = WorldPainterly.Import($"{dir}/{fj.files[i]}", ppm, pivot, 2048, true, null, 512, true);
+            for (int i = 0; i < frames.Length; i++) frames[i] = WorldPainterly.Import($"{dir}/{fj.files[i]}", ppm, pivot, 2048, false, null, 512, true);   // no mips: shown near their own size; sides in 4s, so BC7
             var go = new GameObject($"Plate {key} (flipbook)"); go.transform.SetParent(host, false);
             Vector2 at = walk ? W((sj.rect_px[0] + sj.rect_px[2]) / 2f, sj.rect_px[3]) : W(fj.plate_box_px[0] + pad, fj.plate_box_px[3] + pad);
             go.transform.localPosition = new Vector3(at.x, at.y, 0f);
