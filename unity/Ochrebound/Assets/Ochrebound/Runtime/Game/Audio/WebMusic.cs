@@ -40,8 +40,9 @@ namespace Ochrebound.Game.Audio
             if (src.clip == null) return;
             float.TryParse(seconds, NumberStyles.Float, CultureInfo.InvariantCulture, out float t);
             WebFallbackSeconds = 0f;
-            src.time = Mathf.Repeat(Mathf.Max(0f, t), src.clip.length);
             if (!src.isPlaying) src.Play();
+            try { src.time = Mathf.Repeat(Mathf.Max(0f, t), src.clip.length); } catch { /* a player that cannot seek: from the top */ }
+            Debug.Log($"Ochrebound music: carried on at {t:0.0} s");
         }
     }
 }
