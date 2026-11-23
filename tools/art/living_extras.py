@@ -111,6 +111,33 @@ def painted_only(a, panel, k, ox):
     under removed houses and trees) is let go, so the walk shows the sky's own haze there, never a made-up slab. Small
     islands of sunlit leaves that depth sorted onto a far plane go too (a tree's tips, never the far blue cypresses)."""
     global _PLATE
+    if k == "L3":
+        # the mid-town block keeps its grade (its fills hold it together for the small camera moves round the hero
+        # frame); only what lies well right of its painted block goes (a plant on a ledge, the ledge's lip and fill),
+        # which on every camera but the hero frame's hangs in the sky over the next panel. Pixels the hero frame shows
+        # stay. Far past Panel 1 the whole plane fades (Runtime CameraFade).
+        if _PLATE is None:
+            _PLATE = np.asarray(Image.open(ROOT / "ArtDirection/plate_123_x2.png").convert("RGB")).astype(np.int16)
+            hf_clean = np.asarray(Image.open(ROOT / "ArtDirection/hero_frame/plate_clean.png").convert("RGB")).astype(np.int16)
+            _PLATE[:, :hf_clean.shape[1]] = hf_clean
+        H, W = a.shape[:2]
+        pl = _PLATE[:H - 200, :W - 200]
+        own = np.zeros((H, W), bool)
+        own[200:200 + pl.shape[0], 200:200 + pl.shape[1]] = (a[200:200 + pl.shape[0], 200:200 + pl.shape[1], 3] > 200) & \
+            (np.abs(a[200:200 + pl.shape[0], 200:200 + pl.shape[1], :3].astype(np.int16) - pl).max(2) <= 6)
+        n4, lab4, st4, _ = cv2.connectedComponentsWithStats(own.astype(np.uint8), 8)
+        if n4 < 2:
+            return a, False
+        main = 1 + int(np.argmax(st4[1:, 4])); xr = int(st4[main, 0] + st4[main, 2])
+        l4 = WK / "HeroFrame_L4.png"
+        l4 = np.asarray(Image.open(l4 if l4.exists() else ART / "L4.png").convert("RGBA"))[..., 3].astype(np.float32) / 255
+        seen = (a[..., 3].astype(np.float32) / 255 * (1 - l4)) > 0.02
+        cut = np.zeros((H, W), bool); cut[:, xr + 500:] = True
+        cut &= ~cv2.dilate(seen.astype(np.uint8), np.ones((9, 9), np.uint8)).astype(bool)
+        soft = cv2.GaussianBlur(cut.astype(np.float32), (0, 0), 6)
+        out = a.copy(); out[..., 3] = (a[..., 3].astype(np.float32) * (1 - soft) + 0.5).astype(np.uint8)
+        print(f"painted only: panel 1 L3: block ends at x {xr}; {int((cut & (a[..., 3] > 0)).sum())} px right of it removed", flush=True)
+        return out, True
     src_p = ROOT / ("ArtDirection/hero_frame" if panel == 1 else f"ArtDirection/panel{panel}") / f"{k}.png"
     if not src_p.exists():
         return a, False
