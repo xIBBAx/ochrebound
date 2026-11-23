@@ -1,0 +1,146 @@
+[
+  {
+    "role": "sky",
+    "hex": "#c5cfdf",
+    "uv": [
+      0.62,
+      0.05
+    ],
+    "sample_radius_px": 4,
+    "source_sha256": "ef5c56b6c02370891a46594f44f3107874b9df072993229a1a2afe2e67883eeb",
+    "reference_id": null,
+    "note": "Median encoded RGB; review ICC/color interpretation before locking."
+  },
+  {
+    "role": "citadel_limestone",
+    "hex": "#b7b0c4",
+    "uv": [
+      0.535,
+      0.135
+    ],
+    "sample_radius_px": 4,
+    "source_sha256": "ef5c56b6c02370891a46594f44f3107874b9df072993229a1a2afe2e67883eeb",
+    "reference_id": null,
+    "note": "Median encoded RGB; review ICC/color interpretation before locking."
+  },
+  {
+    "role": "upper_town_wall",
+    "hex": "#d1c8c4",
+    "uv": [
+      0.585,
+      0.205
+    ],
+    "sample_radius_px": 4,
+    "source_sha256": "ef5c56b6c02370891a46594f44f3107874b9df072993229a1a2afe2e67883eeb",
+    "reference_id": null,
+    "note": "Median encoded RGB; review ICC/color interpretation before locking."
+  },
+  {
+    "role": "aqueduct_stone",
+    "hex": "#b09d90",
+    "uv": [
+      0.735,
+      0.43
+    ],
+    "sample_radius_px": 4,
+    "source_sha256": "ef5c56b6c02370891a46594f44f3107874b9df072993229a1a2afe2e67883eeb",
+    "reference_id": null,
+    "note": "Median encoded RGB; review ICC/color interpretation before locking."
+  },
+  {
+    "role": "midtown_white_wall",
+    "hex": "#e6c8ae",
+    "uv": [
+      0.44,
+      0.69
+    ],
+    "sample_radius_px": 4,
+    "source_sha256": "ef5c56b6c02370891a46594f44f3107874b9df072993229a1a2afe2e67883eeb",
+    "reference_id": null,
+    "note": "Median encoded RGB; review ICC/color interpretation before locking."
+  },
+  {
+    "role": "awning_terracotta",
+    "hex": "#b65e30",
+    "uv": [
+      0.33,
+      0.33
+    ],
+    "sample_radius_px": 4,
+    "source_sha256": "ef5c56b6c02370891a46594f44f3107874b9df072993229a1a2afe2e67883eeb",
+    "reference_id": null,
+    "note": "Median encoded RGB; review ICC/color interpretation before locking."
+  },
+  {
+    "role": "press_house_wall",
+    "hex": "#453415",
+    "uv": [
+      0.06,
+      0.22
+    ],
+    "sample_radius_px": 4,
+    "source_sha256": "ef5c56b6c02370891a46594f44f3107874b9df072993229a1a2afe2e67883eeb",
+    "reference_id": null,
+    "note": "Median encoded RGB; review ICC/color interpretation before locking."
+  },
+  {
+    "role": "door_wood",
+    "hex": "#ad5321",
+    "uv": [
+      0.91,
+      0.5
+    ],
+    "sample_radius_px": 4,
+    "source_sha256": "ef5c56b6c02370891a46594f44f3107874b9df072993229a1a2afe2e67883eeb",
+    "reference_id": null,
+    "note": "Median encoded RGB; review ICC/color interpretation before locking."
+  },
+  {
+    "role": "door_stone",
+    "hex": "#8f7367",
+    "uv": [
+      0.86,
+      0.28
+    ],
+    "sample_radius_px": 4,
+    "source_sha256": "ef5c56b6c02370891a46594f44f3107874b9df072993229a1a2afe2e67883eeb",
+    "reference_id": null,
+    "note": "Median encoded RGB; review ICC/color interpretation before locking."
+  },
+  {
+    "role": "bridge_stone",
+    "hex": "#a5795a",
+    "uv": [
+      0.45,
+      0.86
+    ],
+    "sample_radius_px": 4,
+    "source_sha256": "ef5c56b6c02370891a46594f44f3107874b9df072993229a1a2afe2e67883eeb",
+    "reference_id": null,
+    "note": "Median encoded RGB; review ICC/color interpretation before locking."
+  },
+  {
+    "role": "foliage",
+    "hex": "#dad9da",
+    "uv": [
+      0.92,
+      0.12
+    ],
+    "sample_radius_px": 4,
+    "source_sha256": "ef5c56b6c02370891a46594f44f3107874b9df072993229a1a2afe2e67883eeb",
+    "reference_id": null,
+    "note": "Median encoded RGB; review ICC/color interpretation before locking."
+  },
+  {
+    "role": "grass",
+    "hex": "#8b694c",
+    "uv": [
+      0.72,
+      0.74
+    ],
+    "sample_radius_px": 4,
+    "source_sha256": "ef5c56b6c02370891a46594f44f3107874b9df072993229a1a2afe2e67883eeb",
+    "reference_id": null,
+    "note": "Median encoded RGB; review ICC/color interpretation before locking."
+  }
+]

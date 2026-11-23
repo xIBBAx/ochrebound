@@ -1,0 +1,62 @@
+[
+  {
+    "role": "forge_awning_red",
+    "hex": "#734a27",
+    "uv": [
+      0.75,
+      0.45
+    ],
+    "sample_radius_px": 4,
+    "source_sha256": "51e666591c848c283b5de59994da5af7b07fc9e7850d4d416af58a80b3ab0340",
+    "reference_id": null,
+    "note": "Median encoded RGB; review ICC/color interpretation before locking."
+  },
+  {
+    "role": "door_wood",
+    "hex": "#ffc889",
+    "uv": [
+      0.41,
+      0.48
+    ],
+    "sample_radius_px": 4,
+    "source_sha256": "51e666591c848c283b5de59994da5af7b07fc9e7850d4d416af58a80b3ab0340",
+    "reference_id": null,
+    "note": "Median encoded RGB; review ICC/color interpretation before locking."
+  },
+  {
+    "role": "bridge_stone",
+    "hex": "#976d4d",
+    "uv": [
+      0.5,
+      0.86
+    ],
+    "sample_radius_px": 4,
+    "source_sha256": "51e666591c848c283b5de59994da5af7b07fc9e7850d4d416af58a80b3ab0340",
+    "reference_id": null,
+    "note": "Median encoded RGB; review ICC/color interpretation before locking."
+  },
+  {
+    "role": "stair_stone",
+    "hex": "#966645",
+    "uv": [
+      0.33,
+      0.73
+    ],
+    "sample_radius_px": 4,
+    "source_sha256": "51e666591c848c283b5de59994da5af7b07fc9e7850d4d416af58a80b3ab0340",
+    "reference_id": null,
+    "note": "Median encoded RGB; review ICC/color interpretation before locking."
+  },
+  {
+    "role": "arch_stone",
+    "hex": "#7b5c29",
+    "uv": [
+      0.55,
+      0.36
+    ],
+    "sample_radius_px": 4,
+    "source_sha256": "51e666591c848c283b5de59994da5af7b07fc9e7850d4d416af58a80b3ab0340",
+    "reference_id": null,
+    "note": "Median encoded RGB; review ICC/color interpretation before locking."
+  }
+]

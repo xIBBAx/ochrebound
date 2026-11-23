@@ -1,0 +1,23 @@
+{
+  "reference_sha256": "2bdba53dcbccec567749013a01cee1b4191153403e3a3b0c8baeba14ff3d0f77",
+  "implementation_sha256": "51e666591c848c283b5de59994da5af7b07fc9e7850d4d416af58a80b3ab0340",
+  "reference_size": [
+    3154,
+    1774
+  ],
+  "implementation_size": [
+    1920,
+    1080
+  ],
+  "geometry": "Aspect preserved; letterboxed, not registered. Match camera and crop deliberately.",
+  "verdict": "human-review-required",
+  "dimensions": [
+    "palette roles and coverage",
+    "silhouette",
+    "material",
+    "lighting",
+    "camera",
+    "UI",
+    "motion in separate recording"
+  ]
+}
