@@ -346,9 +346,20 @@ def build_planes():
     _, seen, _, L1o, L2o = hero_far()
     sac2 = seen
     sac1 = seen & (NEAR_VIS * (1 - L2o[..., 3]) > 0.004)
-    for g, o, sac, nw, k in ((L1g, L1o, sac1, L1new, "L1"), (L2g, L2o, sac2, L2new, "L2")):
+    # inside the mountains' and the city's mass, the opening view's own pixels are baked whole: the plane takes the
+    # colour that view shows there (the planes behind it composited in), fully opaque. That view is unchanged, and on
+    # every other camera the plane moves as one painting instead of tearing at its old misty fringes and holes
+    # (which only matched the old sky behind them). Above the ridge / skyline the originals stay as they were.
+    L0o = rgba(FAR / "orig/L0.png")
+    sky0 = L0o[..., :3] * L0o[..., 3:4] + L0g[:, :CW, :3] * (1 - L0o[..., 3:4])   # the old sky over the new (its torn end)
+    comp01 = sky0 * (1 - L1o[..., 3:4]) + L1o[..., :3] * L1o[..., 3:4]
+    comp012 = comp01 * (1 - L2o[..., 3:4]) + L2o[..., :3] * L2o[..., 3:4]
+    for g, o, sac, nw, k, comp in ((L1g, L1o, sac1, L1new, "L1", comp01), (L2g, L2o, sac2, L2new, "L2", comp012)):
         part = g[:, :CW]
-        part[sac] = o[sac]
+        mass = sac & (nw[..., 3] > 0.5)
+        rest = sac & ~mass
+        part[rest] = o[rest]
+        part[mass, :3] = comp[mass]; part[mass, 3] = 1.0
         # a near house's dark scrap the split left on a far plane, hidden in the opening view (only its edge leaks
         # through a near plane's soft rim): it would float free on the walk, so the backdrop's own paint goes there
         im8 = (np.clip(part, 0, 1) * 255).astype(np.uint8)

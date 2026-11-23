@@ -432,6 +432,60 @@ def join_fix():
     print(f"join: Panel 2 opened {n_fixed} px of its own paint", flush=True)
 
 
+def canopy_to_near():
+    """The fig tree's leaf tips that the depth split put on Panel 1's mid-town plane (L3, right of x 3300): the walk
+    slid them off the tree (that plane scrolls at 48 %). They move onto the tree's own plane (L4), laid UNDER its
+    paint: 'over' is associative, so the opening view is unchanged, and on every camera they stay on the tree."""
+    p3, p4 = ART / "L3.png", ART / "L4.png"
+    a3 = np.asarray(Image.open(p3).convert("RGBA")).copy(); a4 = np.asarray(Image.open(p4).convert("RGBA")).copy()
+    m = (a3[..., 3] > 8).astype(np.uint8); m[:, :3300] = 0
+    n, lab, st, _ = cv2.connectedComponentsWithStats(cv2.dilate(m, np.ones((5, 5), np.uint8)), 8)
+    hsv = cv2.cvtColor(np.ascontiguousarray(a3[..., :3]), cv2.COLOR_RGB2HSV)
+    leafy = (hsv[..., 0] >= 14) & (hsv[..., 0] <= 45) & (hsv[..., 1] > 60)
+    moved = 0
+    for i in range(1, n):
+        if st[i, 4] < 1500:
+            continue
+        cm = (lab == i) & (m > 0)
+        if leafy[cm].mean() < 0.3:
+            continue
+        f = a3[cm].astype(np.float32) / 255; b = a4[cm].astype(np.float32) / 255
+        fa, ba = f[:, 3:4], b[:, 3:4]
+        oa = ba + fa * (1 - ba)                                   # the tree's paint over the leaf tips
+        oc = (b[:, :3] * ba + f[:, :3] * fa * (1 - ba)) / np.maximum(oa, 1e-4)
+        a4[cm] = (np.clip(np.hstack([oc, oa]), 0, 1) * 255 + 0.5).astype(np.uint8)
+        a3[cm, 3] = 0; moved += int(cm.sum())
+    if moved:
+        for p, a in ((p3, a3), (p4, a4)):
+            Image.fromarray(a).save(p); (WK / (p.parent.name + "_" + p.name + ".written")).write_text(sha(p))
+    print(f"canopy: {moved} px of the fig tree's leaf tips moved from the mid-town plane onto the tree's", flush=True)
+
+
+def near_scraps():
+    """Small pale islands left floating off Panels 2-3's near planes (the smoke that LaMa did not quite take, above
+    the forge's roof, outside the smoke sprite): they hang in the sky. Gone."""
+    for d in (ART / "Panel2", ART / "Panel3"):
+        p = d / "L4.png"
+        if not p.exists():
+            continue
+        a = np.asarray(Image.open(p).convert("RGBA")).copy()
+        m = (a[..., 3] > 40).astype(np.uint8)
+        n, lab, st, _ = cv2.connectedComponentsWithStats(m, 8)
+        big = 1 + int(np.argmax(st[1:, 4])) if n > 1 else 0
+        labl = cv2.cvtColor(np.ascontiguousarray(a[..., :3]), cv2.COLOR_RGB2LAB).astype(np.float32)
+        gone = 0
+        for i in range(1, n):
+            if i == big or st[i, 4] > 6000:
+                continue
+            cm = lab == i
+            L, A_, B_ = labl[cm, 0].mean() / 2.55, labl[cm, 1].mean() - 128, labl[cm, 2].mean() - 128
+            if L > 70 and abs(A_) < 10 and abs(B_) < 18:                 # pale, greyish: smoke, haze
+                a[cv2.dilate(cm.astype(np.uint8), np.ones((5, 5), np.uint8)).astype(bool), 3] = 0; gone += 1
+        if gone:
+            Image.fromarray(a).save(p); (WK / (p.parent.name + "_" + p.name + ".written")).write_text(sha(p))
+        print(f"near scraps: {d.name}/L4: {gone} pale floating islands removed", flush=True)
+
+
 def gaps(a, panel, p):
     """In place: the far paint and LaMa fog in a near plane's alley gaps opened onto the far backdrop
     (far_backdrop.open_gaps), and a gap's repainted near part laid in (ArtDirection/far/alley_p<N>_patch.png, RGBA on
@@ -556,6 +610,8 @@ def main():
     far_sky()
     bridge_fill()
     join_fix()
+    canopy_to_near()
+    near_scraps()
     (OUT / "living.json").write_text(json.dumps(meta, indent=1))
     print("petals", len(meta["petals"]), "flags", len(meta["flags"]), "walkers", len(meta["walkers"]))
     pad4.apply()                                                     # last: GPU-compressible sizes
