@@ -70,6 +70,14 @@ def export_layers():
             if not f.exists():
                 continue
             im = np.asarray(Image.open(f).convert("RGBA"), dtype=np.float64) / 255
+            if layer == "fore" and ARGS.look == "meadow":
+                # pre-blurred foreground (art bible: lens softness on the framing plane, zero runtime cost); blurred
+                # premultiplied so silhouettes keep clean edges, before the margin crop so tiles never seam
+                import cv2
+                a_ = im[..., 3:4]
+                pm = np.dstack([im[..., :3] * a_, a_])
+                pm = cv2.GaussianBlur(pm, (0, 0), 3.0)
+                im = np.dstack([pm[..., :3] / np.maximum(pm[..., 3:4], 1e-4), pm[..., 3:4]])
             im = im[m:-m, m:-m] if m else im
             if im[..., 3].max() < 0.03:
                 continue

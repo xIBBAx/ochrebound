@@ -94,6 +94,7 @@ def hex_srgb(h):
 class Painter:
     def __init__(self, meta, character=None):
         self.meta = meta
+        self.classes = character or ""
         self.overrides = class_overrides(character)
         # the meadow (style.json "meadow"): up-facing ground of the listed classes becomes grass, with flowers
         self.meadow = STYLE.get("meadow", {}).get(character or "")
@@ -171,6 +172,8 @@ class Painter:
 
     def shadow_tints(self, mat):
         tab = STYLE["shadow_tint"]
+        if getattr(self, "classes", "").startswith("world_") and "world_shadow_tint" in STYLE:
+            tab = {**tab, **STYLE["world_shadow_tint"]}      # the town's shadows are sky blue, never grey (Meadow Light)
         out = np.zeros(mat.shape + (3,), np.float32)
         out[:] = tab["default"]
         for idx, name in self.mat_names.items():

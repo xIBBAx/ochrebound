@@ -75,3 +75,7 @@ Built by `tools/cinematic/seedance_refs.py` from this repo's own art. One outsid
 | Asset | Source | Licence | Use |
 |---|---|---|---|
 | Clouds with Transparency (FX_CloudAlpha01, 02, 04, 05, 07, 09, 10) | WickedInsignia, https://opengameart.org/content/clouds-with-transparency (fx_cloudalphas.zip, sha256 83514a391c765819...) | CC0 | re-toned sunlit white with periwinkle undersides; the drifting cloud layer (`Art/World/fx/clouds`) |
+| Ochrebound/SpriteLitWind (`Shaders/SpriteLitWind.shader`, `Shaders/WindSway.hlsl`) | derived from URP 17 `Sprite-Lit-Default.shader` (com.unity.render-pipelines.universal); the vertex sway is our own | Unity Companion License (shader base); sway: ours | GPU wind on grass and wildflower tufts, awnings, drying sheets, banners, the dyer's cloths |
+| Ochrebound/SpriteHaze, Ochrebound/SpriteAdditive | written for Ochrebound | ours | aerial value stack per depth; sun shafts, motes, wind ribbons |
+| Sky gradient, sun shaft, mote and bird textures (`Art/World/fx`) | generated for Ochrebound (numpy) | ours | the reference sky (owner's clip), light and air |
+| Citadels, Presshouse masonry, bridge piers and trusses, Drafting Tower masonry, carved motto, grass and wildflower tufts, foreground balustrades and boughs, worker garb and in-betweens | modelled in `tools/blender/build_world.py`, `margin_kit.py`, `workers.py`; rendered and painted by the world pipeline | ours | the Meadow Light architecture pass; motto set in Cormorant Garamond (OFL, already listed) |

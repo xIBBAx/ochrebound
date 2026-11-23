@@ -45,3 +45,11 @@ captures/**/f*.png
 cinematic/seedance/UPLOAD_NOW/**/*.png
 cinematic/edit/out/*.mp4
 cinematic/edit/work/
+
+# Unity build by-products and local evidence
+unity/Ochrebound/Assets/packages-merged-link/
+unity/Ochrebound/Assets/packages-merged-link.meta
+captures/repair/
+captures/web_films/
+captures/qa/perf_windows_*.csv
+art/incoming/clouds_cc0/

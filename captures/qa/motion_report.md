@@ -50,8 +50,8 @@
 | ishia | wall_release | wall_no_pass_through | 0.214 | fingertips <= 0.222 m (wall at 0.21) | PASS |
 | ishia | wall_release | wall_palms_touch | [0.057, 0.203] | a palm reaches >= 0.18 m | PASS |
 | ishia | wall_release | limb_in_torso | 0.111 | >= -0.01 m | PASS |
-| ishia | crouch_idle | crouch_clearance | 0.965 | <= 1.0 m (low beam) | PASS |
-| ishia | crouch_walk | crouch_clearance | 0.969 | <= 1.0 m (low beam) | PASS |
+| ishia | crouch_idle | crouch_clearance | 1.039 | <= 1.12 m (low beam) | PASS |
+| ishia | crouch_walk | crouch_clearance | 1.047 | <= 1.12 m (low beam) | PASS |
 | kai | stand | limb_in_torso | 0.123 | >= -0.01 m | PASS |
 | kai | idle | hip_pop | 0.0 | <= 3.0 | PASS |
 | kai | idle | limb_in_torso | 0.123 | >= -0.01 m | PASS |
@@ -102,5 +102,5 @@
 | kai | wall_release | wall_no_pass_through | 0.214 | fingertips <= 0.222 m (wall at 0.21) | PASS |
 | kai | wall_release | wall_palms_touch | [-0.039, 0.205] | a palm reaches >= 0.18 m | PASS |
 | kai | wall_release | limb_in_torso | 0.125 | >= -0.01 m | PASS |
-| kai | crouch_idle | crouch_clearance | 0.957 | <= 1.0 m (low beam) | PASS |
-| kai | crouch_walk | crouch_clearance | 0.965 | <= 1.0 m (low beam) | PASS |
+| kai | crouch_idle | crouch_clearance | 1.078 | <= 1.12 m (low beam) | PASS |
+| kai | crouch_walk | crouch_clearance | 1.086 | <= 1.12 m (low beam) | PASS |

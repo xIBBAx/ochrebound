@@ -652,30 +652,6 @@
   },
   {
    "character": "ishia",
-   "item": "tunic_teal|tunic_madder",
-   "check": "distinct_siblings",
-   "pass": true,
-   "value": 45.4,
-   "limit": ">= 10 dE"
-  },
-  {
-   "character": "ishia",
-   "item": "tunic_teal|tunic_ochre",
-   "check": "distinct_siblings",
-   "pass": true,
-   "value": 57.3,
-   "limit": ">= 10 dE"
-  },
-  {
-   "character": "ishia",
-   "item": "tunic_madder|tunic_ochre",
-   "check": "distinct_siblings",
-   "pass": true,
-   "value": 37.9,
-   "limit": ">= 10 dE"
-  },
-  {
-   "character": "ishia",
    "item": "scarf_vermilion|scarf_saffron",
    "check": "distinct_siblings",
    "pass": true,
@@ -696,6 +672,30 @@
    "check": "distinct_siblings",
    "pass": true,
    "value": 91.8,
+   "limit": ">= 10 dE"
+  },
+  {
+   "character": "ishia",
+   "item": "tunic_teal|tunic_madder",
+   "check": "distinct_siblings",
+   "pass": true,
+   "value": 45.4,
+   "limit": ">= 10 dE"
+  },
+  {
+   "character": "ishia",
+   "item": "tunic_teal|tunic_ochre",
+   "check": "distinct_siblings",
+   "pass": true,
+   "value": 57.3,
+   "limit": ">= 10 dE"
+  },
+  {
+   "character": "ishia",
+   "item": "tunic_madder|tunic_ochre",
+   "check": "distinct_siblings",
+   "pass": true,
+   "value": 37.9,
    "limit": ">= 10 dE"
   },
   {

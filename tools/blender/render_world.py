@@ -47,9 +47,11 @@ if "rest" not in [x.name for x in vl.aovs]:
 sc.world = sc.world or bpy.data.worlds.new("world")
 sc.world.use_nodes = True
 bg = sc.world.node_tree.nodes.get("Background")
-bg.inputs[0].default_value = (0.62, 0.66, 0.74, 1.0); bg.inputs[1].default_value = 0.55
+# Meadow Light (owner's clip): a raking sun from the upper left, a little from the camera side, so recesses, eaves,
+# arcades and right-facing planes throw crisp shadows across sunlit white walls; the open sky fills them with blue
+bg.inputs[0].default_value = (0.42, 0.56, 0.92, 1.0); bg.inputs[1].default_value = 0.42
 sun = bpy.data.objects.new("key_sun", bpy.data.lights.new("key_sun", "SUN")); sc.collection.objects.link(sun)
-sun.data.energy = 3.2; sun.data.angle = math.radians(7); sun.rotation_euler = (math.radians(32), 0, math.radians(-26))
+sun.data.energy = 4.6; sun.data.angle = math.radians(3); sun.rotation_euler = (math.radians(20), math.radians(-40), 0)
 
 for c in bpy.data.collections:
     c.hide_render = c.name != LAYER

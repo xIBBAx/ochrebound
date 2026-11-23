@@ -24,6 +24,19 @@ namespace Ochrebound.Game
             SimTime += Time.fixedDeltaTime;
         }
 
+        static readonly int WindId = Shader.PropertyToID("_OchreWind");
+
+        /// <summary>The wind for the GPU sway (Shaders/SpriteLitWind): the field's strength where the camera looks,
+        /// relative to the calm base, its direction, and the clock, as one global vector every frame.</summary>
+        void Update()
+        {
+            var cam = Camera.main;
+            var at = cam != null ? (Vector2)cam.transform.position : Vector2.zero;
+            var v = Field.Sample(new Vec2(at.x, at.y), SimTime);
+            float strength = Mathf.Clamp(v.Length / Mathf.Max(0.1f, Field.S.BaseStrength), 0.2f, 2.2f);
+            Shader.SetGlobalVector(WindId, new Vector4(strength, v.X >= 0 ? 1f : -1f, (float)SimTime, 0f));
+        }
+
         public static Vector2 At(Vector2 p)
         {
             if (Instance == null) return Vector2.zero;

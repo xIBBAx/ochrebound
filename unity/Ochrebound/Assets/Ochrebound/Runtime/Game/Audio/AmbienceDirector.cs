@@ -85,8 +85,9 @@ namespace Ochrebound.Game.Audio
                 gust = Mathf.Clamp01((v.Length - ws.Field.S.BaseStrength) / Mathf.Max(0.1f, ws.Field.S.GustStrength));
             }
             StartWhenReady(wind, 1f); StartWhenReady(town, 1f);
-            if (wind != null) wind.volume = Mathf.Lerp(wind.volume, WindBedVolume * Mathf.Lerp(0.7f, 1.25f, gust) * Cat("wind") * AudioBus.Gain(Bus.Ambience), Time.deltaTime * 1.5f);
             float climb = Mathf.Clamp01((lt.position.y - TownQuietFromY) / Mathf.Max(0.1f, TownQuietToY - TownQuietFromY));
+            // higher up the air opens: the wind a little fuller as the town's sound falls away below (Pillar Stair)
+            if (wind != null) wind.volume = Mathf.Lerp(wind.volume, WindBedVolume * Mathf.Lerp(0.7f, 1.25f, gust) * Mathf.Lerp(1f, 1.3f, climb) * Cat("wind") * AudioBus.Gain(Bus.Ambience), Time.deltaTime * 1.5f);
             float bed = townCat == "meadow" ? MeadowBedVolume * Mathf.Lerp(1f, 0.7f, climb) : TownBedVolume * Mathf.Lerp(1f, TownQuietLevel, climb);
             if (town != null) town.volume = Mathf.Lerp(town.volume, bed * Cat(townCat) * AudioBus.Gain(Bus.Ambience), Time.deltaTime * 0.8f);
             foreach (var p in Places)
