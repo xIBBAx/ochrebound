@@ -1,0 +1,319 @@
+{
+ "canvas_px": [
+  3948,
+  2174
+ ],
+ "pad_px": 200,
+ "plate_px": [
+  3548,
+  1774
+ ],
+ "ppm": 233.0,
+ "layers": {
+  "L0": {
+   "file": "L0.png",
+   "normal": "L0_n.png",
+   "scroll": 0.04
+  },
+  "L1": {
+   "file": "L1.png",
+   "normal": "L1_n.png",
+   "scroll": 0.12
+  },
+  "L2": {
+   "file": "L2.png",
+   "normal": "L2_n.png",
+   "scroll": 0.24
+  },
+  "L3": {
+   "file": "L3.png",
+   "normal": "L3_n.png",
+   "scroll": 0.48
+  },
+  "L4": {
+   "file": "L4.png",
+   "normal": "L4_n.png",
+   "scroll": 1.0
+  },
+  "L5": {
+   "file": "L5.png",
+   "normal": "L5_n.png",
+   "scroll": 1.22
+  }
+ },
+ "sprites": {
+  "pressman": {
+   "file": "S_pressman.png",
+   "host": "L4",
+   "rect_px": [
+    421,
+    1273,
+    798,
+    1621
+   ]
+  },
+  "woman": {
+   "file": "S_woman.png",
+   "host": "L4",
+   "rect_px": [
+    958,
+    1291,
+    1148,
+    1636
+   ]
+  },
+  "balcony": {
+   "file": "S_balcony.png",
+   "host": "L3",
+   "rect_px": [
+    1407,
+    930,
+    1596,
+    1075
+   ]
+  },
+  "market": {
+   "file": "S_market.png",
+   "host": "L3",
+   "rect_px": [
+    2168,
+    1153,
+    2478,
+    1290
+   ]
+  },
+  "platen": {
+   "file": "S_platen.png",
+   "host": "L4",
+   "rect_px": [
+    699,
+    1205,
+    896,
+    1419
+   ]
+  },
+  "ship_big": {
+   "file": "S_ship_big.png",
+   "host": "L1",
+   "rect_px": [
+    2733,
+    225,
+    3233,
+    591
+   ]
+  },
+  "ship_small": {
+   "file": "S_ship_small.png",
+   "host": "L1",
+   "rect_px": [
+    2466,
+    340,
+    2629,
+    484
+   ]
+  },
+  "banner": {
+   "file": "S_banner.png",
+   "host": "L4",
+   "rect_px": [
+    1023,
+    379,
+    1191,
+    820
+   ]
+  },
+  "awning": {
+   "file": "S_awning.png",
+   "host": "L4",
+   "rect_px": [
+    300,
+    950,
+    1365,
+    1182
+   ]
+  },
+  "vines": {
+   "file": "S_vines.png",
+   "host": "L4",
+   "rect_px": [
+    200,
+    200,
+    916,
+    800
+   ]
+  },
+  "lantern": {
+   "file": "S_lantern.png",
+   "host": "L4",
+   "rect_px": [
+    379,
+    784,
+    488,
+    1004
+   ]
+  },
+  "smoke": {
+   "file": "S_smoke.png",
+   "host": "L2",
+   "rect_px": [
+    1303,
+    393,
+    1636,
+    746
+   ]
+  },
+  "laundry_a": {
+   "file": "S_laundry_a.png",
+   "host": "L4",
+   "rect_px": [
+    1054,
+    1796,
+    1441,
+    1974
+   ]
+  },
+  "laundry_b": {
+   "file": "S_laundry_b.png",
+   "host": "L3",
+   "rect_px": [
+    1913,
+    1842,
+    2117,
+    1974
+   ]
+  },
+  "leaves_bl": {
+   "file": "S_leaves_bl.png",
+   "host": "L5",
+   "rect_px": [
+    200,
+    1653,
+    705,
+    1974
+   ]
+  },
+  "leaves_br": {
+   "file": "S_leaves_br.png",
+   "host": "L5",
+   "rect_px": [
+    3164,
+    1579,
+    3748,
+    1974
+   ]
+  },
+  "leaves_bc": {
+   "file": "S_leaves_bc.png",
+   "host": "L5",
+   "rect_px": [
+    2360,
+    1791,
+    2702,
+    1974
+   ]
+  }
+ },
+ "birds": [
+  {
+   "file": "B_bird_0.png",
+   "w": 31,
+   "h": 20,
+   "at_px": [
+    3006,
+    715
+   ]
+  },
+  {
+   "file": "B_bird_1.png",
+   "w": 51,
+   "h": 27,
+   "at_px": [
+    2962,
+    744
+   ]
+  },
+  {
+   "file": "B_bird_2.png",
+   "w": 45,
+   "h": 24,
+   "at_px": [
+    3029,
+    765
+   ]
+  },
+  {
+   "file": "B_bird_3.png",
+   "w": 46,
+   "h": 23,
+   "at_px": [
+    2927,
+    802
+   ]
+  },
+  {
+   "file": "B_bird_4.png",
+   "w": 42,
+   "h": 21,
+   "at_px": [
+    2862,
+    831
+   ]
+  },
+  {
+   "file": "B_bird_5.png",
+   "w": 47,
+   "h": 24,
+   "at_px": [
+    2810,
+    864
+   ]
+  },
+  {
+   "file": "B_bird_6.png",
+   "w": 40,
+   "h": 18,
+   "at_px": [
+    2750,
+    894
+   ]
+  }
+ ],
+ "walk": {
+  "bridge_top_px": 1432,
+  "stair": [
+   [
+    2580,
+    1432
+   ],
+   [
+    3010,
+    1130
+   ]
+  ],
+  "landing_top_px": 1130,
+  "landing_x_px": [
+   3010,
+   3548
+  ],
+  "door_px": [
+   3090,
+   620,
+   3404,
+   1124
+  ],
+  "lantern_px": [
+   234,
+   720
+  ],
+  "chimney_px": [
+   1150,
+   476
+  ],
+  "workshop_px": [
+   120,
+   760,
+   1160,
+   1432
+  ]
+ }
+}

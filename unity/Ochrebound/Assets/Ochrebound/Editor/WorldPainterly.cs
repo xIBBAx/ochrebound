@@ -118,7 +118,7 @@ namespace Ochrebound.EditorTools
         }
 
         /// <summary>Import a painted world sprite with its sun mask and (if painted) normal map as secondary textures.</summary>
-        public static Sprite Import(string path, float ppu, Vector2 pivot, int maxSize, bool mips, string maskPath = null)
+        public static Sprite Import(string path, float ppu, Vector2 pivot, int maxSize, bool mips, string maskPath = null, int normalMax = 512)
         {
             var ti = (TextureImporter)AssetImporter.GetAtPath(path);
             if (ti == null) return null;
@@ -152,7 +152,7 @@ namespace Ochrebound.EditorTools
             {
                 var ni = (TextureImporter)AssetImporter.GetAtPath(npath);
                 ni.textureType = TextureImporterType.NormalMap; ni.mipmapEnabled = false;
-                ni.textureCompression = TextureImporterCompression.CompressedHQ; ni.maxTextureSize = Mathf.Min(maxSize, 512);
+                ni.textureCompression = TextureImporterCompression.CompressedHQ; ni.maxTextureSize = Mathf.Min(maxSize, normalMax);
                 ni.SaveAndReimport();
                 sec.Add(new SecondarySpriteTexture { name = "_NormalMap", texture = AssetDatabase.LoadAssetAtPath<Texture2D>(npath) });
             }
