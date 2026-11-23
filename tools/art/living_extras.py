@@ -136,6 +136,32 @@ def painted_only(a, panel, k, ox):
         cut &= ~cv2.dilate(seen.astype(np.uint8), np.ones((9, 9), np.uint8)).astype(bool)
         soft = cv2.GaussianBlur(cut.astype(np.float32), (0, 0), 6)
         out = a.copy(); out[..., 3] = (a[..., 3].astype(np.float32) * (1 - soft) + 0.5).astype(np.uint8)
+        # the town continued left of the white house, where the press house hid it (painted in the owner's ChatGPT
+        # thread, cut in by tools/art/l3_fill.py): it replaces the old LaMa smear there; hero-visible pixels stay
+        fp = ROOT / "ArtDirection/fill/l3_left_fill.png"
+        if fp.exists():
+            f = np.asarray(Image.open(fp).convert("RGBA")).astype(np.float32) / 255
+            fa = f[..., 3:4]
+            zx = int(np.nonzero(f[..., 3].max(0) > 0.01)[0].max()) + 1 if (f[..., 3] > 0.01).any() else 0
+            keep = cv2.dilate(seen.astype(np.uint8), np.ones((9, 9), np.uint8)).astype(bool) | own
+            o = out.astype(np.float32) / 255
+            clear = np.zeros(o.shape[:2], bool); clear[:, :zx] = True; clear &= ~keep
+            o[..., 3] = np.where(clear, 0, o[..., 3])
+            pre = o[..., :3] * o[..., 3:4]
+            comp_a = fa + o[..., 3:4] * (1 - fa)
+            comp = (f[..., :3] * fa + pre * (1 - fa)) / np.maximum(comp_a, 1e-4)
+            comp = np.where(keep[..., None], o[..., :3], comp); comp_a = np.where(keep[..., None], o[..., 3:4], comp_a)
+            out = (np.clip(np.dstack([comp, comp_a]), 0, 1) * 255 + 0.5).astype(np.uint8)
+            print(f"painted only: panel 1 L3: continued left of the house (to x {zx}), {int((fa[..., 0] > 0.5).sum())} px", flush=True)
+            # thin loose bits (poles, a cord's end) standing apart from the block and the new houses: on the walk they
+            # hang in open sky; a few hero-frame pixels of pole are the price
+            sol = (out[..., 3] > 100).astype(np.uint8)
+            n5, lab5, st5, _ = cv2.connectedComponentsWithStats(sol, 8)
+            big = 1 + int(np.argmax(st5[1:, 4])) if n5 > 1 else 0
+            loose = [i for i in range(1, n5) if i != big and st5[i, 4] < 4000]
+            lm = cv2.dilate(np.isin(lab5, loose).astype(np.uint8), np.ones((5, 5), np.uint8)).astype(bool)
+            out[..., 3] = np.where(lm, 0, out[..., 3])
+            print(f"painted only: panel 1 L3: {len(loose)} loose bits dropped", flush=True)
         print(f"painted only: panel 1 L3: block ends at x {xr}; {int((cut & (a[..., 3] > 0)).sum())} px right of it removed", flush=True)
         return out, True
     src_p = ROOT / ("ArtDirection/hero_frame" if panel == 1 else f"ArtDirection/panel{panel}") / f"{k}.png"
