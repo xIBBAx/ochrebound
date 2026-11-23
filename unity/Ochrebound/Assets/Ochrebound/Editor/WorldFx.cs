@@ -103,7 +103,7 @@ namespace Ochrebound.EditorTools
             { var m = motes.main; m.startLifetime = new ParticleSystem.MinMaxCurve(8f, 14f); m.startSpeed = 0f; m.startSize = new ParticleSystem.MinMaxCurve(0.04f, 0.1f); m.startColor = new Color(1f, 0.86f, 0.6f, 0.65f); m.maxParticles = 160; }
             { var e = motes.emission; e.rateOverTime = 9f; }
             { var s = motes.shape; s.shapeType = ParticleSystemShapeType.Box; s.scale = new Vector3(20f, 9.5f, 0.1f); }
-            { var v = motes.velocityOverLifetime; v.enabled = true; v.space = ParticleSystemSimulationSpace.World; v.x = new ParticleSystem.MinMaxCurve(0.12f, 0.35f); v.y = new ParticleSystem.MinMaxCurve(-0.05f, 0.06f); }
+            { var v = motes.velocityOverLifetime; v.enabled = true; v.space = ParticleSystemSimulationSpace.World; v.x = new ParticleSystem.MinMaxCurve(0.12f, 0.35f); v.y = new ParticleSystem.MinMaxCurve(-0.05f, 0.06f); v.z = new ParticleSystem.MinMaxCurve(0f, 0f); }
             { var n = motes.noise; n.enabled = true; n.strength = 0.18f; n.frequency = 0.25f; n.scrollSpeed = 0.1f; }
             { var c = motes.colorOverLifetime; c.enabled = true; var g = new Gradient(); g.SetKeys(new[] { new GradientColorKey(Color.white, 0), new GradientColorKey(Color.white, 1) }, new[] { new GradientAlphaKey(0, 0), new GradientAlphaKey(1, 0.25f), new GradientAlphaKey(1, 0.75f), new GradientAlphaKey(0, 1) }); c.color = g; }
 
@@ -113,7 +113,7 @@ namespace Ochrebound.EditorTools
             { var m = ribbons.main; m.startLifetime = new ParticleSystem.MinMaxCurve(3.5f, 5f); m.startSpeed = 0f; m.startSize = 0.02f; m.startColor = new Color(1f, 1f, 1f, 0.22f); m.maxParticles = 6; }
             { var e = ribbons.emission; e.rateOverTime = 0.35f; }
             { var s = ribbons.shape; s.shapeType = ParticleSystemShapeType.Box; s.scale = new Vector3(2f, 6f, 0.1f); }
-            { var v = ribbons.velocityOverLifetime; v.enabled = true; v.space = ParticleSystemSimulationSpace.World; v.x = new ParticleSystem.MinMaxCurve(3.2f, 4.4f); v.y = new ParticleSystem.MinMaxCurve(-0.2f, 0.3f); }
+            { var v = ribbons.velocityOverLifetime; v.enabled = true; v.space = ParticleSystemSimulationSpace.World; v.x = new ParticleSystem.MinMaxCurve(3.2f, 4.4f); v.y = new ParticleSystem.MinMaxCurve(-0.2f, 0.3f); v.z = new ParticleSystem.MinMaxCurve(0f, 0f); }
             { var n = ribbons.noise; n.enabled = true; n.strength = 0.9f; n.frequency = 0.35f; n.scrollSpeed = 0.2f; n.damping = true; }
             { var t = ribbons.trails; t.enabled = true; t.lifetime = 0.55f; t.minVertexDistance = 0.08f; t.widthOverTrail = new ParticleSystem.MinMaxCurve(1f, AnimationCurve.EaseInOut(0, 0.2f, 1, 1f)); t.dieWithParticles = true;
               var g = new Gradient(); g.SetKeys(new[] { new GradientColorKey(Color.white, 0), new GradientColorKey(Color.white, 1) }, new[] { new GradientAlphaKey(0, 0), new GradientAlphaKey(0.5f, 0.6f), new GradientAlphaKey(0, 1) }); t.colorOverTrail = g; }
@@ -129,7 +129,7 @@ namespace Ochrebound.EditorTools
             { var m = birds.main; m.startLifetime = 30f; m.startSpeed = 0f; m.startSize = new ParticleSystem.MinMaxCurve(0.16f, 0.26f); m.startColor = new Color(0.24f, 0.21f, 0.3f, 0.85f); m.maxParticles = 24; }
             { var e = birds.emission; e.rateOverTime = 0f; e.SetBursts(new[] { new ParticleSystem.Burst(0f, 3, 5, 3, 21f) }); }
             { var s = birds.shape; s.shapeType = ParticleSystemShapeType.Box; s.scale = new Vector3(1.4f, 0.9f, 0.1f); }
-            { var v = birds.velocityOverLifetime; v.enabled = true; v.space = ParticleSystemSimulationSpace.World; v.x = new ParticleSystem.MinMaxCurve(0.9f, 1.15f); v.y = new ParticleSystem.MinMaxCurve(-0.03f, 0.05f); }
+            { var v = birds.velocityOverLifetime; v.enabled = true; v.space = ParticleSystemSimulationSpace.World; v.x = new ParticleSystem.MinMaxCurve(0.9f, 1.15f); v.y = new ParticleSystem.MinMaxCurve(-0.03f, 0.05f); v.z = new ParticleSystem.MinMaxCurve(0f, 0f); }
             { var n = birds.noise; n.enabled = true; n.strength = 0.08f; n.frequency = 0.15f; }
             { var ts = birds.textureSheetAnimation; ts.enabled = true; ts.numTilesX = 2; ts.numTilesY = 1; ts.cycleCount = 22; ts.frameOverTime = new ParticleSystem.MinMaxCurve(1f, AnimationCurve.Linear(0, 0, 1, 1)); }
             birds.GetComponent<ParticleSystemRenderer>().alignment = ParticleSystemRenderSpace.World;

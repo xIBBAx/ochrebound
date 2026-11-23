@@ -251,7 +251,7 @@ namespace Ochrebound.EditorTools
                 var mm = ps.main; mm.simulationSpace = ParticleSystemSimulationSpace.Local; mm.startLifetime = new ParticleSystem.MinMaxCurve(9f, 14f); mm.startSpeed = 0f;
                 mm.startSize = new ParticleSystem.MinMaxCurve(0.08f, 0.24f); mm.startColor = new Color(1f, 0.88f, 0.62f, 0.16f); mm.maxParticles = Mathf.RoundToInt(40 * WmAll / Wm);
                 var e = ps.emission; e.rateOverTime = 3f * WmAll / Wm; var sh = ps.shape; sh.shapeType = ParticleSystemShapeType.Box; sh.scale = new Vector3(WmAll * 1.25f, Hm, 0.1f);
-                var v = ps.velocityOverLifetime; v.enabled = true; v.space = ParticleSystemSimulationSpace.Local; v.x = new ParticleSystem.MinMaxCurve(0.03f, 0.09f); v.y = new ParticleSystem.MinMaxCurve(-0.02f, 0.03f);
+                var v = ps.velocityOverLifetime; v.enabled = true; v.space = ParticleSystemSimulationSpace.Local; v.x = new ParticleSystem.MinMaxCurve(0.03f, 0.09f); v.y = new ParticleSystem.MinMaxCurve(-0.02f, 0.03f); v.z = new ParticleSystem.MinMaxCurve(0f, 0f);
                 var col = ps.colorOverLifetime; col.enabled = true; var g = new Gradient(); g.SetKeys(new[] { new GradientColorKey(Color.white, 0), new GradientColorKey(Color.white, 1) }, new[] { new GradientAlphaKey(0, 0), new GradientAlphaKey(1, 0.35f), new GradientAlphaKey(1, 0.65f), new GradientAlphaKey(0, 1) }); col.color = g;
             }
 
