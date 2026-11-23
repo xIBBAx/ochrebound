@@ -46,13 +46,15 @@ def render(camx, only=None, panels=None, w=960, camy=None):
     ys = cam[1] + halfH - (np.arange(h) + 0.5) / h * 2 * halfH
     out = np.zeros((h, w, 3), np.float32); out[:] = (0.78, 0.84, 0.9)
     order = {"L0": 0, "L1": 1, "L2": 2, "L3": 3, "L4": 4, "L5": 5}
+    side = A / "pad4.json"
+    ps = json.loads(side.read_text()).get("scale", 1.0) if side.exists() else 1.0   # tools/art/pad4.py resampling
     for k, pn, s, p, ox in sorted(ls, key=lambda t: (order[t[0]], t[1])):
         if only and k not in only or panels and pn not in panels:
             continue
         a = img(p); CH, CW = a.shape[:2]
         F = 1 - s
         lx = xs - F * (cam[0] - ref[0]); ly = ys - F * (cam[1] - ref[1])
-        px = (lx * ppm - (ox - pad)).astype(int); py = (CH - (ly * ppm + pad)).astype(int)
+        px = ((lx * ppm - (ox - pad)) * ps).astype(int); py = (CH - (ly * ppm + pad) * ps).astype(int)
         okx = (px >= 0) & (px < CW); oky = (py >= 0) & (py < CH)
         if not okx.any() or not oky.any():
             continue

@@ -68,6 +68,14 @@ namespace Ochrebound.EditorTools
         }
 
         static float ppm, pad, plateH, plateW;
+        [Serializable] class Pad4J { public float scale = 1f; }
+        /// <summary>The planes are resampled to GPU-compressible sizes (tools/art/pad4.py: x16/17, recorded in pad4.json):
+        /// imported at ppm times that, they cover exactly the same metres.</summary>
+        static float PlaneScale()
+        {
+            var f = Dir + "/pad4.json";
+            return File.Exists(f) ? Mathf.Max(0.01f, JsonUtility.FromJson<Pad4J>(File.ReadAllText(f)).scale) : 1f;
+        }
         static Vector2 W(float px, float py) => new Vector2((px - pad) / ppm, (plateH - (py - pad)) / ppm);   // canvas px -> metres
 
         static Material Mat(string name, string shader)
@@ -114,7 +122,7 @@ namespace Ochrebound.EditorTools
                 root.Offset = -refCam * root.Factor; root.Scale = 1f;
                 planes[k] = root.transform;
                 if (k == "L5") continue;                                   // the framing leaves are sprites of their own
-                var sp = WorldPainterly.Import($"{Dir}/{lj.file}", ppm, Vector2.zero, 4096, true, maskR, 2048);
+                var sp = WorldPainterly.Import($"{Dir}/{lj.file}", ppm * PlaneScale(), Vector2.zero, 4096, true, maskR, 2048);
                 var go = new GameObject(k); go.transform.SetParent(root.transform, false);
                 go.transform.localPosition = new Vector3(-pad / ppm, -pad / ppm, 0f);
                 var sr = go.AddComponent<SpriteRenderer>(); sr.sprite = sp; sr.sharedMaterial = k == "L0" ? skyMat : lit; sr.sortingOrder = planeOrder[k];
@@ -211,7 +219,7 @@ namespace Ochrebound.EditorTools
                 {
                     var o = Obj(t2, k); if (o == null) continue;
                     var lj = JsonUtility.FromJson<LayerJ>(o);
-                    var sp = WorldPainterly.Import($"{pdir}/{lj.file}", ppm, Vector2.zero, 8192, true, maskR, 4096);
+                    var sp = WorldPainterly.Import($"{pdir}/{lj.file}", ppm * PlaneScale(), Vector2.zero, 8192, true, maskR, 4096);
                     var go = new GameObject($"{k} (panel {pn})"); go.transform.SetParent(planes[k], false);
                     go.transform.localPosition = new Vector3((m2.origin_px[0] - pad) / ppm, -pad / ppm, 0f);
                     var sr = go.AddComponent<SpriteRenderer>(); sr.sprite = sp; sr.sharedMaterial = k == "L0" ? skyMat : lit; sr.sortingOrder = planeOrder[k] + pn - 1;   // over the last panel across the seam's feather

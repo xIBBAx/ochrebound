@@ -327,8 +327,8 @@ namespace Ochrebound.EditorTools
             var hp = go.AddComponent<HazePatch>(); hp.Plane = tex; hp.Normal = AssetDatabase.LoadAssetAtPath<Texture2D>(np); hp.Mask = AssetDatabase.LoadAssetAtPath<Texture2D>(maskR);
             hp.Size = new Vector2((plateX1 - plateX0) / ppm, (plateY1 - plateY0) / ppm);
             // rows counted up from the bottom: a plane may be padded at the top to GPU-compressible sizes (tools/art/pad4.py)
-            float CH = plateH + 2f * pad;
-            hp.Uv = Rect.MinMaxRect(ix0 / TW, (CH - iy1) / TH, ix1 / TW, (CH - iy0) / TH);
+            float CH = plateH + 2f * pad, ps = PlaneScale();              // plane px -> texture px (tools/art/pad4.py)
+            hp.Uv = Rect.MinMaxRect(ix0 * ps / TW, (CH - iy1) * ps / TH, ix1 * ps / TW, (CH - iy0) * ps / TH);
             hp.Strength = 0.0045f;
             hp.enabled = false; hp.enabled = true;
         }
