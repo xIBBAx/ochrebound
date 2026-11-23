@@ -38,11 +38,14 @@ Material:
     m_Ints: []
     m_Floats:
     - _Amp: 0.035
+    - _BandAxis: 0
     - _BandFrom: 0.05
     - _BandTo: 0.85
     - _Freq: 1.6
+    - _Premul: 1
     - _Rise: 1
     - _Speed: 0.35
+    - _SrcBlend: 1
     m_Colors:
     - _Color: {r: 1, g: 1, b: 1, a: 1}
     - _RendererColor: {r: 1, g: 1, b: 1, a: 1}

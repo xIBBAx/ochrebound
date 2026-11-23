@@ -1,0 +1,295 @@
+"""The living painting's small extras, cut from the owner's own paintings (never invented art):
+
+    ~/.venvs/ochrebound/bin/python -I tools/art/living_extras.py
+
+Run it LAST, after the whole grade chain (hero_frame_grade.py, then panel_grade.py --panel 2, 3, ...): a panel grade
+keeps the previous panel's planes as it finds them, so a grade run after this would keep a plane with its pennants out.
+
+  - fx/cloud_noise.png   a soft tileable noise (two octaves are sampled in WorldLit for the drifting cloud shadows)
+  - fx/bokeh.png         an out-of-focus disc for the lens pollen in front of everything
+  - fx/petal_N.png       jasmine flowers cut from Panel 2's painted vines (they fall from the vines on the wind)
+  - flags/flag_*.png     the pennants on the far towers and piers, found by colour against the sky, cut out and painted
+                         out of their plane (OpenCV Telea on a few dozen pixels), so the fluttering copy never doubles
+  - far/walker_N.png     tiny figures for the high aqueduct decks: the painted townsfolk, downscaled and hazed to the
+                         far plane's air
+  - living.json          where each goes (canvas px of its panel, plane, panel)
+A plane changed here is backed up first and recognised by hash, so a rerun starts from the graded original.
+"""
+from __future__ import annotations
+
+import hashlib
+import json
+import shutil
+from pathlib import Path
+
+import cv2
+import numpy as np
+from PIL import Image
+
+Image.MAX_IMAGE_PIXELS = None
+ROOT = Path("/mnt/d/ochrebound")
+ART = ROOT / "unity/Ochrebound/Assets/Ochrebound/Art/HeroFrame"
+WK = ROOT / "ArtDirection/work/living"
+OUT = ART / "living"
+
+
+def sha(p):
+    return hashlib.sha256(Path(p).read_bytes()).hexdigest()
+
+
+def original(p):
+    """The graded plane as the grade left it (restored if this script changed it on an earlier run)."""
+    WK.mkdir(parents=True, exist_ok=True)
+    key = WK / (p.parent.name + "_" + p.name)
+    mark = WK / (key.name + ".written")
+    if mark.exists() and mark.read_text() == sha(p) and key.exists():
+        shutil.copy(key, p)                     # ours: start again from the graded original
+    else:
+        shutil.copy(p, key)                     # fresh from the grade: keep it
+    return key, mark
+
+
+def tileable_noise(n=256, seed=7):
+    rng = np.random.default_rng(seed)
+    out = np.zeros((n, n), np.float32)
+    f = np.fft.fftfreq(n)[:, None] ** 2 + np.fft.fftfreq(n)[None, :] ** 2
+    for scale, w in ((10.0, 0.6), (24.0, 0.3), (60.0, 0.1)):
+        g = np.exp(-f * (scale ** 2) * 2.0)
+        out += w * np.real(np.fft.ifft2(np.fft.fft2(rng.standard_normal((n, n))) * g)).astype(np.float32)
+    out = (out - out.min()) / (out.max() - out.min())
+    return (out * 255 + 0.5).astype(np.uint8)
+
+
+def bokeh(n=96):
+    yy, xx = np.mgrid[0:n, 0:n].astype(np.float32)
+    r = np.hypot(xx - n / 2 + 0.5, yy - n / 2 + 0.5) / (n / 2)
+    disc = np.clip((1.0 - r) / 0.12, 0, 1)                       # soft-edged disc
+    rim = np.exp(-((r - 0.86) / 0.07) ** 2) * 0.35                # the faint bright rim of a real lens's bokeh
+    a = np.clip(disc * (0.55 + rim), 0, 1)
+    rgba = np.dstack([np.full_like(a, 255), np.full_like(a, 236), np.full_like(a, 190), a * 255]).astype(np.uint8)
+    return rgba
+
+
+def petals():
+    """White jasmine flowers on Panel 2's painted vines: near-white, small, round-ish blobs."""
+    src = ROOT / "ArtDirection/panel2/S_vines.png"
+    a = np.asarray(Image.open(src).convert("RGBA"))
+    rgb, al = a[..., :3].astype(np.float32), a[..., 3]
+    hsv = cv2.cvtColor(a[..., :3], cv2.COLOR_RGB2HSV)
+    white = ((hsv[..., 1] < 60) & (hsv[..., 2] > 200) & (al > 200)).astype(np.uint8)
+    n, lab, st, _ = cv2.connectedComponentsWithStats(white, 8)
+    cands = [(st[i, 4], i) for i in range(1, n) if 40 <= st[i, 4] <= 900 and 0.5 < st[i, 2] / max(1, st[i, 3]) < 2.0]
+    cands.sort(reverse=True)
+    out = []
+    for k, (_, i) in enumerate(cands[:3]):
+        x, y, w, h = st[i, :4]
+        m = (lab == i).astype(np.float32)
+        m = cv2.GaussianBlur(cv2.dilate(m, np.ones((3, 3), np.uint8)), (0, 0), 0.8)
+        crop = np.dstack([rgb, (m * 255)])[max(0, y - 3):y + h + 3, max(0, x - 3):x + w + 3].astype(np.uint8)
+        p = OUT / "fx" / f"petal_{k}.png"; Image.fromarray(crop).save(p); out.append(p.name)
+    return out
+
+
+def planes():
+    """(panel, plane name, path, origin x in plate px) for every graded far plane."""
+    res = [(1, k, ART / f"{k}.png", 0) for k in ("L1", "L2", "L3")]
+    for n in (2, 3, 4, 5):
+        d = ART / f"Panel{n}"
+        if not (d / f"panel{n}.json").exists():
+            break
+        ox = json.loads((d / f"panel{n}.json").read_text())["origin_px"][0]
+        res += [(n, k, d / f"{k}.png", ox) for k in ("L1", "L2") if (d / f"{k}.png").exists()]
+    return res
+
+
+_PLATE = None
+
+
+def painted_only(a, panel, k, ox):
+    """A far plane keeps what the painting shows (its own pixels: where the split's source plane still carries the
+    plate's exact colour) and a soft 20 px margin fading out by 80 px; everything it invented for the walk (the fills
+    under removed houses and trees) is let go, so the walk shows the sky's own haze there, never a made-up slab. Small
+    islands of sunlit leaves that depth sorted onto a far plane go too (a tree's tips, never the far blue cypresses)."""
+    global _PLATE
+    src_p = ROOT / ("ArtDirection/hero_frame" if panel == 1 else f"ArtDirection/panel{panel}") / f"{k}.png"
+    if not src_p.exists():
+        return a, False
+    if _PLATE is None:
+        _PLATE = np.asarray(Image.open(ROOT / "ArtDirection/plate_123_x2.png").convert("RGB")).astype(np.int16)
+        hf_clean = np.asarray(Image.open(ROOT / "ArtDirection/hero_frame/plate_clean.png").convert("RGB")).astype(np.int16)
+        _PLATE[:, :hf_clean.shape[1]] = hf_clean                     # Panel 1's planes were cut from the children-free plate
+    src = np.asarray(Image.open(src_p).convert("RGBA")).astype(np.int16)
+    H, W = src.shape[:2]
+    own = np.zeros((H, W), bool)
+    # canvas px (x, y) <-> plate px (x + ox - 200, y - 200)
+    py0, py1 = 200, min(H, 200 + _PLATE.shape[0])
+    xs = np.arange(W) + ox - 200; okx = (xs >= 0) & (xs < _PLATE.shape[1])
+    if okx.any():
+        xa, xb = int(np.argmax(okx)), int(len(okx) - np.argmax(okx[::-1]))
+        pl = _PLATE[py0 - 200:py1 - 200, xs[xa]:xs[xb - 1] + 1]
+        sv = src[py0:py1, xa:xb]
+        own[py0:py1, xa:xb] = (sv[..., 3] > 127) & (np.abs(sv[..., :3] - pl).max(2) <= 6)
+    own = cv2.morphologyEx(own.astype(np.uint8), cv2.MORPH_CLOSE, np.ones((5, 5), np.uint8)).astype(bool)
+    # sunlit leaf islands among the own pixels
+    hsv = cv2.cvtColor(np.ascontiguousarray(a[..., :3]), cv2.COLOR_RGB2HSV)
+    leafy = (hsv[..., 0] >= 14) & (hsv[..., 0] <= 42) & (hsv[..., 1] > 70)
+    n, lab, st, _ = cv2.connectedComponentsWithStats(own.astype(np.uint8), 8)
+    area = np.maximum(st[:, 4], 1).astype(np.float64)
+    lf = np.bincount(lab.ravel(), weights=leafy.ravel().astype(np.float64), minlength=n) / area
+    drop = [i for i in range(1, n) if st[i, 4] < 20000 and lf[i] > 0.35]
+    leaf_gone = np.isin(lab, drop)
+    own &= ~leaf_gone
+    if k == "L3":
+        # the mid-town block's loose bits beyond its right end (a plant on a ledge, the ledge's lip): on every camera
+        # but the hero frame's they hang in the sky over the next panel
+        n4, lab4, st4, _ = cv2.connectedComponentsWithStats(own.astype(np.uint8), 8)
+        if n4 > 1:
+            main = 1 + int(np.argmax(st4[1:, 4])); xr = st4[main, 0] + st4[main, 2]
+            bits = np.isin(lab4, [i for i in range(1, n4) if st4[i, 0] > xr + 500])
+            own &= ~bits; leaf_gone |= bits
+    # what the hero frame shows of this plane (Panel 1 only: its planes share one canvas and line up at the reference
+    # camera; Panels 2-3 are never seen as painted, their far planes always drift against their near ones)
+    if panel == 1:
+        seen = a[..., 3].astype(np.float32) / 255
+        for kk in ("L1", "L2", "L3", "L4"):
+            if int(kk[1]) > int(k[1]):
+                src_k = WK / f"HeroFrame_{kk}.png"                  # the graded original (this script may have
+                src_k = src_k if src_k.exists() else ART / f"{kk}.png"  # changed the plane in an earlier run)
+                seen = seen * (1 - np.asarray(Image.open(src_k).convert("RGBA"))[..., 3].astype(np.float32) / 255)
+        seen = cv2.dilate((seen > 0.02).astype(np.uint8), np.ones((9, 9), np.uint8)).astype(bool)
+        if k == "L3":       # the mid-town block's loose leaf tips float off it on every other camera: they go anyway
+            seen &= ~cv2.dilate(leaf_gone.astype(np.uint8), np.ones((15, 15), np.uint8)).astype(bool)
+    else:
+        seen = np.zeros((H, W), bool)
+    # scraps: dark, unhazed bits of near houses (a roof's edge, a chimney, a beam) that the depth split left on a far
+    # plane where they peeked between nearer houses; under parallax they float off as slabs. The far planes' value band
+    # is light (the owner's bible: 40-80 % L), so dark non-green pieces at an island's edge go, and thin dark seams too;
+    # cypresses (dark olive-green) and the far roofs inside the city stay
+    labc = cv2.cvtColor(np.ascontiguousarray(a[..., :3]), cv2.COLOR_RGB2LAB)[..., 0].astype(np.float32) / 2.55
+    greenish = (hsv[..., 0] >= 22) & (hsv[..., 0] <= 95) & (hsv[..., 1] > 25)
+    dk = cv2.morphologyEx((own & (labc < 52) & ~greenish).astype(np.uint8), cv2.MORPH_CLOSE, np.ones((7, 7), np.uint8))
+    n2, lab2, st2, _ = cv2.connectedComponentsWithStats(dk, 8)
+    outside = ~own
+    scraps = 0
+    for i in range(1, n2):
+        x, y, w, hh, ar = st2[i]
+        if ar < 150:
+            continue
+        cm = lab2 == i
+        Lm = float(labc[cm].mean())
+        thin = hh <= 35 and w >= 8 * hh and Lm < 42
+        ring = cv2.dilate(cm.astype(np.uint8), np.ones((31, 31), np.uint8)).astype(bool) & ~cm
+        edge = (outside & ring).sum() / max(1, ring.sum())
+        hidden = (seen & cm).sum() / ar < 0.1
+        if panel == 1:
+            go = hidden and (thin or (edge > 0.12 and ar >= 600))
+        else:
+            go = thin or (edge > 0.12 and ar < 15000) or (k == "L1" and edge > 0.12 and Lm < 47)
+        if go:
+            own &= ~cv2.dilate(cm.astype(np.uint8), np.ones((5, 5), np.uint8)).astype(bool); scraps += 1
+    # small loose specks of own paint, far from the island they came from
+    n3, lab3, st3, _ = cv2.connectedComponentsWithStats(own.astype(np.uint8), 8)
+    specks = [i for i in range(1, n3) if st3[i, 4] < 2500]
+    if panel == 1:
+        specks = [i for i in specks if (seen & (lab3 == i)).sum() / st3[i, 4] < 0.1]
+    own &= ~np.isin(lab3, specks)
+    dist = cv2.distanceTransform((~own).astype(np.uint8), cv2.DIST_L2, 5)
+    # far planes end in a wide mist; the mid-town block (L3) ends at its own painted walls, a few pixels soft
+    keep = np.clip(1.0 - (dist - 3.0) / 12.0, 0, 1) if k == "L3" else np.clip(1.0 - (dist - 20.0) / 60.0, 0, 1)
+    out = a.copy()
+    # the soft margin is air, not invented masonry: it continues the island's own colours (a normalised blur of the
+    # painted pixels) lifted toward the plane's haze, so an island ends in mist, never in a grey LaMa smear
+    rgbf = a[..., :3].astype(np.float32)
+    w8 = own.astype(np.float32)
+    num = cv2.GaussianBlur(rgbf * w8[..., None], (0, 0), 18); den = cv2.GaussianBlur(w8, (0, 0), 18)[..., None]
+    ext = num / np.maximum(den, 1e-4)
+    haze = np.percentile(rgbf[own], 75, axis=0) if own.any() else np.array([210, 214, 222], np.float32)
+    mist = ext * 0.45 + haze * 0.55
+    soft = ~own & ~(seen if panel == 1 else np.zeros_like(own))
+    out[..., :3] = np.where(soft[..., None], np.clip(mist, 0, 255), rgbf).astype(np.uint8)
+    out[..., 3] = (a[..., 3].astype(np.float32) * np.where(seen & ~own, 1.0, keep) + 0.5).astype(np.uint8) if panel == 1 else \
+        (a[..., 3].astype(np.float32) * keep + 0.5).astype(np.uint8)
+    print(f"painted only: panel {panel} {k}: kept {own.mean():.1%} own, dropped {len(drop)} leaf islands, "
+          f"{scraps} scraps, {len(specks)} specks", flush=True)
+    return out, True
+
+
+def flags():
+    """Small saturated red-orange marks with open sky around them, high on a far plane: pennants."""
+    found = []
+    for panel, k, p, ox in planes():
+        key, mark = original(p)
+        a = np.asarray(Image.open(p).convert("RGBA")).copy()
+        a, changed0 = painted_only(a, panel, k, ox)
+        if k == "L3":                                       # the mid-town block: cleaned only, its cloth is no pennant
+            if changed0:
+                Image.fromarray(a).save(p); mark.write_text(sha(p))
+            continue
+        rgb, al = a[..., :3], a[..., 3]
+        hsv = cv2.cvtColor(rgb, cv2.COLOR_RGB2HSV)
+        h, s_, v = hsv[..., 0].astype(int), hsv[..., 1], hsv[..., 2]
+        red = (((h <= 14) | (h >= 172)) & (s_ > 110) & (v > 90) & (al > 180)).astype(np.uint8)
+        n, lab, st, _ = cv2.connectedComponentsWithStats(red, 8)
+        lum = cv2.cvtColor(rgb, cv2.COLOR_RGB2LAB)[..., 0]
+        changed = changed0
+        for i in range(1, n):
+            x, y, w, hh, area = st[i]
+            # a pennant: wider than tall, thin (much air inside its own box: a swallow-tail, a streamer), small
+            if not (40 <= area <= 1200 and w >= 10 and w >= 1.3 * hh and hh <= 40 and area / float(w * hh) <= 0.62):
+                continue
+            ring = cv2.dilate((lab == i).astype(np.uint8), np.ones((25, 25), np.uint8)).astype(bool) & (lab != i)
+            open_air = ((lum > 170) & (hsv[..., 1] < 90)) | (al < 100)
+            if ring.sum() == 0 or (open_air & ring).sum() / ring.sum() < 0.7:
+                continue
+            m = cv2.dilate((lab == i).astype(np.uint8), np.ones((3, 3), np.uint8))
+            x0, y0, x1, y1 = max(0, x - 6), max(0, y - 6), x + w + 6, y + hh + 6
+            sa = cv2.GaussianBlur(m.astype(np.float32), (0, 0), 0.7)[y0:y1, x0:x1]
+            spr = np.dstack([rgb[y0:y1, x0:x1], (sa * 255).astype(np.uint8)])
+            name = f"flag_p{panel}_{k}_{len(found)}"
+            Image.fromarray(spr).save(OUT / "flags" / f"{name}.png")
+            # paint the pennant out of its plane (a few dozen pixels: Telea from the sky and stone around it)
+            mm = cv2.dilate(m, np.ones((5, 5), np.uint8))
+            a[..., :3] = cv2.inpaint(np.ascontiguousarray(a[..., :3]), mm, 5, cv2.INPAINT_TELEA)
+            changed = True
+            found.append({"file": f"flags/{name}.png", "panel": panel, "plane": k, "rect_px": [int(x0), int(y0), int(x1), int(y1)], "origin_x": int(ox)})
+        if changed:
+            Image.fromarray(a).save(p); mark.write_text(sha(p))
+    return found
+
+
+def walkers():
+    """Tiny far figures: the painted townsfolk, small and hazed toward the far air."""
+    srcs = [ROOT / "ArtDirection/panel2/S_porter.png", ROOT / "ArtDirection/panel2/S_baker.png", ART / "S_woman.png"]
+    out = []
+    for k, (src, hpx) in enumerate(zip(srcs, (16, 15, 15))):
+        if not src.exists():
+            continue
+        a = np.asarray(Image.open(src).convert("RGBA")).astype(np.float32) / 255
+        rgb, al = a[..., :3] * a[..., 3:], a[..., 3]
+        # premultiplied downscale (no dark fringes), then un-premultiply
+        s = hpx / a.shape[0]
+        w = max(4, int(round(a.shape[1] * s)))
+        pr = cv2.resize(np.dstack([rgb, al]), (w, hpx), interpolation=cv2.INTER_AREA)
+        col = pr[..., :3] / np.maximum(pr[..., 3:], 1e-4)
+        haze = np.array([0.80, 0.80, 0.82])
+        col = col * 0.5 + haze * 0.5                                 # the far plane's air
+        img = np.dstack([np.clip(col, 0, 1), pr[..., 3]])
+        p = OUT / "far" / f"walker_{k}.png"
+        Image.fromarray((img * 255 + 0.5).astype(np.uint8)).save(p); out.append(p.name)
+    return out
+
+
+def main():
+    for d in ("fx", "flags", "far"):
+        (OUT / d).mkdir(parents=True, exist_ok=True)
+    for f in (OUT / "flags").glob("*.png"):
+        f.unlink()
+    Image.fromarray(tileable_noise()).save(OUT / "fx/cloud_noise.png")
+    Image.fromarray(bokeh()).save(OUT / "fx/bokeh.png")
+    meta = {"petals": petals(), "flags": flags(), "walkers": walkers()}
+    (OUT / "living.json").write_text(json.dumps(meta, indent=1))
+    print("petals", len(meta["petals"]), "flags", len(meta["flags"]), "walkers", len(meta["walkers"]))
+
+
+if __name__ == "__main__":
+    main()

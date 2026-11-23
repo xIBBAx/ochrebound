@@ -53,7 +53,7 @@ namespace Ochrebound.Game.Audio
         {
             if (s == null || s.isPlaying || s.clip == null || !AudioReady.Ready(s.clip)) return;
             s.time = (float)rng.NextDouble() * Mathf.Max(0f, s.clip.length * spread - 0.1f);
-            s.Play();
+            // [AMBIENCE-FOCUS-MUTE] s.Play();
         }
 
         void Start()
@@ -103,7 +103,7 @@ namespace Ochrebound.Game.Audio
                 var clip = Bank.Pick(p.Category, rng, out var c);
                 if (clip == null || !AudioReady.Ready(clip)) continue;
                 p.Src.pitch = 1f + ((float)rng.NextDouble() * 2f - 1f) * c.PitchJitter;
-                p.Src.PlayOneShot(clip, p.Volume * near * c.Volume * AudioBus.Gain(Bus.Ambience));
+                // [AMBIENCE-FOCUS-MUTE] p.Src.PlayOneShot(clip, p.Volume * near * c.Volume * AudioBus.Gain(Bus.Ambience));
             }
         }
 

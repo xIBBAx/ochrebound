@@ -104,6 +104,8 @@ def lama(img, mask):
     H, W = img.shape[:2]
     x = cv2.resize(img, (512, 512), interpolation=cv2.INTER_AREA).astype(np.float32) / 255
     m = (cv2.resize(mask, (512, 512), interpolation=cv2.INTER_NEAREST) > 0).astype(np.float32)
+    # the hole is NOT blanked: callers hand LaMa a push-pull colour context under it (blanked, large holes come back
+    # dark and murky). Holes must therefore never carry an object's silhouette (LaMa paints the object back in).
     names = [i.name for i in s.get_inputs()]
     y = s.run(None, {names[0]: x.transpose(2, 0, 1)[None], names[1]: m[None, None]})[0][0]
     y = y.transpose(1, 2, 0)

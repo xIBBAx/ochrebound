@@ -114,7 +114,7 @@ namespace Ochrebound.Game.World
             if (Bank != null && Bank.Get(StepSound) != null)
             {
                 var clip = Bank.Pick(StepSound, rng, out var c);
-                if (clip != null && AudioReady.Ready(clip)) src.PlayOneShot(clip, 0.32f * alpha * c.Volume * AudioBus.Gain(Bus.World));
+                // [AMBIENCE-FOCUS-MUTE] if (clip != null && AudioReady.Ready(clip)) src.PlayOneShot(clip, 0.32f * alpha * c.Volume * AudioBus.Gain(Bus.World));
             }
         }
     }

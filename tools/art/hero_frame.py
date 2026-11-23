@@ -71,6 +71,110 @@ def pushpull(img, mask):
     return np.clip(out, 0, 255).astype(np.uint8)
 
 
+def below_skyline(own, sigma=30):
+    """Everything under a plane's own skyline: per column, the top of its own pixels (specks ignored), carried across
+    the columns where the plane is hidden (linear, held at the ends) and smoothed. A back plane is filled only below
+    this line, so a town behind a near building continues as town and never grows into the sky."""
+    H, W = own.shape
+    return np.arange(H)[:, None] >= skyline_top(own, sigma)[None, :]
+
+
+def skyline_top(own, sigma=30):
+    """The row of a plane's own skyline in every column (see below_skyline); the plate's height where it has none."""
+    H, W = own.shape
+    n, lab, st, _ = cv2.connectedComponentsWithStats(own.astype(np.uint8), 8)
+    big = np.isin(lab, [i for i in range(1, n) if st[i, 4] >= 2500])
+    has = big.any(0)
+    if has.sum() < 2:
+        return np.full(W, float(H), np.float32)
+    xs = np.arange(W)
+    top = np.interp(xs, xs[has], big.argmax(0)[has].astype(np.float32))
+    return cv2.GaussianBlur(top.reshape(1, -1).astype(np.float32), (0, 0), sigma).ravel()
+
+
+HAZE_FEATHER = 150      # plate px over which a far plane's haze fades in below its own skyline
+FADE_FROM, FADE_TO = 40.0, 260.0   # px from a plane's own painted pixels where its fill starts to fade, and is gone
+
+
+def haze_beyond(img, keep, near_band, wide):
+    """Past the painted reveal band, a back plane continues as its own colour softened into haze (push-pull from what is
+    painted and filled, blurred): what a far plane shows when the camera has travelled far from the painting's view.
+    The haze fades in from the plane's skyline downwards (smoothstep over HAZE_FEATHER px), so it never ends in a hard
+    level edge against the sky: it settles as the misty base of the town, the planes behind showing through its top.
+    Returns the image and the band's alpha (painted reveal 1, haze feathered)."""
+    far_band = wide & ~near_band & ~keep
+    # nothing invented stands solid far from what is painted: a fill fades into the air with its distance from the
+    # plane's own pixels (solid for FADE_FROM px, gone by FADE_TO), so where the walk shows what the painting never
+    # showed, the town dissolves into the sky's own haze behind it instead of ending in a flat slab
+    dist = cv2.distanceTransform((~keep).astype(np.uint8), cv2.DIST_L2, 5)
+    f = np.clip(1.0 - (dist - FADE_FROM) / (FADE_TO - FADE_FROM), 0, 1); f = f * f * (3 - 2 * f)
+    a = near_band.astype(np.float32) * f
+    if far_band.any():
+        haze = cv2.GaussianBlur(pushpull(img, keep | near_band), (0, 0), 6)
+        img = np.where(far_band[..., None], haze, img)
+        H = keep.shape[0]
+        t = np.clip((np.arange(H, dtype=np.float32)[:, None] - skyline_top(keep)[None, :]) / HAZE_FEATHER, 0, 1)
+        a = np.maximum(a, far_band * (t * t * (3 - 2 * t)) * f)
+    return img, a
+
+
+def sky_debris(img, alpha, sky, drop_near=None, keys=("L0", "L1", "L2"), order=("L0", "L1", "L2", "L3", "L4"), tag=""):
+    """Leaf tips, twigs, a ship's rigging: the soft edges of near things leave scraps unclaimed, the back planes inherit
+    them (L0 takes whatever is left over), and they float loose in the sky as soon as the camera travels. In the sky's
+    zone a scrap is a pixel that is not sky-coloured (darker than the sky around it, or yellower); on L1/L2 only small
+    islands of them count, never a far plane's own edge. A scrap goes to the nearest plane in front that holds something
+    right beside it (a leaf tip to its tree, a mountain's rim to the mountain), so the painting at its own camera is
+    unchanged; with nothing beside it, or beside a sky-ship that sails away, it is dropped and the sky fills it."""
+    lab = cv2.cvtColor(img, cv2.COLOR_RGB2LAB).astype(np.float32)
+    Lc, bc = lab[..., 0], lab[..., 2]
+    pure = (sky & (alpha["L0"] > 0.9)).astype(np.float32)
+    den = cv2.GaussianBlur(pure, (0, 0), 25)
+    Lref = cv2.GaussianBlur(Lc * pure, (0, 0), 25) / np.maximum(den, 1e-4)
+    bref = cv2.GaussianBlur(bc * pure, (0, 0), 25) / np.maximum(den, 1e-4)
+    zone = dil(sky, 15) & (den > 0.02)
+    odd = zone & ((Lc < Lref - 30) | (bc > bref + 14))
+    hsv = cv2.cvtColor(img, cv2.COLOR_RGB2HSV)
+    leafy = (hsv[..., 0] >= 14) & (hsv[..., 0] <= 40) & (hsv[..., 1] > 80)      # sunlit golden leaves (never the far blue cypresses)
+    k17 = np.ones((17, 17), np.uint8)
+    reach = {h: cv2.dilate(alpha[h], k17) for h in order}
+    drop = drop_near if drop_near is not None else np.zeros_like(sky)
+    for k in keys:
+        a = alpha[k]
+        if k == "L0":
+            deb = odd & (a > 0.02)
+        else:
+            n, lab_, st, _ = cv2.connectedComponentsWithStats((a > 0.3).astype(np.uint8), 8)
+            area = np.maximum(st[:, 4], 1).astype(np.float64)
+            zf = np.bincount(lab_.ravel(), weights=zone.ravel().astype(np.float64), minlength=n) / area
+            of = np.bincount(lab_.ravel(), weights=odd.ravel().astype(np.float64), minlength=n) / area
+            lf = np.bincount(lab_.ravel(), weights=leafy.ravel().astype(np.float64), minlength=n) / area
+            ids = [i for i in range(1, n) if (st[i, 4] < 3000 and zf[i] > 0.6 and of[i] > 0.3) or (st[i, 4] < 6000 and lf[i] > 0.3)]
+            deb = dil(np.isin(lab_, ids), 2) & (a > 0.02)
+        if not deb.any():
+            continue
+        nearer = [h for h in order if order.index(h) > order.index(k)]
+        stack = np.stack([reach[h] for h in nearer])
+        best, bestv = stack.argmax(0), stack.max(0)
+        gone = deb & ((bestv < 0.3) | drop)
+        for j, h in enumerate(nearer):
+            mv = deb & ~gone & (best == j)
+            alpha[h] = np.where(mv, np.clip(alpha[h] + a, 0, 1), alpha[h])
+        alpha[k] = np.where(deb, 0, a)
+        print(f"sky scraps {tag}{k}: {int((deb & ~gone).sum())} px moved forward, {int(gone.sum())} px dropped", flush=True)
+
+
+def move_specks(L, keys=("L1", "L2", "L3"), to="L4", area=1500):
+    """Little islands a back plane took from a near thing (a jasmine flower, a roof's corner) go to the walkway plane,
+    so nothing floats loose when the camera travels. Only islands touching the walkway plane move: a painted bird or a
+    wisp of cloud in open sky stays where it is."""
+    near = dil(L[to], 6)
+    for k in keys:
+        n, lab, st, _ = cv2.connectedComponentsWithStats(L[k].astype(np.uint8), 8)
+        touching = set(np.unique(lab[near & (lab > 0)]).tolist())
+        small = np.isin(lab, [i for i in range(1, n) if st[i, 4] < area and i in touching])
+        L[k] = L[k] & ~small; L[to] = L[to] | small
+
+
 def lama_global(img, mask):
     """LaMa over the whole canvas at 512 (for smooth, wide fills: sky, mountains), pasted back inside the mask."""
     y = pl.lama(img, mask.astype(np.uint8))
@@ -106,8 +210,12 @@ def main():
     kids = m("kid1") | m("kid2")
     kids[560 * S:604 * S, 676 * S:712 * S] = True                  # the scroll in the boy's pack stands outside SAM's mask
     kids = dil(kids, 10)
-    clean = pl.lama_tiled(plate, kids.astype(np.uint8), scale=1.0)     # the wall behind them keeps its full grain
-    Image.fromarray(clean).save(OUT / "plate_clean.png", optimize=True)
+    import os
+    if os.environ.get("HF_REUSE_CLEAN") == "1" and (OUT / "plate_clean.png").exists():
+        clean = np.asarray(Image.open(OUT / "plate_clean.png").convert("RGB"))     # same plate, same mask: same result
+    else:
+        clean = pl.lama_tiled(plate, kids.astype(np.uint8), scale=1.0)     # the wall behind them keeps its full grain
+        Image.fromarray(clean).save(OUT / "plate_clean.png", optimize=True)
     print("children removed", flush=True)
 
     # 2. depth on the clean plate
@@ -146,6 +254,7 @@ def main():
         a = np.clip(soft[k], 0, 1) * (1 - taken)
         alpha[k] = a; taken = np.clip(taken + a, 0, 1)
     alpha["L0"] = alpha["L0"] + (1 - taken)                                     # whatever is left is sky
+    sky_debris(clean, alpha, sky, drop_near=dil(ships, 30))                    # ...but not the leaf tips and rigging in it
 
     # 4. what moves: people at work, the press screw, the sky-ships, the banner, the awning, the jasmine, the lantern, the
     #    smoke, the laundry, and each framing leaf cluster. Host = the plane that holds most of it; its place there is filled.
@@ -239,10 +348,15 @@ def main():
             img = np.where(skyown[..., None], canvas, cv2.GaussianBlur(img, (0, 0), 3))
             A = np.ones((CH, CW), np.float32)
         elif k in ("L1", "L2", "L3"):
+            # the reveal: everything hidden behind nearer planes below this plane's skyline (the world is walked for
+            # 22 m now, so the back planes slide far from where the painting set them)
             ctx = pushpull(canvas, own & ~holes)
-            band = ((dil(own, reveal[k]) & front) | holes) & ~(own & ~holes)
-            img = lama_global(ctx, band) if k == "L1" else pl.lama_tiled(ctx, band.astype(np.uint8))
-            A = np.maximum((own & ~holes).astype(np.float32), band.astype(np.float32))       # opaque across own + reveal
+            keep = own & ~holes
+            sky_cap = dil(below_skyline(own), 12)               # a back plane never paints above its own skyline
+            near_band = (((dil(own, reveal[k]) & front) & sky_cap) | holes) & ~keep
+            img = lama_global(ctx, near_band) if k == "L1" else pl.lama_tiled(ctx, near_band.astype(np.uint8))
+            img, band = haze_beyond(img, keep, near_band, below_skyline(own) & front)
+            A = np.maximum((own & ~holes).astype(np.float32), band)            # opaque across own + reveal, haze feathered
             A = cv2.GaussianBlur(A, (0, 0), 1.0)
         elif k == "L4":
             lv = np.zeros_like(own); lv[PAD:PAD + H, PAD:PAD + W] = dil(leaves, 8)

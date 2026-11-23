@@ -1,0 +1,152 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<title>Ochrebound</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='4' fill='%23efe5cf'/%3E%3Ccircle cx='16' cy='16' r='9' fill='none' stroke='%232a1c17' stroke-width='3'/%3E%3Ccircle cx='16' cy='16' r='3' fill='%239a6a24'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600&display=swap">
+<link rel="preload" as="image" href="title.webp">
+<style>
+  :root { --paper: #f4ecdd; --ink: #1e1410; --gold: #f3c77a; --ease: cubic-bezier(.22,.61,.36,1); color-scheme: dark; }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { width: 100%; height: 100%; overflow: hidden; background: #120c09; color: var(--paper); }
+  body { font-family: "Cormorant Garamond", Garamond, serif; -webkit-font-smoothing: antialiased; }
+  .layer { position: fixed; inset: 0; width: 100vw; height: 100vh; height: 100dvh; }
+  canvas { display: block; width: 100%; height: 100%; outline: none; background: #120c09; }
+  /* the title: the living painting itself, breathing slowly, the name and one door in */
+  #title { display: grid; place-items: center; overflow: hidden; z-index: 3; transition: opacity 900ms var(--ease); }
+  #title::before { content: ""; position: absolute; inset: -4%; background: url("title.webp") center / cover no-repeat; animation: drift 38s ease-in-out infinite alternate; }
+  #title::after { content: ""; position: absolute; inset: 0; background:
+      radial-gradient(120% 90% at 50% 45%, rgba(18,12,9,0) 35%, rgba(18,12,9,.55) 100%),
+      linear-gradient(180deg, rgba(18,12,9,.05) 0%, rgba(18,12,9,.28) 62%, rgba(18,12,9,.62) 100%); }
+  @keyframes drift { from { transform: scale(1.02) translate3d(-.6%, .3%, 0); } to { transform: scale(1.07) translate3d(.8%, -.6%, 0); } }
+  .center { position: relative; z-index: 1; display: grid; justify-items: center; gap: clamp(22px, 4.5vh, 44px); transform: translateY(-2vh); }
+  h1 { font-weight: 600; font-size: clamp(44px, 9.5vw, 148px); letter-spacing: .16em; line-height: 1; padding-left: .16em;
+       color: #fbf3e3; text-shadow: 0 2px 28px rgba(18,12,9,.55), 0 0 2px rgba(18,12,9,.4); }
+  #play { font: 600 clamp(17px, 1.9vw, 23px)/1 "Cormorant Garamond", Garamond, serif; letter-spacing: .32em; padding: .95em 2.3em .95em 2.6em;
+          color: var(--ink); background: rgba(251,243,227,.94); border: 0; border-radius: 999px; cursor: pointer;
+          box-shadow: 0 10px 34px -10px rgba(0,0,0,.55); transition: transform 220ms var(--ease), background 220ms var(--ease), box-shadow 220ms var(--ease); }
+  #play:hover { transform: translateY(-1px); background: #fffaf0; box-shadow: 0 14px 40px -10px rgba(0,0,0,.6), 0 0 0 6px rgba(243,199,122,.18); }
+  #play:active { transform: translateY(1px); }
+  #play:focus-visible { outline: 2px solid var(--gold); outline-offset: 4px; }
+  /* the opening film, then the golden breath into the game */
+  #film { z-index: 4; background: #000; opacity: 0; transition: opacity 700ms var(--ease); }
+  #film video { width: 100%; height: 100%; object-fit: cover; display: block; }
+  #skip { position: fixed; right: max(18px, env(safe-area-inset-right)); bottom: max(16px, env(safe-area-inset-bottom)); z-index: 6;
+          font: 500 15px/1 "Cormorant Garamond", Garamond, serif; letter-spacing: .2em; padding: 9px 16px 9px 18px;
+          color: rgba(251,243,227,.78); background: rgba(18,12,9,.28); border: 1px solid rgba(251,243,227,.22); border-radius: 999px;
+          cursor: pointer; opacity: 0; transition: opacity 500ms var(--ease), color 200ms, background 200ms; backdrop-filter: blur(6px); }
+  #skip.on { opacity: 1; }
+  #skip:hover { color: #fff; background: rgba(18,12,9,.45); }
+  #skip:focus-visible { outline: 2px solid var(--gold); outline-offset: 3px; }
+  #gold { z-index: 5; pointer-events: none; opacity: 0; transition: opacity 900ms var(--ease);
+          background: radial-gradient(120% 120% at 50% 55%, #fff4d6 0%, #f3c77a 42%, #b9792a 100%); }
+  #gold i { position: absolute; left: 50%; bottom: 9vh; width: min(220px, 40vw); height: 2px; transform: translateX(-50%); background: rgba(80,48,14,.18); overflow: hidden; border-radius: 2px; opacity: 0; transition: opacity 400ms; }
+  #gold i b { display: block; height: 100%; width: 0; background: rgba(80,48,14,.55); transition: width 250ms linear; }
+  #gold.wait i { opacity: 1; }
+  #game { z-index: 1; }
+  [hidden] { display: none !important; }
+  @media (prefers-reduced-motion: reduce) { #title::before { animation: none; } }
+</style>
+</head>
+<body>
+<div class="layer" id="game"><canvas id="cv" tabindex="0" aria-label="Ochrebound"></canvas></div>
+<div class="layer" id="title"><div class="center"><h1>OCHREBOUND</h1><button id="play" type="button">PLAY</button></div></div>
+<div class="layer" id="film" hidden><video id="vid" playsinline preload="auto" muted></video></div>
+<button id="skip" type="button" hidden>SKIP</button>
+<div class="layer" id="gold"><i><b id="bar"></b></i></div>
+<script>
+(() => {
+  "use strict";
+  const M = /*MANIFEST*/null, FILM = /*FILM*/null;
+  const $ = (id) => document.getElementById(id);
+  const total = Object.values(M).reduce((a, f) => a + f.size, 0);
+  let got = 0;
+  const progress = () => { $("bar").style.width = (Math.min(1, got / total) * 100).toFixed(1) + "%"; };
+  // the build is fetched into the Cache API from the moment the page opens, so it is mostly here by the time the film ends
+  const cached = new Map();
+  async function fetchCached(url) {
+    if (cached.has(url)) return cached.get(url);
+    const job = (async () => {
+      let cache = null;
+      try { cache = await caches.open("ochrebound-build"); const hit = await cache.match(url); if (hit) { const b = await hit.blob(); got += b.size; progress(); return b; } } catch (e) { cache = null; }
+      const res = await fetch(url);
+      if (!res.ok) throw new Error(url + ": " + res.status);
+      const reader = res.body.getReader(), chunks = [];
+      for (;;) { const { done, value } = await reader.read(); if (done) break; chunks.push(value); got += value.length; progress(); }
+      const blob = new Blob(chunks);
+      if (cache) { try { await cache.put(url, new Response(blob)); } catch (e) { /* storage refused: play on */ } }
+      return blob;
+    })();
+    cached.set(url, job);
+    return job;
+  }
+  async function urlFor(f) {
+    if (!f.parts) return f.url;
+    const blobs = [];
+    for (const p of f.parts) blobs.push(await fetchCached(p.url));
+    return URL.createObjectURL(new Blob(blobs));
+  }
+  for (const f of Object.values(M)) if (f.parts) for (const p of f.parts) fetchCached(p.url).catch(() => {});
+  function script(src) { return new Promise((res, rej) => { const s = document.createElement("script"); s.src = src; s.onload = res; s.onerror = () => rej(new Error(src)); document.body.appendChild(s); }); }
+
+  let unity = null, gameReady = null;
+  function bootGame() {
+    if (gameReady) return gameReady;
+    gameReady = (async () => {
+      const data = await urlFor(M.dataUrl), code = await urlFor(M.codeUrl), fw = await urlFor(M.frameworkUrl);
+      await script(M.loaderUrl.url);
+      const drawn = new Promise((res) => { window.ochreFirstFrame = res; });
+      unity = await createUnityInstance($("cv"), {
+        dataUrl: data, frameworkUrl: fw, codeUrl: code, streamingAssetsUrl: "StreamingAssets",
+        companyName: "Ibrahim Sultan", productName: "Ochrebound", productVersion: "living",
+        devicePixelRatio: Math.min(window.devicePixelRatio || 1, 1.5),
+        showBanner: (msg, type) => { console[type === "error" ? "error" : "warn"](msg); },
+      });
+      await Promise.race([drawn, new Promise((r) => setTimeout(r, 6000))]);
+    })();
+    return gameReady;
+  }
+
+  let leaving = false;
+  async function intoGame() {
+    if (leaving) return; leaving = true;
+    $("skip").classList.remove("on");
+    const gold = $("gold"); gold.style.opacity = 1;                     // the film ends in its own golden light
+    await new Promise((r) => setTimeout(r, 900));
+    $("vid").pause(); $("film").hidden = true; $("skip").hidden = true; $("title").hidden = true;
+    gold.classList.add("wait");
+    try { await bootGame(); } catch (e) { console.error(e); }
+    gold.classList.remove("wait");
+    gold.style.transition = "opacity 1600ms cubic-bezier(.22,.61,.36,1)"; gold.style.opacity = 0;
+    $("cv").focus();
+  }
+
+  async function play() {
+    $("play").disabled = true;
+    bootGame().catch((e) => console.error(e));                          // the game loads under the film
+    if (!FILM) { $("title").style.opacity = 0; return intoGame(); }
+    const v = $("vid"), film = $("film");
+    v.src = FILM; film.hidden = false;
+    v.addEventListener("ended", intoGame, { once: true });
+    v.addEventListener("error", intoGame, { once: true });
+    try { await v.play(); } catch (e) { return intoGame(); }
+    requestAnimationFrame(() => { film.style.opacity = 1; $("title").style.opacity = 0; });
+    $("skip").hidden = false; setTimeout(() => $("skip").classList.add("on"), 1200);
+  }
+  $("play").addEventListener("click", play);
+  $("skip").addEventListener("click", intoGame);
+  window.addEventListener("keydown", (e) => {
+    if (leaving && document.activeElement === $("cv") && ["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", " "].includes(e.key)) e.preventDefault();
+    if (!leaving && !$("film").hidden && e.key === "Escape") intoGame();
+  }, { passive: false });
+  $("cv").addEventListener("click", () => $("cv").focus());
+  if (/[?&]autostart(=|&|$)/.test(location.search)) play();
+})();
+</script>
+</body>
+</html>

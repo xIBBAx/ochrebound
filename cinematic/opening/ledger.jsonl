@@ -1,0 +1,13 @@
+{"step": "shot", "shot": "s1_establishing", "model": "gemini-omni-flash-preview", "interaction": "v1_Chd5aEVFYS1POENNdmE0LUVQNnRMNTBBZxIXeWhFRWEtTzhDTXZhNC1FUDZ0TDUwQWc", "refs": ["world"], "at": "2026-11-23T10:13:33Z"}
+{"step": "shot", "shot": "s2_discovery", "model": "gemini-omni-flash-preview", "interaction": "v1_ChcwQkVFYTZfeE82M3QxX29QcE1mcDBBWRIXMEJFRWE2X3hPNjN0MV9vUHBNZnAwQVk", "refs": ["kai", "ishia", "door"], "at": "2026-11-23T10:13:40Z"}
+{"step": "shot", "shot": "s3_awakening", "model": "gemini-omni-flash-preview", "interaction": "v1_ChcyQkVFYS1ucEI3ZVFtTk1QdnBxTThBURIXMkJFRWEtbnBCN2VRbU5NUHZwcU04QVE", "refs": ["kai", "ishia", "door"], "at": "2026-11-23T10:13:45Z"}
+{"step": "shot", "shot": "s1_establishing", "model": "gemini-omni-flash-preview", "interaction": "v1_ChdhUk1FYV92Tkk3bXgwcjRQcmZMejRRcxIXYVJNRWFfdk5JN214MHI0UHJmTHo0UXM", "refs": ["world"], "at": "2026-11-23T10:20:28Z"}
+{"step": "shot", "shot": "s2_discovery", "model": "gemini-omni-flash-preview", "interaction": "v1_ChdieE1FYTlydEhjcU42OTRQcC02SHNRMBIXYnhNRWE5cnRIY3FONjk0UHAtNkhzUTA", "refs": ["kai", "ishia", "door"], "at": "2026-11-23T10:20:33Z"}
+{"step": "shot", "shot": "s3_awakening", "model": "gemini-omni-flash-preview", "interaction": "v1_ChdkUk1FYV9xTkJfM2k2OTRQd1BMUG9RNBIXZFJNRWFfcU5CXzNpNjk0UHdQTFBvUTQ", "refs": ["kai", "ishia", "door"], "at": "2026-11-23T10:20:39Z"}
+{"step": "key", "shot": "s1_establishing", "tool": "ChatGPT image (owner's thread 6b03cdcb)", "refs": ["World_Reference"], "file": "s1_establishing_key.png", "at": "2026-11-23T10:58:13Z"}
+{"step": "key", "shot": "s2_discovery", "tool": "ChatGPT image (owner's thread 6b03cdcb)", "refs": ["Kai_Canonical_Reference", "Ishia_Canonical_Reference", "Door_Reference", "World_Reference"], "file": "s2_discovery_key.png", "at": "2026-11-23T10:58:13Z"}
+{"step": "key", "shot": "s3_awakening", "tool": "ChatGPT image (owner's thread 6b03cdcb)", "refs": ["same thread"], "file": "s3_awakening_key.png", "at": "2026-11-23T10:58:13Z"}
+{"step": "video", "shot": "s1_establishing", "tool": "Google Flow, Omni 1.2 Flash, first frame = key, 6 s 16:9, 18 credits, 1080p upscale", "file": "s1_establishing.mp4", "at": "2026-11-23T10:58:13Z"}
+{"step": "video", "shot": "s2_discovery", "tool": "Google Flow, Omni 1.2 Flash, first frame = key, 6 s 16:9, 18 credits, 1080p upscale", "file": "s2_discovery.mp4", "at": "2026-11-23T10:58:13Z"}
+{"step": "video", "shot": "s3_awakening", "tool": "Google Flow, Omni 1.2 Flash, first frame = key, 6 s 16:9, 18 credits, 1080p upscale", "file": "s3_awakening.mp4", "at": "2026-11-23T10:58:13Z"}
+{"step": "cut", "tool": "tools/cinematic/cut_opening.sh", "file": "web_cinematic/opening_cinematic.mp4", "duration_s": 16.7, "bytes": 14173290, "at": "2026-11-23T10:58:13Z"}

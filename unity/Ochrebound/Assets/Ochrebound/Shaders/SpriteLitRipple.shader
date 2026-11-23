@@ -6,6 +6,8 @@ Shader "Ochrebound/SpriteLitRipple"
 {
     Properties
     {
+        [HideInInspector] _Premul("Premultiplied (cut-outs: edge-bled, premultiplied in linear light)", Float) = 0
+        [HideInInspector] _SrcBlend("Src blend", Float) = 5
         _MainTex("Diffuse", 2D) = "white" {}
         _MaskTex("Mask", 2D) = "white" {}
         _NormalMap("Normal Map", 2D) = "bump" {}
@@ -14,6 +16,7 @@ Shader "Ochrebound/SpriteLitRipple"
         _Speed("Speed", Float) = 1.2
         _BandFrom("Band from (uv.y, no motion)", Float) = 0.3
         _BandTo("Band to (uv.y, full motion)", Float) = 1
+        _BandAxis("Band along (0 = height, 1 = width: a pennant from its pole)", Float) = 0
         _Rise("Rising (smoke)", Float) = 0
         [HideInInspector] _Color("Tint", Color) = (1,1,1,1)
         [HideInInspector] _RendererColor("RendererColor", Color) = (1,1,1,1)
@@ -21,7 +24,7 @@ Shader "Ochrebound/SpriteLitRipple"
     SubShader
     {
         Tags {"Queue" = "Transparent" "RenderType" = "Transparent" "RenderPipeline" = "UniversalPipeline" }
-        Blend SrcAlpha OneMinusSrcAlpha, One OneMinusSrcAlpha
+        Blend [_SrcBlend] OneMinusSrcAlpha, One OneMinusSrcAlpha
         Cull Off ZWrite Off
         Pass
         {
@@ -33,28 +36,32 @@ Shader "Ochrebound/SpriteLitRipple"
             #include_with_pragmas "Packages/com.unity.render-pipelines.universal/Shaders/2D/Include/ShapeLightShared.hlsl"
             #pragma multi_compile_instancing
             struct Attributes { COMMON_2D_INPUTS half4 color : COLOR; };
-            struct Varyings { COMMON_2D_LIT_OUTPUTS half4 color : COLOR; };
+            struct Varyings { COMMON_2D_LIT_OUTPUTS half4 color : COLOR; float gust : TEXCOORD7; };
             #include "Packages/com.unity.render-pipelines.universal/Shaders/2D/Include/Lit2DCommon.hlsl"
             CBUFFER_START(UnityPerMaterial)
-                half4 _Color; float _Amp, _Freq, _Speed, _BandFrom, _BandTo, _Rise;
-            CBUFFER_END
+                half4 _Color; float _Amp, _Freq, _Speed, _BandFrom, _BandTo, _Rise; float _BandAxis;
+             float _Premul; CBUFFER_END
+            static float _Anchor = 0, _Sway = 0, _Bend = 1, _Flutter = 0;   // (WindSway.hlsl's sway inputs; unused here)
+            #include "Assets/Ochrebound/Shaders/WindSway.hlsl"   // _OchreWind (clock z) and the street's travelling gusts
             Varyings LitVertex(Attributes input)
             {
                 SetUpSpriteInstanceProperties();
                 input.positionOS = UnityFlipSprite(input.positionOS, unity_SpriteProps.xy);
                 Varyings o = CommonLitVertex(input);
-                o.color = input.color * _Color * unity_SpriteColor;
+                o.color = input.color * _Color * unity_SpriteColor; o.color.rgb *= lerp(1.0, o.color.a, _Premul);
+                o.gust = OchreGustAt(TransformObjectToWorld(input.positionOS).x).x;   // a gust arriving swells the ripple
                 return o;
             }
             half4 LitFragment(Varyings input) : SV_Target
             {
                 float2 uv = input.uv;
-                float w = smoothstep(_BandFrom, _BandTo, uv.y);
-                float t = _Time.y * _Speed;
+                float w = smoothstep(_BandFrom, _BandTo, lerp(uv.y, uv.x, _BandAxis));
+                float t = _OchreWind.z * _Speed;
                 float travel = _Rise > 0.5 ? (uv.y * _Freq - t) : (uv.x * _Freq * 0.7 + uv.y * _Freq * 0.5 - t);
                 float wave = sin(travel * 6.2832) * 0.65 + sin(travel * 6.2832 * 2.13 + 1.7) * 0.35;
-                uv.x += _Amp * w * wave;
-                uv.y += _Amp * 0.35 * w * sin(travel * 6.2832 * 0.77 + 0.6) * (1.0 - _Rise);
+                float a = _Amp * (0.55 + 0.45 * clamp(input.gust, 0.0, 2.5));
+                uv.x += a * w * wave + _Rise * a * 0.6 * w * (input.gust - 1.0);              // smoke leans downwind in a gust
+                uv.y += a * 0.35 * w * sin(travel * 6.2832 * 0.77 + 0.6) * (1.0 - _Rise);
                 input.uv = uv;
                 return CommonLitFragment(input, input.color);
             }

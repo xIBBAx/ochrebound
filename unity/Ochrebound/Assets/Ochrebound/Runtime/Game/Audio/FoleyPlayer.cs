@@ -78,7 +78,7 @@ namespace Ochrebound.Game.Audio
             var clip = Bank.Pick(cat, rng, out var c);
             if (clip == null || !AudioReady.Ready(clip)) return;
             src.pitch = PitchBias * pitch * (1f + ((float)rng.NextDouble() * 2f - 1f) * c.PitchJitter);
-            src.PlayOneShot(clip, volume * c.Volume * AudioBus.Gain(Bus.World) * (1f + ((float)rng.NextDouble() * 2f - 1f) * c.VolumeJitter));
+            // [AMBIENCE-FOCUS-MUTE] src.PlayOneShot(clip, volume * c.Volume * AudioBus.Gain(Bus.World) * (1f + ((float)rng.NextDouble() * 2f - 1f) * c.VolumeJitter));
         }
     }
 }

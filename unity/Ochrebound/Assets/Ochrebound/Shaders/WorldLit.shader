@@ -10,6 +10,8 @@ Shader "Ochrebound/WorldLit"
 {
     Properties
     {
+        [HideInInspector] _Premul("Premultiplied (cut-outs: edge-bled, premultiplied in linear light)", Float) = 0
+        [HideInInspector] _SrcBlend("Src blend", Float) = 5
         _MainTex("Diffuse", 2D) = "white" {}
         _MaskTex("Mask (R = sun term)", 2D) = "white" {}
         _NormalMap("Normal Map", 2D) = "bump" {}
@@ -23,6 +25,9 @@ Shader "Ochrebound/WorldLit"
         _Mist("Mist", Range(0, 1)) = 0
         _MistTop("Mist top (world y)", Float) = 2
         _MistBottom("Mist bottom (world y)", Float) = 0
+        _CloudShadow("Dappled cloud shadow (0 = none)", Range(0, 0.3)) = 0
+        _Warp("Heat haze (uv shimmer, 0 = none)", Range(0, 0.02)) = 0
+        _WarpRect("Heat haze rect (uv min xy, max xy)", Vector) = (0, 0, 1, 1)
 
         [HideInInspector] _Color("Tint", Color) = (1,1,1,1)
         [HideInInspector] _RendererColor("RendererColor", Color) = (1,1,1,1)
@@ -33,7 +38,7 @@ Shader "Ochrebound/WorldLit"
     SubShader
     {
         Tags {"Queue" = "Transparent" "RenderType" = "Transparent" "RenderPipeline" = "UniversalPipeline" }
-        Blend SrcAlpha OneMinusSrcAlpha, One OneMinusSrcAlpha
+        Blend [_SrcBlend] OneMinusSrcAlpha, One OneMinusSrcAlpha
         Cull Off
         ZWrite Off
 
@@ -59,7 +64,7 @@ Shader "Ochrebound/WorldLit"
             {
                 COMMON_2D_LIT_OUTPUTS
                 half4 color : COLOR;
-                float worldY : TEXCOORD6;
+                float2 worldXY : TEXCOORD6;
             };
 
             #include "Packages/com.unity.render-pipelines.universal/Shaders/2D/Include/Lit2DCommon.hlsl"
@@ -68,15 +73,16 @@ Shader "Ochrebound/WorldLit"
                 half4 _Color, _HazeColor, _MistColor;
                 half _Saturation, _Contrast, _Lift, _Brightness, _Haze, _Mist;
                 float _MistTop, _MistBottom;
-            CBUFFER_END
+                half _CloudShadow; float _Warp; float4 _WarpRect;
+             float _Premul; CBUFFER_END
 
             Varyings LitVertex(Attributes input)
             {
                 SetUpSpriteInstanceProperties();
                 input.positionOS = UnityFlipSprite(input.positionOS, unity_SpriteProps.xy);
                 Varyings o = CommonLitVertex(input);
-                o.color = input.color * _Color * unity_SpriteColor;
-                o.worldY = TransformObjectToWorld(input.positionOS).y;
+                o.color = input.color * _Color * unity_SpriteColor; o.color.rgb *= lerp(1.0, o.color.a, _Premul);
+                o.worldXY = TransformObjectToWorld(input.positionOS).xy;
                 return o;
             }
 
@@ -91,18 +97,63 @@ Shader "Ochrebound/WorldLit"
                 return lerp(pow((c + 0.055) / 1.055, 2.4), c / 12.92, step(c, 0.04045));
             }
 
+            // the world's slow sky (GlobalWindField): _OchreCloud = (scale per metre, drift x, drift y, clock);
+            // _OchreCloudTex is a soft tileable noise (two octaves sampled here make the dapple)
+            float4 _OchreCloud;
+            TEXTURE2D(_OchreCloudTex); SAMPLER(sampler_OchreCloudTex);
+
+            float2 Hash22(float2 p)
+            {
+                p = float2(dot(p, float2(127.1, 311.7)), dot(p, float2(269.5, 183.3)));
+                return frac(sin(p) * 43758.5453);
+            }
+            // heat over a fire: Voronoi cells rising and churning; the offset is the vector to the nearest moving
+            // feature, so the shimmer has the cellular wobble of hot air rather than a sine ripple
+            float2 HeatOffset(float2 uv, float t)
+            {
+                float2 p = uv * float2(26.0, 18.0) + float2(0.0, -t * 1.6);
+                float2 i = floor(p), f = frac(p);
+                float best = 8.0; float2 vec = 0;
+                [unroll] for (int y = -1; y <= 1; y++)
+                [unroll] for (int x = -1; x <= 1; x++)
+                {
+                    float2 g = float2(x, y);
+                    float2 o = Hash22(i + g);
+                    o = 0.5 + 0.5 * sin(t * 2.3 + 6.2831 * o);
+                    float2 r = g + o - f;
+                    float d = dot(r, r);
+                    if (d < best) { best = d; vec = r; }
+                }
+                return vec;
+            }
+
             half4 LitFragment(Varyings input) : SV_Target
             {
+                if (_Warp > 0.0)
+                {
+                    float2 q = (input.uv - _WarpRect.xy) / max(_WarpRect.zw - _WarpRect.xy, 1e-5);
+                    float edge = smoothstep(0.0, 0.25, q.x) * smoothstep(1.0, 0.75, q.x) * smoothstep(0.0, 0.2, q.y) * smoothstep(1.0, 0.55, q.y);
+                    input.uv += HeatOffset(q, _OchreCloud.w) * _Warp * edge * (0.55 + 0.45 * q.y);
+                }
                 half4 lit = CommonLitFragment(input, input.color);
+                if (_Premul > 0.5) lit.rgb /= max(lit.a, 1e-3);          // grade the colour, not colour x coverage
                 half3 c = ToDisplay(lit.rgb);
                 half l = dot(c, half3(0.299, 0.587, 0.114));
                 c = lerp(l.xxx, c, _Saturation);
                 c = (c - 0.5) * _Contrast + 0.5 + _Lift;
                 c *= _Brightness;
                 c = lerp(c, _HazeColor.rgb, _Haze);
-                half m = _Mist * saturate((_MistTop - input.worldY) / max(0.001, _MistTop - _MistBottom));
+                if (_CloudShadow > 0.0)
+                {   // a cloud's shadow drifting over sunlit stone: dims, then the sun comes back a touch brighter
+                    float2 cp = input.worldXY * _OchreCloud.x + _OchreCloud.yz * _OchreCloud.w;
+                    half n = SAMPLE_TEXTURE2D(_OchreCloudTex, sampler_OchreCloudTex, cp).r * 0.65
+                           + SAMPLE_TEXTURE2D(_OchreCloudTex, sampler_OchreCloudTex, cp * 2.3 + 0.37).r * 0.35;
+                    half shade = smoothstep(0.42, 0.7, n);
+                    c *= 1.0 + _CloudShadow * (0.3 - shade);
+                }
+                half m = _Mist * saturate((_MistTop - input.worldXY.y) / max(0.001, _MistTop - _MistBottom));
                 c = lerp(c, _MistColor.rgb, m * m * (3.0 - 2.0 * m));
-                return half4(ToLinear(c), lit.a);
+                return half4(ToLinear(c) * (_Premul > 0.5 ? lit.a : 1.0), lit.a);
             }
             ENDHLSL
         }
@@ -134,14 +185,15 @@ Shader "Ochrebound/WorldLit"
                 half4 _Color, _HazeColor, _MistColor;
                 half _Saturation, _Contrast, _Lift, _Brightness, _Haze, _Mist;
                 float _MistTop, _MistBottom;
-            CBUFFER_END
+                half _CloudShadow; float _Warp; float4 _WarpRect;
+             float _Premul; CBUFFER_END
 
             Varyings NormalsRenderingVertex(Attributes input)
             {
                 SetUpSpriteInstanceProperties();
                 input.positionOS = UnityFlipSprite(input.positionOS, unity_SpriteProps.xy);
                 Varyings o = CommonNormalsVertex(input);
-                o.color = input.color * _Color * unity_SpriteColor;
+                o.color = input.color * _Color * unity_SpriteColor; o.color.rgb *= lerp(1.0, o.color.a, _Premul);
                 return o;
             }
 
@@ -181,14 +233,15 @@ Shader "Ochrebound/WorldLit"
                 half4 _Color, _HazeColor, _MistColor;
                 half _Saturation, _Contrast, _Lift, _Brightness, _Haze, _Mist;
                 float _MistTop, _MistBottom;
-            CBUFFER_END
+                half _CloudShadow; float _Warp; float4 _WarpRect;
+             float _Premul; CBUFFER_END
 
             Varyings UnlitVertex(Attributes input)
             {
                 SetUpSpriteInstanceProperties();
                 input.positionOS = UnityFlipSprite(input.positionOS, unity_SpriteProps.xy);
                 Varyings o = CommonUnlitVertex(input);
-                o.color = input.color * _Color * unity_SpriteColor;
+                o.color = input.color * _Color * unity_SpriteColor; o.color.rgb *= lerp(1.0, o.color.a, _Premul);
                 return o;
             }
 
