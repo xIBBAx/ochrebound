@@ -280,6 +280,7 @@ def walkers():
 
 
 def main():
+    import sys as _sys; _sys.path.insert(0, str(Path(__file__).resolve().parent)); import pad4; pad4.undo()   # planes at their painted size
     for d in ("fx", "flags", "far"):
         (OUT / d).mkdir(parents=True, exist_ok=True)
     for f in (OUT / "flags").glob("*.png"):
@@ -289,6 +290,7 @@ def main():
     meta = {"petals": petals(), "flags": flags(), "walkers": walkers()}
     (OUT / "living.json").write_text(json.dumps(meta, indent=1))
     print("petals", len(meta["petals"]), "flags", len(meta["flags"]), "walkers", len(meta["walkers"]))
+    pad4.apply()                                                     # last: GPU-compressible sizes
 
 
 if __name__ == "__main__":

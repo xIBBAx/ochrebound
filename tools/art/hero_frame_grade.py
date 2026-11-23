@@ -149,6 +149,7 @@ def extras():
 
 
 def main():
+    import sys as _sys; _sys.path.insert(0, str(Path(__file__).resolve().parent)); import pad4; pad4.undo()   # planes at their painted size
     DST.mkdir(parents=True, exist_ok=True)
     meta = json.loads((SRC / "hero_frame.json").read_text())
     meta["ppm"] = PPM
