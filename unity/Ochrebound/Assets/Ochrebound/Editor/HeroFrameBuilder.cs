@@ -370,7 +370,7 @@ namespace Ochrebound.EditorTools
             }
             Point("Key (afternoon sun, upper left)", new Vector2(-4f, Hm + 5f), new Color(1f, 0.86f, 0.62f), 28f, 0.16f, 4f);
             var doorC = W((walk.door_px[0] + walk.door_px[2]) / 2f + pad, (walk.door_px[1] + walk.door_px[3]) / 2f + pad);
-            Point("The Door's warmth", doorC + new Vector2(-0.4f, 0.2f), new Color(1f, 0.8f, 0.5f), 3.2f, 0.22f, 1.2f);
+            Point("The Door's warmth", doorC + new Vector2(-0.4f, 0.2f), new Color(1f, 0.8f, 0.5f), 3.2f, 0.11f, 1.2f);
             var kaiRim = Point("Kai rim (sun side)", new Vector2(6.21f - 0.95f, bridge + 1.8f), new Color(1f, 0.8f, 0.52f), 2.4f, 0.6f, 0.45f, 3);
 
             // air: sunlit motes at the Door, a chimney's smoke
@@ -398,7 +398,7 @@ namespace Ochrebound.EditorTools
             {
                 var gl = new GameObject("The Door's breath of light"); gl.transform.position = new Vector3(doorC.x - 0.15f, doorC.y - 0.1f, 0f);
                 gl.transform.localScale = Vector3.one * 1.9f;
-                var gsr = gl.AddComponent<SpriteRenderer>(); gsr.sprite = glowSp; gsr.sortingOrder = -21; gsr.color = new Color(1f, 1f, 1f, 0.2f);
+                var gsr = gl.AddComponent<SpriteRenderer>(); gsr.sprite = glowSp; gsr.sortingOrder = -21; gsr.color = new Color(1f, 1f, 1f, 0.09f);   // a subtle aura (owner): the painted wood stays legible
                 gsr.sharedMaterial = AssetDatabase.LoadAssetAtPath<Material>(ProjectSetup.Materials + "/FxAdditive.mat");
                 var life = gl.AddComponent<PlateLife>(); life.Kind = PlateLife.Mode.Breathe; life.Period = 5.5f; life.Amount = 6f;
             }

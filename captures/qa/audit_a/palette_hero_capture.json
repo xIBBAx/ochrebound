@@ -1,0 +1,146 @@
+[
+  {
+    "role": "sky",
+    "hex": "#cbd4de",
+    "uv": [
+      0.6349803410372039,
+      0.05
+    ],
+    "sample_radius_px": 4,
+    "source_sha256": "e5e8f9136da41f6fbb2171ba0ff5b3c659222bcbc269d005b9e644e345bf42a2",
+    "reference_id": null,
+    "note": "Median encoded RGB; review ICC/color interpretation before locking."
+  },
+  {
+    "role": "citadel_limestone",
+    "hex": "#c1bccc",
+    "uv": [
+      0.5393553410372041,
+      0.135
+    ],
+    "sample_radius_px": 4,
+    "source_sha256": "e5e8f9136da41f6fbb2171ba0ff5b3c659222bcbc269d005b9e644e345bf42a2",
+    "reference_id": null,
+    "note": "Median encoded RGB; review ICC/color interpretation before locking."
+  },
+  {
+    "role": "upper_town_wall",
+    "hex": "#dbcdca",
+    "uv": [
+      0.595605341037204,
+      0.205
+    ],
+    "sample_radius_px": 4,
+    "source_sha256": "e5e8f9136da41f6fbb2171ba0ff5b3c659222bcbc269d005b9e644e345bf42a2",
+    "reference_id": null,
+    "note": "Median encoded RGB; review ICC/color interpretation before locking."
+  },
+  {
+    "role": "aqueduct_stone",
+    "hex": "#bea89e",
+    "uv": [
+      0.7643553410372039,
+      0.43
+    ],
+    "sample_radius_px": 4,
+    "source_sha256": "e5e8f9136da41f6fbb2171ba0ff5b3c659222bcbc269d005b9e644e345bf42a2",
+    "reference_id": null,
+    "note": "Median encoded RGB; review ICC/color interpretation before locking."
+  },
+  {
+    "role": "midtown_white_wall",
+    "hex": "#e5c5ab",
+    "uv": [
+      0.43248034103720406,
+      0.69
+    ],
+    "sample_radius_px": 4,
+    "source_sha256": "e5e8f9136da41f6fbb2171ba0ff5b3c659222bcbc269d005b9e644e345bf42a2",
+    "reference_id": null,
+    "note": "Median encoded RGB; review ICC/color interpretation before locking."
+  },
+  {
+    "role": "awning_terracotta",
+    "hex": "#cf602a",
+    "uv": [
+      0.3087303410372041,
+      0.33
+    ],
+    "sample_radius_px": 4,
+    "source_sha256": "e5e8f9136da41f6fbb2171ba0ff5b3c659222bcbc269d005b9e644e345bf42a2",
+    "reference_id": null,
+    "note": "Median encoded RGB; review ICC/color interpretation before locking."
+  },
+  {
+    "role": "press_house_wall",
+    "hex": "#453015",
+    "uv": [
+      0.0049803410372040524,
+      0.22
+    ],
+    "sample_radius_px": 4,
+    "source_sha256": "e5e8f9136da41f6fbb2171ba0ff5b3c659222bcbc269d005b9e644e345bf42a2",
+    "reference_id": null,
+    "note": "Median encoded RGB; review ICC/color interpretation before locking."
+  },
+  {
+    "role": "door_wood",
+    "hex": "#ffd992",
+    "uv": [
+      0.9612303410372041,
+      0.5
+    ],
+    "sample_radius_px": 4,
+    "source_sha256": "e5e8f9136da41f6fbb2171ba0ff5b3c659222bcbc269d005b9e644e345bf42a2",
+    "reference_id": null,
+    "note": "Median encoded RGB; review ICC/color interpretation before locking."
+  },
+  {
+    "role": "door_stone",
+    "hex": "#a88e71",
+    "uv": [
+      0.9049803410372039,
+      0.28
+    ],
+    "sample_radius_px": 4,
+    "source_sha256": "e5e8f9136da41f6fbb2171ba0ff5b3c659222bcbc269d005b9e644e345bf42a2",
+    "reference_id": null,
+    "note": "Median encoded RGB; review ICC/color interpretation before locking."
+  },
+  {
+    "role": "bridge_stone",
+    "hex": "#b77b51",
+    "uv": [
+      0.44373034103720405,
+      0.86
+    ],
+    "sample_radius_px": 4,
+    "source_sha256": "e5e8f9136da41f6fbb2171ba0ff5b3c659222bcbc269d005b9e644e345bf42a2",
+    "reference_id": null,
+    "note": "Median encoded RGB; review ICC/color interpretation before locking."
+  },
+  {
+    "role": "foliage",
+    "hex": "#e8e3e1",
+    "uv": [
+      0.9724803410372042,
+      0.12
+    ],
+    "sample_radius_px": 4,
+    "source_sha256": "e5e8f9136da41f6fbb2171ba0ff5b3c659222bcbc269d005b9e644e345bf42a2",
+    "reference_id": null,
+    "note": "Median encoded RGB; review ICC/color interpretation before locking."
+  },
+  {
+    "role": "grass",
+    "hex": "#926447",
+    "uv": [
+      0.747480341037204,
+      0.74
+    ],
+    "sample_radius_px": 4,
+    "source_sha256": "e5e8f9136da41f6fbb2171ba0ff5b3c659222bcbc269d005b9e644e345bf42a2",
+    "reference_id": null,
+    "note": "Median encoded RGB; review ICC/color interpretation before locking."
+  }
+]

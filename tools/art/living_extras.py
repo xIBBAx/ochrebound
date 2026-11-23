@@ -267,6 +267,76 @@ def painted_only(a, panel, k, ox):
     return out, True
 
 
+def bridge_fill():
+    """The bridge's face under the painting's dark foreground leaves: the split moved the leaves to their own (faster)
+    plane and LaMa smeared the stone beneath; every camera but each panel's own shows the smear as the leaves slide
+    off. Each smear is refilled with the painting's own masonry from the same rows (courses stay on their lines),
+    shifted sideways by the offset whose surroundings match the hole's surroundings best, joins feathered."""
+    global _PLATE
+    if _PLATE is None:
+        _PLATE = np.asarray(Image.open(ROOT / "ArtDirection/plate_123_x2.png").convert("RGB")).astype(np.int16)
+        hf_clean = np.asarray(Image.open(ROOT / "ArtDirection/hero_frame/plate_clean.png").convert("RGB")).astype(np.int16)
+        _PLATE[:, :hf_clean.shape[1]] = hf_clean
+    jobs = [(ART / "L4.png", ROOT / "ArtDirection/hero_frame/L4.png", 0)]
+    for n in (2, 3, 4, 5):
+        d = ART / f"Panel{n}"
+        if not (d / f"panel{n}.json").exists():
+            break
+        jobs.append((d / "L4.png", ROOT / f"ArtDirection/panel{n}/L4.png", json.loads((d / f"panel{n}.json").read_text())["origin_px"][0]))
+    for p, src_p, ox in jobs:
+        if not src_p.exists():
+            continue
+        key, mark = original(p)
+        a = np.asarray(Image.open(p).convert("RGBA")).copy()
+        src = np.asarray(Image.open(src_p).convert("RGBA")).astype(np.int16)
+        H, W = a.shape[:2]
+        can = np.zeros((H, W, 3), np.int16); xs = np.arange(W) + ox - 200; okx = (xs >= 0) & (xs < _PLATE.shape[1])
+        can[200:200 + _PLATE.shape[0], okx] = _PLATE[:, xs[okx]]
+        own = (src[..., 3] > 200) & (np.abs(src[..., :3] - can).max(2) <= 8)
+        band = np.zeros((H, W), bool); band[1600:1980] = True
+        holes = cv2.morphologyEx(((src[..., 3] > 200) & ~own & band).astype(np.uint8), cv2.MORPH_OPEN, np.ones((7, 7), np.uint8))
+        n_, lab, st, _ = cv2.connectedComponentsWithStats(holes, 8)
+        rgb = a[..., :3].astype(np.float32); done = 0
+        ownd = own & (a[..., 3] > 200)
+        for i in range(1, n_):
+            if st[i, 4] < 3000:
+                continue
+            m = cv2.dilate((lab == i).astype(np.uint8), np.ones((9, 9), np.uint8)).astype(bool) & (a[..., 3] > 200)
+            ys, xs_ = np.nonzero(m)
+            ring = cv2.dilate(m.astype(np.uint8), np.ones((41, 41), np.uint8)).astype(bool) & ~m & ownd
+            ry, rx = np.nonzero(ring)
+            best = None
+            usable = ownd | (a[..., 3] < 30)                                 # painted stone, or an arch's opening
+            for d in range(-1600, 1601, 4):
+                if abs(d) < st[i, 2] + 8:
+                    continue
+                sx = xs_ - d
+                if sx.min() < 0 or sx.max() >= W:
+                    continue
+                if usable[ys, sx].mean() < 0.97 or ownd[ys, sx].mean() < 0.6:
+                    continue
+                rsx = rx - d
+                okr = (rsx >= 0) & (rsx < W)
+                if okr.mean() < 0.9:
+                    continue
+                sc = float(np.mean((rgb[ry[okr], rx[okr]] - rgb[ry[okr], rsx[okr]]) ** 2))
+                if best is None or sc < best[0]:
+                    best = (sc, d)
+            if best is None:
+                continue
+            d = best[1]
+            wgt = np.clip(cv2.distanceTransform(m.astype(np.uint8), cv2.DIST_L2, 5) / 10.0, 0, 1)
+            yy, xx = np.nonzero(m)
+            rgb[yy, xx] = rgb[yy, xx] * (1 - wgt[yy, xx, None]) + rgb[yy, xx - d] * wgt[yy, xx, None]
+            sa = a[yy, xx - d, 3].astype(np.float32); ta = a[yy, xx, 3].astype(np.float32)      # openings come along
+            a[yy, xx, 3] = np.minimum(ta, ta * (1 - wgt[yy, xx]) + sa * wgt[yy, xx]).astype(np.uint8)
+            done += 1
+        if done:
+            a[..., :3] = np.clip(rgb + 0.5, 0, 255).astype(np.uint8)
+            Image.fromarray(a).save(p); mark.write_text(sha(p))
+        print(f"bridge fill: {p.parent.name}/{p.name}: {done} smears refilled with the painting's own masonry", flush=True)
+
+
 def flags():
     """Small saturated red-orange marks with open sky around them, high on a far plane: pennants."""
     found = []
@@ -341,6 +411,7 @@ def main():
     Image.fromarray(tileable_noise()).save(OUT / "fx/cloud_noise.png")
     Image.fromarray(bokeh()).save(OUT / "fx/bokeh.png")
     meta = {"petals": petals(), "flags": flags(), "walkers": walkers()}
+    bridge_fill()
     (OUT / "living.json").write_text(json.dumps(meta, indent=1))
     print("petals", len(meta["petals"]), "flags", len(meta["flags"]), "walkers", len(meta["walkers"]))
     pad4.apply()                                                     # last: GPU-compressible sizes
