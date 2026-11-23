@@ -62,7 +62,7 @@
 <script>
 (() => {
   "use strict";
-  const M = /*MANIFEST*/null, FILM = /*FILM*/null;
+  const M = /*MANIFEST*/null, FILM = /*FILM*/null, MUSIC = /*MUSIC*/null;
   const $ = (id) => document.getElementById(id);
   const total = Object.values(M).reduce((a, f) => a + f.size, 0);
   let got = 0;
@@ -112,6 +112,19 @@
     return gameReady;
   }
 
+  // the lo-fi track: the page plays it from the Play click (under the film); at the crossfade the game takes it over at
+  // the very same moment (Unity: "Lo-fi music".Begin(seconds)), so it is one continuous piece of music, never two
+  const music = MUSIC ? Object.assign(new Audio(MUSIC), { loop: true, preload: "auto", volume: 0.7 }) : null;
+  function handMusic() {
+    if (!music || !unity) return;
+    const t = music.paused ? 0 : music.currentTime + 0.12;
+    try { unity.SendMessage("Lo-fi music", "Begin", t.toFixed(3)); } catch (e) { return; }   // no game: the page keeps playing
+    if (music.paused) return;
+    const v0 = music.volume, t0 = performance.now();
+    const fade = () => { const k = Math.min(1, (performance.now() - t0) / 350); music.volume = v0 * (1 - k); if (k < 1) requestAnimationFrame(fade); else music.pause(); };
+    requestAnimationFrame(fade);
+  }
+
   let leaving = false;
   async function intoGame() {
     if (leaving) return; leaving = true;
@@ -121,6 +134,7 @@
     $("vid").pause(); $("film").hidden = true; $("skip").hidden = true; $("title").hidden = true;
     gold.classList.add("wait");
     try { await bootGame(); } catch (e) { console.error(e); }
+    handMusic();
     gold.classList.remove("wait");
     gold.style.transition = "opacity 1600ms cubic-bezier(.22,.61,.36,1)"; gold.style.opacity = 0;
     $("cv").focus();
@@ -128,6 +142,7 @@
 
   async function play() {
     $("play").disabled = true;
+    if (music) music.play().catch(() => {});                           // inside the click: the browser lets it sound
     bootGame().catch((e) => console.error(e));                          // the game loads under the film
     if (!FILM) { $("title").style.opacity = 0; return intoGame(); }
     const v = $("vid"), film = $("film");

@@ -304,7 +304,8 @@ namespace Ochrebound.EditorTools
             {
                 var clip = AssetDatabase.LoadAssetAtPath<AudioClip>(AssetDatabase.GUIDToAssetPath(music[0]));
                 var mgo = new GameObject("Lo-fi music"); var src = mgo.AddComponent<AudioSource>();
-                src.clip = clip; src.loop = true; src.playOnAwake = true; src.spatialBlend = 0f; src.volume = 0.7f; src.priority = 0;
+                src.clip = clip; src.loop = true; src.playOnAwake = false; src.spatialBlend = 0f; src.volume = 0.7f; src.priority = 0;
+                mgo.AddComponent<Ochrebound.Game.Audio.WebMusic>();       // plays at once; on the web, carries on the page's copy
             }
         }
 
