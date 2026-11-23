@@ -85,7 +85,7 @@ def main():
     (out / "index.html").write_text(tpl.replace("/*MANIFEST*/null", json.dumps(manifest)).replace("/*FILM*/null", json.dumps(film))
                                     .replace("/*MUSIC*/null", json.dumps(music)))
     (out / "robots.txt").write_text("User-agent: *\nDisallow: /\n")
-    (out / "_headers").write_text("/*\n  X-Robots-Tag: noindex\n  X-Content-Type-Options: nosniff\n/Build/*\n  Cache-Control: public, max-age=31536000, immutable\n/StreamingAssets/*\n  Cache-Control: public, max-age=86400\n/film/*\n  Cache-Control: public, max-age=86400\n/music/*\n  Cache-Control: public, max-age=86400\n")
+    (out / "_headers").write_text("/*\n  X-Robots-Tag: noindex\n  X-Content-Type-Options: nosniff\n/\n  Cache-Control: no-cache\n/index.html\n  Cache-Control: no-cache\n/Build/*\n  Cache-Control: public, max-age=31536000, immutable\n/StreamingAssets/*\n  Cache-Control: public, max-age=86400\n/film/*\n  Cache-Control: public, max-age=86400\n/music/*\n  Cache-Control: public, max-age=86400\n")
     total = sum(f.stat().st_size for f in out.rglob("*") if f.is_file())
     big = max(f.stat().st_size for f in out.rglob("*") if f.is_file())
     print(json.dumps({k: (v.get("size"), len(v.get("parts", [])) or 1) for k, v in manifest.items()}))
