@@ -59,6 +59,13 @@ namespace Ochrebound.EditorTools
                         name = "Standalone", overridden = true, maxTextureSize = 4096,
                         format = TextureImporterFormat.RG16, textureCompression = TextureImporterCompression.Uncompressed,
                     });
+                    // the website too: without its own override WebGL kept the page as RGB24 (48 MB each); the shader
+                    // reads only .rg, so RG16 there is exactly lossless and a third smaller
+                    mi.SetPlatformTextureSettings(new TextureImporterPlatformSettings
+                    {
+                        name = "WebGL", overridden = true, maxTextureSize = 4096,
+                        format = TextureImporterFormat.RG16, textureCompression = TextureImporterCompression.Uncompressed,
+                    });
                     mi.SaveAndReimport();
                     maskTex = AssetDatabase.LoadAssetAtPath<Texture2D>(mskPath);
                 }
