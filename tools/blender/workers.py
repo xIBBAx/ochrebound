@@ -179,7 +179,7 @@ def dyer_cycle():
     ]
     samples = [0.0, 0.35, 0.7, 1.05, 1.4, 1.75, 2.1, 2.35, 2.6, 2.85, 3.1, 3.5, 3.9, 4.2, 4.5, 4.8, 5.1, 5.5, 5.9, 6.25, 6.6, 7.0, 7.4, 7.9]
     events = {"2.1": "dye_dip", "3.1": "dye_dip", "4.5": "dye_wring", "6.6": "cloth_hang"}
-    garb = {"cloth": "shadow_cloth", "cloth2": "shadow_figure", "wrap": "teal_tile", "apron": "linen_ochre", "hem": 1.25, "flare": 0.24, "sleeve": "shadow_figure"}
+    garb = {"skin": "town_skin", "cloth": "tunic_teal", "cloth2": "linen", "wrap": "vellum_red", "apron": "linen_ochre", "hem": 1.25, "flare": 0.24, "sleeve": "tunic_teal"}
 
     def tool(B, obj, t, fig):
         hn, hf = fig["hands"]["near"], fig["hands"]["far"]
@@ -215,7 +215,7 @@ def orrin_cycle():
     samples = [0.0, 0.4, 0.8, 1.2, 1.6, 2.0, 2.4, 2.7, 3.0, 3.25, 3.5, 3.9, 4.3, 4.7, 5.1, 5.6, 6.1, 6.6, 7.2, 7.8]
     events = {"3.0": "press", "1.6": "paper_lay", "7.2": "paper_lay"}
     lever = {"2.4": 18.0, "2.7": 6.0, "3.0": -24.0, "3.25": -24.0, "3.5": -22.0, "3.9": -2.0, "4.3": 18.0}
-    garb = {"cloth": "shadow_cloth", "cloth2": "shadow_figure", "cap": "shadow_figure", "apron": "ink", "hem": 0.7, "flare": 0.14}
+    garb = {"skin": "town_skin", "cloth": "tunic_ochre", "cloth2": "tunic_indigo", "cap": "linen", "apron": "ink", "hem": 0.7, "flare": 0.14}
 
     def tool(B, obj, t, fig):
         hn, hf = fig["hands"]["near"], fig["hands"]["far"]
@@ -239,7 +239,7 @@ def hesper_cycle():
     ]
     samples = [0.0, 0.2, 0.35, 0.45, 0.55, 0.62, 0.7, 0.8, 1.0, 1.3, 1.7]
     events = {"0.62": "mallet"}
-    garb = {"cloth": "shadow_cloth", "cloth2": "shadow_figure", "wrap": "linen_ochre", "hem": 0.95, "flare": 0.16}
+    garb = {"skin": "town_skin", "cloth": "tunic_red", "cloth2": "timber_dark", "wrap": "linen_ochre", "hem": 0.95, "flare": 0.16}
 
     def tool(B, obj, t, fig):
         h = fig["hands"]["near"]
@@ -269,7 +269,7 @@ def joiner_cycle():
     ]
     samples = [0.0, 0.2, 0.4, 0.6, 0.85, 1.1, 1.3, 1.5, 1.7, 1.95, 2.2, 2.6, 3.0, 3.9, 4.2]
     events = {"0.4": "plane", "1.5": "plane"}
-    garb = {"cloth": "shadow_cloth", "cloth2": "shadow_figure", "cap": "linen_ochre", "apron": "cat_dark", "hem": 0.65, "flare": 0.15}
+    garb = {"skin": "town_skin", "cloth": "tunic_indigo", "cloth2": "timber_dark", "cap": "linen_ochre", "apron": "cat_dark", "hem": 0.65, "flare": 0.15}
 
     def tool(B, obj, t, fig):
         h = (fig["hands"]["near"] + fig["hands"]["far"]) / 2
@@ -291,7 +291,7 @@ def drafter_cycle():
     ]
     samples = [0.0, 0.6, 1.2, 1.7, 2.2, 2.6, 3.0, 3.6, 4.5]
     events = {"2.2": "paper_lay"}
-    garb = {"cloth": "shadow_cloth", "cloth2": "shadow_figure", "wrap": "indigo_shutter", "hem": 1.1, "flare": 0.14}
+    garb = {"skin": "town_skin", "cloth": "linen", "cloth2": "tunic_indigo", "wrap": "tunic_teal", "hem": 1.1, "flare": 0.14}
 
     def tool(B, obj, t, fig):
         if 0.9 <= t < 2.4:
@@ -375,6 +375,10 @@ def build(B):
     for make in CYCLES:
         c = make()
         drawings = []
+        # twice the drawings: an eased in-between at the midpoint of every sampled interval (the keyed contacts stay
+        # on their own drawings, so the sounds and the press lever land exactly where they did)
+        base = list(c["samples"]) + [c["loop_s"]]
+        c["samples"] = sorted(set(round(x, 3) for x in c["samples"]) | {round((a + b) / 2, 3) for a, b in zip(base, base[1:])})
         for i, t in enumerate(c["samples"]):
             obj = f"prop_w_{c['name']}_{i:02d}"
             pose = keyed(c["keys"], t)

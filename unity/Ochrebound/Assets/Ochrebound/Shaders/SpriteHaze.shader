@@ -17,6 +17,7 @@ Shader "Ochrebound/SpriteHaze"
         _MistTop ("Mist top (world y)", Float) = 2
         _MistBottom ("Mist bottom (world y)", Float) = -2
         _Mist ("Mist", Range(0, 1)) = 0
+        _InkSoften ("Soften ink lines (loose far edges)", Range(0, 1)) = 0
     }
     SubShader
     {
@@ -35,7 +36,7 @@ Shader "Ochrebound/SpriteHaze"
             TEXTURE2D(_MainTex); SAMPLER(sampler_MainTex);
             CBUFFER_START(UnityPerMaterial)
                 half4 _HazeColor, _ShadeColor, _MistColor;
-                half _Haze, _Shade, _Saturation, _Brightness, _Mist;
+                half _Haze, _Shade, _Saturation, _Brightness, _Mist, _InkSoften;
                 float _MistTop, _MistBottom;
             CBUFFER_END
 
@@ -56,6 +57,8 @@ Shader "Ochrebound/SpriteHaze"
                 half4 t = SAMPLE_TEXTURE2D(_MainTex, sampler_MainTex, i.uv) * i.color;
                 half lum = dot(t.rgb, half3(0.299, 0.587, 0.114));
                 half3 c = lerp(lum.xxx, t.rgb, _Saturation) * _Brightness;
+                // the farther the plane, the less it is drawn: ink lines melt into the cool shade (edges stay loose)
+                c = lerp(c, _ShadeColor.rgb * 0.8, smoothstep(0.32, 0.05, lum) * _InkSoften);
                 // shaded side: the darker the paint, the more it takes the cool sky colour (blue shadows, never grey)
                 half dark = saturate(1.0 - lum * 1.25);
                 c = lerp(c, c * 0.55 + _ShadeColor.rgb * 0.55, dark * _Shade);

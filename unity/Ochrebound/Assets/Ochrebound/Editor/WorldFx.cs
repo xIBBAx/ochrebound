@@ -46,19 +46,19 @@ namespace Ochrebound.EditorTools
             var shaftSp = AssetDatabase.LoadAssetAtPath<Sprite>($"{Fx}/shaft.png"); Tex("shaft.png");
             shaftSp = AssetDatabase.LoadAssetAtPath<Sprite>($"{Fx}/shaft.png");
             var add = Mat("FxAdditive", "Ochrebound/SpriteAdditive", Tex("mote.png"), 1f);
-            var shaftMat = Mat("FxShaft", "Ochrebound/SpriteAdditive", shaftSp.texture, 1f);
+            var shaftMat = Mat("FxShaft", "Ochrebound/GodRay", shaftSp.texture, 1f);
 
             // sun from the upper left: shafts lean right as they fall, through the market, the Presshouse, the bridge
-            var shafts = new (float x, float w, float a)[] { (4.6f, 1.6f, 0.12f), (8.9f, 2.2f, 0.10f), (14.2f, 1.8f, 0.11f), (32.5f, 2.0f, 0.11f), (38.2f, 1.4f, 0.09f), (53f, 2.0f, 0.10f), (63.4f, 1.6f, 0.09f) };
+            var shafts = new (float x, float w, float a)[] { (3.4f, 2.4f, 0.22f), (8.6f, 3.0f, 0.18f), (16.4f, 2.6f, 0.2f), (33.5f, 3.2f, 0.22f), (40.5f, 2.2f, 0.18f), (51.5f, 3.0f, 0.2f), (66f, 2.6f, 0.18f), (80f, 3.0f, 0.18f), (93f, 2.6f, 0.16f) };
             var sroot = new GameObject("Sun shafts").transform; sroot.SetParent(root, false);
             for (int i = 0; i < shafts.Length; i++)
             {
                 var (x, w, a) = shafts[i];
                 var go = new GameObject($"Shaft {i}"); go.transform.SetParent(sroot, false);
-                var sr = go.AddComponent<SpriteRenderer>(); sr.sprite = shaftSp; sr.sharedMaterial = shaftMat; sr.sortingOrder = 5;
+                var sr = go.AddComponent<SpriteRenderer>(); sr.sprite = shaftSp; sr.sharedMaterial = shaftMat; sr.sortingOrder = -38;   // in the air over the lower town, behind the street
                 var mpb = new MaterialPropertyBlock(); mpb.SetColor("_Color", new Color(1f, 0.88f, 0.66f, a)); sr.SetPropertyBlock(mpb);
-                go.transform.position = new Vector3(x, 3.8f, 0); go.transform.localRotation = Quaternion.Euler(0, 0, 24f);
-                go.transform.localScale = new Vector3(w / (128f / 128f), 10f / 4f, 1f);   // 1 m x 4 m sprite -> w x 10 m
+                go.transform.position = new Vector3(x, 3.0f, 0); go.transform.localRotation = Quaternion.Euler(0, 0, 26f);   // from the roofline down, never across open sky
+                go.transform.localScale = new Vector3(w / 1.5f, 7.4f / 6f, 1f);           // 1.5 m x 6 m sprite -> w x 7.4 m
                 var ls = go.AddComponent<LightShaft>(); ls.Alpha = a; ls.Phase = i * 0.37f; ls.Period = 9f + i % 3 * 2.5f;
             }
 

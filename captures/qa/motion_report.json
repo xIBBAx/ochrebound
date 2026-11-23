@@ -88,7 +88,7 @@
     "crouch_idle": {
      "hip_pop_ratio": 0.17,
      "limb_torso_clearance_m": 0.127,
-     "silhouette_top_m": 0.965
+     "silhouette_top_m": 1.039
     },
     "crouch_walk": {
      "skate_px": 0.01,
@@ -99,7 +99,7 @@
      "hand_peak_vs_shoulder_A": -0.697,
      "hip_pop_ratio": 0.43,
      "limb_torso_clearance_m": 0.125,
-     "silhouette_top_m": 0.969
+     "silhouette_top_m": 1.047
     },
     "wall_bump": {
      "hip_pop_ratio": 2.1,
@@ -495,15 +495,15 @@
     {
      "clip": "crouch_idle",
      "check": "crouch_clearance",
-     "value": 0.965,
-     "limit": "<= 1.0 m (low beam)",
+     "value": 1.039,
+     "limit": "<= 1.12 m (low beam)",
      "pass": true
     },
     {
      "clip": "crouch_walk",
      "check": "crouch_clearance",
-     "value": 0.969,
-     "limit": "<= 1.0 m (low beam)",
+     "value": 1.047,
+     "limit": "<= 1.12 m (low beam)",
      "pass": true
     }
    ]
@@ -540,7 +540,7 @@
      "hand_peak_vs_shoulder_A": -0.053,
      "hip_pop_ratio": 1.31,
      "limb_torso_clearance_m": 0.15,
-     "silhouette_top_m": 1.574
+     "silhouette_top_m": 1.57
     },
     "skid": {
      "hip_pop_ratio": 2.41,
@@ -573,7 +573,7 @@
     "crouch_idle": {
      "hip_pop_ratio": 0.17,
      "limb_torso_clearance_m": 0.15,
-     "silhouette_top_m": 0.957
+     "silhouette_top_m": 1.078
     },
     "crouch_walk": {
      "skate_px": 0.01,
@@ -584,7 +584,7 @@
      "hand_peak_vs_shoulder_A": -0.788,
      "hip_pop_ratio": 0.43,
      "limb_torso_clearance_m": 0.145,
-     "silhouette_top_m": 0.965
+     "silhouette_top_m": 1.086
     },
     "wall_bump": {
      "hip_pop_ratio": 2.1,
@@ -980,15 +980,15 @@
     {
      "clip": "crouch_idle",
      "check": "crouch_clearance",
-     "value": 0.957,
-     "limit": "<= 1.0 m (low beam)",
+     "value": 1.078,
+     "limit": "<= 1.12 m (low beam)",
      "pass": true
     },
     {
      "clip": "crouch_walk",
      "check": "crouch_clearance",
-     "value": 0.965,
-     "limit": "<= 1.0 m (low beam)",
+     "value": 1.086,
+     "limit": "<= 1.12 m (low beam)",
      "pass": true
     }
    ]

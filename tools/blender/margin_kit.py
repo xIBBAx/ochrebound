@@ -266,13 +266,24 @@ def olive(B, col, obj, x, y, base, R, s=1.0):
 
 
 def cypress(B, col, obj, x, y, base, R, h=None):
+    """A Mediterranean cypress: a dense flame of small leaf clumps inside a tapered profile (widest a third of the way
+    up, a soft point), darker in its core, so it reads as foliage, not a stack of beads."""
     h = h or R.uniform(3.2, 5.0)
-    B.cyl(col, obj, "timber_dark", (x, y, base), (x, y, base + 0.5), 0.09, seg=6)
-    n = 9
-    for k in range(n):
-        t = k / (n - 1)
-        r = 0.48 * (1 - t) ** 0.7 + 0.06
-        B.sphere(col, obj, "cypress" if k % 3 else "foliage_dark", (x + R.uniform(-0.04, 0.04), y, base + 0.5 + t * (h - 0.6)), r, 1.0, 1.0, 1.5, seg=8)
+    B.cyl(col, obj, "timber_dark", (x, y, base), (x, y, base + 0.45), 0.08, seg=6)
+    w = 0.42 * h / 4.2
+    core = int(10 + h * 3)
+    for k in range(core):                                   # the dark core first
+        t = R.uniform(0.05, 0.92)
+        prof = w * (1.0 - abs(t - 0.32) / 0.68) ** 0.8 * (1.0 if t > 0.32 else 0.75 + 0.78 * t)
+        B.sphere(col, obj, "foliage_dark", (x + R.uniform(-0.3, 0.3) * prof, y + 0.05, base + 0.35 + t * (h - 0.4)),
+                 R.uniform(0.16, 0.24) * h / 4.2, 1.0, 1.0, 1.25, seg=7)
+    for k in range(int(core * 1.8)):                        # the sunlit clumps on the surface
+        t = R.uniform(0.0, 1.0) ** 0.9
+        prof = w * max(0.12, (1.0 - abs(t - 0.32) / 0.68)) ** 0.8 * (1.0 if t > 0.32 else 0.75 + 0.78 * t)
+        side = R.uniform(-1.0, 1.0)
+        B.sphere(col, obj, "cypress" if R.random() < 0.7 else "foliage_dark",
+                 (x + side * prof, y - 0.05 + R.uniform(-0.05, 0.05), base + 0.35 + t * (h - 0.35)),
+                 R.uniform(0.09, 0.16) * h / 4.2 * (1.2 - 0.6 * t), 1.1, 1.0, 1.3, seg=6)
 
 
 def palm(B, col, obj, x, y, base, R, h=None):
@@ -303,10 +314,12 @@ def fern(B, col, obj, x, y, base, R, s=1.0):
 
 
 def shrub(B, col, obj, x, y, base, R, s=1.0):
-    for k in range(R.randint(4, 7)):
-        B.sphere(col, obj, R.choice(("foliage", "foliage_dark", "olive_leaf")),
-                 (x + R.uniform(-0.45, 0.45) * s, y + R.uniform(-0.15, 0.15), base + R.uniform(0.1, 0.45) * s),
-                 R.uniform(0.22, 0.38) * s, 1.3, 1.0, 0.8, seg=8)
+    """A low shrub grounded on its bed: many small clumps, flat-bottomed, darker underneath."""
+    for k in range(R.randint(14, 22)):
+        u = R.uniform(-1, 1); v = R.random()
+        mat = "foliage_dark" if v < 0.3 else R.choice(("foliage", "foliage", "olive_leaf"))
+        B.sphere(col, obj, mat, (x + u * 0.5 * s, y + R.uniform(-0.15, 0.15), base + (0.08 + 0.42 * v * (1 - 0.5 * abs(u))) * s),
+                 R.uniform(0.12, 0.2) * s, 1.25, 1.0, 0.85, seg=7)
 
 
 # ------------------------------------------------------------------------------------------ landmarks

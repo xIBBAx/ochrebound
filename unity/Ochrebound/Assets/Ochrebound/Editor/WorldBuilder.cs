@@ -129,7 +129,7 @@ namespace Ochrebound.EditorTools
             go.AddComponent<BoxCollider2D>().size = new Vector2(x1 - x0, y1 - y0);
         }
 
-        public const float FarScale = 0.5f, FarTargetY = 3.4f;   // the far town: drawn scale and where the Copyhouse window sits
+        public const float FarScale = 0.5f, FarTargetY = 3.4f, CamYRef = 3.2f;   // CamYRef: the wide shot's usual camera height over the street   // the far town: drawn scale and where the Copyhouse window sits
 
         public static void Build()
         {
@@ -180,15 +180,15 @@ namespace Ochrebound.EditorTools
                 float camX0 = spec.bounds.x0 + hv, camX1 = spec.bounds.x1 - hv;
                 if (name == "far")
                 {
-                    var (sc, off) = ParallaxLayer.Fit(lj.parallax, -7f, 112f, camX0, camX1, hv, 17.0f, 4.0f, 1.5f);
+                    var (sc, off) = ParallaxLayer.Fit(lj.parallax, -7f, 112f, camX0, camX1, hv, 17.0f, 4.0f, CamYRef);
                     // monumental: the far town drawn larger than its strict perspective scale, so it towers over the street
                     sc = Mathf.Max(sc, FarScale);
-                    off = new Vector2((1f - lj.parallax) * camX0 - hv - sc * -7f, FarTargetY - lj.parallax * 1.5f - sc * 17.0f);
+                    off = new Vector2((1f - lj.parallax) * camX0 - hv - sc * -7f, FarTargetY - lj.parallax * CamYRef - sc * 17.0f);
                     lg.Scale = sc; lg.Offset = off;
                 }
                 else if (name == "mid")
                 {
-                    var (sc, off) = ParallaxLayer.Fit(lj.parallax, -7f, 108f, camX0, camX1, hv, 3.4f, 1.9f, 1.5f);
+                    var (sc, off) = ParallaxLayer.Fit(lj.parallax, -7f, 108f, camX0, camX1, hv, 3.4f, 1.9f, CamYRef);
                     lg.Scale = sc; lg.Offset = off;
                 }
                 layers[name] = lg.transform;
@@ -200,7 +200,7 @@ namespace Ochrebound.EditorTools
                 }
             }
             // Meadow Light value stack: each depth lifted toward the sunlit sky haze, its shadows periwinkle, its base in mist
-            Material Haze(string id, Color haze, float h, float shade, float sat, float bright, float mist, float top, float bottom)
+            Material Haze(string id, Color haze, float h, float shade, float sat, float bright, float mist, float top, float bottom, float ink = 0f)
             {
                 string path = ProjectSetup.Materials + $"/Haze_{id}.mat";
                 var m = AssetDatabase.LoadAssetAtPath<Material>(path);
@@ -208,17 +208,18 @@ namespace Ochrebound.EditorTools
                 m.shader = Shader.Find("Ochrebound/SpriteHaze");
                 m.SetColor("_HazeColor", haze); m.SetFloat("_Haze", h); m.SetColor("_ShadeColor", new Color(0.48f, 0.61f, 0.91f));
                 m.SetFloat("_Shade", shade); m.SetFloat("_Saturation", sat); m.SetFloat("_Brightness", bright);
-                m.SetColor("_MistColor", new Color(0.93f, 0.96f, 1f)); m.SetFloat("_Mist", mist); m.SetFloat("_MistTop", top); m.SetFloat("_MistBottom", bottom);
+                m.SetColor("_MistColor", new Color(0.95f, 0.95f, 0.97f)); m.SetFloat("_Mist", mist); m.SetFloat("_MistTop", top); m.SetFloat("_MistBottom", bottom);
+                m.SetFloat("_InkSoften", ink);
                 EditorUtility.SetDirty(m);
                 return m;
             }
             var skyHaze = new Color(0.90f, 0.94f, 1f);
             var stack = new Dictionary<string, Material>
             {
-                { "far", Haze("far", skyHaze, 0.10f, 0.55f, 0.85f, 1.16f, 0.65f, 3.2f, 1.0f) },
-                { "mid", Haze("mid", skyHaze, 0.17f, 0.45f, 0.80f, 1.04f, 0.42f, 3.0f, 0.8f) },
-                { "near", Haze("near", skyHaze, 0.06f, 0.30f, 0.92f, 1.00f, 0.22f, 1.6f, -0.4f) },
-                { "fore", Haze("fore", new Color(0.10f, 0.13f, 0.24f), 0.45f, 0f, 0.85f, 0.92f, 0f, 0f, -1f) },
+                { "far", Haze("far", skyHaze, 0.24f, 0.55f, 0.45f, 0.98f, 0.6f, 3.2f, 1.0f, 0.85f) },
+                { "mid", Haze("mid", skyHaze, 0.12f, 0.75f, 0.65f, 0.80f, 0.45f, 3.0f, 0.8f, 0.55f) },
+                { "near", Haze("near", skyHaze, 0.05f, 0.55f, 0.82f, 0.88f, 0.25f, 1.6f, -0.4f, 0.25f) },
+                { "fore", Haze("fore", new Color(0.09f, 0.11f, 0.2f), 0.55f, 0f, 0.7f, 0.85f, 0f, 0f, -1f, 0f) },
             };
             foreach (var kv in stack)
                 if (layers.TryGetValue(kv.Key, out var lt))
@@ -244,6 +245,29 @@ namespace Ochrebound.EditorTools
                 var sr = Sprite(p.name, PropSprite(p), propRoot, Vector3.zero, -5);
                 deckSegs.Add(sr.transform);
             }
+            // the wind on the GPU (Shaders/SpriteLitWind, driven by WindService): every swaying prop the Blender world
+            // renders as its own sprite (grass and wildflower tufts on the walkway edge, stall awnings, drying sheets)
+            Material WindMat(string id, float sway, float flutter, float speed, float bend, float anchor)
+            {
+                string path = ProjectSetup.Materials + $"/Wind_{id}.mat";
+                var m = AssetDatabase.LoadAssetAtPath<Material>(path);
+                if (m == null) { m = new Material(Shader.Find("Ochrebound/SpriteLitWind")); AssetDatabase.CreateAsset(m, path); }
+                m.shader = Shader.Find("Ochrebound/SpriteLitWind");
+                m.SetFloat("_Sway", sway); m.SetFloat("_Flutter", flutter); m.SetFloat("_Speed", speed); m.SetFloat("_Bend", bend); m.SetFloat("_Anchor", anchor);
+                EditorUtility.SetDirty(m);
+                return m;
+            }
+            var windGrass = WindMat("grass", 0.07f, 0.45f, 2.1f, 1.7f, 0f);      // thin and lively, fixed at the root
+            var windCloth = WindMat("cloth", 0.035f, 0.22f, 1.1f, 2.3f, 1f);     // heavy awnings: slow breathing from the rail
+            var windPaper = WindMat("paper", 0.08f, 0.7f, 2.6f, 1.3f, 1f);       // drying sheets: quick, light, from the peg
+            var windBanner = WindMat("banner", 0.09f, 0.5f, 1.5f, 1.4f, 1f);
+            var windRoot = new GameObject("Wind props").transform;
+            foreach (var p in props.Where(p => p.name.StartsWith("prop_wind_")))
+            {
+                bool grass = p.name.StartsWith("prop_wind_grass_"), paper = p.name.StartsWith("prop_wind_paper_");
+                var sr = Sprite(p.name, PropSprite(p), windRoot, Vector3.zero, grass ? -8 : paper ? -7 : -9);
+                sr.sharedMaterial = grass ? windGrass : paper ? windPaper : windCloth;
+            }
             var lantern = props.FirstOrDefault(p => p.name == "prop_lantern");
             var bannerR = props.FirstOrDefault(p => p.name == "prop_banner_red");
             var bannerT = props.FirstOrDefault(p => p.name == "prop_banner_teal");
@@ -264,6 +288,7 @@ namespace Ochrebound.EditorTools
                 var bp = (bi++ % 2 == 0) ? bannerR : bannerT;
                 if (bp == null) continue;
                 var sr = Sprite("Banner", PropSprite(bp), propRoot, new Vector3(x + 0.05f, y + 4.1f, 0), -6);
+                sr.sharedMaterial = windBanner;                               // the cloth ripples; WindSway swings the pole end
                 var sw = sr.gameObject.AddComponent<WindSway>(); sw.Stiffness = 9f; sw.Damping = 1.2f; sw.Gain = 4.5f; sw.MaxAngle = 28f;
             }
             if (wheel != null)
@@ -316,6 +341,7 @@ namespace Ochrebound.EditorTools
                 {
                     var cl = SetPiece($"prop_w_cloth_{k}", new Vector3(pegs[k], 2.0f, 0f), 1f, -5);
                     if (cl == null) continue;
+                    cl.sharedMaterial = windCloth;
                     var sw = cl.gameObject.AddComponent<WindSway>(); sw.Stiffness = stiff[k]; sw.Damping = damp[k]; sw.Gain = gain[k]; sw.MaxAngle = 22f;
                 }
                 Worker("dyer", at, 0.92f, -4, 1.2f, 3.6f, 0.5f, 11);
@@ -333,6 +359,8 @@ namespace Ochrebound.EditorTools
                 }
                 var orrin = Worker("orrin", at, 0.88f, -9, 1.0f, 3.0f, 0.62f, 23);
                 if (orrin != null) orrin.Lever = leverT;
+                // the counter he works behind (Blender, rendered alone): drawn in front, so he stands on his floor
+                if (P("prop_press_counter") != null) Sprite("Press counter", PropSprite(P("prop_press_counter")), propRoot, Vector3.zero, -7);
             }
             // Hesper on the trestle beam under her bridge: lift, strike, listen
             Worker("hesper", new Vector3(44.6f, 0.2f, 0f), 0.85f, -6, 0.3f, 1.6f, 0.62f, 37);
@@ -362,6 +390,8 @@ namespace Ochrebound.EditorTools
                 amb.Bank = bank; amb.Listener = body.transform;
                 amb.Places.Add(new Ochrebound.Game.Audio.AmbienceDirector.Place { Name = "Saqiya and stream", Category = "water", X = 38f, Radius = 14f, Volume = 0.55f, Loop = true });
                 amb.Places.Add(new Ochrebound.Game.Audio.AmbienceDirector.Place { Name = "Bridge timbers", Category = "bridge", X = 38f, Radius = 9f, Volume = 0.4f, IntervalMin = 4f, IntervalMax = 9f });
+                if (bank.Get("town") != null)   // the market's murmur under the meadow, fading out toward the bridge
+                    amb.Places.Add(new Ochrebound.Game.Audio.AmbienceDirector.Place { Name = "Market murmur", Category = "town", X = 9f, Radius = 15f, Volume = 0.16f, Loop = true });
                 amb.Places.Add(new Ochrebound.Game.Audio.AmbienceDirector.Place { Name = "Notices in the wind", Category = bank.Get("paper_air") != null ? "paper_air" : "paper", X = 9f, Radius = 8f, Volume = 0.4f, IntervalMin = 2.5f, IntervalMax = 6f, OnGust = true });
                 // the Pillars, each by its material (and the town hushes as the stair climbs: AmbienceDirector.TownQuiet*)
                 if (bank.Get("lamp_hiss") != null)
@@ -605,6 +635,7 @@ namespace Ochrebound.EditorTools
 
             BuildPlaceCards(root, camGo, body, display, italic, ui);
             WorldFx.Add(cam);                                            // sun shafts, motes, wind ribbons, birds
+            WorldGrade.Add(cam);                                         // tonemap, warm/cool split grade, bloom, vignette
             BuildOpening(camGo, gameplayCam, sun, layers.TryGetValue("far", out var openingFar) ? openingFar : null, display, text, ui);
             MenuBuilder.Pause(camGo, cam, CameraRigBuilder.BaseOrtho, false);
             MenuBuilder.Touch(camGo, cam, CameraRigBuilder.BaseOrtho);

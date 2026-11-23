@@ -49,6 +49,23 @@ CharacterSelect, CharacterSpawner, the scenes, audio/MANIFEST.json (now with the
 tools/art/paint.py, world_export.py and world_repaint.sh, art/spec/style.json, and Editor/WorldBuilder.cs,
 AmbienceDirector.cs and AudioBankBuilder.cs (Meadow Light). Commit them after a passing setup and test run.
 
+
+## Meadow Light world pass (owner's master steer, 22 Nov, latest; Ishia and Kai frozen; no test suites)
+- **Done in e0e69e3:** wide lens 4.2 m; SpriteHaze value stack; reference sky gradient; CC0 clouds; WorldFx (shafts,
+  motes, ribbons, birds); worker breathing/settle.
+- **In flight (Blender pipeline):** raking sun + sky bounce (`render_world.py`), periwinkle world shadows
+  (`style.json world_shadow_tint`, `paint.py`), tiered citadels + dense far town + spires, Presshouse masonry and
+  counter, bridge piers/trusses/abutments, Drafting Tower masonry/windows/braced balconies, carved serif motto, grass
+  and wildflower tufts (props), awnings/sheets as wind props, folded banners, foreground balustrades and boughs, worker
+  garb in story colours with doubled in-betweens. Render chain: `/mnt/d/ochrebound-web/render_all.sh` then
+  `render_tail.sh` (fore + props from the rebuilt .blend, then `world_repaint.sh frames_meadow2`).
+- **Unity side ready:** `Ochrebound/SpriteLitWind` (URP Sprite-Lit base + sway, global `_OchreWind` from WindService),
+  wind props placed by name (`prop_wind_grass_*`, `_cloth_*`, `_paper_*`), banners/cloths on the wind, Orrin's counter,
+  far/mid CamYRef 3.2, refined shafts behind the street, market murmur, wind fuller with height.
+- **Next:** `world_export.py --src frames_meadow2 --keep-meta --look meadow`, prune stale tiles, WorldBuilder.Build in the
+  live editor (`/mnt/d/ochrebound-tools/um.sh`), full-route panorama (`um/pano.cs`), fix, Windows + WebGL builds,
+  commit, push, merge, deploy (`wrangler deploy --name ochrebound --assets .` from D:/ochrebound-web/dist).
+
 ## Next concrete action
 1. The WebGL candidate (sync to `/mnt/d/ochrebound-web/Ochrebound`, build, `webgl_site.py`), then headed Chrome with
    `web_play.js`: films (autoplay after the first key), Recollections, the threshold, crouch, save, reopen.
