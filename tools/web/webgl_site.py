@@ -25,6 +25,8 @@ def main():
     ap.add_argument("--template", default="webgl_index.html")
     ap.add_argument("--film", default=None, help="the opening cinematic (mp4), played over the loading game")
     ap.add_argument("--title", default=None, help="the title backdrop image (any format; written as title.webp)")
+    ap.add_argument("--music", default=None, help="the lo-fi track the page plays under the film (encoded to AAC)")
+    ap.add_argument("--no-streaming", action="store_true", help="leave StreamingAssets out (a build that plays no films from it)")
     a = ap.parse_args()
     build, out = Path(a.build), Path(a.out)
     names = {}
@@ -55,7 +57,7 @@ def main():
                 parts.append({"url": "Build/" + pn, "size": len(chunk)})
             manifest[key] = {"parts": parts, "size": len(data)}
     # the films stream from StreamingAssets (VideoPlayer URLs), never through the bundle; each stays under the host's limit
-    sa = build / "StreamingAssets"
+    sa = build / ("StreamingAssets" if not a.no_streaming else "__none__")
     if sa.is_dir():
         for f in sorted(sa.rglob("*")):
             if f.is_file() and f.suffix != ".meta":
@@ -73,9 +75,17 @@ def main():
     if a.title:
         from PIL import Image
         im = Image.open(a.title).convert("RGB"); im.thumbnail((2560, 1440)); im.save(out / "title.webp", "WEBP", quality=86, method=6)
-    (out / "index.html").write_text(tpl.replace("/*MANIFEST*/null", json.dumps(manifest)).replace("/*FILM*/null", json.dumps(film)))
+    music = None
+    if a.music:
+        import subprocess
+        (out / "music").mkdir(exist_ok=True)
+        subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", a.music, "-c:a", "aac", "-b:a", "160k", "-movflags", "+faststart",
+                        str(out / "music" / "lofi.m4a")], check=True)
+        music = "music/lofi.m4a"
+    (out / "index.html").write_text(tpl.replace("/*MANIFEST*/null", json.dumps(manifest)).replace("/*FILM*/null", json.dumps(film))
+                                    .replace("/*MUSIC*/null", json.dumps(music)))
     (out / "robots.txt").write_text("User-agent: *\nDisallow: /\n")
-    (out / "_headers").write_text("/*\n  X-Robots-Tag: noindex\n  X-Content-Type-Options: nosniff\n/Build/*\n  Cache-Control: public, max-age=31536000, immutable\n/StreamingAssets/*\n  Cache-Control: public, max-age=86400\n/film/*\n  Cache-Control: public, max-age=86400\n")
+    (out / "_headers").write_text("/*\n  X-Robots-Tag: noindex\n  X-Content-Type-Options: nosniff\n/Build/*\n  Cache-Control: public, max-age=31536000, immutable\n/StreamingAssets/*\n  Cache-Control: public, max-age=86400\n/film/*\n  Cache-Control: public, max-age=86400\n/music/*\n  Cache-Control: public, max-age=86400\n")
     total = sum(f.stat().st_size for f in out.rglob("*") if f.is_file())
     big = max(f.stat().st_size for f in out.rglob("*") if f.is_file())
     print(json.dumps({k: (v.get("size"), len(v.get("parts", [])) or 1) for k, v in manifest.items()}))
