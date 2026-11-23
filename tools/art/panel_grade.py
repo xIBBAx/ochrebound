@@ -52,6 +52,7 @@ def save(p, a):
 
 
 def main():
+    import sys as _sys; _sys.path.insert(0, str(Path(__file__).resolve().parent)); import pad4; pad4.undo()   # planes at their painted size
     import argparse
     ap = argparse.ArgumentParser(); ap.add_argument("--panel", type=int, default=2); n = ap.parse_args().panel
     global KEEP

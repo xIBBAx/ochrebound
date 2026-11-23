@@ -326,7 +326,9 @@ namespace Ochrebound.EditorTools
             mr.sharedMaterial = AssetDatabase.LoadAssetAtPath<Material>(ProjectSetup.Materials + "/HeroFrame_Plate.mat");
             var hp = go.AddComponent<HazePatch>(); hp.Plane = tex; hp.Normal = AssetDatabase.LoadAssetAtPath<Texture2D>(np); hp.Mask = AssetDatabase.LoadAssetAtPath<Texture2D>(maskR);
             hp.Size = new Vector2((plateX1 - plateX0) / ppm, (plateY1 - plateY0) / ppm);
-            hp.Uv = Rect.MinMaxRect(ix0 / TW, 1f - iy1 / TH, ix1 / TW, 1f - iy0 / TH);
+            // rows counted up from the bottom: a plane may be padded at the top to GPU-compressible sizes (tools/art/pad4.py)
+            float CH = plateH + 2f * pad;
+            hp.Uv = Rect.MinMaxRect(ix0 / TW, (CH - iy1) / TH, ix1 / TW, (CH - iy0) / TH);
             hp.Strength = 0.0045f;
             hp.enabled = false; hp.enabled = true;
         }
