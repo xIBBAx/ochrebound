@@ -32,10 +32,10 @@
  "seams": {
   "B_b1": {
    "seam_x_px": 909,
-   "seam_strip_dE": 25.2,
+   "seam_strip_dE": 25.3,
    "control_strips_dE": [
     5.6,
-    25.2,
+    25.7,
     6.3,
     7.6
    ],
@@ -55,15 +55,15 @@
  },
  "far_plane_dark_edge_scraps": {
   "HeroFrame/L1": 0,
-  "HeroFrame/L2": 1,
+  "HeroFrame/L2": 0,
   "Panel2/L1": 0,
   "Panel2/L2": 0,
   "Panel3/L1": 0,
   "Panel3/L2": 0
  },
  "parallax_gap_px_per_480x270": {
-  "max": 1280,
-  "mean": 470.7,
+  "max": 0,
+  "mean": 0.0,
   "cameras_over_1pct": 0,
   "cameras": 62
  }
