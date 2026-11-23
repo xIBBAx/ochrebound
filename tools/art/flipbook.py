@@ -85,6 +85,24 @@ def guided(I, p, r=6, eps=1e-3):
     return np.clip(cv2.boxFilter(a, -1, (r, r)) * I + cv2.boxFilter(b, -1, (r, r)), 0, 1)
 
 
+def pad_to_4(d, meta):
+    """Frames padded with empty pixels to sides in multiples of 4 (right and top: the bottom-left anchor and the feet
+    stay put), so the GPU block-compresses them (the frames import without mipmaps: they are shown near their own
+    size, and a mip chain of odd sizes would keep them raw RGBA32)."""
+    for f in sorted(d.glob("f_*.png")):
+        a = np.asarray(Image.open(f).convert("RGBA")); h, w = a.shape[:2]
+        H, W = -(-h // 4) * 4, -(-w // 4) * 4
+        if (H, W) == (h, w):
+            continue
+        out = np.zeros((H, W, 4), np.uint8); out[H - h:, :w] = a
+        Image.fromarray(out).save(f)
+    if "size_px" in meta and meta.get("size_px"):
+        w, h = meta["size_px"]; H, W = -(-h // 4) * 4, -(-w // 4) * 4
+        if "feet_px" in meta:
+            meta["feet_px"] = float(meta["feet_px"]) + (H - h)
+        meta["size_px"] = [W, H]
+
+
 def save(name, fr, alpha, meta):
     d = ART / "flipbooks" / name; d.mkdir(parents=True, exist_ok=True)
     for f in d.glob("f_*.png"):
@@ -94,6 +112,7 @@ def save(name, fr, alpha, meta):
         Image.fromarray(np.dstack([f, (np.clip(a, 0, 1) * 255 + 0.5).astype(np.uint8)])).save(p)
         hg.edge_premultiply(p)
     meta.update({"fps": FPS, "frames": len(fr), "files": [f"f_{i:02d}.png" for i in range(len(fr))]})
+    pad_to_4(d, meta)
     (d / f"{name}.json").write_text(json.dumps(meta, indent=1))
     print(name, len(fr), "frames", meta)
 
