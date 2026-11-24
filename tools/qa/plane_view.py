@@ -36,12 +36,12 @@ def layers():
     return hf, out
 
 
-def render(camx, only=None, panels=None, w=960, camy=None):
+def render(camx, only=None, panels=None, w=960, camy=None, aspect=16 / 9):
     hf, ls = layers()
     ppm, pad = hf["ppm"], hf["pad_px"]
     Wm, Hm = hf["plate_px"][0] / ppm, hf["plate_px"][1] / ppm
     ref = np.array([Wm / 2, Hm / 2]); cam = np.array([camx, Hm / 2 if camy is None else camy])
-    h = int(round(w * 9 / 16)); halfH = Hm / 2; halfW = halfH * 16 / 9
+    h = int(round(w / aspect)); halfH = Hm / 2; halfW = halfH * aspect
     xs = cam[0] - halfW + (np.arange(w) + 0.5) / w * 2 * halfW
     ys = cam[1] + halfH - (np.arange(h) + 0.5) / h * 2 * halfH
     out = np.zeros((h, w, 3), np.float32); out[:] = (0.78, 0.84, 0.9)

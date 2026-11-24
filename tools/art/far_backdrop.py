@@ -315,6 +315,16 @@ def build_planes():
     a2[Y0:Y1] = np.maximum(a2[Y0:Y1], cv2.GaussianBlur(poles.astype(np.float32), (0, 0), 0.6))
     print(f"far: {int(poles.sum())} px of pennants and poles kept on the city's plane", flush=True)
     a1 = np.zeros((CH, STRIP_W), np.float32); a1[Y0:Y1] = up(below_ridge, 1.6); a1[Y1:] = 1
+    # right of the domes the painting has no hills above the aqueduct's deck, only sky: there the hills plane starts
+    # at the city's own top (the split's ridge line ran flat across the sky and left slabs of painted sky on this
+    # plane, which slid over the real sky as pale blocks on the walk); eased in over 160 px
+    top2 = np.where((a2 > 0.5).any(0), (a2 > 0.5).argmax(0), CH).astype(np.float32)
+    top2 = cv2.erode(top2[None], np.ones((1, 25), np.uint8))[0]
+    xs_ = np.arange(STRIP_W)
+    right = np.clip((xs_ - 3100) / 160.0, 0, 1)
+    rows_ = np.arange(CH)[:, None]
+    above = (rows_ < top2[None, :] - 2).astype(np.float32)
+    a1 = a1 * (1 - above * right[None, :])
     # the painted clouds are the sky plane's own paint (sky(): the strip's sky, clouds and all), so they do not ride
     # on the hills' plane too: two copies at 4 % and 12 % scroll would slide apart into a doubled cloud on the walk
     # L1 behind the city: the hills' own colours carried down into valley haze (seen only beside a tower as it slides)
@@ -391,52 +401,41 @@ def build_planes():
 
 
 def sky(S=None, below_ridge=None, q=4):
-    """The sky plane (L0), whole: every pixel the opening view shows of it exactly; everywhere else the strip's own
-    painted sky, clouds and all (owner, 24 Nov: the walk showed a flat grey box where the old field, a 90-600 px blur of
-    the opening view's sky, stood in for a sky nobody had painted). Below the mountains' ridge, where only a sliver ever
-    shows beside a sliding peak, the sky just above the ridge carries down into the horizon's haze (smooth by nature,
-    in the painting's own colours, never a grey average). The opening view's pixels are eased into the strip's over
-    24 px outside what it sees, so the two paintings of the same sky meet without a seam."""
+    """The sky plane (L0): every pixel the opening view shows of it exactly; everywhere else a smooth field of the
+    sky's own clear colours (the opening view's clear sky and the panorama's, clouds left out), so no painted chunk's
+    seam, no block of another sky and no flat grey field can slide into view on the walk. The clouds that move are the
+    drifting deck (tools/art/sky_clouds.py strip_clouds -> Runtime SkyDrift), in front of this plane. Solid everywhere:
+    a soft pixel the opening view shows takes its colour over the camera's clear colour (what that view showed)."""
+    import sky_clouds as sc
     _, seen, _, L1, L2 = hero_far()
     L0 = rgba(FAR / "orig/L0.png")
     vis = seen & (NEAR_VIS * (1 - L1[..., 3]) * (1 - L2[..., 3]) > 0.004)
-    g = np.zeros((CH, STRIP_W, 4), np.float32); g[..., 3] = 1
     if S is None:
         S = strip("full")
     rgb = S[..., :3].copy()
-    land = np.zeros((CH, STRIP_W), bool)
-    if below_ridge is not None:
-        land[Y0:Y1] = cv2.resize(below_ridge.astype(np.uint8), (STRIP_W, Y1 - Y0), interpolation=cv2.INTER_NEAREST) > 0
-        land[Y1:] = True
-    # under the ridge: a smooth field of the strip's own clear sky (clouds left out by their brightness), so a sliver
-    # shown beside a sliding peak is the sky's true blue, never a grey average and never streaks
-    lab8 = cv2.cvtColor((np.clip(rgb, 0, 1) * 255).astype(np.uint8), cv2.COLOR_RGB2LAB).astype(np.float32)
-    cloud = (lab8[..., 0] / 2.55 > 86) & (lab8[..., 2] - 128 > -6)
-    clear = (~land & ~cloud).astype(np.float32); clear[:Y0] = 0
-    sm = 4                                                   # the field is smooth: computed at a quarter size
-    cs = cv2.resize(clear, (STRIP_W // sm, CH // sm), interpolation=cv2.INTER_AREA)
-    rs = cv2.resize(rgb * clear[..., None], (STRIP_W // sm, CH // sm), interpolation=cv2.INTER_AREA)
-    def field(sig):
-        return cv2.GaussianBlur(rs, (0, 0), sig) / np.maximum(cv2.GaussianBlur(cs, (0, 0), sig), 1e-6)[..., None], \
-            cv2.GaussianBlur(cs, (0, 0), sig)
-    f1, d1 = field(15); f2, d2 = field(90)
-    fill = np.where(d1[..., None] > 0.03, f1, f2)
-    # rows beyond the field's reach (deep under the city, never on screen): its lowest valid row carried down
-    ok = (d1 > 0.03) | (d2 > 0.002)
-    last = np.where(ok.any(0), ok.shape[0] - 1 - np.argmax(ok[::-1], 0), 0)
-    rr = np.arange(ok.shape[0])[:, None]
-    fill = np.where((rr > last[None, :])[..., None], fill[last, np.arange(ok.shape[1])][None], fill)
-    fill = cv2.resize(fill, (STRIP_W, CH), interpolation=cv2.INTER_CUBIC)
-    rgb = np.where(land[..., None], fill, rgb)
-    rgb[:Y0] = rgb[Y0:Y0 + 1]
-    # the opening view's own sky, exact where it sees it, eased into the strip's beside it
-    w = np.zeros((CH, STRIP_W), np.float32); w[:, :CW] = vis
-    dist = cv2.distanceTransform((w < 0.5).astype(np.uint8), cv2.DIST_L2, 5)
-    t = np.clip(1 - dist / 24.0, 0, 1)
-    src = np.zeros((CH, STRIP_W, 3), np.float32); src[:, :CW] = L0[..., :3]
-    g[..., :3] = src * t[..., None] + rgb * (1 - t[..., None])
-    g[..., :3] = np.where(w[..., None] > 0.5, src, g[..., :3])
-    g[:, :CW, 3] = np.where(vis, L0[..., 3], 1.0)             # where the opening view sees it, its alpha as well
+    clearc = np.array([0.78, 0.84, 0.9], np.float32)
+    v0 = L0[..., :3] * L0[..., 3:4] + clearc * (1 - L0[..., 3:4])
+    rgb[:, :CW][vis] = v0[vis]
+    rgb[:Y0] = rgb[Y0:Y0 + 1]; rgb[Y1:] = rgb[Y1 - 1:Y1]
+    lb = sc.lab(rgb); Ls, Bs = lb[..., 0], lb[..., 2]
+    tex = sc.texture(Ls)
+    clear = (Bs < -4) & (Ls > 62) & (tex < 2.0)
+    clear[:Y0] = False
+    if below_ridge is not None:                              # land never counts as sky
+        land = np.zeros_like(clear); land[Y0:Y1] = cv2.resize(below_ridge.astype(np.uint8), (STRIP_W, Y1 - Y0), interpolation=cv2.INTER_NEAREST) > 0
+        clear &= ~land
+    field = sc.local_base(rgb, clear, sigma=90)
+    field[:Y0] = field[Y0:Y0 + 1]
+    g = np.zeros((CH, STRIP_W, 4), np.float32); g[..., 3] = 1
+    # how much of each pixel the opening view really shows (through the hills, the city and the near planes): exact
+    # where it shows a real share, the field where it showed almost nothing (the split left blocks and bars there
+    # that the walk uncovered), a smooth ramp between and a 16 px easing into the field
+    share = (NEAR_VIS * (1 - L1[..., 3]) * (1 - L2[..., 3])) * seen
+    wv = np.zeros((CH, STRIP_W), np.float32)
+    x = np.clip((share - 0.02) / 0.23, 0, 1); wv[:, :CW] = x * x * (3 - 2 * x)
+    wv = np.maximum(wv, np.clip(1 - cv2.distanceTransform((wv < 0.999).astype(np.uint8), cv2.DIST_L2, 5) / 16.0, 0, 1) * (wv > 0))
+    src = np.zeros((CH, STRIP_W, 3), np.float32); src[:, :CW] = v0
+    g[..., :3] = src * wv[..., None] + field * (1 - wv[..., None])
     return g
 
 
