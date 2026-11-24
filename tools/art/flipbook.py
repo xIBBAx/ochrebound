@@ -196,12 +196,41 @@ def porter(clip):
 # in-place actors (owner, 24 Nov: "use the video generation for some actions; some action in the background should be
 # done"): each clip is a Flow loop made from the actor's own corner of the owner's painting
 # (cinematic/actors/<name>_frame.png + .json, first frame = last frame), processed exactly like the smith's
-IN_PLACE = {"baker": ("cinematic/actors/baker_frame.json", "ArtDirection/panel2/S_baker.png", "baker"),
-            "carpenter": ("cinematic/actors/carpenter_frame.json", "ArtDirection/panel2/S_carpenter.png", "carpenter")}
+P1J, P2J, P3J = "hero_frame.json", "Panel2/panel2.json", "Panel3/panel3.json"
+IN_PLACE = {"baker": ("cinematic/actors/baker_frame.json", [(P2J, "baker", "ArtDirection/panel2/S_baker.png")]),
+            "carpenter": ("cinematic/actors/carpenter_frame.json", [(P2J, "carpenter", "ArtDirection/panel2/S_carpenter.png")]),
+            "potter": ("cinematic/actors/potter_frame.json", [(P3J, "potter", "ArtDirection/panel3/S_potter.png")]),
+            "scribe": ("cinematic/actors/scribe_frame.json", [(P3J, "scribe", "ArtDirection/panel3/S_scribe.png")]),
+            # the printer at his press and the woman reading a fresh sheet (Panel 1, the opening view): one clip
+            "press": ("cinematic/actors/press_frame.json", [(P1J, "pressman", "ArtDirection/hero_frame/S_pressman.png"),
+                                                             (P1J, "platen", "ArtDirection/hero_frame/S_platen.png"),
+                                                             (P1J, "woman", "ArtDirection/hero_frame/S_woman.png")])}
+
+
+def l4_crop(box):
+    """The street's near plane (L4, graded, painted size: ArtDirection/work/pad4) as the game draws it, cut to a plate
+    box (plate px; canvas = plate + 200): every panel's L4 laid at its origin, later panels over earlier ones."""
+    x0, y0, x1, y1 = box
+    out = np.zeros((y1 - y0, x1 - x0, 4), np.float32)
+    for pj, sub in ((ART / "hero_frame.json", ""), (ART / "Panel2/panel2.json", "Panel2/"), (ART / "Panel3/panel3.json", "Panel3/")):
+        ox = json.loads(pj.read_text()).get("origin_px", [0, 0])[0]
+        p = ROOT / "ArtDirection/work/pad4" / sub / "L4.png"
+        a = np.asarray(Image.open(p).convert("RGBA")).astype(np.float32) / 255
+        cx0, cy0 = x0 + 200 - ox, y0 + 200
+        sx0, sy0 = max(0, cx0), max(0, cy0); sx1, sy1 = min(a.shape[1], cx0 + (x1 - x0)), min(a.shape[0], cy0 + (y1 - y0))
+        if sx1 <= sx0 or sy1 <= sy0:
+            continue
+        part = a[sy0:sy1, sx0:sx1]
+        dst = out[sy0 - cy0:sy1 - cy0, sx0 - cx0:sx1 - cx0]
+        al = part[..., 3:4]
+        dst[..., :3] = part[..., :3] * al + dst[..., :3] * (1 - al)
+        dst[..., 3:4] = al + dst[..., 3:4] * (1 - al)
+    out[..., :3] = out[..., :3] / np.maximum(out[..., 3:4], 1e-6)
+    return out
 
 
 def in_place(name, clip):
-    fj, spng, skey = IN_PLACE[name]
+    fj, sprites = IN_PLACE[name]
     box = json.loads((ROOT / fj).read_text())["box_plate_px"]
     bw, bh = box[2] - box[0], box[3] - box[1]
     plate = np.asarray(Image.open(ROOT / "ArtDirection/plate_123_x2.png").convert("RGB"))[box[1]:box[3], box[0]:box[2]]
@@ -212,12 +241,13 @@ def in_place(name, clip):
     moving = cv2.morphologyEx((diff > 22).astype(np.uint8), cv2.MORPH_OPEN, np.ones((3, 3), np.uint8))
     n, lab, st, _ = cv2.connectedComponentsWithStats(moving, 8)
     moving = np.isin(lab, [i for i in range(1, n) if st[i, 4] > 60]).astype(np.uint8)
-    p2 = json.loads((ART / "Panel2/panel2.json").read_text())
-    r = p2["sprites"][skey]["rect_px"]; sx0, sy0 = r[0] - 200 - box[0], r[1] - 200 - box[1]
-    sp = np.asarray(Image.open(ROOT / spng).convert("RGBA"))[..., 3] > 40
     sil = np.zeros((bh, bw), np.uint8)
-    y0, x0 = max(0, sy0), max(0, sx0); y1, x1 = min(bh, sy0 + sp.shape[0]), min(bw, sx0 + sp.shape[1])
-    sil[y0:y1, x0:x1] = sp[y0 - sy0:y1 - sy0, x0 - sx0:x1 - sx0]
+    for pj, skey, spng in sprites:                        # every cut-out the clip animates (their painted silhouettes)
+        r = json.loads((ART / pj).read_text())["sprites"][skey]["rect_px"]; sx0, sy0 = r[0] - 200 - box[0], r[1] - 200 - box[1]
+        sp = np.asarray(Image.open(ROOT / spng).convert("RGBA"))[..., 3] > 40
+        y0, x0 = max(0, sy0), max(0, sx0); y1, x1 = min(bh, sy0 + sp.shape[0]), min(bw, sx0 + sp.shape[1])
+        if y1 > y0 and x1 > x0:
+            sil[y0:y1, x0:x1] = np.maximum(sil[y0:y1, x0:x1], sp[y0 - sy0:y1 - sy0, x0 - sx0:x1 - sx0])
     # the actor's own reach: what moves near his silhouette (a far corner's flicker - a lantern, the fire - is not him)
     reach = cv2.dilate(sil, np.ones((int(bh * 0.35), int(bh * 0.35)), np.uint8))
     n, lab, st, _ = cv2.connectedComponentsWithStats(moving, 8)
@@ -226,9 +256,29 @@ def in_place(name, clip):
     env = cv2.morphologyEx(env, cv2.MORPH_CLOSE, np.ones((31, 31), np.uint8))
     static = (cv2.dilate(env, np.ones((41, 41), np.uint8)) == 0)
     fr = stabilise(fr, static)
-    fr = colour_lock(fr, plate, static)
-    a = cv2.GaussianBlur(env.astype(np.float32), (0, 0), 6)
-    a = np.clip((a - 0.15) / 0.7, 0, 1)
+    # the street as the game draws it here (graded L4): the clip's colours are locked to it, not to the raw painting,
+    # so where the matte ends the two agree
+    L4 = l4_crop(box)
+    solid = L4[..., 3] > 0.9
+    tgt = (np.clip(L4[..., :3], 0, 1) * 255).astype(np.uint8)
+    fr = colour_lock(fr, tgt if (static & solid).sum() > 2000 else plate, static & solid if (static & solid).sum() > 2000 else static)
+    # under the actor the near plane holds an inpainted guess (the painting's real background was behind him): the
+    # matte is solid over all of it, wherever the clip's own background differs from the plane near the actor, and
+    # feathers only a few px where the two already agree; it never paints over the plane's open (see-through) parts
+    d = np.abs(fr[0].astype(np.float32) / 255 - L4[..., :3]).mean(2)
+    near_actor = cv2.dilate(env, np.ones((81, 81), np.uint8)).astype(bool)
+    d = cv2.GaussianBlur(d, (0, 0), 1.5)
+    differs = cv2.morphologyEx(((d > 0.045) & near_actor & solid).astype(np.uint8), cv2.MORPH_OPEN, np.ones((5, 5), np.uint8))
+    n2, lab2, st2, _ = cv2.connectedComponentsWithStats(differs, 8)
+    touch = np.isin(lab2, [i for i in range(1, n2) if (cv2.dilate(env, np.ones((5, 5), np.uint8))[lab2 == i] > 0).any()])
+    core = cv2.morphologyEx((env.astype(bool) | touch).astype(np.uint8), cv2.MORPH_CLOSE, np.ones((15, 15), np.uint8))
+    hh, ww = core.shape
+    ff = core.copy(); mask = np.zeros((hh + 2, ww + 2), np.uint8); cv2.floodFill(ff, mask, (0, 0), 1)
+    core = core | (1 - ff)                                       # its enclosed holes too
+    a = np.clip(cv2.GaussianBlur(core.astype(np.float32), (0, 0), 1.6) * 1.35, 0, 1)
+    a = np.where(core > 0, 1.0, a)
+    keep_open = solid | (cv2.dilate(np.maximum(moving, sil), np.ones((5, 5), np.uint8)) > 0)
+    a = a * cv2.GaussianBlur(keep_open.astype(np.float32), (0, 0), 1.0)
     ys, xs = np.nonzero(a > 0.01)
     cx0, cy0, cx1, cy1 = int(xs.min()), int(ys.min()), int(xs.max()) + 1, int(ys.max()) + 1
     fr = [f[cy0:cy1, cx0:cx1] for f in fr]; a = a[cy0:cy1, cx0:cx1]
