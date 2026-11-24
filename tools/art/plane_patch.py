@@ -1,0 +1,176 @@
+"""Repaint patches for the street's painted planes (owner, 24 Nov 2026: "when walking ahead the background is getting
+torn; that burn or blur effect must be resolved; it must look like a platform game").
+
+A patch is a box on one plane's canvas (painted size, ArtDirection/work/pad4/<plane>.png after pad4.undo) plus a hole
+inside it: paint the walk uncovers that no painting ever showed (a transparent sliver between two houses, a soft
+LaMa fringe, a hazy wash). The hole is repainted in the owner's ChatGPT thread from an input image (the crop over a
+plain key colour, the hole flat grey), registered back onto the crop by SIFT, tone-matched on a ring of known paint
+round the hole, keyed (built stone, plaster, roof, wood, foliage = solid; open air = clear) and laid in by
+living_extras.patches(). Everything outside the hole stays exactly as it was, so the paintings' own views are unchanged.
+
+    ~/.venvs/ochrebound/bin/python -I tools/art/plane_patch.py make NAME          # -> ArtDirection/fill/patch_NAME_input.png
+    ~/.venvs/ochrebound/bin/python -I tools/art/plane_patch.py place NAME PAINTING.png
+    ~/.venvs/ochrebound/bin/python -I tools/art/plane_patch.py show NAME          # check sheet
+
+Specs (box, plane, how the hole is found) live in PATCHES below; ArtDirection/fill/PATCHES.md logs every request.
+"""
+from __future__ import annotations
+
+import json
+import sys
+from pathlib import Path
+
+import cv2
+import numpy as np
+from PIL import Image
+
+Image.MAX_IMAGE_PIXELS = None
+ROOT = Path("/mnt/d/ochrebound")
+FILL = ROOT / "ArtDirection/fill"
+WORK = ROOT / "ArtDirection/work/pad4"
+KEY = np.array([0.80, 0.86, 0.93], np.float32)          # the input's stand-in for open sky (as in l3_junction)
+GREY = np.array([0.5, 0.5, 0.5], np.float32)
+
+# name: plane file (relative to work/pad4), box (x0, y0, x1, y1 canvas px, 4:3 so ChatGPT keeps the framing), rule
+PATCHES = {
+    # Panel 1's mid-town block left of the white house: the depth split left a see-through sliver between the
+    # ChatGPT-painted houses and the white house (the far city showed through it as a pale ghost column on the walk),
+    # soft fringes inside the walls and the plant floating free in front of them
+    "l3_block": {"plane": "L3.png", "box": [520, 640, 1880, 1660], "rule": "mass", "ground": 1652,
+                 "limit": [1290, 1150, 1540, 1652], "extra": [[1170, 1222, 1305, 1312]]},
+}
+
+
+def load_plane(name):
+    return np.asarray(Image.open(WORK / name).convert("RGBA")).astype(np.float32) / 255
+
+
+def hole_mass(a, ground):
+    """Below each column's roofline (its first solid pixel) down to the ground line, everything a house is made of:
+    any pixel there that is not fully solid is a hole (a sliver the far planes would show through)."""
+    solid = a > 0.97
+    h, w = a.shape
+    first = np.where(solid.any(0), solid.argmax(0), h)
+    rows = np.arange(h)[:, None]
+    mass = (rows >= first[None, :] + 6) & (rows < ground)
+    # a column whose roofline is a lone speck (a pole, a leaf) does not make a house
+    colsolid = solid[:ground].sum(0)
+    mass &= (colsolid > 40)[None, :]
+    hole = mass & (a < 0.97)
+    hole = cv2.morphologyEx(hole.astype(np.uint8), cv2.MORPH_OPEN, np.ones((3, 3), np.uint8)).astype(bool)
+    n, lab, st, _ = cv2.connectedComponentsWithStats(hole.astype(np.uint8), 8)
+    hole = np.isin(lab, [i for i in range(1, n) if st[i, 4] >= 120])
+    return cv2.dilate(hole.astype(np.uint8), np.ones((9, 9), np.uint8)).astype(bool) & (rows < ground)
+
+
+def make(name):
+    sp = PATCHES[name]
+    x0, y0, x1, y1 = sp["box"]
+    P = load_plane(sp["plane"])[y0:y1, x0:x1]
+    a = P[..., 3]
+    if sp["rule"] == "mass":
+        hole = hole_mass(a, sp["ground"] - y0)
+        if "limit" in sp:                             # only where the houses are solid for certain (no sky behind posts)
+            lx0, ly0, lx1, ly1 = sp["limit"]
+            lim = np.zeros_like(hole); lim[ly0 - y0:ly1 - y0, lx0 - x0:lx1 - x0] = True
+            hole &= lim
+        for ex0, ey0, ex1, ey1 in sp.get("extra", []):  # soft old fills with a seam: repainted as well
+            hole[ey0 - y0:ey1 - y0, ex0 - x0:ex1 - x0] = True
+    else:
+        raise SystemExit(f"unknown rule {sp['rule']}")
+    rgb = P[..., :3] * a[..., None] + KEY * (1 - a[..., None])
+    rgb[hole] = GREY
+    Image.fromarray((np.clip(rgb, 0, 1) * 255 + 0.5).astype(np.uint8)).save(FILL / f"patch_{name}_input.png")
+    np.save(FILL / f"patch_{name}_hole.npy", hole)
+    print(f"{name}: input {x1 - x0}x{y1 - y0}, hole {int(hole.sum())} px -> {FILL / f'patch_{name}_input.png'}")
+
+
+def register(p0, inp, hole):
+    H, W = inp.shape[:2]
+    if p0.shape[:2] == (H, W):
+        return p0.astype(np.float32) / 255, "same framing"
+    big = cv2.resize(p0, (int(round(p0.shape[1] * H / p0.shape[0])), H), interpolation=cv2.INTER_LANCZOS4)
+    keep = (~cv2.dilate(hole.astype(np.uint8), np.ones((25, 25), np.uint8)).astype(bool)) & \
+           (np.abs(inp.astype(np.float32) / 255 - KEY).sum(2) > 0.08)
+    sift = cv2.SIFT_create(8000)
+    k1, d1 = sift.detectAndCompute(cv2.cvtColor(big, cv2.COLOR_RGB2GRAY), None)
+    k0, d0 = sift.detectAndCompute(cv2.cvtColor(inp, cv2.COLOR_RGB2GRAY), keep.astype(np.uint8) * 255)
+    mt = cv2.BFMatcher().knnMatch(d1, d0, k=2)
+    good = [m for m, n in mt if m.distance < 0.72 * n.distance]
+    M, inl = cv2.estimateAffinePartial2D(np.float32([k1[m.queryIdx].pt for m in good]),
+                                         np.float32([k0[m.trainIdx].pt for m in good]),
+                                         method=cv2.RANSAC, ransacReprojThreshold=2.5)
+    reg = cv2.warpAffine(big, M, (W, H), flags=cv2.INTER_LANCZOS4, borderMode=cv2.BORDER_REFLECT).astype(np.float32) / 255
+    err = np.abs(reg - inp.astype(np.float32) / 255).mean(2)[keep].mean() * 255
+    return reg, f"{int(inl.sum())}/{len(good)} inliers, scale {np.hypot(M[0, 0], M[0, 1]):.4f}, mean error {err:.1f}/255"
+
+
+def place(name, painting):
+    sp = PATCHES[name]
+    inp = np.asarray(Image.open(FILL / f"patch_{name}_input.png").convert("RGB"))
+    hole = np.load(FILL / f"patch_{name}_hole.npy")
+    reg, how = register(np.asarray(Image.open(painting).convert("RGB")), inp, hole)
+    # tone: per channel on a ring of known (non-sky) paint round the hole
+    src = inp.astype(np.float32) / 255
+    known = np.abs(src - KEY).sum(2) > 0.08
+    ring = cv2.dilate(hole.astype(np.uint8), np.ones((61, 61), np.uint8)).astype(bool) & ~hole & known
+    for c in range(3):
+        av, bv = reg[..., c][ring], src[..., c][ring]
+        k = float(np.clip(bv.std() / max(av.std(), 1e-4), 0.8, 1.25))
+        reg[..., c] = (reg[..., c] - av.mean()) * k + bv.mean()
+    reg = np.clip(reg, 0, 1)
+    # key: built (warm stone, plaster, roof, wood, ink, foliage) vs air (the key's pale blue)
+    lab = cv2.cvtColor((reg * 255).astype(np.uint8), cv2.COLOR_RGB2LAB).astype(np.float32)
+    lk = cv2.cvtColor((KEY[None, None] * 255).astype(np.uint8), cv2.COLOR_RGB2LAB).astype(np.float32)[0, 0]
+    d = np.sqrt(((lab - lk) ** 2).sum(2))
+    built = (d > 9).astype(np.uint8)
+    built = cv2.morphologyEx(built, cv2.MORPH_CLOSE, np.ones((7, 7), np.uint8))
+    built = cv2.morphologyEx(built, cv2.MORPH_OPEN, np.ones((3, 3), np.uint8))
+    if sp["rule"] == "mass":                          # a house's body is solid through and through
+        built = np.ones_like(built)
+    alpha = cv2.GaussianBlur(built.astype(np.float32), (0, 0), 0.8) * hole
+    alpha = np.where(hole & (built > 0), np.maximum(alpha, 1.0 * (cv2.erode(hole.astype(np.uint8), np.ones((3, 3), np.uint8)) > 0)), alpha)
+    Image.fromarray((np.dstack([reg, alpha]) * 255 + 0.5).astype(np.uint8)).save(FILL / f"patch_{name}_fill.png")
+    (FILL / f"patch_{name}.json").write_text(json.dumps({"plane": sp["plane"], "box": sp["box"], "painting": str(painting),
+                                                         "registration": how}, indent=1))
+    print(f"{name}: {how}; fill {int((alpha > 0.5).sum())} px solid of a {int(hole.sum())} px hole")
+    show(name)
+
+
+def show(name):
+    inp = np.asarray(Image.open(FILL / f"patch_{name}_input.png").convert("RGB")).astype(np.float32) / 255
+    hole = np.load(FILL / f"patch_{name}_hole.npy")
+    f = np.asarray(Image.open(FILL / f"patch_{name}_fill.png").convert("RGBA")).astype(np.float32) / 255
+    out = np.where(hole[..., None], f[..., :3] * f[..., 3:4] + KEY * (1 - f[..., 3:4]), inp)
+    Image.fromarray((np.clip(np.concatenate([inp, out], 1), 0, 1) * 255).astype(np.uint8)).save(FILL / f"patch_{name}_check.png")
+
+
+def apply_all(planes):
+    """planes: {plane file: RGBA uint8 array at painted size} (modified in place). Returns {plane: px changed}."""
+    done = {}
+    for name, sp in PATCHES.items():
+        fp = FILL / f"patch_{name}_fill.png"
+        if not fp.exists() or sp["plane"] not in planes:
+            continue
+        x0, y0, x1, y1 = sp["box"]
+        f = np.asarray(Image.open(fp).convert("RGBA")).astype(np.float32) / 255
+        hole = np.load(FILL / f"patch_{name}_hole.npy")
+        P = planes[sp["plane"]][y0:y1, x0:x1].astype(np.float32) / 255
+        a = f[..., 3:4] * hole[..., None]
+        rgb = f[..., :3] * a + P[..., :3] * P[..., 3:4] * (1 - a)
+        al = a + P[..., 3:4] * (1 - a)
+        rgb = rgb / np.maximum(al, 1e-6)
+        P2 = np.where(hole[..., None], np.dstack([rgb, al]), P)
+        planes[sp["plane"]][y0:y1, x0:x1] = (np.clip(P2, 0, 1) * 255 + 0.5).astype(np.uint8)
+        done[f"{sp['plane']}:{name}"] = int(hole.sum())
+    return done
+
+
+if __name__ == "__main__":
+    cmd = sys.argv[1]
+    if cmd == "make":
+        make(sys.argv[2])
+    elif cmd == "place":
+        place(sys.argv[2], sys.argv[3])
+    elif cmd == "show":
+        show(sys.argv[2])

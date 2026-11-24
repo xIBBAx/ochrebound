@@ -622,6 +622,73 @@ def awning_span():
     print(f"awning span: {int(keep.sum())} px cut from the near plane, rect {rect}", flush=True)
 
 
+ARCHES_BY_SHAPE = {2: [(1548, 1976, 88, 200)]}          # (centre x, springing y, half width, rise) on the canvas
+
+
+def arch_openings():
+    """The bridge's arches in Panels 2 and 3 (owner, 24 Nov: the walk showed a pale, streaky smear in them): the depth
+    split kept their openings on the walkway's own plane, painted over with a flat grey-blue haze, so they read as a
+    wall of fog. They are opened (alpha 0, 1.5 px soft) wherever the opening's haze is, so the far city and hills show
+    through them at their own depth, as Panel 1's arches show its lower town. Only haze-coloured paint below the deck
+    that reaches the plate's bottom edge counts (an arch opening is open to the bottom); stone, ivy, shadow stay."""
+    for panel in (2, 3):
+        p = ART / f"Panel{panel}" / "L4.png"
+        if not p.exists():
+            continue
+        a = np.asarray(Image.open(p).convert("RGBA")).copy()
+        lab = cv2.cvtColor(np.ascontiguousarray(a[..., :3]), cv2.COLOR_RGB2LAB).astype(np.float32)
+        L, A_, B_ = lab[..., 0] / 2.55, lab[..., 1] - 128, lab[..., 2] - 128
+        haze = (((L > 40) & (B_ < 10)) | ((L > 48) & (B_ < 14))) & (np.abs(A_) < 9) & (a[..., 3] > 127)
+        haze[:1730] = False
+        m = cv2.morphologyEx(haze.astype(np.uint8), cv2.MORPH_CLOSE, np.ones((9, 9), np.uint8))
+        m = cv2.morphologyEx(m, cv2.MORPH_OPEN, np.ones((5, 5), np.uint8))
+        n, lab_, st, _ = cv2.connectedComponentsWithStats(m, 8)
+        bottom = 1974 - 14                                               # the plate's last rows (painted size)
+        keep = [i for i in range(1, n) if st[i, 4] >= 2500 and st[i, 1] + st[i, 3] >= bottom]
+        open_ = np.isin(lab_, keep)
+        if not open_.any():
+            continue
+        # inside each opening, the haze's darker specks too (never green ivy, never warm stone)
+        near_ = cv2.dilate(open_.astype(np.uint8), np.ones((15, 15), np.uint8)).astype(bool)
+        loose = near_ & (((L > 32) & (B_ < 13)) | ((L > 45) & (B_ < 17))) & (A_ > -5) & (A_ < 10) & (a[..., 3] > 60)
+        loose[:1730] = False
+        open_ = cv2.morphologyEx((open_ | loose).astype(np.uint8), cv2.MORPH_CLOSE, np.ones((5, 5), np.uint8)).astype(bool) & near_
+        # an arch whose inside the split left as warm grey mush (Panel 2's first full arch, at the join with Panel 1's
+        # bridge): opened by its shape, a half-ellipse on its springing line; ivy in front of it stays
+        for cx, cy, rx, ry in ARCHES_BY_SHAPE.get(panel, []):
+            yy, xx = np.mgrid[0:a.shape[0], 0:a.shape[1]]
+            inside = (((xx - cx) / rx) ** 2 + ((yy - cy) / ry) ** 2 <= 1) & (yy >= 1730)
+            green = (A_ < -4) & (B_ > 12)
+            open_ |= inside & ~green & (a[..., 3] > 60)
+        # the opening's own rows below the plate too (never seen; keeps filtering clean), and a soft 1.5 px rim
+        cols = open_.any(0)
+        low = np.zeros_like(open_); low[1974:, :] = cols[None, :]
+        open_ |= low & (a[..., 3] > 0)
+        soft = np.clip(cv2.GaussianBlur(open_.astype(np.float32), (0, 0), 1.5) * 1.6, 0, 1)
+        a[..., 3] = (a[..., 3].astype(np.float32) * (1 - soft) + 0.5).astype(np.uint8)
+        Image.fromarray(a).save(p); (WK / (p.parent.name + "_" + p.name + ".written")).write_text(sha(p))
+        print(f"arches: Panel{panel}/L4: {len(keep)} openings, {int(open_[:1974].sum())} px opened onto the far city", flush=True)
+
+
+def patches():
+    """Repaint patches (tools/art/plane_patch.py): holes the walk uncovers in a plane, repainted in the owner's
+    ChatGPT thread and laid in solid (built) or clear (open air); everything outside a hole stays as it was."""
+    import sys as _sys; _sys.path.insert(0, str(Path(__file__).resolve().parent))
+    import plane_patch as pp
+    files = {}
+    for sp in pp.PATCHES.values():
+        p = ART / sp["plane"]
+        if p.exists() and (pp.FILL / f"patch_{[k for k, v in pp.PATCHES.items() if v is sp][0]}_fill.png").exists():
+            files[sp["plane"]] = np.asarray(Image.open(p).convert("RGBA")).copy()
+    if not files:
+        return
+    done = pp.apply_all(files)
+    for name, a in files.items():
+        p = ART / name
+        Image.fromarray(a).save(p); (WK / (p.parent.name + "_" + p.name + ".written")).write_text(sha(p))
+    print("patches: " + ", ".join(f"{k} ({v} px)" for k, v in done.items()), flush=True)
+
+
 def near_scraps():
     """Small pale islands left floating off Panels 2-3's near planes (the smoke that LaMa did not quite take, above
     the forge's roof, outside the smoke sprite): they hang in the sky. Gone."""
@@ -776,6 +843,8 @@ def main():
     near_scraps()
     junction()
     awning_span()
+    arch_openings()
+    patches()
     (OUT / "living.json").write_text(json.dumps(meta, indent=1))
     print("petals", len(meta["petals"]), "flags", len(meta["flags"]), "walkers", len(meta["walkers"]))
     pad4.apply()                                                     # last: GPU-compressible sizes
