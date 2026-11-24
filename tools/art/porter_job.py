@@ -38,7 +38,7 @@ ROOT = Path("/mnt/d/ochrebound")
 ART = ROOT / "unity/Ochrebound/Assets/Ochrebound/Art/HeroFrame"
 OUT = ART / "flipbooks/porter_job"
 JOB = ROOT / "cinematic/porter_job"
-FPS = 12
+FPS = 24
 CLIPS = {"walk": ROOT / "cinematic/opening/flip_porter.mp4", "drop": JOB / "clip_drop_1.mp4",
          "empty": JOB / "clip_walk_empty_1.mp4", "lift": JOB / "clip_lift_2.mp4"}
 
@@ -59,7 +59,7 @@ def matte(f, bg_lab):
 
 
 def load(name):
-    fr = frames_of(CLIPS[name])
+    fr = frames_of(CLIPS[name], FPS)
     border = np.concatenate([fr[0][:20].reshape(-1, 3), fr[0][:, :20].reshape(-1, 3)])
     bg = np.median(border, 0).astype(np.uint8)
     bg_lab = cv2.cvtColor(bg.reshape(1, 1, 3), cv2.COLOR_RGB2LAB).astype(np.float32)[0, 0]
@@ -142,13 +142,28 @@ def main():
     W = int(np.ceil((x1 - x0) * scale / 4) * 4); H = int(np.ceil((y1 - y0) * scale / 4) * 4)
     OUT.mkdir(parents=True, exist_ok=True)
 
+    crops = {}
+
     def write(name, f, a, idx, mirror=False):
+        """One drawing, cropped tight to the man (and his sack): its box inside the shared W x H frame is kept, so the
+        builder puts every drawing back exactly on the shared pivot (memory: only what is drawn)."""
         d = OUT / name; d.mkdir(exist_ok=True)
         c = f[y0:y1, x0:x1]; al = a[y0:y1, x0:x1]
         c = cv2.resize(c, (W, H), interpolation=cv2.INTER_AREA); al = cv2.resize(al, (W, H), interpolation=cv2.INTER_AREA)
+        ys_, xs_ = np.nonzero(al > 0.004)
+        if len(xs_):
+            cx0, cy0, cx1, cy1 = max(0, xs_.min() - 2), max(0, ys_.min() - 2), min(W, xs_.max() + 3), min(H, ys_.max() + 3)
+        else:
+            cx0, cy0, cx1, cy1 = 0, H - 4, 4, H
+        cw, ch = cx1 - cx0, cy1 - cy0
+        Wp, Hp = -(-cw // 4) * 4, -(-ch // 4) * 4
+        img = np.zeros((Hp, Wp, 4), np.uint8)
+        img[Hp - ch:, :cw] = np.dstack([c[cy0:cy1, cx0:cx1], (np.clip(al[cy0:cy1, cx0:cx1], 0, 1) * 255 + 0.5).astype(np.uint8)])
         p = d / f"f_{idx:03d}.png"
-        Image.fromarray(np.dstack([c, (np.clip(al, 0, 1) * 255 + 0.5).astype(np.uint8)])).save(p)
+        Image.fromarray(img).save(p)
         hg.edge_premultiply(p)
+        # the crop's bottom-left in the shared frame, measured from the frame's bottom-left (px), and its padded size
+        crops.setdefault(name, []).extend([int(cx0), int(H - cy1), int(Wp), int(Hp)])
         return p.name
     for k in data:
         d = OUT / k
@@ -156,8 +171,10 @@ def main():
             for f in d.glob("f_*.png"):
                 f.unlink()
         i, j = rng[k]
+        crops[k] = []
         files = [write(k, data[k][0][n], data[k][1][n], n - i) for n in range(i, j)]
-        meta["clips"][k] = {"frames": len(files), "files": files, "loop": k in ("walk", "empty"), "source_range": [i, j]}
+        meta["clips"][k] = {"frames": len(files), "files": files, "loop": k in ("walk", "empty"), "source_range": [i, j],
+                            "crops": crops[k]}
     # the sacks on the ground: what of the drop's last frame / the lift's first frame lies right / left of his feet
     def ground_sack(f, a, side):
         m = (a > 0.5).astype(np.uint8)
@@ -259,6 +276,27 @@ def main():
     cyc = (nA + (DropOut - dIn + 1) + nC + (LiftOut - lIn + 1)) / FPS
     plan["cycle_s"] = round(cyc, 2)
     print("plan", json.dumps(plan))
+    # his break (a Flow loop whose first and last frame is the drop clip's own frame at 3.5 s, where he stands after
+    # setting the sack down): on some trips the routine plays it there, so no two trips look alike
+    REST_AT = int(round(3.5 * FPS))
+    rest_clip = JOB / "clip_rest_1.mp4"
+    if rest_clip.exists() and plan["drop_in"] <= REST_AT <= plan["drop_out"]:
+        fr = frames_of(rest_clip, FPS)
+        if len(fr) > 2 and np.abs(fr[-1].astype(np.float32) - fr[0].astype(np.float32)).mean() < 6.0:
+            fr = fr[:-1]
+        border = np.concatenate([fr[0][:20].reshape(-1, 3), fr[0][:, :20].reshape(-1, 3)])
+        bg_lab = cv2.cvtColor(np.median(border, 0).astype(np.uint8).reshape(1, 1, 3), cv2.COLOR_RGB2LAB).astype(np.float32)[0, 0]
+        d = OUT / "rest"
+        if d.exists():
+            for f in d.glob("f_*.png"):
+                f.unlink()
+        crops["rest"] = []
+        files = [write("rest", f, matte(f, bg_lab), n) for n, f in enumerate(fr)]
+        hand = float(np.abs(fr[0].astype(np.float32) - data["drop"][0][REST_AT].astype(np.float32)).mean())
+        meta["clips"]["rest"] = {"frames": len(files), "files": files, "loop": True, "crops": crops["rest"]}
+        plan["rest_at"] = REST_AT
+        plan["rest_handoff_difference"] = round(hand, 2)
+        print(f"rest: {len(files)} frames, handed over at drop frame {REST_AT} (difference {hand:.2f}/255)")
     meta.update({"size_px": [W, H], "pivot_px": [(gx - x0) * scale, (y1 - gy) * scale], "scale": scale, "plan": plan})
     (OUT / "porter_job.json").write_text(json.dumps(meta, indent=1))
     print("size", W, H, "pivot", meta["pivot_px"])

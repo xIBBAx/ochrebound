@@ -21,7 +21,61 @@ namespace Ochrebound.Game.World
         public ParticleSystem Burst;
         public Light2D Flash;
         public int BurstCount = 12;
+        [Header("Several loops (v2 books): Frames holds them one after another; all share their first drawing")]
+        public int[] LoopStarts, LoopLengths;
+        [Tooltip("Seed of the loop order and of each pass's pace, so no two actors (and no two passes) repeat in step")]
+        public int Seed = 1;
+        [Range(0f, 0.2f)] public float PaceVariation = 0.07f;
         SpriteRenderer sr; Vector3 p0, s0; bool have; int lastFrame = -1; float flash, flashBase;
+        int cSlot; float cStart = -1f;      // the schedule's cache: the pass that starts at cStart is number cSlot
+
+        static float Hash01(int a, int b)
+        {
+            unchecked
+            {
+                uint h = (uint)(a * 73856093) ^ (uint)(b * 19349663) ^ 0x9E3779B9u;
+                h ^= h >> 16; h *= 0x7feb352d; h ^= h >> 15; h *= 0x846ca68b; h ^= h >> 16;
+                return (h & 0xFFFFFF) / 16777216f;
+            }
+        }
+
+        /// <summary>Which loop pass number `slot` plays, and how long it lasts: never the same loop three times running,
+        /// the pace of each pass a touch slower or quicker (as a person never repeats a movement exactly).</summary>
+        void Pass(int slot, out int loop, out float dur)
+        {
+            int k = LoopStarts.Length;
+            loop = Mathf.Min(k - 1, Mathf.FloorToInt(Hash01(Seed, slot) * k));
+            if (slot >= 2 && k > 1)
+            {
+                Pass2(slot - 1, out int l1); Pass2(slot - 2, out int l2);
+                if (l1 == loop && l2 == loop) loop = (loop + 1 + Mathf.FloorToInt(Hash01(Seed + 7, slot) * (k - 1))) % k;
+            }
+            float rate = 1f + PaceVariation * (2f * Hash01(Seed + 13, slot) - 1f);
+            dur = LoopLengths[loop] / (Fps * rate);
+        }
+
+        void Pass2(int slot, out int loop)
+        {
+            int k = LoopStarts.Length;
+            loop = Mathf.Min(k - 1, Mathf.FloorToInt(Hash01(Seed, slot) * k));
+        }
+
+        int ScheduledFrame(float t)
+        {
+            if (t < 0f) t = 0f;
+            if (cStart < 0f || t < cStart) { cSlot = 0; cStart = 0f; }
+            for (int guard = 0; guard < 100000; guard++)
+            {
+                Pass(cSlot, out int loop, out float dur);
+                if (t < cStart + dur)
+                {
+                    int i = Mathf.Min(LoopLengths[loop] - 1, Mathf.FloorToInt((t - cStart) / dur * LoopLengths[loop]));
+                    return LoopStarts[loop] + i;
+                }
+                cStart += dur; cSlot++;
+            }
+            return 0;
+        }
 
         void OnEnable()
         {
@@ -35,7 +89,7 @@ namespace Ochrebound.Game.World
         public void LiveReset()
         {
             if (!have) return;
-            transform.localPosition = p0; transform.localScale = s0; lastFrame = -1; flash = 0f;
+            transform.localPosition = p0; transform.localScale = s0; lastFrame = -1; flash = 0f; cStart = -1f;
             if (sr != null && Frames != null && Frames.Length > 0) sr.sprite = Frames[0];
         }
 
@@ -60,6 +114,8 @@ namespace Ochrebound.Game.World
                 transform.localScale = new Vector3(Mathf.Abs(s0.x) * dir * facing, s0.y, s0.z);
                 f = moving ? Mathf.FloorToInt((t + Offset) * Fps) % n : 0;
             }
+            else if (LoopStarts != null && LoopStarts.Length > 0 && LoopLengths != null && LoopLengths.Length == LoopStarts.Length)
+                f = ScheduledFrame(t + Offset);
             else f = Mathf.FloorToInt((t + Offset) * Fps) % n;
             if (f < 0) f += n;
             sr.sprite = Frames[f];

@@ -34,10 +34,11 @@ ART = ROOT / "unity/Ochrebound/Assets/Ochrebound/Art/HeroFrame"
 FPS = 12
 
 
-def frames_of(clip):
+def frames_of(clip, fps=None):
+    fps = fps or FPS
     cap = cv2.VideoCapture(str(clip)); src_fps = cap.get(cv2.CAP_PROP_FPS) or 24.0
     n = int(cap.get(cv2.CAP_PROP_FRAME_COUNT)); dur = n / src_fps
-    want = [int(round(i * src_fps / FPS)) for i in range(int(dur * FPS))]
+    want = [int(round(i * src_fps / fps)) for i in range(int(dur * fps))]
     out, i, k = [], 0, 0
     while True:
         ok, f = cap.read()
@@ -202,6 +203,7 @@ IN_PLACE = {"baker": ("cinematic/actors/baker_frame.json", [(P2J, "baker", "ArtD
             "potter": ("cinematic/actors/potter_frame.json", [(P3J, "potter", "ArtDirection/panel3/S_potter.png")]),
             "scribe": ("cinematic/actors/scribe_frame.json", [(P3J, "scribe", "ArtDirection/panel3/S_scribe.png")]),
             # the printer at his press and the woman reading a fresh sheet (Panel 1, the opening view): one clip
+            "smith": ("cinematic/opening/flip_smith_frame.json", [(P2J, "blacksmith", "ArtDirection/panel2/S_blacksmith.png")]),
             "press": ("cinematic/actors/press_frame.json", [(P1J, "pressman", "ArtDirection/hero_frame/S_pressman.png"),
                                                              (P1J, "platen", "ArtDirection/hero_frame/S_platen.png"),
                                                              (P1J, "woman", "ArtDirection/hero_frame/S_woman.png")])}
@@ -287,8 +289,187 @@ def in_place(name, clip):
     print(f"{name}: {len(fr)} frames at {FPS} fps, matte {cx1 - cx0}x{cy1 - cy0} px, plate box {box}")
 
 
+def _lab(img):
+    return cv2.cvtColor(np.clip(img, 0, 255).astype(np.uint8), cv2.COLOR_RGB2LAB).astype(np.float32)
+
+
+def in_place_v2(name, clips, scale=0.85, fps=24):
+    """The upgraded in-place flipbook (owner, 24 Nov: "butter smooth, zero jitter, zero loop pops, no AI breathing,
+    no repetitive motion"): every Flow loop of the actor (all share the same first frame, his own corner of the
+    painting) at the clip's native 24 fps, stabilised onto one frame and colour-locked to the graded street. The
+    surroundings are ONE static image (the per-pixel median of every frame of every loop), so walls, props and light
+    never shimmer; each frame stores only the pixels that really differ from it (the actor and what he moves), tightly
+    cropped with its own offset. Loops are played in a varied order by Runtime FlipbookActor."""
+    fj, sprites = IN_PLACE[name]
+    box = json.loads((ROOT / fj).read_text())["box_plate_px"]
+    bw, bh = box[2] - box[0], box[3] - box[1]
+    plate = np.asarray(Image.open(ROOT / "ArtDirection/plate_123_x2.png").convert("RGB"))[box[1]:box[3], box[0]:box[2]]
+    loops = {}
+    for k, clip in clips.items():
+        fr = [cv2.resize(f, (bw, bh), interpolation=cv2.INTER_AREA) for f in frames_of(clip, fps)]
+        if len(fr) > 2 and np.abs(fr[-1].astype(np.int16) - fr[0].astype(np.int16)).mean() < 2.0:
+            fr = fr[:-1]
+        loops[k] = fr
+    first = next(iter(loops.values()))[0]
+    allf = [f for fr in loops.values() for f in fr]
+    diff = np.max([np.abs(f.astype(np.int16) - first.astype(np.int16)).max(2) for f in allf], 0)
+    moving = cv2.morphologyEx((diff > 22).astype(np.uint8), cv2.MORPH_OPEN, np.ones((3, 3), np.uint8))
+    sil = np.zeros((bh, bw), np.uint8)
+    for pj, skey, spng in sprites:
+        r = json.loads((ART / pj).read_text())["sprites"][skey]["rect_px"]; sx0, sy0 = r[0] - 200 - box[0], r[1] - 200 - box[1]
+        sp = np.asarray(Image.open(ROOT / spng).convert("RGBA"))[..., 3] > 40
+        y0, x0 = max(0, sy0), max(0, sx0); y1, x1 = min(bh, sy0 + sp.shape[0]), min(bw, sx0 + sp.shape[1])
+        if y1 > y0 and x1 > x0:
+            sil[y0:y1, x0:x1] = np.maximum(sil[y0:y1, x0:x1], sp[y0 - sy0:y1 - sy0, x0 - sx0:x1 - sx0])
+    reach = cv2.dilate(sil, np.ones((int(bh * 0.35), int(bh * 0.35)), np.uint8))
+    n, lab, st, _ = cv2.connectedComponentsWithStats(moving, 8)
+    moving = np.isin(lab, [i for i in range(1, n) if st[i, 4] > 60 and (reach[lab == i] > 0).mean() > 0.3]).astype(np.uint8)
+    env = cv2.dilate(np.maximum(moving, sil), np.ones((15, 15), np.uint8))
+    env = cv2.morphologyEx(env, cv2.MORPH_CLOSE, np.ones((31, 31), np.uint8))
+    static = (cv2.dilate(env, np.ones((41, 41), np.uint8)) == 0)
+    L4 = l4_crop(box)
+    solid = L4[..., 3] > 0.9
+    tgt = (np.clip(L4[..., :3], 0, 1) * 255).astype(np.uint8)
+    use = static & solid if (static & solid).sum() > 2000 else static
+    ref = tgt if (static & solid).sum() > 2000 else plate
+    for k in loops:
+        loops[k] = colour_lock(stabilise([first] + loops[k][1:], static) if k == next(iter(loops)) else
+                               stabilise_to(loops[k], first, static), ref, use)
+    allf = [f.astype(np.float32) for fr in loops.values() for f in fr]
+    B = np.median(np.stack(allf[::2] if len(allf) > 200 else allf), 0)            # the still surroundings
+    # the base's matte: solid over everything the clips change near the actor (the plane under him is a guess)
+    d = np.abs(B / 255 - L4[..., :3]).mean(2)
+    near_actor = cv2.dilate(env, np.ones((81, 81), np.uint8)).astype(bool)
+    d = cv2.GaussianBlur(d, (0, 0), 1.5)
+    differs = cv2.morphologyEx(((d > 0.045) & near_actor & solid).astype(np.uint8), cv2.MORPH_OPEN, np.ones((5, 5), np.uint8))
+    n2, lab2, _, _ = cv2.connectedComponentsWithStats(differs, 8)
+    touch = np.isin(lab2, [i for i in range(1, n2) if (cv2.dilate(env, np.ones((5, 5), np.uint8))[lab2 == i] > 0).any()])
+    core = cv2.morphologyEx((env.astype(bool) | touch).astype(np.uint8), cv2.MORPH_CLOSE, np.ones((15, 15), np.uint8))
+    ff = core.copy(); mk = np.zeros((bh + 2, bw + 2), np.uint8); cv2.floodFill(ff, mk, (0, 0), 1)
+    core = core | (1 - ff)
+    ab = np.clip(cv2.GaussianBlur(core.astype(np.float32), (0, 0), 1.6) * 1.35, 0, 1)
+    ab = np.where(core > 0, 1.0, ab)
+    ab = ab * cv2.GaussianBlur((solid | (cv2.dilate(np.maximum(moving, sil), np.ones((5, 5), np.uint8)) > 0)).astype(np.float32), (0, 0), 1.0)
+    # frames: only what differs from the still surroundings, inside the base's matte
+    LB = _lab(B)
+    out = {}
+    seams = {}
+    touched = np.zeros((bh, bw), bool)                       # every pixel the actor's real change ever reaches
+    for fr in loops.values():
+        for f in fr[::2]:
+            touched |= cv2.GaussianBlur(np.linalg.norm(_lab(f) - LB, axis=2), (0, 0), 1.2) > 22.0
+    touched = cv2.dilate(touched.astype(np.uint8), np.ones((25, 25), np.uint8)).astype(bool)
+    touched_soft = np.clip(cv2.GaussianBlur(touched.astype(np.float32), (0, 0), 3.0) * 1.5, 0, 1) * touched
+    for k, fr in loops.items():
+        files, offs, alphas, crops = [], [], [], []
+        for f in fr:
+            dd = np.linalg.norm(_lab(f) - LB, axis=2)
+            dd = cv2.GaussianBlur(dd, (0, 0), 1.2)
+            # motion = a region of clear change (> 9) that holds real change (> 22: the actor, what he moves, a flame);
+            # faint, widespread change (the generator's breathing, firelight washing a wall) stays the still image
+            weak = cv2.morphologyEx((dd > 9.0).astype(np.uint8), cv2.MORPH_CLOSE, np.ones((7, 7), np.uint8))
+            strong = (dd > 22.0)
+            nm, lm, sm, _ = cv2.connectedComponentsWithStats(weak, 8)
+            cnt = np.bincount(lm[strong], minlength=nm)
+            m = np.isin(lm, [i for i in range(1, nm) if cnt[i] >= 30 and sm[i, 4] >= 60]).astype(np.uint8)
+            m = cv2.dilate(m, np.ones((5, 5), np.uint8))
+            a = np.clip(cv2.GaussianBlur(m.astype(np.float32), (0, 0), 1.5) * 1.3, 0, 1) * (ab > 0.5) * touched_soft
+            alphas.append(a)
+            crops.append(f)
+        for i, (f, a) in enumerate(zip(crops, alphas)):
+            ys, xs = np.nonzero(a > 0.004)
+            if len(xs) == 0:
+                x0_, y0_, x1_, y1_ = 0, 0, 4, 4
+            else:
+                x0_, y0_, x1_, y1_ = max(0, xs.min() - 2), max(0, ys.min() - 2), min(bw, xs.max() + 3), min(bh, ys.max() + 3)
+            files.append((f[y0_:y1_, x0_:x1_], a[y0_:y1_, x0_:x1_]))
+            offs.append([int(x0_), int(y0_)])
+        # loop seam: the step last -> first against the loop's ordinary step (actor layer over the still surroundings)
+        comp = [(f.astype(np.float32) * a[..., None] + B * (1 - a[..., None])) for f, a in zip(crops, alphas)]
+        steps = [np.abs(comp[i + 1] - comp[i]).mean() for i in range(len(comp) - 1)]
+        surround = (ab > 0.5) & ~touched
+        mv = np.max([np.abs(c - comp[0]).max(2) for c in comp[::3]], 0)
+        seams[k] = {"frames": len(comp), "seam": round(float(np.abs(comp[0] - comp[-1]).mean()), 3),
+                    "median_step": round(float(np.median(steps)), 3), "max_step": round(float(np.max(steps)), 3),
+                    "surroundings_px": int(surround.sum()),
+                    "surroundings_still": round(float((mv[surround] < 3.0).mean()) if surround.any() else 1.0, 4)}
+        # the blows (the smith's hammer landing): frames where the moving region suddenly brightens (sparks)
+        lum = np.array([float((c.mean(2) * touched).sum() / max(1, touched.sum())) for c in comp])
+        jump = np.r_[0, np.diff(lum)]
+        bl = []
+        for i in np.argsort(-jump):
+            if jump[i] <= 0.8 or len(bl) >= 4:
+                break
+            if all(abs(int(i) - b) >= 10 for b in bl):
+                bl.append(int(i))
+        seams[k]["bursts"] = sorted(bl)
+        out[k] = (files, offs)
+    # write: the base and each loop's frames, downscaled by `scale`, premultiplied, sides in 4s
+    d_ = ART / "flipbooks" / name
+    if d_.exists():
+        for f in d_.rglob("*.png"):
+            f.unlink()
+    d_.mkdir(parents=True, exist_ok=True)
+    def save_rgba(path, rgb, a):
+        h, w = a.shape
+        W_, H_ = max(4, int(round(w * scale))), max(4, int(round(h * scale)))
+        rgb_s = cv2.resize(rgb.astype(np.float32) * a[..., None], (W_, H_), interpolation=cv2.INTER_AREA)
+        a_s = cv2.resize(a.astype(np.float32), (W_, H_), interpolation=cv2.INTER_AREA)
+        col = rgb_s / np.maximum(a_s[..., None], 1e-4)
+        Hp, Wp = -(-H_ // 4) * 4, -(-W_ // 4) * 4
+        img = np.zeros((Hp, Wp, 4), np.uint8)
+        img[Hp - H_:, :W_] = np.dstack([np.clip(col, 0, 255), np.clip(a_s * 255, 0, 255)]).astype(np.uint8)
+        Image.fromarray(img).save(path)
+        hg.edge_premultiply(path)
+        return W_, H_, Wp, Hp
+    bwS, bhS, bwP, bhP = save_rgba(d_ / "base.png", B, ab)
+    meta = {"version": 2, "fps": fps, "kind": "in_place_v2", "plate_box_px": box, "scale": scale,
+            "size_px": [bw, bh], "base": {"file": "base.png", "size": [int(bwP), int(bhP)]}, "clips": {}, "seams": seams}
+    for k, (files, offs) in out.items():
+        (d_ / k).mkdir(exist_ok=True)
+        ent = {"files": [], "offsets_px": [], "sizes": []}
+        for i, ((rgb, a), (ox, oy)) in enumerate(zip(files, offs)):
+            fn = f"{k}/f_{i:03d}.png"
+            w_, h_, wp, hp = save_rgba(d_ / fn, rgb, a)
+            ent["files"].append(fn); ent["offsets_px"].append([int(ox), int(oy)]); ent["sizes"].append([int(wp), int(hp), int(w_), int(h_)])
+        meta["clips"][k] = ent
+    # the same, flat, for Unity's JsonUtility (no nested maps, no arrays of arrays)
+    meta["base_file"] = "base.png"
+    meta["loops"] = [{"key": k, "files": e["files"], "offsets": [v for o in e["offsets_px"] for v in o],
+                      "sizes": [v for z in e["sizes"] for v in z]} for k, e in meta["clips"].items()]
+    g, bursts = 0, []
+    for k, e in meta["clips"].items():                    # strike frames as indices into all loops' frames together
+        bursts += [g + b for b in seams[k].get("bursts", [])]
+        g += len(e["files"])
+    meta["bursts"] = bursts
+    (d_ / f"{name}.json").write_text(json.dumps(meta, indent=1))
+    px = sum(w * h for e in meta["clips"].values() for (w, h, _, _) in e["sizes"])
+    print(f"{name}: v2 {fps} fps, loops " + ", ".join(f"{k}: {v['frames']} frames, seam {v['seam']} vs step {v['median_step']} (max {v['max_step']}), surroundings still {v['surroundings_still']:.1%} of {v['surroundings_px']} px" for k, v in seams.items())
+          + f"; frames {px / 1e6:.1f} MB at BC7")
+    return meta
+
+
+def stabilise_to(fr, ref, static):
+    """Like stabilise, but onto a given reference frame (another loop's first frame)."""
+    r = cv2.cvtColor(ref, cv2.COLOR_RGB2GRAY).astype(np.float32) / 255
+    out = []
+    for f in fr:
+        g = cv2.cvtColor(f, cv2.COLOR_RGB2GRAY).astype(np.float32) / 255
+        M = np.eye(2, 3, dtype=np.float32)
+        try:
+            _, M = cv2.findTransformECC(r, g, M, cv2.MOTION_EUCLIDEAN, (cv2.TERM_CRITERIA_EPS | cv2.TERM_CRITERIA_COUNT, 80, 1e-5), static.astype(np.uint8), 5)
+        except cv2.error:
+            pass
+        out.append(cv2.warpAffine(f, M, (f.shape[1], f.shape[0]), flags=cv2.INTER_LINEAR + cv2.WARP_INVERSE_MAP, borderMode=cv2.BORDER_REFLECT))
+    return out
+
+
 if __name__ == "__main__":
-    if sys.argv[1] in IN_PLACE:
+    if sys.argv[1] == "v2":
+        name = sys.argv[2]
+        clips = {chr(ord("a") + i): Path(c) for i, c in enumerate(sys.argv[3:])}
+        in_place_v2(name, clips)
+    elif sys.argv[1] in IN_PLACE:
         in_place(sys.argv[1], Path(sys.argv[2]))
     else:
         {"smith": smith, "porter": porter}[sys.argv[1]](Path(sys.argv[2]))

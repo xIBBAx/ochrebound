@@ -102,6 +102,9 @@ namespace Ochrebound.EditorTools
         }
 
         /// <summary>Everything that makes the frame live, added after the planes, cut-outs and lights are in place.</summary>
+        [System.Serializable] class CloudItem { public string file; public int[] at_px; public int[] size_px; }
+        [System.Serializable] class CloudList { public CloudItem[] items; }
+
         static void AddLiving(Dictionary<string, Transform> planes, Dictionary<string, int> planeOrder, Vector2 refCam, float Wm, float WmAll, float Hm,
                               Transform ishia, Transform kai, Material lit, Material litS, Material skyMat, Vector2 doorC, string maskR)
         {
@@ -154,6 +157,41 @@ namespace Ochrebound.EditorTools
                     var sr = go.AddComponent<SpriteRenderer>(); sr.sprite = shaftSp; sr.sharedMaterial = shaftMat; sr.sortingOrder = -19;
                     var ls = go.AddComponent<LightShaft>(); ls.Alpha = alpha; ls.Period = 9f + 2.3f * k; ls.Phase = 0.17f * k;
                     k++;
+                }
+            }
+
+            // the cloud deck drifting on the wind (owner, 24 Nov: "the clouds should be moving; this is an actual earth"):
+            // the far panorama's own painted clouds (tools/art/sky_clouds.py strip_clouds), each at its own height, size,
+            // facing and pace, in front of the sky and its distant mountains, behind the hills; they wrap where no camera
+            // of any width can see (the sky plane shows plane-local x -1.2 .. 17.6 m at 4:3-21:9)
+            {
+                var cj = ProjectSetup.Root + "/Art/HeroFrame/living/clouds/clouds.json";
+                if (File.Exists(cj))
+                {
+                    var items = JsonUtility.FromJson<CloudList>("{\"items\":" + File.ReadAllText(cj) + "}").items;
+                    var L0p = planes["L0"];
+                    var rng = new System.Random(24112026);
+                    int ci = 0;
+                    for (int rep = 0; rep < 2; rep++)
+                        foreach (var it in items)
+                        {
+                            var s = LoadSprite(ProjectSetup.Root + $"/Art/HeroFrame/living/clouds/{it.file}", new Vector2(0.5f, 0.5f), ppm);
+                            if (s == null) continue;
+                            float x = -6f + (ci + 0.5f) * (31f / (items.Length * 2)) + (float)(rng.NextDouble() - 0.5) * 1.2f;
+                            // the band the clouds were painted in (canvas rows 190-700), a little varied
+                            float yPx = it.at_px[1] + it.size_px[1] * 0.5f + (float)(rng.NextDouble() - 0.5) * 120f;
+                            yPx = Mathf.Clamp(yPx, 240f, 640f);
+                            var go = new GameObject($"Cloud {ci}"); go.transform.SetParent(L0p, false);
+                            go.transform.localPosition = new Vector3(x, (plateH - (yPx - pad)) / ppm, 0f);
+                            float sc = rep == 0 ? 1f : 0.72f + (float)rng.NextDouble() * 0.25f;
+                            go.transform.localScale = new Vector3(rep == 0 ? sc : -sc, sc, 1f);       // the second set mirrored
+                            var sr = go.AddComponent<SpriteRenderer>(); sr.sprite = s; sr.sortingOrder = planeOrder["L0"] + 1; sr.sharedMaterial = skyMat;
+                            var d = go.AddComponent<SkyDrift>();
+                            d.Speed = -(0.022f + 0.03f * (float)rng.NextDouble()) * (rep == 0 ? 1f : 0.8f);   // the wind blows east to west
+                            d.MinX = -8f; d.MaxX = 25f; d.Bob = 0.015f; d.BobPeriod = 23f + 7f * (float)rng.NextDouble();
+                            d.Roll = 0f; d.FadeEdge = 0f; d.Seed = 40 + ci;
+                            ci++;
+                        }
                 }
             }
 

@@ -16,40 +16,99 @@ namespace Ochrebound.Game.World
     [ExecuteAlways]
     public sealed class PorterRoutine : MonoBehaviour, ILiveStep
     {
-        public Sprite[] Walk, Drop, Empty, Lift;
-        public float Fps = 12f, X0, Y, Offset;
+        public Sprite[] Walk, Drop, Empty, Lift, Rest;
+        public float Fps = 24f, X0, Y, Offset;
         [Header("The plan (tools/art/porter_job.py): positions are metres from X0, where the lift stands")]
-        public int WalkIn, WalkFrames, DropIn, DropOut, EmptyIn, EmptyFrames, LiftIn, LiftOut;
+        public int WalkIn, WalkFrames, DropIn, DropOut, EmptyIn, EmptyFrames, LiftIn, LiftOut, RestAt = -1;
         public float WalkFrom, WalkTo, DropAt, EmptyFrom, EmptyTo, LiftAt;
+        [Header("The sacks lying on the ground (shown only where no clip draws them)")]
+        public SpriteRenderer SackDrop, SackLift;
+        [Tooltip("Of every 10 trips, about how many have a break at the bakery")] public int RestPerTen = 4;
+        public int Seed = 7;
         SpriteRenderer sr; bool have; Vector3 s0;
+        int cTrip; float cStart = -1f;
+        MaterialPropertyBlock mpb;
+        static readonly int ColorId = Shader.PropertyToID("_Color");
 
-        void OnEnable() { sr = GetComponent<SpriteRenderer>(); if (!have) { s0 = transform.localScale; have = true; } }
+        void OnEnable() { sr = GetComponent<SpriteRenderer>(); if (!have) { s0 = transform.localScale; have = true; } mpb ??= new MaterialPropertyBlock(); }
         void Update() { if (Application.isPlaying) LiveStep(LiveClock.Time, Time.deltaTime); }
-        public void LiveReset() { if (have) transform.localScale = s0; }
+        public void LiveReset() { if (have) transform.localScale = s0; cStart = -1f; }
+
+        static float Hash01(int a, int b)
+        {
+            unchecked
+            {
+                uint h = (uint)(a * 73856093) ^ (uint)(b * 19349663) ^ 0x85EBCA6Bu;
+                h ^= h >> 16; h *= 0x7feb352d; h ^= h >> 15; h *= 0x846ca68b; h ^= h >> 16;
+                return (h & 0xFFFFFF) / 16777216f;
+            }
+        }
+
+        bool Rests(int trip) => Rest != null && Rest.Length > 0 && RestAt >= DropIn && RestAt <= DropOut && trip > 0
+                                && Hash01(Seed, trip) * 10f < RestPerTen;
+
+        int TripFrames(int trip, out int nA, out int nB, out int nR, out int nC, out int nD)
+        {
+            nA = Mathf.Max(1, WalkFrames); nB = Mathf.Max(1, DropOut - DropIn + 1); nC = Mathf.Max(1, EmptyFrames);
+            nD = Mathf.Max(1, LiftOut - LiftIn + 1); nR = Rests(trip) ? Rest.Length : 0;
+            return nA + nB + nR + nC + nD;
+        }
+
+        void SetAlpha(SpriteRenderer r, float a)
+        {
+            if (r == null) return;
+            r.enabled = a > 0.003f;
+            r.GetPropertyBlock(mpb); mpb.SetColor(ColorId, new Color(1f, 1f, 1f, Mathf.Clamp01(a))); r.SetPropertyBlock(mpb);
+        }
 
         public void LiveStep(float t, float dt)
         {
             if (!have || sr == null) OnEnable();
             if (Walk == null || Drop == null || Empty == null || Lift == null || Walk.Length == 0 || Empty.Length == 0) return;
-            int nA = Mathf.Max(1, WalkFrames), nB = Mathf.Max(1, DropOut - DropIn + 1), nC = Mathf.Max(1, EmptyFrames), nD = Mathf.Max(1, LiftOut - LiftIn + 1);
-            int cycle = nA + nB + nC + nD;
-            float ft = Mathf.Repeat((t + Offset) * Fps, cycle);     // frames into the cycle
-            int f = Mathf.FloorToInt(ft);
-            float x; Sprite s; bool mirror = false;
-            if (f < nA)
-            {   // loaded, to the bakery: the body steps with the drawing (12 fps), so the boot planted in the drawing,
-                // which slides back by exactly one step per drawing, stays put on the stones
-                x = Mathf.Lerp(WalkFrom, WalkTo, f / (float)nA); s = Walk[(WalkIn + f) % Walk.Length];
+            float ft = Mathf.Max(0f, (t + Offset) * Fps);              // frames since the start
+            if (cStart < 0f || ft < cStart) { cTrip = 0; cStart = 0f; }
+            int nA, nB, nR, nC, nD, len;
+            for (int guard = 0; guard < 100000; guard++)
+            {
+                len = TripFrames(cTrip, out nA, out nB, out nR, out nC, out nD);
+                if (ft < cStart + len) break;
+                cStart += len; cTrip++;
             }
-            else if ((f -= nA) < nB) { x = DropAt; s = Drop[Mathf.Clamp(DropIn + f, 0, Drop.Length - 1)]; }
-            else if ((f -= nB) < nC)
+            int total = TripFrames(cTrip, out nA, out nB, out nR, out nC, out nD);
+            int f = Mathf.FloorToInt(ft - cStart);
+            float x; Sprite s; bool mirror = false;
+            float aDrop, aLift;                                         // the sacks on the ground
+            int restInDrop = RestAt - DropIn;
+            if (f < nA)
+            {   // loaded, to the bakery: the body steps with the drawing, so the planted boot stays put on the stones
+                x = Mathf.Lerp(WalkFrom, WalkTo, f / (float)nA); s = Walk[(WalkIn + f) % Walk.Length];
+                aDrop = 0f; aLift = 0f;                                 // the bakery took the last one in; he has this one
+            }
+            else if ((f -= nA) < nB + nR)
+            {   // at the bakery: sets the sack down (the clip draws it), on some trips takes a break mid-way
+                x = DropAt;
+                if (nR > 0 && f >= restInDrop && f < restInDrop + nR) s = Rest[f - restInDrop];
+                else s = Drop[Mathf.Clamp(DropIn + (nR > 0 && f >= restInDrop + nR ? f - nR : f), 0, Drop.Length - 1)];
+                aDrop = 0f;
+                // the pile's next sack is brought out while he is down here (4 m away), a slow fade
+                aLift = Mathf.SmoothStep(0f, 1f, f / (float)(nB + nR));
+            }
+            else if ((f -= nB + nR) < nC)
             {   // empty-handed, back to the pile (the right-facing loop, mirrored)
                 x = Mathf.Lerp(EmptyFrom, EmptyTo, f / (float)nC); mirror = true; s = Empty[(EmptyIn + f) % Empty.Length];
+                aDrop = 1f;                                             // the sack he set down: the drop clip's last frame
+                aLift = 1f;
             }
-            else { f -= nC; x = LiftAt; s = Lift[Mathf.Clamp(LiftIn + f, 0, Lift.Length - 1)]; }
+            else
+            {   // heaving the next sack up (the clip draws it); the bakery takes the delivered one in meanwhile
+                f -= nC; x = LiftAt; s = Lift[Mathf.Clamp(LiftIn + f, 0, Lift.Length - 1)];
+                aLift = 0f;
+                aDrop = 1f - Mathf.SmoothStep(0f, 1f, f / (float)nD);
+            }
             transform.localPosition = new Vector3(X0 + x, Y, transform.localPosition.z);
             transform.localScale = new Vector3(Mathf.Abs(s0.x) * (mirror ? -1f : 1f), s0.y, s0.z);
             if (sr.sprite != s) sr.sprite = s;
+            SetAlpha(SackDrop, aDrop); SetAlpha(SackLift, aLift);
         }
     }
 }

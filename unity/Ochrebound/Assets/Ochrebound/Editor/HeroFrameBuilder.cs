@@ -131,6 +131,8 @@ namespace Ochrebound.EditorTools
                 planes[k] = root.transform;
             }
 
+            AddGiants(planes["L2"], planeOrder["L2"] + 1, litS);
+
             // what moves in the painting: the people at work (skinned cut-outs), the press screw riding the pull, the
             // sky-ships, the cloth and leaves on the wind, the lantern on its hook, the chimney's smoke
             var wind = Premul(Mat("HeroFrame_Wind", "Ochrebound/SpriteLitWind"));
@@ -654,10 +656,90 @@ namespace Ochrebound.EditorTools
 
         /// <summary>A painted flipbook in place of a stiff rig: the smith over his own corner of the painting (in place), the
         /// porter's stride carried along the street. Null when the flipbook has not been made.</summary>
+        [Serializable] class FL2 { public string key; public string[] files; public int[] offsets; public int[] sizes; }
+        [Serializable] class FJ2 { public int version; public float fps, scale; public int[] plate_box_px; public int[] size_px; public string base_file; public FL2[] loops; public int[] bursts; }
+
+        /// <summary>A v2 book (tools/art/flipbook.py v2): the actor's still surroundings as one sprite, and every loop's
+        /// frames, each only the pixels that move, tightly cropped (its pivot puts it back exactly in the box).</summary>
+        static FlipbookActor Flip2(string key, string dir, string jp, Transform host, int order, Material mat)
+        {
+            var fj = JsonUtility.FromJson<FJ2>(File.ReadAllText(jp));
+            if (fj.version != 2 || fj.loops == null || fj.loops.Length == 0) return null;
+            float sc = fj.scale > 0f ? fj.scale : 1f, ppu = ppm * sc;
+            float boxH = Mathf.Round(fj.size_px[1] * sc);
+            var go = new GameObject($"Plate {key} (flipbook)"); go.transform.SetParent(host, false);
+            Vector2 at = W(fj.plate_box_px[0] + pad, fj.plate_box_px[3] + pad);
+            go.transform.localPosition = new Vector3(at.x, at.y, 0f);
+            // the still surroundings, under the frames
+            var still = new GameObject("Still"); still.transform.SetParent(go.transform, false);
+            var ssr = still.AddComponent<SpriteRenderer>(); ssr.sharedMaterial = mat; ssr.sortingOrder = order - 1;
+            ssr.sprite = WorldPainterly.Import($"{dir}/{fj.base_file}", ppu, Vector2.zero, 2048, false, null, 512, true);
+            var frames = new System.Collections.Generic.List<Sprite>();
+            var starts = new int[fj.loops.Length]; var lens = new int[fj.loops.Length];
+            for (int l = 0; l < fj.loops.Length; l++)
+            {
+                var lp = fj.loops[l]; starts[l] = frames.Count; lens[l] = lp.files.Length;
+                for (int i = 0; i < lp.files.Length; i++)
+                {
+                    float ox = lp.offsets[2 * i] * sc, oy = lp.offsets[2 * i + 1] * sc;
+                    int wp = lp.sizes[4 * i], hp = lp.sizes[4 * i + 1], h = lp.sizes[4 * i + 3];
+                    // content sits at the padded image's bottom-left; its bottom-left belongs at (ox, boxH - oy - h) in the box
+                    var pivot = new Vector2(-Mathf.Round(ox) / wp, -(boxH - Mathf.Round(oy) - h) / hp);
+                    frames.Add(WorldPainterly.Import($"{dir}/{lp.files[i]}", ppu, pivot, 2048, false, null, 512, true));
+                }
+            }
+            var sr = go.AddComponent<SpriteRenderer>(); sr.sprite = frames[0]; sr.sharedMaterial = mat; sr.sortingOrder = order;
+            var fa = go.AddComponent<FlipbookActor>(); fa.Frames = frames.ToArray(); fa.Fps = fj.fps > 0 ? fj.fps : 24f;
+            fa.LoopStarts = starts; fa.LoopLengths = lens; fa.Seed = key.Length * 31 + key[0]; fa.BurstFrames = fj.bursts;
+            return fa;
+        }
+
+        [Serializable] class GJ { public int version; public float fps, scale; public int[] size_px; public int canvas_x0, canvas_y0; public FL2[] loops; }
+
+        /// <summary>The big people of the cruel upper city (tools/art/giants.py): each a GiantActor on the city's plane at
+        /// the spot it was painted into, idle most of the time, now and then turning to laugh at the children.</summary>
+        static void AddGiants(Transform l2, int order, Material mat)
+        {
+            var root = $"{Dir}/flipbooks";
+            if (!Directory.Exists(root)) return;
+            int seed = 11;
+            foreach (var d in Directory.GetDirectories(root, "giant_*"))
+            {
+                string key = Path.GetFileName(d), jp = $"{root}/{key}/{key}.json";
+                if (!File.Exists(jp)) continue;
+                var gj = JsonUtility.FromJson<GJ>(File.ReadAllText(jp));
+                if (gj.loops == null || gj.loops.Length == 0) continue;
+                float sc = gj.scale > 0f ? gj.scale : 1f, ppu = ppm * sc;
+                Sprite[] Load(FL2 lp)
+                {
+                    var a = new Sprite[lp.files.Length];
+                    for (int i = 0; i < a.Length; i++)
+                    {
+                        float ox = lp.offsets[2 * i], oy = lp.offsets[2 * i + 1];
+                        int wp = lp.sizes[4 * i], hp = lp.sizes[4 * i + 1], h = lp.sizes[4 * i + 3];
+                        var pivot = new Vector2(-ox * sc / wp, (h + oy * sc) / hp);      // the crop's top-left is the object's origin
+                        a[i] = WorldPainterly.Import($"{root}/{key}/{lp.files[i]}", ppu, pivot, 2048, false, null, 512, true);
+                    }
+                    return a;
+                }
+                var go = new GameObject($"Big person ({key})"); go.transform.SetParent(l2, false);
+                go.transform.localPosition = new Vector3((gj.canvas_x0 - pad) / ppm, (plateH - (gj.canvas_y0 - pad)) / ppm, 0f);
+                var sr = go.AddComponent<SpriteRenderer>(); sr.sharedMaterial = mat; sr.sortingOrder = order;
+                var ga = go.AddComponent<GiantActor>(); ga.Fps = gj.fps > 0 ? gj.fps : 24f; ga.Seed = seed++;
+                foreach (var lp in gj.loops)
+                {
+                    if (lp.key == "idle") ga.Idle = Load(lp);
+                    else if (lp.key == "laugh") ga.Laugh = Load(lp);
+                }
+                if (ga.Idle != null && ga.Idle.Length > 0) sr.sprite = ga.Idle[0];
+            }
+        }
+
         static FlipbookActor Flip(string key, SpriteJ sj, Transform host, int order, Material mat)
         {
             string dir = $"{Dir}/flipbooks/{key}", jp = $"{dir}/{key}.json";
             if (!File.Exists(jp)) return null;
+            if (File.ReadAllText(jp).Contains("\"version\": 2")) return Flip2(key, dir, jp, host, order, mat);
             var fj = JsonUtility.FromJson<FlipJ>(File.ReadAllText(jp));
             if (fj.files == null || fj.files.Length == 0) return null;
             bool walk = fj.kind == "walk_in_place";
@@ -673,9 +755,9 @@ namespace Ochrebound.EditorTools
             return fa;
         }
 
-        [Serializable] class PJClip { public int frames; public string[] files; }
-        [Serializable] class PJClips { public PJClip walk, drop, empty, lift; }
-        [Serializable] class PJPlan { public int walk_in, walk_frames, drop_in, drop_out, empty_in, empty_frames, lift_in, lift_out; public float walk_from, walk_to, drop_at, empty_from, empty_to, lift_at; }
+        [Serializable] class PJClip { public int frames; public string[] files; public int[] crops; }
+        [Serializable] class PJClips { public PJClip walk, drop, empty, lift, rest; }
+        [Serializable] class PJPlan { public int walk_in, walk_frames, drop_in, drop_out, empty_in, empty_frames, lift_in, lift_out, rest_at = -1; public float walk_from, walk_to, drop_at, empty_from, empty_to, lift_at; }
         [Serializable] class PJ { public PJClips clips; public PJPlan plan; public float[] size_px, pivot_px; public int fps; }
 
         /// <summary>The porter's job (tools/art/porter_job.py, four Flow clips on one pivot): PorterRoutine carries flour
@@ -690,8 +772,18 @@ namespace Ochrebound.EditorTools
             var pivot = new Vector2(pj.pivot_px[0] / pj.size_px[0], pj.pivot_px[1] / pj.size_px[1]);
             Sprite[] Load(string clip, PJClip c)
             {
+                if (c == null || c.files == null) return null;
                 var a = new Sprite[c.files.Length];
-                for (int i = 0; i < a.Length; i++) a[i] = WorldPainterly.Import($"{dir}/{clip}/{c.files[i]}", ppm, pivot, 2048, false, null, 512, true);
+                for (int i = 0; i < a.Length; i++)
+                {
+                    var pv = pivot;
+                    if (c.crops != null && c.crops.Length >= 4 * (i + 1))
+                    {   // a tight crop: its bottom-left sits at (cx, cy) px in the shared frame; the shared pivot, in its own terms
+                        float cx = c.crops[4 * i], cy = c.crops[4 * i + 1], wp = c.crops[4 * i + 2], hp = c.crops[4 * i + 3];
+                        pv = new Vector2((pj.pivot_px[0] - cx) / wp, (pj.pivot_px[1] - cy) / hp);
+                    }
+                    a[i] = WorldPainterly.Import($"{dir}/{clip}/{c.files[i]}", ppm, pv, 2048, false, null, 512, true);
+                }
                 return a;
             }
             float y = W(0f, sj.rect_px[3]).y;
@@ -700,8 +792,9 @@ namespace Ochrebound.EditorTools
             var sr = go.AddComponent<SpriteRenderer>(); sr.sharedMaterial = mat; sr.sortingOrder = order;
             var pr = go.AddComponent<PorterRoutine>();
             pr.Walk = Load("walk", pj.clips.walk); pr.Drop = Load("drop", pj.clips.drop); pr.Empty = Load("empty", pj.clips.empty); pr.Lift = Load("lift", pj.clips.lift);
+            pr.Rest = Load("rest", pj.clips.rest); pr.RestAt = pj.plan.rest_at;
             sr.sprite = pr.Walk[0];
-            pr.Fps = pj.fps > 0 ? pj.fps : 12; pr.X0 = XA; pr.Y = y; pr.Offset = 3.0f;
+            pr.Fps = pj.fps > 0 ? pj.fps : 24; pr.X0 = XA; pr.Y = y; pr.Offset = 3.0f;
             var p = pj.plan;
             pr.WalkIn = p.walk_in; pr.WalkFrames = p.walk_frames; pr.DropIn = p.drop_in; pr.DropOut = p.drop_out;
             pr.EmptyIn = p.empty_in; pr.EmptyFrames = p.empty_frames; pr.LiftIn = p.lift_in; pr.LiftOut = p.lift_out;
@@ -714,6 +807,7 @@ namespace Ochrebound.EditorTools
                 var sk = new GameObject($"Flour sack ({file})"); sk.transform.SetParent(host, false); sk.transform.localPosition = new Vector3(x, y, -0.05f);   // nearer than the shops' flipbooks (same order): a sack is never hidden behind the baker's matte
                 var ssr = sk.AddComponent<SpriteRenderer>(); ssr.sprite = WorldPainterly.Import($"{dir}/{file}", ppm, pivot, 2048, false, null, 512, true);
                 ssr.sharedMaterial = mat; ssr.sortingOrder = order - 1;
+                if (file == "sack_drop.png") pr.SackDrop = ssr; else pr.SackLift = ssr;
             }
             // a soft contact shadow under him, carried along
             var shadowSp = AssetDatabase.LoadAssetAtPath<Sprite>(ProjectSetup.Root + "/Art/World/actors/contact_shadow.png");
