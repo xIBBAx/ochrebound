@@ -18,7 +18,19 @@
    "origin_x": 0
   },
   {
-   "file": "flags/flag_p2_L2_1.png",
+   "file": "flags/flag_p1_L2_1.png",
+   "panel": 1,
+   "plane": "L2",
+   "rect_px": [
+    1463,
+    840,
+    1540,
+    873
+   ],
+   "origin_x": 0
+  },
+  {
+   "file": "flags/flag_p2_L2_2.png",
    "panel": 2,
    "plane": "L2",
    "rect_px": [
@@ -30,7 +42,7 @@
    "origin_x": 3488
   },
   {
-   "file": "flags/flag_p2_L2_2.png",
+   "file": "flags/flag_p2_L2_3.png",
    "panel": 2,
    "plane": "L2",
    "rect_px": [
@@ -42,7 +54,7 @@
    "origin_x": 3488
   },
   {
-   "file": "flags/flag_p2_L2_3.png",
+   "file": "flags/flag_p2_L2_4.png",
    "panel": 2,
    "plane": "L2",
    "rect_px": [

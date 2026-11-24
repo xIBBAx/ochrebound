@@ -75,6 +75,7 @@ namespace Ochrebound.EditorTools
             foreach (var pl in Object.FindObjectsByType<ParallaxLayer>(FindObjectsSortMode.None))
             { float fy = pl.VerticalFactor < 0 ? pl.Factor : pl.VerticalFactor; pl.transform.position = new Vector3(refc.x * pl.Factor + pl.Offset.x, refc.y * fy + pl.Offset.y, 0); }
             if (Object.FindFirstObjectByType<GlobalWindField>() is GlobalWindField g) g.LiveStep(LiveClock.Override >= 0 ? LiveClock.Override : 0f, 0f);
+            DepthSpan.UpdateAll(refc.x);                    // spans that bridge two planes, placed for this camera
             var rt = new RenderTexture(w, h, 24); cam.targetTexture = rt; cam.Render(); cam.Render();
             RenderTexture.active = rt; var tex = new Texture2D(w, h, TextureFormat.RGB24, false); tex.ReadPixels(new Rect(0, 0, w, h), 0, 0); tex.Apply();
             System.IO.File.WriteAllBytes(file, tex.EncodeToPNG());

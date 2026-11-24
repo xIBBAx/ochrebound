@@ -358,7 +358,13 @@ def build_planes():
         part = g[:, :CW]
         mass = sac & (nw[..., 3] > 0.5)
         rest = sac & ~mass
-        part[rest] = o[rest]
+        # outside the mass, what the opening view barely sees (under 40 %: behind a near plane's soft rim, a leaf)
+        # takes the backdrop's own paint: there the old plane held near-house beams and mist that float on the walk
+        vis = NEAR_VIS * ((1 - L2o[..., 3]) if k == "L1" else 1.0)
+        keep_o = rest & (vis >= 0.4)
+        part[keep_o] = o[keep_o]
+        low = rest & (vis < 0.4)
+        part[low] = nw[low]
         part[mass, :3] = comp[mass]; part[mass, 3] = 1.0
         # a near house's dark scrap the split left on a far plane, hidden in the opening view (only its edge leaks
         # through a near plane's soft rim): it would float free on the walk, so the backdrop's own paint goes there

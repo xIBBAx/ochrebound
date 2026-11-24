@@ -63,12 +63,19 @@ namespace Ochrebound.Game
             InputTrace.Step(this);
             Vector2 v = new Vector2(Model.Velocity.X, Model.Velocity.Y);
             Vector2 p = Position;
-            var from = p;
             p = Sweep(p, new Vector2(v.x * dt, 0f), out bool hitX);
-            if (hitX && Contacts.Grounded && !Model.Crouching && Mathf.Abs(input.X) > 0.1f && Mathf.Sign(input.X) == Mathf.Sign(v.x)
-                && TryStep(from, new Vector2(v.x * dt, 0f), out var stepped))
+            // a riser met this step, or one the body already leans on while the stick still pushes into it (the model
+            // stops at a wall before the sweep, so without this a body that met the riser a hair short never steps):
+            // tried from where the body stands now, against the riser, so the lift always clears the lip
+            float push = Mathf.Abs(input.X) > 0.1f ? Mathf.Sign(input.X) : 0f;
+            bool leaning = push != 0f && ((push > 0f && Contacts.WallRight) || (push < 0f && Contacts.WallLeft));
+            if ((hitX && Mathf.Sign(push) == Mathf.Sign(v.x) || leaning) && push != 0f && Contacts.Grounded && !Model.Crouching
+                && TryStep(p, new Vector2(push * Mathf.Max(Mathf.Abs(v.x * dt), 0.001f), 0f), out var stepped))
             { stepVisual -= stepped.y - p.y; p = stepped; hitX = false; StepsTaken++; }
             p = Sweep(p, new Vector2(0f, v.y * dt), out bool hitY);
+            // standing: settle onto the floor (a landing that ends inside the ground probe's reach would otherwise hover
+            // there, up to 3 cm above the stone, because the model stops a grounded body's fall)
+            if (Contacts.Grounded && Model.Velocity.Y <= 0f) p = Sweep(p, new Vector2(0f, -Skin * 3f), out _);
             if (hitX) Model.Velocity = new Vec2(0f, Model.Velocity.Y);
             if (hitY) Model.Velocity = new Vec2(Model.Velocity.X, 0f);
             Position = p;

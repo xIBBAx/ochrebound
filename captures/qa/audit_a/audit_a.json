@@ -2,15 +2,15 @@
  "palette_hero": {
   "sky": 2.9,
   "citadel_limestone": 3.6,
-  "upper_town_wall": 2.8,
+  "upper_town_wall": 4.6,
   "aqueduct_stone": 4.2,
   "midtown_white_wall": 1.0,
   "awning_terracotta": 5.3,
   "press_house_wall": 3.1,
   "door_wood": 38.8,
   "door_stone": 12.1,
-  "bridge_stone": 4.8,
-  "foliage": 3.2,
+  "bridge_stone": 8.0,
+  "foliage": 2.9,
   "grass": 4.0
  },
  "palette_street": {
@@ -32,10 +32,10 @@
  "seams": {
   "B_b1": {
    "seam_x_px": 909,
-   "seam_strip_dE": 23.0,
+   "seam_strip_dE": 23.3,
    "control_strips_dE": [
     5.6,
-    25.7,
+    25.5,
     6.3,
     7.6
    ],
@@ -48,7 +48,7 @@
     7.6,
     9.3,
     6.4,
-    6.7
+    6.4
    ],
    "stands_out": false
   }
