@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 
 namespace Ochrebound.Game.World
@@ -21,7 +22,49 @@ namespace Ochrebound.Game.World
         public Vector2 Offset;
         Transform cam;
 
-        void Start() { cam = Camera.main != null ? Camera.main.transform : null; transform.localScale = new Vector3(Scale, Scale, 1f); }
+        void Start()
+        {
+            cam = Camera.main != null ? Camera.main.transform : null;
+            transform.localScale = new Vector3(Scale, Scale, 1f);
+            BindPlaneMaterials();
+        }
+
+        static readonly Dictionary<(Material, float, float), Material> variants = new Dictionary<(Material, float, float), Material>();
+        static readonly int ParallaxFId = Shader.PropertyToID("_ParallaxF");
+
+        /// <summary>
+        /// What is painted ON this plane must travel with it. A cloud's shadow worked out in world space stood still
+        /// while a far plane slid beneath it, so every step swept dark blotches across the hills and the far city at
+        /// street speed, and stopped dead when the children stopped (owner, 24 Nov 2026: "when walking ahead the
+        /// background is getting torn ... that burn effect or blur effect"). Every renderer under this plane whose
+        /// shader knows the plane (WorldLit: _ParallaxF) gets a copy of its material carrying this plane's factor,
+        /// one copy per (material, plane), so the SRP batcher still batches each plane. The distance's haze also
+        /// softens a far shadow (sqrt of the plane's scroll). The painted planes' big textures blend their mip levels
+        /// (trilinear, bias -0.5): a view smaller than the painting (the editor's Game view, 1080p) no longer drops to
+        /// the next half-size mip whole, and the street stays as sharp as its paint.
+        /// </summary>
+        void BindPlaneMaterials()
+        {
+            float fy = VerticalFactor < 0 ? Factor : VerticalFactor;
+            float fade = Mathf.Clamp01(1f - Mathf.Sqrt(Mathf.Max(0f, 1f - Factor)));
+            foreach (var r in GetComponentsInChildren<Renderer>(true))
+            {
+                if (r is SpriteRenderer sr && sr.sprite != null && sr.sprite.texture is Texture2D t && t.width >= 2048
+                    && t.mipmapCount > 1 && t.filterMode != FilterMode.Trilinear)
+                { t.filterMode = FilterMode.Trilinear; t.mipMapBias = -0.5f; }
+                if (Factor == 0f && fy == 0f) continue;                 // the street itself: world space is its space
+                var m = r.sharedMaterial;
+                if (m == null || !m.HasProperty(ParallaxFId)) continue;
+                var key = (m, Factor, fy);
+                if (!variants.TryGetValue(key, out var v) || v == null)
+                {
+                    v = new Material(m) { name = $"{m.name} (plane {Factor:0.##})", hideFlags = HideFlags.DontSave };
+                    v.SetVector(ParallaxFId, new Vector4(Factor, fy, fade, 0f));
+                    variants[key] = v;
+                }
+                r.sharedMaterial = v;
+            }
+        }
 
         void LateUpdate()
         {

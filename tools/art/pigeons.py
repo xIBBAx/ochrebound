@@ -1,0 +1,243 @@
+"""The pigeons of the old quarter, moving like pigeons (owner, 24 Nov 2026: "the pigeons too should fly; none of them
+should have stupid motions; actual real motions only").
+
+Every pigeon motion on screen is a real one, from Google Flow clips of the pigeon's own corner of the painting
+(cinematic/actors/<group>_frame.png, Omni 1.2 Flash, locked camera):
+
+    idle      an 8 s loop (first = last frame): head bobs, jerky head turns, pecks, preening, a step
+    takeoff   from the painting's frame: the bird crouches, springs off and climbs away out of the frame
+
+Per group the clips are stabilised onto the painting and colour-locked to the graded street plane (as flipbook.py does
+for the workers), then:
+
+  - idle frames hold the pixels round the birds (their silhouettes dilated, plus whatever the clip moves near them),
+    so the cut-out pigeon sprite and the inpainted ghost under it are covered every frame;
+  - takeoff frames hold the perch (the empty ledge once the bird has gone: the plane's ghost never shows) and every
+    bird in the air. Each airborne bird is tracked frame to frame; a few frames before it would reach the clip's edge
+    it is handed over to a flight sprite: its own last wingbeats from the clip (a window that loops on the same
+    wing phase), carried on at the speed the clip measured until it leaves the screen (Runtime PigeonFlock). From the
+    hand-over on, the takeoff frames no longer hold that bird.
+
+Output (Unity): Art/HeroFrame/flipbooks/pigeons_<group>/ {idle,takeoff}/f_###.png, flight_<n>/w_###.png and
+pigeons_<group>.json (24 fps, plate box, per-frame offsets, tracks: hand-over frame, start, velocity, wing frames).
+
+    ~/.venvs/ochrebound/bin/python -I tools/art/pigeons.py GROUP idle.mp4 takeoff.mp4
+"""
+from __future__ import annotations
+
+import json
+import sys
+from pathlib import Path
+
+import cv2
+import numpy as np
+from PIL import Image
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import flipbook as fb  # noqa: E402
+
+Image.MAX_IMAGE_PIXELS = None
+ROOT = Path("/mnt/d/ochrebound")
+ART = ROOT / "unity/Ochrebound/Assets/Ochrebound/Art/HeroFrame"
+P3J = "Panel3/panel3.json"
+GROUPS = {
+    "ab": ("cinematic/actors/pigeons_ab_frame.json", [("pigeon_a", "ArtDirection/panel3/S_pigeon_a.png"),
+                                                      ("pigeon_b", "ArtDirection/panel3/S_pigeon_b.png")]),
+    "c": ("cinematic/actors/pigeon_c_frame.json", [("pigeon_c", "ArtDirection/panel3/S_pigeon_c.png")]),
+    "d": ("cinematic/actors/pigeon_d_frame.json", [("pigeon_d", "ArtDirection/panel3/S_pigeon_d.png")]),
+}
+FPS = 24
+SCALE = 0.85              # as the workers' books
+
+
+def lab(img):
+    return cv2.cvtColor(np.ascontiguousarray(img), cv2.COLOR_RGB2LAB).astype(np.float32)
+
+
+def silhouette(box, sprites):
+    bw, bh = box[2] - box[0], box[3] - box[1]
+    sil = np.zeros((bh, bw), np.uint8)
+    for skey, spng in sprites:
+        r = json.loads((ART / P3J).read_text())["sprites"][skey]["rect_px"]
+        sx0, sy0 = r[0] - 200 - box[0], r[1] - 200 - box[1]
+        p = ROOT / spng
+        if not p.exists():
+            p = ART / "Panel3" / Path(spng).name
+        sp = np.asarray(Image.open(p).convert("RGBA"))[..., 3] > 40
+        y0, x0 = max(0, sy0), max(0, sx0); y1, x1 = min(bh, sy0 + sp.shape[0]), min(bw, sx0 + sp.shape[1])
+        if y1 > y0 and x1 > x0:
+            sil[y0:y1, x0:x1] = np.maximum(sil[y0:y1, x0:x1], sp[y0 - sy0:y1 - sy0, x0 - sx0:x1 - sx0])
+    return sil
+
+
+def prepare(clip, box, static, ref, use, first=None):
+    bw, bh = box[2] - box[0], box[3] - box[1]
+    fr = [cv2.resize(f, (bw, bh), interpolation=cv2.INTER_AREA) for f in fb.frames_of(clip, FPS)]
+    fr = fb.stabilise(fr, static) if first is None else fb.stabilise_to(fr, first, static)
+    return fb.colour_lock(fr, ref, use)
+
+
+def soft(m, r=1.4):
+    return np.clip(cv2.GaussianBlur(m.astype(np.float32), (0, 0), r) * 1.35, 0, 1)
+
+
+def track_birds(frames, B, perch, bw, bh):
+    """Airborne birds per frame (components of clear change away from the perch), linked frame to frame."""
+    LB = lab(B.astype(np.uint8))
+    dets = []
+    for f in frames:
+        dd = cv2.GaussianBlur(np.linalg.norm(lab(f) - LB, axis=2), (0, 0), 1.0)
+        m = cv2.morphologyEx((dd > 18).astype(np.uint8), cv2.MORPH_CLOSE, np.ones((5, 5), np.uint8))
+        m[perch > 0] = 0
+        n, lb, st, cen = cv2.connectedComponentsWithStats(m, 8)
+        dets.append([(st[i, :4].tolist(), cen[i].tolist(), lb == i) for i in range(1, n) if st[i, 4] >= 50])
+    tracks = []
+    for i, dl in enumerate(dets):
+        for (bb, c, mk) in dl:
+            best, bd = None, 1e9
+            for t in tracks:
+                if t["last"] == i - 1:
+                    pc = t["c"][-1]; d = np.hypot(c[0] - pc[0], c[1] - pc[1])
+                    if d < bd and d < 90:
+                        best, bd = t, d
+            if best is None:
+                tracks.append({"f": [i], "bb": [bb], "c": [c], "m": [mk], "last": i})
+            else:
+                best["f"].append(i); best["bb"].append(bb); best["c"].append(c); best["m"].append(mk); best["last"] = i
+    return [t for t in tracks if len(t["f"]) >= 8]
+
+
+def build(group, idle_clip, takeoff_clip):
+    fj, sprites = GROUPS[group]
+    box = json.loads((ROOT / fj).read_text())["box_plate_px"]
+    bw, bh = box[2] - box[0], box[3] - box[1]
+    plate = np.asarray(Image.open(ROOT / "ArtDirection/plate_123_x2.png").convert("RGB"))[box[1]:box[3], box[0]:box[2]]
+    sil = silhouette(box, sprites)
+    perch = cv2.dilate(sil, np.ones((15, 15), np.uint8))
+    near = cv2.dilate(sil, np.ones((81, 81), np.uint8))
+    static = cv2.dilate(sil, np.ones((161, 161), np.uint8)) == 0
+    L4 = fb.l4_crop(box)
+    solid = L4[..., 3] > 0.9
+    tgt = (np.clip(L4[..., :3], 0, 1) * 255).astype(np.uint8)
+    use = static & solid if (static & solid).sum() > 2000 else static
+    ref = tgt if (static & solid).sum() > 2000 else plate
+    idle = prepare(Path(idle_clip), box, static, ref, use)
+    take = prepare(Path(takeoff_clip), box, static, ref, use, first=idle[0])
+    if len(idle) > 2 and np.abs(idle[-1].astype(np.int16) - idle[0].astype(np.int16)).mean() < 2.0:
+        idle = idle[:-1]
+    # the still surroundings: the takeoff clip's median (the flying birds never stay), the perch from the idle clip
+    B = np.median(np.stack([f.astype(np.float32) for f in take[::2]]), 0)
+    # idle frames: the perch region and what moves near it
+    LB = lab(B.astype(np.uint8))
+    out_idle = []
+    for f in idle:
+        dd = cv2.GaussianBlur(np.linalg.norm(lab(f) - LB, axis=2), (0, 0), 1.2)
+        mv = (dd > 14) & (near > 0)
+        a = soft(cv2.dilate((mv | (perch > 0)).astype(np.uint8), np.ones((5, 5), np.uint8)))
+        out_idle.append((f, a))
+    # takeoff: the perch every frame, each airborne bird until its hand-over
+    tracks = track_birds(take, B, perch, bw, bh)
+    margin = 10
+    hand = []
+    for t in tracks:
+        h = None
+        for j, (x, y, w, hh) in enumerate(t["bb"]):
+            if x > margin and y > margin and x + w < bw - margin and y + hh < bh - margin:
+                h = j
+        if h is None or h < 6:
+            continue
+        # the wing window: K consecutive frames ending at the hand-over whose first frame matches the one after it
+        def shape(j):
+            x, y, w, hh = t["bb"][j]
+            m = t["m"][j][y:y + hh, x:x + w].astype(np.float32)
+            return cv2.resize(m, (32, 24), interpolation=cv2.INTER_AREA)
+        nxt = shape(min(h + 1, len(t["f"]) - 1)) if h + 1 < len(t["f"]) else shape(h)
+        bestK, bestE = 8, 1e9
+        for K in range(6, min(25, h + 1)):
+            e = float(np.abs(shape(h - K + 1) - nxt).mean()) + 0.002 * K
+            if e < bestE:
+                bestK, bestE = K, e
+        js = list(range(h - bestK + 1, h + 1))
+        c0, c1 = np.array(t["c"][max(0, h - 6)]), np.array(t["c"][h])
+        vel = (c1 - c0) / max(1, min(6, h)) * FPS                        # px/s in the plate box
+        hand.append({"frame": int(t["f"][h]), "js": js, "t": t, "vel": vel.tolist(), "err": round(bestE, 4)})
+    out_take = []
+    for i, f in enumerate(take):
+        m = perch > 0
+        for hd in hand:
+            t = hd["t"]
+            if i in t["f"] and i <= hd["frame"]:
+                m = m | cv2.dilate(t["m"][t["f"].index(i)].astype(np.uint8), np.ones((5, 5), np.uint8)).astype(bool)
+        # birds in the air not (yet) tracked or never handed over (short tracks): kept too, while inside the frame
+        for t in tracks:
+            if any(hd["t"] is t for hd in hand):
+                continue
+            if i in t["f"]:
+                m = m | cv2.dilate(t["m"][t["f"].index(i)].astype(np.uint8), np.ones((5, 5), np.uint8)).astype(bool)
+        out_take.append((f, soft(m)))
+    # write
+    name = f"pigeons_{group}"
+    d_ = ART / "flipbooks" / name
+    if d_.exists():
+        for p in d_.rglob("*.png"):
+            p.unlink()
+    d_.mkdir(parents=True, exist_ok=True)
+
+    def save_rgba(path, rgb, a):
+        h, w = a.shape
+        W_, H_ = max(4, int(round(w * SCALE))), max(4, int(round(h * SCALE)))
+        rgb_s = cv2.resize(rgb.astype(np.float32) * a[..., None], (W_, H_), interpolation=cv2.INTER_AREA)
+        a_s = cv2.resize(a.astype(np.float32), (W_, H_), interpolation=cv2.INTER_AREA)
+        col = rgb_s / np.maximum(a_s[..., None], 1e-4)
+        Hp, Wp = -(-H_ // 4) * 4, -(-W_ // 4) * 4
+        img = np.zeros((Hp, Wp, 4), np.uint8)
+        img[Hp - H_:, :W_] = np.dstack([np.clip(col, 0, 255), np.clip(a_s * 255, 0, 255)]).astype(np.uint8)
+        Image.fromarray(img).save(path)
+        fb.hg.edge_premultiply(path) if hasattr(fb, "hg") else None
+        return W_, H_, Wp, Hp
+
+    def write_seq(key, seq):
+        (d_ / key).mkdir(exist_ok=True)
+        ent = {"key": key, "files": [], "offsets": [], "sizes": []}
+        for i, (f, a) in enumerate(seq):
+            ys, xs = np.nonzero(a > 0.004)
+            if len(xs) == 0:
+                x0, y0, x1, y1 = 0, 0, 4, 4
+            else:
+                x0, y0, x1, y1 = max(0, xs.min() - 2), max(0, ys.min() - 2), min(bw, xs.max() + 3), min(bh, ys.max() + 3)
+            fn = f"{key}/f_{i:03d}.png"
+            w_, h_, wp, hp = save_rgba(d_ / fn, f[y0:y1, x0:x1], a[y0:y1, x0:x1])
+            ent["files"].append(fn); ent["offsets"] += [int(x0), int(y0)]; ent["sizes"] += [int(wp), int(hp), int(w_), int(h_)]
+        return ent
+
+    loops = [write_seq("idle", out_idle), write_seq("takeoff", out_take)]
+    flights = []
+    for n, hd in enumerate(hand):
+        t = hd["t"]; key = f"flight_{n}"
+        (d_ / key).mkdir(exist_ok=True)
+        files, offs, sizes, cens = [], [], [], []
+        for k, j in enumerate(hd["js"]):
+            x, y, w, hh = t["bb"][j]
+            x0, y0, x1, y1 = max(0, x - 4), max(0, y - 4), min(bw, x + w + 4), min(bh, y + hh + 4)
+            fi = t["f"][j]
+            a = soft(cv2.dilate(t["m"][j].astype(np.uint8), np.ones((3, 3), np.uint8)))[y0:y1, x0:x1]
+            fn = f"{key}/w_{k:03d}.png"
+            w_, h_, wp, hp = save_rgba(d_ / fn, take[fi][y0:y1, x0:x1], a)
+            files.append(fn); offs += [int(x0), int(y0)]; sizes += [int(wp), int(hp), int(w_), int(h_)]
+            cens += [round(float(t["c"][j][0]), 1), round(float(t["c"][j][1]), 1)]       # the bird's centre (box px)
+        hc = t["c"][hd["js"][-1]]
+        flights.append({"key": key, "handover_frame": hd["frame"], "files": files, "offsets": offs, "sizes": sizes,
+                        "centers": cens, "start_c": [round(float(hc[0]), 1), round(float(hc[1]), 1)],
+                        "velocity_px_s": [round(v, 2) for v in hd["vel"]], "loop_error": hd["err"]})
+    meta = {"version": 1, "kind": "pigeons", "fps": FPS, "scale": SCALE, "plate_box_px": box, "size_px": [bw, bh],
+            "sprites": [s for s, _ in sprites], "loops": loops, "flights": flights,
+            "idle_frames": len(out_idle), "takeoff_frames": len(out_take)}
+    (d_ / f"{name}.json").write_text(json.dumps(meta, indent=1))
+    print(f"{name}: idle {len(out_idle)} frames, takeoff {len(out_take)} frames, {len(tracks)} airborne tracks, "
+          f"{len(flights)} handed over: " + ", ".join(f"frame {f['handover_frame']} v={f['velocity_px_s']} wings {len(f['files'])} "
+                                                       f"(loop error {f['loop_error']})" for f in flights), flush=True)
+    return meta
+
+
+if __name__ == "__main__":
+    build(sys.argv[1], sys.argv[2], sys.argv[3])
