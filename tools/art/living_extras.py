@@ -888,7 +888,8 @@ def main():
     sky_debris()
     (OUT / "living.json").write_text(json.dumps(meta, indent=1))
     print("petals", len(meta["petals"]), "flags", len(meta["flags"]), "walkers", len(meta["walkers"]))
-    pad4.apply()                                                     # last: GPU-compressible sizes
+    pad4.apply()                                                     # GPU-compressible sizes
+    import seam_seal; seam_seal.main()                               # last: panel joins that nothing can show through
 
 
 if __name__ == "__main__":

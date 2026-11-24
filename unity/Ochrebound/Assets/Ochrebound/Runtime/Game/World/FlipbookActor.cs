@@ -36,6 +36,22 @@ namespace Ochrebound.Game.World
         static readonly int NextId = Shader.PropertyToID("_NextTex"), FlowId = Shader.PropertyToID("_FlowTex"),
             BlendId = Shader.PropertyToID("_Blend"), FlowScaleId = Shader.PropertyToID("_FlowScale");
         SpriteRenderer sr; Vector3 p0, s0; bool have; int lastFrame = -1; float flash, flashBase;
+        [Header("Pacing (play only): the passes wait their turn from the AmbientDirector and rest in between")]
+        [Tooltip("In play, rest in the painting's pose between passes and start one only when the street's director says")]
+        public bool Directed = true;
+        int dPass; bool dPlaying; float dStart, dDur, dRestUntil; int dLoop;
+        bool DirectedNow => Directed && Application.isPlaying && !Walk && LoopStarts != null && LoopStarts.Length > 0
+                            && LoopLengths != null && LoopLengths.Length == LoopStarts.Length;
+        /// <summary>Working a pass right now (directed play).</summary>
+        public bool Performing => dPlaying;
+        /// <summary>When the current rest is over (directed play).</summary>
+        public float RestUntil => dRestUntil;
+        /// <summary>The director's go: the next pass starts now.</summary>
+        public void Perform(float now)
+        {
+            Pass(dPass, out dLoop, out dDur); dPass++;
+            dStart = now; dPlaying = true;
+        }
         int cSlot; float cStart = -1f;      // the schedule's cache: the pass that starts at cStart is number cSlot
 
         static float Hash01(int a, int b)
@@ -100,6 +116,15 @@ namespace Ochrebound.Game.World
 
         void Update() { if (Application.isPlaying) LiveStep(LiveClock.Time, Time.deltaTime); }
 
+        void Start()
+        {
+            if (!DirectedNow) return;
+            AmbientDirector.Register(this);
+            dPlaying = false; dRestUntil = LiveClock.Time + (AmbientDirector.Instance != null ? AmbientDirector.Instance.RestFor(this, -1) * 0.5f : 1f);
+        }
+
+        void OnDestroy() { AmbientDirector.Unregister(this); }
+
         public void LiveReset()
         {
             if (!have) return;
@@ -127,6 +152,22 @@ namespace Ochrebound.Game.World
                 transform.localPosition = new Vector3(x, p0.y, p0.z);
                 transform.localScale = new Vector3(Mathf.Abs(s0.x) * dir * facing, s0.y, s0.z);
                 f = moving ? Mathf.FloorToInt((t + Offset) * Fps) % n : 0;
+            }
+            else if (DirectedNow && AmbientDirector.Instance != null)
+            {
+                if (dPlaying && t >= dStart + dDur)
+                {   // the pass is done: back to the painting's own pose, resting until the director calls again
+                    dPlaying = false; dRestUntil = t + AmbientDirector.Instance.RestFor(this, dPass);
+                }
+                if (dPlaying)
+                {
+                    float u = (t - dStart) / dDur * LoopLengths[dLoop];
+                    int i = Mathf.Min(LoopLengths[dLoop] - 1, Mathf.FloorToInt(u));
+                    frac = Mathf.Clamp01(u - i); loop = dLoop;
+                    next = LoopStarts[dLoop] + (i + 1 < LoopLengths[dLoop] ? i + 1 : 0);
+                    f = LoopStarts[dLoop] + i;
+                }
+                else { f = LoopStarts[dLoop]; next = f; frac = 0f; loop = dLoop; }   // every loop opens on the same drawing
             }
             else if (LoopStarts != null && LoopStarts.Length > 0 && LoopLengths != null && LoopLengths.Length == LoopStarts.Length)
                 f = ScheduledFrame(t + Offset, out next, out frac, out loop);

@@ -156,6 +156,7 @@ namespace Ochrebound.EditorTools
                     go.transform.localScale = new Vector3(width / shaftSp.bounds.size.x, len / shaftSp.bounds.size.y, 1f);
                     var sr = go.AddComponent<SpriteRenderer>(); sr.sprite = shaftSp; sr.sharedMaterial = shaftMat; sr.sortingOrder = -19;
                     var ls = go.AddComponent<LightShaft>(); ls.Alpha = alpha; ls.Period = 9f + 2.3f * k; ls.Phase = 0.17f * k;
+                    ls.SkyFade = new Vector2(5.4f, 7.0f);   // whole in the street's air, gone against the open sky above the roofs
                     k++;
                 }
             }

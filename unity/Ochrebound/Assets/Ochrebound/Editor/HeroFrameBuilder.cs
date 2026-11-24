@@ -411,6 +411,9 @@ namespace Ochrebound.EditorTools
                 sh.transform.localPosition = new Vector3(0.02f, 0.015f, 0f); sh.transform.localScale = new Vector3(w, 0.55f, 1f);
                 var s = sh.AddComponent<SpriteRenderer>(); s.sprite = shadowSp; s.sharedMaterial = ProjectSetup.SpriteUnlit; s.sortingOrder = 7;
             }
+            // a breath of the ground under their feet (owner, 24 Nov 2026: surface-matched footstep dust): limestone off the
+            // deck, the stairs and the cobbles, pollen off the grass by the Door; read from the drawings' planted feet
+            FootstepDust(body, driver, kBody, kDriver);
             var gameplay = CameraRigBuilder.Build(cam, body, new Rect(0f, 0f, WmAll, Hm), out var focus);
             var lens = gameplay.Lens; lens.OrthographicSize = Hm / 2f; gameplay.Lens = lens;
             // the street slides sideways only: one painting tall, clamped to its ends (a 2D confiner box exactly as tall as
@@ -997,6 +1000,20 @@ namespace Ochrebound.EditorTools
         }
 
         [Serializable] class BirdList { public BirdJ[] items; }
+
+        /// <summary>One pool of ground dust for both children, lifted by FootDust on each.</summary>
+        public static void FootstepDust(PlatformerController a, CharacterAnimationDriver da, PlatformerController b, CharacterAnimationDriver db)
+        {
+            var blot = AssetDatabase.LoadAssetAtPath<Sprite>(ProjectSetup.Root + "/Art/World/dust.png");
+            if (blot == null || a == null) return;
+            var dust = new GameObject("Footstep dust").AddComponent<DustPuffs>(); dust.Blot = blot; dust.Pool = 14; dust.SortingOrder = 8;
+            foreach (var (pc, drv) in new[] { (a, da), (b, db) })
+            {
+                if (pc == null) continue;
+                var fd = pc.GetComponent<FootDust>(); if (fd == null) fd = pc.gameObject.AddComponent<FootDust>();   // never ?? on a Unity object
+                fd.Dust = dust; fd.Body = pc; fd.Driver = drv; fd.Anim = pc.Visual != null ? pc.Visual.GetComponent<FrameAnimator>() : null;
+            }
+        }
 
         static void Grade(Camera cam)
         {
