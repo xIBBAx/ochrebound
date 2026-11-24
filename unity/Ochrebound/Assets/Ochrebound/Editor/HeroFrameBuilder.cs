@@ -146,10 +146,19 @@ namespace Ochrebound.EditorTools
             var cutoutMat = Premul(Mat("HeroFrame_Cutout", "Ochrebound/CutoutLit"));
             cutoutMat.SetTexture("_MaskTex", AssetDatabase.LoadAssetAtPath<Texture2D>(maskR));
             Transform pressScrew = null; CutoutMotion pressman = null;
+            // the print shop as one painted flipbook when it has been made (a Flow loop of its own corner of the painting:
+            // the printer hauls the press bar, the platen comes down, the woman reads the fresh sheet); else the rigs
+            bool pressFlip = false;
+            if (Obj(txt, "pressman") is string pjo)
+            {
+                var psj = JsonUtility.FromJson<SpriteJ>(pjo);
+                pressFlip = Flip("press", psj, planes[psj.host], planeOrder[psj.host] + 5, litS) != null;
+            }
             foreach (var name in new[] { "platen", "pressman", "woman", "balcony", "market", "ship_big", "ship_small", "banner", "awning", "vines", "lantern", "smoke", "laundry_a", "laundry_b", "leaves_bl", "leaves_br", "leaves_bc" })
             {
                 var o = Obj(txt, name);
                 if (o == null) continue;
+                if (pressFlip && (name == "platen" || name == "pressman" || name == "woman")) continue;
                 var sj = JsonUtility.FromJson<SpriteJ>(o);
                 var host = planes[sj.host];
                 int order = planeOrder[sj.host] + (name == "platen" ? 4 : 5);
@@ -265,7 +274,7 @@ namespace Ochrebound.EditorTools
                     // the in-place workers (Flow loops of their own corner of the painting) draw one step behind the street,
                     // so the porter, who walks the street in front of their shops, always passes in front of them
                     string fkey = name == "blacksmith" ? "smith" : name;
-                    if ((name == "blacksmith" || name == "porter" || name == "baker" || name == "carpenter")
+                    if ((name == "blacksmith" || name == "porter" || name == "baker" || name == "carpenter" || name == "scribe" || name == "potter")
                         && Flip(fkey, sj, host, name == "porter" ? order : order - 1, litS) is FlipbookActor fa)
                     {
                         if (name == "blacksmith") smithFlip = fa;
@@ -359,8 +368,11 @@ namespace Ochrebound.EditorTools
                     Solid($"road (panel {r + 2})", roads[r].x0, x1, roads[r].y - 2f, roads[r].y);       // a joint of a few cm is a step
                 }
             }
-            Solid("wall west", -2f, 0f, -2f, Hm + 2f);
-            Solid("wall east", WmAll, WmAll + 2f, -2f, Hm + 2f);
+            // the street's ends stop the kids a little inside the painting (the camera stops at the painting's edge, so a
+            // wall right at the edge let a child walk half out of the picture)
+            const float EndMargin = 0.7f;
+            Solid("wall west", -2f, EndMargin, -2f, Hm + 2f);
+            Solid("wall east", WmAll - EndMargin, WmAll + 2f, -2f, Hm + 2f);
 
             // Ishia, playable, where the painted girl walked; Kai standing a step behind her, as the painting set them
             var body = WorldBuilder.BuildPlayer(new[] { 7.42f, bridge }, camGo, out var anim, out var driver);
