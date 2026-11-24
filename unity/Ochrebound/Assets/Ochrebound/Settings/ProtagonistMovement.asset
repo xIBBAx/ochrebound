@@ -13,12 +13,12 @@ MonoBehaviour:
   m_Name: ProtagonistMovement
   m_EditorClassIdentifier: Ochrebound.Game::Ochrebound.Game.MovementTuningAsset
   Values:
-    RunSpeed: 6.8
+    RunSpeed: 4.2
     WalkSpeed: 1.25
     GroundAccel: 60
     GroundDecel: 70
     SkidDecel: 46
-    SkidMinSpeed: 4.2
+    SkidMinSpeed: 2.6
     AirAccel: 38
     AirDecel: 14
     JumpHeight: 2.35

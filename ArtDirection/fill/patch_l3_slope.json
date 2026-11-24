@@ -1,0 +1,11 @@
+{
+ "plane": "L3.png",
+ "box": [
+  2560,
+  1200,
+  3160,
+  1650
+ ],
+ "painting": "ArtDirection/fill/patch_l3_slope_chatgpt1.png",
+ "registration": "154/167 inliers, scale 1.0023, mean error 24.4/255"
+}

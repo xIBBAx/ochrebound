@@ -39,11 +39,26 @@ PATCHES = {
     # Panel 1's mid-town under the bridge deck, seen through the bridge's arches: a white wall that faded into a soft
     # haze, with two torn pieces of the painting where the arches open (the walk slid the haze and the torn edges past
     # the arches). Repainted solid as the lower town; the painting's own pieces (what its view shows) stay exact.
+    # the sky plane's clouds where the split bit holes into them (hidden in the painting by the house and the tree, open
+    # on the walk: torn white scraps at the top of the screen): only the bites inside each cloud's outline are repainted
+    "l0_clouds": {"plane": "L0.png", "box": [960, 150, 1760, 750], "rule": "cloudbite"},
     "l3_under_a": {"plane": "L3.png", "box": [1050, 1224, 2050, 1974], "rule": "under", "top": 1640},
     "l3_under_b": {"plane": "L3.png", "box": [1950, 1224, 2950, 1974], "rule": "under", "top": 1640},
     # left of the white house: walls the walk shows that the split left soft and faded (a pale column, a ghost of an
     # arched window): the checker's wash map there, repainted solid
     "l3_left_wash": {"plane": "L3.png", "box": [520, 1052, 1320, 1652], "rule": "wash", "ground": 1652},
+    # the far planes' unseen paint (tools/art/far_twins.py, 24 Nov): ChatGPT twins of the panorama strip laid where the
+    # split left a Gaussian-blurred sky and valley (the torn sky over cams 10-13, the hills' lost mountains, Panel 2's
+    # empty haze block behind the aqueduct's east end). Fills are made by far_twins.py; apply_all lays them like the rest
+    "l0_sky_twin": {"plane": "L0.png", "box": [0, 200, 3948, 1250], "rule": "twin"},
+    "l1_land_twin_a": {"plane": "L1.png", "box": [0, 200, 1400, 1250], "rule": "twin"},
+    "l1_land_twin_d": {"plane": "Panel2/L1.png", "box": [572, 200, 1972, 1250], "rule": "twin"},
+    # the grassy rock slope right of the white house (seen from the street's far left, cam ~5): its base melted into
+    # a transparent blur; repainted solid from its top down to the street (owner, 24 Nov: no half-vanished bottoms)
+    "l3_slope": {"plane": "L3.png", "box": [2560, 1200, 3160, 1650], "rule": "mass", "ground": 1650,
+                 "limit": [2622, 1200, 3160, 1650], "close": 9},
+    # a pale wall of the far city between two towers (cam ~12) smeared into vertical streaks by the split's fill
+    "l2_wall": {"plane": "L2.png", "box": [1388, 868, 1708, 1108], "rule": "rect", "rects": [[1500, 950, 1600, 1060]]},
     "l3_block": {"plane": "L3.png", "box": [520, 640, 1880, 1660], "rule": "mass", "ground": 1652,
                  "limit": [1290, 1150, 1540, 1652], "extra": [[1170, 1222, 1305, 1312]]},
 }
@@ -87,6 +102,15 @@ def make(name):
         v = cv2.dilate(vis.astype(np.uint8), np.ones((3, 3), np.uint8)).astype(bool)[y0:y1, x0:x1]
         hole = ~v
         hole[:max(0, 200 - y0)] = True                       # the canvas margin above the plate is never seen; sky too
+    elif sp["rule"] == "cloudbite":
+        c = P[..., :3]
+        Lc = c @ np.float32([0.299, 0.587, 0.114]); sat = (c.max(2) - c.min(2)) / np.maximum(c.max(2), 1e-4)
+        cloud = ((Lc > 0.82) & (sat < 0.2)).astype(np.uint8)
+        cloud = cv2.morphologyEx(cloud, cv2.MORPH_OPEN, np.ones((3, 3), np.uint8))
+        env = cv2.morphologyEx(cloud, cv2.MORPH_CLOSE, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (41, 41)))
+        hole = cv2.dilate((env > 0) & (cloud == 0), np.ones((5, 5), np.uint8)).astype(bool) & (env > 0)
+        n_, lb_, st_, _ = cv2.connectedComponentsWithStats(hole.astype(np.uint8), 8)
+        hole = np.isin(lb_, [i for i in range(1, n_) if st_[i, 4] >= 30])
     elif sp["rule"] == "under":
         # everything below the deck line that the paintings' own views do not show (tools/qa/reveal_map.py), or that is
         # not solid: a 4 px grid map, upsampled
@@ -113,6 +137,13 @@ def make(name):
             hole &= lim
         for ex0, ey0, ex1, ey1 in sp.get("extra", []):  # soft old fills with a seam: repainted as well
             hole[ey0 - y0:ey1 - y0, ex0 - x0:ex1 - x0] = True
+        if sp.get("close"):                            # a sliver of old paint between two parts of the hole goes too
+            hole = cv2.morphologyEx(hole.astype(np.uint8), cv2.MORPH_CLOSE, np.ones((1, sp["close"]), np.uint8)).astype(bool)
+    elif sp["rule"] == "rect":                       # an explicit smear on a solid surface: repainted solid
+        hole = np.zeros_like(a, bool)
+        for rx0, ry0, rx1, ry1 in sp["rects"]:
+            hole[ry0 - y0:ry1 - y0, rx0 - x0:rx1 - x0] = True
+        hole &= a > 0.5
     else:
         raise SystemExit(f"unknown rule {sp['rule']}")
     # where an already placed patch has painted, this one continues from it (its strip shows in the input, not grey)
@@ -155,7 +186,7 @@ def place(name, painting):
     sp = PATCHES[name]
     inp = np.asarray(Image.open(FILL / f"patch_{name}_input.png").convert("RGB"))
     hole = np.load(FILL / f"patch_{name}_hole.npy")
-    if sp["rule"] == "sky":                           # a repaint of the same framing (a soft sky has nothing to register on)
+    if sp["rule"] in ("sky", "cloudbite"):            # a repaint of the same framing (a soft sky has nothing to register on)
         p0 = np.asarray(Image.open(painting).convert("RGB"))
         reg = cv2.resize(p0, (inp.shape[1], inp.shape[0]), interpolation=cv2.INTER_LANCZOS4).astype(np.float32) / 255
         how = "same framing, resized"
@@ -164,7 +195,8 @@ def place(name, painting):
     # tone: per channel on a ring of known (non-sky) paint round the hole
     src = inp.astype(np.float32) / 255
     known = np.abs(src - KEY).sum(2) > 0.08
-    ring = cv2.dilate(hole.astype(np.uint8), np.ones((61, 61), np.uint8)).astype(bool) & ~hole & known
+    rk = 25 if sp["rule"] == "rect" else 61              # a wall patch matches the plaster right round it, not the next wall
+    ring = cv2.dilate(hole.astype(np.uint8), np.ones((rk, rk), np.uint8)).astype(bool) & ~hole & known
     for c in range(3 if ring.sum() > 500 else 0):
         av, bv = reg[..., c][ring], src[..., c][ring]
         k = float(np.clip(bv.std() / max(av.std(), 1e-4), 0.8, 1.25))
@@ -177,10 +209,10 @@ def place(name, painting):
     built = (d > 9).astype(np.uint8)
     built = cv2.morphologyEx(built, cv2.MORPH_CLOSE, np.ones((7, 7), np.uint8))
     built = cv2.morphologyEx(built, cv2.MORPH_OPEN, np.ones((3, 3), np.uint8))
-    if sp["rule"] in ("mass", "under", "wash", "sky"):               # a house's body is solid through and through
+    if sp["rule"] in ("mass", "under", "wash", "sky", "cloudbite", "rect"):  # a house's body is solid through and through
         built = np.ones_like(built)
     alpha = cv2.GaussianBlur(built.astype(np.float32), (0, 0), 0.8) * hole
-    if sp["rule"] == "sky":
+    if sp["rule"] in ("sky", "cloudbite"):
         # into the painting's own sky (kept exact) over 24 px inside the hole; into the previous section over the overlap
         dist = cv2.distanceTransform(hole.astype(np.uint8), cv2.DIST_L2, 5)
         alpha = np.clip(dist / 24.0, 0, 1) * hole
@@ -194,6 +226,8 @@ def place(name, painting):
         show(name)
         return
     alpha = np.where(hole & (built > 0), np.maximum(alpha, 1.0 * (cv2.erode(hole.astype(np.uint8), np.ones((3, 3), np.uint8)) > 0)), alpha)
+    if sp["rule"] == "rect":                         # a patch on a painted wall: it melts into the wall over 14 px
+        alpha = alpha * np.clip(cv2.distanceTransform(hole.astype(np.uint8), cv2.DIST_L2, 5) / 14.0, 0, 1)
     Image.fromarray((np.dstack([reg, alpha]) * 255 + 0.5).astype(np.uint8)).save(FILL / f"patch_{name}_fill.png")
     (FILL / f"patch_{name}.json").write_text(json.dumps({"plane": sp["plane"], "box": sp["box"], "painting": str(painting),
                                                          "registration": how}, indent=1))

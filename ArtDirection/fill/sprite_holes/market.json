@@ -1,0 +1,18 @@
+{
+ "painting": "ArtDirection/fill/sprite_holes/market_chatgpt1.png",
+ "inliers": 292,
+ "matches": 310,
+ "affine": [
+  [
+   0.9998819099632561,
+   -0.00038874415020900415,
+   -0.046441675079527456
+  ],
+  [
+   -0.0002596065369925374,
+   1.0005154622671109,
+   -0.08208068131057197
+  ]
+ ],
+ "mean_error_untouched": 4.79
+}

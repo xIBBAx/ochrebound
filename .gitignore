@@ -67,3 +67,6 @@ ArtDirection/plate_x4_anime.png
 ArtDirection/panel2/
 ArtDirection/plate_12_x2.png
 ArtDirection/hero_frame.log
+
+# QA arrays (regenerable by tools/qa)
+captures/**/*.npy

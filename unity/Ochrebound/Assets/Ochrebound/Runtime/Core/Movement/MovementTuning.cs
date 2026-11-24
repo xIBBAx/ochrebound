@@ -12,12 +12,15 @@ namespace Ochrebound.Core.Movement
     [Serializable]
     public sealed class MovementTuning
     {
-        public float RunSpeed = 6.8f;           // m/s, matches the run cycle's ground speed
+        // owner, 24 Nov 2026: "running too fast, their body stance is not seen at all". At 6.8 m/s the 22-drawing run
+        // cycle turned over ~61 drawings a second (a new pose every 60 Hz refresh); at 4.2 it is ~38 (Ishia) / ~31 (Kai),
+        // each pose held about two refreshes. The cycles are distance-indexed, so the feet still meet the ground.
+        public float RunSpeed = 4.2f;           // m/s
         public float WalkSpeed = 1.25f;          // m/s at light stick pressure
         public float GroundAccel = 60f;         // m/s^2 toward the target speed
         public float GroundDecel = 70f;         // m/s^2 when there is no input
         public float SkidDecel = 46f;           // m/s^2 while braking against the direction of travel
-        public float SkidMinSpeed = 4.2f;       // reversing faster than this plays the skid
+        public float SkidMinSpeed = 2.6f;       // reversing faster than this plays the skid (same share of the run as before)
         public float AirAccel = 38f;
         public float AirDecel = 14f;
         public float JumpHeight = 2.35f;        // m, apex of a full-height jump (about 1.6 body heights)

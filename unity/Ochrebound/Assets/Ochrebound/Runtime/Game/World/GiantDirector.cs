@@ -1,0 +1,135 @@
+using System.Collections.Generic;
+using UnityEngine;
+
+namespace Ochrebound.Game.World
+{
+    /// <summary>
+    /// Paces the King, the Queen and the Titan (owner, 24 Nov 2026). By default each one helps its own city: it plays
+    /// its helping loops from a shuffle bag, never the same one twice in a row. Now and then ONE of them (never two at
+    /// once, the Titan more rarely) notices someone small: Ishia and Kai wherever they are, or sometimes one of the old
+    /// quarter's workers. After a short, uneasy lag (0.4-1 s, "did it just look at me?") its upper body turns toward
+    /// that target's live position and keeps tracking it; when its current loop comes round to the shared drawing it
+    /// laughs (one of its laughs, never the one it used last), then settles back and goes on helping with a different
+    /// action. The Titan sits veiled in the far air until it laughs: then the air clears all at once.
+    /// Deterministic for a given seed and the same movements of the targets, so stills can be shot at any time.
+    /// </summary>
+    [ExecuteAlways]
+    public sealed class GiantDirector : MonoBehaviour, ILiveStep
+    {
+        public GiantActor[] Giants;
+        public Transform[] Kids;
+        public Transform[] Workers;
+        [Tooltip("The Titan's laugh felt at its size (birds off the ridge, dust): stepped right after the giants")] public TitanEcho[] Echoes;
+        public int Seed = 11;
+        [Tooltip("Quiet seconds between one giant's laugh and the next notice")] public Vector2 Gap = new Vector2(14f, 30f);
+        [Tooltip("Chance the noticed target is a worker rather than the children")] public float WorkerChance = 0.3f;
+        [Tooltip("Relative chance the Titan is the one who notices")] public float TitanWeight = 0.35f;
+        [Tooltip("For stills: the first notice comes this soon")] public float FirstGap = 6f;
+
+        System.Random rng;
+        float nextNotice, lastT = -1f;
+        readonly Dictionary<GiantActor, List<int>> bags = new Dictionary<GiantActor, List<int>>();
+
+        void Update() { if (Application.isPlaying) LiveStep(LiveClock.Time, Time.deltaTime); }
+
+        public void LiveReset()
+        {
+            rng = new System.Random(Seed);
+            nextNotice = FirstGap; lastT = -1f; bags.Clear();
+            if (Giants == null) return;
+            foreach (var g in Giants) if (g != null) { g.ResetState(); g.Current = NextHelp(g); g.LastHelp = g.Current; }
+        }
+
+        float U(float a, float b) => a + (float)rng.NextDouble() * (b - a);
+
+        int NextHelp(GiantActor g)
+        {   // a shuffle bag of the helping loops: every one plays before any repeats, never twice in a row
+            if (!bags.TryGetValue(g, out var bag) || bag.Count == 0)
+            {
+                bag = new List<int>();
+                for (int i = 0; i < g.Loops.Length; i++) if (!g.Loops[i].Laugh) bag.Add(i);
+                for (int i = bag.Count - 1; i > 0; i--) { int j = rng.Next(i + 1); (bag[i], bag[j]) = (bag[j], bag[i]); }
+                if (bag.Count > 1 && bag[0] == g.LastHelp) (bag[0], bag[bag.Count - 1]) = (bag[bag.Count - 1], bag[0]);
+                bags[g] = bag;
+            }
+            int k = bag[0]; bag.RemoveAt(0);
+            return k;
+        }
+
+        int NextLaugh(GiantActor g)
+        {
+            var ls = new List<int>();
+            for (int i = 0; i < g.Loops.Length; i++) if (g.Loops[i].Laugh && i != g.LastLaugh) ls.Add(i);
+            if (ls.Count == 0) for (int i = 0; i < g.Loops.Length; i++) if (g.Loops[i].Laugh) ls.Add(i);
+            return ls.Count == 0 ? NextHelp(g) : ls[rng.Next(ls.Count)];
+        }
+
+        Transform PickTarget(Camera cam)
+        {
+            var on = new List<Transform>();
+            if (Workers != null && rng.NextDouble() < WorkerChance)
+                foreach (var w in Workers)
+                    if (w != null && w.gameObject.activeInHierarchy && cam != null && Mathf.Abs(w.position.x - cam.transform.position.x) < cam.orthographicSize * cam.aspect)
+                        on.Add(w);
+            if (on.Count > 0) return on[rng.Next(on.Count)];
+            if (Kids != null) foreach (var k in Kids) if (k != null && k.gameObject.activeInHierarchy) on.Add(k);
+            return on.Count > 0 ? on[rng.Next(on.Count)] : null;
+        }
+
+        public void LiveStep(float t, float dt)
+        {
+            if (Giants == null || Giants.Length == 0) return;
+            if (rng == null || t < lastT) LiveReset();
+            lastT = t;
+            var cam = Camera.main;
+            bool anyEngaged = false;
+            foreach (var g in Giants) if (g != null && g.State != GiantActor.Phase.Help) anyEngaged = true;
+            if (!anyEngaged && t >= nextNotice)
+            {   // one of those on screen notices someone small
+                var cands = new List<GiantActor>(); var wts = new List<float>(); float sum = 0f;
+                foreach (var g in Giants)
+                    if (g != null && g.OnScreen(cam)) { cands.Add(g); float w = g.Titan ? TitanWeight : 1f; wts.Add(w); sum += w; }
+                if (cands.Count > 0)
+                {
+                    float r = U(0f, sum); int pick = 0;
+                    for (; pick < cands.Count - 1; pick++) { r -= wts[pick]; if (r <= 0f) break; }
+                    var g = cands[pick]; var target = PickTarget(cam);
+                    if (target != null)
+                    {
+                        g.State = GiantActor.Phase.Notice; g.Target = target; g.NoticeAt = t + U(0.4f, 1.0f);
+                    }
+                }
+                if (cands.Count == 0) nextNotice = t + 2f;      // look again soon
+            }
+            foreach (var g in Giants)
+            {
+                if (g == null || g.Loops == null || g.Loops.Length == 0) continue;
+                for (int guard = 0; guard < 64; guard++)
+                {
+                    float dur = g.Duration(g.Current);
+                    if (t < g.LoopStart + dur) break;
+                    g.LoopStart += dur;
+                    // at the shared drawing: what next
+                    if (g.State == GiantActor.Phase.Notice && g.LoopStart >= g.NoticeAt)
+                    {
+                        g.Current = NextLaugh(g); g.LastLaugh = g.Current; g.State = GiantActor.Phase.Laugh; g.LaughAt = g.LoopStart;
+                    }
+                    else if (g.State == GiantActor.Phase.Laugh)
+                    {
+                        g.State = GiantActor.Phase.Settle; g.Target = null;
+                        g.Current = NextHelp(g); g.LastHelp = g.Current;
+                        nextNotice = g.LoopStart + U(Gap.x, Gap.y);
+                    }
+                    else
+                    {
+                        if (g.State == GiantActor.Phase.Settle) g.State = GiantActor.Phase.Help;
+                        g.Current = NextHelp(g); g.LastHelp = g.Current;
+                    }
+                }
+                g.StepLook(t, dt);
+                g.Show(t);
+            }
+            if (Echoes != null) foreach (var e in Echoes) if (e != null) e.Step(t);
+        }
+    }
+}
