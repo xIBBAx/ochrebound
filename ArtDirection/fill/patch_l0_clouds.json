@@ -1,0 +1,11 @@
+{
+ "plane": "L0.png",
+ "box": [
+  960,
+  150,
+  1760,
+  750
+ ],
+ "painting": "ArtDirection/fill/patch_l0_clouds_chatgpt1.png",
+ "registration": "same framing, resized"
+}

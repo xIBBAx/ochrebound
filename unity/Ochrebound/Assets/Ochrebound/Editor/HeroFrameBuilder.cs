@@ -127,11 +127,13 @@ namespace Ochrebound.EditorTools
                 var sp = WorldPainterly.Import($"{Dir}/{lj.file}", ppm * PlaneScale(), Vector2.zero, 4096, true, maskR, 2048);
                 var go = new GameObject(k); go.transform.SetParent(root.transform, false);
                 go.transform.localPosition = new Vector3(-pad / ppm, -pad / ppm, 0f);
-                var sr = go.AddComponent<SpriteRenderer>(); sr.sprite = sp; sr.sharedMaterial = k == "L0" ? skyMat : lit; sr.sortingOrder = planeOrder[k];
+                // sorting contract: a plane's panels take planeOrder - 2 (panel 1), - 1 (panel 2) and planeOrder (panel 3), so
+                // anything placed at planeOrder + k (giants, birds, clouds, the Titan) is in front of every panel of its plane
+                var sr = go.AddComponent<SpriteRenderer>(); sr.sprite = sp; sr.sharedMaterial = k == "L0" ? skyMat : lit; sr.sortingOrder = planeOrder[k] - 2;
                 planes[k] = root.transform;
             }
 
-            AddGiants(planes["L2"], planeOrder["L2"] + 1, litS);
+            AddGiants(planes["L2"], planeOrder["L2"] + 1, litS, planeOrder, refCam);
 
             // what moves in the painting: the people at work (skinned cut-outs), the press screw riding the pull, the
             // sky-ships, the cloth and leaves on the wind, the lantern on its hook, the chimney's smoke
@@ -264,7 +266,8 @@ namespace Ochrebound.EditorTools
                     var sp = WorldPainterly.Import($"{pdir}/{lj.file}", ppm * PlaneScale(), Vector2.zero, 8192, true, maskR, 4096);
                     var go = new GameObject($"{k} (panel {pn})"); go.transform.SetParent(planes[k], false);
                     go.transform.localPosition = new Vector3((m2.origin_px[0] - pad) / ppm, -pad / ppm, 0f);
-                    var sr = go.AddComponent<SpriteRenderer>(); sr.sprite = sp; sr.sharedMaterial = k == "L0" ? skyMat : lit; sr.sortingOrder = planeOrder[k] + pn - 1;   // over the last panel across the seam's feather
+                    var sr = go.AddComponent<SpriteRenderer>(); sr.sprite = sp; sr.sharedMaterial = k == "L0" ? skyMat : lit; sr.sortingOrder = planeOrder[k] + pn - 3;   // over the last panel across the seam's feather; never above planeOrder (see the contract above)
+                    if (pn > 3) Debug.LogError($"Ochrebound: panel {pn} would break the sorting contract");
                 }
                 foreach (var name in Keys(Obj(t2, "sprites")))
                 {
@@ -524,6 +527,7 @@ namespace Ochrebound.EditorTools
             }
             Grade(cam);
             camGo.AddComponent<CameraNudge>();
+            AddGiantDirector();
             EditorSceneManager.SaveScene(scene, ScenePath);
             Debug.Log("Ochrebound: Hero Frame built");
         }
@@ -656,8 +660,17 @@ namespace Ochrebound.EditorTools
 
         /// <summary>A painted flipbook in place of a stiff rig: the smith over his own corner of the painting (in place), the
         /// porter's stride carried along the street. Null when the flipbook has not been made.</summary>
-        [Serializable] class FL2 { public string key; public string[] files; public int[] offsets; public int[] sizes; }
-        [Serializable] class FJ2 { public int version; public float fps, scale; public int[] plate_box_px; public int[] size_px; public string base_file; public FL2[] loops; public int[] bursts; }
+        [Serializable] class FL2 { public string key; public string[] files, flows; public float[] offsets; public int[] sizes; }
+        [Serializable] class FJ2 { public int version; public float fps, scale, flow_max_px; public int[] plate_box_px; public int[] size_px; public string base_file; public FL2[] loops; public int[] bursts; }
+
+        /// <summary>The material of a worker book with optical flow (tools/art/flowbook.py): GiantLit (WorldLit's light and
+        /// grade plus the flow blend), premultiplied like the other cut-outs.</summary>
+        static Material FlowMat()
+        {
+            var m = Mat("HeroFrame_WorkerFlow", "Ochrebound/GiantLit");
+            m.SetFloat("_Premul", 1f); m.SetFloat("_SrcBlend", (float)BlendMode.One);
+            return m;
+        }
 
         /// <summary>A v2 book (tools/art/flipbook.py v2): the actor's still surroundings as one sprite, and every loop's
         /// frames, each only the pixels that move, tightly cropped (its pivot puts it back exactly in the box).</summary>
@@ -675,6 +688,10 @@ namespace Ochrebound.EditorTools
             var ssr = still.AddComponent<SpriteRenderer>(); ssr.sharedMaterial = mat; ssr.sortingOrder = order - 1;
             ssr.sprite = WorldPainterly.Import($"{dir}/{fj.base_file}", ppu, Vector2.zero, 2048, false, null, 512, true);
             var frames = new System.Collections.Generic.List<Sprite>();
+            var flows = new System.Collections.Generic.List<Texture2D>();
+            bool hasFlow = fj.flow_max_px > 0f;
+            foreach (var lp in fj.loops) if (lp.flows == null || lp.flows.Length != lp.files.Length) hasFlow = false;
+            var fscale = new Vector2[fj.loops.Length];
             var starts = new int[fj.loops.Length]; var lens = new int[fj.loops.Length];
             for (int l = 0; l < fj.loops.Length; l++)
             {
@@ -686,53 +703,169 @@ namespace Ochrebound.EditorTools
                     // content sits at the padded image's bottom-left; its bottom-left belongs at (ox, boxH - oy - h) in the box
                     var pivot = new Vector2(-Mathf.Round(ox) / wp, -(boxH - Mathf.Round(oy) - h) / hp);
                     frames.Add(WorldPainterly.Import($"{dir}/{lp.files[i]}", ppu, pivot, 2048, false, null, 512, true));
+                    if (hasFlow) flows.Add(ImportFlow($"{dir}/{lp.flows[i]}"));
                 }
+                if (hasFlow) fscale[l] = new Vector2(fj.flow_max_px / lp.sizes[0], fj.flow_max_px / lp.sizes[1]);
             }
-            var sr = go.AddComponent<SpriteRenderer>(); sr.sprite = frames[0]; sr.sharedMaterial = mat; sr.sortingOrder = order;
+            var sr = go.AddComponent<SpriteRenderer>(); sr.sprite = frames[0]; sr.sharedMaterial = hasFlow ? FlowMat() : mat; sr.sortingOrder = order;
             var fa = go.AddComponent<FlipbookActor>(); fa.Frames = frames.ToArray(); fa.Fps = fj.fps > 0 ? fj.fps : 24f;
+            if (hasFlow) { fa.Flows = flows.ToArray(); fa.LoopFlowScale = fscale; }
             fa.LoopStarts = starts; fa.LoopLengths = lens; fa.Seed = key.Length * 31 + key[0]; fa.BurstFrames = fj.bursts;
             return fa;
         }
 
-        [Serializable] class GJ { public int version; public float fps, scale; public int[] size_px; public int canvas_x0, canvas_y0; public FL2[] loops; }
+        [Serializable] class GL3 { public string key, relief; public bool laugh; public string[] files, flows; public int[] box, tex; public float[] local_m; }
+        [Serializable] class GJ3 { public int version; public float fps, scale, flow_max_px, deck_y_px, layer_factor, ppm_tex; public int[] size_px;
+                                   public int canvas_x0, canvas_y0; public float[] neck_px; public string plane, name; public GL3[] loops; }
 
-        /// <summary>The big people of the cruel upper city (tools/art/giants.py): each a GiantActor on the city's plane at
-        /// the spot it was painted into, idle most of the time, now and then turning to laugh at the children.</summary>
-        static void AddGiants(Transform l2, int order, Material mat)
+        static Texture2D ImportRelief(string path)
+        {   // a depth map: linear, single channel, smooth
+            var ti = (TextureImporter)AssetImporter.GetAtPath(path);
+            if (ti == null) return null;
+            ti.textureType = TextureImporterType.SingleChannel; ti.sRGBTexture = false; ti.mipmapEnabled = false;
+            var st = new TextureImporterSettings(); ti.ReadTextureSettings(st); st.singleChannelComponent = TextureImporterSingleChannelComponent.Red; ti.SetTextureSettings(st);
+            ti.alphaSource = TextureImporterAlphaSource.None; ti.wrapMode = TextureWrapMode.Clamp; ti.filterMode = FilterMode.Bilinear;
+            ti.textureCompression = TextureImporterCompression.Uncompressed; ti.npotScale = TextureImporterNPOTScale.None;
+            ti.SaveAndReimport();
+            return AssetDatabase.LoadAssetAtPath<Texture2D>(path);
+        }
+
+        static Texture2D ImportFlow(string path)
+        {   // motion vectors: linear RG, no mips, no compression (a block-compressed flow field would wobble the paint)
+            var ti = (TextureImporter)AssetImporter.GetAtPath(path);
+            if (ti == null) return null;
+            ti.textureType = TextureImporterType.Default; ti.sRGBTexture = false; ti.mipmapEnabled = false;
+            ti.alphaSource = TextureImporterAlphaSource.None; ti.wrapMode = TextureWrapMode.Clamp; ti.filterMode = FilterMode.Bilinear;
+            ti.textureCompression = TextureImporterCompression.Uncompressed; ti.npotScale = TextureImporterNPOTScale.None;
+            foreach (var plat in new[] { "Standalone", "WebGL" })
+                ti.SetPlatformTextureSettings(new TextureImporterPlatformSettings { name = plat, overridden = true, maxTextureSize = 1024, format = TextureImporterFormat.RG16 });
+            ti.SaveAndReimport();
+            return AssetDatabase.LoadAssetAtPath<Texture2D>(path);
+        }
+
+        /// <summary>The King and the Queen on the city's plane where they were painted in, and the Titan on a deep layer of
+        /// its own behind the far hills (tools/art/giants.py flip3): helping loops and laughs as 12 fps keys with optical
+        /// flow, played by GiantActor through the GiantLit shader; GiantDirector (added at the end of the build) paces them.</summary>
+        static void AddGiants(Transform l2, int order, Material unusedMat, System.Collections.Generic.Dictionary<string, int> planeOrder, Vector2 refCam)
         {
             var root = $"{Dir}/flipbooks";
             if (!Directory.Exists(root)) return;
-            int seed = 11;
+            var mat = Mat("HeroFrame_Giant", "Ochrebound/GiantLit");
+            mat.SetFloat("_Premul", 1f); mat.SetFloat("_SrcBlend", (float)BlendMode.One);
+            mat.SetColor("_VeilColor", new Color(0.83f, 0.87f, 0.93f, 1f));
             foreach (var d in Directory.GetDirectories(root, "giant_*"))
             {
                 string key = Path.GetFileName(d), jp = $"{root}/{key}/{key}.json";
                 if (!File.Exists(jp)) continue;
-                var gj = JsonUtility.FromJson<GJ>(File.ReadAllText(jp));
-                if (gj.loops == null || gj.loops.Length == 0) continue;
-                float sc = gj.scale > 0f ? gj.scale : 1f, ppu = ppm * sc;
-                Sprite[] Load(FL2 lp)
-                {
-                    var a = new Sprite[lp.files.Length];
-                    for (int i = 0; i < a.Length; i++)
-                    {
-                        float ox = lp.offsets[2 * i], oy = lp.offsets[2 * i + 1];
-                        int wp = lp.sizes[4 * i], hp = lp.sizes[4 * i + 1], h = lp.sizes[4 * i + 3];
-                        var pivot = new Vector2(-ox * sc / wp, (h + oy * sc) / hp);      // the crop's top-left is the object's origin
-                        a[i] = WorldPainterly.Import($"{root}/{key}/{lp.files[i]}", ppu, pivot, 2048, false, null, 512, true);
-                    }
-                    return a;
+                var gj = JsonUtility.FromJson<GJ3>(File.ReadAllText(jp));
+                if (gj.version < 3 || gj.loops == null || gj.loops.Length == 0) continue;
+                bool titan = gj.plane == "titan";
+                Transform host = l2; int ord = order;
+                if (titan)
+                {   // the Titan's face IS the far range (ChatGPT painted it rising out of the mountain massif above the old
+                    // quarter): it moves at the mountains' own depth (layer_factor = L1's 0.88) and is drawn just in front of
+                    // every L1 panel, so no ridge, cloud or panel seam can ever slide through it; everything nearer (the far
+                    // city, the ships, the old quarter's roofs) passes in front of it
+                    var lay = new GameObject("Plane Titan").AddComponent<ParallaxLayer>();
+                    lay.Factor = gj.layer_factor; lay.VerticalFactor = gj.layer_factor; lay.Offset = -refCam * lay.Factor; lay.Scale = 1f;
+                    host = lay.transform; ord = planeOrder["L1"] + 1;
                 }
-                var go = new GameObject($"Big person ({key})"); go.transform.SetParent(l2, false);
-                go.transform.localPosition = new Vector3((gj.canvas_x0 - pad) / ppm, (plateH - (gj.canvas_y0 - pad)) / ppm, 0f);
-                var sr = go.AddComponent<SpriteRenderer>(); sr.sharedMaterial = mat; sr.sortingOrder = order;
-                var ga = go.AddComponent<GiantActor>(); ga.Fps = gj.fps > 0 ? gj.fps : 24f; ga.Seed = seed++;
+                float sc = gj.scale > 0f ? gj.scale : 1f, ppu = titan ? gj.ppm_tex : ppm * sc;
+                var go = new GameObject(titan ? "The Titan" : $"Giant ({gj.name ?? key})"); go.transform.SetParent(host, false);
+                var sr = go.AddComponent<SpriteRenderer>(); sr.sharedMaterial = mat; sr.sortingOrder = ord;
+                var ga = go.AddComponent<GiantActor>(); ga.Titan = titan; ga.KeyFps = gj.fps > 0 ? gj.fps : 12f; ga.DisplayName = gj.name ?? key;
+                var loops = new System.Collections.Generic.List<GiantActor.Loop>();
                 foreach (var lp in gj.loops)
                 {
-                    if (lp.key == "idle") ga.Idle = Load(lp);
-                    else if (lp.key == "laugh") ga.Laugh = Load(lp);
+                    int wp = lp.tex[0], hp = lp.tex[1], w_ = lp.tex[2], h_ = lp.tex[3];
+                    var pivot = new Vector2(0f, h_ / (float)hp);                 // the box's top-left: the loop's origin
+                    var keys = new Sprite[lp.files.Length];
+                    for (int i = 0; i < keys.Length; i++)
+                    {
+                        string kp = $"{root}/{key}/{lp.files[i]}";
+                        keys[i] = WorldPainterly.Import(kp, ppu, pivot, 2048, false, null, 512, true);
+                        var kti = (TextureImporter)AssetImporter.GetAtPath(kp);      // the web download: crunched DXT5 (hazy, far paint)
+                        var kw = kti.GetPlatformTextureSettings("WebGL");
+                        if (!(kw.overridden && kw.format == TextureImporterFormat.DXT5Crunched))
+                        {
+                            kw.overridden = true; kw.format = TextureImporterFormat.DXT5Crunched; kw.compressionQuality = 75; kw.maxTextureSize = 2048;
+                            kti.SetPlatformTextureSettings(kw); kti.SaveAndReimport();
+                        }
+                    }
+                    var flows = new Texture2D[lp.flows.Length];
+                    for (int i = 0; i < flows.Length; i++) flows[i] = ImportFlow($"{root}/{key}/{lp.flows[i]}");
+                    Vector3 lpos;
+                    if (titan) lpos = new Vector3(lp.local_m[0], lp.local_m[1], 0f);
+                    else { var w = W(gj.canvas_x0 + lp.box[0], gj.canvas_y0 + lp.box[1]); lpos = new Vector3(w.x, w.y, 0f); }
+                    float bx = lp.box[0], by = lp.box[1];
+                    loops.Add(new GiantActor.Loop
+                    {
+                        Key = lp.key, Laugh = lp.laugh, Keys = keys, Flows = flows,
+                        FlowScale = new Vector2(gj.flow_max_px / wp, gj.flow_max_px / hp), LocalPos = lpos,
+                        NeckUV = new Vector2((gj.neck_px[0] - bx) * sc / wp, (h_ - (gj.neck_px[1] - by) * sc) / hp),
+                        DeckV = titan ? -1f : (h_ - (gj.deck_y_px - by) * sc) / hp,
+                        Aspect = wp / (float)hp,
+                        Relief = string.IsNullOrEmpty(lp.relief) ? null : ImportRelief($"{root}/{key}/{lp.relief}"),
+                    });
                 }
-                if (ga.Idle != null && ga.Idle.Length > 0) sr.sprite = ga.Idle[0];
+                ga.Loops = loops.ToArray();
+                go.transform.localPosition = ga.Loops[0].LocalPos;
+                sr.sprite = ga.Loops[0].Keys[0];
+                if (titan) AddTitanEcho(ga, host, planeOrder, unusedMat);
             }
+        }
+
+        /// <summary>The Titan's laugh felt at its size: the painting's ink birds burst off the range around its face and
+        /// scatter, and dust rolls up off the rock (TitanEcho, stepped by the GiantDirector). On the Titan's own layer, in
+        /// front of it (dust at L1 + 2, birds at L1 + 3), behind the sky-ships and everything nearer.</summary>
+        static void AddTitanEcho(GiantActor titan, Transform layer, System.Collections.Generic.Dictionary<string, int> planeOrder, Material birdMat)
+        {
+            var root = new GameObject("Titan echo (birds, dust)"); root.transform.SetParent(layer, false);
+            var echo = root.AddComponent<TitanEcho>(); echo.Titan = titan;
+            var frames = new System.Collections.Generic.List<Sprite>();
+            for (int b = 0; b < 8; b++) { var s = AssetDatabase.LoadAssetAtPath<Sprite>($"{Dir}/B_bird_{b}.png"); if (s != null) frames.Add(s); }
+            if (frames.Count > 1)
+            {   // wings up -> down -> back up, as the far flocks fly
+                frames.Sort((a, b) => (b.rect.height / b.rect.width).CompareTo(a.rect.height / a.rect.width));
+                var cyc = new System.Collections.Generic.List<Sprite>(frames); for (int b = frames.Count - 2; b > 0; b--) cyc.Add(frames[b]);
+                echo.BirdFrames = cyc.ToArray();
+                var birds = new SpriteRenderer[13];
+                for (int k = 0; k < birds.Length; k++)
+                {
+                    var go = new GameObject($"Startled bird {k}"); go.transform.SetParent(root.transform, false);
+                    var sr = go.AddComponent<SpriteRenderer>(); sr.sprite = cyc[0]; sr.sharedMaterial = birdMat; sr.sortingOrder = planeOrder["L1"] + 3; sr.enabled = false;
+                    birds[k] = sr;
+                }
+                echo.Birds = birds;
+            }
+            var dust = new System.Collections.Generic.List<SpriteRenderer>();
+            foreach (var file in new[] { "cloud_02", "cloud_07", "cloud_05", "cloud_02", "cloud_07" })   // the wisps' paintings (already 200 ppu); mirrored at random
+            {
+                var s = LoadSprite(ProjectSetup.Root + $"/Art/World/fx/clouds/{file}.png", new Vector2(0.5f, 0.5f), 200f);
+                if (s == null) continue;
+                var go = new GameObject($"Rock dust ({file})"); go.transform.SetParent(root.transform, false);
+                var sr = go.AddComponent<SpriteRenderer>(); sr.sprite = s; sr.sharedMaterial = ProjectSetup.SpriteUnlit; sr.sortingOrder = planeOrder["L1"] + 2; sr.enabled = false;
+                dust.Add(sr);
+            }
+            echo.Dust = dust.ToArray();
+        }
+
+        /// <summary>The director that paces the giants: who they may look at (the children, the old quarter's workers).</summary>
+        static void AddGiantDirector()
+        {
+            var giants = UnityEngine.Object.FindObjectsByType<GiantActor>(FindObjectsSortMode.None);
+            if (giants.Length == 0) return;
+            System.Array.Sort(giants, (a, b) => string.CompareOrdinal(a.name, b.name));
+            var dir = new GameObject("Giant director").AddComponent<GiantDirector>();
+            dir.Giants = giants;
+            var kids = new System.Collections.Generic.List<Transform>();
+            foreach (var pc in UnityEngine.Object.FindObjectsByType<Ochrebound.Game.PlatformerController>(FindObjectsSortMode.None)) kids.Add(pc.transform);
+            dir.Kids = kids.ToArray();
+            var workers = new System.Collections.Generic.List<Transform>();
+            foreach (var fa in UnityEngine.Object.FindObjectsByType<FlipbookActor>(FindObjectsSortMode.None)) workers.Add(fa.transform);
+            foreach (var pr in UnityEngine.Object.FindObjectsByType<PorterRoutine>(FindObjectsSortMode.None)) workers.Add(pr.transform);
+            dir.Workers = workers.ToArray();
+            dir.Echoes = UnityEngine.Object.FindObjectsByType<TitanEcho>(FindObjectsSortMode.None);
         }
 
         static FlipbookActor Flip(string key, SpriteJ sj, Transform host, int order, Material mat)

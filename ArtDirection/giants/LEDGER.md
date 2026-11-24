@@ -1,0 +1,134 @@
+# The King, the Queen and the Titan (24 Nov 2026)
+
+Owner direction (24 Nov): the cruel upper city's big people are the KING, the QUEEN and an UGLY TITAN behind the far
+mountains. By default they help their own city's people; now and then one of them notices Ishia and Kai (or one of the
+old quarter's workers), turns to them and laughs, then goes back to helping with a different action. Nothing repeats
+back to back. The Titan sits veiled in the far air and comes clear all at once when it laughs. Visual only: no audio.
+
+## Requests (each made once)
+
+| What | Tool / chat | Input | Output |
+|---|---|---|---|
+| King painted over the far view at cam 28.6 | ChatGPT, chat "Paint Giant Aqueduct Scene" (previous session) | G1_input_send.png + style_ref.png | G1_chatgpt1.png |
+| King's clean twin (same painting, no king) | same chat | (follow-up) | G1_clean1.png |
+| Queen painted over the far view at cam 39 | ChatGPT, new chat "Paint Giant Woman Background" | G2_input_send.png + style_ref.png | G2_chatgpt1.png |
+| Queen's clean twin | same chat | (follow-up) | G2_clean1.png |
+| Titan painted into the game view at cam 22 | ChatGPT, new chat "Paint Titan Landscape" | ArtDirection/titan/T_view22.png + style_ref.png | titan/T_chatgpt1.png |
+| Titan's clean twin | same chat | (follow-up) | titan/T_clean1.png |
+| King loops (Omni 1.2 Flash, 8 s, first = last frame) | Google Flow project "Nov 23 - 16:12" | giant_G1_key.png | G1_idle (6 s), G1_laugh, G1_help_water, G1_help_bread, G1_help_shade, G1_laugh_ear |
+| Queen loops | Google Flow | giant_G2_key.png | G2_fan, G2_laugh, G2_help_water, G2_help_fruit, G2_help_shade, G2_laugh_lorgnette |
+| Titan loops | Google Flow | titan/titan_T_key.png | T_help_boulder, T_help_cloud, T_help_shade, T_laugh_stare, T_laugh_roar |
+
+Helping actions: the King pours a bucket into the aqueduct's channel, tips a basket of bread down to the deck, steadies a
+pennant pole then shades his people with his palm; the Queen pours from a golden ewer, sets down a basket of fruit,
+shades her people with her open fan and scatters petals; the Titan lifts a fallen boulder off the mountain pass, pushes
+a rain cloud away from the city, shades the city with his palm. Laughs: the King points down and laughs / cups an ear
+and slaps the parapet; the Queen points with her fan and laughs behind it / peers through a lorgnette and cackles; the
+Titan leans out and points / throws his head back roaring, rocks tumbling off the ridge.
+
+## Pipeline (tools/art/giants.py)
+
+- `pair NAME`: the clean twin registered onto the painting (SIFT affine); the giant = strong change between the two
+  (allowing the redraw's 3 px nudges), biggest body plus the pieces seen through the arches, holes filled; the painting
+  registered onto the game's own view (similarity); colour map ChatGPT -> game palette fitted away from the giant.
+- `flip3 NAME`: every Flow loop stabilised and colour-locked onto the painting, the giant matted per frame against the
+  twin (half size), the matte median-filtered over neighbouring frames (no edge flicker), moved into the game's view,
+  occluded only by the game's own piers/decks within 9 px of the resting silhouette (a hand reaching over the parapet
+  stays in front), the Titan's lower body faded into the valley mist, then 12 fps keys + optical flow (OpenCV DIS) to
+  the next key, RG at half size.
+
+## Motion research: optical-flow blending vs crossfade vs raw 24 fps
+
+Measured by `flip3` on every loop: the blended midpoint of each key pair against the TRUE in-between frame of the
+24 fps clip (mean absolute error, 0-255, premultiplied). Flow blending (GiantLit: key pushed forward along the flow,
+next key pulled back, mixed) beats a plain crossfade on slow loops (King bread 1.54 vs 2.19, water 1.40 vs 1.60, shade
+0.59 vs 0.66, idle 0.58 vs 0.71); on the fast laugh it is level (1.62 vs 1.55). Raw 24 fps keys would double the
+texture memory (keys are block-compressed at 1 byte/px, flow RG16 at a quarter of the texels), so the shipped books are
+12 fps keys + flow, displayed continuous at any frame rate.
+
+The street's workers (24 fps books) get the same blend (tools/art/flowbook.py): each loop's frames padded onto one
+shared canvas, DIS flow frame -> next frame (the last -> the loop's first), stored RG8 at a QUARTER of the frame size,
++-16 px. Measured first on the 12 fps proxy (frames i and i+2 predict i+1, mean abs error 0-255, premultiplied):
+
+| Book | flow (quarter, 8-bit) | flow (full res) | crossfade | hold |
+|---|---|---|---|---|
+| baker | 2.27 | 2.22 | 3.24 | 4.21 |
+| carpenter | 1.54 | 1.45 | 2.75 | 3.36 |
+| smith | 3.31 | 3.06 | 4.51 | 5.30 |
+| press | 1.39 | 1.37 | 2.05 | 2.53 |
+| scribe | 0.93 | 0.93 | 1.42 | 1.86 |
+| potter | 1.55 | 1.54 | 1.97 | 2.60 |
+
+The quarter-size flow costs a sixteenth of the texels of full resolution for at most 0.25 more error. End to end, the
+shipped PNGs decoded as GiantLit decodes them (v up) move each frame onto the next: frame->next error baker 4.32 ->
+1.91, carpenter 2.62 -> 0.99, press 2.58 -> 1.25, scribe 2.30 -> 1.06, potter 2.93 -> 1.49, smith 5.01 -> 2.68.
+
+## Runtime
+
+- `GiantLit.shader`: WorldLit's light and plane grade + flow blending + an upper-body look (rotation about the neck and
+  a lean, eased in above the parapet line so the stone-hidden part never moves) + a veil of far air.
+- `GiantActor`: plays the director's choice; springs (critically damped) for the look; the Titan's air clears fast when
+  it laughs and closes slowly after.
+- `GiantDirector`: shuffle bag of helping loops per giant (never twice in a row); one giant at a time notices someone
+  (Titan weight 0.35); a 0.4-1.0 s lag before the turn; laugh variants never repeat back to back; 14-30 s of quiet
+  between notices; targets: the children (wherever they are) or, 30 % of the time, a worker on screen.
+- `TitanEcho`: the Titan's laugh felt at its size, a pure function of the time since the laugh began (stills = play):
+  13 of the painting's ink birds burst off the range around its face (staggered 0.2-1.1 s, startled burst then steady
+  flight, each its own flap rate, glides once clear, smaller and fainter as they go) and five slow sheets of warm rock
+  dust roll up off the rock over ~10 s. Visual only.
+- `ParallaxLayer` now runs after Cinemachine (DefaultExecutionOrder 100): before, the layers could read the previous
+  frame's camera and trail it by Factor x its step (a speed-dependent background jitter while walking).
+
+## Sorting contract (back to front, Hero Frame scene; sorting orders from HeroFrameBuilder / HeroFrameLiving)
+
+| Order | What | Layer (scroll) |
+|---|---|---|
+| -102 / -101 / -100 | sky plane L0, panels 1 / 2 / 3 | 0.04 |
+| -99 | painted drifting clouds (SkyDrift) | 0.04 |
+| -97 | translucent high cloud wisps | 0.04 |
+| -92 / -91 / -90 | the far range L1, panels 1 / 2 / 3 | 0.12 |
+| -89 | **the Titan**: its face rises out of the range itself (veiled; Depth Anything relief, rim, breathing) | 0.12 (its own layer at the range's depth) |
+| -88 / -87 | its laugh's rock dust / startled birds (TitanEcho) | 0.12 |
+| -85 | the sky-ships | 0.12 |
+| -83 | the ink-bird flock that wheels behind the aqueduct | 0.24 |
+| -82 / -81 / -80 | far city L2 (aqueduct, palace), panels 1 / 2 / 3 | 0.24 |
+| -79 | **the King, the Queen** (cut by the game's own piers below the parapet) | 0.24 |
+| -78 | the painting's ink birds, far walkers on the deck | 0.24 |
+| -62 .. -60 / -55 | mid-town L3 panels (+ under-bridge lane) / balcony and market folk, laundry_b | 0.48 |
+| -32 .. -30 | street plane L4 panels (bridge, arches, walls) | 1.0 |
+| -25 .. -19 | workers' flipbooks, porter and sacks, laundry_a, awning span | 1.0 |
+| 7 / 9 / 10 | the children's contact shadows / Kai / Ishia (in front of him) | 1.0 |
+| 40 | dark foreground leaves L5 | 1.22 |
+| 500 | paper grain over the camera | camera |
+
+Contract rule: a plane's panels take planeOrder - 2, - 1 and planeOrder (later panel over the seam's feather), so anything
+placed at planeOrder + k is in front of every panel of its plane. Before this, panels took + 1 and + 2 and TIED with
+what was placed there: the King and Queen (-79) with L2's panel 2, the ink birds (-78) with L2's panel 3, the painted
+clouds (-99) with L0's panel 2 and the Titan (-98) with L0's panel 3 (equal orders draw in an undefined order).
+
+The Titan moved onto the range's own depth (scroll 0.12, was its own 0.07 layer behind the range): ChatGPT painted its
+face rising out of the mountain massif above the old quarter (T_chatgpt1.png); behind the range plane, which reaches the
+top of the view there, 81 % of its box was covered and only its crown showed, as a grey smudge in the sky. Its local
+position was shifted by (0.93 - 0.88) x (22 - 7.614) m so the view at cam 22 is exactly the painting's.
+
+The torn sky (tools/art/sky_debris.py, also a living_extras step): the far range plane's top edge had 8 free-floating
+opaque flecks (2,671 px: white specks drifting in the sky) and 9 enclosed pockets in its painted clouds (1,363 px: the
+"cloud bites" at the top of the view around cams 10-13, where the sky plane showed through in another tone). Flecks
+cleared, pockets closed with the cloud's own surrounding paint.
+
+Fixes in the previous pass: ParallaxLayer runs after Cinemachine (no one-frame trail while walking); Kai keeps to his own side of
+Ishia (a step behind while she walks away from him, leading at her pace while she walks back his way: they never pass
+through each other); sprite holes (ships, birds, smoke, balcony and market folk, laundry) repainted from the painting
+itself on every plane behind them (tools/art/sprite_holes.py).
+
+## Solid bodies and the Titan's mist (24 Nov, later)
+
+- Walk frames showed the giants as see-through ghosts: the twin matte goes soft wherever a robe is close to the haze
+  behind it, so the mountains showed through the Queen's skirt and the Titan's shoulders, and the Titan's "hidden"
+  state (alpha 0.2) printed a pale face over the mountains in every frame. GiantLit now pulls a soft matte interior to
+  solid (`_Solid`, smoothstep 0.05-0.45 on coverage, premultiplied colour rescaled), only the outermost edge stays soft.
+- The Titan is never half-there: hidden, the valley mist is closed over it (`_Reveal` 0); laughing, the mist parts from
+  its thinnest places along cloud noise (`_OchreCloudTex`), so it appears "all of a sudden" and stands solid, rising out of
+  a noisy cloud waist (`_MistEdge`, uv 0-0.17, below the chin so the laughing mouth stays clear).
+- Kai / Ishia: Companion reads her stick (he sets off on the same step) and PlatformerController.Filter eases her to a
+  stop 0.85 m from a Kai pinned at a street end (um/kai_test.cs: min 0.850 m, 0 steps closer; it was 0.6 m).

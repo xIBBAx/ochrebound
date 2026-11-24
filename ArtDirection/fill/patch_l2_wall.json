@@ -1,0 +1,11 @@
+{
+ "plane": "L2.png",
+ "box": [
+  1388,
+  868,
+  1708,
+  1108
+ ],
+ "painting": "ArtDirection/fill/patch_l2_wall_chatgpt1.png",
+ "registration": "80/86 inliers, scale 0.9998, mean error 11.6/255"
+}

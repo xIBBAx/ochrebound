@@ -165,6 +165,406 @@ def flip(name, clips, scale=0.6, fps=24):
     print(f"{name}: " + ", ".join(f"{k}: {v['frames']} frames, seam {v['seam']} vs step {v['median_step']}" for k, v in res["seams"].items()))
 
 
+def _shift_min(lo, lc, r):
+    d = np.linalg.norm(lo - lc, axis=2)
+    for dy in (-r, 0, r):
+        for dx in (-r, 0, r):
+            if dx or dy:
+                d = np.minimum(d, np.linalg.norm(lo - np.roll(np.roll(lc, dy, 0), dx, 1), axis=2))
+    return d
+
+
+def matte_pair(img, clean, region=None, thr=16, keep_frac=0.02, reach=60):
+    """The giant alone from a frame and his clean twin (ChatGPT's same painting without him): strong change (allowing
+    the redraw's 3 px nudges), the biggest body plus the pieces seen through the arches under it, holes filled, edges
+    following the finer change. Returns (hard matte, change map)."""
+    lo, lc = _lab(img), _lab(clean)
+    d = _shift_min(lo, lc, 3)
+    strong = (cv2.GaussianBlur(d, (0, 0), 2.0) > thr).astype(np.uint8)
+    if region is not None:
+        strong &= region.astype(np.uint8)
+    strong = cv2.morphologyEx(strong, cv2.MORPH_OPEN, np.ones((9, 9), np.uint8))
+    n, lb, st, _ = cv2.connectedComponentsWithStats(strong, 8)
+    if n < 2:
+        return np.zeros(img.shape[:2], np.uint8), d
+    big = 1 + int(np.argmax(st[1:, 4]))
+    bx0, by0, bw, _ = st[big, :4]
+    keep = [big] + [i for i in range(1, n) if i != big and st[i, 4] > max(40, keep_frac * st[big, 4])
+                    and st[i, 0] + st[i, 2] > bx0 - reach and st[i, 0] < bx0 + bw + reach and st[i, 1] >= by0 - reach // 2]
+    core = np.isin(lb, keep).astype(np.uint8)
+    core = cv2.morphologyEx(core, cv2.MORPH_CLOSE, np.ones((15, 15), np.uint8))
+    nn, lb2, st2, _ = cv2.connectedComponentsWithStats(1 - core, 8)
+    for i in range(1, nn):                               # enclosed holes (not the open sky round him)
+        x, y, w, h, ar = st2[i]
+        if x > 0 and y > 0 and x + w < core.shape[1] and y + h < core.shape[0] and ar < 0.05 * core.size:
+            core[lb2 == i] = 1
+    edge = cv2.dilate(core, np.ones((13, 13), np.uint8)).astype(bool) & (cv2.GaussianBlur(d, (0, 0), 1.0) > 10)
+    m = cv2.erode(core, np.ones((5, 5), np.uint8)).astype(bool) | edge
+    return cv2.morphologyEx(m.astype(np.uint8), cv2.MORPH_CLOSE, np.ones((5, 5), np.uint8)), d
+
+
+def decloud(m, img, min_frac=0.01):
+    """The Titan only: no cloud in his matte. Cloud is bright, unsaturated and bluish-white; his skin and cloak are a
+    warm grey. Then only his body and the pieces of real size."""
+    f = img.astype(np.float32) / 255
+    L = f @ np.float32([0.299, 0.587, 0.114])
+    mx, mn = f.max(2), f.min(2)
+    sat = (mx - mn) / np.maximum(mx, 1e-4)
+    cloud = (L > 0.74) & (sat < 0.2) & (f[..., 2] >= f[..., 0] - 0.015)
+    m = (m > 0) & ~cloud
+    m = cv2.morphologyEx(m.astype(np.uint8), cv2.MORPH_OPEN, np.ones((3, 3), np.uint8))
+    n, lb, st, _ = cv2.connectedComponentsWithStats(m, 8)
+    if n < 2:
+        return m
+    big = st[1:, 4].max()
+    return np.isin(lb, [i for i in range(1, n) if st[i, 4] >= min_frac * big]).astype(np.uint8)
+
+
+def _register(src, dst, affine=True):
+    sift = cv2.SIFT_create(10000)
+    k1, d1 = sift.detectAndCompute(cv2.cvtColor(src, cv2.COLOR_RGB2GRAY), None)
+    k0, d0 = sift.detectAndCompute(cv2.cvtColor(dst, cv2.COLOR_RGB2GRAY), None)
+    mt = cv2.BFMatcher().knnMatch(d1, d0, k=2)
+    good = [m for m, n in mt if m.distance < 0.72 * n.distance]
+    f = cv2.estimateAffine2D if affine else cv2.estimateAffinePartial2D
+    M, inl = f(np.float32([k1[m.queryIdx].pt for m in good]), np.float32([k0[m.trainIdx].pt for m in good]),
+               method=cv2.RANSAC, ransacReprojThreshold=2.0)
+    return M, int(inl.sum()), len(good)
+
+
+TD = ROOT / "ArtDirection/titan"
+TITAN = {"cam": 22.0, "view_w": 1600, "view_h": 900, "half_h": 3.807, "ref": 3548 / 233.0 / 2, "factor": 0.88}   # ref: the plate's centre x
+
+
+def _dir(name):
+    return TD if name == "T" else G
+
+
+def pair(name):
+    """ChatGPT's giant painting + its clean twin: twin registered onto the painting, the key matte, the painting's
+    registration onto the game's own far view (the input), and the colour map from ChatGPT's palette to the game's.
+    The Titan ("T") is painted into the whole game view at cam 22 (ArtDirection/titan/T_view22.png)."""
+    G = _dir(name)
+    A = np.asarray(Image.open(G / f"{name}_chatgpt1.png").convert("RGB"))
+    B = np.asarray(Image.open(G / f"{name}_clean1.png").convert("RGB"))
+    if B.shape != A.shape:
+        B = cv2.resize(B, (A.shape[1], A.shape[0]), interpolation=cv2.INTER_AREA)
+    M2, i2, n2 = _register(B, A)
+    Bc = cv2.warpAffine(B, M2, (A.shape[1], A.shape[0]), flags=cv2.INTER_LANCZOS4, borderMode=cv2.BORDER_REFLECT)
+    Image.fromarray(Bc).save(G / f"{name}_clean_reg.png")
+    K, _ = matte_pair(A, Bc, reach=60, keep_frac=0.05 if name == "T" else 0.02)
+    if name == "T":
+        K = decloud(K, A, 0.05)
+    np.save(G / f"{name}_key_matte.npy", K)
+    inp = np.asarray(Image.open(G / (f"{name}_view22.png" if name == "T" else f"{name}_input.png")).convert("RGB"))
+    big = cv2.resize(A, (int(round(A.shape[1] * inp.shape[0] / A.shape[0])), inp.shape[0]), interpolation=cv2.INTER_AREA)
+    S = np.float32([[big.shape[1] / A.shape[1], 0, 0], [0, inp.shape[0] / A.shape[0], 0]])
+    M1s, i1, n1 = _register(big, inp, affine=False)
+    M1 = (np.vstack([M1s, [0, 0, 1]]) @ np.vstack([S, [0, 0, 1]]))[:2]          # chat frame -> input frame
+    Bw = cv2.warpAffine(Bc, M1, (inp.shape[1], inp.shape[0]), flags=cv2.INTER_LANCZOS4, borderMode=cv2.BORDER_REFLECT)
+    Kw = cv2.warpAffine(K.astype(np.float32), M1, (inp.shape[1], inp.shape[0])) > 0.5
+    # colour: per channel straight line, twin (ChatGPT palette) -> the game's far view, fitted away from the giant
+    # on pixels where the two agree in structure, twice with outliers dropped
+    far = ~cv2.dilate(Kw.astype(np.uint8), np.ones((41, 41), np.uint8)).astype(bool)
+    d = np.linalg.norm(_lab(Bw) - _lab(inp), axis=2)
+    use = far & (d < np.percentile(d[far], 60))
+    T = []
+    for c in range(3):
+        x, y = Bw[..., c][use].astype(np.float32), inp[..., c][use].astype(np.float32)
+        k, b = np.polyfit(x, y, 1)
+        r = np.abs(x * k + b - y); ok = r < 2.5 * r.std()
+        k, b = np.polyfit(x[ok], y[ok], 1)
+        if k < 0.62:                                     # the haze, but never so flat that his laugh stops reading
+            k = 0.62; b = float(y[ok].mean() - k * x[ok].mean())
+        T.append([float(k), float(b)])
+    meta = json.loads((G / f"{name}_input.json").read_text()) if name != "T" else {"canvas_x0": 0, "canvas_y0": 0, **TITAN}
+    meta["size"] = [inp.shape[1], inp.shape[0]]
+    meta.update({"twin": {"inliers": i2, "matches": n2}, "to_input": {"inliers": i1, "matches": n1, "M": M1.tolist()},
+                 "colour": T, "key_px": int(K.sum())})
+    (G / f"{name}_pair.json").write_text(json.dumps(meta, indent=1))
+    show = Bw.copy(); show[Kw] = (cv2.warpAffine(A, M1, (inp.shape[1], inp.shape[0]), flags=cv2.INTER_LANCZOS4)[Kw].astype(np.float32)
+                                  * np.float32([k for k, _ in T]) + np.float32([b for _, b in T])).clip(0, 255).astype(np.uint8)
+    comp = inp.copy(); comp[Kw] = show[Kw]
+    Image.fromarray(np.concatenate([inp, comp], 1)).save(G / f"{name}_pair_check.jpg", quality=90)
+    print(f"{name}: twin {i2}/{n2}, to game {i1}/{n1}, giant {int(K.sum())} px, colour {T}")
+
+
+def occluder(inp):
+    """The game's own aqueduct in front of a giant, from the game's far view: pale-to-shaded neutral stone in long
+    vertical runs (piers, >= 121 px) or long horizontal runs (decks, >= 301 px), at least 5 px thick, below the top
+    deck's upper edge (+12 px, so hands resting on the parapet stay in front). Clouds never qualify."""
+    f = inp.astype(np.float32) / 255
+    L = f @ np.float32([0.299, 0.587, 0.114])
+    hsv = cv2.cvtColor(inp, cv2.COLOR_RGB2HSV).astype(np.float32) / 255
+    st = ((L > 0.55) & (f[..., 2] - f[..., 0] < 0.06) & (hsv[..., 1] < 0.3)).astype(np.uint8)
+    st = cv2.morphologyEx(st, cv2.MORPH_CLOSE, np.ones((5, 5), np.uint8))
+    sq = np.ones((5, 5), np.uint8)
+    vert = cv2.morphologyEx(cv2.morphologyEx(st, cv2.MORPH_OPEN, np.ones((121, 1), np.uint8)), cv2.MORPH_OPEN, sq)
+    hor = cv2.morphologyEx(cv2.morphologyEx(st, cv2.MORPH_OPEN, np.ones((1, 301), np.uint8)), cv2.MORPH_OPEN, np.ones((9, 9), np.uint8))
+    n, lb, sts, _ = cv2.connectedComponentsWithStats(hor, 8)
+    deck = np.isin(lb, [i for i in range(1, n) if sts[i, 2] > 0.4 * hor.shape[1]])        # decks span the view
+    top = np.where(deck.any(0), deck.argmax(0), hor.shape[0]).astype(np.float32)
+    top = cv2.erode(top.reshape(1, -1), np.ones((1, 41), np.uint8)).ravel()
+    rows = np.arange(st.shape[0])[:, None]
+    occ = ((vert > 0) | deck) & (rows > top[None, :] + 12)
+    return cv2.GaussianBlur(occ.astype(np.float32), (0, 0), 0.8)
+
+
+def flip2(name, clips, scale=0.5, fps=24):
+    """Flow loops (each starting and ending on the ChatGPT painting) -> the giant's flipbook for the builder's
+    AddGiants: frames stabilised and colour-locked onto the painting, the giant matted against his clean twin per frame
+    (inside a band round the key matte), the matte smoothed over neighbouring frames (no edge flicker), moved into the
+    game's far view, graded into its palette, tightly cropped at `scale`."""
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
+    import flipbook as fb
+    import hero_frame_grade as hg
+    pj = json.loads((G / f"{name}_pair.json").read_text())
+    A = np.asarray(Image.open(G / f"{name}_chatgpt1.png").convert("RGB"))
+    Bc = np.asarray(Image.open(G / f"{name}_clean_reg.png").convert("RGB"))
+    K = np.load(G / f"{name}_key_matte.npy").astype(np.uint8)
+    H, W = A.shape[:2]
+    M1 = np.float32(pj["to_input"]["M"]); T = np.float32(pj["colour"])
+    IW, IH = pj["size"]
+    out_dir = ROOT / "unity/Ochrebound/Assets/Ochrebound/Art/HeroFrame/flipbooks" / f"giant_{name}"
+    if out_dir.exists():
+        for f in out_dir.rglob("*.png"):
+            f.unlink()
+    out_dir.mkdir(parents=True, exist_ok=True)
+    occ = occluder(np.asarray(Image.open(G / f"{name}_input.png").convert("RGB")))
+    # only where ChatGPT's own aqueduct also has stone within 9 px: occlusion corrects small misfits, never invents
+    Bw = cv2.warpAffine(Bc, M1, (IW, IH), flags=cv2.INTER_LINEAR, borderMode=cv2.BORDER_REFLECT)
+    fb_ = Bw.astype(np.float32) / 255
+    hsv_ = cv2.cvtColor(Bw, cv2.COLOR_RGB2HSV).astype(np.float32) / 255
+    tw = ((fb_ @ np.float32([0.299, 0.587, 0.114]) > 0.55) & (fb_[..., 2] - fb_[..., 0] < 0.06) & (hsv_[..., 1] < 0.3))
+    occ = occ * cv2.dilate(tw.astype(np.uint8), np.ones((19, 19), np.uint8))
+    # and only round the resting silhouette: a hand reaching over the parapet stays in front of it
+    Kw = cv2.warpAffine(K.astype(np.float32), M1, (IW, IH)) > 0.5
+    occ = occ * cv2.dilate(Kw.astype(np.uint8), np.ones((19, 19), np.uint8))
+    region = cv2.dilate(K, np.ones((121, 121), np.uint8)).astype(bool)
+    static = ~region
+    res = {"version": 2, "fps": fps, "kind": "giant", "scale": scale, "size_px": [IW, IH],
+           "canvas_x0": pj["canvas_x0"], "canvas_y0": pj["canvas_y0"], "loops": [], "seams": {}}
+    for k, clip in clips.items():
+        fr = [cv2.resize(f, (W, H), interpolation=cv2.INTER_AREA) for f in fb.frames_of(clip, fps)]
+        fr = fb.stabilise_to(fr, A, static)
+        fr = fb.colour_lock(fr, A, static)
+        al = []
+        for f in fr:
+            m, d = matte_pair(f, Bc, region)
+            soft = np.clip((cv2.GaussianBlur(d, (0, 0), 0.8) - 7.0) / 9.0, 0, 1)
+            a = np.where(cv2.erode(m, np.ones((5, 5), np.uint8)) > 0, 1.0, soft * cv2.dilate(m, np.ones((5, 5), np.uint8)))
+            al.append(a.astype(np.float32))
+        n = len(al)
+        al = [np.median(np.stack([al[(i - 1) % n], al[i], al[(i + 1) % n]]), 0) for i in range(n)]   # the loop wraps
+        files, offs, sizes, comps = [], [], [], []
+        (out_dir / k).mkdir(exist_ok=True)
+        for i, (f, a) in enumerate(zip(fr, al)):
+            fw = cv2.warpAffine(f.astype(np.float32), M1, (IW, IH), flags=cv2.INTER_LANCZOS4)
+            aw = np.clip(cv2.warpAffine(a, M1, (IW, IH), flags=cv2.INTER_LINEAR), 0, 1) * (1 - occ)
+            fw = np.clip(fw * T[:, 0] + T[:, 1], 0, 255)
+            comps.append(fw * aw[..., None])
+            ys, xs = np.nonzero(aw > 0.004)
+            x0, y0, x1, y1 = max(0, xs.min() - 2), max(0, ys.min() - 2), min(IW, xs.max() + 3), min(IH, ys.max() + 3)
+            c = fw[y0:y1, x0:x1]; ac = aw[y0:y1, x0:x1]
+            w_, h_ = max(4, int(round((x1 - x0) * scale))), max(4, int(round((y1 - y0) * scale)))
+            cs = cv2.resize(c * ac[..., None], (w_, h_), interpolation=cv2.INTER_AREA)
+            as_ = cv2.resize(ac, (w_, h_), interpolation=cv2.INTER_AREA)
+            col = cs / np.maximum(as_[..., None], 1e-4)
+            wp, hp = -(-w_ // 4) * 4, -(-h_ // 4) * 4
+            img = np.zeros((hp, wp, 4), np.uint8)
+            img[hp - h_:, :w_] = np.dstack([np.clip(col, 0, 255), np.clip(as_ * 255, 0, 255)]).astype(np.uint8)
+            fn = f"{k}/f_{i:03d}.png"
+            Image.fromarray(img).save(out_dir / fn)
+            hg.edge_premultiply(out_dir / fn)
+            files.append(fn); offs += [int(x0), int(y0)]; sizes += [int(wp), int(hp), int(w_), int(h_)]
+        steps = [np.abs(comps[i + 1] - comps[i]).mean() for i in range(len(comps) - 1)]
+        res["seams"][k] = {"frames": len(comps), "seam": round(float(np.abs(comps[0] - comps[-1]).mean()), 3),
+                           "median_step": round(float(np.median(steps)), 3), "max_step": round(float(np.max(steps)), 3)}
+        res["loops"].append({"key": k, "files": files, "offsets": offs, "sizes": sizes})
+    (out_dir / f"giant_{name}.json").write_text(json.dumps(res, indent=1))
+    print(f"{name}: " + ", ".join(f"{k}: {v['frames']} frames, seam {v['seam']} vs step {v['median_step']} (max {v['max_step']})"
+                                  for k, v in res["seams"].items()))
+
+
+def flip3(name, clips, scale=0.4, key_fps=12, only=None):
+    """Flow loops -> keys at `key_fps` + optical flow between consecutive keys, for GiantLit's motion-vector blending
+    (owner, 24 Nov: smooth at any frame rate, no bloat). Per loop, every key shares one box (the union of the giant over
+    the loop, in the game's far view), so a key, the next key and the flow line up texel for texel. The matte and colour
+    work is flip2's. Flow: DIS optical flow on the premultiplied keys, key i -> key i+1 (the last -> the first: the loop
+    wraps), at half the key's size, stored as RG (0.5 = still, +-FLOW_MAX key px)."""
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
+    import flipbook as fb
+    import hero_frame_grade as hg
+    FLOW_MAX = 24.0
+    titan = name == "T"
+    G = _dir(name)
+    pj = json.loads((G / f"{name}_pair.json").read_text())
+    A = np.asarray(Image.open(G / f"{name}_chatgpt1.png").convert("RGB"))
+    Bc = np.asarray(Image.open(G / f"{name}_clean_reg.png").convert("RGB"))
+    K = np.load(G / f"{name}_key_matte.npy").astype(np.uint8)
+    H, W = A.shape[:2]
+    M1 = np.float32(pj["to_input"]["M"]); T = np.float32(pj["colour"])
+    IW, IH = pj["size"]
+    occ = np.zeros((IH, IW), np.float32) if titan else occluder(np.asarray(Image.open(G / f"{name}_input.png").convert("RGB")))
+    Bw = cv2.warpAffine(Bc, M1, (IW, IH), flags=cv2.INTER_LINEAR, borderMode=cv2.BORDER_REFLECT)
+    if not titan:   # only where ChatGPT's own aqueduct ALSO has a pier or deck run there: never a pale patch of sky
+        occ = occ * cv2.dilate((occluder(Bw) > 0.5).astype(np.uint8), np.ones((19, 19), np.uint8))
+    Kw = cv2.warpAffine(K.astype(np.float32), M1, (IW, IH)) > 0.5
+    occ = occ * cv2.dilate(Kw.astype(np.uint8), np.ones((19, 19), np.uint8))
+    # the look pivot (neck: the matte's top band's centre, a little down) and the parapet line, in far-view px
+    ys, xs = np.nonzero(Kw)
+    top = ys.min(); hgt = ys.max() - top
+    band = Kw[top:top + max(8, hgt // 6)]
+    by, bx = np.nonzero(band)
+    neck = (float(bx.mean()), float(top + hgt * 0.28))
+    deck_rows = np.nonzero((occ > 0.5).any(1))[0] if not titan else np.array([], int)
+    deck_y = float(deck_rows.min()) if len(deck_rows) else float(ys.max())
+    out_dir = ROOT / "unity/Ochrebound/Assets/Ochrebound/Art/HeroFrame/flipbooks" / f"giant_{name}"
+    old_json = json.loads((out_dir / f"giant_{name}.json").read_text()) if only and (out_dir / f"giant_{name}.json").exists() else None
+    if out_dir.exists():
+        for f in out_dir.rglob("*.png"):
+            if not only or f.parent.name in only:
+                f.unlink()
+    out_dir.mkdir(parents=True, exist_ok=True)
+    twin_pier = (occluder(Bw) > 0.5).astype(np.uint8) if not titan else None
+    region = cv2.dilate(K, np.ones((241, 241), np.uint8)).astype(bool)      # room for what he lifts, pours, drops
+    if titan:   # never below the ridge he leans on: there the near roofs begin, and Flow redraws them every frame
+        kyb = np.nonzero(K.any(1))[0].max()
+        region[kyb + 15:] = False
+    fade = np.ones((IH, IW), np.float32)
+    if titan:   # his lower body sinks into the valley's mist: no hard lower edge for the near roofs to slide over
+        kt, kb = float(ys.min()), float(ys.max())
+        y = np.arange(IH, dtype=np.float32)[:, None]
+        r = np.clip((kb - 6 - y) / max(1.0, 0.4 * (kb - kt)), 0, 1)
+        fade = np.broadcast_to(r * r * (3 - 2 * r), (IH, IW)).astype(np.float32)
+    static = ~region
+    if titan:                                         # the Titan's own deep layer: placement in its local metres
+        ppm_v = TITAN["view_w"] / (2 * TITAN["half_h"] * TITAN["view_w"] / TITAN["view_h"])
+    res = {"version": 3, "fps": key_fps, "kind": "titan" if titan else "giant", "scale": scale,
+           "plane": "titan" if titan else "L2", "name": {"G1": "the King", "G2": "the Queen", "T": "the Titan"}.get(name, name), "size_px": [IW, IH], "flow_max_px": FLOW_MAX,
+           "canvas_x0": pj["canvas_x0"], "canvas_y0": pj["canvas_y0"], "neck_px": neck, "deck_y_px": deck_y,
+           "loops": [], "seams": {}}
+    dis = cv2.DISOpticalFlow_create(cv2.DISOPTICAL_FLOW_PRESET_MEDIUM)
+    for k, clip in clips.items():
+        if only and k not in only:
+            continue
+        allf = fb.frames_of(clip, 24)
+        n = len(allf)
+        step = max(1, int(round(24 / key_fps)))
+        keys = list(range(0, n, step))
+        mids = [keys[j] + step // 2 for j in range(0, len(keys) - 1, 4) if step > 1 and keys[j] + step // 2 < n]
+        use = sorted(set(keys) | set(mids))
+        fr = {i: f for i, f in zip(use, fb.colour_lock(fb.stabilise_to(
+            [cv2.resize(allf[i], (W, H), interpolation=cv2.INTER_AREA) for i in use], A, static), A, static))}
+        del allf
+        al = {}
+        seen = {}                                     # where this frame shows ChatGPT's own stone (the giant is behind it)
+        hw, hh = W // 2, H // 2                       # the matte at half size: the keys are drawn at 0.4 anyway
+        Bs = cv2.resize(Bc, (hw, hh), interpolation=cv2.INTER_AREA)
+        Rs = cv2.resize(region.astype(np.uint8), (hw, hh), interpolation=cv2.INTER_NEAREST).astype(bool)
+        for i, f in fr.items():
+            fs = cv2.resize(f, (hw, hh), interpolation=cv2.INTER_AREA)
+            m, d = matte_pair(fs, Bs, Rs, keep_frac=0.004, reach=150 if titan else 100)
+            if titan:
+                m = decloud(m, fs)
+            soft = np.clip((cv2.GaussianBlur(d, (0, 0), 0.6) - 7.0) / 9.0, 0, 1)
+            a = np.where(cv2.erode(m, np.ones((3, 3), np.uint8)) > 0, 1.0, soft * cv2.dilate(m, np.ones((3, 3), np.uint8))).astype(np.float32)
+            al[i] = cv2.resize(a, (W, H), interpolation=cv2.INTER_LINEAR)
+            seen[i] = cv2.resize((d < 10).astype(np.uint8), (W, H), interpolation=cv2.INTER_NEAREST)
+        nk_ = len(keys)                                   # the matte smoothed over neighbouring keys (the loop wraps)
+        smooth = {keys[j]: np.median(np.stack([al[keys[(j - 1) % nk_]], al[keys[j]], al[keys[(j + 1) % nk_]]]), 0) for j in range(nk_)}
+        al.update(smooth)
+        cols, alps = [], []
+        for i in keys:
+            fw = cv2.warpAffine(fr[i].astype(np.float32), M1, (IW, IH), flags=cv2.INTER_LANCZOS4)
+            if titan:
+                occ_i = occ
+            else:   # the game's pier hides him only where ChatGPT's own pier still shows in this frame (he is behind it)
+                sw = cv2.warpAffine(seen[i], M1, (IW, IH), flags=cv2.INTER_NEAREST)
+                occ_i = occ * cv2.dilate(sw & twin_pier, np.ones((19, 19), np.uint8))
+            aw = np.clip(cv2.warpAffine(al[i], M1, (IW, IH), flags=cv2.INTER_LINEAR), 0, 1) * (1 - occ_i) * fade
+            cols.append(np.clip(fw * T[:, 0] + T[:, 1], 0, 255)); alps.append(aw)
+        union = np.max(np.stack(alps), 0) > 0.004
+        yy, xx = np.nonzero(union)
+        x0, y0, x1, y1 = max(0, xx.min() - 3), max(0, yy.min() - 3), min(IW, xx.max() + 4), min(IH, yy.max() + 4)
+        w_, h_ = int(round((x1 - x0) * scale)), int(round((y1 - y0) * scale))
+        wp, hp = -(-w_ // 4) * 4, -(-h_ // 4) * 4
+        (out_dir / k).mkdir(exist_ok=True)
+        files, flows, small = [], [], []
+        for j, (c, a) in enumerate(zip(cols, alps)):
+            cc = c[y0:y1, x0:x1]; ac = a[y0:y1, x0:x1]
+            cs = cv2.resize(cc * ac[..., None], (w_, h_), interpolation=cv2.INTER_AREA)
+            as_ = cv2.resize(ac, (w_, h_), interpolation=cv2.INTER_AREA)
+            col = cs / np.maximum(as_[..., None], 1e-4)
+            img = np.zeros((hp, wp, 4), np.uint8)
+            img[hp - h_:, :w_] = np.dstack([np.clip(col, 0, 255), np.clip(as_ * 255, 0, 255)]).astype(np.uint8)
+            fn = f"{k}/k_{j:03d}.png"
+            Image.fromarray(img).save(out_dir / fn)
+            hg.edge_premultiply(out_dir / fn)
+            files.append(fn)
+            small.append(img.astype(np.float32))
+        nk = len(small)
+        for j in range(nk):
+            a_, b_ = small[j], small[(j + 1) % nk]
+            ga = cv2.cvtColor(np.clip(a_[..., :3] * a_[..., 3:] / 255, 0, 255).astype(np.uint8), cv2.COLOR_RGB2GRAY)
+            gb = cv2.cvtColor(np.clip(b_[..., :3] * b_[..., 3:] / 255, 0, 255).astype(np.uint8), cv2.COLOR_RGB2GRAY)
+            flow = dis.calc(ga, gb, None)                                        # key px, a -> b
+            fh = cv2.resize(flow, (wp // 2, hp // 2), interpolation=cv2.INTER_AREA)
+            enc = np.clip(fh / FLOW_MAX * 0.5 + 0.5, 0, 1)
+            rg = np.zeros((hp // 2, wp // 2, 4), np.uint8)
+            rg[..., 0] = (enc[..., 0] * 255 + 0.5).astype(np.uint8)
+            rg[..., 1] = (255 - (enc[..., 1] * 255 + 0.5)).astype(np.uint8)     # texture v runs up, image rows down
+            rg[..., 3] = 255
+            fn = f"{k}/f_{j:03d}.png"
+            Image.fromarray(rg).save(out_dir / fn)
+            flows.append(fn)
+        # quality: the blended midpoint of each pair against the true in-between frame (24 fps), per pixel mean
+        errs = []
+        for j in range(nk - 1):
+            mid = keys[j] + step // 2
+            if step < 2 or mid >= n or mid not in fr:
+                continue
+            fw = cv2.warpAffine(fr[mid].astype(np.float32), M1, (IW, IH), flags=cv2.INTER_LANCZOS4)
+            if titan:
+                occ_m = occ
+            else:
+                sw = cv2.warpAffine(seen[mid], M1, (IW, IH), flags=cv2.INTER_NEAREST)
+                occ_m = occ * cv2.dilate(sw & twin_pier, np.ones((19, 19), np.uint8))
+            aw = np.clip(cv2.warpAffine(al[mid], M1, (IW, IH), flags=cv2.INTER_LINEAR), 0, 1) * (1 - occ_m) * fade
+            truth = cv2.resize(np.clip(fw * T[:, 0] + T[:, 1], 0, 255)[y0:y1, x0:x1] * aw[y0:y1, x0:x1, None], (w_, h_), interpolation=cv2.INTER_AREA)
+            a_, b_ = small[j], small[j + 1]
+            ga = cv2.cvtColor(np.clip(a_[..., :3] * a_[..., 3:] / 255, 0, 255).astype(np.uint8), cv2.COLOR_RGB2GRAY)
+            gb = cv2.cvtColor(np.clip(b_[..., :3] * b_[..., 3:] / 255, 0, 255).astype(np.uint8), cv2.COLOR_RGB2GRAY)
+            fl = dis.calc(ga, gb, None)
+            gx, gy = np.meshgrid(np.arange(wp, dtype=np.float32), np.arange(hp, dtype=np.float32))
+            pa = a_[..., :3] * a_[..., 3:] / 255; pb = b_[..., :3] * b_[..., 3:] / 255
+            wa = cv2.remap(pa, gx - fl[..., 0] * 0.5, gy - fl[..., 1] * 0.5, cv2.INTER_LINEAR)
+            wb = cv2.remap(pb, gx + fl[..., 0] * 0.5, gy + fl[..., 1] * 0.5, cv2.INTER_LINEAR)
+            blend = (wa + wb) / 2; naive = (pa + pb) / 2
+            tr = np.zeros_like(blend); tr[hp - h_:, :w_] = truth
+            errs.append((float(np.abs(blend - tr).mean()), float(np.abs(naive - tr).mean())))
+        e = np.array(errs) if errs else np.zeros((1, 2))
+        res["seams"][k] = {"keys": nk, "frames_24": n, "flow_mid_error": round(float(e[:, 0].mean()), 3),
+                           "crossfade_mid_error": round(float(e[:, 1].mean()), 3)}
+        entry = {"key": k, "laugh": k.startswith("laugh"), "files": files, "flows": flows,
+                 "box": [int(x0), int(y0), int(x1 - x0), int(y1 - y0)], "tex": [int(wp), int(hp), int(w_), int(h_)]}
+        if titan:   # the box's top-left: where the view at cam 22 shows it, minus where the layer sits then
+            half_w = TITAN["half_h"] * TITAN["view_w"] / TITAN["view_h"]
+            xw = TITAN["cam"] - half_w + x0 / ppm_v
+            yw = 2 * TITAN["half_h"] - y0 / ppm_v
+            entry["local_m"] = [xw - TITAN["factor"] * (TITAN["cam"] - TITAN["ref"]), yw]
+        res["loops"].append(entry)
+        print(f"{name} {k}: {nk} keys of {n} frames, box {x1 - x0}x{y1 - y0} -> {wp}x{hp}; mid-frame error flow "
+              f"{res['seams'][k]['flow_mid_error']} vs crossfade {res['seams'][k]['crossfade_mid_error']}", flush=True)
+    if titan:
+        res.update({"layer_factor": TITAN["factor"], "ppm_tex": ppm_v * scale})
+    if old_json:                                      # a partial rebuild keeps the other loops as they were
+        keep = [lp for lp in old_json["loops"] if lp["key"] not in only]
+        res["loops"] = sorted(keep + res["loops"], key=lambda lp: lp["key"])
+        res["seams"] = {**{k: v for k, v in old_json.get("seams", {}).items() if k not in only}, **res["seams"]}
+    (out_dir / f"giant_{name}.json").write_text(json.dumps(res, indent=1))
+
+
 if __name__ == "__main__":
     if sys.argv[1] == "input":
         make_input(sys.argv[2])
@@ -172,3 +572,10 @@ if __name__ == "__main__":
         key(sys.argv[2], sys.argv[3])
     elif sys.argv[1] == "flip":
         flip(sys.argv[2], {"idle": G / f"{sys.argv[2]}_idle.mp4", "laugh": G / f"{sys.argv[2]}_laugh.mp4"})
+    elif sys.argv[1] == "pair":
+        pair(sys.argv[2])
+    elif sys.argv[1] == "flip3":
+        flip3(sys.argv[2], {p.stem.split("_", 1)[1]: p for p in sorted(_dir(sys.argv[2]).glob(f"{sys.argv[2]}_*.mp4"))},
+              scale=0.8 if sys.argv[2] == "T" else 0.4, only=sys.argv[3].split(",") if len(sys.argv) > 3 else None)
+    elif sys.argv[1] == "flip2":
+        flip2(sys.argv[2], {"idle": G / f"{sys.argv[2]}_idle.mp4", "laugh": G / f"{sys.argv[2]}_laugh.mp4"})

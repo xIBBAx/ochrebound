@@ -1,0 +1,18 @@
+{
+ "painting": "ArtDirection/fill/sprite_holes/laundry_b_chatgpt1.png",
+ "inliers": 10,
+ "matches": 15,
+ "affine": [
+  [
+   0.9949113786271666,
+   -0.0116479234745956,
+   1.5654315838625015
+  ],
+  [
+   0.0015961081012281885,
+   0.9989651602815439,
+   0.5168545552360376
+  ]
+ ],
+ "mean_error_untouched": 2.4
+}

@@ -1,0 +1,18 @@
+{
+ "painting": "ArtDirection/fill/sprite_holes/ships_chatgpt1.png",
+ "inliers": 677,
+ "matches": 763,
+ "affine": [
+  [
+   1.0005811094587114,
+   0.00027406075444302207,
+   -0.46390732602063395
+  ],
+  [
+   0.000312763971150051,
+   0.9998561429661335,
+   -0.08126974383998903
+  ]
+ ],
+ "mean_error_untouched": 4.33
+}

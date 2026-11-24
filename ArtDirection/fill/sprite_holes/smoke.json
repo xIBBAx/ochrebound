@@ -1,0 +1,18 @@
+{
+ "painting": "ArtDirection/fill/sprite_holes/smoke_chatgpt1.png",
+ "inliers": 255,
+ "matches": 287,
+ "affine": [
+  [
+   1.0003233747418723,
+   0.00023913824337144925,
+   -0.09135221087959568
+  ],
+  [
+   -0.0004809794247576908,
+   1.0005484088655392,
+   0.05413545366841951
+  ]
+ ],
+ "mean_error_untouched": 4.88
+}

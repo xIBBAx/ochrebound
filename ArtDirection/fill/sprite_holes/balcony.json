@@ -1,0 +1,18 @@
+{
+ "painting": "ArtDirection/fill/sprite_holes/balcony_chatgpt1.png",
+ "inliers": 100,
+ "matches": 110,
+ "affine": [
+  [
+   1.0014805604213994,
+   -0.0007670182862807615,
+   -0.05625863542114312
+  ],
+  [
+   0.0004178984612090722,
+   1.0004170594294082,
+   -0.1462150596062143
+  ]
+ ],
+ "mean_error_untouched": 4.3
+}

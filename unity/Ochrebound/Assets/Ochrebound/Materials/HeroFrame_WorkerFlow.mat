@@ -1,0 +1,94 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!21 &2100000
+Material:
+  serializedVersion: 8
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_Name: HeroFrame_WorkerFlow
+  m_Shader: {fileID: 4800000, guid: e27b0fc592dde70468055d01edd5d51e, type: 3}
+  m_Parent: {fileID: 0}
+  m_ModifiedSerializedProperties: 0
+  m_ValidKeywords: []
+  m_InvalidKeywords: []
+  m_LightmapFlags: 4
+  m_EnableInstancingVariants: 0
+  m_DoubleSidedGI: 0
+  m_CustomRenderQueue: -1
+  stringTagMap: {}
+  disabledShaderPasses: []
+  m_LockedProperties: 
+  m_SavedProperties:
+    serializedVersion: 3
+    m_TexEnvs:
+    - _AlphaTex:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _FlowTex:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _MainTex:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _MaskTex:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _NextTex:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _NormalMap:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _ReliefTex:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    m_Ints: []
+    m_Floats:
+    - _Blend: 0
+    - _Breath: 0
+    - _Brightness: 1
+    - _CloudShadow: 0
+    - _Contrast: 1
+    - _EnableExternalAlpha: 0
+    - _Haze: 0
+    - _Lift: 0
+    - _LookAngle: 0
+    - _LookAspect: 1
+    - _LookDeck: 0
+    - _Mist: 0
+    - _MistBottom: 0
+    - _MistTop: 2
+    - _Premul: 1
+    - _Relief: 0
+    - _ReliefShift: 0
+    - _Reveal: 1
+    - _Rim: 0
+    - _Saturation: 1
+    - _Solid: 0
+    - _SrcBlend: 1
+    - _Veil: 0
+    - _Warp: 0
+    m_Colors:
+    - _Color: {r: 1, g: 1, b: 1, a: 1}
+    - _FlowScale: {r: 0, g: 0, b: 0, a: 0}
+    - _HazeColor: {r: 0.95, g: 0.87, b: 0.76, a: 1}
+    - _LookPivot: {r: 0.5, g: 0.5, b: 0, a: 0}
+    - _LookShift: {r: 0, g: 0, b: 0, a: 0}
+    - _MistColor: {r: 0.95, g: 0.87, b: 0.76, a: 1}
+    - _MistEdge: {r: 0, g: 0, b: 0, a: 0}
+    - _ReliefTexel: {r: 0.002, g: 0.004, b: 0, a: 0}
+    - _RendererColor: {r: 1, g: 1, b: 1, a: 1}
+    - _RimColor: {r: 1, g: 0.86, b: 0.62, a: 1}
+    - _VeilColor: {r: 0.82, g: 0.86, b: 0.92, a: 1}
+    - _WarpRect: {r: 0, g: 0, b: 1, a: 1}
+  m_BuildTextureStacks: []
+  m_AllowLocking: 1

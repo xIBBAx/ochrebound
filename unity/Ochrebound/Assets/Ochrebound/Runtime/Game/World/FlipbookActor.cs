@@ -9,6 +9,9 @@ namespace Ochrebound.Game.World
     /// frame follows the world clock at its own rate (12 fps), so stills and play agree. In place (the smith at his
     /// anvil) it simply loops, throwing the anvil's sparks and the forge's flash on the frames where the hammer lands;
     /// walking (the porter) it carries the in-place stride along the street between two points, turning at each end.
+    /// With flows (tools/art/flowbook.py) the frames are drawn through GiantLit: each frame is pushed forward along its
+    /// optical flow and the next one pulled back, mixed by how far the clock is into the frame, so a 24 fps book moves
+    /// continuously at 60 Hz instead of holding each drawing for two or three refreshes.
     /// </summary>
     [ExecuteAlways]
     public sealed class FlipbookActor : MonoBehaviour, ILiveStep
@@ -26,6 +29,12 @@ namespace Ochrebound.Game.World
         [Tooltip("Seed of the loop order and of each pass's pace, so no two actors (and no two passes) repeat in step")]
         public int Seed = 1;
         [Range(0f, 0.2f)] public float PaceVariation = 0.07f;
+        [Header("Optical flow to the next frame (one per frame; the loop's last flows to its first)")]
+        public Texture2D[] Flows;
+        public Vector2[] LoopFlowScale;     // uv per unit of encoded flow, per loop (its canvas differs)
+        MaterialPropertyBlock mpb;
+        static readonly int NextId = Shader.PropertyToID("_NextTex"), FlowId = Shader.PropertyToID("_FlowTex"),
+            BlendId = Shader.PropertyToID("_Blend"), FlowScaleId = Shader.PropertyToID("_FlowScale");
         SpriteRenderer sr; Vector3 p0, s0; bool have; int lastFrame = -1; float flash, flashBase;
         int cSlot; float cStart = -1f;      // the schedule's cache: the pass that starts at cStart is number cSlot
 
@@ -60,8 +69,9 @@ namespace Ochrebound.Game.World
             loop = Mathf.Min(k - 1, Mathf.FloorToInt(Hash01(Seed, slot) * k));
         }
 
-        int ScheduledFrame(float t)
+        int ScheduledFrame(float t, out int next, out float frac, out int loopOut)
         {
+            next = 0; frac = 0f; loopOut = 0;
             if (t < 0f) t = 0f;
             if (cStart < 0f || t < cStart) { cSlot = 0; cStart = 0f; }
             for (int guard = 0; guard < 100000; guard++)
@@ -69,7 +79,11 @@ namespace Ochrebound.Game.World
                 Pass(cSlot, out int loop, out float dur);
                 if (t < cStart + dur)
                 {
-                    int i = Mathf.Min(LoopLengths[loop] - 1, Mathf.FloorToInt((t - cStart) / dur * LoopLengths[loop]));
+                    float u = (t - cStart) / dur * LoopLengths[loop];
+                    int i = Mathf.Min(LoopLengths[loop] - 1, Mathf.FloorToInt(u));
+                    frac = Mathf.Clamp01(u - i); loopOut = loop;
+                    // the last drawing blends into the loop's first: every loop starts and ends on the same drawing
+                    next = LoopStarts[loop] + (i + 1 < LoopLengths[loop] ? i + 1 : 0);
                     return LoopStarts[loop] + i;
                 }
                 cStart += dur; cSlot++;
@@ -97,7 +111,7 @@ namespace Ochrebound.Game.World
         {
             if (!have || sr == null) OnEnable();
             if (Frames == null || Frames.Length == 0) return;
-            int n = Frames.Length;
+            int n = Frames.Length, next = -1, loop = 0; float frac = 0f;
             float facing = Mathf.Sign(s0.x == 0f ? 1f : s0.x);
             int f;
             if (Walk && Mathf.Abs(XB - XA) > 0.01f)
@@ -115,10 +129,25 @@ namespace Ochrebound.Game.World
                 f = moving ? Mathf.FloorToInt((t + Offset) * Fps) % n : 0;
             }
             else if (LoopStarts != null && LoopStarts.Length > 0 && LoopLengths != null && LoopLengths.Length == LoopStarts.Length)
-                f = ScheduledFrame(t + Offset);
-            else f = Mathf.FloorToInt((t + Offset) * Fps) % n;
+                f = ScheduledFrame(t + Offset, out next, out frac, out loop);
+            else
+            {
+                float u = Mathf.Max(0f, (t + Offset) * Fps);
+                f = Mathf.FloorToInt(u) % n; frac = u - Mathf.Floor(u); next = (f + 1) % n;
+            }
             if (f < 0) f += n;
             sr.sprite = Frames[f];
+            if (Flows != null && Flows.Length == n && next >= 0 && Flows[f] != null)
+            {   // the in-between drawing: this frame and the next met halfway along the optical flow
+                mpb ??= new MaterialPropertyBlock();
+                sr.GetPropertyBlock(mpb);
+                mpb.SetTexture(NextId, Frames[next].texture);
+                mpb.SetTexture(FlowId, Flows[f]);
+                mpb.SetFloat(BlendId, frac);
+                var fs = LoopFlowScale != null && loop < LoopFlowScale.Length ? LoopFlowScale[loop] : Vector2.zero;
+                mpb.SetVector(FlowScaleId, new Vector4(fs.x, fs.y, 0f, 0f));
+                sr.SetPropertyBlock(mpb);
+            }
             // the blow: sparks off the iron and the forge's flash on the frames the hammer lands
             if (f != lastFrame && BurstFrames != null)
                 foreach (var b in BurstFrames)

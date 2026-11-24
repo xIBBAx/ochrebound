@@ -689,6 +689,45 @@ def patches():
     print("patches: " + ", ".join(f"{k} ({v} px)" for k, v in done.items()), flush=True)
 
 
+def sprite_holes():
+    """Under the moving sprites (ships, birds, smoke, balcony and market folk, laundry): every plane at or behind the
+    sprite's host takes ChatGPT's clean repaint of the painting there (tools/art/sprite_holes.py), so play never uncovers
+    the ghost the cut-out left."""
+    import sys as _sys; _sys.path.insert(0, str(Path(__file__).resolve().parent))
+    import sprite_holes as sh
+    files = {k: np.asarray(Image.open(ART / f"{k}.png").convert("RGBA")).copy() for k in sh.ORDER if (ART / f"{k}.png").exists()}
+    log = sh.apply(files) + sh.rig_to_ships() + sh.remake_sprites()
+    if not log:
+        return
+    for k, a in files.items():
+        p = ART / f"{k}.png"
+        Image.fromarray(a).save(p); (WK / (p.parent.name + "_" + p.name + ".written")).write_text(sha(p))
+    print("sprite holes: " + ", ".join(log), flush=True)
+
+
+def sky_debris():
+    """The far range's torn sky edge (tools/art/sky_debris.py): its free-floating flecks cleared, the pockets in its
+    painted clouds (where the sky plane showed through in another tone) closed with the cloud's own paint."""
+    import sys as _sys; _sys.path.insert(0, str(Path(__file__).resolve().parent))
+    import sky_debris as sd
+    for rel in sd.PLANES:
+        p = ART / rel
+        if not p.exists():
+            continue
+        b, c = sd.fix(np.asarray(Image.open(p).convert("RGBA")))
+        if any(c.values()):
+            Image.fromarray(b).save(p); (WK / (p.parent.name + "_" + p.name + ".written")).write_text(sha(p))
+            print(f"sky debris: {rel}: {c}", flush=True)
+    for rel in sd.NEAR:
+        p = ART / rel
+        if not p.exists():
+            continue
+        b, c = sd.near_haze(np.asarray(Image.open(p).convert("RGBA")))
+        if any(c.values()):
+            Image.fromarray(b).save(p); (WK / (p.parent.name + "_" + p.name + ".written")).write_text(sha(p))
+            print(f"street sky haze: {rel}: {c}", flush=True)
+
+
 def near_scraps():
     """Small pale islands left floating off Panels 2-3's near planes (the smoke that LaMa did not quite take, above
     the forge's roof, outside the smoke sprite): they hang in the sky. Gone."""
@@ -845,6 +884,8 @@ def main():
     awning_span()
     arch_openings()
     patches()
+    sprite_holes()
+    sky_debris()
     (OUT / "living.json").write_text(json.dumps(meta, indent=1))
     print("petals", len(meta["petals"]), "flags", len(meta["flags"]), "walkers", len(meta["walkers"]))
     pad4.apply()                                                     # last: GPU-compressible sizes

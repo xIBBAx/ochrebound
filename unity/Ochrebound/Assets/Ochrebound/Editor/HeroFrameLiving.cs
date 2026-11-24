@@ -205,7 +205,7 @@ namespace Ochrebound.EditorTools
                 if (s == null) continue;
                 var go = new GameObject($"Cloud wisp {wn}"); go.transform.SetParent(L0, false); go.transform.localPosition = new Vector3(x, y, 0f);
                 go.transform.localScale = Vector3.one * (w / s.bounds.size.x);
-                var sr = go.AddComponent<SpriteRenderer>(); sr.sprite = s; sr.sortingOrder = planeOrder["L0"] + 2; sr.sharedMaterial = ProjectSetup.SpriteUnlit;
+                var sr = go.AddComponent<SpriteRenderer>(); sr.sprite = s; sr.sortingOrder = planeOrder["L0"] + 3; sr.sharedMaterial = ProjectSetup.SpriteUnlit;   // high wisps over the sky plane
                 sr.color = new Color(1f, 0.98f, 0.95f, 0.32f);
                 var d = go.AddComponent<SkyDrift>(); d.Speed = sp; d.MinX = r0.x - 4f; d.MaxX = r0.y + 4f; d.Bob = 0.02f; d.BobPeriod = 17f; d.Roll = 0f; d.FadeEdge = 2.5f; d.Seed = wn + 3;
                 wn++;
@@ -249,7 +249,7 @@ namespace Ochrebound.EditorTools
                 var r2 = VisibleLocal(L2.GetComponent<ParallaxLayer>().Factor, refCam.x, WmAll, halfW);
                 float mid = (r2.x + r2.y) * 0.5f + 2.5f;
                 var flocks = new[] { (new[] { new Vector2(mid - 4f, 4.4f), new Vector2(mid - 1f, 4.0f), new Vector2(mid + 2.5f, 4.25f), new Vector2(mid + 5f, 4.9f), new Vector2(mid + 2f, 5.5f), new Vector2(mid - 2.5f, 5.2f) }, planeOrder["L2"] + 4, 4, 1.0f),
-                                     (new[] { new Vector2(mid + 3f, 5.2f), new Vector2(mid + 6.5f, 4.7f), new Vector2(mid + 9f, 5.0f), new Vector2(mid + 7f, 5.8f), new Vector2(mid + 4f, 5.9f) }, planeOrder["L2"] - 1, 3, 0.8f) };
+                                     (new[] { new Vector2(mid + 3f, 5.2f), new Vector2(mid + 6.5f, 4.7f), new Vector2(mid + 9f, 5.0f), new Vector2(mid + 7f, 5.8f), new Vector2(mid + 4f, 5.9f) }, planeOrder["L2"] - 3, 3, 0.8f) };   // behind every L2 panel (they take L2 - 2 .. L2)
                 int fl = 0;
                 foreach (var (path, order, count, scale) in flocks)
                 {

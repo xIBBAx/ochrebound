@@ -31,6 +31,9 @@ namespace Ochrebound.Game
         public Vector2 CurrentBox => Model != null && Model.Crouching ? new Vector2(BoxSize.x, Model.T.CrouchHeight) : BoxSize;
         public int Steps { get; private set; }
         public MoveInput LastInput { get; private set; }
+        /// <summary>Optional last word on the stick before the step (the Hero Frame: Kai keeps Ishia from walking into him
+        /// when he is pinned against the street's end). Runtime only, never serialised.</summary>
+        public System.Func<MoveInput, MoveInput> Filter;
         /// <summary>The collider that refused the standing box on the last step (null when there was room): the input
         /// trace reports it, so a false "no headroom" can be told from a key-up the game never saw.</summary>
         public string HeadroomBlocker { get; private set; }
@@ -57,6 +60,7 @@ namespace Ochrebound.Game
             float dt = Time.fixedDeltaTime;
             prevPos = Position;
             var input = Input != null ? Input.Consume() : default;
+            if (Filter != null) input = Filter(input);
             LastInput = input;
             Contacts = Probe(Position);
             Model.Step(input, Contacts, dt);

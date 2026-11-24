@@ -1,0 +1,11 @@
+{
+ "plane": "Panel2/L1.png",
+ "box": [
+  572,
+  200,
+  1972,
+  1250
+ ],
+ "painting": "out_D_land.png",
+ "registration": "same framing (ChatGPT twin), resized"
+}

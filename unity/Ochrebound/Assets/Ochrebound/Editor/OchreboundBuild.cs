@@ -51,6 +51,38 @@ namespace Ochrebound.EditorTools
             if (r.summary.result != BuildResult.Succeeded) EditorApplication.Exit(1);
         }
 
+        /// <summary>The native playtest (owner, 24 Nov 2026: quality is judged on a native Windows build first, the web
+        /// second). The living Old Quarter alone, as the website plays it, at full desktop texture quality (the painted
+        /// planes block-compressed at their full 4096 px, nothing downscaled for a browser), in a borderless full-screen
+        /// window at the display's own resolution by default; Alt+Enter gives a resizable window (the street frames itself
+        /// for any aspect). Written outside the project, so it can be run at any time without touching the headless editor:
+        /// D:\ochrebound-playtest\Ochrebound.exe (OCHRE_PLAYTEST_DIR overrides). build_result.txt beside it says how it went.</summary>
+        public static void WindowsPlaytest()
+        {
+            StampBuild();
+            EditorUserBuildSettings.overrideTextureCompression = default;      // NoOverride: every texture as its importer says
+            EditorUserBuildSettings.overrideMaxTextureSize = 0;
+            PlayerSettings.fullScreenMode = FullScreenMode.FullScreenWindow;
+            PlayerSettings.defaultIsNativeResolution = true;
+            PlayerSettings.resizableWindow = true;
+            PlayerSettings.allowFullscreenSwitch = true;
+            PlayerSettings.runInBackground = true;
+            PlayerSettings.visibleInBackground = true;
+            string dir = System.Environment.GetEnvironmentVariable("OCHRE_PLAYTEST_DIR");
+            if (string.IsNullOrEmpty(dir)) dir = @"D:\ochrebound-playtest";
+            System.IO.Directory.CreateDirectory(dir);
+            var r = BuildPipeline.BuildPlayer(new BuildPlayerOptions
+            {
+                scenes = new[] { HeroFrameBuilder.ScenePath },
+                locationPathName = System.IO.Path.Combine(dir, "Ochrebound.exe"),
+                target = BuildTarget.StandaloneWindows64,
+                options = BuildOptions.None,
+            });
+            string line = $"{r.summary.result} {r.summary.totalSize / (1024 * 1024)} MB {r.summary.totalTime} errors {r.summary.totalErrors} at {System.DateTime.UtcNow:u}";
+            System.IO.File.WriteAllText(System.IO.Path.Combine(dir, "build_result.txt"), line + "\n");
+            Debug.Log("Ochrebound Windows playtest build: " + line);
+        }
+
         /// <summary>A development player beside the release one, for profiling only (-ochre-profile FILE); never shipped.</summary>
         public static void WindowsProfile()
         {

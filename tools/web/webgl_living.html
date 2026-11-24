@@ -35,7 +35,8 @@
   #play:focus-visible { outline: 2px solid var(--gold); outline-offset: 4px; }
   /* the opening film, then the golden breath into the game */
   #film { z-index: 4; background: #000; opacity: 0; transition: opacity 700ms var(--ease); }
-  #film video { width: 100%; height: 100%; object-fit: cover; display: block; }
+  /* letterboxed, never cropped: the film is 16:9; a 16:10, 4:3 or 21:9 window gets bars, not a cut frame (owner, 24 Nov) */
+  #film video { width: 100%; height: 100%; object-fit: contain; display: block; background: #000; }
   #skip { position: fixed; right: max(18px, env(safe-area-inset-right)); bottom: max(16px, env(safe-area-inset-bottom)); z-index: 6;
           font: 500 15px/1 "Cormorant Garamond", Garamond, serif; letter-spacing: .2em; padding: 9px 16px 9px 18px;
           color: rgba(251,243,227,.78); background: rgba(18,12,9,.28); border: 1px solid rgba(251,243,227,.22); border-radius: 999px;
