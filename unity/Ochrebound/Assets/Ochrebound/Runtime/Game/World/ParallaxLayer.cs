@@ -10,10 +10,12 @@ namespace Ochrebound.Game.World
     /// across the whole level. world = Factor * camera + Offset + Scale * local.
     /// The same formula drives gameplay layers and cinematic tableaux (CinematicSession.ParallaxOffset).
     /// </summary>
-    // After Cinemachine has placed the camera this frame (CinemachineBrain updates in LateUpdate at order 0): with no
-    // order the layers could read last frame's camera and trail it by Factor x its step, a jitter that grows with the
-    // walk's speed and the frame time (owner, 24 Nov: "when walking ahead the background is getting torn").
-    [DefaultExecutionOrder(100)]
+    // After Cinemachine has placed the camera this frame. The CinemachineBrain runs in LateUpdate at execution order 100
+    // (its script meta sets it; not 0 as first assumed), so a layer at 100 tied with it and Unity ran the layers first:
+    // every plane was placed from the previous frame's camera and trailed it by Factor x its step, the sky by 0.96 of
+    // it, a tremble that changed with every frame time (measured live 24 Nov: residual = 0.96 x the camera's step on
+    // every moving frame). Owner, 24 Nov: "when walking ahead the background is getting torn".
+    [DefaultExecutionOrder(120)]
     public sealed class ParallaxLayer : MonoBehaviour
     {
         public float Factor;

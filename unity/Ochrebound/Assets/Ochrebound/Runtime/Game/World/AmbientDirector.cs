@@ -29,7 +29,7 @@ namespace Ochrebound.Game.World
         public int BudgetMoving = 2, BudgetStill = 3;
         [Tooltip("Seconds the children must stand before the street opens up to the still budget")] public float StillAfter = 1.2f;
         [Tooltip("Seconds between two artisans starting")] public float Stagger = 1.1f;
-        [Tooltip("Rest between two passes of one artisan (s)")] public Vector2 Rest = new Vector2(2.4f, 6.5f);
+        [Tooltip("Rest between two passes of one artisan (s): no action may come round like a GIF loop (owner, 24 Nov 2026)")] public Vector2 Rest = new Vector2(12f, 40f);
         [Tooltip("While the children move, artisans closer than this to them on screen (fraction of the view's width) wait")] public float NearWait = 0.22f;
 
         readonly List<FlipbookActor> cast = new List<FlipbookActor>();

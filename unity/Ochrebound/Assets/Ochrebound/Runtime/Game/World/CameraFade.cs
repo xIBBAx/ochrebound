@@ -9,7 +9,7 @@ namespace Ochrebound.Game.World
     /// nearer houses already hide most of it. Drawn through WorldLit, whose _Color reaches the shader (Unity 6 sprite
     /// colour does not reach SRP shaders, so the alpha goes in a property block).
     /// </summary>
-    [ExecuteAlways, DefaultExecutionOrder(110)]       // after Cinemachine and the parallax layers have moved this frame
+    [ExecuteAlways, DefaultExecutionOrder(130)]       // after Cinemachine and the parallax layers have moved this frame
     public sealed class CameraFade : MonoBehaviour, ILiveStep
     {
         public float From = 18f, To = 24f;      // camera x (m)

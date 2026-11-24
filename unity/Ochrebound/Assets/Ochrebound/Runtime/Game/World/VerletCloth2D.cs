@@ -31,9 +31,15 @@ namespace Ochrebound.Game.World
 
         Mesh mesh;
         Vector3[] x, prev, work;
+        Vector2[] airLat; MeshRenderer mr;
         float[] restLenH, restLenV;
         float acc, clock;
-        const float Step = 1f / 120f;
+        // 60 Hz (owner, 24 Nov 2026: "butter-smooth, zero jitter"): at 120 Hz with the air sampled per vertex per step
+        // the seven cloths (6,448 vertices) cost ~10 ms a step; two steps no longer fit a 60 fps frame, so the frame
+        // stretched, the catch-up asked for more steps and the editor settled at ~290 ms a frame. Damping is rescaled
+        // per step so the cloth loses the same share of its swing per second as before.
+        const float Step = 1f / 60f;
+        const int MaxStepsPerFrame = 3;     // a hitch never snowballs: time beyond this is let go
 
         void OnEnable()
         {
@@ -67,7 +73,7 @@ namespace Ochrebound.Game.World
                     if (i < Cols) restLenH[a] = Vector3.Distance(Rest[a], Rest[Id(i + 1, j)]);
                     if (j < Rows) restLenV[a] = Vector3.Distance(Rest[a], Rest[Id(i, j + 1)]);
                 }
-            acc = 0f; clock = 0f;
+            acc = 0f; clock = 0f; airLat = new Vector2[(Cols + 1) * 3];
             if (mesh != null) mesh.vertices = Rest;
         }
 
@@ -76,12 +82,27 @@ namespace Ochrebound.Game.World
         public void LiveStep(float t, float dt)
         {
             if (x == null || mesh == null) { OnEnable(); if (x == null) return; }
+            if (mr == null) mr = GetComponent<MeshRenderer>();
+            // in play a cloth nobody can see holds still (it was simulated off screen at full cost)
+            if (Application.isPlaying && mr != null && !mr.isVisible) { acc = 0f; return; }
             acc += Mathf.Clamp(dt, 0f, 0.25f);
-            // the air is sampled once per step at a few points along the cloth (it varies over metres, not centimetres)
+            if (Application.isPlaying && acc > MaxStepsPerFrame * Step) acc = MaxStepsPerFrame * Step;
+            if (acc < Step) return;
             var tr = transform;
             var bw = GlobalWindField.BaseAir * WindGain;
             var bl = tr.InverseTransformVector(new Vector3(bw.x, bw.y, 0f));
             Vector2 baseAir = new Vector2(bl.x, bl.y * 0.35f);
+            // the air, once a frame, on a lattice: each column at its top, middle and hem (it varies over metres, not
+            // centimetres); every vertex takes it interpolated down its column
+            if (airLat == null || airLat.Length != (Cols + 1) * 3) airLat = new Vector2[(Cols + 1) * 3];
+            int mid = Rows / 2;
+            for (int i = 0; i <= Cols; i++)
+            {
+                airLat[i * 3 + 0] = AirLocal(tr, x[Id(i, 0)]) * WindGain;
+                airLat[i * 3 + 1] = AirLocal(tr, x[Id(i, mid)]) * WindGain;
+                airLat[i * 3 + 2] = AirLocal(tr, x[Id(i, Rows)]) * WindGain;
+            }
+            float damp = Mathf.Pow(Damping, Step * 120f);
             while (acc >= Step)
             {
                 acc -= Step; clock += Step;
@@ -90,7 +111,10 @@ namespace Ochrebound.Game.World
                     float hang = Hang[v];
                     if (hang <= 0f) { x[v] = Rest[v]; prev[v] = Rest[v]; continue; }
                     Vector3 vel = (x[v] - prev[v]) / Step;
-                    Vector2 air = AirLocal(tr, x[v]) * WindGain;
+                    int ci = v % (Cols + 1), rj = v / (Cols + 1);
+                    Vector2 air = rj <= mid
+                        ? Vector2.Lerp(airLat[ci * 3], airLat[ci * 3 + 1], mid > 0 ? rj / (float)mid : 0f)
+                        : Vector2.Lerp(airLat[ci * 3 + 1], airLat[ci * 3 + 2], (rj - mid) / (float)Mathf.Max(1, Rows - mid));
                     float expose = Mathf.Clamp01(hang / 0.25f);                          // the hem catches more than the hem's top
                     Vector2 rel = (air - baseAir) - (Vector2)vel;                        // the painting already hangs in the base breeze
                     Vector2 across = new Vector2(-rel.y, rel.x);
@@ -98,7 +122,7 @@ namespace Ochrebound.Game.World
                     Vector2 a = rel * Drag * expose + across.normalized * (Flutter * rel.magnitude * Mathf.Sin(ph) * expose);
                     float k = Stiffness / (1f + hang / HangSoft);
                     a += (Vector2)(Rest[v] - x[v]) * k;
-                    Vector3 next = x[v] + (x[v] - prev[v]) * Damping + (Vector3)(a * (Step * Step));
+                    Vector3 next = x[v] + (x[v] - prev[v]) * damp + (Vector3)(a * (Step * Step));
                     prev[v] = x[v]; x[v] = next;
                 }
                 for (int it = 0; it < Iterations; it++)
@@ -110,7 +134,7 @@ namespace Ochrebound.Game.World
                             if (j < Rows) Satisfy(p, Id(i, j + 1), restLenV[p]);
                         }
             }
-            mesh.vertices = x;
+            mesh.vertices = x; mesh.RecalculateBounds();   // the culling box follows the swinging cloth
         }
 
         void Satisfy(int a, int b, float rest)

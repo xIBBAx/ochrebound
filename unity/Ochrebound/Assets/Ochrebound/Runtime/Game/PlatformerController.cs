@@ -45,6 +45,9 @@ namespace Ochrebound.Game
         void Awake()
         {
             Time.fixedDeltaTime = 1f / 120f;
+            // a hitch (a load, a GC) may queue at most 8 physics steps: with Unity's default (0.333 s = 40 steps at 120 Hz)
+            // one slow frame could make the next one slower still, the spiral that held the editor at ~290 ms a frame
+            Time.maximumDeltaTime = 1f / 15f;
             // only solid world colliders count: never a trigger, whatever the project's "queries hit triggers" says
             solids = new ContactFilter2D { useTriggers = false, useLayerMask = true, layerMask = WorldMask };
             Model = new MovementModel(Tuning != null ? Tuning.Values : new MovementTuning());

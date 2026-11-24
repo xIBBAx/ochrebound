@@ -35,8 +35,10 @@ namespace Ochrebound.Game.World
         public SpriteRenderer Body;
         public Flight[] Flights;
         public Transform[] Watch;                // Ishia, Kai
-        public float ScareRadius = 3.2f, ScareSpeed = 2.4f, AwayMin = 16f;
-        public Vector2 PerchedSeconds = new Vector2(16f, 48f);
+        public float ScareRadius = 3.2f, ScareSpeed = 2.4f;
+        [Tooltip("Once they have flown they stay away this long (s, random each time), and come back only unseen")] public Vector2 AwaySeconds = new Vector2(45f, 140f);
+        public Vector2 PerchedSeconds = new Vector2(25f, 80f);
+        float awayFor;
         public int Seed = 1;
 
         enum State { Perched, TakeOff, Away }
@@ -108,7 +110,7 @@ namespace Ochrebound.Game.World
                 case State.TakeOff:
                 {
                     int i = Mathf.FloorToInt((t - stateAt) * Fps);
-                    if (i >= TakeOff.Length - 1) { state = State.Away; stateAt = t; Body.sprite = TakeOff[TakeOff.Length - 1]; break; }
+                    if (i >= TakeOff.Length - 1) { state = State.Away; stateAt = t; awayFor = Mathf.Lerp(AwaySeconds.x, AwaySeconds.y, Rand(3)); Body.sprite = TakeOff[TakeOff.Length - 1]; break; }
                     Body.sprite = TakeOff[Mathf.Max(0, i)];
                     if (Flights != null)
                         foreach (var f in Flights)
@@ -118,7 +120,7 @@ namespace Ochrebound.Game.World
                 }
                 case State.Away:
                     Body.sprite = TakeOff[TakeOff.Length - 1];
-                    if (t - stateAt > AwayMin && !PerchOnScreen(2.5f))
+                    if (t - stateAt > awayFor && !PerchOnScreen(2.5f))
                     {   // back while nobody is looking, on the idle loop's first frame (the painting's own pose)
                         cycle++; state = State.Perched; stateAt = t; Body.sprite = Idle[0];
                         nextGo = t + Mathf.Lerp(PerchedSeconds.x, PerchedSeconds.y, Rand(2));
