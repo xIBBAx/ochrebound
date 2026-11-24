@@ -298,6 +298,13 @@ namespace Ochrebound.EditorTools
                         if (name == "blacksmith") smith = mo;
                         continue;
                     }
+                    // real pigeons (owner, 24 Nov: "none of them should have stupid motions"): their Flow book draws them
+                    // (idle loop, take-off, their own wingbeats away); the painting's cut-out is no longer drawn
+                    if (PigeonGroup(name) is string pg && HasPigeonBook(pg))
+                    {
+                        if (name != "pigeon_b") PigeonBook(pg, host, order, litS);
+                        continue;
+                    }
                     bool leaf = name.StartsWith("leaves"), cloth = name.StartsWith("laundry") || name.StartsWith("cloth"), bird = name.StartsWith("pigeon");
                     if (cloth)
                     {
@@ -1009,7 +1016,13 @@ namespace Ochrebound.EditorTools
                 lti.textureCompression = TextureImporterCompression.Uncompressed; lti.wrapMode = TextureWrapMode.Clamp; lti.SaveAndReimport();
                 var lut = C<ColorLookup>(); lut.texture.Override(AssetDatabase.LoadAssetAtPath<Texture2D>(lutPath)); lut.contribution.Override(0.8f);
             }
-            var bl = C<Bloom>(); bl.threshold.Override(0.92f); bl.intensity.Override(0.28f); bl.scatter.Override(0.55f); bl.tint.Override(new Color(1f, 0.9f, 0.75f));
+            // no post bloom (owner, 24 Nov: "that burn effect ... should absolutely be resolved"): the plate is LDR paint, so
+            // URP's soft knee (threshold x 0.5) took every pale wall into the bloom; on whites already clipped in red it
+            // could only raise green and blue, bleaching warm limestone to a cold burnt white (white clipping 1.9 % ->
+            // 4.1 % of the opening frame) for a mean gain of 1/255. The lamps, the forge and the Door glow by their own
+            // painted additive light.
+            var bl = C<Bloom>(); bl.threshold.Override(0.92f); bl.intensity.Override(0f); bl.scatter.Override(0.55f); bl.tint.Override(new Color(1f, 0.9f, 0.75f));
+            bl.active = false;
             var vg = C<Vignette>(); vg.intensity.Override(0.2f); vg.smoothness.Override(0.42f); vg.color.Override(new Color(0.14f, 0.1f, 0.08f));
             EditorUtility.SetDirty(profile); foreach (var c in profile.components) EditorUtility.SetDirty(c); AssetDatabase.SaveAssets();
             var v = new GameObject("Hero grade").AddComponent<Volume>(); v.isGlobal = true; v.sharedProfile = profile;

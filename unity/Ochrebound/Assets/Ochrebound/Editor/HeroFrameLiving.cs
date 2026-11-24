@@ -335,6 +335,7 @@ namespace Ochrebound.EditorTools
                 var cyc = new List<Sprite>(birdFrames); for (int b = birdFrames.Count - 2; b > 0; b--) cyc.Add(birdFrames[b]);
                 foreach (var pb in UnityEngine.Object.FindObjectsByType<PerchedBird>(FindObjectsSortMode.None)) { pb.Watch = new[] { ishia, kai }; pb.FlapFrames = cyc.ToArray(); pb.FlapScale = 1.6f; }
             }
+            foreach (var pf in UnityEngine.Object.FindObjectsByType<PigeonFlock>(FindObjectsSortMode.None)) pf.Watch = new[] { ishia, kai };
 
             // the lo-fi music: the only sound in the living world (owner, 23 Nov)
             var music = AssetDatabase.FindAssets("t:AudioClip", new[] { ProjectSetup.Root + "/Audio/Music" });

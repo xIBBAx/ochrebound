@@ -1,6 +1,6 @@
 {
   "dependencies": {
-    "com.ivanmurzak.unity.mcp": "1.14.1",
+    "com.ivanmurzak.unity.mcp": "1.14.2",
     "com.unity.2d.sprite": "1.0.0",
     "com.unity.2d.spriteshape": "16.0.0",
     "com.unity.cinemachine": "6.6.0",

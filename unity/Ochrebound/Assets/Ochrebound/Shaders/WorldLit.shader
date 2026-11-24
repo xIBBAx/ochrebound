@@ -28,6 +28,9 @@ Shader "Ochrebound/WorldLit"
         _CloudShadow("Dappled cloud shadow (0 = none)", Range(0, 0.3)) = 0
         _Warp("Heat haze (uv shimmer, 0 = none)", Range(0, 0.02)) = 0
         _WarpRect("Heat haze rect (uv min xy, max xy)", Vector) = (0, 0, 1, 1)
+        // set per parallax plane at runtime (ParallaxLayer): x, y = the plane's factor, z = how much of the cloud
+        // shadow the distance's haze takes away (0 near .. 1 none)
+        [HideInInspector] _ParallaxF("Parallax plane (factor xy, cloud-shadow fade z)", Vector) = (0, 0, 0, 0)
 
         [HideInInspector] _Color("Tint", Color) = (1,1,1,1)
         [HideInInspector] _RendererColor("RendererColor", Color) = (1,1,1,1)
@@ -64,7 +67,7 @@ Shader "Ochrebound/WorldLit"
             {
                 COMMON_2D_LIT_OUTPUTS
                 half4 color : COLOR;
-                float2 worldXY : TEXCOORD6;
+                float4 worldXY : TEXCOORD6;     // xy: world; zw: the fragment's place on its own parallax plane
             };
 
             #include "Packages/com.unity.render-pipelines.universal/Shaders/2D/Include/Lit2DCommon.hlsl"
@@ -73,7 +76,7 @@ Shader "Ochrebound/WorldLit"
                 half4 _Color, _HazeColor, _MistColor;
                 half _Saturation, _Contrast, _Lift, _Brightness, _Haze, _Mist;
                 float _MistTop, _MistBottom;
-                half _CloudShadow; float _Warp; float4 _WarpRect;
+                half _CloudShadow; float _Warp; float4 _WarpRect; float4 _ParallaxF;
              float _Premul; CBUFFER_END
 
             Varyings LitVertex(Attributes input)
@@ -82,7 +85,12 @@ Shader "Ochrebound/WorldLit"
                 input.positionOS = UnityFlipSprite(input.positionOS, unity_SpriteProps.xy);
                 Varyings o = CommonLitVertex(input);
                 o.color = input.color * _Color * unity_SpriteColor; o.color.rgb *= lerp(1.0, o.color.a, _Premul);
-                o.worldXY = TransformObjectToWorld(input.positionOS).xy;
+                // the plane's own coordinates: world minus the parallax the plane has travelled with the camera. A
+                // cloud's shadow drawn in plain world space stood still while a far plane slid under it, so walking
+                // swept dark blotches across the hills and the far city at street speed (owner, 24 Nov: "when walking
+                // ahead the background ... burn/blur"); in plane space it rides with the hills it falls on
+                float2 w = TransformObjectToWorld(input.positionOS).xy;
+                o.worldXY = float4(w, w - _ParallaxF.xy * _WorldSpaceCameraPos.xy);
                 return o;
             }
 
@@ -145,11 +153,11 @@ Shader "Ochrebound/WorldLit"
                 c = lerp(c, _HazeColor.rgb, _Haze);
                 if (_CloudShadow > 0.0)
                 {   // a cloud's shadow drifting over sunlit stone: dims, then the sun comes back a touch brighter
-                    float2 cp = input.worldXY * _OchreCloud.x + _OchreCloud.yz * _OchreCloud.w;
+                    float2 cp = input.worldXY.zw * _OchreCloud.x + _OchreCloud.yz * _OchreCloud.w;
                     half n = SAMPLE_TEXTURE2D(_OchreCloudTex, sampler_OchreCloudTex, cp).r * 0.65
                            + SAMPLE_TEXTURE2D(_OchreCloudTex, sampler_OchreCloudTex, cp * 2.3 + 0.37).r * 0.35;
                     half shade = smoothstep(0.42, 0.7, n);
-                    c *= 1.0 + _CloudShadow * (0.3 - shade);
+                    c *= 1.0 + _CloudShadow * (1.0 - _ParallaxF.z) * (0.3 - shade);   // distance's haze softens it
                 }
                 half m = _Mist * saturate((_MistTop - input.worldXY.y) / max(0.001, _MistTop - _MistBottom));
                 c = lerp(c, _MistColor.rgb, m * m * (3.0 - 2.0 * m));
@@ -185,7 +193,7 @@ Shader "Ochrebound/WorldLit"
                 half4 _Color, _HazeColor, _MistColor;
                 half _Saturation, _Contrast, _Lift, _Brightness, _Haze, _Mist;
                 float _MistTop, _MistBottom;
-                half _CloudShadow; float _Warp; float4 _WarpRect;
+                half _CloudShadow; float _Warp; float4 _WarpRect; float4 _ParallaxF;
              float _Premul; CBUFFER_END
 
             Varyings NormalsRenderingVertex(Attributes input)
@@ -233,7 +241,7 @@ Shader "Ochrebound/WorldLit"
                 half4 _Color, _HazeColor, _MistColor;
                 half _Saturation, _Contrast, _Lift, _Brightness, _Haze, _Mist;
                 float _MistTop, _MistBottom;
-                half _CloudShadow; float _Warp; float4 _WarpRect;
+                half _CloudShadow; float _Warp; float4 _WarpRect; float4 _ParallaxF;
              float _Premul; CBUFFER_END
 
             Varyings UnlitVertex(Attributes input)
