@@ -77,34 +77,116 @@ def prepare(clip, box, static, ref, use, first=None):
     return fb.colour_lock(fr, ref, use)
 
 
+def sky_tight(m, f, LB, solid):
+    """Where the street plane is open (its own sky is not there: the game's far planes are behind, sliding with
+    parallax), keep only the bird's own pixels (a pixel or two round them); over the plane's stone keep m as it is.
+    Otherwise the clip's sky would ring each pigeon with a halo, or leave pale scraps where they had sat."""
+    dd = cv2.GaussianBlur(np.linalg.norm(lab(f) - LB, axis=2), (0, 0), 0.8)
+    bird = cv2.dilate((dd > 10).astype(np.uint8), np.ones((3, 3), np.uint8)).astype(bool)
+    core = cv2.erode(solid.astype(np.uint8), np.ones((5, 5), np.uint8)).astype(bool)   # off the stone's very edge
+    return (m & core) | (m & ~core & bird)
+
+
 def soft(m, r=1.4):
     return np.clip(cv2.GaussianBlur(m.astype(np.float32), (0, 0), r) * 1.35, 0, 1)
 
 
-def track_birds(frames, B, perch, bw, bh):
-    """Airborne birds per frame (components of clear change away from the perch), linked frame to frame."""
+def track_birds(frames, B, perch, bw, bh, home=None, min_area=160):
+    """Airborne pigeons per frame (components of clear change away from the perch), linked frame to frame. Blobs
+    smaller than a near pigeon (Flow also animates the painting's tiny far birds and a fleck or two) are not pigeons;
+    a track counts only if it starts in `home` (round the perch: the birds that took off)."""
     LB = lab(B.astype(np.uint8))
-    dets = []
+    dets = []  # noqa
     for f in frames:
         dd = cv2.GaussianBlur(np.linalg.norm(lab(f) - LB, axis=2), (0, 0), 1.0)
         m = cv2.morphologyEx((dd > 18).astype(np.uint8), cv2.MORPH_CLOSE, np.ones((5, 5), np.uint8))
         m[perch > 0] = 0
         n, lb, st, cen = cv2.connectedComponentsWithStats(m, 8)
-        dets.append([(st[i, :4].tolist(), cen[i].tolist(), lb == i) for i in range(1, n) if st[i, 4] >= 50])
+        dets.append([(st[i, :4].tolist(), cen[i].tolist(), lb == i) for i in range(1, n) if st[i, 4] >= min_area])
     tracks = []
     for i, dl in enumerate(dets):
         for (bb, c, mk) in dl:
             best, bd = None, 1e9
+            area = float(mk.sum())
             for t in tracks:
                 if t["last"] == i - 1:
                     pc = t["c"][-1]; d = np.hypot(c[0] - pc[0], c[1] - pc[1])
-                    if d < bd and d < 90:
+                    ta = float(np.median([m.sum() for m in t["m"][-6:]]))
+                    if d < bd and d < 90 and 0.3 * ta <= area <= 3.3 * ta:     # the same body, not the far flock
                         best, bd = t, d
             if best is None:
                 tracks.append({"f": [i], "bb": [bb], "c": [c], "m": [mk], "last": i})
             else:
                 best["f"].append(i); best["bb"].append(bb); best["c"].append(c); best["m"].append(mk); best["last"] = i
-    return [t for t in tracks if len(t["f"]) >= 8]
+    # a bird the tracker loses for a frame or a few (a banking turn, a wing over its body, passing the far flock) comes
+    # back as a new track in mid-air: join it to the one it continues, before anything is judged by where it began
+    tracks.sort(key=lambda t: t["f"][0])
+    merged = True
+    while merged:
+        merged = False
+        for A in tracks:
+            e = A["f"][-1]
+            ex, ey, ew, eh = A["bb"][-1]
+            if ex <= 4 or ey <= 4 or ex + ew >= bw - 4 or ey + eh >= bh - 4:
+                continue                                              # it left the frame: nothing continues it
+            best = None
+            for B in tracks:
+                if B is A or B["f"][0] <= e or B["f"][0] > e + 6:
+                    continue
+                gap = B["f"][0] - e
+                d = np.hypot(B["c"][0][0] - A["c"][-1][0], B["c"][0][1] - A["c"][-1][1])
+                # the same body: a pigeon does not turn into the painting's far flock (a smudge of specks) in a frame
+                aA = float(np.median([m.sum() for m in A["m"][-6:]])); aB = float(np.median([m.sum() for m in B["m"][:4]]))
+                if not (0.35 * aA <= aB <= 2.8 * aA):
+                    continue
+                if d < 60 + 25 * gap and (best is None or d < best[0]):
+                    best = (d, B)
+            if best is not None:
+                B = best[1]
+                for k in ("f", "bb", "c", "m"):
+                    A[k] += B[k]
+                A["last"] = B["last"]; tracks.remove(B); merged = True
+                break
+    keep = [t for t in tracks if len(t["f"]) >= 8]
+    if home is not None:
+        keep = [t for t in keep if home[int(np.clip(t["c"][0][1], 0, bh - 1)), int(np.clip(t["c"][0][0], 0, bw - 1))] > 0]
+    # a bird flying away shrinks below the size gate and its track breaks off in mid-air (it would vanish there): follow
+    # each such track on along its own fitted path with a low gate, frame by frame, until the bird really leaves
+    small = []
+    for f in frames:
+        dd = cv2.GaussianBlur(np.linalg.norm(lab(f) - LB, axis=2), (0, 0), 1.0)
+        m = cv2.morphologyEx((dd > 16).astype(np.uint8), cv2.MORPH_CLOSE, np.ones((3, 3), np.uint8))
+        m[perch > 0] = 0
+        n, lb, st, cen = cv2.connectedComponentsWithStats(m, 8)
+        small.append([(st[i, :4].tolist(), cen[i].tolist(), lb == i) for i in range(1, n) if st[i, 4] >= 10])
+    for t in keep:
+        while t["last"] + 1 < len(frames):
+            ex, ey, ew, eh = t["bb"][-1]
+            if ex <= 4 or ey <= 4 or ex + ew >= bw - 4 or ey + eh >= bh - 4:
+                break
+            v = fit_velocity(t, 10) / FPS
+            pred = np.array(t["c"][-1]) + v
+            i = t["last"] + 1
+            cand = [(np.hypot(c[0] - pred[0], c[1] - pred[1]), bb, c, mk) for (bb, c, mk) in small[i]]
+            cand = [x for x in cand if x[0] < 18 + 0.6 * np.hypot(*v)]
+            if not cand:
+                break
+            _, bb, c, mk = min(cand, key=lambda x: x[0])
+            t["f"].append(i); t["bb"].append(bb); t["c"].append(c); t["m"].append(mk); t["last"] = i
+    return keep
+
+
+def fit_velocity(t, n=12, upto=None):
+    """px per second along the track's last n frames (a least-squares line through the centres: a wingbeat moves the
+    blob's centre up and down every few frames, a two-point difference swings with it)."""
+    h = len(t["c"]) - 1 if upto is None else upto
+    j0 = max(0, h - n + 1)
+    if h - j0 < 2:
+        return np.zeros(2)
+    fs = np.array(t["f"][j0:h + 1], np.float64); cs = np.array(t["c"][j0:h + 1], np.float64)
+    A = np.vstack([fs, np.ones_like(fs)]).T
+    vx = np.linalg.lstsq(A, cs[:, 0], rcond=None)[0][0]; vy = np.linalg.lstsq(A, cs[:, 1], rcond=None)[0][0]
+    return np.array([vx, vy]) * FPS
 
 
 def build(group, idle_clip, takeoff_clip):
@@ -133,13 +215,23 @@ def build(group, idle_clip, takeoff_clip):
     for f in idle:
         dd = cv2.GaussianBlur(np.linalg.norm(lab(f) - LB, axis=2), (0, 0), 1.2)
         mv = (dd > 14) & (near > 0)
-        a = soft(cv2.dilate((mv | (perch > 0)).astype(np.uint8), np.ones((5, 5), np.uint8)))
-        out_idle.append((f, a))
+        m = cv2.dilate((mv | (perch > 0)).astype(np.uint8), np.ones((5, 5), np.uint8)).astype(bool)
+        out_idle.append((f, soft(sky_tight(m, f, LB, solid))))
     # takeoff: the perch every frame, each airborne bird until its hand-over
-    tracks = track_birds(take, B, perch, bw, bh)
+    home = cv2.dilate(sil, np.ones((161, 161), np.uint8))
+    tracks = track_birds(take, B, perch, bw, bh, home=home)
+    if __import__("os").environ.get("PIGEON_DEBUG"):
+        for k, t in enumerate(tracks):
+            print(f"  track {k}: frames {t['f'][0]}..{t['f'][-1]} ({len(t['f'])}), first c {np.round(t['c'][0])} last c {np.round(t['c'][-1])} last bb {t['bb'][-1]} box {bw}x{bh}")
     margin = 10
     hand = []
     for t in tracks:
+        # only a bird that really flies out of the clip is carried on by a flight sprite: a track that ends inside the
+        # frame (a crouch or a hop beside the perch, a moment the tracker lost) stays as the clip painted it; handing
+        # it over sent phantom pigeons flying off from mid-air (pigeon c: three flights from one bird)
+        ex, ey, ew, eh = t["bb"][-1]
+        if not (ex <= 24 or ey <= 24 or ex + ew >= bw - 24 or ey + eh >= bh - 24):
+            continue
         h = None
         for j, (x, y, w, hh) in enumerate(t["bb"]):
             if x > margin and y > margin and x + w < bw - margin and y + hh < bh - margin:
@@ -158,12 +250,16 @@ def build(group, idle_clip, takeoff_clip):
             if e < bestE:
                 bestK, bestE = K, e
         js = list(range(h - bestK + 1, h + 1))
-        c0, c1 = np.array(t["c"][max(0, h - 6)]), np.array(t["c"][h])
-        vel = (c1 - c0) / max(1, min(6, h)) * FPS                        # px/s in the plate box
+        vel = fit_velocity(t, 12, upto=h)                                 # px/s in the plate box
         hand.append({"frame": int(t["f"][h]), "js": js, "t": t, "vel": vel.tolist(), "err": round(bestE, 4)})
     out_take = []
     for i, f in enumerate(take):
-        m = perch > 0
+        # the perch, and what the clip moves right round it (the crouch, the spring, a wing opening)
+        dd = cv2.GaussianBlur(np.linalg.norm(lab(f) - LB, axis=2), (0, 0), 1.2)
+        moving = cv2.dilate((dd > 14).astype(np.uint8), np.ones((5, 5), np.uint8)).astype(bool)
+        # the empty perch is held only over the street plane's own stone; against open sky the game's sky plane is
+        # behind it (sliding with parallax), so the clip's sky must never be drawn there: only the bird itself
+        m = ((perch > 0) & (solid | moving)) | (moving & (near > 0))
         for hd in hand:
             t = hd["t"]
             if i in t["f"] and i <= hd["frame"]:
@@ -174,7 +270,7 @@ def build(group, idle_clip, takeoff_clip):
                 continue
             if i in t["f"]:
                 m = m | cv2.dilate(t["m"][t["f"].index(i)].astype(np.uint8), np.ones((5, 5), np.uint8)).astype(bool)
-        out_take.append((f, soft(m)))
+        out_take.append((f, soft(sky_tight(m, f, LB, solid))))
     # write
     name = f"pigeons_{group}"
     d_ = ART / "flipbooks" / name

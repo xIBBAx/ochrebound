@@ -25,6 +25,8 @@ namespace Ochrebound.Game.World
         [Tooltip("Chance the noticed target is a worker rather than the children")] public float WorkerChance = 0.3f;
         [Tooltip("Relative chance the Titan is the one who notices")] public float TitanWeight = 0.35f;
         [Tooltip("For stills: the first notice comes this soon")] public float FirstGap = 6f;
+        [Tooltip("Play: a rest in the shared pose between two helping actions (s): King and Queen")] public Vector2 HelpRest = new Vector2(8f, 26f);
+        [Tooltip("Play: the same for the Titan, whose every movement is a landslide")] public Vector2 TitanRest = new Vector2(18f, 45f);
 
         System.Random rng;
         float nextNotice, lastT = -1f;
@@ -104,6 +106,11 @@ namespace Ochrebound.Game.World
             foreach (var g in Giants)
             {
                 if (g == null || g.Loops == null || g.Loops.Length == 0) continue;
+                // resting in the shared pose and noticed: the laugh comes now, not after the rest
+                if (Application.isPlaying && g.State == GiantActor.Phase.Notice && t < g.LoopStart && t >= g.NoticeAt)
+                {
+                    g.Current = NextLaugh(g); g.LastLaugh = g.Current; g.State = GiantActor.Phase.Laugh; g.LaughAt = t; g.LoopStart = t;
+                }
                 for (int guard = 0; guard < 64; guard++)
                 {
                     float dur = g.Duration(g.Current);
@@ -124,6 +131,9 @@ namespace Ochrebound.Game.World
                     {
                         if (g.State == GiantActor.Phase.Settle) g.State = GiantActor.Phase.Help;
                         g.Current = NextHelp(g); g.LastHelp = g.Current;
+                        // play: a while in the shared pose before the next helping action (no back-to-back loops)
+                        if (Application.isPlaying && g.State == GiantActor.Phase.Help)
+                        { var r = g.Titan ? TitanRest : HelpRest; g.LoopStart += U(r.x, r.y); }
                     }
                 }
                 g.StepLook(t, dt);

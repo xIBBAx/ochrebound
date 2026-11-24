@@ -94,6 +94,11 @@ namespace Ochrebound.Game.World
                 }
             }
             mesh.vertices = work;
+            // the culling box must follow the cloth: Unity recomputes a mesh's bounds when triangles are assigned, not
+            // vertices, so the box stayed where the awning was built while its far end walked away with the mid-town;
+            // past camera x ~16.9 the box left the view with the cloth still on screen and the awning vanished, popping
+            // back on the walk back (owner, 24 Nov 2026: "the net appears, then abruptly vanishes")
+            mesh.RecalculateBounds();
         }
     }
 }

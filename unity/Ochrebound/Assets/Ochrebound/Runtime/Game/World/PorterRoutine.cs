@@ -24,6 +24,7 @@ namespace Ochrebound.Game.World
         [Header("The sacks lying on the ground (shown only where no clip draws them)")]
         public SpriteRenderer SackDrop, SackLift;
         [Tooltip("Of every 10 trips, about how many have a break at the bakery")] public int RestPerTen = 4;
+        [Tooltip("Between trips he stands at the pile a while (s, a different length each trip): no endless shuttle")] public Vector2 Breather = new Vector2(8f, 30f);
         public int Seed = 7;
         SpriteRenderer sr; bool have; Vector3 s0;
         int cTrip; float cStart = -1f;
@@ -47,11 +48,13 @@ namespace Ochrebound.Game.World
         bool Rests(int trip) => Rest != null && Rest.Length > 0 && RestAt >= DropIn && RestAt <= DropOut && trip > 0
                                 && Hash01(Seed, trip) * 10f < RestPerTen;
 
+        int Pause(int trip) => trip <= 0 || Breather.y <= 0f ? 0 : Mathf.RoundToInt(Mathf.Lerp(Breather.x, Breather.y, Hash01(Seed + 53, trip)) * Fps);
+
         int TripFrames(int trip, out int nA, out int nB, out int nR, out int nC, out int nD)
         {
             nA = Mathf.Max(1, WalkFrames); nB = Mathf.Max(1, DropOut - DropIn + 1); nC = Mathf.Max(1, EmptyFrames);
             nD = Mathf.Max(1, LiftOut - LiftIn + 1); nR = Rests(trip) ? Rest.Length : 0;
-            return nA + nB + nR + nC + nD;
+            return nA + nB + nR + nC + Pause(trip) + nD;
         }
 
         void SetAlpha(SpriteRenderer r, float a)
@@ -99,9 +102,14 @@ namespace Ochrebound.Game.World
                 aDrop = 1f;                                             // the sack he set down: the drop clip's last frame
                 aLift = 1f;
             }
+            else if ((f -= nC) < Pause(cTrip))
+            {   // a breather at the pile before the next sack: he stands as the lift clip begins (the painting's pose)
+                x = LiftAt; s = Lift[Mathf.Clamp(LiftIn, 0, Lift.Length - 1)];
+                aDrop = 1f; aLift = 0f;
+            }
             else
             {   // heaving the next sack up (the clip draws it); the bakery takes the delivered one in meanwhile
-                f -= nC; x = LiftAt; s = Lift[Mathf.Clamp(LiftIn + f, 0, Lift.Length - 1)];
+                f -= Pause(cTrip); x = LiftAt; s = Lift[Mathf.Clamp(LiftIn + f, 0, Lift.Length - 1)];
                 aLift = 0f;
                 aDrop = 1f - Mathf.SmoothStep(0f, 1f, f / (float)nD);
             }

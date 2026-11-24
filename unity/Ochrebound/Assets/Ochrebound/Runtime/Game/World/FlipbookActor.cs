@@ -39,6 +39,8 @@ namespace Ochrebound.Game.World
         [Header("Pacing (play only): the passes wait their turn from the AmbientDirector and rest in between")]
         [Tooltip("In play, rest in the painting's pose between passes and start one only when the street's director says")]
         public bool Directed = true;
+        [Tooltip("Draw optical-flow in-betweens (off: every drawing exactly as the clip made it, at its own 24 fps; owner, 24 Nov 2026: the original video's quality and motion as it is, nothing manipulated)")]
+        public bool Interpolate = false;
         int dPass; bool dPlaying; float dStart, dDur, dRestUntil; int dLoop;
         bool DirectedNow => Directed && Application.isPlaying && !Walk && LoopStarts != null && LoopStarts.Length > 0
                             && LoopLengths != null && LoopLengths.Length == LoopStarts.Length;
@@ -49,7 +51,10 @@ namespace Ochrebound.Game.World
         /// <summary>The director's go: the next pass starts now.</summary>
         public void Perform(float now)
         {
-            Pass(dPass, out dLoop, out dDur); dPass++;
+            // the next action: never the one just played (2-3 variants each), at the clip's own pace
+            int k = LoopStarts.Length, pick = Mathf.Min(k - 1, Mathf.FloorToInt(Hash01(Seed + 101, dPass) * k));
+            if (k > 1 && dPass > 0 && pick == dLoop) pick = (pick + 1 + Mathf.FloorToInt(Hash01(Seed + 7, dPass) * (k - 1))) % k;
+            dLoop = pick; dDur = LoopLengths[dLoop] / Mathf.Max(1f, Fps); dPass++;
             dStart = now; dPlaying = true;
         }
         int cSlot; float cStart = -1f;      // the schedule's cache: the pass that starts at cStart is number cSlot
@@ -184,7 +189,7 @@ namespace Ochrebound.Game.World
                 sr.GetPropertyBlock(mpb);
                 mpb.SetTexture(NextId, Frames[next].texture);
                 mpb.SetTexture(FlowId, Flows[f]);
-                mpb.SetFloat(BlendId, frac);
+                mpb.SetFloat(BlendId, Interpolate ? frac : 0f);
                 var fs = LoopFlowScale != null && loop < LoopFlowScale.Length ? LoopFlowScale[loop] : Vector2.zero;
                 mpb.SetVector(FlowScaleId, new Vector4(fs.x, fs.y, 0f, 0f));
                 sr.SetPropertyBlock(mpb);

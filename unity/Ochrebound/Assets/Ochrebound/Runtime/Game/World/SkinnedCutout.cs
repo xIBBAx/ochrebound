@@ -65,7 +65,7 @@ namespace Ochrebound.Game.World
                 var bo = BoneOf[v]; float w = WeightA[v];
                 work[v] = m[bo.x].MultiplyPoint3x4(Rest[v]) * w + m[bo.y].MultiplyPoint3x4(Rest[v]) * (1f - w);
             }
-            mesh.vertices = work;
+            mesh.vertices = work; mesh.RecalculateBounds();   // the culling box follows the swing
         }
     }
 }
