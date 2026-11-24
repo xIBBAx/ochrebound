@@ -24,6 +24,7 @@ namespace Ochrebound.EditorTools
 
         [Serializable] class LayerJ { public string file, normal; public float scroll; }
         [Serializable] class SpriteJ { public string file, host; public int[] rect_px; }
+        [Serializable] class SpanJ { public string file; public int[] rect_px; public float near_x_px, far_x_px; }
         [Serializable] class WalkJ { public float bridge_top_px, landing_top_px; public float[] landing_x_px, door_px, lantern_px, chimney_px; }
         [Serializable] class MetaJ { public int[] canvas_px, plate_px; public int pad_px; public float ppm; }
         [Serializable] class Panel2J { public int[] origin_px, plate_px; public float[] seam_px; }
@@ -199,6 +200,35 @@ namespace Ochrebound.EditorTools
             }
             if (pressman != null && pressScrew != null) { pressman.Follower = pressScrew; pressman.FollowerMove = new Vector2(0f, -0.012f); }
 
+            // the market's red awning spans depth: tied to the pergola (near plane) and to the post on the white house's
+            // roof (mid-town); a DepthSpan mesh whose columns follow the camera from the one plane's share to the other's
+            // (tools/art/living_extras.py awning_span() cut it from the planes), so it never tears off either end
+            if (File.Exists($"{Dir}/awning_span.json"))
+            {
+                var aj = JsonUtility.FromJson<SpanJ>(File.ReadAllText($"{Dir}/awning_span.json"));
+                string ap = $"{Dir}/{aj.file}";
+                if (AssetImporter.GetAtPath(ap) is TextureImporter ati)
+                {
+                    ati.textureType = TextureImporterType.Default; ati.alphaIsTransparency = false; ati.mipmapEnabled = true;
+                    ati.wrapMode = TextureWrapMode.Clamp; ati.npotScale = TextureImporterNPOTScale.None;
+                    ati.textureCompression = TextureImporterCompression.CompressedHQ; ati.SaveAndReimport();   // premultiplied
+                }
+                var host = planes["L4"];
+                float fNear = host.GetComponent<ParallaxLayer>().Factor, fFar = planes["L3"].GetComponent<ParallaxLayer>().Factor;
+                var go = new GameObject("Awning (depth span)"); go.transform.SetParent(host, false);
+                go.AddComponent<MeshFilter>(); var mr = go.AddComponent<MeshRenderer>(); mr.sharedMaterial = cutoutMat; mr.sortingOrder = planeOrder["L4"] + 2;
+                var ds = go.AddComponent<DepthSpan>();
+                ds.Texture = AssetDatabase.LoadAssetAtPath<Texture2D>(ap);
+                ds.Min = W(aj.rect_px[0], aj.rect_px[3]); ds.Max = W(aj.rect_px[2], aj.rect_px[1]); ds.RefCamX = refCam.x;
+                int cols = 24; ds.ColumnFactor = new float[cols + 1];
+                for (int c = 0; c <= cols; c++)
+                {
+                    float xp = Mathf.Lerp(aj.rect_px[0], aj.rect_px[2], c / (float)cols);
+                    ds.ColumnFactor[c] = Mathf.Clamp01((xp - aj.near_x_px) / Mathf.Max(1f, aj.far_x_px - aj.near_x_px)) * (fFar - fNear);
+                }
+                ds.Rows = 6; ds.enabled = false; ds.enabled = true;
+            }
+
             // Panels 2, 3, ... (tools/art/panel_stitch.py, panel_frame.py, panel_grade.py): the same planes run on to the
             // right, each cut from the owner's next painting where it joins the last; Panel 2's smith at his anvil, the
             // carpenter, a porter hitching his sack, the baker at her oven; Panel 3's scribe, potter, the dyer's cloth, the
@@ -231,6 +261,7 @@ namespace Ochrebound.EditorTools
                     var host = planes[sj.host]; int order = planeOrder[sj.host] + 5;
                     string path = $"{pdir}/{sj.file}";
                     // the stiff rigs (owner's triage, 23 Nov) play as painted flipbooks when tools/art/flipbook.py has made them
+                    if (name == "porter" && PorterJob(sj, host, order, litS)) continue;     // his job: sacks from the pile to the bakery
                     if ((name == "blacksmith" || name == "porter") && Flip(name == "blacksmith" ? "smith" : "porter", sj, host, order, litS) is FlipbookActor fa)
                     {
                         if (name == "blacksmith") smithFlip = fa;
@@ -332,9 +363,17 @@ namespace Ochrebound.EditorTools
             var ishiaArt = anim.Art;
             if (ishiaArt != null && ishiaArt.Get("idle") != null) body.Visual.GetComponent<SpriteRenderer>().sprite = ishiaArt.Get("idle").Drawings[0].Sprite;
             var kaiArt = AssetDatabase.LoadAssetAtPath<CharacterArt>(CharacterArtImporter.Root + "/Kai/KaiArt.asset");
-            var kai = new GameObject("Kai (standing)"); kai.transform.position = new Vector3(6.21f, bridge, 0f);
-            var ksr = kai.AddComponent<SpriteRenderer>(); ksr.sharedMaterial = ProjectSetup.CharacterDye != null ? ProjectSetup.CharacterDye : ProjectSetup.SpriteLit; ksr.sortingOrder = 9;
-            var kanim = kai.AddComponent<FrameAnimator>(); kanim.Art = kaiArt;
+            // Kai walks with her (Companion): his own body on the same ground, his own drawings, a step behind her
+            var kai = new GameObject("Kai"); kai.transform.position = new Vector3(6.21f, bridge, 0f);
+            var kInput = kai.AddComponent<PlayerInput2D>();
+            var kBody = kai.AddComponent<PlatformerController>(); kBody.Input = kInput; kBody.Tuning = body.Tuning; kBody.WorldMask = body.WorldMask;
+            var kVis = new GameObject("Visual"); kVis.transform.SetParent(kai.transform, false);
+            var ksr = kVis.AddComponent<SpriteRenderer>(); ksr.sharedMaterial = ProjectSetup.CharacterDye != null ? ProjectSetup.CharacterDye : ProjectSetup.SpriteLit; ksr.sortingOrder = 9;
+            var kanim = kVis.AddComponent<FrameAnimator>(); kanim.Art = kaiArt;
+            kVis.AddComponent<DyeApplier>().Animator = kanim;
+            kBody.Visual = kVis.transform;
+            var kDriver = kai.AddComponent<CharacterAnimationDriver>(); kDriver.Body = kBody; kDriver.Anim = kanim; kDriver.Sprite = ksr;
+            var comp = kai.AddComponent<Companion>(); comp.Leader = body; comp.Body = kBody;
             if (kaiArt != null && kaiArt.Get("idle") != null) ksr.sprite = kaiArt.Get("idle").Drawings[0].Sprite;
             var shadowSp = AssetDatabase.LoadAssetAtPath<Sprite>(ProjectSetup.Root + "/Art/World/actors/contact_shadow.png");
             foreach (var (t, w) in new[] { (body.transform, 0.62f), (kai.transform, 0.66f) })
@@ -616,6 +655,59 @@ namespace Ochrebound.EditorTools
             var fa = go.AddComponent<FlipbookActor>(); fa.Frames = frames; fa.Fps = fj.fps > 0 ? fj.fps : 12f; fa.BurstFrames = fj.bursts;
             if (walk) { fa.Walk = true; fa.XA = 20.8f; fa.XB = 26.4f; fa.Speed = fj.speed > 0f ? fj.speed : 1.0f; }
             return fa;
+        }
+
+        [Serializable] class PJClip { public int frames; public string[] files; }
+        [Serializable] class PJClips { public PJClip walk, drop, empty, lift; }
+        [Serializable] class PJPlan { public int walk_in, walk_frames, drop_in, drop_out, empty_in, empty_frames, lift_in, lift_out; public float walk_from, walk_to, drop_at, empty_from, empty_to, lift_at; }
+        [Serializable] class PJ { public PJClips clips; public PJPlan plan; public float[] size_px, pivot_px; public int fps; }
+
+        /// <summary>The porter's job (tools/art/porter_job.py, four Flow clips on one pivot): PorterRoutine carries flour
+        /// sacks from the pile by the carpenter's to the bakery's stack; the sacks lying at both ends are cut from the
+        /// clips. False when the flipbooks have not been made (the old walk then stands in).</summary>
+        static bool PorterJob(SpriteJ sj, Transform host, int order, Material mat)
+        {
+            string dir = $"{Dir}/flipbooks/porter_job", jp = $"{dir}/porter_job.json";
+            if (!File.Exists(jp)) return false;
+            var pj = JsonUtility.FromJson<PJ>(File.ReadAllText(jp));
+            if (pj.clips == null || pj.clips.walk == null || pj.clips.lift == null || pj.plan == null) return false;
+            var pivot = new Vector2(pj.pivot_px[0] / pj.size_px[0], pj.pivot_px[1] / pj.size_px[1]);
+            Sprite[] Load(string clip, PJClip c)
+            {
+                var a = new Sprite[c.files.Length];
+                for (int i = 0; i < a.Length; i++) a[i] = WorldPainterly.Import($"{dir}/{clip}/{c.files[i]}", ppm, pivot, 2048, false, null, 512, true);
+                return a;
+            }
+            float y = W(0f, sj.rect_px[3]).y;
+            const float XA = 21.9f;                                   // the pile by the carpenter's post (the bakery's table ~4.1 m on)
+            var go = new GameObject("Porter (his job)"); go.transform.SetParent(host, false);
+            var sr = go.AddComponent<SpriteRenderer>(); sr.sharedMaterial = mat; sr.sortingOrder = order;
+            var pr = go.AddComponent<PorterRoutine>();
+            pr.Walk = Load("walk", pj.clips.walk); pr.Drop = Load("drop", pj.clips.drop); pr.Empty = Load("empty", pj.clips.empty); pr.Lift = Load("lift", pj.clips.lift);
+            sr.sprite = pr.Walk[0];
+            pr.Fps = pj.fps > 0 ? pj.fps : 12; pr.X0 = XA; pr.Y = y; pr.Offset = 3.0f;
+            var p = pj.plan;
+            pr.WalkIn = p.walk_in; pr.WalkFrames = p.walk_frames; pr.DropIn = p.drop_in; pr.DropOut = p.drop_out;
+            pr.EmptyIn = p.empty_in; pr.EmptyFrames = p.empty_frames; pr.LiftIn = p.lift_in; pr.LiftOut = p.lift_out;
+            pr.WalkFrom = p.walk_from; pr.WalkTo = p.walk_to; pr.DropAt = p.drop_at; pr.EmptyFrom = p.empty_from; pr.EmptyTo = p.empty_to; pr.LiftAt = p.lift_at;
+            go.transform.localPosition = new Vector3(XA, y, 0f);
+            // the sacks lying at both ends (cut from the clips: the one he sets down, the one he heaves up), on the ground
+            foreach (var (file, x) in new[] { ("sack_drop.png", XA + p.drop_at), ("sack_lift.png", XA + p.lift_at) })
+            {
+                if (!File.Exists($"{dir}/{file}")) continue;
+                var sk = new GameObject($"Flour sack ({file})"); sk.transform.SetParent(host, false); sk.transform.localPosition = new Vector3(x, y, 0f);
+                var ssr = sk.AddComponent<SpriteRenderer>(); ssr.sprite = WorldPainterly.Import($"{dir}/{file}", ppm, pivot, 2048, false, null, 512, true);
+                ssr.sharedMaterial = mat; ssr.sortingOrder = order - 1;
+            }
+            // a soft contact shadow under him, carried along
+            var shadowSp = AssetDatabase.LoadAssetAtPath<Sprite>(ProjectSetup.Root + "/Art/World/actors/contact_shadow.png");
+            if (shadowSp != null)
+            {
+                var sh = new GameObject("Contact shadow"); sh.transform.SetParent(go.transform, false);
+                sh.transform.localPosition = new Vector3(0f, 0.01f, 0f); sh.transform.localScale = new Vector3(0.8f, 0.5f, 1f);
+                var s2 = sh.AddComponent<SpriteRenderer>(); s2.sprite = shadowSp; s2.sharedMaterial = ProjectSetup.SpriteUnlit; s2.sortingOrder = order - 2;
+            }
+            return true;
         }
 
         [Serializable] class BirdJ { public string file; public int w, h; public int[] at_px; }

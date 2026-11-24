@@ -438,6 +438,21 @@ def canopy_to_near():
     paint: 'over' is associative, so the opening view is unchanged, and on every camera they stay on the tree."""
     p3, p4 = ART / "L3.png", ART / "L4.png"
     a3 = np.asarray(Image.open(p3).convert("RGBA")).copy(); a4 = np.asarray(Image.open(p4).convert("RGBA")).copy()
+    # first, the mid-town plane's hidden pale fill behind the Door's pier (and a beam bracket above the vine): the
+    # opening view barely sees them (the pier covers them), the walk's first metre shows them as a veil
+    l5 = np.asarray(Image.open(ROOT / "ArtDirection/hero_frame/L5.png").convert("RGBA"))[..., 3].astype(np.float32) / 255
+    vis3 = (1 - a4[..., 3].astype(np.float32) / 255) * (1 - l5)
+    labv = cv2.cvtColor(np.ascontiguousarray(a3[..., :3]), cv2.COLOR_RGB2LAB).astype(np.float32)
+    pale = (labv[..., 0] / 2.55 > 70) & (np.hypot(labv[..., 1] - 128, labv[..., 2] - 128) < 20)
+    hsv3 = cv2.cvtColor(np.ascontiguousarray(a3[..., :3]), cv2.COLOR_RGB2HSV)
+    leafy3 = (hsv3[..., 0] >= 25) & (hsv3[..., 0] <= 45) & (hsv3[..., 1] > 60)     # yellow-green, not brown wood
+    rows = np.arange(a3.shape[0])[:, None]
+    zone = np.zeros(a3.shape[:2], bool); zone[:, 2900:] = True
+    band = np.zeros(a3.shape[:2], bool); band[:1360, 3105:] = True                  # right of the rock, above the hill
+    veil = (a3[..., 3] > 0) & ~leafy3 & ((zone & pale & (vis3 < 0.3)) | (zone & (vis3 < 0.15) & (rows < 800)) |
+                                         (band & (vis3 < 0.25)))
+    a3[veil, 3] = 0
+    print(f"canopy: {int(veil.sum())} px of hidden pale fill / bracket off the mid-town plane", flush=True)
     m = (a3[..., 3] > 8).astype(np.uint8); m[:, :3300] = 0
     n, lab, st, _ = cv2.connectedComponentsWithStats(cv2.dilate(m, np.ones((5, 5), np.uint8)), 8)
     hsv = cv2.cvtColor(np.ascontiguousarray(a3[..., :3]), cv2.COLOR_RGB2HSV)
@@ -455,10 +470,156 @@ def canopy_to_near():
         oc = (b[:, :3] * ba + f[:, :3] * fa * (1 - ba)) / np.maximum(oa, 1e-4)
         a4[cm] = (np.clip(np.hstack([oc, oa]), 0, 1) * 255 + 0.5).astype(np.uint8)
         a3[cm, 3] = 0; moved += int(cm.sum())
-    if moved:
+    if moved or veil.any():
         for p, a in ((p3, a3), (p4, a4)):
             Image.fromarray(a).save(p); (WK / (p.parent.name + "_" + p.name + ".written")).write_text(sha(p))
     print(f"canopy: {moved} px of the fig tree's leaf tips moved from the mid-town plane onto the tree's", flush=True)
+
+
+def pier_top():
+    """The Door pier's capstone edge and a bracket at its top, which the depth split peeled onto the far planes (the
+    city's L2 and the mid-town's L3): in the opening view they line up with the pier, on the walk's first metre they
+    slide off it. Moved back onto the pier's plane (L4), stacked as before (L4 over the L3 piece over the L2 piece:
+    the opening view is unchanged); the thin slit they leave in the far aqueduct is filled from the stone around it."""
+    p2, p3, p4 = ART / "L2.png", ART / "L3.png", ART / "L4.png"
+    a2 = np.asarray(Image.open(p2).convert("RGBA")).copy(); a3 = np.asarray(Image.open(p3).convert("RGBA")).copy()
+    a4 = np.asarray(Image.open(p4).convert("RGBA")).copy()
+    box2 = np.zeros(a2.shape[:2], bool); box2[660:722, 3155:3545] = True
+    hsv2 = cv2.cvtColor(np.ascontiguousarray(a2[..., :3]), cv2.COLOR_RGB2HSV)
+    lab2 = cv2.cvtColor(np.ascontiguousarray(a2[..., :3]), cv2.COLOR_RGB2LAB)[..., 0].astype(np.float32) / 2.55
+    warm = ((hsv2[..., 0] <= 30) & (hsv2[..., 1] > 35)) | (lab2 < 58)
+    beam = box2 & warm & (a2[..., 3] > 20)
+    beam = cv2.morphologyEx(beam.astype(np.uint8), cv2.MORPH_CLOSE, np.ones((5, 5), np.uint8)).astype(bool) & box2
+    beam = cv2.dilate(beam.astype(np.uint8), np.ones((3, 3), np.uint8)).astype(bool) & box2 & (a2[..., 3] > 0)
+    hsv3 = cv2.cvtColor(np.ascontiguousarray(a3[..., :3]), cv2.COLOR_RGB2HSV)
+    leafy3 = (hsv3[..., 0] >= 25) & (hsv3[..., 0] <= 45) & (hsv3[..., 1] > 60)
+    box3 = np.zeros(a3.shape[:2], bool); box3[680:792, 3150:3312] = True
+    brk = box3 & (a3[..., 3] > 0) & ~leafy3
+    def over(top, bot):                                  # premultiplied 'over' of two RGBA float arrays (N x 4)
+        ta, ba = top[:, 3:4], bot[:, 3:4]; oa = ta + ba * (1 - ta)
+        return np.hstack([(top[:, :3] * ta + bot[:, :3] * ba * (1 - ta)) / np.maximum(oa, 1e-4), oa])
+    m = beam | brk
+    f2 = np.where(beam[..., None], a2, 0).astype(np.float32)[m] / 255
+    f3 = np.where(brk[..., None], a3, 0).astype(np.float32)[m] / 255
+    f4 = a4.astype(np.float32)[m] / 255
+    a4[m] = (np.clip(over(f4, over(f3, f2)), 0, 1) * 255 + 0.5).astype(np.uint8)
+    a3[brk, 3] = 0
+    pier_cap(a4)
+    # the far aqueduct under the beam: stone where stone surrounds it, air where the arch's opening does
+    a2rgb = cv2.inpaint(np.ascontiguousarray(a2[..., :3]), beam.astype(np.uint8), 6, cv2.INPAINT_TELEA)
+    al = a2[..., 3].astype(np.float32); al[beam] = 0
+    num = cv2.GaussianBlur(al * (~beam), (0, 0), 4); den = cv2.GaussianBlur((~beam).astype(np.float32), (0, 0), 4)
+    a2[..., :3] = np.where(beam[..., None], a2rgb, a2[..., :3])
+    a2[beam, 3] = np.clip(num / np.maximum(den, 1e-4), 0, 255)[beam].astype(np.uint8)
+    for p, a in ((p2, a2), (p3, a3), (p4, a4)):
+        Image.fromarray(a).save(p); (WK / (p.parent.name + "_" + p.name + ".written")).write_text(sha(p))
+    print(f"pier top: {int(beam.sum())} px of capstone edge (L2) and {int(brk.sum())} px of bracket (L3) back on the pier", flush=True)
+
+
+def pier_cap(a4):
+    """The Door pier's top, repainted from the owner's painting itself (in place, on L4): the depth split had shared
+    its left capstone between the pier, the mid-town and the city, so whatever stack of soft pieces stood in for it
+    let the far aqueduct's pale stone through as a wisp, and its rim kept a pale outline that would slide with the pier.
+    The painting's own stone there (warm or inked, never the cool sky and aqueduct behind it) is colour-mapped onto the
+    graded pier (a per-channel fit on the pier's own solid stone) and laid opaque; anything pale left in the box goes."""
+    PAD = 200                                                         # the plate sits 200 px into the canvas
+    y0, y1, x0, x1 = 650, 900, 3120, 3420                           # canvas px (painted size), the pier's top
+    plate = np.asarray(Image.open(ROOT / "ArtDirection/hero_frame/plate_clean.png").convert("RGB"))
+    P = plate[y0 - PAD:y1 - PAD, x0 - PAD:x1 - PAD]
+    lab = cv2.cvtColor(np.ascontiguousarray(P), cv2.COLOR_RGB2LAB).astype(np.float32)
+    L, A_, B_ = lab[..., 0] / 2.55, lab[..., 1] - 128, lab[..., 2] - 128
+    stone = (B_ > 9) | (L < 42) | (A_ > 6)                           # warm stone, moss, ink: not the cool air behind
+    stone = cv2.morphologyEx(stone.astype(np.uint8), cv2.MORPH_CLOSE, np.ones((5, 5), np.uint8))
+    stone = cv2.morphologyEx(stone, cv2.MORPH_OPEN, np.ones((3, 3), np.uint8))
+    n, lab_, st, _ = cv2.connectedComponentsWithStats(stone, 8)
+    big = 1 + int(np.argmax(st[1:, 4])) if n > 1 else 0
+    stone = (lab_ == big)                                            # the pier itself, one piece
+    stone[:, :45] = False                                            # left of the capstone: the fig's leaves and the city
+    box = a4[y0:y1, x0:x1].astype(np.float32) / 255
+    ref = stone & (box[..., 3] > 0.98)
+    ref[:60] = False                                                 # fit on the pier's body below the capstone
+    Pf = P.astype(np.float32) / 255
+    out = Pf.copy()
+    for c in range(3):
+        x, y = Pf[..., c][ref], box[..., c][ref]
+        k = float(np.clip(np.cov(x, y)[0, 1] / max(np.var(x), 1e-5), 0.6, 1.5))
+        out[..., c] = Pf[..., c] * k + (y.mean() - k * x.mean())
+    w = cv2.GaussianBlur(stone.astype(np.float32), (0, 0), 0.8)      # the painting's own anti-aliased rim
+    # replaced: the capstone rows whole (the wisp is inside its stone), below them only what was not already solid,
+    # eased over 30 rows so the graded pier and the mapped painting meet without a seam
+    rows = np.clip((800 - (y0 + np.arange(y1 - y0))) / 30.0, 0, 1)[:, None]
+    w = w * np.maximum(rows, (box[..., 3] < 0.98).astype(np.float32))
+    rgb = out * w[..., None] + box[..., :3] * (1 - w[..., None])
+    alpha = np.maximum(w, box[..., 3] * cv2.GaussianBlur(stone.astype(np.float32), (0, 0), 2.5))
+    pale = ~stone & (box[..., 3] > 0) & (np.arange(y1 - y0)[:, None] < 170)
+    alpha[pale] = np.minimum(alpha[pale], w[pale])                   # the pale outline and the beam's sliver
+    box[..., :3] = np.clip(rgb, 0, 1); box[..., 3] = np.clip(alpha, 0, 1)
+    a4[y0:y1, x0:x1] = (box * 255 + 0.5).astype(np.uint8)
+    print(f"pier cap: {int(stone.sum())} px of the painting's pier top laid on the pier", flush=True)
+
+
+def junction():
+    """The mid-town plane where the market's red awning meets the white house's roof post (tools/art/l3_junction.py):
+    the awning's bits the opening view sees on L3 go onto the awning's plane (L4, under its paint: the view is
+    unchanged, and they travel with the awning); the band the opening view cannot see (the awning's pale LaMa ghost,
+    smears) takes the repaint from the owner's ChatGPT thread, open sky left open."""
+    F = ROOT / "ArtDirection/fill"
+    if not (F / "l3_junction_fill.png").exists():
+        return
+    x0, x1, y0, y1 = 850, 1983, 450, 1300
+    hole = np.load(F / "l3_junction_mask.npy"); seen = np.load(F / "l3_awning_bits_seen.npy")
+    fill = np.asarray(Image.open(F / "l3_junction_fill.png").convert("RGBA")).astype(np.float32) / 255
+    p3, p4 = ART / "L3.png", ART / "L4.png"
+    a3 = np.asarray(Image.open(p3).convert("RGBA")).copy(); a4 = np.asarray(Image.open(p4).convert("RGBA")).copy()
+    c3 = a3[y0:y1, x0:x1].astype(np.float32) / 255; c4 = a4[y0:y1, x0:x1].astype(np.float32) / 255
+    t, b = c4[seen], c3[seen]                                        # L4 over the awning bit: the view as it was
+    ta, ba = t[:, 3:4], b[:, 3:4]; oa = ta + ba * (1 - ta)
+    c4[seen] = np.hstack([(t[:, :3] * ta + b[:, :3] * ba * (1 - ta)) / np.maximum(oa, 1e-4), oa])
+    c3[hole] = fill[hole]                                            # the repaint (alpha 0 where it is open sky)
+    a3[y0:y1, x0:x1] = (np.clip(c3, 0, 1) * 255 + 0.5).astype(np.uint8)
+    a4[y0:y1, x0:x1] = (np.clip(c4, 0, 1) * 255 + 0.5).astype(np.uint8)
+    for p, a in ((p3, a3), (p4, a4)):
+        Image.fromarray(a).save(p); (WK / (p.parent.name + "_" + p.name + ".written")).write_text(sha(p))
+    print(f"junction: {int(seen.sum())} px of the awning's edge onto its own plane, {int(hole.sum())} px of the "
+          f"mid-town repainted ({int((fill[..., 3][hole] > 0.5).sum())} built, the rest open sky)", flush=True)
+
+
+def awning_span():
+    """The market's red awning, cut from the near plane into a sprite of its own for the DepthSpan mesh (Unity
+    HeroFrameBuilder): it hangs from the pergola's post (near plane, canvas x ~1250) to the post on the white house's
+    roof (mid-town, x ~1600), so its columns follow the camera from the one plane's share to the other's and it never
+    tears off either end. Its far edge, knot and hem (moved onto L4 by junction()) go with it. Only the free part right
+    of the pergola post is cut; left of it the awning stays on the near plane (the post and the plants overlap it)."""
+    import hero_frame_grade as hg
+    x0, x1, y0, y1 = 1248, 1632, 660, 944                            # canvas px (painted size), the free part
+    p4 = ART / "L4.png"
+    a4 = np.asarray(Image.open(p4).convert("RGBA")).copy()
+    c = a4[y0:y1, x0:x1]
+    lab = cv2.cvtColor(np.ascontiguousarray(c[..., :3]), cv2.COLOR_RGB2LAB).astype(np.float32)
+    L, B = lab[..., 0] / 2.55, lab[..., 2] - 128
+    m = c[..., 3] > 8
+    stone = (L > 70) & (B < 22) & (np.arange(y1 - y0)[:, None] > 225)  # the white parapet under its left end
+    m &= ~stone
+    n, lab_, st, _ = cv2.connectedComponentsWithStats(m.astype(np.uint8), 8)
+    if n < 2:
+        print("awning span: nothing to cut", flush=True); return
+    big = 1 + int(np.argmax(st[1:, 4]))
+    keep = np.isin(lab_, [big] + [i for i in range(1, n) if st[i, 4] >= 150 and i != big])
+    ys, xs = np.nonzero(keep)
+    bx0, by0 = int(xs.min()), int(ys.min())
+    bw, bh = -(-(int(xs.max()) + 1 - bx0) // 4) * 4, -(-(int(ys.max()) + 1 - by0) // 4) * 4
+    out = np.zeros((bh, bw, 4), np.uint8)
+    sub = c[by0:by0 + bh, bx0:bx0 + bw]; km = keep[by0:by0 + bh, bx0:bx0 + bw]
+    out[:sub.shape[0], :sub.shape[1]][km] = sub[km]
+    sp = ART / "S_awning_span.png"
+    Image.fromarray(out).save(sp); hg.edge_premultiply(sp)
+    c[keep, 3] = 0
+    a4[y0:y1, x0:x1] = c
+    Image.fromarray(a4).save(p4); (WK / (p4.parent.name + "_" + p4.name + ".written")).write_text(sha(p4))
+    rect = [x0 + bx0, y0 + by0, x0 + bx0 + bw, y0 + by0 + bh]
+    (ART / "awning_span.json").write_text(json.dumps({"file": "S_awning_span.png", "rect_px": rect,
+                                                       "near_x_px": 1250.0, "far_x_px": 1600.0}, indent=1))
+    print(f"awning span: {int(keep.sum())} px cut from the near plane, rect {rect}", flush=True)
 
 
 def near_scraps():
@@ -611,7 +772,10 @@ def main():
     bridge_fill()
     join_fix()
     canopy_to_near()
+    pier_top()
     near_scraps()
+    junction()
+    awning_span()
     (OUT / "living.json").write_text(json.dumps(meta, indent=1))
     print("petals", len(meta["petals"]), "flags", len(meta["flags"]), "walkers", len(meta["walkers"]))
     pad4.apply()                                                     # last: GPU-compressible sizes

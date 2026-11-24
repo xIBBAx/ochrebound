@@ -1,15 +1,15 @@
 fileFormatVersion: 2
-guid: 6f610698d8478d140a901846c1b0542e
+guid: 7475dde04ac1ad9478439b4f083f4281
 TextureImporter:
   internalIDToNameTable:
   - first:
-      213: -8082188330202029109
-    second: flag_p2_L2_1_0
+      213: 6809029963022939743
+    second: f_028_0
   externalObjects: {}
   serializedVersion: 13
   mipmaps:
     mipMapMode: 0
-    enableMipMap: 1
+    enableMipMap: 0
     sRGBTexture: 1
     linearTexture: 0
     fadeOut: 0
@@ -50,12 +50,12 @@ TextureImporter:
   spriteExtrude: 1
   spriteMeshType: 0
   alignment: 9
-  spritePivot: {x: 0, y: 0.5}
+  spritePivot: {x: 0.52126944, y: 0.010681644}
   spritePixelsToUnits: 233
   spriteBorder: {x: 0, y: 0, z: 0, w: 0}
   spriteGenerateFallbackPhysicsShape: 1
   alphaUsage: 1
-  alphaIsTransparency: 1
+  alphaIsTransparency: 0
   spriteTessellationMethod: 0
   spriteTessellationDetail: -1
   spriteGeometrySubdivision: -1
@@ -115,13 +115,13 @@ TextureImporter:
     serializedVersion: 2
     sprites:
     - serializedVersion: 2
-      name: flag_p2_L2_1_0
+      name: f_028_0
       rect:
         serializedVersion: 2
         x: 0
         y: 0
-        width: 37
-        height: 25
+        width: 832
+        height: 404
       alignment: 0
       pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
@@ -130,8 +130,8 @@ TextureImporter:
       physicsShape: []
       tessellationDetail: -1
       bones: []
-      spriteID: bc32082f88c46df80800000000000000
-      internalID: -8082188330202029109
+      spriteID: f5639f2fca88e7e50800000000000000
+      internalID: 6809029963022939743
       vertices: []
       indices: 
       edges: []
