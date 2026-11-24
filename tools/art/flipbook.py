@@ -193,5 +193,52 @@ def porter(clip):
     save("porter", fr2, al2, {"kind": "walk_in_place", "feet_px": float(np.median(feet) * scale), "size_px": [fr2[0].shape[1], fr2[0].shape[0]], "speed": 1.0})
 
 
+# in-place actors (owner, 24 Nov: "use the video generation for some actions; some action in the background should be
+# done"): each clip is a Flow loop made from the actor's own corner of the owner's painting
+# (cinematic/actors/<name>_frame.png + .json, first frame = last frame), processed exactly like the smith's
+IN_PLACE = {"baker": ("cinematic/actors/baker_frame.json", "ArtDirection/panel2/S_baker.png", "baker"),
+            "carpenter": ("cinematic/actors/carpenter_frame.json", "ArtDirection/panel2/S_carpenter.png", "carpenter")}
+
+
+def in_place(name, clip):
+    fj, spng, skey = IN_PLACE[name]
+    box = json.loads((ROOT / fj).read_text())["box_plate_px"]
+    bw, bh = box[2] - box[0], box[3] - box[1]
+    plate = np.asarray(Image.open(ROOT / "ArtDirection/plate_123_x2.png").convert("RGB"))[box[1]:box[3], box[0]:box[2]]
+    fr = [cv2.resize(f, (bw, bh), interpolation=cv2.INTER_AREA) for f in frames_of(clip)]
+    if len(fr) > 2 and np.abs(fr[-1].astype(np.int16) - fr[0].astype(np.int16)).mean() < 2.0:
+        fr = fr[:-1]                                     # the last frame repeats the first: drop it so the loop never stalls
+    diff = np.max([np.abs(f.astype(np.int16) - fr[0].astype(np.int16)).max(2) for f in fr], 0)
+    moving = cv2.morphologyEx((diff > 22).astype(np.uint8), cv2.MORPH_OPEN, np.ones((3, 3), np.uint8))
+    n, lab, st, _ = cv2.connectedComponentsWithStats(moving, 8)
+    moving = np.isin(lab, [i for i in range(1, n) if st[i, 4] > 60]).astype(np.uint8)
+    p2 = json.loads((ART / "Panel2/panel2.json").read_text())
+    r = p2["sprites"][skey]["rect_px"]; sx0, sy0 = r[0] - 200 - box[0], r[1] - 200 - box[1]
+    sp = np.asarray(Image.open(ROOT / spng).convert("RGBA"))[..., 3] > 40
+    sil = np.zeros((bh, bw), np.uint8)
+    y0, x0 = max(0, sy0), max(0, sx0); y1, x1 = min(bh, sy0 + sp.shape[0]), min(bw, sx0 + sp.shape[1])
+    sil[y0:y1, x0:x1] = sp[y0 - sy0:y1 - sy0, x0 - sx0:x1 - sx0]
+    # the actor's own reach: what moves near his silhouette (a far corner's flicker - a lantern, the fire - is not him)
+    reach = cv2.dilate(sil, np.ones((int(bh * 0.35), int(bh * 0.35)), np.uint8))
+    n, lab, st, _ = cv2.connectedComponentsWithStats(moving, 8)
+    moving = np.isin(lab, [i for i in range(1, n) if (reach[lab == i] > 0).mean() > 0.3]).astype(np.uint8)
+    env = cv2.dilate(np.maximum(moving, sil), np.ones((15, 15), np.uint8))
+    env = cv2.morphologyEx(env, cv2.MORPH_CLOSE, np.ones((31, 31), np.uint8))
+    static = (cv2.dilate(env, np.ones((41, 41), np.uint8)) == 0)
+    fr = stabilise(fr, static)
+    fr = colour_lock(fr, plate, static)
+    a = cv2.GaussianBlur(env.astype(np.float32), (0, 0), 6)
+    a = np.clip((a - 0.15) / 0.7, 0, 1)
+    ys, xs = np.nonzero(a > 0.01)
+    cx0, cy0, cx1, cy1 = int(xs.min()), int(ys.min()), int(xs.max()) + 1, int(ys.max()) + 1
+    fr = [f[cy0:cy1, cx0:cx1] for f in fr]; a = a[cy0:cy1, cx0:cx1]
+    box = [box[0] + cx0, box[1] + cy0, box[0] + cx1, box[1] + cy1]
+    save(name, fr, [a] * len(fr), {"plate_box_px": box, "kind": "in_place", "bursts": []})
+    print(f"{name}: {len(fr)} frames at {FPS} fps, matte {cx1 - cx0}x{cy1 - cy0} px, plate box {box}")
+
+
 if __name__ == "__main__":
-    {"smith": smith, "porter": porter}[sys.argv[1]](Path(sys.argv[2]))
+    if sys.argv[1] in IN_PLACE:
+        in_place(sys.argv[1], Path(sys.argv[2]))
+    else:
+        {"smith": smith, "porter": porter}[sys.argv[1]](Path(sys.argv[2]))

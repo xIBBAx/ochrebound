@@ -262,7 +262,11 @@ namespace Ochrebound.EditorTools
                     string path = $"{pdir}/{sj.file}";
                     // the stiff rigs (owner's triage, 23 Nov) play as painted flipbooks when tools/art/flipbook.py has made them
                     if (name == "porter" && PorterJob(sj, host, order, litS)) continue;     // his job: sacks from the pile to the bakery
-                    if ((name == "blacksmith" || name == "porter") && Flip(name == "blacksmith" ? "smith" : "porter", sj, host, order, litS) is FlipbookActor fa)
+                    // the in-place workers (Flow loops of their own corner of the painting) draw one step behind the street,
+                    // so the porter, who walks the street in front of their shops, always passes in front of them
+                    string fkey = name == "blacksmith" ? "smith" : name;
+                    if ((name == "blacksmith" || name == "porter" || name == "baker" || name == "carpenter")
+                        && Flip(fkey, sj, host, name == "porter" ? order : order - 1, litS) is FlipbookActor fa)
                     {
                         if (name == "blacksmith") smithFlip = fa;
                         continue;
@@ -695,7 +699,7 @@ namespace Ochrebound.EditorTools
             foreach (var (file, x) in new[] { ("sack_drop.png", XA + p.drop_at), ("sack_lift.png", XA + p.lift_at) })
             {
                 if (!File.Exists($"{dir}/{file}")) continue;
-                var sk = new GameObject($"Flour sack ({file})"); sk.transform.SetParent(host, false); sk.transform.localPosition = new Vector3(x, y, 0f);
+                var sk = new GameObject($"Flour sack ({file})"); sk.transform.SetParent(host, false); sk.transform.localPosition = new Vector3(x, y, -0.05f);   // nearer than the shops' flipbooks (same order): a sack is never hidden behind the baker's matte
                 var ssr = sk.AddComponent<SpriteRenderer>(); ssr.sprite = WorldPainterly.Import($"{dir}/{file}", ppm, pivot, 2048, false, null, 512, true);
                 ssr.sharedMaterial = mat; ssr.sortingOrder = order - 1;
             }
