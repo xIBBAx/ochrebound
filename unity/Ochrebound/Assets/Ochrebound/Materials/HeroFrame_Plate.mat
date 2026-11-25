@@ -58,6 +58,7 @@ Material:
     - _Color: {r: 1, g: 1, b: 1, a: 1}
     - _HazeColor: {r: 0.95, g: 0.87, b: 0.76, a: 1}
     - _MistColor: {r: 0.95, g: 0.87, b: 0.76, a: 1}
+    - _ParallaxF: {r: 0, g: 0, b: 0, a: 0}
     - _RendererColor: {r: 1, g: 1, b: 1, a: 1}
     - _WarpRect: {r: 0, g: 0, b: 1, a: 1}
   m_BuildTextureStacks: []

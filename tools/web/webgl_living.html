@@ -49,7 +49,10 @@
   #gold i { position: absolute; left: 50%; bottom: 9vh; width: min(220px, 40vw); height: 2px; transform: translateX(-50%); background: rgba(80,48,14,.18); overflow: hidden; border-radius: 2px; opacity: 0; transition: opacity 400ms; }
   #gold i b { display: block; height: 100%; width: 0; background: rgba(80,48,14,.55); transition: width 250ms linear; }
   #gold.wait i { opacity: 1; }
-  #game { z-index: 1; }
+  /* the game: full window from 4:3 to 21:9 (the street is framed for that whole range); a narrower or wider window gets
+     clean bars, never a cropped or unpainted view (25 Nov 2026) */
+  #game { z-index: 1; display: grid; place-items: center; background: #120c09; }
+  #game canvas { width: min(100vw, calc(100dvh * 21 / 9)); height: min(100dvh, calc(100vw * 3 / 4)); }
   [hidden] { display: none !important; }
   @media (prefers-reduced-motion: reduce) { #title::before { animation: none; } }
 </style>

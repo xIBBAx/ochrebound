@@ -18,7 +18,9 @@ G = R / ("ArtDirection/titan" if name == "T" else "ArtDirection/giants")
 vj = json.loads((R / f"unity/Ochrebound/Assets/Ochrebound/Art/HeroFrame/flipbooks/giant_{name}/giant_{name}_video.json").read_text())
 x0, y0, bw, bh = vj["box"]; wp, hp, w_, h_ = vj["tex"]
 view = G / f"{name}_view_now.png"
-inp = np.asarray(Image.open(view if view.exists() else G / f"{name}_input.png").convert("RGB")).astype(np.float32) / 255
+base = G / f"{name}_input.png"
+base = base if base.exists() else G / f"{name}_input_full.png"
+inp = np.asarray(Image.open(view if view.exists() else base).convert("RGB")).astype(np.float32) / 255
 bg = cv2.resize(inp[y0:y0 + bh, x0:x0 + bw], (w_, h_), interpolation=cv2.INTER_AREA)
 lin = lambda c: np.where(c <= 0.04045, c / 12.92, ((c + 0.055) / 1.055) ** 2.4)
 cap = cv2.VideoCapture(str(R / "unity/Ochrebound/Assets/StreamingAssets" / [l["file"] for l in vj["loops"] if l["key"] == loop][0]))

@@ -26,14 +26,30 @@ namespace Ochrebound.Game.World
         [Tooltip("Of every 10 trips, about how many have a break at the bakery")] public int RestPerTen = 4;
         [Tooltip("Between trips he stands at the pile a while (s, a different length each trip): no endless shuttle")] public Vector2 Breather = new Vector2(8f, 30f);
         public int Seed = 7;
+        [Tooltip("Frames over which the last drawing of one clip dissolves into the first of the next where two Flow clips are cut together (their poses differ by 1.2-1.4 frames of motion: tools/qa/book_seams.py)")]
+        public int CutFade = 3;
         SpriteRenderer sr; bool have; Vector3 s0;
+        // the cut dissolve: the outgoing drawing, held where it was drawn, fading out over the incoming one
+        SpriteRenderer ghost; int prevSeg = -1; float prevFt = -1f, ghostStart = -1f; Sprite prevSprite; Vector3 prevPos, prevScale;
         int cTrip; float cStart = -1f;
         MaterialPropertyBlock mpb;
         static readonly int ColorId = Shader.PropertyToID("_Color");
 
         void OnEnable() { sr = GetComponent<SpriteRenderer>(); if (!have) { s0 = transform.localScale; have = true; } mpb ??= new MaterialPropertyBlock(); }
         void Update() { if (Application.isPlaying) LiveStep(LiveClock.Time, Time.deltaTime); }
-        public void LiveReset() { if (have) transform.localScale = s0; cStart = -1f; }
+        public void LiveReset() { if (have) transform.localScale = s0; cStart = -1f; prevSeg = -1; prevFt = -1f; ghostStart = -1f; if (ghost != null) ghost.enabled = false; }
+
+        void EnsureGhost()
+        {
+            if (ghost != null || sr == null) return;
+            var go = new GameObject("Porter (cut dissolve)") { hideFlags = HideFlags.DontSave };
+            go.transform.SetParent(transform.parent, false);
+            ghost = go.AddComponent<SpriteRenderer>();
+            ghost.sharedMaterial = sr.sharedMaterial; ghost.sortingLayerID = sr.sortingLayerID; ghost.sortingOrder = sr.sortingOrder;
+            ghost.enabled = false;
+        }
+
+        void OnDestroy() { if (ghost != null) { if (Application.isPlaying) Destroy(ghost.gameObject); else DestroyImmediate(ghost.gameObject); } }
 
         static float Hash01(int a, int b)
         {
@@ -82,14 +98,15 @@ namespace Ochrebound.Game.World
             float x; Sprite s; bool mirror = false;
             float aDrop, aLift;                                         // the sacks on the ground
             int restInDrop = RestAt - DropIn;
+            int seg;
             if (f < nA)
             {   // loaded, to the bakery: the body steps with the drawing, so the planted boot stays put on the stones
-                x = Mathf.Lerp(WalkFrom, WalkTo, f / (float)nA); s = Walk[(WalkIn + f) % Walk.Length];
+                x = Mathf.Lerp(WalkFrom, WalkTo, f / (float)nA); s = Walk[(WalkIn + f) % Walk.Length]; seg = 0;
                 aDrop = 0f; aLift = 0f;                                 // the bakery took the last one in; he has this one
             }
             else if ((f -= nA) < nB + nR)
             {   // at the bakery: sets the sack down (the clip draws it), on some trips takes a break mid-way
-                x = DropAt;
+                x = DropAt; seg = 1;
                 if (nR > 0 && f >= restInDrop && f < restInDrop + nR) s = Rest[f - restInDrop];
                 else s = Drop[Mathf.Clamp(DropIn + (nR > 0 && f >= restInDrop + nR ? f - nR : f), 0, Drop.Length - 1)];
                 aDrop = 0f;
@@ -98,23 +115,44 @@ namespace Ochrebound.Game.World
             }
             else if ((f -= nB + nR) < nC)
             {   // empty-handed, back to the pile (the right-facing loop, mirrored)
-                x = Mathf.Lerp(EmptyFrom, EmptyTo, f / (float)nC); mirror = true; s = Empty[(EmptyIn + f) % Empty.Length];
+                x = Mathf.Lerp(EmptyFrom, EmptyTo, f / (float)nC); mirror = true; s = Empty[(EmptyIn + f) % Empty.Length]; seg = 2;
                 aDrop = 1f;                                             // the sack he set down: the drop clip's last frame
                 aLift = 1f;
             }
             else if ((f -= nC) < Pause(cTrip))
             {   // a breather at the pile before the next sack: he stands as the lift clip begins (the painting's pose)
-                x = LiftAt; s = Lift[Mathf.Clamp(LiftIn, 0, Lift.Length - 1)];
+                x = LiftAt; s = Lift[Mathf.Clamp(LiftIn, 0, Lift.Length - 1)]; seg = 3;
                 aDrop = 1f; aLift = 0f;
             }
             else
             {   // heaving the next sack up (the clip draws it); the bakery takes the delivered one in meanwhile
-                f -= Pause(cTrip); x = LiftAt; s = Lift[Mathf.Clamp(LiftIn + f, 0, Lift.Length - 1)];
+                f -= Pause(cTrip); x = LiftAt; s = Lift[Mathf.Clamp(LiftIn + f, 0, Lift.Length - 1)]; seg = 4;
                 aLift = 0f;
                 aDrop = 1f - Mathf.SmoothStep(0f, 1f, f / (float)nD);
             }
-            transform.localPosition = new Vector3(X0 + x, Y, transform.localPosition.z);
-            transform.localScale = new Vector3(Mathf.Abs(s0.x) * (mirror ? -1f : 1f), s0.y, s0.z);
+            var pos = new Vector3(X0 + x, Y, transform.localPosition.z);
+            var scl = new Vector3(Mathf.Abs(s0.x) * (mirror ? -1f : 1f), s0.y, s0.z);
+            // a cut between two clips (walk -> drop, drop -> empty, empty -> lift, lift -> walk): the drawing he was in
+            // dissolves into the new one over CutFade frames, so the two generations' slightly different poses never pop
+            bool step = prevFt >= 0f && ft >= prevFt && ft - prevFt < 3f;            // a live step, not a jump of the clock
+            if (step && prevSeg >= 0 && seg != prevSeg && prevSprite != null && prevSprite != s && CutFade > 0)
+            {
+                EnsureGhost();
+                if (ghost != null)
+                {
+                    ghost.sprite = prevSprite; ghost.transform.localPosition = prevPos + new Vector3(0f, 0f, -0.002f); ghost.transform.localScale = prevScale;
+                    ghostStart = ft;
+                }
+            }
+            else if (!step) ghostStart = -1f;
+            if (ghost != null)
+            {
+                float k = ghostStart < 0f ? 1f : (ft - ghostStart) / CutFade;
+                SetAlpha(ghost, k >= 1f ? 0f : 1f - Mathf.SmoothStep(0f, 1f, k));
+            }
+            prevSeg = seg; prevFt = ft; prevSprite = s; prevPos = pos; prevScale = scl;
+            transform.localPosition = pos;
+            transform.localScale = scl;
             if (sr.sprite != s) sr.sprite = s;
             SetAlpha(SackDrop, aDrop); SetAlpha(SackLift, aLift);
         }

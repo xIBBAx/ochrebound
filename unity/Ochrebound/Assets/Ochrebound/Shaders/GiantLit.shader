@@ -221,12 +221,19 @@ Shader "Ochrebound/GiantLit"
                     float2 nuv = uv * float2(2.4, 1.2) + float2(_Time.y * 0.004, 0.0);
                     half n = SAMPLE_TEXTURE2D(_OchreCloudTex, sampler_OchreCloudTex, nuv).r * 0.7
                            + SAMPLE_TEXTURE2D(_OchreCloudTex, sampler_OchreCloudTex, nuv * 2.7 + 0.31).r * 0.3;
+                    // the mist's big shapes (25 Nov 2026): one low octave, so the air parts in soft banks, never in a
+                    // fine camouflage dapple, and the drawing's box never shows (its matte is the massif it is painted into)
+                    half nb = SAMPLE_TEXTURE2D(_OchreCloudTex, sampler_OchreCloudTex, uv * float2(1.1, 0.55) + float2(0.17 + _Time.y * 0.003, 0.61)).r;
+                    float2 e = min(uv, 1.0 - uv) + (nb - 0.5) * 0.06;
+                    half box = smoothstep(0.0, 0.14, e.x) * smoothstep(0.0, 0.08, 1.0 - uv.y + (nb - 0.5) * 0.04);
+                    acov *= box; mistTint = 1.0 - box;
                     if (_MistEdge.y > _MistEdge.x)
                     {
-                        half w = smoothstep(_MistEdge.x, _MistEdge.y, uv.y + (n - 0.5) * 0.24);
-                        acov *= w; mistTint = 1.0 - w;
+                        half w = smoothstep(_MistEdge.x, _MistEdge.y * 1.9, uv.y + (nb - 0.5) * 0.30 + (n - 0.5) * 0.08);
+                        acov *= w; mistTint = max(mistTint, 1.0 - w);
                     }
-                    half r = smoothstep(n - 0.12, n + 0.12, _Reveal * 1.24 - 0.12);
+                    half nr = nb * 0.75 + n * 0.25;
+                    half r = smoothstep(nr - 0.28, nr + 0.28, _Reveal * 1.56 - 0.28);
                     acov *= r; mistTint = max(mistTint, 1.0 - r);
                 }
                 if (_Premul > 0.5) tex.rgb *= acov / max(a0, 1e-3);

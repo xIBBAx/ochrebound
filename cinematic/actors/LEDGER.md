@@ -14,3 +14,32 @@ near the actor (the near plane only held an inpainted guess there), premultiplie
 | press (printer + reader) | 1 (opening view) | hauls the screw-press bar, the platen comes down, lays the sheet on the stack; the woman reads the fresh sheet, turns it over, smiles | clip_press_1.mp4 |
 | scribe | 3 | writes, dips the quill, taps it, blows on the ink, strokes his beard, writes again; lantern flickers | clip_scribe_1.mp4 |
 | potter | 3 | wheel turning, draws up the jar's neck, smooths its shoulder, wets his fingers, leans in to check | clip_potter_1.mp4 (the first submission had the scribe's frame attached by mistake; resent with his own) |
+
+## 25 Nov 2026: every clip at 1080p
+
+Owner, 24 Nov: "every video generated/exported via Google Flow MUST be 1080p; never stretch low-res/720p clips onto
+high-res painted art". Every Flow clip the game uses (workers, pigeons, the porter's job, the smith and porter walks,
+the King, Queen and Titan loops: 39 files) was re-exported from the Flow project as "1080p Upscaled" (Flow's own upscale
+of the same generation, so the motion is untouched) and matched to its 720p original frame by frame
+(`tools/art/flow1080.py match`: mean grey difference of the frames at 1, 3 and 5 s, best vs next-best); the 720p files
+are kept beside them in `720p/`. Flow's 1080p export carries 190 of the 192 frames (8 s) or 143 of 144 (6 s): the last
+frames are dropped; the loops close on frame 189 (mean seam difference 1.7/255 on a settled pose). Two unmatched exports
+(an unused "King mocking children" take, the potter clip with the scribe's frame) were not used. The books are rebuilt
+from the 1080p clips (`tools/art/rebuild_books.sh`) with the lost-and-found ink pass (`tools/art/ink_soften.py`).
+
+## 25 Nov 2026 (session ad20f0ac): integrity, seams and cuts, measured on what ships
+
+- Integrity (`tools/qa/book_integrity.py`, run BEFORE any Unity import): all 12 actor books (baker, carpenter, potter,
+  press, scribe, smith, porter, porter_job, three pigeon books) - every frame the JSON names exists, is a complete PNG
+  (CRC-verified, fully decoded), and its lost-and-found ink record matches the bytes on disk: 0 missing, 0 broken,
+  0 ink mismatches. The interrupted session's rebuild had in fact finished ("books rebuilt"); 1,545 orphan `.meta`
+  files left by the fl_ -> f_ frame rename were removed.
+- Raw clips (`tools/qa/clip_seams.py`, whole 480x270 frames, 42 files): the whole-frame last -> first difference is
+  dominated by the background and Flow's upscale noise, so it is NOT the shipped seam.
+- Shipped seams (`tools/qa/book_seams.py`: each frame placed where the game draws it, measured over the pixels the
+  actor covers; clean = no bigger than the loop's own 95th-percentile frame step): every worker loop 0.41-0.87x,
+  pigeon idles 0.56-0.99x, the porter's walk 0.64x / empty walk 0.69x / break 0.78x, the sack hand-over at 3.5 s
+  0.23x (drop -> break) and 0.46x (break -> drop). The porter's clip-to-clip cuts were 1.20x (walk -> drop), 1.42x
+  (drop -> empty, mirrored), 1.35x (empty -> lift) and 0.99x (lift -> walk): two different generations' poses meeting.
+  PorterRoutine now dissolves the outgoing drawing into the incoming one over 3 frames (CutFade) at a cut; the clips'
+  own frames and timing are untouched.

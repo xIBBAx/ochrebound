@@ -663,6 +663,11 @@ def _bleed(rgb, a):
     return out
 
 
+# loops that end better a few frames early: the frame that matches the shared rest drawing best (tools/qa/book_seams.py,
+# 25 Nov 2026: Flow's 1080p export of T_laugh_stare ends on an upscaler jump, 1.3x the loop's p95 step)
+TRIM = {("T", "laugh_stare"): 182}
+
+
 def video(name, clips, scale=0.94):
     """Flow loops -> the clip's OWN 24 fps frames, matted and occluded, as a packed video (owner, 24-25 Nov 2026:
     "the original video's quality and motion as it is, nothing manipulated"; "crisp 1080p"): colour (straight, edges
@@ -744,6 +749,7 @@ def video(name, clips, scale=0.94):
             raw.append(cv2.cvtColor(f, cv2.COLOR_BGR2RGB))
         cap.release()
         src_w, src_h = raw[0].shape[1], raw[0].shape[0]
+        raw = raw[:TRIM.get((name, k), len(raw))]
         fr = [cv2.resize(f, (W, H), interpolation=cv2.INTER_AREA) for f in raw]; del raw
         fr = fb.colour_lock(fb.stabilise_to(fr, A, static), A, static)
         al = []

@@ -1,0 +1,11 @@
+{
+ "plane": "L3.png",
+ "box": [
+  2400,
+  700,
+  3360,
+  1980
+ ],
+ "painting": "session_ad20/l3_corner_chatgpt.png",
+ "registration": "380/406 inliers, scale 1.0007, mean error 15.4/255; seam through x 280-444 (mean |diff| on it 49.8/255)"
+}

@@ -5,7 +5,7 @@ The street is the owner's paintings split into parallax planes. As the camera sl
 rate and uncovers what the planes in front of it hid in the painting. That uncovered paint was invented when the
 planes were split (inpainting, haze washes, stretched edges) and it is what reads as torn, burnt or blurred. This
 tool mirrors the game's parallax exactly (ParallaxLayer: plane offset = (1 - scroll) * (cam - refCam); StreetFraming:
-camera clamped to the street for 4:3, 16:9 and 21:9 windows; CameraFade on Panel 1's mid-town) and, for every depth,
+camera clamped to the street for 4:3, 16:9 and 21:9 windows; Panel 1's mid-town shown everywhere since 25 Nov) and, for every depth,
 accumulates over every camera position:
 
     seen      the most of each plane pixel that reaches the screen (through every plane in front of it)
@@ -93,8 +93,8 @@ def shift_cols(a, s):
 
 
 def fade_l3(c):
-    t = np.clip((c - 18.0) / (24.0 - 18.0), 0, 1)
-    return 1 - t * t * (3 - 2 * t)
+    # 25 Nov 2026: the game no longer fades Panel 1's mid-town out (its right end is a painted house corner)
+    return 1.0
 
 
 def visibility(depth, geo, cams, windows):

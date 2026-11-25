@@ -149,3 +149,57 @@ piers hide him only within 19 px of his resting silhouette and only where the cl
 
 Take 2 (cups his ear, slaps the parapet: a puff of dust, startled birds) is the new `G1_laugh_ear`; take 1 (leans out on
 both forearms and laughs) is a third laugh, `G1_laugh_lean`. The rejected clip is kept in rejected/.
+
+## 25 Nov 2026: the Queen's fruit loop that held the basket in front of the arcade
+
+`giants.py audit G2`: `G2_help_fruit` (24 Nov) held the basket out in FRONT of the upper arcade's piers (31.7 % of the
+piers covered at frame 68). Regenerated in Flow (project "Nov 23 - 16:12", Omni 1.2 Flash, 8 s, first = last frame
+giant_G2_key.png, two takes, strict-depth prompt: "stands BEHIND the aqueduct... anything she holds stays ABOVE the top
+of the parapet, never in front of the arches or piers"; 1080p upscaled downloads). Take 1 "Giant queen sharing fruit"
+(basket onto the parapet, fruit dropped over the far side, a basket lowered down the far side on a cloth): piers
+covered max 2.4 %, mean 1.9 % -> the new `G2_help_fruit`. The rejected clip is kept in rejected/.
+Take 2 "Queen sharing fruit over aqueduct" (basket set on the parapet, apples and grapes dropped over its edge, the fan
+back at the end): max 4.2 %, mean 2.0 % -> a second fruit loop, `G2_help_fruit2` (more variety between laughs).
+
+All giant loops (King 7, Queen 7, Titan 5) are now Flow's 1080p upscaled exports of the same generations (matched frame
+by frame to the 720p originals by tools/art/flow1080.py; the 720p files are kept in giants/720p and titan/720p).
+
+## 25 Nov 2026 (session ad20f0ac): seams, parity, depth, polish
+
+- Shipped loop seams (`tools/qa/book_seams.py`, the packed videos in StreamingAssets/giants, colour weighted by
+  coverage): 17 of 19 loops close within their own 95th-percentile step. G1_idle 1.19x already ends on its best frame
+  (Flow dropped 1 of 144 frames; the 0.35 s fade to the rest drawing carries it). T_laugh_stare 1.30x: its last step is
+  an upscaler jump; the loop now ends on frame 181 (0.87x) - stream-copied, no re-encode, and recorded in giants.py
+  TRIM so a rebuild reproduces it.
+- Offline colour parity, the rest PNG vs the video's decoded frame 0 (BT.709 limited range, as tagged): mean luma
+  difference -1.1 to -1.2 / 255 (encode rounding), mean |difference| 1.3-1.6 / 255.
+- All 19 videos: H.264 High, yuv420p, BT.709 tagged, no audio track, 0.8-3.6 MB each (46 MB in all).
+- Polish (visual only): the three giants never begin moving together (StartStagger: the King and Queen early and
+  apart, the Titan late); the Titan's helping moves set off a smaller echo (45 % of the birds, 60 % strength) as well
+  as its laughs; while it laughs, the far range it rises from loses its sun (brightness -13 %, saturation -24 %,
+  1.4 s in, 4.5 s out after the laugh) and the town stays warm. Nothing changes at rest, so the opening frame is the same.
+- QA: `-ochre-giants-qa` (or `?ochre-giants-qa` on the web) makes the giants notice and laugh every few seconds.
+
+### Play-mode proof (25 Nov 2026, the owner's GUI editor, DX12; um/live/giant_proof.cs -> tools/qa/giant_proof_report.py)
+
+Ishia walks to the spot that puts the giant just right of centre (solved from its layer's parallax factor), the giant
+is made to notice her, she walks back and forth (+-2.5 m) while it tracks and laughs; every rendered frame logged.
+
+| Run | What happened (s) | Eyes turn after | Look follows Ishia | Video fade jumps | Kai min spacing |
+|---|---|---|---|---|---|
+| King | help_bread -> notice 3.55 -> laugh_ear 4.2 -> settle 10.8 -> help_shade -> idle -> help_water (and, in a first run, a second notice by the director itself -> laugh_lean / laugh_ear: never the same laugh twice) | 0.83 s | corr 0.61 | 0 | 1.155 m |
+| Queen | help_fruit -> notice 5.6 -> laugh_lorgnette 7.1 -> settle (fan) -> help_fruit2 -> help_water -> fan | 0.60 s | look -0.027..+0.103 (both ways) | 0 | 1.155 m |
+| Titan | help_cloud -> notice 2.9 -> laugh_stare 4.6 -> settle (help_shade) -> help_boulder; mist fully parted (1.0) while it laughs, the far range's dread on | 0.89-0.90 s | corr 0.97 (first run) | 0 | 0.988 m |
+
+- Rest drawing vs the video's own frame 0, same game frame (parity_a/b.cs, the King, video paused on frame 0): torso
+  median brightness difference +0.07 / 255 (R +0.55, G +0.65, B +0.85 mean, compression detail at edges): no step.
+- Switch stalls, a run without stills: frame time p50 6.9 ms, p99 8.0 ms, max 19.2 ms, 0 frames over 40 ms; the
+  worst frame around any rest <-> video switch 11.7 ms.
+- A sky-ship parked straight behind the King's (and the Queen's) chest changes 0 px of the frame (check25b.cs): the
+  solid bodies hide it; its sails show only beyond their outlines.
+- FOUND AND FIXED in the proof: while the Titan's mist closed back over it, its whole drawing box showed as a hard-
+  edged rectangle of fine cloud-noise dapple, and its laughing face sat on a straight pale line. Its matte is the
+  massif it is painted into (most of the box), so a partial reveal exposed the box. GiantLit (Titan path only): the
+  box's margins fade along low-frequency cloud noise (never a straight edge), the mist parts in large soft banks (one
+  low octave, +-0.28 transition) instead of a fine dapple, and the waist is deeper (to 0.32 of its height). Re-run:
+  the face rises out of the range with soft mist edges and re-veils with no rectangle.

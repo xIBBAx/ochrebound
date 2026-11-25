@@ -57,6 +57,7 @@ namespace Ochrebound.Game.World
         [NonSerialized] public Phase State = Phase.Help;
         [NonSerialized] public int Current, LastHelp = -1, LastLaugh = -1;
         [NonSerialized] public float LoopStart, NoticeAt, LaughAt = -999f;   // LaughAt: when the current (or last) laugh began
+        [NonSerialized] public float ShiftAt = -999f;                         // the Titan: when its latest helping move began (a landslide of a movement)
         [NonSerialized] public Transform Target;
         [NonSerialized] public int QueuedLaugh = -1, PendingHelp = -1;   // chosen ahead by the director: prepared before they are needed
         [NonSerialized] public float Look, LookVel, Lean, LeanVel, Visible;
@@ -193,7 +194,7 @@ namespace Ochrebound.Game.World
 
         public void ResetState()
         {
-            State = Phase.Help; Current = 0; LastHelp = 0; LastLaugh = -1; LoopStart = 0f; NoticeAt = 0f; LaughAt = -999f; Target = null;
+            State = Phase.Help; Current = 0; LastHelp = 0; LastLaugh = -1; LoopStart = 0f; NoticeAt = 0f; LaughAt = -999f; ShiftAt = -999f; Target = null;
             Look = LookVel = Lean = LeanVel = 0f; Visible = 0f;
             QueuedLaugh = PendingHelp = -1;
             if (lanes != null) foreach (var L in lanes) { L.Vp.Stop(); L.Loop = -1; L.Prepared = L.Started = L.Finished = L.Failed = false; }
