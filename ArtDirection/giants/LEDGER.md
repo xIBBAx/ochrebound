@@ -245,3 +245,20 @@ his mist bank ends above them, so he never carries the old quarter's tiles). Gia
 far-air veil only), no top margin (his box's top IS the screen's top: StreetFraming pins the camera's height), waist 0 on
 the bottom rows whatever the noise and clear by 0.32 of his height at worst, head-only look (`_LookRadius` 0.45: the
 massif never tilts). TitanEcho: helping moves no longer kick up dust or birds (`ShiftStrength` 0); only his laughs do.
+
+### Proofs, 25 Nov 2026 (session e5c13219)
+
+- Play mode (GUI editor, DX12), every Titan loop on its own video, frames with and without the Titan
+  (um/live/titan_loops.cs -> tools/qa/titan_footprint.py --rect): 0 straight edges in 30 frame pairs; his footprint
+  29.6k-31.6k px in every loop (never fades); no piece of him apart from his body (the specks round him while he roars are
+  TitanEcho's birds). Waist: the video keeps him solid down to <= 0.296 of his height in the face columns, the shader's
+  drifting waist is clear from 0.262 at worst; his roaring mouth's lowest row is at 0.316.
+- Rest drawing vs every video's first frame (tools/qa/rest_video_parity.py, as GiantLit composites them): mean luma
+  offset -0.15 to -2.63/255 (King laugh_lean the largest; the Titan's -0.15 to -1.34), an H.264 rounding bias the
+  0.35 s crossfade carries; loop seams of the trimmed Titan loops 0.82-1.04x their own p95 step (book_seams.py).
+- Ship behind the King and the Queen, camera SOLVED to put each giant mid-frame (um/ship_behind2.cs; the old check25b
+  framed a camera where the King was off screen): only the sails beyond their outlines change, nothing through the body.
+- Kai / Ishia (um/kai_test.cs): minimum 0.850 m at the same height, 0 steps closer.
+- Live web (real GPU Chrome): Play answers in 127 ms (the film's own frame; it sat 5 s on a frozen title before), film
+  plays 19.82 s with no frozen span, 0 black frames, no pop through the gold; framing exact at 4:3, 16:9, 21:9, bars at
+  32:9 and portrait; walk p50 6.9 ms, 0 frames over 50 ms, 0 console errors, every asset and all 20 giant videos 200.
