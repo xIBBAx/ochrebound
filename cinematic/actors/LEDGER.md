@@ -43,3 +43,17 @@ from the 1080p clips (`tools/art/rebuild_books.sh`) with the lost-and-found ink 
   (drop -> empty, mirrored), 1.35x (empty -> lift) and 0.99x (lift -> walk): two different generations' poses meeting.
   PorterRoutine now dissolves the outgoing drawing into the incoming one over 3 frames (CutFade) at a cut; the clips'
   own frames and timing are untouched.
+
+## 25 Nov 2026 (session 1693e70c): Panel 4, Old Kiln Square
+
+Two new in-place workers on the new panel (Flow project "Nov 25 - 14:45", Mihar Shaikh account, Omni 1.2 Flash, 8 s,
+first = last frame = the actor's own corner of the stitched plate, `<name>_frame.png/.json`, two loops per request,
+exported "1080p Upscaled", 190 frames each):
+
+| Actor | Panel | Loops | Book |
+|---|---|---|---|
+| binder (Mirek the bookbinder) | 4 | a: pushes the curved needle through the folio's spine, draws the waxed thread out, pulls it tight, smooths the spine; b: lifts the folio to inspect the binding over his spectacles, nods, turns a page | seam 0.198 / 0.388 vs ordinary step 0.568 / 0.537, surroundings 100 % still, 0 cut frames |
+| reader (woman on the bench) | 4 | a: looks up at the street, tucks a strand of hair, back to the book; b: turns a page, smiles faintly at a line | seam 0.077 / 0.091 vs step 0.220 / 0.102, surroundings 100 % still, 0 cut frames |
+
+Built with `tools/art/flipbook.py v2 NAME clip_NAME_1.mp4 clip_NAME_2.mp4` + `ink_soften.py book ... 0.6` (also in
+`tools/art/rebuild_books.sh`); the cut audit over every book and every giant video at every frame: 0 cut frames.

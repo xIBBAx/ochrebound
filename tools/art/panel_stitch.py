@@ -58,6 +58,48 @@ def register(p1, p2):
     return M, int(inl.sum()), float(np.median(res))
 
 
+def sim(src_img, dst_img, m_src=None, m_dst=None, ratio=0.75, thr=4.0):
+    """Scale + shift (no rotation) taking src px to dst px, SIFT + RANSAC then a rotation-free least-squares refit."""
+    g1 = cv2.cvtColor(src_img, cv2.COLOR_BGR2GRAY); g2 = cv2.cvtColor(dst_img, cv2.COLOR_BGR2GRAY)
+    sift = cv2.SIFT_create(12000)
+    k1, d1 = sift.detectAndCompute(g1, m_src); k2, d2 = sift.detectAndCompute(g2, m_dst)
+    good = [m for m, n in cv2.BFMatcher(cv2.NORM_L2).knnMatch(d1, d2, k=2) if m.distance < ratio * n.distance]
+    src = np.float32([k1[m.queryIdx].pt for m in good]); dst = np.float32([k2[m.trainIdx].pt for m in good])
+    M, inl = cv2.estimateAffinePartial2D(src, dst, method=cv2.RANSAC, ransacReprojThreshold=thr, maxIters=20000, confidence=0.999)
+    inl = inl.ravel().astype(bool); sp, dp = src[inl], dst[inl]
+    A = np.zeros((2 * len(sp), 3)); A[0::2, 0] = sp[:, 0]; A[0::2, 1] = 1; A[1::2, 0] = sp[:, 1]; A[1::2, 2] = 1
+    (sc, tx, ty), *_ = np.linalg.lstsq(A, dp.reshape(-1), rcond=None)
+    M = np.array([[sc, 0.0, tx], [0.0, sc, ty]])
+    res = np.linalg.norm((sp @ M[:, :2].T + M[:, 2]) - dp, axis=1)
+    return M, int(inl.sum()), float(np.median(res))
+
+
+def register_via_anchor(anchor_p, anchor_cam, base_plate, raw_img):
+    """Panel 4 on (25 Nov 2026): ChatGPT continued a crop of the GAME's own frame at the street's end (the graded planes
+    and sprites as they ship), not the raw painting, so its repaint of that crop matches the anchor and not the raw plate.
+    raw -> anchor by SIFT on the repainted overlap; anchor -> plate px from the camera that shot it (the walkway plane
+    is static, so the still is a pure scale and shift of the plate), cross-checked by SIFT on the same painted pixels."""
+    anc = cv2.imread(str(anchor_p))
+    m_raw = np.zeros(raw_img.shape[:2], np.uint8); m_raw[:, :int(raw_img.shape[1] * 0.40)] = 255
+    M_ra, n1, r1 = sim(raw_img, anc, m_raw, None)
+    cam, still_w, still_h, crop_x0, ppm, plate_h = anchor_cam
+    k = plate_h / still_h                                   # plate px per still px (the view is one plate tall)
+    half_w_m = (plate_h / ppm) / 2 * still_w / still_h
+    x0_plate = (cam - half_w_m) * ppm
+    M_ap = np.array([[k, 0.0, x0_plate + crop_x0 * k], [0.0, k, 0.0]])
+    # cross-check: the anchor's own pixels against the plate's (same painting, graded): SIFT on the plate's last 2400 px
+    bw = base_plate.shape[1]; sub = (np.clip(base_plate[:, bw - 2400:], 0, 1) * 255).astype(np.uint8)
+    M_chk, n2, r2 = sim(anc, sub)
+    M_chk[0, 2] += bw - 2400
+    print(f"anchor: raw->anchor {n1} inliers (median {r1:.2f} px, scale {M_ra[0, 0]:.4f}); anchor->plate camera "
+          f"scale {k:.5f} x0 {M_ap[0, 2]:.1f}; SIFT check {n2} inliers scale {M_chk[0, 0]:.5f} x0 {M_chk[0, 2]:.1f} y0 {M_chk[1, 2]:.1f} (median {r2:.2f})")
+    use = M_chk if n2 >= 200 else M_ap
+    M = np.array([[use[0, 0] * M_ra[0, 0], 0.0, use[0, 0] * M_ra[0, 2] + use[0, 2]],
+                  [0.0, use[1, 1] * M_ra[1, 1], use[1, 1] * M_ra[1, 2] + use[1, 2]]])
+    M /= S                                                  # plate px -> reference px (the stitch's convention)
+    return M, n1, r1
+
+
 def guided(I, p, r=4, eps=1e-3):
     box = lambda x: cv2.blur(x, (2 * r + 1, 2 * r + 1))
     mI, mp = box(I), box(p)
@@ -79,6 +121,13 @@ def main():
     ap.add_argument("--raw", default=str(AD / "raw_plates/panel_02_raw.png"))
     ap.add_argument("--base", default=None, help="the stitched plate so far (plate px); default: Panel 1")
     ap.add_argument("--out", default=str(AD / "plate_12_x2.png"))
+    ap.add_argument("--anchor", default=None, help="the game still crop the panel was painted from (see register_via_anchor)")
+    ap.add_argument("--anchor-cam", default=None, help="CAMX,STILL_W,STILL_H,CROP_X0 of that still")
+    ap.add_argument("--seam-band", default=None, help="X0,X1 (plate px): where the join may run")
+    ap.add_argument("--seam-ref", default=None, help="the full game still the anchor was cut from: the seam then runs where the "
+                    "new panel matches what the GAME shows (not the raw painting); --seam-keep: .npy of the canvas sent to "
+                    "ChatGPT, True where it was kept (elsewhere ChatGPT repainted: never a seam there)")
+    ap.add_argument("--seam-keep", default=None)
     a_ = ap.parse_args()
     global WK, SEAM_BAND
     WK = AD / f"work/p{a_.panel}"
@@ -92,7 +141,11 @@ def main():
         p1r = cv2.imread(str(AD / "reference_target.png"))
         p1 = cv2.imread(str(AD / "plate_x2_av3.png")).astype(np.float32) / 255
     p2r = cv2.imread(str(raw))
-    M, n_in, med = register(p1r, p2r)
+    if a_.anchor:
+        cx, sw, sh, cx0 = [float(v) for v in a_.anchor_cam.split(",")]
+        M, n_in, med = register_via_anchor(Path(a_.anchor), (cx, sw, sh, cx0, 233.0, p1.shape[0]), p1, p2r)
+    else:
+        M, n_in, med = register(p1r, p2r)
     s = float(np.hypot(M[0, 0], M[1, 0])); rot = float(np.degrees(np.arctan2(M[1, 0], M[0, 0])))
     print(f"registration: {n_in} inliers, median residual {med:.2f} px, scale {s:.4f}, rotation {rot:.3f} deg, shift {M[0, 2]:.1f},{M[1, 2]:.1f}")
 
@@ -141,9 +194,30 @@ def main():
     print(f"grain: Panel 1 {s1:.4f}, Panel 2 {s2:.4f}, scaled by {k:.3f}")
 
     # the seam: the path of least difference down the band, one plate px of sideways travel per row at most
+    if a_.seam_band:
+        SEAM_BAND = tuple(int(v) for v in a_.seam_band.split(","))
     x0, x1 = SEAM_BAND
-    A = cv2.GaussianBlur(p1[:, x0:x1], (0, 0), 1.2); B = cv2.GaussianBlur(w2g[:, x0:x1], (0, 0), 1.2)
-    cost = np.linalg.norm(cv2.cvtColor(A, cv2.COLOR_BGR2LAB) - cv2.cvtColor(B, cv2.COLOR_BGR2LAB), axis=2)
+    if a_.seam_ref:
+        # 25 Nov 2026 (Panel 4): the join must agree with the game's frame (graded planes, patches, sprites), which the
+        # anchor still IS; compare the new panel's raw paint (before the colour lock, the same colour space as the still)
+        # with that still in plate px; where ChatGPT repainted (outside --seam-keep) the cost is prohibitive
+        cx, sw, sh_, cx0 = [float(v) for v in a_.anchor_cam.split(",")]
+        st_img = cv2.imread(a_.seam_ref).astype(np.float32) / 255
+        k = H / sh_; half_w = (H / 233.0) / 2 * sw / sh_; x0p = (cx - half_w) * 233.0
+        Ms = np.array([[k, 0.0, x0p], [0.0, k, 0.0]], np.float32)
+        ref = cv2.warpAffine(st_img, Ms, (GW, H), flags=cv2.INTER_AREA)
+        keep = np.ones((int(sh_), int(sw)), np.uint8)
+        if a_.seam_keep:
+            kp = np.load(a_.seam_keep)                       # canvas sent to ChatGPT: x from CROP_X0 of the still
+            keep[:] = 0; w_ = min(kp.shape[1], int(sw - cx0)); keep[:, int(cx0):int(cx0) + w_] = kp[:, :w_]
+        okm = cv2.warpAffine(keep, Ms, (GW, H), flags=cv2.INTER_NEAREST) > 0
+        okm = cv2.erode(okm.astype(np.uint8), np.ones((9, 9), np.uint8)) > 0
+        A = cv2.GaussianBlur(ref[:, x0:x1], (0, 0), 1.2); B = cv2.GaussianBlur(w2[:, x0:x1], (0, 0), 1.2)
+        cost = np.linalg.norm(cv2.cvtColor(A, cv2.COLOR_BGR2LAB) - cv2.cvtColor(B, cv2.COLOR_BGR2LAB), axis=2)
+        cost[~okm[:, x0:x1]] = 400.0
+    else:
+        A = cv2.GaussianBlur(p1[:, x0:x1], (0, 0), 1.2); B = cv2.GaussianBlur(w2g[:, x0:x1], (0, 0), 1.2)
+        cost = np.linalg.norm(cv2.cvtColor(A, cv2.COLOR_BGR2LAB) - cv2.cvtColor(B, cv2.COLOR_BGR2LAB), axis=2)
     cost += 0.4 * np.abs(cv2.Sobel(cost, cv2.CV_32F, 1, 0, ksize=3))
     acc = cost.copy(); back = np.zeros(cost.shape, np.int8)
     for y in range(1, H):

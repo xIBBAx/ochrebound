@@ -647,20 +647,147 @@ def aqueduct_depth(img, tag):
     return soft(near & ~band & keep), soft(band & keep)
 
 
-def _bleed(rgb, a):
+def _bleed(rgb, a, thr=0.5):
     """Straight colour carried outward from the solid interior (push-pull: normalised blurs at growing radii), so a 4:2:0
-    video never fringes a soft edge with the colour of nothing."""
-    have = (a > 0.5).astype(np.float32)
+    video never fringes a soft edge with the colour of nothing. With thr near 1 it also replaces the colour of every
+    partly covered edge pixel (a matte edge keeps the clip's own sky mixed in: decontaminated, 25 Nov 2026)."""
+    have = (a > thr).astype(np.float32)
     out = rgb.copy(); filled = have > 0
+    H_, W_ = have.shape
     for sg in (1.5, 3, 6, 12, 24, 48, 96):
-        w = cv2.GaussianBlur(have, (0, 0), sg)
-        c = cv2.GaussianBlur(rgb * have[..., None], (0, 0), sg)
+        if sg <= 6:      # the edge band, where 4:2:0 chroma actually reads: exact
+            w = cv2.GaussianBlur(have, (0, 0), sg)
+            c = cv2.GaussianBlur(rgb * have[..., None], (0, 0), sg)
+        else:            # the far fill only ever lies under zero coverage: computed small (25 Nov 2026: 1.8 s -> 0.2 s a frame)
+            f = 4 if sg <= 12 else 8
+            sm = lambda x: cv2.resize(x, (max(1, W_ // f), max(1, H_ // f)), interpolation=cv2.INTER_AREA)
+            w = cv2.resize(cv2.GaussianBlur(sm(have), (0, 0), sg / f), (W_, H_), interpolation=cv2.INTER_LINEAR)
+            c = cv2.resize(cv2.GaussianBlur(sm(rgb * have[..., None]), (0, 0), sg / f), (W_, H_), interpolation=cv2.INTER_LINEAR)
         ok = (~filled) & (w > 1e-3)
         out[ok] = c[ok] / w[ok, None]
         filled |= ok
     if not filled.all():
         out[~filled] = out[filled].mean(0) if filled.any() else 0.5
     return out
+
+
+def extend_hem(aw, fw, always, deck_y, y_lim, rows_src=48):
+    """The King's and Queen's robes reach the lower deck (25 Nov 2026, the live audit D-02/D-03): Flow faded their hems
+    into mist halfway down the top tier's openings, so through the arches they ended in mid-air over the far valley.
+    They stand on the aqueduct's lower deck behind the top tier: in every column of a frame where the robe is solid in
+    the openings, the robe is carried down from its lowest solid rows to the first stone below (the lower deck or a pier,
+    `always`), which then hides the end. Returns (alpha, colour).
+
+    How it is carried (25 Nov 2026, owner's QA: "Queen lower-hem blue specks/zigzag"): below the knees a robe falls
+    straight, so each column keeps its own robe colour (a median along its fold, 8-40 rows above the hem: the last rows
+    are Flow's mist) straight down: the folds keep their slant for ~12 rows and then hang vertically, softening a little
+    with depth and shading toward the deck. The carrying starts 10 rows above the hem and eases in over 14 rows. Only the
+    paper's fine grain (a 0.7 px high-pass, clipped) comes from the rows above. The first version mirrored the last 48
+    rows back and forth, which turned every slanted fold and border band into a zigzag of chevrons. A piece's outermost
+    columns take the colour a few px inside it, so the clip's sky at a robe's outline can never run down as a blue streak."""
+    IH, IW = aw.shape
+    rows = np.arange(IH)[:, None]
+    s = (aw > 0.97) & (rows > deck_y + 40)
+    has = s.any(0)
+    if has.sum() < 8:
+        return aw, fw
+    hem = np.where(has, IH - 1 - np.argmax(s[::-1], 0), -1)
+    alw = always > 0.5
+    out_a, out_c = aw.copy(), fw.copy()
+    # every column: what hangs in front of the robe has robe below it, so the lowest solid row is the hem (or a thing
+    # lying lower, such as a fallen loaf, which then only reaches the deck it lies on)
+    cols, spans = [], {}
+    for x in np.nonzero(has)[0]:
+        h = int(hem[x])
+        if h - 4 - rows_src < deck_y:
+            continue
+        col = alw[h + 1:y_lim, x]
+        stop = h + 1 + (int(np.argmax(col)) + 4 if col.any() else y_lim - h - 1)
+        stop = min(stop, y_lim)
+        if stop - (h - 3) <= 0:
+            continue
+        cols.append(int(x)); spans[int(x)] = (h, stop)
+    if not cols:
+        return aw, fw
+    cols = np.array(cols)
+    # runs of neighbouring columns = one piece of robe seen through one opening
+    runs, start = [], cols[0]
+    for a_, b_ in zip(cols[:-1], cols[1:]):
+        if b_ != a_ + 1:
+            runs.append((start, a_)); start = b_
+    runs.append((start, cols[-1]))
+    ff = fw.astype(np.float32)
+    # each piece's folds slant: the horizontal shift that best maps the piece's row 12 above the hem onto its last row
+    slope = np.zeros(IW, np.float32)
+    for r0, r1 in runs:
+        if r1 - r0 < 12:
+            continue
+        hs = [spans[int(x)][0] for x in range(r0, r1 + 1) if int(x) in spans]
+        hr = int(np.median(hs))
+        a_row = ff[hr - 4, r0:r1 + 1].mean(1); b_row = ff[hr - 16, r0:r1 + 1].mean(1)
+        best = (1e18, 0)
+        for d in range(-10, 11):
+            if abs(d) >= len(a_row) - 4:
+                continue
+            e_ = np.mean((a_row[d:] - b_row[:len(b_row) - d]) ** 2) if d >= 0 else np.mean((a_row[:d] - b_row[-d:]) ** 2)
+            if e_ < best[0]:
+                best = (e_, d)
+        slope[r0:r1 + 1] = best[1] / 12.0
+    # the robe's colour for a column: a robust mean ALONG its fold over rows 8-40 above the hem (the last rows are Flow's
+    # mist: carried from there, the robe went pale below one line and read as see-through)
+    base = np.zeros((IW, 3), np.float32); hemc = np.zeros((IW, 3), np.float32); w = np.zeros(IW, np.float32)
+    for x in cols:
+        h = spans[int(x)][0]
+        js = np.arange(8, 41)
+        ys_ = h - 4 - js; xs_ = np.clip(np.round(x - slope[x] * js).astype(int), 0, IW - 1)
+        okj = (ys_ > deck_y + 2) & (aw[ys_, xs_] > 0.97)
+        if okj.sum() >= 6:
+            base[x] = np.median(ff[ys_[okj], xs_[okj]], 0)
+        else:
+            base[x] = np.median(ff[max(0, h - 15):h - 3, x], 0)
+        hemc[x] = np.median(ff[max(0, h - 7):h - 3, x], 0); w[x] = 1.0
+    # a piece's 6 outermost columns on each side take the colour 7 px inside (the outline can carry the clip's sky)
+    for r0, r1 in runs:
+        if r1 - r0 >= 20:
+            for arr in (base, hemc):
+                arr[r0:r0 + 6] = arr[r0 + 7]; arr[r1 - 5:r1 + 1] = arr[r1 - 7]
+    def smooth(sig):
+        k = cv2.getGaussianKernel(int(sig * 6) | 1, sig).ravel()
+        num = np.stack([np.convolve(base[:, c] * w, k, "same") for c in range(3)], 1)
+        den = np.convolve(w, k, "same")[:, None]
+        return num / np.maximum(den, 1e-6)
+    b_near, b_far = smooth(1.0), smooth(3.0)
+    top = 255.0 if float(fw.max()) > 1.5 else 1.0
+    # the paper's fine grain only (a 0.7 px high-pass, clipped to +-2 %): no fold line or border band survives in it, so
+    # carrying it back and forth makes no pattern
+    grain = np.clip(ff - cv2.GaussianBlur(ff, (0, 0), 0.7), -0.02 * top, 0.02 * top)
+    # each piece's folds keep their slant for a few rows and then fall straight (no kink at the hem)
+    lo_, hi_ = np.zeros(IW, int), np.full(IW, IW - 1)
+    for r0, r1 in runs:
+        lo_[r0:r1 + 1] = r0; hi_[r0:r1 + 1] = r1
+    L = 12.0
+    UP = 10                      # the carrying begins this many rows above the hem: the robe's last rows are Flow's mist
+    for x in cols:
+        h, stop = spans[int(x)]
+        h = max(int(deck_y) + 8 + UP, h - UP)
+        n = stop - (h - 3)
+        k = np.arange(n); t = (k / max(1, n))[:, None]
+        m = k % (2 * rows_src); m = np.where(m < rows_src, m, 2 * rows_src - 1 - m)
+        shade = 1.0 - 0.12 * t
+        # where this row's fold came from at the hem: x minus the slant run out over ~L rows
+        xs = np.clip(x - slope[x] * L * (1 - np.exp(-k / L)), lo_[x], hi_[x])      # never outside its own piece
+        x0_ = np.floor(xs).astype(int); x1_ = np.minimum(x0_ + 1, IW - 1); fx = (xs - x0_)[:, None]
+        bn = b_near[x0_] * (1 - fx) + b_near[x1_] * fx
+        bf = b_far[x0_] * (1 - fx) + b_far[x1_] * fx
+        c = (bn * (1 - t) + bf * t) * shade + grain[(h - 4) - m, x]
+        # the painted robe eases into the carried one over 14 rows (smoothstep), so no line marks where it begins and
+        # the hem's band of mist is gone
+        e = np.clip((k + 1) / 14.0, 0, 1); e = (e * e * (3 - 2 * e))[:, None]
+        orig = np.where((aw[h - 3:stop, x] > 0.97)[:, None], ff[h - 3:stop, x], c)
+        c = orig * (1 - e) + c * e
+        out_c[h - 3:stop, x] = np.clip(c, 0, top)
+        out_a[h - 3:stop, x] = 1.0
+    return out_a, out_c
 
 
 def body_only(m, core):
@@ -674,6 +801,43 @@ def body_only(m, core):
     keep[0] = False
     body = cv2.dilate(keep[lb].astype(np.uint8), np.ones((7, 7), np.uint8))
     return (m.astype(np.uint8) & body).astype(np.uint8)
+
+
+def giant_tidy(m, core, region_h):
+    """The King and the Queen (25 Nov 2026, owner: "no quad box borders, no floating objects"): keep the body (pieces
+    touching his resting core) and the real things held out or let fall (pieces of 120+ px within 60 px of the body);
+    drop specks, and any piece the region's rim cuts (a sliver of a prop half outside reads as a straight-edged shard)."""
+    m = m.astype(np.uint8)
+    n, lb, st, _ = cv2.connectedComponentsWithStats(m, 8)
+    if n < 2:
+        return m
+    body_ids = set(np.unique(lb[(core > 0) & (m > 0)]).tolist()) - {0}
+    body = np.isin(lb, list(body_ids)).astype(np.uint8)
+    near = cv2.dilate(body, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (121, 121))) > 0
+    rim = region_h & ~(cv2.erode(region_h.astype(np.uint8), np.ones((7, 7), np.uint8)) > 0)
+    keep = np.zeros(n, bool)
+    for i in range(1, n):
+        if i in body_ids:
+            keep[i] = True
+            continue
+        if st[i, 4] < 120:
+            continue
+        x, y, w, h = st[i, :4]
+        comp = lb[y:y + h, x:x + w] == i
+        if near[y:y + h, x:x + w][comp].any() and not rim[y:y + h, x:x + w][comp].any():
+            keep[i] = True
+    return keep[lb].astype(np.uint8)
+
+
+def box_guard(IH, IW, box, ramp=10.0):
+    """Coverage 0 on a video box's own border rows and columns, 1 from `ramp` px inside: nothing he does can ever end
+    on a straight box line (25 Nov 2026)."""
+    x0, y0, x1, y1 = box
+    g = np.zeros((IH, IW), np.float32)
+    yy, xx = np.mgrid[y0:y1, x0:x1].astype(np.float32)
+    d = np.minimum.reduce([xx - x0, x1 - 1 - xx, yy - y0, y1 - 1 - yy])
+    g[y0:y1, x0:x1] = np.clip(d / ramp, 0, 1)
+    return g
 
 
 def titan_gate(m0, K):
@@ -839,6 +1003,8 @@ def video(name, clips, scale=0.94):
     region = cv2.dilate(K, np.ones((241, 241), np.uint8)).astype(bool)
     if titan:
         kyb = np.nonzero(K.any(1))[0].max(); region[kyb + 15:] = False
+    else:   # (25 Nov 2026) a round reach of 180 px: a square one cut the Queen's ewer and fan along straight lines
+        region = cv2.dilate(K, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (361, 361))).astype(bool)
     static = ~region
     Kw = cv2.warpAffine(K.astype(np.float32), M1, (IW, IH)) > 0.5
     ys, xs = np.nonzero(Kw)
@@ -853,6 +1019,7 @@ def video(name, clips, scale=0.94):
     yy, xx = np.nonzero(Rw)
     x0, y0, x1, y1 = max(0, xx.min()), max(0, yy.min()), min(IW, xx.max() + 1), min(IH, yy.max() + 1)
     gate = None   # the Titan (25 Nov 2026): his silhouette gate, hull and mist-bank fade, made from his resting matte
+    guard = box_guard(IH, IW, (x0, y0, x1, y1)) if not titan else None
     w_, h_ = int(round((x1 - x0) * scale)), int(round((y1 - y0) * scale))
     wp, hp = -(-w_ // 16) * 16, -(-h_ // 16) * 16
     sa = ROOT / "unity/Ochrebound/Assets/StreamingAssets/giants"; sa.mkdir(parents=True, exist_ok=True)
@@ -890,6 +1057,8 @@ def video(name, clips, scale=0.94):
         for f in fr:
             fs = cv2.resize(f, (hw, hh), interpolation=cv2.INTER_AREA)
             m, d = matte_pair(fs, Bs, Rs, keep_frac=0.004, reach=150 if titan else 100)
+            if not titan:
+                m = giant_tidy(m, Kcore, Rs)
             if titan:
                 m = body_only(decloud(m, fs), Kcore)
                 if gate is None:
@@ -914,8 +1083,18 @@ def video(name, clips, scale=0.94):
             fw = cv2.warpAffine(fr[i].astype(np.float32), M1, (IW, IH), flags=cv2.INTER_LANCZOS4)
             aw = np.clip(cv2.warpAffine(a, M1, (IW, IH), flags=cv2.INTER_LINEAR), 0, 1)
             if hull is not None:
-                aw = np.maximum(aw, hull)
+                # the hull fills his lower body only under the frame's own outline (25 Nov 2026, the live audit D-01:
+                # where a clip's shoulder sat lower than the resting one, the hull's straight side stood above it as an
+                # opaque wedge of the clip's sky)
+                fm = aw > 0.5
+                topc = np.where(fm.any(0), fm.argmax(0), IH)
+                under = cv2.GaussianBlur((np.arange(IH)[:, None] >= topc[None, :]).astype(np.float32), (0, 0), 1.0)
+                aw = np.maximum(aw, hull * under)
             aw = aw * fade
+            if guard is not None:
+                aw = aw * guard
+            if not titan:
+                aw, fw = extend_hem(aw, fw, always, deck_y, y1 - 12)
             if not titan:
                 sw = cv2.warpAffine(cv2.resize(al[i][1], (W, H), interpolation=cv2.INTER_NEAREST), M1, (IW, IH), flags=cv2.INTER_NEAREST)
                 occ = np.clip(always + band * cv2.dilate(sw & twin_struct, np.ones((19, 19), np.uint8)), 0, 1)
@@ -928,7 +1107,9 @@ def video(name, clips, scale=0.94):
             straight = cs / np.maximum(as_[..., None], 1e-4)
             # restrained outlines (owner, 24-25 Nov 2026: only Kai and Ishia keep their hero ink)
             straight = ink_soften.soften(np.dstack([np.clip(straight, 0, 1), as_]).astype(np.float32), ink_soften.STRENGTH["giant"])[..., :3]
-            straight = _bleed(np.clip(straight, 0, 1), as_)
+            # the Titan's edge pixels take his own colour, not the clip's sky (25 Nov 2026, the live audit D-01: a
+            # blue-grey band around his crest and shoulders, darker than the game's sky)
+            straight = _bleed(np.clip(straight, 0, 1), as_, 0.92)
             pc_ = np.zeros((hp, wp, 3), np.float32); pa_ = np.zeros((hp, wp), np.float32)
             pc_[hp - h_:, :w_] = straight; pa_[hp - h_:, :w_] = as_
             pc_[:hp - h_] = pc_[hp - h_:hp - h_ + 1]; pc_[:, w_:] = pc_[:, w_ - 1:w_]
@@ -955,7 +1136,14 @@ def video(name, clips, scale=0.94):
                              "src": [src_w, src_h], "bytes": dst.stat().st_size})
         print(f"{name} {k}: {n} frames from {src_w}x{src_h} -> {wp}x{hp} (x2 packed), {dst.stat().st_size // 1024} KB; "
               f"pier-covering px removed per frame max {max(covered) if covered else 0:.0f}", flush=True)
-    (out_dir / f"giant_{name}_video.json").write_text(json.dumps(res, indent=1))
+    # a run over some of the loops keeps the others (25 Nov 2026: a one-loop repack had left only that loop listed)
+    jp = out_dir / f"giant_{name}_video.json"
+    if jp.exists():
+        old = json.loads(jp.read_text())
+        if old.get("box") == res["box"] and old.get("tex") == res["tex"]:
+            done = {l["key"] for l in res["loops"]}
+            res["loops"] = sorted([l for l in old.get("loops", []) if l["key"] not in done] + res["loops"], key=lambda l: l["key"])
+    jp.write_text(json.dumps(res, indent=1))
     return res
 
 

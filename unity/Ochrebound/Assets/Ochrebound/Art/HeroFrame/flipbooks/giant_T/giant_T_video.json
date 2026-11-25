@@ -2,105 +2,102 @@
  "version": 4,
  "kind": "titan",
  "fps": 24,
- "scale": 0.94,
+ "scale": 1.0,
  "plane": "titan",
- "name": "the Titan",
+ "name": "Orom-Bael",
  "size_px": [
-  1600,
-  900
+  1700,
+  956
  ],
- "canvas_x0": 0,
- "canvas_y0": 0,
+ "canvas_x0": 1100,
+ "canvas_y0": 200,
  "neck_px": [
-  795.8281984334203,
-  44.760000000000005
+  1398.4773590066188,
+  278.85
  ],
- "deck_y_px": 147.0,
+ "deck_y_px": 457.0,
  "box": [
-  488,
-  0,
-  703,
-  162
+  38,
+  66,
+  1654,
+  391
  ],
  "tex": [
-  672,
-  160,
-  661,
-  152
+  1664,
+  400,
+  1654,
+  391
  ],
  "loops": [
   {
    "key": "help_hum",
    "laugh": false,
    "file": "giants/T_help_hum.mp4",
-   "frames": 169,
+   "frames": 190,
    "src": [
     1920,
     1080
    ],
-   "bytes": 619403
+   "bytes": 3253685
   },
   {
    "key": "help_listen",
    "laugh": false,
    "file": "giants/T_help_listen.mp4",
-   "frames": 177,
+   "frames": 190,
    "src": [
     1920,
     1080
    ],
-   "bytes": 625526
+   "bytes": 3449236
   },
   {
    "key": "help_shelter",
    "laugh": false,
    "file": "giants/T_help_shelter.mp4",
-   "frames": 169,
+   "frames": 190,
    "src": [
     1920,
     1080
    ],
-   "bytes": 634579
-  },
-  {
-   "key": "help_watch",
-   "laugh": false,
-   "file": "giants/T_help_watch.mp4",
-   "frames": 167,
-   "src": [
-    1920,
-    1080
-   ],
-   "bytes": 608464
+   "bytes": 3729341
   },
   {
    "key": "laugh_grin",
    "laugh": true,
    "file": "giants/T_laugh_grin.mp4",
-   "frames": 169,
+   "frames": 190,
    "src": [
     1920,
     1080
    ],
-   "bytes": 607898
+   "bytes": 3292342
   },
   {
    "key": "laugh_roar",
    "laugh": true,
    "file": "giants/T_laugh_roar.mp4",
-   "frames": 171,
+   "frames": 190,
    "src": [
     1920,
     1080
    ],
-   "bytes": 675885
+   "bytes": 3993623
   }
  ],
- "local_m": [
-  6.700565836909869,
-  7.614
- ],
  "layer_factor": 0.88,
- "ppm_tex": 111.1111111111111,
- "relief": "rest_relief.png"
+ "ppm_tex": 233.0,
+ "local_m": [
+  4.0257510729613735,
+  7.330472103004292
+ ],
+ "keyed": "chroma (magenta), whole figure every frame; ref T2_magenta_pad.png",
+ "top_px_min": -56,
+ "drop_px": 72,
+ "look_radius": 0.16,
+ "look_scale": 0.5,
+ "mist_waist": [
+  0.0,
+  0.0
+ ]
 }

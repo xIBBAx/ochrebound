@@ -242,7 +242,7 @@ namespace Ochrebound.EditorTools
                 var r2 = VisibleLocal(L2.GetComponent<ParallaxLayer>().Factor, refCam.x, WmAll, halfW);
                 float mid = (r2.x + r2.y) * 0.5f + 2.5f;
                 var flocks = new[] { (new[] { new Vector2(mid - 4f, 4.4f), new Vector2(mid - 1f, 4.0f), new Vector2(mid + 2.5f, 4.25f), new Vector2(mid + 5f, 4.9f), new Vector2(mid + 2f, 5.5f), new Vector2(mid - 2.5f, 5.2f) }, planeOrder["L2"] + 4, 4, 1.0f),
-                                     (new[] { new Vector2(mid + 3f, 5.2f), new Vector2(mid + 6.5f, 4.7f), new Vector2(mid + 9f, 5.0f), new Vector2(mid + 7f, 5.8f), new Vector2(mid + 4f, 5.9f) }, planeOrder["L2"] - 3, 3, 0.8f) };   // behind every L2 panel (they take L2 - 2 .. L2)
+                                     (new[] { new Vector2(mid + 3f, 5.2f), new Vector2(mid + 6.5f, 4.7f), new Vector2(mid + 9f, 5.0f), new Vector2(mid + 7f, 5.8f), new Vector2(mid + 4f, 5.9f) }, planeOrder["L2"] - PanelCount(), 3, 0.8f) };   // behind every L2 panel (they take L2 - (n - 1) .. L2)
                 int fl = 0;
                 foreach (var (path, order, count, scale) in flocks)
                 {

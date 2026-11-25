@@ -193,7 +193,9 @@ Shader "Ochrebound/GiantLit"
                 {
                     uv.y -= sin(_Time.y * 0.6283) * _Breath * uv.y;
                     dep = SAMPLE_TEXTURE2D(_ReliefTex, sampler_ReliefTex, uv).r;
-                    uv.x += (dep - 0.5) * _Relief * _ReliefShift;
+                    // the relief is the REST drawing's depth: over a clip's frame (another pose) it would bend the wrong
+                    // places, so it gives way as the video comes in (25 Nov 2026, the live audit D-01)
+                    uv.x += (dep - 0.5) * _Relief * _ReliefShift * (1.0 - _VideoMix);
                 }
                 // motion-vector blending between this key and the next
                 float2 f = (SAMPLE_TEXTURE2D(_FlowTex, sampler_FlowTex, uv).rg * 2.0 - 1.0) * _FlowScale.xy;
@@ -273,14 +275,16 @@ Shader "Ochrebound/GiantLit"
                 }
                 half m = _Mist * saturate((_MistTop - input.worldXY.y) / max(0.001, _MistTop - _MistBottom));
                 c = lerp(c, _MistColor.rgb, m * m * (3.0 - 2.0 * m));
-                if (_Rim > 0.0)
-                {   // warm rim where the relief faces the sun (upper left): the slope of the depth toward the light
+                if (_Rim > 0.0 && _VideoMix < 1.0)
+                {   // warm rim where the relief faces the sun (upper left): the slope of the depth toward the light. The
+                    // rest drawing's relief only: over a clip's frame its slopes lie under other features (25 Nov 2026,
+                    // the live audit D-01: red-orange lines across the Titan's chin and beard), so it goes with the video
                     half dl = SAMPLE_TEXTURE2D(_ReliefTex, sampler_ReliefTex, uv - float2(_ReliefTexel.x, 0)).r;
                     half dr = SAMPLE_TEXTURE2D(_ReliefTex, sampler_ReliefTex, uv + float2(_ReliefTexel.x, 0)).r;
                     half du = SAMPLE_TEXTURE2D(_ReliefTex, sampler_ReliefTex, uv + float2(0, _ReliefTexel.y)).r;
                     half dd = SAMPLE_TEXTURE2D(_ReliefTex, sampler_ReliefTex, uv - float2(0, _ReliefTexel.y)).r;
                     half facing = saturate(((dr - dl) * 0.8 + (dd - du) * 0.6) * -6.0);
-                    c = lerp(c, max(c, _RimColor.rgb), facing * _Rim * saturate(dep * 2.0));
+                    c = lerp(c, max(c, _RimColor.rgb), facing * _Rim * saturate(dep * 2.0) * (1.0 - _VideoMix));
                 }
                 // the far air's even haze only: edges and the waist thin out in coverage, never in a pale tint (a
                 // tinted half-transparent edge read as a pale band with a straight lower line, 25 Nov 2026)

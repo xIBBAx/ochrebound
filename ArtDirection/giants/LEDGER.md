@@ -83,19 +83,20 @@ shipped PNGs decoded as GiantLit decodes them (v up) move each frame onto the ne
 
 | Order | What | Layer (scroll) |
 |---|---|---|
-| -102 / -101 / -100 | sky plane L0, panels 1 / 2 / 3 | 0.04 |
+| -103 .. -100 | sky plane L0, panels 1 .. 4 | 0.04 |
 | -99 | painted drifting clouds (SkyDrift) | 0.04 |
 | -97 | translucent high cloud wisps | 0.04 |
-| -92 / -91 / -90 | the far range L1, panels 1 / 2 / 3 | 0.12 |
+| -93 .. -90 | the far range L1, panels 1 .. 4 | 0.12 |
 | -89 | **the Titan**: its face rises out of the range itself (veiled; Depth Anything relief, rim, breathing) | 0.12 (its own layer at the range's depth) |
 | -88 / -87 | its laugh's rock dust / startled birds (TitanEcho) | 0.12 |
 | -85 | the sky-ships | 0.12 |
-| -83 | the ink-bird flock that wheels behind the aqueduct | 0.24 |
-| -82 / -81 / -80 | far city L2 (aqueduct, palace), panels 1 / 2 / 3 | 0.24 |
+| -84 | the ink-bird flock that wheels behind the aqueduct (L2 - number of panels) | 0.24 |
+| -83 .. -80 | far city L2 (aqueduct, palace), panels 1 .. 4 | 0.24 |
 | -79 | **the King, the Queen** (cut by the game's own piers below the parapet) | 0.24 |
 | -78 | the painting's ink birds, far walkers on the deck | 0.24 |
-| -62 .. -60 / -55 | mid-town L3 panels (+ under-bridge lane) / balcony and market folk, laundry_b | 0.48 |
-| -32 .. -30 | street plane L4 panels (bridge, arches, walls) | 1.0 |
+| -63 .. -60 / -55 | mid-town L3 panels (+ under-bridge lane) / balcony and market folk, laundry_b | 0.48 |
+| -33 .. -30 | street plane L4 panels 1 .. 4 (bridge, arches, walls) | 1.0 |
+| -29 | Panel 4's kiln chimney smoke | 1.0 |
 | -25 .. -19 | workers' flipbooks, porter and sacks, laundry_a, awning span | 1.0 |
 | 7 / 9 / 10 | the children's contact shadows / Kai / Ishia (in front of him) | 1.0 |
 | 40 | dark foreground leaves L5 | 1.22 |
@@ -105,6 +106,13 @@ Contract rule: a plane's panels take planeOrder - 2, - 1 and planeOrder (later p
 placed at planeOrder + k is in front of every panel of its plane. Before this, panels took + 1 and + 2 and TIED with
 what was placed there: the King and Queen (-79) with L2's panel 2, the ink birds (-78) with L2's panel 3, the painted
 clouds (-99) with L0's panel 2 and the Titan (-98) with L0's panel 3 (equal orders draw in an undefined order).
+
+25 Nov 2026, Panel 4 (Old Kiln Square): the fixed "- 2, - 1, 0" left a fourth panel at planeOrder + 1, tied again with
+the clouds (L0 + 1), the Titan (L1 + 1), the King and Queen (L2 + 1) and the kiln smoke (-29, L4 + 1); the builder logged
+it as an error, but the rebuild script cleared the console before reading it. The builder now counts the panels: the last
+takes planeOrder and each earlier one a step behind (four panels: - 3, - 2, - 1, 0), and TitanEcho's "dread" picks the
+range's panels from up to 8 orders below the Titan (was 3, which would have dropped panel 1); the far ink-bird flock
+behind the aqueduct takes L2 - number of panels (was L2 - 3, which now tied with L2's panel 1).
 
 The Titan moved onto the range's own depth (scroll 0.12, was its own 0.07 layer behind the range): ChatGPT painted its
 face rising out of the mountain massif above the old quarter (T_chatgpt1.png); behind the range plane, which reaches the
@@ -262,3 +270,57 @@ massif never tilts). TitanEcho: helping moves no longer kick up dust or birds (`
 - Live web (real GPU Chrome): Play answers in 127 ms (the film's own frame; it sat 5 s on a frozen title before), film
   plays 19.82 s with no frozen span, 0 black frames, no pop through the gold; framing exact at 4:3, 16:9, 21:9, bars at
   32:9 and portrait; walk p50 6.9 ms, 0 frames over 50 ms, 0 console errors, every asset and all 20 giant videos 200.
+
+## 25 Nov 2026 (session e5c13219, later): the King's and Queen's cut props, the full-walk proof
+
+Found at 1:1 in the live walk (walk_l02): the Queen's golden ewer sliced by a straight vertical line with a step above it.
+Measured on every packed video (coverage in the outer 3 px of each box, and the frames themselves): the King's and
+Queen's matte region was their key matte grown by a SQUARE 241 px kernel, so whatever they hold out further than 120 px
+(the ewer, the fan, a loaf, the basket) was cut along straight lines; a few green specks sat at box edges; some loops
+reached the box's top or side rows. giants.py video (King and Queen only; the Titan path is unchanged):
+- the region is the key matte grown by a ROUND 361 px kernel (180 px reach): the ewer and the fan are whole;
+- giant_tidy: the body (pieces touching the resting core) plus real held or falling pieces (120+ px within 60 px of the
+  body); specks and any piece the region's rim cuts are dropped;
+- box_guard: coverage is 0 on every box border row and column and 1 from 10 px inside, so nothing can end on a box line;
+- _bleed (the colour under zero coverage) computes its wide passes small: 1.8 s -> 0.2 s a frame at the new box sizes.
+
+Full walk, Play mode (um/live/titan_walk.cs -> tools/qa/titan_walk_report.py): Ishia stops every 1.0 m along the whole
+street, right then back (77 stops); at each, frames off -> on -> off for the Titan (pixels his only where the frame with
+him differs from both frames without him while those two agree). 0 straight edges in 77 captures; no piece of him apart
+from his body (the flags were his glimpses between the Door tree's leaves, TitanEcho's birds, a near pigeon, a ship's
+rigging). His visible share of his own footprint never reaches 0: lowest 6.7 % at cam 15.75, behind the Door's tree
+canopy (13.5-16.5 m), 27-34 % behind the near roofs at 17.5-19.5 m, otherwise 50-100 %; his renderer and reveal are never
+switched off or faded (GiantActor sets _Reveal 1 always; only the far air's 0.10 haze).
+Waist, every column of his body that reaches the mist and every second frame of all six loops: the bank never rises
+above 0.316 of his height; under his mouth he is solid down to 0.23 (the roaring mouth's lowest row is 0.309); the
+shader's drifting waist is clear from 0.262.
+
+## 25 Nov 2026 (session 1693e70c): solid robes, a clean Titan edge
+
+- King and Queen below the aqueduct's deck: the drawings' coverage there is solid (> 92 % of pixels fully opaque in the
+  rest drawings and the videos alike), but the hem extension seen through the arches was painted as if through fog:
+  lightness spread 3.7 -> 2.7 (King) and 4.0 -> 2.0 (Queen) against 6.8 / 7.8 on the same robe above the parapet, plus a
+  cold cast. It read as a ~65 % see-through ghost behind crisp stone at the same depth (the live audit's D-02/D-03).
+  `tools/art/giant_dehaze.py` restores the spread row by row (gain from a line fit, capped 2.2, ramped in over the 30 rows
+  the deck's stone hides) and takes the cast back toward the robe above; the same transform on the rest drawing and on
+  every frame of all 14 videos (re-encoded with giants.py's own settings). The King's lower-right piece also carried a
+  pale slice of a white building with dark windows beside his robe: cut (coverage 0, `CUTS`).
+- Orom-Bael's keying: a pink rim ran along his back and the small arches of the aqueduct on his spine were filled pink
+  (H.264's 4:2:0 chroma carries the magenta 2-3 px inside the matte, and shaded magenta seen through the arches was taken
+  for paint). `orom_titan.py`: the cast goes entirely within 7 px of any edge, and a pixel whose colour is dominantly
+  magenta at any brightness is the key (opened); his own palette stays far below that ratio. Edge band cast 39.9 -> 1.3
+  levels; all five loops repacked (0 decode errors, 190 frames each, 0 cut frames).
+
+## 25 Nov 2026 (session 3f4e4b50): robes that fall straight
+
+- Below the knees both robes were carried down to the lower deck by mirroring each column's last 48 rows back and forth
+  (`extend_hem`): every slanted fold and the King's embroidered border band came back as chevrons (a zigzag through the
+  arches), and where a robe's outline carried the clip's sky the mirror ran it down as a blue streak (owner's QA: "Queen
+  lower-hem blue specks/zigzag"). Now each column keeps its own robe colour and falls straight: the colour is a median
+  taken ALONG the column's fold (its piece's measured slant) 8-40 rows above the hem, because the last rows are Flow's
+  mist (carried from there, the robe went pale below one line and read as see-through); the carrying starts 10 rows above
+  the hem and the painted robe eases into it over 14 rows (no line, no band of mist); the folds keep their slant for ~12
+  rows, then hang vertically; the shade softens with depth (1 px -> 3 px across) and darkens 12 % toward the deck; only
+  the paper's fine grain (0.7 px high-pass, clipped to 2 %) comes from the rows above; a piece's 6 outermost columns take
+  the colour 7 px inside (the outline can carry the clip's sky). Both giants
+  re-rendered (`giants.py video G1/G2`), then `giant_dehaze.py apply` again from a fresh backup of the new frames.

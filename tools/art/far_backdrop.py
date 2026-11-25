@@ -456,7 +456,7 @@ def canvases():
     n0 = hf.normal_map(np.ascontiguousarray(c0[..., :3]), np.ones((CH, CW), np.float32))
     n0[sac0] = n0o[sac0]
     out[(1, "L0")] = (c0, n0)
-    for pn in (2, 3):                                        # Panel 1's sky now covers the whole walk
+    for pn in (2, 3, 4, 5):                                  # Panel 1's sky now covers the whole walk
         out[(pn, "L0")] = (np.zeros((CH, CW, 4), np.uint8), np.zeros((CH, CW, 4), np.uint8))
     for k, g, sac in (("L1", L1g, sac1), ("L2", L2g, sac2)):
         on = ROOT / "ArtDirection/hero_frame" / f"{k}_n.png"                  # the shipped normals, exactly
@@ -473,7 +473,8 @@ def canvases():
             if panel == 1 and n1o is not None:
                 n8[sac] = n1o[sac]
             out[(panel, k)] = (c8, n8)
-        out[(3, k)] = (np.zeros((CH, CW, 4), np.uint8), np.zeros((CH, CW, 4), np.uint8))
+        for pn in (3, 4, 5):                                 # never on screen: Panels 1-2's planes cover the walk
+            out[(pn, k)] = (np.zeros((CH, CW, 4), np.uint8), np.zeros((CH, CW, 4), np.uint8))
     return out
 
 

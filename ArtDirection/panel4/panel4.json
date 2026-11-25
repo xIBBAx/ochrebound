@@ -1,0 +1,98 @@
+{
+ "origin_px": [
+  9742,
+  0
+ ],
+ "canvas_px": [
+  5088,
+  2174
+ ],
+ "pad_px": 200,
+ "ppm": 233.0,
+ "plate_px": [
+  14430,
+  1774
+ ],
+ "seam_px": [
+  9560.283203125,
+  9827.634765625
+ ],
+ "layers": {
+  "L0": {
+   "file": "L0.png",
+   "normal": "L0_n.png",
+   "scroll": 0.04
+  },
+  "L1": {
+   "file": "L1.png",
+   "normal": "L1_n.png",
+   "scroll": 0.12
+  },
+  "L2": {
+   "file": "L2.png",
+   "normal": "L2_n.png",
+   "scroll": 0.24
+  },
+  "L4": {
+   "file": "L4.png",
+   "normal": "L4_n.png",
+   "scroll": 1.0
+  }
+ },
+ "sprites": {
+  "binder": {
+   "file": "S_binder.png",
+   "host": "L4",
+   "rect_px": [
+    11573,
+    1154,
+    11812,
+    1387
+   ]
+  },
+  "reader": {
+   "file": "S_reader.png",
+   "host": "L4",
+   "rect_px": [
+    12821,
+    1174,
+    13126,
+    1548
+   ]
+  },
+  "awning_binder": {
+   "file": "S_awning_binder.png",
+   "host": "L4",
+   "rect_px": [
+    11383,
+    902,
+    12146,
+    1120
+   ]
+  },
+  "lantern": {
+   "file": "S_lantern.png",
+   "host": "L4",
+   "rect_px": [
+    12583,
+    503,
+    12862,
+    1048
+   ]
+  }
+ },
+ "marks_px": {
+  "road_top": [
+   12046.066114520803,
+   1319.7345423303268
+  ],
+  "kiln_a": [
+   10930.364081249916,
+   255.52644905655697
+  ],
+  "kiln_b": [
+   11204.998427901211,
+   277.5952804838932
+  ]
+ }
+}

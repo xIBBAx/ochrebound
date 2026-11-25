@@ -24,7 +24,10 @@ namespace Ochrebound.Game.World
         [Header("The sacks lying on the ground (shown only where no clip draws them)")]
         public SpriteRenderer SackDrop, SackLift;
         [Tooltip("Of every 10 trips, about how many have a break at the bakery")] public int RestPerTen = 4;
-        [Tooltip("Between trips he stands at the pile a while (s, a different length each trip): no endless shuttle")] public Vector2 Breather = new Vector2(8f, 30f);
+        // 25 Nov 2026 (the live audit, D-11): a breather was a held drawing (mid-stride, one heel up) for 8-30 s, read as a
+        // frozen man; he now goes straight from the empty walk into the lift, as the plan cut them
+        [Tooltip("Between trips he stands at the pile a while (s); 0: none")] public Vector2 Breather = Vector2.zero;
+        [Tooltip("His size against the clips' own (the plan's distances scale with him)")] public float Scale = 1f;
         public int Seed = 7;
         [Tooltip("Frames over which the last drawing of one clip dissolves into the first of the next where two Flow clips are cut together (their poses differ by 1.2-1.4 frames of motion: tools/qa/book_seams.py)")]
         public int CutFade = 3;
@@ -96,41 +99,36 @@ namespace Ochrebound.Game.World
             int total = TripFrames(cTrip, out nA, out nB, out nR, out nC, out nD);
             int f = Mathf.FloorToInt(ft - cStart);
             float x; Sprite s; bool mirror = false;
-            float aDrop, aLift;                                         // the sacks on the ground
+            // the sacks on the ground (25 Nov 2026, the live audit D-05: they faded in and out, at 35-50% alpha for
+            // seconds): both are always there, fully opaque. The pile by the carpenter's is a supply (another sack lies
+            // where he lifted one: the clip's sack and the pile's are the same drawing in the same place) and the
+            // bakery's is a stack he sets each sack onto, exactly where the last one lies
+            float aDrop = 1f, aLift = 1f;
             int restInDrop = RestAt - DropIn;
             int seg;
             if (f < nA)
             {   // loaded, to the bakery: the body steps with the drawing, so the planted boot stays put on the stones
                 x = Mathf.Lerp(WalkFrom, WalkTo, f / (float)nA); s = Walk[(WalkIn + f) % Walk.Length]; seg = 0;
-                aDrop = 0f; aLift = 0f;                                 // the bakery took the last one in; he has this one
             }
             else if ((f -= nA) < nB + nR)
             {   // at the bakery: sets the sack down (the clip draws it), on some trips takes a break mid-way
                 x = DropAt; seg = 1;
                 if (nR > 0 && f >= restInDrop && f < restInDrop + nR) s = Rest[f - restInDrop];
                 else s = Drop[Mathf.Clamp(DropIn + (nR > 0 && f >= restInDrop + nR ? f - nR : f), 0, Drop.Length - 1)];
-                aDrop = 0f;
-                // the pile's next sack is brought out while he is down here (4 m away), a slow fade
-                aLift = Mathf.SmoothStep(0f, 1f, f / (float)(nB + nR));
             }
             else if ((f -= nB + nR) < nC)
             {   // empty-handed, back to the pile (the right-facing loop, mirrored)
                 x = Mathf.Lerp(EmptyFrom, EmptyTo, f / (float)nC); mirror = true; s = Empty[(EmptyIn + f) % Empty.Length]; seg = 2;
-                aDrop = 1f;                                             // the sack he set down: the drop clip's last frame
-                aLift = 1f;
             }
             else if ((f -= nC) < Pause(cTrip))
             {   // a breather at the pile before the next sack: he stands as the lift clip begins (the painting's pose)
                 x = LiftAt; s = Lift[Mathf.Clamp(LiftIn, 0, Lift.Length - 1)]; seg = 3;
-                aDrop = 1f; aLift = 0f;
             }
             else
             {   // heaving the next sack up (the clip draws it); the bakery takes the delivered one in meanwhile
                 f -= Pause(cTrip); x = LiftAt; s = Lift[Mathf.Clamp(LiftIn + f, 0, Lift.Length - 1)]; seg = 4;
-                aLift = 0f;
-                aDrop = 1f - Mathf.SmoothStep(0f, 1f, f / (float)nD);
             }
-            var pos = new Vector3(X0 + x, Y, transform.localPosition.z);
+            var pos = new Vector3(X0 + x * Scale, Y, transform.localPosition.z);
             var scl = new Vector3(Mathf.Abs(s0.x) * (mirror ? -1f : 1f), s0.y, s0.z);
             // a cut between two clips (walk -> drop, drop -> empty, empty -> lift, lift -> walk): the drawing he was in
             // dissolves into the new one over CutFade frames, so the two generations' slightly different poses never pop

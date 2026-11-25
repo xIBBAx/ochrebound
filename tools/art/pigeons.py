@@ -225,18 +225,20 @@ def build(group, idle_clip, takeoff_clip):
             print(f"  track {k}: frames {t['f'][0]}..{t['f'][-1]} ({len(t['f'])}), first c {np.round(t['c'][0])} last c {np.round(t['c'][-1])} last bb {t['bb'][-1]} box {bw}x{bh}")
     margin = 10
     hand = []
+    def inside_of(t):
+        return [x > margin and y > margin and x + w < bw - margin and y + hh < bh - margin for (x, y, w, hh) in t["bb"]]
     for t in tracks:
-        # only a bird that really flies out of the clip is carried on by a flight sprite: a track that ends inside the
-        # frame (a crouch or a hop beside the perch, a moment the tracker lost) stays as the clip painted it; handing
-        # it over sent phantom pigeons flying off from mid-air (pigeon c: three flights from one bird)
-        ex, ey, ew, eh = t["bb"][-1]
-        if not (ex <= 24 or ey <= 24 or ex + ew >= bw - 24 or ey + eh >= bh - 24):
+        # only a bird that really flies out of the clip is carried on by a flight sprite: a track that never reaches
+        # the frame's edge (a crouch or a hop beside the perch, a moment the tracker lost) stays as the clip painted it;
+        # handing it over sent phantom pigeons flying off from mid-air (pigeon c: three flights from one bird).
+        # 25 Nov 2026 (owner: "the pigeons flying are getting cut"): the hand-over is the frame BEFORE the bird first
+        # touches the clip's edge (it was the last frame inside, even after the bird had flown out of the clip and back:
+        # the wing cycle then carried wings sliced by the clip's frame across the sky), so every wing frame is whole
+        ins = inside_of(t)
+        if all(ins):
             continue
-        h = None
-        for j, (x, y, w, hh) in enumerate(t["bb"]):
-            if x > margin and y > margin and x + w < bw - margin and y + hh < bh - margin:
-                h = j
-        if h is None or h < 6:
+        h = ins.index(False) - 1
+        if h < 6:
             continue
         # the wing window: K consecutive frames ending at the hand-over whose first frame matches the one after it
         def shape(j):
@@ -269,7 +271,13 @@ def build(group, idle_clip, takeoff_clip):
             if any(hd["t"] is t for hd in hand):
                 continue
             if i in t["f"]:
-                m = m | cv2.dilate(t["m"][t["f"].index(i)].astype(np.uint8), np.ones((5, 5), np.uint8)).astype(bool)
+                j = t["f"].index(i)
+                # never past the clip's edge (25 Nov 2026): a bird that reaches it without a hand-over is not drawn
+                # sliced; it is drawn only while it is whole
+                ins = inside_of(t)
+                if not all(ins[:j + 1]):
+                    continue
+                m = m | cv2.dilate(t["m"][j].astype(np.uint8), np.ones((5, 5), np.uint8)).astype(bool)
         out_take.append((f, soft(sky_tight(m, f, LB, solid))))
     # write
     name = f"pigeons_{group}"

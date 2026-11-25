@@ -28,7 +28,7 @@ namespace Ochrebound.EditorTools
         [Serializable] class WalkJ { public float bridge_top_px, landing_top_px; public float[] landing_x_px, door_px, lantern_px, chimney_px; }
         [Serializable] class MetaJ { public int[] canvas_px, plate_px; public int pad_px; public float ppm; }
         [Serializable] class Panel2J { public int[] origin_px, plate_px; public float[] seam_px; }
-        [Serializable] class MarksJ { public float[] road_top, forge_fire, oven_fire, anvil, chimney; }
+        [Serializable] class MarksJ { public float[] kiln_a, kiln_b, road_top, forge_fire, oven_fire, anvil, chimney; }
 
         static string Obj(string txt, string key)
         {
@@ -72,6 +72,14 @@ namespace Ochrebound.EditorTools
         [Serializable] class Pad4J { public float scale = 1f; }
         /// <summary>The planes are resampled to GPU-compressible sizes (tools/art/pad4.py: x16/17, recorded in pad4.json):
         /// imported at ppm times that, they cover exactly the same metres.</summary>
+        /// <summary>How many painted panels the street has (Panel 1 + every Art/HeroFrame/PanelN/panelN.json in a row).</summary>
+        internal static int PanelCount()
+        {
+            int n = 1;
+            while (File.Exists($"{Dir}/Panel{n + 1}/panel{n + 1}.json")) n++;
+            return n;
+        }
+
         static float PlaneScale()
         {
             var f = Dir + "/pad4.json";
@@ -116,6 +124,13 @@ namespace Ochrebound.EditorTools
             var litS = Premul(Mat("HeroFrame_Sprite", "Ochrebound/WorldLit"));
             var planeOrder = new System.Collections.Generic.Dictionary<string, int> { { "L0", -100 }, { "L1", -90 }, { "L2", -80 }, { "L3", -60 }, { "L4", -30 }, { "L5", 40 } };
             var planes = new System.Collections.Generic.Dictionary<string, Transform>();
+            // sorting contract (25 Nov 2026, four panels): the last panel of a plane takes planeOrder and each earlier one a
+            // step behind it (with 4: panel 1 = planeOrder - 3 ... panel 4 = planeOrder), so a later panel is drawn over the
+            // earlier one across the seam's feather and anything placed at planeOrder + k (clouds, the Titan, the giants,
+            // birds, flags, smoke) is in front of every panel of its plane. Before, panel N took planeOrder + N - 3: a 4th
+            // panel tied with that content (its L4 with the kiln smoke at -29, its L1 with the Titan, its L2 with the giants)
+            int nPanels = PanelCount();
+            if (nPanels > 7) Debug.LogError($"Ochrebound: {nPanels} panels would push a plane's first panel under the plane behind's content");
             foreach (var k in new[] { "L0", "L1", "L2", "L3", "L4", "L5" })
             {
                 var lj = JsonUtility.FromJson<LayerJ>(Obj(txt, k));
@@ -127,9 +142,8 @@ namespace Ochrebound.EditorTools
                 var sp = WorldPainterly.Import($"{Dir}/{lj.file}", ppm * PlaneScale(), Vector2.zero, 4096, true, maskR, 2048);
                 var go = new GameObject(k); go.transform.SetParent(root.transform, false);
                 go.transform.localPosition = new Vector3(-pad / ppm, -pad / ppm, 0f);
-                // sorting contract: a plane's panels take planeOrder - 2 (panel 1), - 1 (panel 2) and planeOrder (panel 3), so
-                // anything placed at planeOrder + k (giants, birds, clouds, the Titan) is in front of every panel of its plane
-                var sr = go.AddComponent<SpriteRenderer>(); sr.sprite = sp; sr.sharedMaterial = k == "L0" ? skyMat : lit; sr.sortingOrder = planeOrder[k] - 2;
+                // sorting contract (above): panel 1 is the furthest back of its plane's panels
+                var sr = go.AddComponent<SpriteRenderer>(); sr.sprite = sp; sr.sharedMaterial = k == "L0" ? skyMat : lit; sr.sortingOrder = planeOrder[k] - (nPanels - 1);
                 planes[k] = root.transform;
             }
 
@@ -170,6 +184,10 @@ namespace Ochrebound.EditorTools
                 string hostKey = name == "smoke" && planes.ContainsKey("L3") ? "L3" : sj.host;
                 var host = planes[hostKey];
                 int order = planeOrder[hostKey] + (name == "platen" ? 4 : 5);
+                // the couple on the balcony and the scribe's market stall in real motion (25 Nov 2026, owner: "the
+                // background characters should be in motion using video"): Flow loops keyed on magenta
+                // (tools/art/chroma_book.py), whole figures every frame, where the painted cut-outs stood
+                if ((name == "balcony" || name == "market") && Flip(name, sj, host, order, litS) != null) continue;
                 if (Rigs.TryGetValue(name, out var rig))
                 {
                     var at = W((sj.rect_px[0] + sj.rect_px[2]) / 2f, sj.rect_px[3]);
@@ -261,7 +279,19 @@ namespace Ochrebound.EditorTools
                 var m2 = JsonUtility.FromJson<Panel2J>(t2);
                 var marks = JsonUtility.FromJson<MarksJ>(Obj(t2, "marks_px")); allMarks.Add(marks);
                 WmAll = Mathf.Max(WmAll, m2.plate_px[0] / ppm);
-                float y = (plateH - marks.road_top[1]) / ppm;
+                // the children's lane (25 Nov 2026, the live audit D-04/D-05/D-06): the street's top band runs from the shop
+                // props' feet (canvas y ~1505-1515: the well, its pots, the anvil's stump, the baskets) to the deck's coping
+                // (~1525-1545). On the props' own line (panel 2's mark) or above it (panel 3's mark sat 30 px up) the
+                // children stood on them; a lane just in front of their feet passes them in front, and the porter's lane
+                // (canvas 1536) stays in front of the children
+                // Panel 4 (Old Kiln Square, 25 Nov 2026): its props stand further forward (the binder's trestles and the
+                // reader's shoes at ~1535, the walkway's front edge at ~1548), so its lane runs at the front edge, in front
+                // of all of them (a 7.7 cm step down from Panel 3's lane, walked like a riser)
+                // Panels 2 and 3 share one lane line (25 Nov 2026): at 1522 vs 1525 their roads met in a 1.3 cm lip, and the
+                // controller only climbs risers of 5 cm or more (smaller is "not a step"), so walking west Kai stopped dead
+                // at the Panel 2|3 join (x 29.2 m) and Ishia waited behind him; a join is level or a real step (Panel 4: 7.7 cm)
+                float laneCanvasY = pn == 4 ? 1543f : 1525f;
+                float y = (plateH - (laneCanvasY - pad)) / ppm;
                 roads.Add((pn == 2 ? RoadFromPx / ppm : (m2.seam_px[0] + m2.seam_px[1]) / 2f / ppm, y));
                 foreach (var k in new[] { "L0", "L1", "L2", "L3", "L4" })
                 {
@@ -270,12 +300,16 @@ namespace Ochrebound.EditorTools
                     var sp = WorldPainterly.Import($"{pdir}/{lj.file}", ppm * PlaneScale(), Vector2.zero, 8192, true, maskR, 4096);
                     var go = new GameObject($"{k} (panel {pn})"); go.transform.SetParent(planes[k], false);
                     go.transform.localPosition = new Vector3((m2.origin_px[0] - pad) / ppm, -pad / ppm, 0f);
-                    var sr = go.AddComponent<SpriteRenderer>(); sr.sprite = sp; sr.sharedMaterial = k == "L0" ? skyMat : lit; sr.sortingOrder = planeOrder[k] + pn - 3;   // over the last panel across the seam's feather; never above planeOrder (see the contract above)
-                    if (pn > 3) Debug.LogError($"Ochrebound: panel {pn} would break the sorting contract");
+                    var sr = go.AddComponent<SpriteRenderer>(); sr.sprite = sp; sr.sharedMaterial = k == "L0" ? skyMat : lit; sr.sortingOrder = planeOrder[k] - (nPanels - pn);   // over the last panel across the seam's feather; never above planeOrder (see the contract above)
                 }
                 foreach (var name in Keys(Obj(t2, "sprites")))
                 {
                     var sj = JsonUtility.FromJson<SpriteJ>(Obj(Obj(t2, "sprites"), name));
+                    // a framing leaf that does not reach the frame's bottom edge (Panel 3's corner bush, cut by its painting's
+                    // border 82 px above it) hangs in mid-air once a later panel continues the street past it: a dark blurred
+                    // blob drifting over the bridge (25 Nov 2026, "Panel 3 bottom-corner dark blobs"); only bottom-anchored
+                    // leaves frame the view
+                    if (sj.host == "L5" && pn < nPanels && sj.rect_px != null && sj.rect_px.Length == 4 && sj.rect_px[3] < plateH + pad - 8) continue;
                     var host = planes[sj.host]; int order = planeOrder[sj.host] + 5;
                     string path = $"{pdir}/{sj.file}";
                     // the stiff rigs (owner's triage, 23 Nov) play as painted flipbooks when tools/art/flipbook.py has made them
@@ -283,7 +317,8 @@ namespace Ochrebound.EditorTools
                     // the in-place workers (Flow loops of their own corner of the painting) draw one step behind the street,
                     // so the porter, who walks the street in front of their shops, always passes in front of them
                     string fkey = name == "blacksmith" ? "smith" : name;
-                    if ((name == "blacksmith" || name == "porter" || name == "baker" || name == "carpenter" || name == "scribe" || name == "potter")
+                    if ((name == "blacksmith" || name == "porter" || name == "baker" || name == "carpenter" || name == "scribe" || name == "potter"
+                         || name == "binder" || name == "reader")                       // Panel 4, Old Kiln Square (25 Nov 2026)
                         && Flip(fkey, sj, host, name == "porter" ? order : order - 1, litS) is FlipbookActor fa)
                     {
                         if (name == "blacksmith") smithFlip = fa;
@@ -360,13 +395,16 @@ namespace Ochrebound.EditorTools
                 go.AddComponent<BoxCollider2D>().size = new Vector2(x1 - x0, y1 - y0);
             }
             float bridge = (plateH - walk.bridge_top_px) / ppm, landing = (plateH - walk.landing_top_px) / ppm;
-            float stairX0 = 2580f / ppm, stairX1 = walk.landing_x_px[0] / ppm;
+            // the stair to the Door: one collider per PAINTED tread, its top on the tread's front edge (25 Nov 2026, the
+            // live audit D-14: four even boxes sat up to a full step off the six painted treads, so a boot hovered over
+            // the stone). Plate px, read off L4: each tread's nosing x and top y; the landing follows the last one
+            var treads = new[] { (2577f, 1403f), (2638f, 1363f), (2720f, 1308f), (2805f, 1249f), (2896f, 1205f), (2973f, 1167f) };
+            float stairX0 = treads[0].Item1 / ppm, stairX1 = 3031f / ppm;
             Solid("bridge walkway", -1f, stairX0, bridge - 2f, bridge);
-            int steps = 4;
-            for (int i = 0; i < steps; i++)
+            for (int i = 0; i < treads.Length; i++)
             {
-                float x0 = Mathf.Lerp(stairX0, stairX1, i / (float)steps), x1 = Mathf.Lerp(stairX0, stairX1, (i + 1) / (float)steps);
-                Solid($"stair {i + 1}", x0, x1 + (i == steps - 1 ? 0f : 0.01f), bridge - 2f, Mathf.Lerp(bridge, landing, (i + 1) / (float)steps));
+                float x0 = treads[i].Item1 / ppm, x1 = (i + 1 < treads.Length ? treads[i + 1].Item1 : 3031f) / ppm;
+                Solid($"stair {i + 1}", x0, x1 + 0.01f, bridge - 2f, (plateH - treads[i].Item2) / ppm);
             }
             float landX1 = WmAll > Wm ? SlopeFromPx / ppm : Wm + 1f;
             Solid("door landing", stairX1, landX1, landing - 2f, landing);
@@ -381,13 +419,19 @@ namespace Ochrebound.EditorTools
                 for (int r = 0; r < roads.Count; r++)
                 {
                     float x1 = r + 1 < roads.Count ? roads[r + 1].x0 : WmAll + 1f;
-                    Solid($"road (panel {r + 2})", roads[r].x0, x1, roads[r].y - 2f, roads[r].y);       // a joint of a few cm is a step
+                    Solid($"road (panel {r + 2})", roads[r].x0, x1, roads[r].y - 2f, roads[r].y);       // a joint of 5 cm or more is a step
+                    // a lip between the controller's skin (1 cm) and its smallest step (5 cm) is a wall to it: never build one
+                    if (r > 0 && Mathf.Abs(roads[r].y - roads[r - 1].y) is float lip && lip > 0.01f && lip < 0.05f)
+                        Debug.LogError($"Ochrebound: road (panel {r + 2}) meets road (panel {r + 1}) in a {lip * 100f:0.0} cm lip the kids cannot climb");
                 }
             }
             // the street's ends stop the kids a little inside the painting (the camera stops at the painting's edge, so a
             // wall right at the edge let a child walk half out of the picture)
             const float EndMargin = 0.7f;
-            Solid("wall west", -2f, EndMargin, -2f, Hm + 2f);
+            // the west end is the print shop's own front (25 Nov 2026, the live audit D-06: the children walked in among
+            // the press, its post and the printer); its counter's street edge is at ~5.2 m
+            const float PrintShopFront = 5.3f;
+            Solid("wall west", -2f, Mathf.Max(EndMargin, PrintShopFront), -2f, Hm + 2f);
             Solid("wall east", WmAll - EndMargin, WmAll + 2f, -2f, Hm + 2f);
 
             // Ishia, playable, where the painted girl walked; Kai standing a step behind her, as the painting set them
@@ -407,13 +451,20 @@ namespace Ochrebound.EditorTools
             var kDriver = kai.AddComponent<CharacterAnimationDriver>(); kDriver.Body = kBody; kDriver.Anim = kanim; kDriver.Sprite = ksr;
             var comp = kai.AddComponent<Companion>(); comp.Leader = body; comp.Body = kBody;
             if (kaiArt != null && kaiArt.Get("idle") != null) ksr.sprite = kaiArt.Get("idle").Drawings[0].Sprite;
-            var shadowSp = AssetDatabase.LoadAssetAtPath<Sprite>(ProjectSetup.Root + "/Art/World/actors/contact_shadow.png");
-            foreach (var (t, w) in new[] { (body.transform, 0.62f), (kai.transform, 0.66f) })
+            // their own, firmer ellipse (tools/art/figure_painter.py kid_shadow): at a jump's apex it is still a clear mark
+            var shadowSp = AssetDatabase.LoadAssetAtPath<Sprite>(ProjectSetup.Root + "/Art/World/actors/kid_shadow.png")
+                           ?? AssetDatabase.LoadAssetAtPath<Sprite>(ProjectSetup.Root + "/Art/World/actors/contact_shadow.png");
+            // 0.68 / 0.72 m x 0.22 m (25 Nov 2026: at 0.62 x 0.14 m it hid under the boots and, shrunk at a jump's apex, read as
+            // ~8 px of faint smudge; now the apex mark is ~0.5 x 0.15 m at half opacity, clear on the stones)
+            foreach (var (t, w) in new[] { (body.transform, 0.68f), (kai.transform, 0.72f) })
             {
                 if (shadowSp == null) break;
                 var sh = new GameObject("Contact shadow"); sh.transform.SetParent(t, false);
-                sh.transform.localPosition = new Vector3(0.02f, 0.015f, 0f); sh.transform.localScale = new Vector3(w, 0.55f, 1f);
+                sh.transform.localPosition = new Vector3(0.02f, 0.015f, 0f); sh.transform.localScale = new Vector3(w, 0.88f, 1f);
                 var s = sh.AddComponent<SpriteRenderer>(); s.sprite = shadowSp; s.sharedMaterial = ProjectSetup.SpriteUnlit; s.sortingOrder = 7;
+                // 25 Nov 2026 (owner: the shadow jumped into the air with them): it lies on the street or the stair tread
+                // straight below, shrinking and fading a little with the height of the jump
+                var gs = sh.AddComponent<GroundShadow>(); gs.Body = t.GetComponent<PlatformerController>(); gs.Offset = new Vector2(0.02f, 0.015f);
             }
             // a breath of the ground under their feet (owner, 24 Nov 2026: surface-matched footstep dust): limestone off the
             // deck, the stairs and the cobbles, pollen off the grass by the Door; read from the drawings' planted feet
@@ -478,6 +529,17 @@ namespace Ochrebound.EditorTools
             }
             foreach (var marks in allMarks)
             {
+                // Panel 4's bakery kilns (25 Nov 2026): two brick chimneys breathing thin smoke, live (the painted plumes
+                // were erased from the plate: painted smoke hangs frozen)
+                foreach (var (kn, kp) in new[] { ("Kiln chimney smoke (left)", marks.kiln_a), ("Kiln chimney smoke (right)", marks.kiln_b) })
+                {
+                    if (kp == null || kp.Length < 2) continue;
+                    var ks = Ps(kn, W(kp[0] + pad, kp[1] + pad), null, -29);
+                    { var mm = ks.main; mm.startLifetime = new ParticleSystem.MinMaxCurve(5f, 8f); mm.startSpeed = 0f; mm.startSize = new ParticleSystem.MinMaxCurve(0.22f, 0.4f); mm.startColor = new Color(0.94f, 0.92f, 0.9f, 0.10f); mm.maxParticles = 40; }
+                    { var e = ks.emission; e.rateOverTime = kn.Contains("left") ? 2.3f : 1.9f; var v = ks.velocityOverLifetime; v.enabled = true; v.space = ParticleSystemSimulationSpace.World; v.x = new ParticleSystem.MinMaxCurve(-0.12f, -0.04f); v.y = new ParticleSystem.MinMaxCurve(0.18f, 0.3f); v.z = new ParticleSystem.MinMaxCurve(0f, 0f); }
+                    { var sz = ks.sizeOverLifetime; sz.enabled = true; sz.size = new ParticleSystem.MinMaxCurve(1f, AnimationCurve.Linear(0, 0.6f, 1, 2.6f)); var n = ks.noise; n.enabled = true; n.strength = 0.1f; n.frequency = 0.25f; }
+                    { var c = ks.colorOverLifetime; c.enabled = true; var g = new Gradient(); g.SetKeys(new[] { new GradientColorKey(Color.white, 0), new GradientColorKey(Color.white, 1) }, new[] { new GradientAlphaKey(0, 0), new GradientAlphaKey(1, 0.25f), new GradientAlphaKey(0, 1) }); c.color = g; }
+                }
                 if (marks.forge_fire == null || marks.forge_fire.Length < 2) continue;      // only the panel with the smithy
                 // the forge and the oven: fire light that breathes, a glow on the wall; sparks off the anvil on each blow
                 Vector2 M(float[] px) => W(px[0] + pad, px[1] + pad);
@@ -730,7 +792,7 @@ namespace Ochrebound.EditorTools
 
         [Serializable] class GL3 { public string key, relief; public bool laugh; public string[] files, flows; public int[] box, tex; public float[] local_m; }
         [Serializable] class GL4 { public string key, file; public bool laugh; public int frames; }
-        [Serializable] class GJ4 { public int version; public float fps, scale, deck_y_px, layer_factor, ppm_tex; public int[] size_px, box, tex;
+        [Serializable] class GJ4 { public int version; public float fps, scale, deck_y_px, layer_factor, ppm_tex, look_radius, look_scale; public float[] mist_waist; public int[] size_px, box, tex;
                                    public int canvas_x0, canvas_y0; public float[] neck_px, local_m; public string plane, name, kind, relief; public GL4[] loops; }
         [Serializable] class GJ3 { public int version; public float fps, scale, flow_max_px, deck_y_px, layer_factor, ppm_tex; public int[] size_px;
                                    public int canvas_x0, canvas_y0; public float[] neck_px; public string plane, name; public GL3[] loops; }
@@ -874,7 +936,34 @@ namespace Ochrebound.EditorTools
                 });
             ga.Loops = loops.ToArray();
             go.transform.localPosition = lpos;
-            if (titan) AddTitanEcho(ga, host, planeOrder, unusedMat);
+            if (titan)
+            {
+                if (gj.look_radius > 0f) ga.LookRadius = gj.look_radius;
+                if (gj.look_scale > 0f) ga.LookScale = gj.look_scale;
+                if (gj.mist_waist != null && gj.mist_waist.Length == 2) ga.MistWaist = new Vector2(gj.mist_waist[0], gj.mist_waist[1]);
+                AddPalaceFront(root, key, host, ord + 1);
+                AddTitanEcho(ga, host, planeOrder, unusedMat);
+            }
+        }
+
+        [Serializable] class PalaceJ { public int[] canvas_px, size; }
+
+        /// <summary>Orom-Bael lies along the range behind the far palace (25 Nov 2026, tools/art/orom_titan.py): the
+        /// palace is part of the range's own plane (L1), which he is drawn over, so its front is cut out of L1 and drawn
+        /// again above him, on his layer (the same depth), with L1's own material.</summary>
+        static void AddPalaceFront(string root, string key, Transform layer, int order)
+        {
+            string png = $"{root}/{key}/palace_front.png", jp = $"{root}/{key}/palace_front.json";
+            if (!File.Exists(png) || !File.Exists(jp)) return;
+            var pj = JsonUtility.FromJson<PalaceJ>(File.ReadAllText(jp));
+            var sp = WorldPainterly.Import(png, ppm, new Vector2(0f, 1f), 2048, false, null, 512, true);
+            Material m = null;
+            foreach (var pl in UnityEngine.Object.FindObjectsByType<ParallaxLayer>(FindObjectsSortMode.None))
+                if (pl.name.Contains("L1")) { var r = pl.GetComponentInChildren<SpriteRenderer>(); if (r != null) { m = r.sharedMaterial; break; } }
+            var go = new GameObject("Palace in front of the Titan (L1's own)"); go.transform.SetParent(layer, false);
+            var sr = go.AddComponent<SpriteRenderer>(); sr.sprite = sp; sr.sortingOrder = order;
+            sr.sharedMaterial = m != null ? m : Mat("HeroFrame_Sprite", "Ochrebound/WorldLit");
+            var w = W(pj.canvas_px[0], pj.canvas_px[1]); go.transform.localPosition = new Vector3(w.x, w.y, 0f);
         }
 
         /// <summary>The Titan's laugh felt at its size: the painting's ink birds burst off the range around its face and
@@ -983,26 +1072,43 @@ namespace Ochrebound.EditorTools
             }
             float y = W(0f, sj.rect_px[3]).y;
             const float XA = 21.9f;                                   // the pile by the carpenter's post (the bakery's table ~4.1 m on)
+            // 25 Nov 2026 (the live audit, D-13): drawn at the clips' scale he stood 250 px tall at 768p, 1.7x the baker and
+            // 2x Kai; at 0.62 he is the baker's and the carpenter's height (~155 px), his sacks and his strides with him
+            const float K = 0.62f;
+            // and he walks the street's near lane, in front of the children (D-05: they stamped over his sacks): the porter,
+            // his sacks and his shadow sort above Kai (9) and Ishia (10), below the framing leaves (40)
+            order = 23;
             var go = new GameObject("Porter (his job)"); go.transform.SetParent(host, false);
+            go.transform.localScale = new Vector3(K, K, 1f);
             var sr = go.AddComponent<SpriteRenderer>(); sr.sharedMaterial = mat; sr.sortingOrder = order;
             var pr = go.AddComponent<PorterRoutine>();
             pr.Walk = Load("walk", pj.clips.walk); pr.Drop = Load("drop", pj.clips.drop); pr.Empty = Load("empty", pj.clips.empty); pr.Lift = Load("lift", pj.clips.lift);
             pr.Rest = Load("rest", pj.clips.rest); pr.RestAt = pj.plan.rest_at;
             sr.sprite = pr.Walk[0];
-            pr.Fps = pj.fps > 0 ? pj.fps : 24; pr.X0 = XA; pr.Y = y; pr.Offset = 3.0f;
+            pr.Fps = pj.fps > 0 ? pj.fps : 24; pr.X0 = XA; pr.Y = y; pr.Offset = 3.0f; pr.Scale = K; pr.Breather = Vector2.zero;
             var p = pj.plan;
             pr.WalkIn = p.walk_in; pr.WalkFrames = p.walk_frames; pr.DropIn = p.drop_in; pr.DropOut = p.drop_out;
             pr.EmptyIn = p.empty_in; pr.EmptyFrames = p.empty_frames; pr.LiftIn = p.lift_in; pr.LiftOut = p.lift_out;
             pr.WalkFrom = p.walk_from; pr.WalkTo = p.walk_to; pr.DropAt = p.drop_at; pr.EmptyFrom = p.empty_from; pr.EmptyTo = p.empty_to; pr.LiftAt = p.lift_at;
             go.transform.localPosition = new Vector3(XA, y, 0f);
             // the sacks lying at both ends (cut from the clips: the one he sets down, the one he heaves up), on the ground
-            foreach (var (file, x) in new[] { ("sack_drop.png", XA + p.drop_at), ("sack_lift.png", XA + p.lift_at) })
+            foreach (var (file, x) in new[] { ("sack_drop.png", XA + p.drop_at * K), ("sack_lift.png", XA + p.lift_at * K) })
             {
                 if (!File.Exists($"{dir}/{file}")) continue;
                 var sk = new GameObject($"Flour sack ({file})"); sk.transform.SetParent(host, false); sk.transform.localPosition = new Vector3(x, y, -0.05f);   // nearer than the shops' flipbooks (same order): a sack is never hidden behind the baker's matte
-                var ssr = sk.AddComponent<SpriteRenderer>(); ssr.sprite = WorldPainterly.Import($"{dir}/{file}", ppm, pivot, 2048, false, null, 512, true);
+                sk.transform.localScale = new Vector3(K, K, 1f);
+                var sackSp = WorldPainterly.Import($"{dir}/{file}", ppm, pivot, 2048, false, null, 512, true);
+                var ssr = sk.AddComponent<SpriteRenderer>(); ssr.sprite = sackSp;
                 ssr.sharedMaterial = mat; ssr.sortingOrder = order - 1;
                 if (file == "sack_drop.png") pr.SackDrop = ssr; else pr.SackLift = ssr;
+                // the rest of the pile / the bakery's stack: one more sack lying just behind it (a little further back on
+                // the street, a touch smaller with distance, outward from his path), so the sack he lifts is taken from a
+                // heap and the one he sets down joins one. Never mirrored: the drawings' pivot is his feet, not the sack's
+                var bk = new GameObject($"Flour sack behind ({file})"); bk.transform.SetParent(host, false);
+                bk.transform.localPosition = new Vector3(x + (file == "sack_drop.png" ? 0.22f : -0.22f), y + 0.06f, -0.04f);
+                bk.transform.localScale = new Vector3(K * 0.95f, K * 0.95f, 1f);
+                var bsr = bk.AddComponent<SpriteRenderer>(); bsr.sprite = sackSp; bsr.sharedMaterial = mat; bsr.sortingOrder = order - 3;
+                bsr.color = new Color(0.86f, 0.84f, 0.82f, 1f);
             }
             // a soft contact shadow under him, carried along
             var shadowSp = AssetDatabase.LoadAssetAtPath<Sprite>(ProjectSetup.Root + "/Art/World/actors/contact_shadow.png");

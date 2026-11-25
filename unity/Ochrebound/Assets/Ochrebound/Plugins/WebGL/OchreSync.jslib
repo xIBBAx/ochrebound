@@ -47,5 +47,11 @@ mergeInto(LibraryManager.library, {
   OchreFirstFrame: function () { try { if (typeof window.ochreFirstFrame === "function") window.ochreFirstFrame(); } catch (e) {} },
   OchreRequestFullscreen: function () { try { if (typeof window.ochreFullscreen === "function") window.ochreFullscreen(); } catch (e) {} },
   OchreIsFullscreen: function () { return document.fullscreenElement ? 1 : 0; },
-  OchreLog: function (ptr) { console.log(UTF8ToString(ptr)); }
+  OchreLog: function (ptr) { console.log(UTF8ToString(ptr)); },
+  // the page's in-memory copy of a giant's clip (a blob URL it fetched during the opening film), or "" (25 Nov 2026:
+  // a player pointed at the network re-fetched and aborted on every swap)
+  OchreGiantUrl: function (ptr) {
+    var f = UTF8ToString(ptr), u = (window.ochreGiantUrls && window.ochreGiantUrls[f]) || "";
+    var n = lengthBytesUTF8(u) + 1, b = _malloc(n); stringToUTF8(u, b, n); return b;
+  }
 });

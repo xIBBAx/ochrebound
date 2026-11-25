@@ -126,7 +126,7 @@ def far_backdrop_plane(panel, k):
 def far_sky():
     """The sky plane (L0) from the far backdrop: Panel 1's whole and clean (the opening view's own sky exact),
     Panels 2-3's empty (Panel 1's now covers the whole walk; their torn edges made a seam in the sky)."""
-    for panel in (1, 2, 3):
+    for panel in (1, 2, 3, 4, 5):
         d = ART if panel == 1 else ART / f"Panel{panel}"
         if not (d / "L0.png").exists():
             continue
@@ -154,7 +154,7 @@ def painted_only(a, panel, k, ox):
         # which on every camera but the hero frame's hangs in the sky over the next panel. Pixels the hero frame shows
         # stay. Far past Panel 1 the whole plane fades (Runtime CameraFade).
         if _PLATE is None:
-            _PLATE = np.asarray(Image.open(ROOT / "ArtDirection/plate_123_x2.png").convert("RGB")).astype(np.int16)
+            _PLATE = np.asarray(Image.open(ROOT / ("ArtDirection/plate_1234_x2.png" if (ROOT / "ArtDirection/plate_1234_x2.png").exists() else "ArtDirection/plate_123_x2.png")).convert("RGB")).astype(np.int16)
             hf_clean = np.asarray(Image.open(ROOT / "ArtDirection/hero_frame/plate_clean.png").convert("RGB")).astype(np.int16)
             _PLATE[:, :hf_clean.shape[1]] = hf_clean
         H, W = a.shape[:2]
@@ -205,7 +205,7 @@ def painted_only(a, panel, k, ox):
     if not src_p.exists():
         return a, False
     if _PLATE is None:
-        _PLATE = np.asarray(Image.open(ROOT / "ArtDirection/plate_123_x2.png").convert("RGB")).astype(np.int16)
+        _PLATE = np.asarray(Image.open(ROOT / ("ArtDirection/plate_1234_x2.png" if (ROOT / "ArtDirection/plate_1234_x2.png").exists() else "ArtDirection/plate_123_x2.png")).convert("RGB")).astype(np.int16)
         hf_clean = np.asarray(Image.open(ROOT / "ArtDirection/hero_frame/plate_clean.png").convert("RGB")).astype(np.int16)
         _PLATE[:, :hf_clean.shape[1]] = hf_clean                     # Panel 1's planes were cut from the children-free plate
     src = np.asarray(Image.open(src_p).convert("RGBA")).astype(np.int16)
@@ -311,7 +311,7 @@ def bridge_fill():
     shifted sideways by the offset whose surroundings match the hole's surroundings best, joins feathered."""
     global _PLATE
     if _PLATE is None:
-        _PLATE = np.asarray(Image.open(ROOT / "ArtDirection/plate_123_x2.png").convert("RGB")).astype(np.int16)
+        _PLATE = np.asarray(Image.open(ROOT / ("ArtDirection/plate_1234_x2.png" if (ROOT / "ArtDirection/plate_1234_x2.png").exists() else "ArtDirection/plate_123_x2.png")).convert("RGB")).astype(np.int16)
         hf_clean = np.asarray(Image.open(ROOT / "ArtDirection/hero_frame/plate_clean.png").convert("RGB")).astype(np.int16)
         _PLATE[:, :hf_clean.shape[1]] = hf_clean
     jobs = [(ART / "L4.png", ROOT / "ArtDirection/hero_frame/L4.png", 0)]
@@ -339,6 +339,8 @@ def bridge_fill():
             if st[i, 4] < 3000:
                 continue
             m = cv2.dilate((lab == i).astype(np.uint8), np.ones((9, 9), np.uint8)).astype(bool) & (a[..., 3] > 200)
+            if m.sum() < 200:                                    # the smear lies past the panel's seam (the next panel
+                continue                                         # covers it there; 25 Nov 2026, Panel 4's seam moved left)
             ys, xs_ = np.nonzero(m)
             ring = cv2.dilate(m.astype(np.uint8), np.ones((41, 41), np.uint8)).astype(bool) & ~m & ownd
             ry, rx = np.nonzero(ring)
@@ -631,7 +633,7 @@ def arch_openings():
     wall of fog. They are opened (alpha 0, 1.5 px soft) wherever the opening's haze is, so the far city and hills show
     through them at their own depth, as Panel 1's arches show its lower town. Only haze-coloured paint below the deck
     that reaches the plate's bottom edge counts (an arch opening is open to the bottom); stone, ivy, shadow stay."""
-    for panel in (2, 3):
+    for panel in (2, 3, 4, 5):
         p = ART / f"Panel{panel}" / "L4.png"
         if not p.exists():
             continue
@@ -743,7 +745,7 @@ def pinholes():
     import sys as _sys; _sys.path.insert(0, str(Path(__file__).resolve().parent))
     import pinholes as ph
     log = []
-    for rel in [f"L{i}.png" for i in range(1, 6)] + [f"Panel{p}/L{i}.png" for p in (2, 3) for i in range(1, 6)]:
+    for rel in [f"L{i}.png" for i in range(1, 6)] + [f"Panel{p}/L{i}.png" for p in (2, 3, 4, 5) for i in range(1, 6)]:
         p = ART / rel
         if not p.exists():
             continue
@@ -797,6 +799,49 @@ def ink():
             mk.write_text(sha(p))               # the plane is still "ours" for original() on the next run
         done.append(f"{tag} {st}")
     print("ink: " + ", ".join(done), flush=True)
+
+
+def opening_rims():
+    """The bridge arches' inner edges (25 Nov 2026, Arch #3 under the Door at the opening): where an arch was opened on a
+    street plane (the depth split for Panel 1, arch_openings() for the others) its edge pixels kept the painting's own
+    sky in the arch, nearly opaque, so a 1-2 px pale blue line traced the arch's curve over the courtyard and the far
+    city behind it: a matte rim. Within 4 px of an arch opening (an open region of the bridge rows that reaches the
+    plate's bottom), a light, cool pixel takes the colour of the stone just outside it (a normalised blur of the warm,
+    solid paint 5+ px away); its coverage, the arch's shape and everything else stay. Runs after ink()."""
+    for d in [ART] + [ART / f"Panel{n}" for n in (2, 3, 4, 5)]:
+        p = d / "L4.png"
+        if not p.exists():
+            continue
+        a = np.asarray(Image.open(p).convert("RGBA")).copy()
+        al = a[..., 3].astype(np.float32) / 255
+        zone = np.zeros(al.shape, bool); zone[1700:1974] = True
+        op = (al < 0.5) & zone
+        n, lab, st, _ = cv2.connectedComponentsWithStats(op.astype(np.uint8), 8)
+        keep = [i for i in range(1, n) if st[i, 4] >= 800 and st[i, 1] + st[i, 3] >= 1960]
+        op = np.isin(lab, keep)
+        if not op.any():
+            continue
+        dist = cv2.distanceTransform((~op).astype(np.uint8), cv2.DIST_L2, 3)
+        near = cv2.dilate(op.astype(np.uint8), np.ones((9, 9), np.uint8)).astype(bool)
+        lab_ = cv2.cvtColor(np.ascontiguousarray(a[..., :3]), cv2.COLOR_RGB2LAB).astype(np.float32)
+        L, A_, B_ = lab_[..., 0] / 2.55, lab_[..., 1] - 128, lab_[..., 2] - 128
+        cool = (B_ < 8) & (L > 42) & (np.abs(A_) < 10)
+        rim = near & (dist <= 4) & (al > 0.02) & cool & zone
+        good = (al > 0.9) & ~cool & (dist > 4) & zone
+        f = a[..., :3].astype(np.float32); w = good.astype(np.float32)
+        fill = None
+        for sig in (3, 6, 12):
+            num = cv2.GaussianBlur(f * w[..., None], (0, 0), sig); den = cv2.GaussianBlur(w, (0, 0), sig)
+            cand = num / np.maximum(den[..., None], 1e-6)
+            fill = np.where((den > 0.02)[..., None], cand, np.nan) if fill is None else \
+                np.where(np.isnan(fill) & (den > 0.002)[..., None], cand, fill)
+        ok = rim & ~np.isnan(fill[..., 0])
+        if not ok.any():
+            continue
+        a[..., :3][ok] = np.clip(fill[ok] + 0.5, 0, 255).astype(np.uint8)
+        Image.fromarray(a).save(p); (WK / (p.parent.name + "_" + p.name + ".written")).write_text(sha(p))
+        print(f"opening rims: {p.parent.name}/{p.name}: {int(ok.sum())} px of the painting's sky at the arches' edges "
+              f"took the stone's colour", flush=True)
 
 
 def sky_pad():
@@ -856,7 +901,7 @@ def sky_debris():
 def near_scraps():
     """Small pale islands left floating off Panels 2-3's near planes (the smoke that LaMa did not quite take, above
     the forge's roof, outside the smoke sprite): they hang in the sky. Gone."""
-    for d in (ART / "Panel2", ART / "Panel3"):
+    for d in (ART / "Panel2", ART / "Panel3", ART / "Panel4", ART / "Panel5"):
         p = d / "L4.png"
         if not p.exists():
             continue
@@ -1011,12 +1056,14 @@ def main():
     patches()
     sky_end()
     sprite_holes()
-    patches(only=("l0_sky_twin", "l0_sky_seam", "l2_arches", "l2_tower", "l3_chimney"))   # over what sprite_holes laid
+    patches(only=("l0_sky_twin", "l0_sky_seam", "l2_arches", "l2_tower", "l3_chimney",   # over what sprite_holes laid
+                  "p3_wellwall", "p3_east", "l3_terrace", "l2_cone", "l3_under_c"))      # (25 Nov: never under old paint)
     sky_end()                                                                 # the sky's right end over the twin again
     sky_pad()
     sky_debris()                                                              # last: nothing after it lays paint in the sky
     pinholes()
     ink()
+    opening_rims()                                                            # after ink: the arches' edges
     (OUT / "living.json").write_text(json.dumps(meta, indent=1))
     print("petals", len(meta["petals"]), "flags", len(meta["flags"]), "walkers", len(meta["walkers"]))
     pad4.apply()                                                     # GPU-compressible sizes

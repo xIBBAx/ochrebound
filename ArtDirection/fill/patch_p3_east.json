@@ -1,0 +1,11 @@
+{
+ "plane": "Panel3/L4.png",
+ "box": [
+  2950,
+  300,
+  3913,
+  1440
+ ],
+ "painting": "ArtDirection/fill/mag_p3_east_chatgpt.png",
+ "registration": "SIFT 759/911"
+}

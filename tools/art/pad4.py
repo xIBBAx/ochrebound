@@ -54,18 +54,19 @@ def _remark(p, before):
         key.write_text(sha(p))
 
 
-def _resample(a, normal):
+def _resample(a, normal, tw=None):
+    TW_ = tw or TW
     if normal:
         v = a[..., :3].astype(np.float32) / 127.5 - 1.0
-        im = [np.asarray(Image.fromarray(v[..., c]).resize((TW, TH), Image.LANCZOS)) for c in range(3)]
+        im = [np.asarray(Image.fromarray(v[..., c]).resize((TW_, TH), Image.LANCZOS)) for c in range(3)]
         v = np.dstack(im); v /= np.maximum(np.linalg.norm(v, axis=2, keepdims=True), 1e-6)
         rgb = np.clip((v + 1.0) * 127.5 + 0.5, 0, 255).astype(np.uint8)
-        al = np.asarray(Image.fromarray(a[..., 3]).resize((TW, TH), Image.LANCZOS)) if a.shape[2] == 4 else None
+        al = np.asarray(Image.fromarray(a[..., 3]).resize((TW_, TH), Image.LANCZOS)) if a.shape[2] == 4 else None
         return np.dstack([rgb, al]) if al is not None else rgb
     f = a.astype(np.float32) / 255.0
     al = f[..., 3]
-    pm = [np.asarray(Image.fromarray(f[..., c] * al).resize((TW, TH), Image.LANCZOS)) for c in range(3)]
-    al2 = np.clip(np.asarray(Image.fromarray(al).resize((TW, TH), Image.LANCZOS)), 0, 1)
+    pm = [np.asarray(Image.fromarray(f[..., c] * al).resize((TW_, TH), Image.LANCZOS)) for c in range(3)]
+    al2 = np.clip(np.asarray(Image.fromarray(al).resize((TW_, TH), Image.LANCZOS)), 0, 1)
     rgb = np.dstack(pm) / np.maximum(al2[..., None], 1e-4)
     rgb = np.where(al2[..., None] > 1e-4, rgb, 0)
     return (np.clip(np.dstack([rgb, al2]), 0, 1) * 255 + 0.5).astype(np.uint8)
@@ -80,18 +81,33 @@ def apply():
         if ent and sha(p) == ent["done"]:
             continue                                                  # already ours
         im = Image.open(p); w, h = im.size
-        if w > PW or h > PH:
-            raise SystemExit(f"{rel} is {w}x{h}, larger than {PW}x{PH}")
+        if h == TH and w in (TW, 2 * TW):
+            # already resampled (no painted plane is 2048 tall: they are 2174): padding it again would shrink it by 16/17
+            # a second time and overwrite the painted-size backup (25 Nov 2026: a rerun after a crash before pad4.json
+            # was written did exactly that); restore the painted-size planes first
+            raise SystemExit(f"pad4: {rel} is already {w}x{h}; its painted-size original is needed (pad4.json missing?)")
+        if h > PH:
+            raise SystemExit(f"{rel} is {w}x{h}, taller than {PW}x{PH}")
+        pw, tw = PW, TW
+        if w > PW:
+            # a wide panel (Panel 4, 25 Nov 2026: 5088 px): a container twice as wide, resampled by the same 16/17
+            # (8704 -> 8192, a power of two, so it still block-compresses; the builder imports panel planes up to 8192)
+            if w > 2 * PW:
+                raise SystemExit(f"{rel} is {w} px wide, wider than {2 * PW}")
+            pw, tw = 2 * PW, 2 * TW
+            print(f"pad4: {rel} {w} px wide: container {pw} -> {tw}")
         before = sha(p)
         bk = KEEP / rel; bk.parent.mkdir(parents=True, exist_ok=True); shutil.copy(p, bk)   # the exact original
         normal = p.stem.endswith("_n")
         a = np.asarray(im.convert("RGBA"))
-        big = np.zeros((PH, PW, 4), np.uint8)
+        big = np.zeros((PH, pw, 4), np.uint8)
         if normal:
             big[..., 0], big[..., 1], big[..., 2] = 128, 128, 255
         big[PH - h:, :w] = a                                          # empty rows on top, empty columns on the right
-        Image.fromarray(_resample(big, normal), "RGBA").save(p, compress_level=6)
+        Image.fromarray(_resample(big, normal, tw), "RGBA").save(p, compress_level=6)
         side["files"][rel] = {"size": [w, h], "orig": before, "done": sha(p)}
+        side["scale"] = SCALE
+        SIDE.write_text(json.dumps(side, indent=1))                   # recorded at once: a crash later never strands it
         _remark(p, before); n += 1
     side["scale"] = SCALE
     SIDE.write_text(json.dumps(side, indent=1))

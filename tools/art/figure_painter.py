@@ -241,9 +241,23 @@ def contact_shadow():
     Image.fromarray(img, "RGBA").save(DST / "contact_shadow.png")
 
 
+def kid_shadow():
+    """Ishia's and Kai's own shadow (25 Nov 2026): the same violet ellipse, firmer (an even core at 78 %, soft rim; the old one peaked at 59 % in its very centre), so at a
+    jump's apex, where Runtime GroundShadow shrinks it to 74 % and fades it to 60 %, it still reads clearly on the sunlit
+    stones below them (measured with the old one: 24 levels on the cobbles, near nothing on the stair treads)."""
+    W, H = 256, 64
+    y, x = np.mgrid[0:H, 0:W]
+    d = ((x - W / 2) / (W / 2)) ** 2 + ((y - H / 2) / (H / 2)) ** 2
+    t = np.clip((1 - d) / 0.55, 0, 1)
+    a = t * t * (3 - 2 * t)                     # an even core (to 45 % of the radius) with a soft rim: it reads as a disc
+    img = np.zeros((H, W, 4), np.uint8); img[..., :3] = (40, 30, 48); img[..., 3] = (a * 200).astype(np.uint8)
+    Image.fromarray(img, "RGBA").save(DST / "kid_shadow.png")
+
+
 def main():
     DST.mkdir(parents=True, exist_ok=True)
     contact_shadow()
+    kid_shadow()
     rigs = {"bones": {k: {"parent": v[0], "pivot": list(v[1])} for k, v in BONES.items()}, "skins": {}}
     for name, skin in SKINS.items():
         rigs["skins"][name] = write_skin(name, townsfolk_parts(skin), 256)
