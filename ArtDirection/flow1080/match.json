@@ -1,0 +1,206 @@
+{
+ "s23.mp4": {
+  "size": [
+   1920,
+   1080
+  ],
+  "frames": 143,
+  "match": "cinematic/porter_job/clip_rest_1.mp4",
+  "d": 0.41,
+  "next": "cinematic/porter_job/clip_drop_1.mp4",
+  "d_next": 6.1,
+  "ok": true
+ },
+ "s24.mp4": {
+  "size": [
+   1920,
+   1080
+  ],
+  "frames": 143,
+  "match": "cinematic/actors/clip_baker_2.mp4",
+  "d": 0.72,
+  "next": "cinematic/actors/clip_baker_1.mp4",
+  "d_next": 3.52,
+  "ok": true
+ },
+ "s25.mp4": {
+  "size": [
+   1920,
+   1080
+  ],
+  "frames": 143,
+  "match": "cinematic/actors/clip_carpenter_2.mp4",
+  "d": 0.67,
+  "next": "cinematic/actors/clip_carpenter_1.mp4",
+  "d_next": 2.85,
+  "ok": true
+ },
+ "s26.mp4": {
+  "size": [
+   1920,
+   1080
+  ],
+  "frames": 143,
+  "match": "cinematic/actors/clip_press_2.mp4",
+  "d": 0.74,
+  "next": "cinematic/actors/clip_press_1.mp4",
+  "d_next": 6.12,
+  "ok": true
+ },
+ "s27.mp4": {
+  "size": [
+   1920,
+   1080
+  ],
+  "frames": 143,
+  "match": "cinematic/actors/clip_scribe_2.mp4",
+  "d": 0.64,
+  "next": "cinematic/actors/clip_scribe_1.mp4",
+  "d_next": 3.0,
+  "ok": true
+ },
+ "s28.mp4": {
+  "size": [
+   1920,
+   1080
+  ],
+  "frames": 143,
+  "match": "cinematic/actors/clip_potter_2.mp4",
+  "d": 0.64,
+  "next": "cinematic/actors/clip_potter_1.mp4",
+  "d_next": 2.84,
+  "ok": true
+ },
+ "s29.mp4": {
+  "size": [
+   1920,
+   1080
+  ],
+  "frames": 143,
+  "match": "cinematic/actors/clip_potter_1.mp4",
+  "d": 0.64,
+  "next": "cinematic/actors/clip_potter_2.mp4",
+  "d_next": 2.74,
+  "ok": true
+ },
+ "s30.mp4": {
+  "size": [
+   1920,
+   1080
+  ],
+  "frames": 143,
+  "match": "cinematic/actors/clip_scribe_1.mp4",
+  "d": 0.67,
+  "next": "cinematic/actors/clip_scribe_2.mp4",
+  "d_next": 2.94,
+  "ok": true
+ },
+ "s31.mp4": {
+  "size": [
+   1920,
+   1080
+  ],
+  "frames": 143,
+  "match": "cinematic/actors/clip_press_1.mp4",
+  "d": 0.77,
+  "next": "cinematic/actors/clip_press_2.mp4",
+  "d_next": 6.39,
+  "ok": true
+ },
+ "s32.mp4": {
+  "size": [
+   1920,
+   1080
+  ],
+  "frames": 143,
+  "match": "cinematic/actors/clip_carpenter_1.mp4",
+  "d": 0.7,
+  "next": "cinematic/actors/clip_carpenter_2.mp4",
+  "d_next": 2.81,
+  "ok": true
+ },
+ "s33.mp4": {
+  "size": [
+   1920,
+   1080
+  ],
+  "frames": 143,
+  "match": "cinematic/actors/clip_baker_1.mp4",
+  "d": 0.7,
+  "next": "cinematic/actors/clip_baker_2.mp4",
+  "d_next": 3.57,
+  "ok": true
+ },
+ "s34.mp4": {
+  "size": [
+   1920,
+   1080
+  ],
+  "frames": 143,
+  "match": "cinematic/porter_job/clip_lift_2.mp4",
+  "d": 0.7,
+  "next": "cinematic/porter_job/clip_lift_1.mp4",
+  "d_next": 9.25,
+  "ok": true
+ },
+ "s35.mp4": {
+  "size": [
+   1920,
+   1080
+  ],
+  "frames": 143,
+  "match": "cinematic/porter_job/clip_lift_1.mp4",
+  "d": 0.96,
+  "next": "cinematic/porter_job/clip_lift_2.mp4",
+  "d_next": 9.47,
+  "ok": true
+ },
+ "s36.mp4": {
+  "size": [
+   1920,
+   1080
+  ],
+  "frames": 143,
+  "match": "cinematic/porter_job/clip_drop_1.mp4",
+  "d": 0.93,
+  "next": "cinematic/porter_job/clip_rest_1.mp4",
+  "d_next": 6.72,
+  "ok": true
+ },
+ "s37.mp4": {
+  "size": [
+   1920,
+   1080
+  ],
+  "frames": 94,
+  "match": "cinematic/porter_job/clip_walk_empty_1.mp4",
+  "d": 0.71,
+  "next": "cinematic/opening/flip_porter.mp4",
+  "d_next": 4.22,
+  "ok": true
+ },
+ "s38.mp4": {
+  "size": [
+   1920,
+   1080
+  ],
+  "frames": 94,
+  "match": "cinematic/opening/flip_porter.mp4",
+  "d": 0.63,
+  "next": "cinematic/porter_job/clip_walk_empty_1.mp4",
+  "d_next": 3.8,
+  "ok": true
+ },
+ "s39.mp4": {
+  "size": [
+   1920,
+   1080
+  ],
+  "frames": 94,
+  "match": "cinematic/opening/flip_smith.mp4",
+  "d": 0.53,
+  "next": "cinematic/opening/flip_porter.mp4",
+  "d_next": 52.03,
+  "ok": true
+ }
+}

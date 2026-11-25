@@ -74,6 +74,10 @@ PATCHES = {
     "l0_sky_seam": {"plane": "L0.png", "box": [1000, 200, 2200, 1100], "rule": "cleanup", "solid": True, "noreg": True,
                     "lowfreq": True, "feather": 120, "open_top": True,
                     "src": "cleanup/l0_sky_seam_chatgpt.png"},
+    # the far range above the old quarter (25 Nov, session ad20f0ac): at cams 8-16 the top of the view showed a washed,
+    # blocky patch on the mountain flank with ghosts of the far city in it (a white sliver, a pole with a yellow tip,
+    # a brown tick) left by the land/city split. ChatGPT cleaned the crop whole; the sky above the ridge stays open
+    "l1_range_wash": {"plane": "L1.png", "box": [1000, 200, 1640, 680], "rule": "cleanup", "no_open": True, "src": "cleanup/l1_range_wash_chatgpt.png"},
     "l3_chimney": {"plane": "L3.png", "box": [1100, 450, 1700, 900], "rule": "cleanup", "src": "cleanup/l3_chimney_chatgpt.png"},
     # the Door's join (24 Nov, session dd6e3c17): Panel 2's street plane began on a second copy of the boulder and
     # its coping, so the walk showed a doubled boulder at world x 14.4 m. ChatGPT repainted the join from the two panels'
@@ -92,6 +96,15 @@ PATCHES = {
     "l4_door_arch2_p2": {"plane": "Panel2/L4.png", "box": [0, 1224, 272, 1974], "rule": "given", "global_x0": 2760, "panel_x0": 3488,
                          "input": "session_dd6e/door_arch2_input.png", "hole": "session_dd6e/door_arch2_hole.npy",
                          "src": "session_dd6e/door_arch2_chatgpt.png", "melt": 6, "key": True},
+    # Panel 1's mid-town ends (25 Nov, session ad20f0ac): its right end was the painting's frame edge, a rock outcrop and
+    # a fig sapling cut by a straight vertical line (CameraFade dissolved the whole block past cam 18-24 to hide it,
+    # so houses vanished inside the bridge's arches as you walked). ChatGPT (GPT-6.2, thinking High) finished it: the
+    # slope runs on into one last small house whose quoined corner, eave and plinth close the town; the air beyond it
+    # painted flat magenta and opened. Faint specks right of the box are cleared. The CameraFade is gone.
+    "l3_corner": {"plane": "L3.png", "box": [2400, 700, 3360, 1980], "rule": "given", "global_x0": 2400, "panel_x0": 0,
+                  "input": "session_ad20/l3_corner_input.png", "hole": "session_ad20/l3_corner_hole.npy",
+                  "src": "session_ad20/l3_corner_chatgpt.png", "melt": 14, "key": True, "open_rgb": [1.0, 0.0, 1.0], "seam_band": [280, 470],
+                  "clear_right": True},
     "l3_block": {"plane": "L3.png", "box": [520, 640, 1880, 1660], "rule": "mass", "ground": 1652,
                  "limit": [1290, 1150, 1540, 1652], "extra": [[1170, 1222, 1305, 1312]]},
 }
@@ -268,6 +281,8 @@ def place_cleanup(name, painting, feather=40):
         alpha = alpha * known                                # (solid: the crop is all built; see-through cracks are filled)
         feather = np.clip(d / feather, 0, 1); feather = feather * feather * (3 - 2 * feather)
         opening = feather * cv2.GaussianBlur(bgk.astype(np.float32), (0, 0), 0.8)
+        if sp.get("no_open"):                                # the plane's own pale fill matches the key: never open it
+            opening[:] = 0
         alpha = alpha * (1 - opening)
         np.save(op, opening.astype(np.float32))
     elif op.exists():
@@ -289,6 +304,23 @@ def place_given(name):
     hole = np.load(FILL / sp["hole"])
     reg, how = register(np.asarray(Image.open(FILL / sp["src"]).convert("RGB")), inp, hole)
     src = inp.astype(np.float32) / 255
+    if sp.get("seam_band"):
+        # the repaint takes over along the path of least difference through an overlap band (crop x from..to), not on
+        # a straight line: dynamic programming over |repaint - painting| per row, the cut moving at most 1 px a row
+        b0, b1 = sp["seam_band"]
+        cost = np.abs(reg[:, b0:b1] - src[:, b0:b1]).mean(2)
+        cost = cv2.GaussianBlur(cost, (0, 0), 2.0) + 1e-3
+        H_, W_ = cost.shape
+        acc = cost.copy(); back = np.zeros((H_, W_), np.int8)
+        for y in range(1, H_):
+            l = np.r_[np.inf, acc[y - 1, :-1]]; r = np.r_[acc[y - 1, 1:], np.inf]; c = acc[y - 1]
+            st = np.stack([l, c, r]); k = st.argmin(0); acc[y] += st[k, np.arange(W_)]; back[y] = k - 1
+        path = np.zeros(H_, int); path[-1] = int(acc[-1].argmin())
+        for y in range(H_ - 1, 0, -1):
+            path[y - 1] = np.clip(path[y] + back[y, path[y]], 0, W_ - 1)
+        xx = np.arange(hole.shape[1])[None, :]
+        hole = xx >= (b0 + path)[:, None]
+        how += f"; seam through x {b0 + path.min()}-{b0 + path.max()} (mean |diff| on it {cost[np.arange(H_), path].mean() * 255:.1f}/255)"
     known = np.abs(src - KEY).sum(2) > 0.08
     ring = cv2.dilate(hole.astype(np.uint8), np.ones((61, 61), np.uint8)).astype(bool) & ~hole & known
     for c in range(3 if ring.sum() > 500 else 0):
@@ -302,6 +334,10 @@ def place_given(name):
         lk = cv2.cvtColor((KEY[None, None] * 255).astype(np.uint8), cv2.COLOR_RGB2LAB).astype(np.float32)[0, 0]
         sky = cv2.cvtColor((np.float32([[[0.72, 0.82, 0.95]]]) * 255).astype(np.uint8), cv2.COLOR_RGB2LAB).astype(np.float32)[0, 0]
         dk = np.minimum(np.sqrt(((lab - lk) ** 2).sum(2)), np.sqrt(((lab - sky) ** 2).sum(2)))
+        if sp.get("open_rgb"):                               # ChatGPT painted the open air in this flat key (magenta), and
+            # ONLY that is air (pale plaster is close to the sky key: it must not be opened)
+            lo = cv2.cvtColor((np.float32([[sp["open_rgb"]]]) * 255).astype(np.uint8), cv2.COLOR_RGB2LAB).astype(np.float32)[0, 0]
+            dk = np.sqrt(((lab - lo) ** 2).sum(2)) * 0.5      # its anti-aliased fringe counts as air too
         # open air is also whatever ChatGPT painted as flat sky (the ring tone-match may shift its colour away from
         # the reference): near-uniform (9 px local spread < 0.012) and clearly blue, in a sizeable connected field
         L = reg.mean(2); m = cv2.blur(L, (9, 9)); sd = np.sqrt(np.maximum(cv2.blur(L * L, (9, 9)) - m * m, 0))
@@ -309,6 +345,8 @@ def place_given(name):
         n_, lb_, st_, _ = cv2.connectedComponentsWithStats(flat, 8)
         flat = np.isin(lb_, [i for i in range(1, n_) if st_[i, 4] > 2000])
         flat = cv2.dilate(flat.astype(np.uint8), np.ones((5, 5), np.uint8)).astype(bool)   # no sky fringe on the ring
+        if sp.get("open_rgb"):
+            flat[:] = False
         built = cv2.morphologyEx(((dk > 14) & ~flat).astype(np.uint8), cv2.MORPH_CLOSE, np.ones((5, 5), np.uint8))
         built = cv2.morphologyEx(built, cv2.MORPH_OPEN, np.ones((3, 3), np.uint8))
         bs = cv2.GaussianBlur(built.astype(np.float32), (0, 0), 0.8)
@@ -316,6 +354,11 @@ def place_given(name):
         alpha = alpha * bs
     else:
         opening = None
+    if sp.get("open_rgb") and opening is not None:
+        # no key spill on the new paint: within 4 px of the opened air, the magenta cast is taken out of the edge pixels
+        near = cv2.dilate((opening > 0.5).astype(np.uint8), np.ones((9, 9), np.uint8)).astype(bool)
+        m = np.clip(np.minimum(reg[..., 0], reg[..., 2]) - reg[..., 1], 0, 1) * near
+        reg = reg.copy(); reg[..., 0] -= m; reg[..., 2] -= m
     ox = sp["box"][0] + sp["panel_x0"] - sp["global_x0"]
     x0, y0, x1, y1 = sp["box"]
     reg, alpha, hole = reg[:, ox:ox + (x1 - x0)], alpha[:, ox:ox + (x1 - x0)], hole[:, ox:ox + (x1 - x0)]
@@ -417,6 +460,8 @@ def apply_all(planes, patches=None):
         rgb = rgb / np.maximum(al, 1e-6)
         P2 = np.where(hole[..., None], np.dstack([rgb, al]), P)
         planes[sp["plane"]][y0:y1, x0:x1] = (np.clip(P2, 0, 1) * 255 + 0.5).astype(np.uint8)
+        if sp.get("clear_right"):                           # the plane ends here: nothing (not a faint speck) right of the box
+            planes[sp["plane"]][:, x1:, 3] = 0
         done[f"{sp['plane']}:{name}"] = int(hole.sum())
     return done
 

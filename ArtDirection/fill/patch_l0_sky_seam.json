@@ -1,0 +1,11 @@
+{
+ "plane": "L0.png",
+ "box": [
+  1000,
+  200,
+  2200,
+  1100
+ ],
+ "painting": "ArtDirection/fill/cleanup/l0_sky_seam_chatgpt.png",
+ "registration": "same framing, resized"
+}

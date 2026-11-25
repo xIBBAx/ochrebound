@@ -1,0 +1,96 @@
+{
+ "version": 4,
+ "kind": "titan",
+ "fps": 24,
+ "scale": 0.94,
+ "plane": "titan",
+ "name": "the Titan",
+ "size_px": [
+  1600,
+  900
+ ],
+ "canvas_x0": 0,
+ "canvas_y0": 0,
+ "neck_px": [
+  795.8281984334203,
+  44.760000000000005
+ ],
+ "deck_y_px": 147.0,
+ "box": [
+  488,
+  0,
+  703,
+  162
+ ],
+ "tex": [
+  672,
+  160,
+  661,
+  152
+ ],
+ "loops": [
+  {
+   "key": "help_boulder",
+   "laugh": false,
+   "file": "giants/T_help_boulder.mp4",
+   "frames": 190,
+   "src": [
+    1920,
+    1080
+   ],
+   "bytes": 897796
+  },
+  {
+   "key": "help_cloud",
+   "laugh": false,
+   "file": "giants/T_help_cloud.mp4",
+   "frames": 190,
+   "src": [
+    1920,
+    1080
+   ],
+   "bytes": 867301
+  },
+  {
+   "key": "help_shade",
+   "laugh": false,
+   "file": "giants/T_help_shade.mp4",
+   "frames": 190,
+   "src": [
+    1920,
+    1080
+   ],
+   "bytes": 914400
+  },
+  {
+   "key": "laugh_roar",
+   "laugh": true,
+   "file": "giants/T_laugh_roar.mp4",
+   "frames": 190,
+   "src": [
+    1920,
+    1080
+   ],
+   "bytes": 906838
+  },
+  {
+   "key": "laugh_stare",
+   "laugh": true,
+   "file": "giants/T_laugh_stare.mp4",
+   "frames": 182,
+   "src": [
+    1920,
+    1080
+   ],
+   "bytes": 810091,
+   "trim_end": "frames 0..181: frame 181 matches the rest drawing best (seam 0.87x the loop p95 step; the last step 188->189 is an upscaler jump)"
+  }
+ ],
+ "local_m": [
+  6.700565836909869,
+  7.614
+ ],
+ "layer_factor": 0.88,
+ "ppm_tex": 111.1111111111111,
+ "relief": "rest_relief.png"
+}

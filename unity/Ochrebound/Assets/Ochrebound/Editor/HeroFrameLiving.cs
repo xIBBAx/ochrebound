@@ -109,17 +109,9 @@ namespace Ochrebound.EditorTools
                               Transform ishia, Transform kai, Material lit, Material litS, Material skyMat, Vector2 doorC, string maskR)
         {
             float halfW = Hm / 2f * 16f / 9f;
-            // Panel 1's mid-town block (L3) belongs to Panel 1 only: Panels 2 and 3 have no plane at that depth, so it
-            // fades out once the walk is well past its seam, where the nearer houses already hide most of it
-            if (WmAll > Wm && planes.TryGetValue("L3", out var l3root))
-            {
-                var l3 = l3root.Find("L3");
-                if (l3 != null)
-                {
-                    var cf = l3.gameObject.AddComponent<CameraFade>();
-                    cf.From = Wm + 2.8f; cf.To = Wm + 8.8f;                 // camera x: Panel 1 ends at Wm (15.2 m)
-                }
-            }
+            // Panel 1's mid-town block (L3) is NOT faded out past its panel any more (25 Nov 2026): the dissolve made its
+            // houses vanish inside the bridge's arches as you walked. Its right end is a finished, painted house corner
+            // (tools/art/plane_patch.py "l3_corner"), so wherever the walk shows it, it reads as the last house of the town.
             var living = File.Exists(LivingDir + "/living.json") ? JsonUtility.FromJson<LivingJ>(File.ReadAllText(LivingDir + "/living.json")) : new LivingJ();
 
             // the one air, published to every shader; the cloud shadows that drift over the stone

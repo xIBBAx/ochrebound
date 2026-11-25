@@ -737,6 +737,23 @@ def sky_end():
     print(f"sky end: L0 {w} -> {out.shape[1]} px wide, painted sky from col {X0}", flush=True)
 
 
+def pinholes():
+    """Small see-through holes enclosed by solid paint (tools/art/pinholes.py), closed with each plane's own brushwork:
+    the sky showed through a hole in the forge's ceiling (Panel 2's street plane) at cam 22.5-24."""
+    import sys as _sys; _sys.path.insert(0, str(Path(__file__).resolve().parent))
+    import pinholes as ph
+    log = []
+    for rel in [f"L{i}.png" for i in range(1, 6)] + [f"Panel{p}/L{i}.png" for p in (2, 3) for i in range(1, 6)]:
+        p = ART / rel
+        if not p.exists():
+            continue
+        b, n, px = ph.fix(np.asarray(Image.open(p).convert("RGBA")))
+        if n:
+            Image.fromarray(b).save(p); (WK / (p.parent.name + "_" + p.name + ".written")).write_text(sha(p))
+            log.append(f"{rel} {n} holes {px} px")
+    print("pinholes: " + (", ".join(log) or "none"), flush=True)
+
+
 def ink():
     """Lost-and-found edges on every painted plane and cut-out (tools/art/ink_soften.py; owner, 24-25 Nov 2026: strip back
     heavy dark outlines on the background, the props and the background folk; only Kai and Ishia keep their hero ink).
@@ -998,6 +1015,7 @@ def main():
     sky_end()                                                                 # the sky's right end over the twin again
     sky_pad()
     sky_debris()                                                              # last: nothing after it lays paint in the sky
+    pinholes()
     ink()
     (OUT / "living.json").write_text(json.dumps(meta, indent=1))
     print("petals", len(meta["petals"]), "flags", len(meta["flags"]), "walkers", len(meta["walkers"]))

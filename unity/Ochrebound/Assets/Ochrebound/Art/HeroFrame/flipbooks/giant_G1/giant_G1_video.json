@@ -1,0 +1,110 @@
+{
+ "version": 4,
+ "kind": "giant",
+ "fps": 24,
+ "scale": 0.94,
+ "plane": "L2",
+ "name": "the King",
+ "size_px": [
+  1600,
+  900
+ ],
+ "canvas_x0": 2350,
+ "canvas_y0": 230,
+ "neck_px": [
+  686.7372792362769,
+  210.52
+ ],
+ "deck_y_px": 295.0,
+ "box": [
+  440,
+  0,
+  629,
+  747
+ ],
+ "tex": [
+  592,
+  704,
+  591,
+  702
+ ],
+ "loops": [
+  {
+   "key": "help_bread",
+   "laugh": false,
+   "file": "giants/G1_help_bread.mp4",
+   "frames": 190,
+   "src": [
+    1920,
+    1080
+   ],
+   "bytes": 3674765
+  },
+  {
+   "key": "help_shade",
+   "laugh": false,
+   "file": "giants/G1_help_shade.mp4",
+   "frames": 190,
+   "src": [
+    1920,
+    1080
+   ],
+   "bytes": 2518214
+  },
+  {
+   "key": "help_water",
+   "laugh": false,
+   "file": "giants/G1_help_water.mp4",
+   "frames": 190,
+   "src": [
+    1920,
+    1080
+   ],
+   "bytes": 3400959
+  },
+  {
+   "key": "idle",
+   "laugh": false,
+   "file": "giants/G1_idle.mp4",
+   "frames": 143,
+   "src": [
+    1920,
+    1080
+   ],
+   "bytes": 1694987
+  },
+  {
+   "key": "laugh",
+   "laugh": true,
+   "file": "giants/G1_laugh.mp4",
+   "frames": 190,
+   "src": [
+    1920,
+    1080
+   ],
+   "bytes": 2751368
+  },
+  {
+   "key": "laugh_ear",
+   "laugh": true,
+   "file": "giants/G1_laugh_ear.mp4",
+   "frames": 190,
+   "src": [
+    1920,
+    1080
+   ],
+   "bytes": 3037486
+  },
+  {
+   "key": "laugh_lean",
+   "laugh": true,
+   "file": "giants/G1_laugh_lean.mp4",
+   "frames": 190,
+   "src": [
+    1920,
+    1080
+   ],
+   "bytes": 3335293
+  }
+ ]
+}

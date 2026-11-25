@@ -1,0 +1,110 @@
+{
+ "version": 4,
+ "kind": "giant",
+ "fps": 24,
+ "scale": 0.94,
+ "plane": "L2",
+ "name": "the Queen",
+ "size_px": [
+  1600,
+  900
+ ],
+ "canvas_x0": 3550,
+ "canvas_y0": 230,
+ "neck_px": [
+  1114.6279411764706,
+  170.96
+ ],
+ "deck_y_px": 295.0,
+ "box": [
+  657,
+  0,
+  752,
+  706
+ ],
+ "tex": [
+  720,
+  672,
+  707,
+  664
+ ],
+ "loops": [
+  {
+   "key": "fan",
+   "laugh": false,
+   "file": "giants/G2_fan.mp4",
+   "frames": 190,
+   "src": [
+    1920,
+    1080
+   ],
+   "bytes": 2687360
+  },
+  {
+   "key": "help_fruit",
+   "laugh": false,
+   "file": "giants/G2_help_fruit.mp4",
+   "frames": 190,
+   "src": [
+    1920,
+    1080
+   ],
+   "bytes": 3543195
+  },
+  {
+   "key": "help_fruit2",
+   "laugh": false,
+   "file": "giants/G2_help_fruit2.mp4",
+   "frames": 190,
+   "src": [
+    1920,
+    1080
+   ],
+   "bytes": 3040796
+  },
+  {
+   "key": "help_shade",
+   "laugh": false,
+   "file": "giants/G2_help_shade.mp4",
+   "frames": 190,
+   "src": [
+    1920,
+    1080
+   ],
+   "bytes": 3635089
+  },
+  {
+   "key": "help_water",
+   "laugh": false,
+   "file": "giants/G2_help_water.mp4",
+   "frames": 190,
+   "src": [
+    1920,
+    1080
+   ],
+   "bytes": 3676886
+  },
+  {
+   "key": "laugh",
+   "laugh": true,
+   "file": "giants/G2_laugh.mp4",
+   "frames": 190,
+   "src": [
+    1920,
+    1080
+   ],
+   "bytes": 3114596
+  },
+  {
+   "key": "laugh_lorgnette",
+   "laugh": true,
+   "file": "giants/G2_laugh_lorgnette.mp4",
+   "frames": 190,
+   "src": [
+    1920,
+    1080
+   ],
+   "bytes": 2868415
+  }
+ ]
+}

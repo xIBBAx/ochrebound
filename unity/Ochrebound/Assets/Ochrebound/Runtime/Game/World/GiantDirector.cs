@@ -27,6 +27,7 @@ namespace Ochrebound.Game.World
         [Tooltip("For stills: the first notice comes this soon")] public float FirstGap = 6f;
         [Tooltip("Play: a rest in the shared pose between two helping actions (s): King and Queen")] public Vector2 HelpRest = new Vector2(8f, 26f);
         [Tooltip("Play: the same for the Titan, whose every movement is a landslide")] public Vector2 TitanRest = new Vector2(18f, 45f);
+        [Tooltip("Play: when each giant first moves (s): the King and Queen early and apart, the Titan late")] public Vector2 StartStagger = new Vector2(0.8f, 14f);
 
         System.Random rng;
         float nextNotice, lastT = -1f;
@@ -36,10 +37,27 @@ namespace Ochrebound.Game.World
 
         public void LiveReset()
         {
+            if (Application.isPlaying && Ochrebound.Game.LaunchArgs.Has("ochre-giants-qa"))
+            {   // QA (-ochre-giants-qa, ?ochre-giants-qa on the web): the giants notice and laugh every few seconds, so a
+                // capture sees many rest -> video -> rest switches (brightness parity, decode stalls)
+                FirstGap = 3f; Gap = new Vector2(3f, 5f); HelpRest = new Vector2(1f, 3f); TitanRest = new Vector2(2f, 4f);
+                StartStagger = new Vector2(0.5f, 3f); WorkerChance = 0f; TitanWeight = 1f;
+            }
             rng = new System.Random(Seed);
             nextNotice = FirstGap; lastT = -1f; bags.Clear();
             if (Giants == null) return;
-            foreach (var g in Giants) if (g != null) { g.ResetState(); g.Current = NextHelp(g); g.LastHelp = g.Current; g.QueuedLaugh = PickLaugh(g, -1); }
+            int order = 0;
+            foreach (var g in Giants) if (g != null)
+            {
+                g.ResetState(); g.Current = NextHelp(g); g.LastHelp = g.Current; g.QueuedLaugh = PickLaugh(g, -1);
+                // play: the three never start moving together (staggered first actions; at t = 0 all rest, so the
+                // opening frame is the stills' frame)
+                if (Application.isPlaying)
+                {
+                    g.LoopStart = g.Titan ? U(StartStagger.y * 0.6f, StartStagger.y) : U(StartStagger.x, StartStagger.y * 0.5f) + 2.5f * order++;
+                    if (g.Titan) g.ShiftAt = g.LoopStart;
+                }
+            }
         }
 
         float U(float a, float b) => a + (float)rng.NextDouble() * (b - a);
@@ -146,7 +164,7 @@ namespace Ochrebound.Game.World
                         g.Current = NextHelp(g); g.LastHelp = g.Current;
                         // play: a while in the shared pose before the next helping action (no back-to-back loops)
                         if (Application.isPlaying && g.State == GiantActor.Phase.Help)
-                        { var r = g.Titan ? TitanRest : HelpRest; g.LoopStart += U(r.x, r.y); }
+                        { var r = g.Titan ? TitanRest : HelpRest; g.LoopStart += U(r.x, r.y); if (g.Titan) g.ShiftAt = g.LoopStart; }
                     }
                 }
                 g.StepLook(t, dt);
