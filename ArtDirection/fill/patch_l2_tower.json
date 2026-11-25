@@ -1,0 +1,11 @@
+{
+ "plane": "L2.png",
+ "box": [
+  1100,
+  400,
+  1900,
+  1000
+ ],
+ "painting": "ArtDirection/fill/cleanup/l2_tower_chatgpt.png",
+ "registration": "117/163 inliers, scale 1.0001, mean error 16.9/255"
+}

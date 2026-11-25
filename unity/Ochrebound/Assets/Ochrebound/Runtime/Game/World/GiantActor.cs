@@ -1,5 +1,7 @@
 using System;
+using System.IO;
 using UnityEngine;
+using UnityEngine.Video;
 
 namespace Ochrebound.Game.World
 {
@@ -7,9 +9,13 @@ namespace Ochrebound.Game.World
     /// A big person of the cruel upper city: the King, the Queen, or the ugly Titan behind the mountains (owner, 24 Nov
     /// 2026: "their default action is helping their own city's people, then they look at us and laugh, then back to
     /// their place, shaped differently, helping again; the same thing must not happen again and again"). Every loop is
-    /// a painted Google Flow clip that starts and ends on the same drawing (tools/art/giants.py flip3), so any loop can
-    /// follow any other with no pop. Loops are 12 fps keys; GiantLit blends each key into the next along its optical
-    /// flow (_FlowTex), so the motion is continuous at any frame rate. <see cref="GiantDirector"/> chooses what comes
+    /// a painted Google Flow clip that starts and ends on the same drawing, so any loop can follow any other with no pop.
+    /// Since 25 Nov 2026 (owner: "the original video's quality and motion as it is, nothing manipulated"; "crisp 1080p")
+    /// a loop is the clip's OWN 24 fps frames (tools/art/giants.py video): matted, occluded by the aqueduct it stands
+    /// behind, packed as colour over coverage in a small H.264 file in StreamingAssets/giants, played by a VideoPlayer
+    /// into a render texture that GiantLit draws over the rest drawing (the loops' shared first frame). Two lanes, each
+    /// prepared while the giant rests: the next helping loop, and the next laugh (chosen ahead), so nothing waits on a
+    /// decode when he notices someone. In the editor's stills the rest drawing stands in. <see cref="GiantDirector"/> chooses what comes
     /// next and whom to look at; this component plays it, turns the upper body toward the live target (the parapet and
     /// what the stone hides never move) and, for the Titan, lifts the veil of far air when it laughs.
     /// </summary>
@@ -29,6 +35,8 @@ namespace Ochrebound.Game.World
             public float DeckV;            // ...above this line (the parapet: below it the stone hides him)
             public float Aspect;           // texture width / height
             public Texture2D Relief;       // the Titan: Depth Anything V2 relief at the key's size (near = 1)
+            public string File;            // the loop's packed video, relative to StreamingAssets (giants/G1_laugh.mp4)
+            public int Frames;             // its frame count at 24 fps
         }
 
         public enum Phase { Help, Notice, Laugh, Settle }
@@ -37,6 +45,9 @@ namespace Ochrebound.Game.World
         public bool Titan;
         public Loop[] Loops;
         public float KeyFps = 12f;
+        [Tooltip("The loops' shared first drawing at the video's box (the giant at rest, and the stills' stand-in)")] public Sprite Rest;
+        [Tooltip("Packed video texture size: width, 2 x height (colour over coverage)")] public Vector2Int VideoSize;
+        [Tooltip("Seconds to fade between the rest drawing and a playing clip (the clip begins and ends on that drawing)")] public float VideoFade = 0.35f;
         [Header("Titan veil (far air) when not laughing")]
         // hidden, the valley mist is closed over it (nothing of it shows: a 20 % "barely there" face read as a ghost
         // printed over the mountains in every walk frame, 24 Nov); laughing, the mist parts and it stands solid
@@ -47,10 +58,100 @@ namespace Ochrebound.Game.World
         [NonSerialized] public int Current, LastHelp = -1, LastLaugh = -1;
         [NonSerialized] public float LoopStart, NoticeAt, LaughAt = -999f;   // LaughAt: when the current (or last) laugh began
         [NonSerialized] public Transform Target;
+        [NonSerialized] public int QueuedLaugh = -1, PendingHelp = -1;   // chosen ahead by the director: prepared before they are needed
         [NonSerialized] public float Look, LookVel, Lean, LeanVel, Visible;
 
         SpriteRenderer sr;
         MaterialPropertyBlock mpb;
+
+        // play: lane 0 holds the current or next helping loop, lane 1 the current or next laugh
+        sealed class Lane
+        {
+            public VideoPlayer Vp; public RenderTexture Rt;
+            public int Loop = -1; public bool Prepared, Started, Finished, Failed;
+            public float StartedAt;
+        }
+        Lane[] lanes;
+        int shown = -1, runLoop = -1; float runStart = float.NaN, mix, lastShowT = -1f;
+        static readonly int VideoTexId = Shader.PropertyToID("_VideoTex"), VideoMixId = Shader.PropertyToID("_VideoMix"), VideoTexelId = Shader.PropertyToID("_VideoTexel");
+
+        /// <summary>True when this giant plays its loops from video (play mode, a v4 build).</summary>
+        public bool UsesVideo => Application.isPlaying && Rest != null && VideoSize.x > 0 && Loops != null && Loops.Length > 0 && !string.IsNullOrEmpty(Loops[0].File);
+
+        static string UrlFor(string file)
+        {
+            string root = Application.streamingAssetsPath;
+            return root.Contains("://") ? root + "/" + file : Path.Combine(root, file);
+        }
+
+        void EnsureLanes()
+        {
+            if (lanes != null) return;
+            lanes = new Lane[2];
+            for (int i = 0; i < 2; i++)
+            {
+                var L = new Lane();
+                var go = new GameObject($"{DisplayName} video lane {i}") { hideFlags = HideFlags.DontSave };
+                go.transform.SetParent(transform, false);
+                L.Rt = new RenderTexture(VideoSize.x, VideoSize.y, 0, RenderTextureFormat.ARGB32, RenderTextureReadWrite.sRGB)
+                { name = $"{DisplayName} lane {i}", wrapMode = TextureWrapMode.Clamp, filterMode = FilterMode.Bilinear, useMipMap = false };
+                L.Rt.Create();
+                var vp = go.AddComponent<VideoPlayer>();
+                vp.playOnAwake = false; vp.source = VideoSource.Url; vp.renderMode = VideoRenderMode.RenderTexture; vp.targetTexture = L.Rt;
+                vp.audioOutputMode = VideoAudioOutputMode.None; vp.isLooping = false; vp.skipOnDrop = true; vp.waitForFirstFrame = true;
+                vp.prepareCompleted += _ => L.Prepared = true;
+                vp.loopPointReached += _ => L.Finished = true;
+                vp.errorReceived += (_, msg) => { L.Failed = true; Debug.LogWarning($"[giant] {DisplayName}: {msg}"); };
+                L.Vp = vp;
+                lanes[i] = L;
+            }
+        }
+
+        void Load(Lane L, int loop)
+        {
+            if (loop < 0 || loop >= Loops.Length || string.IsNullOrEmpty(Loops[loop].File)) return;
+            if (L.Loop == loop && !L.Started && !L.Finished && !L.Failed) return;          // already loaded and unplayed
+            L.Loop = loop; L.Prepared = L.Started = L.Finished = L.Failed = false;
+            L.Vp.Stop(); L.Vp.url = UrlFor(Loops[loop].File); L.Vp.Prepare();
+        }
+
+        bool Running(Lane L) => L.Started && !L.Finished && !L.Failed;
+
+        /// <summary>Has the current loop played out (the director moves on only then; a clip that starts late is never cut).</summary>
+        public bool LoopDone(float t)
+        {
+            float dur = Duration(Current);
+            if (!UsesVideo || lanes == null) return t >= LoopStart + dur;
+            if (t < LoopStart) return false;
+            var L = lanes[IsLaugh(Current) ? 1 : 0];
+            if (L.Loop == Current && (L.Finished || L.Failed)) return true;
+            if (L.Loop == Current && L.Started) return t >= L.StartedAt + dur + 3f;     // a stalled decode never holds him for ever
+            return t >= LoopStart + dur + 4f;                                          // never prepared: he stays at rest
+        }
+
+        void StepVideo(float t)
+        {
+            EnsureLanes();
+            float dt = lastShowT < 0f ? 0f : Mathf.Clamp(t - lastShowT, 0f, 0.1f); lastShowT = t;
+            bool laugh = IsLaugh(Current);
+            var L = lanes[laugh ? 1 : 0];
+            if (runLoop != Current || runStart != LoopStart)
+            {   // a new run of a loop: a lane whose earlier run of it is over is loaded afresh
+                runLoop = Current; runStart = LoopStart;
+                if (L.Loop == Current && (L.Started || L.Failed)) L.Loop = -1;
+            }
+            // keep both lanes loaded with what comes next (prepared while he rests or does the other thing)
+            int helpWant = !laugh ? Current : PendingHelp, laughWant = laugh ? Current : QueuedLaugh;
+            if (helpWant >= 0 && !Running(lanes[0]) && !(shown == 0 && mix > 0.01f)) Load(lanes[0], helpWant);
+            if (laughWant >= 0 && !Running(lanes[1]) && !(shown == 1 && mix > 0.01f)) Load(lanes[1], laughWant);
+            if (t >= LoopStart && L.Loop == Current && L.Prepared && !L.Started && !L.Failed)
+            { L.Vp.Play(); L.Started = true; L.StartedAt = t; }
+            bool live = L.Loop == Current && L.Started && !L.Finished && !L.Failed && L.Vp.frame >= 1;
+            int li = laugh ? 1 : 0;
+            if (live) shown = li;
+            float want = live ? 1f : 0f;
+            mix = Mathf.MoveTowards(mix, want, VideoFade > 0f ? dt / VideoFade : 1f);
+        }
         static readonly int NextId = Shader.PropertyToID("_NextTex"), FlowId = Shader.PropertyToID("_FlowTex"),
             BlendId = Shader.PropertyToID("_Blend"), FlowScaleId = Shader.PropertyToID("_FlowScale"),
             PivotId = Shader.PropertyToID("_LookPivot"), AngleId = Shader.PropertyToID("_LookAngle"),
@@ -62,7 +163,15 @@ namespace Ochrebound.Game.World
 
         void OnEnable() { sr = GetComponent<SpriteRenderer>(); mpb ??= new MaterialPropertyBlock(); }
 
-        public float Duration(int i) => Loops != null && i >= 0 && i < Loops.Length && Loops[i].Keys != null ? Loops[i].Keys.Length / KeyFps : 1f;
+        void OnDestroy()
+        {
+            if (lanes == null) return;
+            foreach (var L in lanes) { if (L.Vp != null) L.Vp.Stop(); if (L.Rt != null) { L.Rt.Release(); Destroy(L.Rt); } }
+            lanes = null;
+        }
+
+        public float Duration(int i) => Loops == null || i < 0 || i >= Loops.Length ? 1f
+            : Loops[i].Frames > 0 ? Loops[i].Frames / 24f : Loops[i].Keys != null && Loops[i].Keys.Length > 0 ? Loops[i].Keys.Length / KeyFps : 1f;
         public bool IsLaugh(int i) => Loops != null && i >= 0 && i < Loops.Length && Loops[i].Laugh;
 
         /// <summary>The point the giant looks from (its neck), in world space, for aiming at a target.</summary>
@@ -86,6 +195,9 @@ namespace Ochrebound.Game.World
         {
             State = Phase.Help; Current = 0; LastHelp = 0; LastLaugh = -1; LoopStart = 0f; NoticeAt = 0f; LaughAt = -999f; Target = null;
             Look = LookVel = Lean = LeanVel = 0f; Visible = 0f;
+            QueuedLaugh = PendingHelp = -1;
+            if (lanes != null) foreach (var L in lanes) { L.Vp.Stop(); L.Loop = -1; L.Prepared = L.Started = L.Finished = L.Failed = false; }
+            mix = 0f; shown = -1; runLoop = -1; runStart = float.NaN; lastShowT = -1f;
             Show(0f);
         }
 
@@ -127,17 +239,36 @@ namespace Ochrebound.Game.World
             if (sr == null) OnEnable();
             if (sr == null || Loops == null || Loops.Length == 0) return;
             var l = Loops[Mathf.Clamp(Current, 0, Loops.Length - 1)];
-            if (l.Keys == null || l.Keys.Length == 0) return;
+            bool keys = l.Keys != null && l.Keys.Length > 0;
+            if (!keys && Rest == null) return;
             if (transform.localPosition != l.LocalPos) transform.localPosition = l.LocalPos;
-            float f = Mathf.Max(0f, (t - LoopStart) * KeyFps);
-            int n = l.Keys.Length, i = Mathf.Clamp(Mathf.FloorToInt(f), 0, n - 1);
-            float blend = Mathf.Clamp01(f - i);
-            if (sr.sprite != l.Keys[i]) sr.sprite = l.Keys[i];
             sr.GetPropertyBlock(mpb);
-            var next = l.Keys[(i + 1) % n];
-            if (next != null) mpb.SetTexture(NextId, next.texture);
-            if (l.Flows != null && i < l.Flows.Length && l.Flows[i] != null) { mpb.SetTexture(FlowId, l.Flows[i]); mpb.SetFloat(BlendId, blend); }
-            else mpb.SetFloat(BlendId, 0f);
+            if (UsesVideo)
+            {   // the rest drawing underneath, the clip's own frame over it while it plays
+                StepVideo(t);
+                if (sr.sprite != Rest) sr.sprite = Rest;
+                mpb.SetFloat(BlendId, 0f);
+                if (shown >= 0 && mix > 0f) mpb.SetTexture(VideoTexId, lanes[shown].Rt);
+                mpb.SetFloat(VideoMixId, shown >= 0 ? mix : 0f);
+                mpb.SetVector(VideoTexelId, new Vector4(1f / VideoSize.x, 1f / VideoSize.y, 0f, 0f));
+            }
+            else if (!keys)
+            {   // a video build in the editor's stills: the rest drawing
+                if (sr.sprite != Rest) sr.sprite = Rest;
+                mpb.SetFloat(BlendId, 0f); mpb.SetFloat(VideoMixId, 0f);
+            }
+            else
+            {
+                float f = Mathf.Max(0f, (t - LoopStart) * KeyFps);
+                int n = l.Keys.Length, i = Mathf.Clamp(Mathf.FloorToInt(f), 0, n - 1);
+                float blend = Mathf.Clamp01(f - i);
+                if (sr.sprite != l.Keys[i]) sr.sprite = l.Keys[i];
+                var next = l.Keys[(i + 1) % n];
+                if (next != null) mpb.SetTexture(NextId, next.texture);
+                if (l.Flows != null && i < l.Flows.Length && l.Flows[i] != null) { mpb.SetTexture(FlowId, l.Flows[i]); mpb.SetFloat(BlendId, blend); }
+                else mpb.SetFloat(BlendId, 0f);
+                mpb.SetFloat(VideoMixId, 0f);
+            }
             mpb.SetVector(FlowScaleId, new Vector4(l.FlowScale.x, l.FlowScale.y, 0f, 0f));
             mpb.SetVector(PivotId, new Vector4(l.NeckUV.x, l.NeckUV.y, 0f, 0f));
             mpb.SetFloat(AngleId, Look);

@@ -39,7 +39,7 @@ namespace Ochrebound.Game.World
             rng = new System.Random(Seed);
             nextNotice = FirstGap; lastT = -1f; bags.Clear();
             if (Giants == null) return;
-            foreach (var g in Giants) if (g != null) { g.ResetState(); g.Current = NextHelp(g); g.LastHelp = g.Current; }
+            foreach (var g in Giants) if (g != null) { g.ResetState(); g.Current = NextHelp(g); g.LastHelp = g.Current; g.QueuedLaugh = PickLaugh(g, -1); }
         }
 
         float U(float a, float b) => a + (float)rng.NextDouble() * (b - a);
@@ -58,12 +58,23 @@ namespace Ochrebound.Game.World
             return k;
         }
 
-        int NextLaugh(GiantActor g)
+        int PickLaugh(GiantActor g, int not)
         {
             var ls = new List<int>();
-            for (int i = 0; i < g.Loops.Length; i++) if (g.Loops[i].Laugh && i != g.LastLaugh) ls.Add(i);
+            for (int i = 0; i < g.Loops.Length; i++) if (g.Loops[i].Laugh && i != not) ls.Add(i);
             if (ls.Count == 0) for (int i = 0; i < g.Loops.Length; i++) if (g.Loops[i].Laugh) ls.Add(i);
-            return ls.Count == 0 ? NextHelp(g) : ls[rng.Next(ls.Count)];
+            return ls.Count == 0 ? -1 : ls[rng.Next(ls.Count)];
+        }
+
+        int NextLaugh(GiantActor g)
+        {   // the laugh was chosen ahead (its clip is already prepared); the one after is chosen now, never the same twice running
+            int k = g.QueuedLaugh >= 0 && g.IsLaugh(g.QueuedLaugh) ? g.QueuedLaugh : PickLaugh(g, g.LastLaugh);
+            if (k < 0) return NextHelp(g);
+            g.QueuedLaugh = PickLaugh(g, k);
+            // the helping loop he goes back to: the one he was resting before (if any), else chosen now, so its clip is
+            // prepared while he laughs
+            if (g.PendingHelp < 0) g.PendingHelp = NextHelp(g);
+            return k;
         }
 
         Transform PickTarget(Camera cam)
@@ -109,13 +120,15 @@ namespace Ochrebound.Game.World
                 // resting in the shared pose and noticed: the laugh comes now, not after the rest
                 if (Application.isPlaying && g.State == GiantActor.Phase.Notice && t < g.LoopStart && t >= g.NoticeAt)
                 {
+                    if (!g.IsLaugh(g.Current)) g.PendingHelp = g.Current;      // the helping loop he was about to begin
                     g.Current = NextLaugh(g); g.LastLaugh = g.Current; g.State = GiantActor.Phase.Laugh; g.LaughAt = t; g.LoopStart = t;
                 }
                 for (int guard = 0; guard < 64; guard++)
                 {
                     float dur = g.Duration(g.Current);
-                    if (t < g.LoopStart + dur) break;
-                    g.LoopStart += dur;
+                    if (!g.LoopDone(t)) break;
+                    // a video loop ends when its clip has played out (now); a key loop on its own clock
+                    g.LoopStart = g.UsesVideo ? Mathf.Max(t, g.LoopStart) : g.LoopStart + dur;
                     // at the shared drawing: what next
                     if (g.State == GiantActor.Phase.Notice && g.LoopStart >= g.NoticeAt)
                     {
@@ -124,7 +137,7 @@ namespace Ochrebound.Game.World
                     else if (g.State == GiantActor.Phase.Laugh)
                     {
                         g.State = GiantActor.Phase.Settle; g.Target = null;
-                        g.Current = NextHelp(g); g.LastHelp = g.Current;
+                        g.Current = g.PendingHelp >= 0 ? g.PendingHelp : NextHelp(g); g.PendingHelp = -1; g.LastHelp = g.Current;
                         nextNotice = g.LoopStart + U(Gap.x, Gap.y);
                     }
                     else

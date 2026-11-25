@@ -565,7 +565,301 @@ def flip3(name, clips, scale=0.4, key_fps=12, only=None):
     (out_dir / f"giant_{name}.json").write_text(json.dumps(res, indent=1))
 
 
+def piers(inp):
+    """The aqueduct's piers alone (the vertical stone runs below its deck, as occluder() finds them)."""
+    f = inp.astype(np.float32) / 255
+    L = f @ np.float32([0.299, 0.587, 0.114])
+    hsv = cv2.cvtColor(inp, cv2.COLOR_RGB2HSV).astype(np.float32) / 255
+    st = ((L > 0.55) & (f[..., 2] - f[..., 0] < 0.06) & (hsv[..., 1] < 0.3)).astype(np.uint8)
+    st = cv2.morphologyEx(st, cv2.MORPH_CLOSE, np.ones((5, 5), np.uint8))
+    vert = cv2.morphologyEx(cv2.morphologyEx(st, cv2.MORPH_OPEN, np.ones((121, 1), np.uint8)), cv2.MORPH_OPEN, np.ones((5, 5), np.uint8))
+    return vert > 0
+
+
+def aqueduct_parts(inp):
+    """The aqueduct in front of a giant, split by what may ever pass in front of it (owner, 25 Nov 2026: zero rigid or
+    impossible overlaps). A giant stands BEHIND the aqueduct: its piers and every deck below the top one ALWAYS hide him
+    (nothing he does can bring him through the arcade). Only the top deck, the parapet he leans on, may have his hands,
+    forearms or what he pours lying over it, and only where the clip itself shows them there. The 12 rows above the
+    parapet's upper edge never occlude (fingers on the coping). Returns (always, band) as soft masks."""
+    f = inp.astype(np.float32) / 255
+    L = f @ np.float32([0.299, 0.587, 0.114])
+    hsv = cv2.cvtColor(inp, cv2.COLOR_RGB2HSV).astype(np.float32) / 255
+    st = ((L > 0.55) & (f[..., 2] - f[..., 0] < 0.06) & (hsv[..., 1] < 0.3)).astype(np.uint8)
+    st = cv2.morphologyEx(st, cv2.MORPH_CLOSE, np.ones((5, 5), np.uint8))
+    vert = cv2.morphologyEx(cv2.morphologyEx(st, cv2.MORPH_OPEN, np.ones((121, 1), np.uint8)), cv2.MORPH_OPEN, np.ones((5, 5), np.uint8)) > 0
+    hor = cv2.morphologyEx(cv2.morphologyEx(st, cv2.MORPH_OPEN, np.ones((1, 301), np.uint8)), cv2.MORPH_OPEN, np.ones((9, 9), np.uint8))
+    n, lb, sts, _ = cv2.connectedComponentsWithStats(hor, 8)
+    deck = np.isin(lb, [i for i in range(1, n) if sts[i, 2] > 0.4 * hor.shape[1]])
+    h, w = deck.shape
+    top = np.where(deck.any(0), deck.argmax(0), h)
+    top = cv2.erode(top.astype(np.float32).reshape(1, -1), np.ones((1, 41), np.uint8)).ravel().astype(int)
+    rows = np.arange(h)[:, None]
+    # the top deck: from its upper edge down through the contiguous deck run (with a 6 px tolerance for mortar lines)
+    run = deck.astype(np.uint8)
+    run = cv2.morphologyEx(run, cv2.MORPH_CLOSE, np.ones((7, 1), np.uint8)).astype(bool)
+    below_top = rows >= top[None, :]
+    first_gap = np.where((~run & below_top).any(0), np.argmax(~run & below_top, 0), h)
+    band = (rows >= top[None, :]) & (rows < first_gap[None, :]) & deck.any(0)[None, :]
+    keep = rows > top[None, :] + 12
+    always = (vert | deck) & ~band & keep           # piers and lower decks: always in front of him
+    band = band & keep                              # the top deck (piers' heads included): only where the clip says
+    soft = lambda m: cv2.GaussianBlur(m.astype(np.float32), (0, 0), 0.8)
+    return soft(always), soft(band)
+
+
+def aqueduct_depth(img, tag):
+    """The aqueduct (and anything else as near) in a far view, from Depth Anything V2 (small, ONNX, local): the arcade
+    a giant stands behind reads near and flat; the hills, the town and the sky seen through its arches read far (owner,
+    25 Nov 2026: zero impossible overlaps; the pale-and-neutral stone test also took the pale clouds for stone, so the
+    King's robe had square bites where clouds were). Split by Otsu above the sky; the near masses only (no specks).
+    Returns (always, band) like aqueduct_parts: the top deck band (from the parapet's upper edge down through the deck's
+    thickness) may show his hands or what he pours where the clip says so; everything else near always hides him."""
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
+    import plate_layers as pl
+    tmp = G / f"_depth_{tag}.png"; out = G / f"_depth_{tag}.npy"
+    Image.fromarray(img).save(tmp)
+    pl.depth(str(tmp), out)
+    d = np.load(out); tmp.unlink()
+    v = d[d > 0.2]
+    t, _ = cv2.threshold((v * 255).astype(np.uint8).reshape(-1, 1), 0, 255, cv2.THRESH_BINARY + cv2.THRESH_OTSU)
+    near = (d > t / 255.0).astype(np.uint8)
+    near = cv2.morphologyEx(near, cv2.MORPH_OPEN, np.ones((5, 5), np.uint8))
+    n, lb, st, _ = cv2.connectedComponentsWithStats(near, 8)
+    near = np.isin(lb, [i for i in range(1, n) if st[i, 4] > 0.002 * near.size])
+    h, w = near.shape
+    rows = np.arange(h)[:, None]
+    has = near.any(0)
+    top = np.where(has, near.argmax(0), h)
+    # the deck's thickness: in columns with an opening under the deck, from the top edge to the first far row below it
+    below = rows >= top[None, :]
+    gap = np.where((~near & below).any(0), np.argmax(~near & below, 0), h)
+    th = gap - top
+    ok = has & (th > 4) & (th < h // 3)
+    deck = int(np.median(th[ok])) if ok.any() else 40
+    # only the highest deck is his parapet: a column whose near top is a lower deck (the upper arcade there recedes
+    # behind him or is absent) gets no band, its lower deck always hides him
+    top_ref = float(np.percentile(top[has], 20)) if has.any() else 0.0
+    at_top = has & (top < top_ref + 30)
+    band = near & (rows >= top[None, :]) & (rows < top[None, :] + deck + 3) & at_top[None, :]
+    keep = rows > top[None, :] + 12
+    soft = lambda m: cv2.GaussianBlur(m.astype(np.float32), (0, 0), 0.8)
+    return soft(near & ~band & keep), soft(band & keep)
+
+
+def _bleed(rgb, a):
+    """Straight colour carried outward from the solid interior (push-pull: normalised blurs at growing radii), so a 4:2:0
+    video never fringes a soft edge with the colour of nothing."""
+    have = (a > 0.5).astype(np.float32)
+    out = rgb.copy(); filled = have > 0
+    for sg in (1.5, 3, 6, 12, 24, 48, 96):
+        w = cv2.GaussianBlur(have, (0, 0), sg)
+        c = cv2.GaussianBlur(rgb * have[..., None], (0, 0), sg)
+        ok = (~filled) & (w > 1e-3)
+        out[ok] = c[ok] / w[ok, None]
+        filled |= ok
+    if not filled.all():
+        out[~filled] = out[filled].mean(0) if filled.any() else 0.5
+    return out
+
+
+def video(name, clips, scale=0.94):
+    """Flow loops -> the clip's OWN 24 fps frames, matted and occluded, as a packed video (owner, 24-25 Nov 2026:
+    "the original video's quality and motion as it is, nothing manipulated"; "crisp 1080p"): colour (straight, edges
+    bled) over alpha (sRGB-encoded grey), H.264, one file per loop in StreamingAssets/giants, plus the rest pose (the
+    loops' shared first frame) as a sprite in the key convention. At `scale` 0.94 the frames carry the far plane's own
+    density (219 px/m), so a 1080p or 1440p screen never upsamples them. The depth rule is aqueduct_parts()."""
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
+    import subprocess
+    import tempfile
+    import flipbook as fb
+    import hero_frame_grade as hg
+    titan = name == "T"
+    G = _dir(name)
+    pj = json.loads((G / f"{name}_pair.json").read_text())
+    A = np.asarray(Image.open(G / f"{name}_chatgpt1.png").convert("RGB"))
+    Bc = np.asarray(Image.open(G / f"{name}_clean_reg.png").convert("RGB"))
+    K = np.load(G / f"{name}_key_matte.npy").astype(np.uint8)
+    H, W = A.shape[:2]
+    M1 = np.float32(pj["to_input"]["M"]); T = np.float32(pj["colour"])
+    IW, IH = pj["size"]
+    Bw = cv2.warpAffine(Bc, M1, (IW, IH), flags=cv2.INTER_LINEAR, borderMode=cv2.BORDER_REFLECT)
+    if titan:
+        always = band = np.zeros((IH, IW), np.float32); twin_struct = None
+    else:
+        # the game's far view as it ships now (the planes after every repaint); the registration is unchanged
+        view = G / f"{name}_view_now.png"
+        inp = np.asarray(Image.open(view if view.exists() else G / f"{name}_input.png").convert("RGB"))
+        always, band = aqueduct_depth(inp, f"{name}_game")
+        tw_a, tw_b = aqueduct_depth(Bw, f"{name}_twin")
+        twin_struct = ((tw_a + tw_b) > 0.5).astype(np.uint8)
+    region = cv2.dilate(K, np.ones((241, 241), np.uint8)).astype(bool)
+    if titan:
+        kyb = np.nonzero(K.any(1))[0].max(); region[kyb + 15:] = False
+    static = ~region
+    Kw = cv2.warpAffine(K.astype(np.float32), M1, (IW, IH)) > 0.5
+    ys, xs = np.nonzero(Kw)
+    top = ys.min(); hgt = ys.max() - top
+    by, bx = np.nonzero(Kw[top:top + max(8, hgt // 6)])
+    neck = (float(bx.mean()), float(top + hgt * 0.28))
+    deck_rows = np.nonzero((always + band > 0.5).any(1))[0] if not titan else np.array([], int)
+    deck_y = float(deck_rows.min()) if len(deck_rows) else float(ys.max())
+    fade = np.ones((IH, IW), np.float32)
+    if titan:
+        kt, kb = float(ys.min()), float(ys.max())
+        y = np.arange(IH, dtype=np.float32)[:, None]
+        r = np.clip((kb - 6 - y) / max(1.0, 0.4 * (kb - kt)), 0, 1)
+        fade = np.broadcast_to(r * r * (3 - 2 * r), (IH, IW)).astype(np.float32)
+    # one box for every loop: the giant's whole reach (the matte never leaves `region`), in the game's view
+    Rw = cv2.warpAffine(region.astype(np.uint8), M1, (IW, IH), flags=cv2.INTER_NEAREST) > 0
+    yy, xx = np.nonzero(Rw)
+    x0, y0, x1, y1 = max(0, xx.min()), max(0, yy.min()), min(IW, xx.max() + 1), min(IH, yy.max() + 1)
+    w_, h_ = int(round((x1 - x0) * scale)), int(round((y1 - y0) * scale))
+    wp, hp = -(-w_ // 16) * 16, -(-h_ // 16) * 16
+    sa = ROOT / "unity/Ochrebound/Assets/StreamingAssets/giants"; sa.mkdir(parents=True, exist_ok=True)
+    out_dir = ROOT / "unity/Ochrebound/Assets/Ochrebound/Art/HeroFrame/flipbooks" / f"giant_{name}"
+    out_dir.mkdir(parents=True, exist_ok=True)
+    hw, hh = W // 2, H // 2
+    Bs = cv2.resize(Bc, (hw, hh), interpolation=cv2.INTER_AREA)
+    Rs = cv2.resize(region.astype(np.uint8), (hw, hh), interpolation=cv2.INTER_NEAREST).astype(bool)
+    srgb = lambda x: np.where(x <= 0.0031308, x * 12.92, 1.055 * np.power(np.clip(x, 0, 1), 1 / 2.4) - 0.055)
+    res = {"version": 4, "kind": "titan" if titan else "giant", "fps": 24, "scale": scale,
+           "plane": "titan" if titan else "L2", "name": {"G1": "the King", "G2": "the Queen", "T": "the Titan"}.get(name, name),
+           "size_px": [IW, IH], "canvas_x0": pj["canvas_x0"], "canvas_y0": pj["canvas_y0"], "neck_px": neck, "deck_y_px": deck_y,
+           "box": [int(x0), int(y0), int(x1 - x0), int(y1 - y0)], "tex": [wp, hp, w_, h_], "loops": []}
+    if titan:
+        half_w = TITAN["half_h"] * TITAN["view_w"] / TITAN["view_h"]
+        ppm_v = TITAN["view_w"] / (2 * half_w)
+        res["local_m"] = [TITAN["cam"] - half_w + x0 / ppm_v - TITAN["factor"] * (TITAN["cam"] - TITAN["ref"]), 2 * TITAN["half_h"] - y0 / ppm_v]
+        res.update({"layer_factor": TITAN["factor"], "ppm_tex": ppm_v * scale})
+    rest_done = False
+    for k, clip in clips.items():
+        cap = cv2.VideoCapture(str(clip)); src_fps = cap.get(cv2.CAP_PROP_FPS) or 24.0
+        raw = []
+        while True:
+            ok, f = cap.read()
+            if not ok:
+                break
+            raw.append(cv2.cvtColor(f, cv2.COLOR_BGR2RGB))
+        cap.release()
+        src_w, src_h = raw[0].shape[1], raw[0].shape[0]
+        fr = [cv2.resize(f, (W, H), interpolation=cv2.INTER_AREA) for f in raw]; del raw
+        fr = fb.colour_lock(fb.stabilise_to(fr, A, static), A, static)
+        al = []
+        for f in fr:
+            fs = cv2.resize(f, (hw, hh), interpolation=cv2.INTER_AREA)
+            m, d = matte_pair(fs, Bs, Rs, keep_frac=0.004, reach=150 if titan else 100)
+            if titan:
+                m = decloud(m, fs)
+            soft = np.clip((cv2.GaussianBlur(d, (0, 0), 0.6) - 7.0) / 9.0, 0, 1)
+            a = np.where(cv2.erode(m, np.ones((3, 3), np.uint8)) > 0, 1.0, soft * cv2.dilate(m, np.ones((3, 3), np.uint8))).astype(np.float32)
+            seen = (d < 10).astype(np.uint8)
+            al.append((a, seen))
+        n = len(fr)
+        tmp = Path(tempfile.mkdtemp(prefix=f"giant_{name}_{k}_", dir="/tmp/claude-1000"))
+        covered = []
+        for i in range(n):
+            a = np.median(np.stack([al[(i - 1) % n][0], al[i][0], al[(i + 1) % n][0]]), 0)
+            a = cv2.resize(a, (W, H), interpolation=cv2.INTER_LINEAR)
+            fw = cv2.warpAffine(fr[i].astype(np.float32), M1, (IW, IH), flags=cv2.INTER_LANCZOS4)
+            aw = np.clip(cv2.warpAffine(a, M1, (IW, IH), flags=cv2.INTER_LINEAR), 0, 1) * fade
+            if not titan:
+                sw = cv2.warpAffine(cv2.resize(al[i][1], (W, H), interpolation=cv2.INTER_NEAREST), M1, (IW, IH), flags=cv2.INTER_NEAREST)
+                occ = np.clip(always + band * cv2.dilate(sw & twin_struct, np.ones((19, 19), np.uint8)), 0, 1)
+                covered.append(float((aw * always > 0.5).sum()))
+                aw = aw * (1 - occ)
+            col = np.clip(fw * T[:, 0] + T[:, 1], 0, 255) / 255
+            cc, ac = col[y0:y1, x0:x1], aw[y0:y1, x0:x1]
+            cs = cv2.resize(cc * ac[..., None], (w_, h_), interpolation=cv2.INTER_AREA)
+            as_ = np.clip(cv2.resize(ac, (w_, h_), interpolation=cv2.INTER_AREA), 0, 1)
+            straight = cs / np.maximum(as_[..., None], 1e-4)
+            straight = _bleed(np.clip(straight, 0, 1), as_)
+            pc_ = np.zeros((hp, wp, 3), np.float32); pa_ = np.zeros((hp, wp), np.float32)
+            pc_[hp - h_:, :w_] = straight; pa_[hp - h_:, :w_] = as_
+            pc_[:hp - h_] = pc_[hp - h_:hp - h_ + 1]; pc_[:, w_:] = pc_[:, w_ - 1:w_]
+            packed = np.concatenate([pc_, np.repeat(srgb(pa_)[..., None], 3, 2)], 0)
+            Image.fromarray((np.clip(packed, 0, 1) * 255 + 0.5).astype(np.uint8)).save(tmp / f"{i:04d}.png")
+            if i == 0 and not rest_done:
+                rgba = np.dstack([pc_, pa_])
+                rp = out_dir / "rest.png"
+                Image.fromarray((np.clip(rgba, 0, 1) * 255 + 0.5).astype(np.uint8), "RGBA").save(rp)
+                hg.edge_premultiply(rp)
+                rest_done = True
+        del fr, al
+        dst = sa / f"{name}_{k}.mp4"
+        cmd = ["ffmpeg", "-v", "error", "-y", "-framerate", "24", "-i", str(tmp / "%04d.png"),
+               "-vf", "scale=out_color_matrix=bt709:out_range=tv,format=yuv420p",
+               "-c:v", "libx264", "-preset", "slow", "-crf", "12", "-tune", "animation", "-profile:v", "high",
+               "-g", "48", "-colorspace", "bt709", "-color_primaries", "bt709", "-color_trc", "bt709", "-color_range", "tv",
+               "-movflags", "+faststart", "-an", str(dst)]
+        subprocess.run(cmd, check=True)
+        for p_ in tmp.glob("*.png"):
+            p_.unlink()
+        tmp.rmdir()
+        res["loops"].append({"key": k, "laugh": k.startswith("laugh"), "file": f"giants/{dst.name}", "frames": n,
+                             "src": [src_w, src_h], "bytes": dst.stat().st_size})
+        print(f"{name} {k}: {n} frames from {src_w}x{src_h} -> {wp}x{hp} (x2 packed), {dst.stat().st_size // 1024} KB; "
+              f"pier-covering px removed per frame max {max(covered) if covered else 0:.0f}", flush=True)
+    (out_dir / f"giant_{name}_video.json").write_text(json.dumps(res, indent=1))
+    return res
+
+
+def audit(name, clips, every=4):
+    """Depth gate (owner, 25 Nov 2026: "the King laughs and comes close while the bridge stays rigid, overlapping in the
+    wrong visual relationship: that class of overlap must never happen"). A giant stands BEHIND the aqueduct, so no part
+    of him may ever cover one of its piers: per sampled frame, the share of the clip's own piers (inside the giant's
+    reach) that his matte covers. A clip whose giant walks through the arcade scores high and is rejected."""
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
+    import flipbook as fb
+    G = _dir(name)
+    pj = json.loads((G / f"{name}_pair.json").read_text())
+    A = np.asarray(Image.open(G / f"{name}_chatgpt1.png").convert("RGB"))
+    Bc = np.asarray(Image.open(G / f"{name}_clean_reg.png").convert("RGB"))
+    K = np.load(G / f"{name}_key_matte.npy").astype(np.uint8)
+    H, W = A.shape[:2]
+    region = cv2.dilate(K, np.ones((241, 241), np.uint8)).astype(bool)
+    static = ~region
+    hw, hh = W // 2, H // 2
+    Bs = cv2.resize(Bc, (hw, hh), interpolation=cv2.INTER_AREA)
+    Rs = cv2.resize(region.astype(np.uint8), (hw, hh), interpolation=cv2.INTER_NEAREST).astype(bool)
+    P = piers(Bs) & Rs
+    out = {}
+    sheet = []
+    for k, clip in clips.items():
+        allf = fb.frames_of(clip, 24)
+        use = list(range(0, len(allf), every))
+        fr = fb.colour_lock(fb.stabilise_to([cv2.resize(allf[i], (W, H), interpolation=cv2.INTER_AREA) for i in use], A, static), A, static)
+        del allf
+        worst, wi, wimg = 0.0, 0, None
+        cov = []
+        for i, f in zip(use, fr):
+            fs = cv2.resize(f, (hw, hh), interpolation=cv2.INTER_AREA)
+            m, _ = matte_pair(fs, Bs, Rs, keep_frac=0.004, reach=100)
+            c = float((m.astype(bool) & P).sum()) / max(1, int(P.sum()))
+            cov.append(c)
+            if c > worst:
+                worst, wi = c, i
+                show = fs.copy(); show[m.astype(bool) & P] = (255, 0, 255); wimg = show
+        out[k] = {"max": round(worst, 4), "frame": wi, "mean": round(float(np.mean(cov)), 4)}
+        print(f"{name} {k}: piers covered max {worst * 100:.1f} % (frame {wi}), mean {np.mean(cov) * 100:.1f} %", flush=True)
+        if wimg is not None:
+            sheet.append(cv2.resize(wimg, (640, int(640 * hh / hw))))
+    if sheet:
+        Image.fromarray(np.concatenate(sheet, 0)).save(G / f"{name}_audit.jpg", quality=85)
+    (G / f"{name}_audit.json").write_text(json.dumps(out, indent=1))
+    return out
+
+
 if __name__ == "__main__":
+    if sys.argv[1] == "audit":
+        audit(sys.argv[2], {p.stem.split("_", 1)[1]: p for p in sorted(_dir(sys.argv[2]).glob(f"{sys.argv[2]}_*.mp4"))
+                            if len(sys.argv) < 4 or p.stem.split("_", 1)[1] in sys.argv[3].split(",")})
+        raise SystemExit
+    if sys.argv[1] == "video":
+        sel = sys.argv[3].split(",") if len(sys.argv) > 3 else None
+        clips = {p.stem.split("_", 1)[1]: p for p in sorted(_dir(sys.argv[2]).glob(f"{sys.argv[2]}_*.mp4"))}
+        video(sys.argv[2], {k: v for k, v in clips.items() if not sel or k in sel})
+        raise SystemExit
     if sys.argv[1] == "input":
         make_input(sys.argv[2])
     elif sys.argv[1] == "key":

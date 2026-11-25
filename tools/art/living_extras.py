@@ -689,6 +689,50 @@ def patches():
     print("patches: " + ", ".join(f"{k} ({v} px)" for k, v in done.items()), flush=True)
 
 
+def sky_end():
+    """The sky plane's right end (owner, 24-25 Nov 2026: no hard edges, no flat fills): L0's painted sky stopped at canvas
+    col 3752 in a flat band and ended at 3948, so a wide screen at the street's right end showed a straight vertical edge
+    in the sky. ChatGPT continued the painted sky 600 px past it (fill/session_dd6e/sky_end_chatgpt.png, same framing as
+    sky_end_input.png); its tone is fitted on the real paint left of col 3700, it is laid in from 3700 over a 60 px
+    blend, and the plane is widened to pad4's 4352. Below the repaint (behind the far range) its lowest sky is mirrored
+    down, never a flat colour."""
+    d = ROOT / "ArtDirection/fill/session_dd6e"
+    f, bx = d / "sky_end_chatgpt.png", d / "sky_end_box.txt"
+    p = ART / "L0.png"
+    if not (f.exists() and bx.exists() and p.exists()):
+        return
+    S0, S1, R0, R1, end = [int(v) for v in bx.read_text().split()]
+    a = np.asarray(Image.open(p).convert("RGBA")).astype(np.float32) / 255
+    h, w = a.shape[:2]
+    W = 4352
+    rep = np.asarray(Image.open(f).convert("RGB").resize((S1 - S0, R1 - R0), Image.LANCZOS)).astype(np.float32) / 255
+    X0, X1 = 3700, 3760
+    ref = a[R0:R1, S0:X0]
+    ok = (ref[..., 3] > 0.95) & (cv2.GaussianBlur(ref[..., :3].mean(2), (0, 0), 3) > 0.3)
+    for c in range(3):
+        x, y = rep[:, :X0 - S0, c][ok], ref[..., c][ok]
+        k, b = np.polyfit(x, y, 1)
+        rep[..., c] = rep[..., c] * k + b
+    rep = np.clip(rep, 0, 1)
+    out = np.zeros((h, max(w, W), 4), np.float32); out[:, :w] = a
+    cols = np.arange(X0, W)
+    wt = np.clip((cols - X0) / float(X1 - X0), 0, 1); wt = (wt * wt * (3 - 2 * wt))[None, :, None]
+    seg = rep[:, X0 - S0:W - S0]
+    out[R0:R1, X0:W, :3] = out[R0:R1, X0:W, :3] * (1 - wt) + seg * wt
+    out[R0:R1, X0:W, 3] = np.maximum(out[R0:R1, X0:W, 3], wt[..., 0])
+    # below the repaint: its lowest 600 rows mirrored down (the haze near the horizon), into what was empty only
+    n = h - R1
+    if n > 0:
+        src = seg[::-1][:min(n, seg.shape[0])]
+        mir = np.concatenate([src] * (n // src.shape[0] + 1), 0)[:n]
+        blank = out[R1:, X0:W, 3] < 0.5
+        cur = out[R1:, X0:W]
+        cur[..., :3] = np.where(blank[..., None], mir, cur[..., :3]); cur[..., 3] = np.where(blank, 1.0, cur[..., 3])
+    Image.fromarray((np.clip(out, 0, 1) * 255 + 0.5).astype(np.uint8), "RGBA").save(p)
+    (WK / (p.parent.name + "_" + p.name + ".written")).write_text(sha(p))
+    print(f"sky end: L0 {w} -> {out.shape[1]} px wide, painted sky from col {X0}", flush=True)
+
+
 def sprite_holes():
     """Under the moving sprites (ships, birds, smoke, balcony and market folk, laundry): every plane at or behind the
     sprite's host takes ChatGPT's clean repaint of the painting there (tools/art/sprite_holes.py), so play never uncovers
@@ -884,6 +928,7 @@ def main():
     awning_span()
     arch_openings()
     patches()
+    sky_end()
     sprite_holes()
     sky_debris()
     (OUT / "living.json").write_text(json.dumps(meta, indent=1))

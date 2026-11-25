@@ -1,0 +1,32 @@
+{
+ "fan": {
+  "max": 0.0164,
+  "frame": 32,
+  "mean": 0.015
+ },
+ "help_fruit": {
+  "max": 0.3173,
+  "frame": 68,
+  "mean": 0.1101
+ },
+ "help_shade": {
+  "max": 0.106,
+  "frame": 60,
+  "mean": 0.0347
+ },
+ "help_water": {
+  "max": 0.0678,
+  "frame": 96,
+  "mean": 0.0266
+ },
+ "laugh": {
+  "max": 0.0403,
+  "frame": 52,
+  "mean": 0.019
+ },
+ "laugh_lorgnette": {
+  "max": 0.0213,
+  "frame": 156,
+  "mean": 0.0186
+ }
+}
