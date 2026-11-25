@@ -1,0 +1,11 @@
+{
+ "plane": "Panel2/L4.png",
+ "box": [
+  0,
+  1374,
+  542,
+  1974
+ ],
+ "painting": "session_dd6e/door_join_chatgpt.png",
+ "registration": "919/984 inliers, scale 1.0001, mean error 12.9/255"
+}

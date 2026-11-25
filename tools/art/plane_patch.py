@@ -59,6 +59,28 @@ PATCHES = {
                  "limit": [2622, 1200, 3160, 1650], "close": 9},
     # a pale wall of the far city between two towers (cam ~12) smeared into vertical streaks by the split's fill
     "l2_wall": {"plane": "L2.png", "box": [1388, 868, 1708, 1108], "rule": "rect", "rects": [[1500, 950, 1600, 1060]]},
+    # 25 Nov 2026 (owner: zero half-baked items, every square inch finished): the far city's aqueduct where the King
+    # stands - brown rock scraps, grey streaks, ghost wisps and a see-through half pillar baked into the arch openings -
+    # and the far city's towers left of it, crossed by an orange roof edge and a chimney stub left over from the
+    # mid-town house. ChatGPT cleaned each crop whole (fill/cleanup/*_chatgpt.png); "cleanup" lays the registered,
+    # tone-matched repaint over the whole box, feathered into the plane at the box edge
+    "l2_arches": {"plane": "L2.png", "box": [2900, 600, 3700, 1200], "rule": "cleanup", "solid": True, "src": "cleanup/l2_arches_chatgpt.png"},
+    "l2_tower": {"plane": "L2.png", "box": [1100, 400, 1900, 1000], "rule": "cleanup", "src": "cleanup/l2_tower_chatgpt.png"},
+    # the Door's join (24 Nov, session dd6e3c17): Panel 2's street plane began on a second copy of the boulder and
+    # its coping, so the walk showed a doubled boulder at world x 14.4 m. ChatGPT repainted the join from the two panels'
+    # composite (fill/session_dd6e, global canvas box 3230-4030 x 1374-1974); laid into Panel 2 (global x - 3488)
+    "l4_door_join": {"plane": "Panel2/L4.png", "box": [0, 1374, 542, 1974], "rule": "given", "global_x0": 3230, "panel_x0": 3488,
+                     "input": "session_dd6e/door_join_input.png", "hole": "session_dd6e/door_join_hole.npy",
+                     "src": "session_dd6e/door_join_chatgpt.png", "melt": 8},
+    # under that join (25 Nov): the bridge face's two arches were a soft brown smear with a see-through grey band; ChatGPT
+    # (GPT-6.2, thinking High) repainted them as one crisp arch over solid stonework, from the composite with the join
+    # already in, the outside kept exactly; laid into both panels (the opening keyed back to open air)
+    "l4_door_arch_p1": {"plane": "L4.png", "box": [3030, 1374, 3488, 1974], "rule": "given", "global_x0": 3030, "panel_x0": 0,
+                        "input": "session_dd6e/door_arch_input.png", "hole": "session_dd6e/door_arch_hole.npy",
+                        "src": "session_dd6e/door_arch_exact.png", "melt": 6, "key": True},
+    "l4_door_arch_p2": {"plane": "Panel2/L4.png", "box": [0, 1374, 342, 1974], "rule": "given", "global_x0": 3030, "panel_x0": 3488,
+                        "input": "session_dd6e/door_arch_input.png", "hole": "session_dd6e/door_arch_hole.npy",
+                        "src": "session_dd6e/door_arch_exact.png", "melt": 6, "key": True},
     "l3_block": {"plane": "L3.png", "box": [520, 640, 1880, 1660], "rule": "mass", "ground": 1652,
                  "limit": [1290, 1150, 1540, 1652], "extra": [[1170, 1222, 1305, 1312]]},
 }
@@ -139,6 +161,8 @@ def make(name):
             hole[ey0 - y0:ey1 - y0, ex0 - x0:ex1 - x0] = True
         if sp.get("close"):                            # a sliver of old paint between two parts of the hole goes too
             hole = cv2.morphologyEx(hole.astype(np.uint8), cv2.MORPH_CLOSE, np.ones((1, sp["close"]), np.uint8)).astype(bool)
+    elif sp["rule"] == "cleanup":                    # the whole crop goes to ChatGPT as it is; nothing is greyed out
+        hole = np.zeros_like(a, bool)
     elif sp["rule"] == "rect":                       # an explicit smear on a solid surface: repainted solid
         hole = np.zeros_like(a, bool)
         for rx0, ry0, rx1, ry1 in sp["rects"]:
@@ -182,8 +206,80 @@ def register(p0, inp, hole):
     return reg, f"{int(inl.sum())}/{len(good)} inliers, scale {np.hypot(M[0, 0], M[0, 1]):.4f}, mean error {err:.1f}/255"
 
 
+def place_cleanup(name, painting, feather=40):
+    """A whole-crop clean-up: ChatGPT's repaint registered onto the crop (SIFT), its tone fitted to the crop's own
+    paint per channel (least squares, twice, dropping the junk it removed as outliers), laid over the whole box and
+    feathered into the plane over `feather` px at the box edge, so the clean paint meets the old exactly."""
+    sp = PATCHES[name]
+    inp = np.asarray(Image.open(FILL / f"patch_{name}_input.png").convert("RGB"))
+    hole = np.zeros(inp.shape[:2], bool)
+    reg, how = register(np.asarray(Image.open(painting).convert("RGB")), inp, hole)
+    src = inp.astype(np.float32) / 255
+    known = np.abs(src - KEY).sum(2) > 0.08
+    for c in range(3):
+        x, y = reg[..., c][known], src[..., c][known]
+        ok = np.ones_like(x, bool)
+        for _ in range(3):
+            k, b = np.polyfit(x[ok], y[ok], 1)
+            r = np.abs(x * k + b - y); ok = r < max(2.0 * r[ok].std(), 0.02)
+        reg[..., c] = reg[..., c] * k + b
+    reg = np.clip(reg, 0, 1)
+    h, w = hole.shape
+    yy, xx = np.mgrid[0:h, 0:w].astype(np.float32)
+    d = np.minimum(np.minimum(xx, w - 1 - xx), np.minimum(yy, h - 1 - yy))
+    alpha = np.clip(d / feather, 0, 1); alpha = alpha * alpha * (3 - 2 * alpha)
+    if not sp.get("solid"):                                  # open sky in the crop stays as the plane has it
+        alpha = alpha * known                                # (solid: the crop is all built; see-through cracks are filled)
+    np.save(FILL / f"patch_{name}_hole.npy", alpha > 0)
+    Image.fromarray((np.dstack([reg, alpha]) * 255 + 0.5).astype(np.uint8)).save(FILL / f"patch_{name}_fill.png")
+    (FILL / f"patch_{name}.json").write_text(json.dumps({"plane": sp["plane"], "box": sp["box"], "painting": str(painting),
+                                                         "registration": how}, indent=1))
+    show(name)
+    print(f"{name}: {how}; cleaned {int((alpha > 0.99).sum())} px, feathered {int(((alpha > 0) & (alpha < 0.99)).sum())} px")
+
+
+def place_given(name):
+    """A repaint made from a hand-built input (its own box and hole, possibly across two panels): registered onto that
+    input, tone-matched on a ring of known paint round the hole, solid inside the hole and melted into the plane over
+    `melt` px at its edge, then cut to the plane's own canvas (box)."""
+    sp = PATCHES[name]
+    inp = np.asarray(Image.open(FILL / sp["input"]).convert("RGB"))
+    hole = np.load(FILL / sp["hole"])
+    reg, how = register(np.asarray(Image.open(FILL / sp["src"]).convert("RGB")), inp, hole)
+    src = inp.astype(np.float32) / 255
+    known = np.abs(src - KEY).sum(2) > 0.08
+    ring = cv2.dilate(hole.astype(np.uint8), np.ones((61, 61), np.uint8)).astype(bool) & ~hole & known
+    for c in range(3 if ring.sum() > 500 else 0):
+        av, bv = reg[..., c][ring], src[..., c][ring]
+        k = float(np.clip(bv.std() / max(av.std(), 1e-4), 0.8, 1.25))
+        reg[..., c] = (reg[..., c] - av.mean()) * k + bv.mean()
+    reg = np.clip(reg, 0, 1)
+    alpha = np.clip(cv2.distanceTransform(hole.astype(np.uint8), cv2.DIST_L2, 5) / float(sp.get("melt", 8)), 0, 1) * hole
+    if sp.get("key"):                                        # open air painted in the hole (an arch's opening) stays open
+        lab = cv2.cvtColor((reg * 255).astype(np.uint8), cv2.COLOR_RGB2LAB).astype(np.float32)
+        lk = cv2.cvtColor((KEY[None, None] * 255).astype(np.uint8), cv2.COLOR_RGB2LAB).astype(np.float32)[0, 0]
+        sky = cv2.cvtColor((np.float32([[[0.72, 0.82, 0.95]]]) * 255).astype(np.uint8), cv2.COLOR_RGB2LAB).astype(np.float32)[0, 0]
+        dk = np.minimum(np.sqrt(((lab - lk) ** 2).sum(2)), np.sqrt(((lab - sky) ** 2).sum(2)))
+        built = cv2.morphologyEx((dk > 14).astype(np.uint8), cv2.MORPH_CLOSE, np.ones((5, 5), np.uint8))
+        built = cv2.morphologyEx(built, cv2.MORPH_OPEN, np.ones((3, 3), np.uint8))
+        alpha = alpha * cv2.GaussianBlur(built.astype(np.float32), (0, 0), 0.8)
+    ox = sp["box"][0] + sp["panel_x0"] - sp["global_x0"]
+    x0, y0, x1, y1 = sp["box"]
+    reg, alpha, hole = reg[:, ox:ox + (x1 - x0)], alpha[:, ox:ox + (x1 - x0)], hole[:, ox:ox + (x1 - x0)]
+    Image.fromarray((np.dstack([reg, alpha]) * 255 + 0.5).astype(np.uint8)).save(FILL / f"patch_{name}_fill.png")
+    np.save(FILL / f"patch_{name}_hole.npy", hole)
+    Image.fromarray(inp[:, ox:ox + (x1 - x0)]).save(FILL / f"patch_{name}_input.png")
+    (FILL / f"patch_{name}.json").write_text(json.dumps({"plane": sp["plane"], "box": sp["box"], "painting": sp["src"], "registration": how}, indent=1))
+    show(name)
+    print(f"{name}: {how}; fill {int((alpha > 0.5).sum())} px solid of a {int(hole.sum())} px hole")
+
+
 def place(name, painting):
     sp = PATCHES[name]
+    if sp["rule"] == "cleanup":
+        return place_cleanup(name, painting)
+    if sp["rule"] == "given":
+        return place_given(name)
     inp = np.asarray(Image.open(FILL / f"patch_{name}_input.png").convert("RGB"))
     hole = np.load(FILL / f"patch_{name}_hole.npy")
     if sp["rule"] in ("sky", "cloudbite"):            # a repaint of the same framing (a soft sky has nothing to register on)

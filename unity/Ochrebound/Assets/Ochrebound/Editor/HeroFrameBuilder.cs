@@ -725,6 +725,9 @@ namespace Ochrebound.EditorTools
         }
 
         [Serializable] class GL3 { public string key, relief; public bool laugh; public string[] files, flows; public int[] box, tex; public float[] local_m; }
+        [Serializable] class GL4 { public string key, file; public bool laugh; public int frames; }
+        [Serializable] class GJ4 { public int version; public float fps, scale, deck_y_px, layer_factor, ppm_tex; public int[] size_px, box, tex;
+                                   public int canvas_x0, canvas_y0; public float[] neck_px, local_m; public string plane, name, kind; public GL4[] loops; }
         [Serializable] class GJ3 { public int version; public float fps, scale, flow_max_px, deck_y_px, layer_factor, ppm_tex; public int[] size_px;
                                    public int canvas_x0, canvas_y0; public float[] neck_px; public string plane, name; public GL3[] loops; }
 
@@ -766,6 +769,7 @@ namespace Ochrebound.EditorTools
             foreach (var d in Directory.GetDirectories(root, "giant_*"))
             {
                 string key = Path.GetFileName(d), jp = $"{root}/{key}/{key}.json";
+                if (File.Exists($"{root}/{key}/{key}_video.json")) { AddGiantVideo(root, key, l2, order, planeOrder, refCam, mat, unusedMat); continue; }
                 if (!File.Exists(jp)) continue;
                 var gj = JsonUtility.FromJson<GJ3>(File.ReadAllText(jp));
                 if (gj.version < 3 || gj.loops == null || gj.loops.Length == 0) continue;
@@ -823,6 +827,49 @@ namespace Ochrebound.EditorTools
                 sr.sprite = ga.Loops[0].Keys[0];
                 if (titan) AddTitanEcho(ga, host, planeOrder, unusedMat);
             }
+        }
+
+        /// <summary>A giant whose loops are the clips' own 24 fps frames (tools/art/giants.py video, 25 Nov 2026): the rest
+        /// drawing as the sprite, every loop a packed video in StreamingAssets/giants that GiantActor plays over it.</summary>
+        static void AddGiantVideo(string root, string key, Transform l2, int order, System.Collections.Generic.Dictionary<string, int> planeOrder, Vector2 refCam, Material mat, Material unusedMat)
+        {
+            var gj = JsonUtility.FromJson<GJ4>(File.ReadAllText($"{root}/{key}/{key}_video.json"));
+            if (gj.version < 4 || gj.loops == null || gj.loops.Length == 0) return;
+            bool titan = gj.plane == "titan";
+            Transform host = l2; int ord = order;
+            if (titan)
+            {
+                var lay = new GameObject("Plane Titan").AddComponent<ParallaxLayer>();
+                lay.Factor = gj.layer_factor; lay.VerticalFactor = gj.layer_factor; lay.Offset = -refCam * lay.Factor; lay.Scale = 1f;
+                host = lay.transform; ord = planeOrder["L1"] + 1;
+            }
+            float sc = gj.scale > 0f ? gj.scale : 1f, ppu = titan ? gj.ppm_tex : ppm * sc;
+            int wp = gj.tex[0], hp = gj.tex[1], w_ = gj.tex[2], h_ = gj.tex[3];
+            string rp = $"{root}/{key}/rest.png";
+            var rest = WorldPainterly.Import(rp, ppu, new Vector2(0f, h_ / (float)hp), 2048, false, null, 512, true);
+            var ti = (TextureImporter)AssetImporter.GetAtPath(rp);
+            var tw = ti.GetPlatformTextureSettings("WebGL");
+            if (tw.overridden) { tw.overridden = false; ti.SetPlatformTextureSettings(tw); ti.SaveAndReimport(); }   // never crunched: he is this drawing whenever he is still
+            var go = new GameObject(titan ? "The Titan" : $"Giant ({gj.name ?? key})"); go.transform.SetParent(host, false);
+            var sr = go.AddComponent<SpriteRenderer>(); sr.sharedMaterial = mat; sr.sortingOrder = ord; sr.sprite = rest;
+            var ga = go.AddComponent<GiantActor>(); ga.Titan = titan; ga.DisplayName = gj.name ?? key; ga.KeyFps = 24f;
+            ga.Rest = rest; ga.VideoSize = new Vector2Int(wp, 2 * hp);
+            Vector3 lpos;
+            if (titan) lpos = new Vector3(gj.local_m[0], gj.local_m[1], 0f);
+            else { var w = W(gj.canvas_x0 + gj.box[0], gj.canvas_y0 + gj.box[1]); lpos = new Vector3(w.x, w.y, 0f); }
+            float bx = gj.box[0], by = gj.box[1];
+            var loops = new System.Collections.Generic.List<GiantActor.Loop>();
+            foreach (var lp in gj.loops)
+                loops.Add(new GiantActor.Loop
+                {
+                    Key = lp.key, Laugh = lp.laugh, File = lp.file, Frames = lp.frames, Keys = new Sprite[0], Flows = new Texture2D[0], LocalPos = lpos,
+                    NeckUV = new Vector2((gj.neck_px[0] - bx) * sc / wp, (h_ - (gj.neck_px[1] - by) * sc) / hp),
+                    DeckV = titan ? -1f : (h_ - (gj.deck_y_px - by) * sc) / hp,
+                    Aspect = wp / (float)hp,
+                });
+            ga.Loops = loops.ToArray();
+            go.transform.localPosition = lpos;
+            if (titan) AddTitanEcho(ga, host, planeOrder, unusedMat);
         }
 
         /// <summary>The Titan's laugh felt at its size: the painting's ink birds burst off the range around its face and

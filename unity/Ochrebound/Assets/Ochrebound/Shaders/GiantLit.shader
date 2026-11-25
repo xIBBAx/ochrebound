@@ -57,6 +57,9 @@ Shader "Ochrebound/GiantLit"
         _Solid("Solid body (pull a soft matte interior to opaque)", Range(0, 1)) = 0
         _Reveal("Reveal (the Titan: 0 = mist closed over it, 1 = clear)", Range(0, 1)) = 1
         _MistEdge("Mist waist (uv y from, to; off when equal)", Vector) = (0, 0, 0, 0)
+        _VideoTex("Video frame (packed: colour over alpha)", 2D) = "black" {}
+        _VideoMix("Video over the rest drawing", Range(0, 1)) = 0
+        _VideoTexel("Video texel (xy)", Vector) = (0.002, 0.001, 0, 0)
 
         [HideInInspector] _Color("Tint", Color) = (1,1,1,1)
         [HideInInspector] _RendererColor("RendererColor", Color) = (1,1,1,1)
@@ -107,6 +110,7 @@ Shader "Ochrebound/GiantLit"
                 float _Blend; float4 _FlowScale; float4 _LookPivot; float _LookAngle; float4 _LookShift; float _LookDeck;
                 float _LookAspect; half _Veil; half4 _VeilColor; half _Solid, _Reveal; float4 _MistEdge;
                 float _Relief, _ReliefShift, _Rim, _Breath; float4 _ReliefTexel; half4 _RimColor;
+                half _VideoMix; float4 _VideoTexel;
              CBUFFER_END
 
             Varyings LitVertex(Attributes input)
@@ -137,6 +141,7 @@ Shader "Ochrebound/GiantLit"
             TEXTURE2D(_NextTex); SAMPLER(sampler_NextTex);
             TEXTURE2D(_FlowTex); SAMPLER(sampler_FlowTex);
             TEXTURE2D(_ReliefTex); SAMPLER(sampler_ReliefTex);
+            TEXTURE2D(_VideoTex); SAMPLER(sampler_VideoTex);
 
             float2 Hash22(float2 p)
             {
@@ -192,6 +197,17 @@ Shader "Ochrebound/GiantLit"
                 half4 ka = SAMPLE_TEXTURE2D(_MainTex, sampler_MainTex, uv - f * _Blend);
                 half4 kb = SAMPLE_TEXTURE2D(_NextTex, sampler_NextTex, uv + f * (1.0 - _Blend));
                 half4 tex = _Blend > 0.0 ? lerp(ka, kb, (half)_Blend) : ka;
+                // the clip's own frame (owner, 24-25 Nov: the original video's motion and quality, nothing in between):
+                // a packed video frame, straight colour on top, sRGB-encoded coverage below; the GPU decodes both to
+                // linear, so colour x coverage is exactly the rest drawing's premultiplied convention
+                if (_VideoMix > 0.0)
+                {
+                    float inBox = step(0.0, uv.x) * step(uv.x, 1.0) * step(0.0, uv.y) * step(uv.y, 1.0);
+                    float2 vu = float2(clamp(uv.x, _VideoTexel.x, 1.0 - _VideoTexel.x), clamp(uv.y, 2.0 * _VideoTexel.y, 1.0 - 2.0 * _VideoTexel.y));
+                    half3 vc = SAMPLE_TEXTURE2D(_VideoTex, sampler_VideoTex, float2(vu.x, 0.5 + 0.5 * vu.y)).rgb;
+                    half va = SAMPLE_TEXTURE2D(_VideoTex, sampler_VideoTex, float2(vu.x, 0.5 * vu.y)).g * (half)inBox;
+                    tex = lerp(tex, half4(vc * va, va), (half)_VideoMix);
+                }
                 // solid bodies (24 Nov, walk frames): the twin matte goes soft wherever a robe is close to the haze
                 // behind it, and a soft interior read as a see-through ghost (the mountains showed through the Queen's
                 // skirt and the Titan's shoulders). Coverage is pulled to solid; only the outermost edge stays soft.
@@ -286,6 +302,7 @@ Shader "Ochrebound/GiantLit"
                 float _Blend; float4 _FlowScale; float4 _LookPivot; float _LookAngle; float4 _LookShift; float _LookDeck;
                 float _LookAspect; half _Veil; half4 _VeilColor; half _Solid, _Reveal; float4 _MistEdge;
                 float _Relief, _ReliefShift, _Rim, _Breath; float4 _ReliefTexel; half4 _RimColor;
+                half _VideoMix; float4 _VideoTexel;
              CBUFFER_END
 
             Varyings NormalsRenderingVertex(Attributes input)
@@ -338,6 +355,7 @@ Shader "Ochrebound/GiantLit"
                 float _Blend; float4 _FlowScale; float4 _LookPivot; float _LookAngle; float4 _LookShift; float _LookDeck;
                 float _LookAspect; half _Veil; half4 _VeilColor; half _Solid, _Reveal; float4 _MistEdge;
                 float _Relief, _ReliefShift, _Rim, _Breath; float4 _ReliefTexel; half4 _RimColor;
+                half _VideoMix; float4 _VideoTexel;
              CBUFFER_END
 
             Varyings UnlitVertex(Attributes input)

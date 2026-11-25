@@ -132,3 +132,20 @@ itself on every plane behind them (tools/art/sprite_holes.py).
   a noisy cloud waist (`_MistEdge`, uv 0-0.17, below the chin so the laughing mouth stays clear).
 - Kai / Ishia: Companion reads her stick (he sets off on the same step) and PlatformerController.Filter eases her to a
   stop 0.85 m from a Kai pinned at a street end (um/kai_test.cs: min 0.850 m, 0 steps closer; it was 0.6 m).
+
+## 25 Nov 2026: the King's laugh that walked through the aqueduct
+
+Owner: "the King laughs and comes close while the bridge stays awkwardly rigid, overlapping in the wrong visual
+relationship: that class of overlap must never happen anywhere." Root cause, measured by `giants.py audit` (share of
+the clip's own piers that the giant's matte covers, every 4th frame): `G1_laugh_ear` (Flow, 24 Nov) walked the King
+THROUGH the upper arcade and stood him in front of it, leaning on the lower tier (79.6 % of the piers covered at
+frame 40, 50.1 % mean); every other King loop stays behind it (idle 1.8 %, laugh 4.1 %, help_shade 7.4 %; help_water
+and help_bread only where the water and loaves fall over the parapet). The game made it worse: flip3 let the game's
+piers hide him only within 19 px of his resting silhouette and only where the clip's own pier still showed.
+
+| Request | Tool | Input | Output | Audit |
+|---|---|---|---|---|
+| King laugh, strict depth, two takes ("stands BEHIND the aqueduct for the entire video... never comes closer") | Google Flow agent, project "Nov 23 - 16:12", Omni 1.2 Flash, 8 s, first = last frame, 1080p upscaled download | giant_G1_key.png | take 1 "Giant king laughs behind aqueduct" (kept as G1_laugh_lean.mp4), take 2 "Giant king reacting and laughing" (kept as G1_laugh_ear.mp4) | 6.1 % / 4.0 %, 8.0 % / 4.0 % |
+
+Take 2 (cups his ear, slaps the parapet: a puff of dust, startled birds) is the new `G1_laugh_ear`; take 1 (leans out on
+both forearms and laughs) is a third laugh, `G1_laugh_lean`. The rejected clip is kept in rejected/.
