@@ -95,11 +95,20 @@
     cached.set(url, job);
     return job;
   }
-  async function urlFor(f) {
-    if (!f.parts) return f.url;
+  // a build file as a blob URL, already unpacked (25 Nov 2026): Unity's .unityweb files are gzip ("UnityWeb Compressed
+  // Content") and, with no Content-Encoding header, its loader inflated ~186 MB in JavaScript on the main thread (about
+  // 5 s of a held page at start-up). The browser's own DecompressionStream unpacks them natively while the film plays;
+  // anything that is not gzip, or a browser without it, is handed over exactly as fetched
+  async function inflate(blob) {
+    const h = new Uint8Array(await blob.slice(0, 2).arrayBuffer());
+    if (h[0] !== 0x1f || h[1] !== 0x8b || typeof DecompressionStream === "undefined") return blob;
+    try { return await new Response(blob.stream().pipeThrough(new DecompressionStream("gzip"))).blob(); } catch (e) { return blob; }
+  }
+  async function urlFor(f, type) {
     const blobs = [];
-    for (const p of f.parts) blobs.push(await fetchCached(p.url));
-    return URL.createObjectURL(new Blob(blobs));
+    for (const p of (f.parts || [{ url: f.url }])) blobs.push(await fetchCached(p.url));
+    const b = await inflate(new Blob(blobs));
+    return URL.createObjectURL(type ? new Blob([b], { type }) : b);
   }
   // the film comes first (25 Nov 2026: the build's 255 MB prefetch starved it and Play sat on a frozen title for 5 s):
   // it buffers from the moment the page opens, and the build follows at low priority once the film can play through
@@ -113,12 +122,23 @@
   if (FILM) { vid.addEventListener("canplaythrough", prefetch, { once: true }); setTimeout(prefetch, 4000); } else prefetch();
   function script(src) { return new Promise((res, rej) => { const s = document.createElement("script"); s.src = src; s.onload = res; s.onerror = () => rej(new Error(src)); document.body.appendChild(s); }); }
 
+  // the build is fetched (and its loader script read) while the film plays, but the engine starts only after the film,
+  // under the opaque gold (25 Nov 2026): Unity's start ("Loading player data") holds the page's frames for up to ~2.4 s,
+  // and started mid-film it would freeze the film itself; under the gold nothing visible can stop
+  let fetched = null;
+  function fetchGame() {
+    if (!fetched) fetched = (async () => {
+      const data = await urlFor(M.dataUrl), code = await urlFor(M.codeUrl, "application/wasm"), fw = await urlFor(M.frameworkUrl, "text/javascript");
+      await script(M.loaderUrl.url);
+      return { data, code, fw };
+    })();
+    return fetched;
+  }
   let unity = null, gameReady = null;
   function bootGame() {
     if (gameReady) return gameReady;
     gameReady = (async () => {
-      const data = await urlFor(M.dataUrl), code = await urlFor(M.codeUrl), fw = await urlFor(M.frameworkUrl);
-      await script(M.loaderUrl.url);
+      const { data, code, fw } = await fetchGame();
       const drawn = new Promise((res) => { window.ochreFirstFrame = res; });
       unity = await createUnityInstance($("cv"), {
         dataUrl: data, frameworkUrl: fw, codeUrl: code, streamingAssetsUrl: "StreamingAssets",
@@ -174,7 +194,7 @@
     $("play").disabled = true;
     if (music) music.play().catch(() => {});                           // inside the click: the browser lets it sound
     prefetch();
-    bootGame().catch((e) => console.error(e));                          // the game loads under the film
+    fetchGame().catch((e) => console.error(e));                         // the game downloads under the film
     if (!FILM) { $("title").style.opacity = 0; return intoGame(); }
     const v = vid, film = $("film");
     film.hidden = false;
