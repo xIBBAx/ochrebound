@@ -25,9 +25,11 @@ namespace Ochrebound.Game.World
         [Tooltip("Chance the noticed target is a worker rather than the children")] public float WorkerChance = 0.3f;
         [Tooltip("Relative chance the Titan is the one who notices")] public float TitanWeight = 0.35f;
         [Tooltip("For stills: the first notice comes this soon")] public float FirstGap = 6f;
-        [Tooltip("Play: a rest in the shared pose between two helping actions (s): King and Queen")] public Vector2 HelpRest = new Vector2(8f, 26f);
-        [Tooltip("Play: the same for the Titan, whose every movement is a landslide")] public Vector2 TitanRest = new Vector2(18f, 45f);
-        [Tooltip("Play: when each giant first moves (s): the King and Queen early and apart, the Titan late")] public Vector2 StartStagger = new Vector2(0.8f, 14f);
+        // 25 Nov 2026 (the live audit, D-10/D-01): a rest in the shared pose was a still drawing on screen for 8-45 s,
+        // which reads as a frozen giant; the loops now follow one another at that pose with no hold
+        [Tooltip("Play: a rest in the shared pose between two helping actions (s): King and Queen (0: none)")] public Vector2 HelpRest = Vector2.zero;
+        [Tooltip("Play: the same for the Titan (0: none)")] public Vector2 TitanRest = Vector2.zero;
+        [Tooltip("Play: when each giant first moves (s): all within the first two seconds, never together")] public Vector2 StartStagger = new Vector2(0.2f, 1.6f);
 
         System.Random rng;
         float nextNotice, lastT = -1f;
@@ -40,8 +42,8 @@ namespace Ochrebound.Game.World
             if (Application.isPlaying && Ochrebound.Game.LaunchArgs.Has("ochre-giants-qa"))
             {   // QA (-ochre-giants-qa, ?ochre-giants-qa on the web): the giants notice and laugh every few seconds, so a
                 // capture sees many rest -> video -> rest switches (brightness parity, decode stalls)
-                FirstGap = 3f; Gap = new Vector2(3f, 5f); HelpRest = new Vector2(1f, 3f); TitanRest = new Vector2(2f, 4f);
-                StartStagger = new Vector2(0.5f, 3f); WorkerChance = 0f; TitanWeight = 1f;
+                FirstGap = 3f; Gap = new Vector2(3f, 5f); HelpRest = Vector2.zero; TitanRest = Vector2.zero;
+                StartStagger = new Vector2(0.2f, 1.6f); WorkerChance = 0f; TitanWeight = 1f;
             }
             rng = new System.Random(Seed);
             nextNotice = FirstGap; lastT = -1f; bags.Clear();
@@ -54,7 +56,7 @@ namespace Ochrebound.Game.World
                 // opening frame is the stills' frame)
                 if (Application.isPlaying)
                 {
-                    g.LoopStart = g.Titan ? U(StartStagger.y * 0.6f, StartStagger.y) : U(StartStagger.x, StartStagger.y * 0.5f) + 2.5f * order++;
+                    g.LoopStart = g.Titan ? U(StartStagger.y * 0.6f, StartStagger.y) : U(StartStagger.x, StartStagger.y * 0.5f) + 0.35f * order++;
                     if (g.Titan) g.ShiftAt = g.LoopStart;
                 }
             }
@@ -112,6 +114,12 @@ namespace Ochrebound.Game.World
             if (Giants == null || Giants.Length == 0) return;
             if (rng == null || t < lastT) LiveReset();
             lastT = t;
+            if (GiantActor.ParityQA)
+            {   // QA only: every giant at rest on loop 0, its rest drawing and that video's first frame taking turns
+                foreach (var g in Giants) if (g != null && g.Loops != null && g.Loops.Length > 0)
+                { g.State = GiantActor.Phase.Help; g.Target = null; g.Current = 0; g.StepLook(t, dt); g.Show(t); }
+                return;
+            }
             var cam = Camera.main;
             bool anyEngaged = false;
             foreach (var g in Giants) if (g != null && g.State != GiantActor.Phase.Help) anyEngaged = true;

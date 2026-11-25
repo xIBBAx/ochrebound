@@ -34,18 +34,6 @@
    "panel": 2,
    "plane": "L2",
    "rect_px": [
-    542,
-    463,
-    579,
-    488
-   ],
-   "origin_x": 3488
-  },
-  {
-   "file": "flags/flag_p2_L2_3.png",
-   "panel": 2,
-   "plane": "L2",
-   "rect_px": [
     906,
     474,
     936,
@@ -54,7 +42,7 @@
    "origin_x": 3488
   },
   {
-   "file": "flags/flag_p2_L2_4.png",
+   "file": "flags/flag_p2_L2_3.png",
    "panel": 2,
    "plane": "L2",
    "rect_px": [

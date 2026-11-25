@@ -35,10 +35,12 @@ namespace Ochrebound.Game.World
         MaterialPropertyBlock mpb;
         static readonly int NextId = Shader.PropertyToID("_NextTex"), FlowId = Shader.PropertyToID("_FlowTex"),
             BlendId = Shader.PropertyToID("_Blend"), FlowScaleId = Shader.PropertyToID("_FlowScale");
-        SpriteRenderer sr; Vector3 p0, s0; bool have; int lastFrame = -1; float flash, flashBase;
+        SpriteRenderer sr; Vector3 p0, s0; bool have; int lastFrame = -1; float flash, glow, flashBase;
         [Header("Pacing (play only): the passes wait their turn from the AmbientDirector and rest in between")]
+        // 25 Nov 2026 (the live audit, D-12): rests of 12-40 s in one drawing read as a frozen worker; the books play their
+        // loops back to back (never the same loop three times running, each pass at its own pace)
         [Tooltip("In play, rest in the painting's pose between passes and start one only when the street's director says")]
-        public bool Directed = true;
+        public bool Directed = false;
         [Tooltip("Draw optical-flow in-betweens (off: every drawing exactly as the clip made it, at its own 24 fps; owner, 24 Nov 2026: the original video's quality and motion as it is, nothing manipulated)")]
         public bool Interpolate = false;
         int dPass; bool dPlaying; float dStart, dDur, dRestUntil; int dLoop;
@@ -200,9 +202,11 @@ namespace Ochrebound.Game.World
                     if (b == f) { if (Burst != null) Burst.Emit(BurstCount); flash = 1f; }
             lastFrame = f;
             if (Flash != null)
-            {
-                flash = Mathf.MoveTowards(flash, 0f, Mathf.Max(dt, 0.016f) / 0.18f);
-                Flash.intensity = Mathf.Max(Flash.intensity, flashBase * (1f + 0.9f * flash));
+            {   // the forge answers a blow with a little more glow, swelling and settling (25 Nov 2026, the live audit D-12:
+                // a jump to 1.9x in one frame read as a +5 luma flash over the whole shop); the sparks are in the drawing
+                flash = Mathf.MoveTowards(flash, 0f, Mathf.Max(dt, 0.016f) / 0.6f);
+                glow = Mathf.Lerp(glow, flash, 1f - Mathf.Exp(-Mathf.Max(dt, 0.016f) / 0.08f));
+                Flash.intensity = Mathf.Max(Flash.intensity, flashBase * (1f + 0.12f * glow));
             }
         }
     }

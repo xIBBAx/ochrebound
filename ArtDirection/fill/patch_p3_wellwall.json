@@ -1,0 +1,11 @@
+{
+ "plane": "Panel3/L4.png",
+ "box": [
+  1560,
+  960,
+  2120,
+  1380
+ ],
+ "painting": "ArtDirection/fill/mag_p3_wellwall_chatgpt.png",
+ "registration": "SIFT 405/427"
+}

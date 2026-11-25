@@ -59,6 +59,7 @@ def main():
             manifest[key] = {"parts": parts, "size": len(data)}
     # the films stream from StreamingAssets (VideoPlayer URLs), never through the bundle; each stays under the host's limit
     sa = build / ("StreamingAssets" if not a.no_streaming else "__none__")
+    giants = []
     if sa.is_dir():
         for f in sorted(sa.rglob("*")):
             if f.is_file() and f.suffix != ".meta":
@@ -69,6 +70,12 @@ def main():
                 dst = out / "StreamingAssets" / f.relative_to(sa)
                 dst.parent.mkdir(parents=True, exist_ok=True)
                 shutil.copy(f, dst)
+                rel = f.relative_to(sa).as_posix()
+                if rel.startswith("giants/") and f.suffix == ".mp4":
+                    # the page holds every giant clip in memory before the game starts (25 Nov 2026): the players read
+                    # blob URLs, never the network; the hash in the query makes a new deploy's clip a new fetch
+                    giants.append({"file": rel, "url": "StreamingAssets/" + rel + "?v=" + hashlib.sha256(f.read_bytes()).hexdigest()[:12],
+                                   "size": f.stat().st_size})
     tpl = (Path(__file__).parent / a.template).read_text()
     film = poster = None
     if a.film and Path(a.film).exists():
@@ -90,7 +97,7 @@ def main():
         subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", a.music, "-c:a", "aac", "-b:a", "160k", "-movflags", "+faststart",
                         str(out / "music" / "lofi.m4a")], check=True)
         music = "music/lofi.m4a"
-    (out / "index.html").write_text(tpl.replace("/*MANIFEST*/null", json.dumps(manifest)).replace("/*FILM*/null", json.dumps(film)).replace("/*POSTER*/null", json.dumps(poster))
+    (out / "index.html").write_text(tpl.replace("/*MANIFEST*/null", json.dumps(manifest)).replace("/*FILM*/null", json.dumps(film)).replace("/*POSTER*/null", json.dumps(poster)).replace("/*GIANTS*/null", json.dumps(giants))
                                     .replace("/*MUSIC*/null", json.dumps(music)))
     (out / "robots.txt").write_text("User-agent: *\nDisallow: /\n")
     (out / "_headers").write_text("/*\n  X-Robots-Tag: noindex\n  X-Content-Type-Options: nosniff\n/\n  Cache-Control: no-cache\n/index.html\n  Cache-Control: no-cache\n/Build/*\n  Cache-Control: public, max-age=31536000, immutable\n/StreamingAssets/*\n  Cache-Control: public, max-age=86400\n/film/*\n  Cache-Control: public, max-age=86400\n/music/*\n  Cache-Control: public, max-age=86400\n")

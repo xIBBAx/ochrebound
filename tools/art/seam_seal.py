@@ -51,10 +51,11 @@ def panels():
     return out
 
 
-def shift_rows(a, d):
-    """a sampled at column c + d (fractional, linear), premultiplied for colour; outside -> transparent."""
+def shift_rows(a, d, w=None):
+    """a sampled at column c + d (fractional, linear) for c in 0..w (default: a's own width; a wider later panel, e.g.
+    Panel 4's 8192 texels, needs its own), premultiplied for colour; outside -> transparent."""
     H, W, C = a.shape
-    x = np.arange(W) + d
+    x = np.arange(W if w is None else w) + d
     x0 = np.floor(x).astype(int); t = (x - x0)[None, :, None]
     def col(i):
         ok = (i >= 0) & (i < W)
@@ -76,14 +77,14 @@ def seal_pair(k, pa, pb, check=False):
         return None
     d = (ob - oa) * ps                                    # B's column c sits over A's column c + d
     Apm = A.copy(); Apm[..., :3] *= Apm[..., 3:4]
-    As = shift_rows(Apm, d)                               # A seen in B's columns, premultiplied
+    As = shift_rows(Apm, d, B.shape[1])                   # A seen in B's columns, premultiplied
     aA, aB = As[..., 3], B[..., 3]
     cov = aB + aA * (1 - aB)
     H, W = aB.shape
     rows, holes_before, holes_after, texels = 0, 0, 0, 0
     newB = B.copy()
     na = fa.with_name(f"{k}_n.png"); nb = fb.with_name(f"{k}_n.png")
-    NA = shift_rows(np.asarray(Image.open(na).convert("RGBA")).astype(np.float32) / 255, d) if na.exists() else None
+    NA = shift_rows(np.asarray(Image.open(na).convert("RGBA")).astype(np.float32) / 255, d, B.shape[1]) if na.exists() else None
     NB = np.asarray(Image.open(nb).convert("RGBA")).astype(np.float32) / 255 if nb.exists() else None
     newNB = NB.copy() if NB is not None else None
     for r in range(H):

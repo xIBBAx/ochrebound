@@ -107,6 +107,14 @@ PATCHES = {
                   "clear_right": True},
     "l3_block": {"plane": "L3.png", "box": [520, 640, 1880, 1660], "rule": "mass", "ground": 1652,
                  "limit": [1290, 1150, 1540, 1652], "extra": [[1170, 1222, 1305, 1312]]},
+    # 25 Nov 2026 (session c3b635b6, the live audit's D-02/D-07/D-08/D-09): magenta-keyed ChatGPT repaints made and placed
+    # by tools/art/mag_patch.py (fill + hole + opening, like the others); laid after l3_corner, whose clear_right they
+    # paint over under the bridge
+    "p3_east": {"plane": "Panel3/L4.png", "box": [2950, 300, 3913, 1440], "rule": "magfill"},
+    "l3_under_c": {"plane": "L3.png", "box": [2900, 1250, 3948, 2036], "rule": "magfill"},
+    "l2_cone": {"plane": "L2.png", "box": [2740, 1000, 3260, 1390], "rule": "magfill"},
+    "l3_terrace": {"plane": "L3.png", "box": [1380, 1250, 2100, 1790], "rule": "magfill"},
+    "p3_wellwall": {"plane": "Panel3/L4.png", "box": [1560, 960, 2120, 1380], "rule": "magfill"},
 }
 
 

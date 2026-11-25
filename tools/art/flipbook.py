@@ -197,11 +197,14 @@ def porter(clip):
 # in-place actors (owner, 24 Nov: "use the video generation for some actions; some action in the background should be
 # done"): each clip is a Flow loop made from the actor's own corner of the owner's painting
 # (cinematic/actors/<name>_frame.png + .json, first frame = last frame), processed exactly like the smith's
-P1J, P2J, P3J = "hero_frame.json", "Panel2/panel2.json", "Panel3/panel3.json"
+P1J, P2J, P3J, P4J = "hero_frame.json", "Panel2/panel2.json", "Panel3/panel3.json", "Panel4/panel4.json"
 IN_PLACE = {"baker": ("cinematic/actors/baker_frame.json", [(P2J, "baker", "ArtDirection/panel2/S_baker.png")]),
             "carpenter": ("cinematic/actors/carpenter_frame.json", [(P2J, "carpenter", "ArtDirection/panel2/S_carpenter.png")]),
             "potter": ("cinematic/actors/potter_frame.json", [(P3J, "potter", "ArtDirection/panel3/S_potter.png")]),
             "scribe": ("cinematic/actors/scribe_frame.json", [(P3J, "scribe", "ArtDirection/panel3/S_scribe.png")]),
+            # Panel 4, Old Kiln Square (25 Nov 2026): Mirek the bookbinder at his folio; a woman reading on the bench
+            "binder": ("cinematic/actors/binder_frame.json", [(P4J, "binder", "ArtDirection/panel4/S_binder.png")]),
+            "reader": ("cinematic/actors/reader_frame.json", [(P4J, "reader", "ArtDirection/panel4/S_reader.png")]),
             # the printer at his press and the woman reading a fresh sheet (Panel 1, the opening view): one clip
             "smith": ("cinematic/opening/flip_smith_frame.json", [(P2J, "blacksmith", "ArtDirection/panel2/S_blacksmith.png")]),
             "press": ("cinematic/actors/press_frame.json", [(P1J, "pressman", "ArtDirection/hero_frame/S_pressman.png"),
@@ -214,7 +217,10 @@ def l4_crop(box):
     box (plate px; canvas = plate + 200): every panel's L4 laid at its origin, later panels over earlier ones."""
     x0, y0, x1, y1 = box
     out = np.zeros((y1 - y0, x1 - x0, 4), np.float32)
-    for pj, sub in ((ART / "hero_frame.json", ""), (ART / "Panel2/panel2.json", "Panel2/"), (ART / "Panel3/panel3.json", "Panel3/")):
+    for pj, sub in ((ART / "hero_frame.json", ""), (ART / "Panel2/panel2.json", "Panel2/"), (ART / "Panel3/panel3.json", "Panel3/"),
+                    (ART / "Panel4/panel4.json", "Panel4/")):
+        if not pj.exists():
+            continue
         ox = json.loads(pj.read_text()).get("origin_px", [0, 0])[0]
         p = ROOT / "ArtDirection/work/pad4" / sub / "L4.png"
         a = np.asarray(Image.open(p).convert("RGBA")).astype(np.float32) / 255
@@ -235,7 +241,7 @@ def in_place(name, clip):
     fj, sprites = IN_PLACE[name]
     box = json.loads((ROOT / fj).read_text())["box_plate_px"]
     bw, bh = box[2] - box[0], box[3] - box[1]
-    plate = np.asarray(Image.open(ROOT / "ArtDirection/plate_123_x2.png").convert("RGB"))[box[1]:box[3], box[0]:box[2]]
+    plate = np.asarray(Image.open(ROOT / ("ArtDirection/plate_1234_x2.png" if (ROOT / "ArtDirection/plate_1234_x2.png").exists() else "ArtDirection/plate_123_x2.png")).convert("RGB"))[box[1]:box[3], box[0]:box[2]]
     fr = [cv2.resize(f, (bw, bh), interpolation=cv2.INTER_AREA) for f in frames_of(clip)]
     if len(fr) > 2 and np.abs(fr[-1].astype(np.int16) - fr[0].astype(np.int16)).mean() < 2.0:
         fr = fr[:-1]                                     # the last frame repeats the first: drop it so the loop never stalls
@@ -303,7 +309,7 @@ def in_place_v2(name, clips, scale=0.85, fps=24):
     fj, sprites = IN_PLACE[name]
     box = json.loads((ROOT / fj).read_text())["box_plate_px"]
     bw, bh = box[2] - box[0], box[3] - box[1]
-    plate = np.asarray(Image.open(ROOT / "ArtDirection/plate_123_x2.png").convert("RGB"))[box[1]:box[3], box[0]:box[2]]
+    plate = np.asarray(Image.open(ROOT / ("ArtDirection/plate_1234_x2.png" if (ROOT / "ArtDirection/plate_1234_x2.png").exists() else "ArtDirection/plate_123_x2.png")).convert("RGB"))[box[1]:box[3], box[0]:box[2]]
     loops = {}
     for k, clip in clips.items():
         fr = [cv2.resize(f, (bw, bh), interpolation=cv2.INTER_AREA) for f in frames_of(clip, fps)]

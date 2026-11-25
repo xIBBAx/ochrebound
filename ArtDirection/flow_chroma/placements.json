@@ -1,0 +1,44 @@
+{
+ "balcony": {
+  "rect_canvas_px": [
+   1407,
+   930,
+   1596,
+   1075
+  ],
+  "sprite_size": [
+   189,
+   145
+  ],
+  "frame": [
+   1920,
+   1080
+  ],
+  "frame_px_per_canvas_px": 3.873103448275862,
+  "offset_px": [
+   594,
+   280
+  ]
+ },
+ "market": {
+  "rect_canvas_px": [
+   2168,
+   1153,
+   2478,
+   1290
+  ],
+  "sprite_size": [
+   310,
+   137
+  ],
+  "frame": [
+   1920,
+   1080
+  ],
+  "frame_px_per_canvas_px": 4.0992700729927005,
+  "offset_px": [
+   324,
+   280
+  ]
+ }
+}

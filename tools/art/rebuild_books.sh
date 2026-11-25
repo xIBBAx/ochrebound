@@ -9,7 +9,12 @@ B=unity/Ochrebound/Assets/Ochrebound/Art/HeroFrame/flipbooks
 want() { [ $# -eq 0 ] || [[ " $ARGS " == *" $1 "* ]]; }
 ARGS="$*"
 if [ -z "$ARGS" ] || [[ " $ARGS " == *" workers "* ]]; then
-  for n in baker carpenter potter press scribe; do
+  # the baker: her clean loop 1 and loop 4 (25 Nov 2026: loop 2's peel crossed the clip's left edge, a cut; loop 3 walked
+  # her toward the camera, out of her place)
+  $P tools/art/flipbook.py v2 baker cinematic/actors/clip_baker_1.mp4 cinematic/actors/clip_baker_4.mp4
+  $P tools/art/ink_soften.py book $B/baker 0.6
+  # Panel 4, Old Kiln Square (25 Nov 2026): Mirek the bookbinder and the woman reading on the bench
+  for n in carpenter potter press scribe binder reader; do
     $P tools/art/flipbook.py v2 $n cinematic/actors/clip_${n}_1.mp4 cinematic/actors/clip_${n}_2.mp4
     $P tools/art/ink_soften.py book $B/$n 0.6
   done

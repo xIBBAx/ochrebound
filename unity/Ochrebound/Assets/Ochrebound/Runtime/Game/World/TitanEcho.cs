@@ -62,7 +62,7 @@ namespace Ochrebound.Game.World
                 var list = new System.Collections.Generic.List<Renderer>();
                 if (layer != null && tsr != null)
                     foreach (var r in layer.GetComponentsInChildren<SpriteRenderer>(true))
-                        if (r != tsr && r.sortingOrder < tsr.sortingOrder && r.sortingOrder >= tsr.sortingOrder - 3 && r.sharedMaterial != null
+                        if (r != tsr && r.sortingOrder < tsr.sortingOrder && r.sortingOrder >= tsr.sortingOrder - 8 && r.sharedMaterial != null
                             && r.sharedMaterial.HasProperty(BrightId) && r.sharedMaterial.HasProperty(SatId)) list.Add(r);
                 dreadPlanes = list.ToArray(); baseB = new float[dreadPlanes.Length]; baseS = new float[dreadPlanes.Length];
                 dmpb = new MaterialPropertyBlock();

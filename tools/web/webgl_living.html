@@ -55,10 +55,11 @@
           background: radial-gradient(42% 38% at 50% 54%, rgba(255,247,224,.62) 0%, rgba(255,240,205,.25) 45%, rgba(255,236,196,0) 72%); }
   #gold.breathe::before { animation: sunbreath 5.6s ease-in-out infinite alternate; }
   @keyframes sunbreath { from { opacity: 0; transform: scale(.94) translate3d(0, 1.2%, 0); } to { opacity: 1; transform: scale(1.06) translate3d(0, -1.2%, 0); } }
-  /* the game: full window from 4:3 to 21:9 (the street is framed for that whole range); a narrower or wider window gets
-     clean bars, never a cropped or unpainted view (25 Nov 2026) */
+  /* the game: full window from 16:9 to 21:9 (the street is composed for that range; at 4:3 it sliced the printer and the
+     King at the opening and lost the Queen, the live audit D-14); a narrower or wider window gets clean bars, never a
+     cropped or unpainted view (25 Nov 2026). Native builds draw the same bars (AspectClamp) */
   #game { z-index: 1; display: grid; place-items: center; background: #120c09; }
-  #game canvas { width: min(100vw, calc(100dvh * 21 / 9)); height: min(100dvh, calc(100vw * 3 / 4)); }
+  #game canvas { width: min(100vw, calc(100dvh * 21 / 9)); height: min(100dvh, calc(100vw * 9 / 16)); }   /* 16:9 to 21:9 (the live audit D-14) */
   [hidden] { display: none !important; }
   @media (prefers-reduced-motion: reduce) { #title::before { animation: none; } #gold.breathe::before { animation: none; } }
 </style>
@@ -72,7 +73,7 @@
 <script>
 (() => {
   "use strict";
-  const M = /*MANIFEST*/null, FILM = /*FILM*/null, MUSIC = /*MUSIC*/null, POSTER = /*POSTER*/null;
+  const M = /*MANIFEST*/null, FILM = /*FILM*/null, MUSIC = /*MUSIC*/null, POSTER = /*POSTER*/null, GIANTS = /*GIANTS*/null;
   const $ = (id) => document.getElementById(id);
   const total = Object.values(M).reduce((a, f) => a + f.size, 0);
   let got = 0;
@@ -114,10 +115,26 @@
   // it buffers from the moment the page opens, and the build follows at low priority once the film can play through
   const vid = $("vid");
   if (FILM) { if (POSTER) vid.poster = POSTER; vid.src = FILM; vid.load(); }
+  // the giants' clips (~47 MB) are held in memory as blob URLs before the engine starts (25 Nov 2026, the live audit
+  // D-10): players pointed at the network re-fetched with ranged requests, aborted (net::ERR_ABORTED) on every swap and
+  // stalled the giants; GiantActor asks for these through OchreGiantUrl and falls back to StreamingAssets without them
+  window.ochreGiantUrls = window.ochreGiantUrls || {};
+  let giantsJob = null;
+  function fetchGiants() {
+    if (!giantsJob) giantsJob = Promise.all((GIANTS || []).map(async (g) => {
+      try {
+        const res = await fetch(g.url, { priority: "low" });
+        if (!res.ok) return;
+        window.ochreGiantUrls[g.file] = URL.createObjectURL(new Blob([await res.arrayBuffer()], { type: "video/mp4" }));
+      } catch (e) { /* that giant streams from StreamingAssets instead */ }
+    }));
+    return giantsJob;
+  }
   let prefetching = false;
   function prefetch() {
     if (prefetching) return; prefetching = true;
     for (const f of Object.values(M)) if (f.parts) for (const p of f.parts) fetchCached(p.url).catch(() => {});
+    fetchGiants();
   }
   if (FILM) { vid.addEventListener("canplaythrough", prefetch, { once: true }); setTimeout(prefetch, 4000); } else prefetch();
   function script(src) { return new Promise((res, rej) => { const s = document.createElement("script"); s.src = src; s.onload = res; s.onerror = () => rej(new Error(src)); document.body.appendChild(s); }); }
@@ -139,6 +156,7 @@
     if (gameReady) return gameReady;
     gameReady = (async () => {
       const { data, code, fw } = await fetchGame();
+      await Promise.race([fetchGiants(), new Promise((r) => setTimeout(r, 8000))]);
       const drawn = new Promise((res) => { window.ochreFirstFrame = res; });
       unity = await createUnityInstance($("cv"), {
         dataUrl: data, frameworkUrl: fw, codeUrl: code, streamingAssetsUrl: "StreamingAssets",

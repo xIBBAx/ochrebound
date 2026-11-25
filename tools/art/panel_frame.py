@@ -67,6 +67,23 @@ PANELS = {
         OPENINGS=[[680, 398, 762, 602]],                              # the passage through the arch
         ERASE={"birds": [355, 58, 458, 102]},
         MARKS={"road_top": [1000, 618]}),
+    # Panel 4 (25 Nov 2026): Old Kiln Square, outpainted by ChatGPT from the game's own frame at the street's end
+    # (raw 2172 x 724; tools/art/panel_stitch.py --anchor): the bakery's two kilns, Mirek the bookbinder under his striped
+    # canopy, a woman reading on a bench, the giant's lantern on the retaining wall, the sealed kiln-vault arch at the end.
+    # The painted smoke is erased (the chimneys get live smoke in the builder: painted smoke would hang frozen)
+    4: dict(
+        plate="plate_1234_x2.png",
+        REGIONS={"sky": {"points": [[60, 60], [830, 22], [1210, 70], [1580, 45], [1960, 30]]},
+                 "mountains": {"points": [[1010, 175]]}, "citadel": {"box": [900, 8, 1800, 240]}},
+        OBJECTS={"binder": [918, 386, 1032, 502], "reader": [1438, 394, 1562, 546], "awning_binder": [855, 288, 1160, 372],
+                 "lantern": [1338, 118, 1452, 346]},
+        PEOPLE=("binder", "reader"),
+        NEAR={"house_l": [0, 100, 300, 532], "stair": [258, 198, 522, 532], "bakery": [505, 100, 1062, 536],
+              "tree": [130, 0, 812, 272], "wall": [1060, 196, 2172, 540], "arch": [1800, 78, 2172, 540],
+              "bridge": [0, 530, 2172, 724]},
+        OPENINGS=[],
+        ERASE={"smoke_a": [628, 38, 772, 104], "smoke_b": [833, 58, 912, 112]},
+        MARKS={"road_top": [1200, 538], "kiln_a": [745, 104], "kiln_b": [857, 113]}),
 }
 PEOPLE_SET = set()
 

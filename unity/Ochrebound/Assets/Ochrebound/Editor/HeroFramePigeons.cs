@@ -73,6 +73,19 @@ namespace Ochrebound.EditorTools
                     flights.Add(new PigeonFlock.Flight { Handover = f.handover_frame, Wings = wings, Start = start, Velocity = vel, R = fsr });
                 }
             pf.Flights = flights.ToArray();
+            // 25 Nov 2026 (the live audit, D-13): drawn at the clips' scale a perched pigeon was ~65x45 px and ~135 px across
+            // the wings at 768p, half Kai's height; at 0.5, about the feet of the flock (the lowest drawn pixel, the
+            // birds' mean centre), they stay on their perch at a pigeon's size beside the children
+            const float PigeonScale = 0.5f;
+            float feet = 0f, cxs = 0f; int nf = 0;
+            for (int i = 0; i < idle.files.Length; i++)
+            {
+                feet = Mathf.Max(feet, idle.offsets[2 * i + 1] + idle.sizes[4 * i + 3]);
+                cxs += idle.offsets[2 * i] + idle.sizes[4 * i + 2] * 0.5f; nf++;
+            }
+            var pvt = new Vector2(cxs / Mathf.Max(1, nf) / ppm, (pj.size_px[1] - feet) / ppm);
+            go.transform.localPosition = new Vector3(at.x + pvt.x * (1f - PigeonScale), at.y + pvt.y * (1f - PigeonScale), 0f);
+            go.transform.localScale = new Vector3(PigeonScale, PigeonScale, 1f);
             return pf;
         }
     }
