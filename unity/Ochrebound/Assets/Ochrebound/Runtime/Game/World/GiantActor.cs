@@ -48,10 +48,10 @@ namespace Ochrebound.Game.World
         [Tooltip("The loops' shared first drawing at the video's box (the giant at rest, and the stills' stand-in)")] public Sprite Rest;
         [Tooltip("Packed video texture size: width, 2 x height (colour over coverage)")] public Vector2Int VideoSize;
         [Tooltip("Seconds to fade between the rest drawing and a playing clip (the clip begins and ends on that drawing)")] public float VideoFade = 0.35f;
-        [Header("Titan veil (far air) when not laughing")]
-        // hidden, the valley mist is closed over it (nothing of it shows: a 20 % "barely there" face read as a ghost
-        // printed over the mountains in every walk frame, 24 Nov); laughing, the mist parts and it stands solid
-        public float VeilHidden = 0.35f;
+        [Header("Titan: always there (owner, 25 Nov 2026: \"the titan should always be shown ... keep it visible all the time\")")]
+        // it never disappears into the mist any more: at rest only the far air's light haze lies over it, and that
+        // clears further while it laughs. Its waist still dissolves into the valley mist (soft, never a straight edge)
+        public float VeilRest = 0.10f;
         [Tooltip("The Titan's waist of mist, in its texture's uv height (from, to)")] public Vector2 MistWaist = new Vector2(0.0f, 0.17f);   // below the chin: the laughing mouth stays clear
 
         [NonSerialized] public Phase State = Phase.Help;
@@ -289,8 +289,8 @@ namespace Ochrebound.Game.World
             if (Titan)
             {
                 float v = Visible * Visible * (3f - 2f * Visible);
-                mpb.SetFloat(VeilId, Mathf.Lerp(VeilHidden, 0.04f, v));
-                mpb.SetFloat(RevealId, v);
+                mpb.SetFloat(VeilId, Mathf.Lerp(VeilRest, 0.04f, v));
+                mpb.SetFloat(RevealId, 1f);                                      // always fully there
                 mpb.SetVector(MistEdgeId, new Vector4(MistWaist.x, MistWaist.y, 0f, 0f));
                 mpb.SetColor(ColorId, Color.white);
             }
