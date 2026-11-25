@@ -663,9 +663,146 @@ def _bleed(rgb, a):
     return out
 
 
+def body_only(m, core):
+    """The Titan only (25 Nov 2026, owner: "no floating objects in the sky"): keep the pieces of a frame's matte that
+    belong to his body (a component, after a 5 px opening breaks hair-thin bridges, that touches his resting core);
+    a sail, a leaf, a speck of cloud or anything else the clip changed away from him is dropped."""
+    o = cv2.morphologyEx(m.astype(np.uint8), cv2.MORPH_OPEN, np.ones((5, 5), np.uint8))
+    n, lb, _, _ = cv2.connectedComponentsWithStats(o, 8)
+    keep = np.zeros(n, bool)
+    keep[np.unique(lb[(core > 0) & (o > 0)])] = True
+    keep[0] = False
+    body = cv2.dilate(keep[lb].astype(np.uint8), np.ones((7, 7), np.uint8))
+    return (m.astype(np.uint8) & body).astype(np.uint8)
+
+
+def titan_gate(m0, K):
+    """The Titan's silhouette gate at the matte's half resolution (25 Nov 2026), from his resting matte m0: his outline
+    descends from the crown on both sides like the massif it is, so any spike standing above that descent (the tip of
+    a cloud Flow redrew against his shoulder, a sail) is outside him. Measured on every shipped loop: nothing of him
+    ever rises above the resting outline except the head (21 px when he roars), so the shoulders get 3 px of play and
+    the head band 20 px (40 at full size). Returns a soft 0..1 map."""
+    H, W = m0.shape
+    cols = m0.any(0)
+    top = np.where(cols, m0.argmax(0), H).astype(np.float32)
+    xs = np.nonzero(cols)[0]
+    apex = int(xs[np.argmin(top[xs])])
+    prof = top.copy()
+    prof[apex:] = np.maximum.accumulate(prof[apex:])                  # descending to the right
+    prof[:apex + 1] = np.maximum.accumulate(prof[:apex + 1][::-1])[::-1]   # ... and to the left
+    # and no bump narrower than 41 columns (82 px at full size) stands on that descent: a grey opening of his height
+    # keeps the head (150+ columns) and every slope, and drops a plateau of cloud resting on a shoulder
+    import scipy.ndimage as nd
+    prof = H - nd.grey_opening(H - prof, size=41, mode="nearest")
+    Kh = cv2.resize(K, (W, H), interpolation=cv2.INTER_NEAREST)
+    ky = np.nonzero(Kh.any(1))[0]; kt, kb = ky.min(), ky.max()
+    ktop = np.where(Kh.any(0), Kh.argmax(0), H)
+    # and never above the KEY matte's outline where it has one (25 Nov 2026): the twin has bare sky beside his
+    # shoulders and Flow repaints that sky in another texture, so a frame's own difference can take in a strip of sky
+    # and cloud as a flat ledge on a shoulder; the key matte (painting vs twin, both ChatGPT's) follows the real slope.
+    # Its narrow dips (a few columns the twin happened to match) are closed first, so it never cuts real cloak.
+    kc = Kh.any(0)
+    kprof = (H - nd.grey_closing(H - ktop.astype(np.float32), size=9, mode="nearest")).astype(np.float32)
+    prof = np.where(kc & cols, np.maximum(prof, kprof), prof)
+    hx = np.nonzero(ktop < kt + 0.35 * (kb - kt))[0]
+    x = np.arange(W)
+    margin = np.where((x >= hx.min() - 10) & (x <= hx.max() + 10), 20.0, 2.0).astype(np.float32)
+    margin = cv2.GaussianBlur(margin.reshape(1, -1), (0, 0), 6).ravel()
+    lim = prof - margin
+    yy = np.arange(H, dtype=np.float32)[:, None]
+    gate = np.clip((yy - lim[None, :] + 2.0) / 3.0, 0, 1).astype(np.float32)
+    shoulders = (yy < kt + 0.62 * (kb - kt)) & ((x < hx.min() - 10) | (x > hx.max() + 10))[None, :]
+    return gate, shoulders
+
+
+def cloud_px(img):
+    """decloud()'s colour test on its own: bright, unsaturated, not warmer than blue (a cloud; his cloak is a blue-grey
+    of L ~0.67, saturation ~0.19, blue 36/255 over red)."""
+    f = img.astype(np.float32) / 255
+    L = f @ np.float32([0.299, 0.587, 0.114])
+    mx, mn = f.max(2), f.min(2)
+    return (L > 0.74) & ((mx - mn) / np.maximum(mx, 1e-4) < 0.2) & (f[..., 2] >= f[..., 0] - 0.015)
+
+
+def titan_tidy(m, shoulders, cloud=None):
+    """His matte made whole (25 Nov 2026): hairline cracks closed and enclosed holes filled (the range must never
+    flicker through his cloak), and on his shoulder slopes anything thinner than 7 px (14 at full size) opened away
+    (a sliver of redrawn cloud lying along the slope). The head band is left exactly as the clip draws it."""
+    m = cv2.morphologyEx(m.astype(np.uint8), cv2.MORPH_CLOSE, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (11, 11)))
+    ff = m.copy(); cv2.floodFill(ff, np.zeros((m.shape[0] + 2, m.shape[1] + 2), np.uint8), (0, 0), 1)
+    m = m | (ff == 0).astype(np.uint8)
+    o = cv2.morphologyEx(m, cv2.MORPH_OPEN, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (7, 7)))
+    m = np.where(shoulders, o, m).astype(np.uint8)
+    if cloud is not None:
+        # after the closing (which re-fills a notch), a cloud lying on a shoulder slope is cut again: a flat pale
+        # ledge with a vertical drop stood on his right shoulder in Play mode, 25 Nov 2026 (titan_footprint.py)
+        m[shoulders & cloud] = 0
+        o = cv2.morphologyEx(m, cv2.MORPH_OPEN, np.ones((3, 3), np.uint8))
+        o = cv2.morphologyEx(o, cv2.MORPH_CLOSE, np.ones((3, 3), np.uint8))     # no 1-px crack left in his cloak
+        m = np.where(shoulders, o, m).astype(np.uint8)
+    return m
+
+
+def near_roofs(Bw, y_from, y_to):
+    """Rows where the painting's NEAR roofs begin, per column of the game's view (25 Nov 2026): terracotta tiles (warm,
+    saturated) in the twin between the Titan's mouth and his box's lower edge. Those roofs are the old quarter's, in
+    front of him; the game draws its own, so his mist bank must end above them and never carry their tiles."""
+    hsv = cv2.cvtColor(Bw, cv2.COLOR_RGB2HSV)
+    warm = (hsv[..., 0] < 22) & (hsv[..., 1] > 90) & (hsv[..., 2] > 60)
+    warm[:int(y_from)] = False; warm[int(y_to):] = False
+    warm = cv2.morphologyEx(warm.astype(np.uint8), cv2.MORPH_OPEN, np.ones((3, 3), np.uint8))
+    top = np.where(warm.any(0), warm.argmax(0), Bw.shape[0]).astype(np.float32)
+    # a soft hollow, never a notch: the lowest-reaching neighbour within 25 px, then eased along x
+    import scipy.ndimage as nd
+    top = nd.grey_erosion(top, size=51, mode="nearest")
+    return cv2.GaussianBlur(top.reshape(1, -1), (0, 0), 10).ravel()
+
+
+def titan_body(Kw, box_bottom, seed=11, roof_top=None):
+    """The Titan's lower body in the game's view (25 Nov 2026): returns (hull, fade).
+    hull: the convex hull of his massif below the mouth, so the band of valley mist his hands rest on is whole (no
+    holes where the twin happened to agree, no vertical step where the change map stopped), its slanted sides feathered.
+    fade: his coverage, solid down past his chin and hands, dissolving into the valley mist along an uneven cloud-bank
+    contour (three octaves along x, a soft 2D field) that only ever pulls the boundary UP: it reaches 0 at least 8 px
+    above the box's lower edge, so no straight line can ever show."""
+    IH, IW = Kw.shape
+    ys, xs = np.nonzero(Kw)
+    kt, kb = int(ys.min()), int(ys.max()); h = float(kb - kt)
+    rng = np.random.default_rng(seed)
+    y0 = int(kt + 0.62 * h)
+    pts = np.column_stack(np.nonzero(Kw[y0:]))[:, ::-1].astype(np.int32); pts[:, 1] += y0
+    hull = np.zeros((IH, IW), np.uint8); cv2.fillConvexPoly(hull, cv2.convexHull(pts), 1); hull[:y0] = 0
+    hull = np.clip(cv2.distanceTransform(hull, cv2.DIST_L2, 5) / 10.0, 0, 1).astype(np.float32)
+    x = np.arange(IW, dtype=np.float32)
+    n1 = np.zeros(IW, np.float32)
+    for wl, a in ((233.0, 0.55), (101.0, 0.3), (47.0, 0.15)):
+        n1 += a * np.sin(2 * np.pi * x / wl + rng.uniform(0, 2 * np.pi))
+    n1 = (n1 - n1.min()) / max(1e-6, n1.max() - n1.min())                       # 0..1
+    N = cv2.GaussianBlur(rng.standard_normal((IH, IW)).astype(np.float32), (0, 0), 6)
+    N = (np.clip(N / (N.std() + 1e-6), -2, 2) + 2) / 4                            # 0..1
+    yy = np.arange(IH, dtype=np.float32)[:, None]
+    zero0 = min(kb + 0.03 * h, box_bottom - 8.0)
+    zero = np.full(IW, zero0, np.float32)
+    if roof_top is not None:
+        zero = np.minimum(zero, roof_top - 2.0)
+    full = np.minimum(kb - 0.15 * h, zero - 0.12 * h)
+    lift = 0.08 * h * n1[None, :] + 0.05 * h * N                                 # only ever upward
+    # above a near roof the bank is already lifted: there the noise may lift it 8 px at most (his hand stays whole)
+    cap = np.where(zero < zero0 - 1.0, 8.0, 1e6).astype(np.float32)
+    cap = cv2.GaussianBlur(cap.clip(0, 60).reshape(1, -1), (0, 0), 8).ravel()
+    lift = np.minimum(lift, cap[None, :])
+    t = np.clip((zero[None, :] - lift - yy) / (zero - full)[None, :], 0, 1)
+    return hull, (t * t * (3 - 2 * t)).astype(np.float32)
+
+
 # loops that end better a few frames early: the frame that matches the shared rest drawing best (tools/qa/book_seams.py,
 # 25 Nov 2026: Flow's 1080p export of T_laugh_stare ends on an upscaler jump, 1.3x the loop's p95 step)
-TRIM = {("T", "laugh_stare"): 182}
+TRIM = {("T", "laugh_stare"): 182,
+        # 25 Nov 2026 (session e5c13219): the new Titan loops settle back onto the key ~20 frames before Flow's 1080p
+        # export ends, then its last frames jitter (5-7/255 vs frame 0): each ends on its best-matching frame
+        # (0.87-1.03x the loop's own p95 step), and the 0.35 s fade to the rest drawing carries the rest
+        ("T", "help_hum"): 169, ("T", "help_listen"): 177, ("T", "help_shelter"): 169, ("T", "help_watch"): 167,
+        ("T", "laugh_grin"): 169, ("T", "laugh_roar"): 171}
 
 
 def video(name, clips, scale=0.94):
@@ -710,16 +847,12 @@ def video(name, clips, scale=0.94):
     neck = (float(bx.mean()), float(top + hgt * 0.28))
     deck_rows = np.nonzero((always + band > 0.5).any(1))[0] if not titan else np.array([], int)
     deck_y = float(deck_rows.min()) if len(deck_rows) else float(ys.max())
-    fade = np.ones((IH, IW), np.float32)
-    if titan:
-        kt, kb = float(ys.min()), float(ys.max())
-        y = np.arange(IH, dtype=np.float32)[:, None]
-        r = np.clip((kb - 6 - y) / max(1.0, 0.4 * (kb - kt)), 0, 1)
-        fade = np.broadcast_to(r * r * (3 - 2 * r), (IH, IW)).astype(np.float32)
+    fade = np.ones((IH, IW), np.float32); hull = None
     # one box for every loop: the giant's whole reach (the matte never leaves `region`), in the game's view
     Rw = cv2.warpAffine(region.astype(np.uint8), M1, (IW, IH), flags=cv2.INTER_NEAREST) > 0
     yy, xx = np.nonzero(Rw)
     x0, y0, x1, y1 = max(0, xx.min()), max(0, yy.min()), min(IW, xx.max() + 1), min(IH, yy.max() + 1)
+    gate = None   # the Titan (25 Nov 2026): his silhouette gate, hull and mist-bank fade, made from his resting matte
     w_, h_ = int(round((x1 - x0) * scale)), int(round((y1 - y0) * scale))
     wp, hp = -(-w_ // 16) * 16, -(-h_ // 16) * 16
     sa = ROOT / "unity/Ochrebound/Assets/StreamingAssets/giants"; sa.mkdir(parents=True, exist_ok=True)
@@ -728,6 +861,7 @@ def video(name, clips, scale=0.94):
     hw, hh = W // 2, H // 2
     Bs = cv2.resize(Bc, (hw, hh), interpolation=cv2.INTER_AREA)
     Rs = cv2.resize(region.astype(np.uint8), (hw, hh), interpolation=cv2.INTER_NEAREST).astype(bool)
+    Kcore = cv2.erode(cv2.resize(K, (hw, hh), interpolation=cv2.INTER_NEAREST), np.ones((9, 9), np.uint8))
     srgb = lambda x: np.where(x <= 0.0031308, x * 12.92, 1.055 * np.power(np.clip(x, 0, 1), 1 / 2.4) - 0.055)
     res = {"version": 4, "kind": "titan" if titan else "giant", "fps": 24, "scale": scale,
            "plane": "titan" if titan else "L2", "name": {"G1": "the King", "G2": "the Queen", "T": "the Titan"}.get(name, name),
@@ -757,7 +891,16 @@ def video(name, clips, scale=0.94):
             fs = cv2.resize(f, (hw, hh), interpolation=cv2.INTER_AREA)
             m, d = matte_pair(fs, Bs, Rs, keep_frac=0.004, reach=150 if titan else 100)
             if titan:
-                m = decloud(m, fs)
+                m = body_only(decloud(m, fs), Kcore)
+                if gate is None:
+                    gate, shoulders = titan_gate(m, K)
+                m = titan_tidy((m.astype(np.float32) * gate > 0.5).astype(np.uint8), shoulders, cloud_px(fs))
+                if hull is None:
+                    # solid past his chin and hands, then an uneven bank of valley mist, never a straight line; the
+                    # hull spans his resting matte and the key matte, so no vertical step is left at either end
+                    m0w = cv2.warpAffine(cv2.resize(m.astype(np.float32), (W, H), interpolation=cv2.INTER_LINEAR), M1, (IW, IH)) > 0.5
+                    mouth = float(np.nonzero(Kw.any(1))[0].min() + 0.6 * np.ptp(np.nonzero(Kw.any(1))[0]))
+                    hull, fade = titan_body(Kw | m0w, float(y1), roof_top=near_roofs(Bw, mouth, y1))
             soft = np.clip((cv2.GaussianBlur(d, (0, 0), 0.6) - 7.0) / 9.0, 0, 1)
             a = np.where(cv2.erode(m, np.ones((3, 3), np.uint8)) > 0, 1.0, soft * cv2.dilate(m, np.ones((3, 3), np.uint8))).astype(np.float32)
             seen = (d < 10).astype(np.uint8)
@@ -769,7 +912,10 @@ def video(name, clips, scale=0.94):
             a = np.median(np.stack([al[(i - 1) % n][0], al[i][0], al[(i + 1) % n][0]]), 0)
             a = cv2.resize(a, (W, H), interpolation=cv2.INTER_LINEAR)
             fw = cv2.warpAffine(fr[i].astype(np.float32), M1, (IW, IH), flags=cv2.INTER_LANCZOS4)
-            aw = np.clip(cv2.warpAffine(a, M1, (IW, IH), flags=cv2.INTER_LINEAR), 0, 1) * fade
+            aw = np.clip(cv2.warpAffine(a, M1, (IW, IH), flags=cv2.INTER_LINEAR), 0, 1)
+            if hull is not None:
+                aw = np.maximum(aw, hull)
+            aw = aw * fade
             if not titan:
                 sw = cv2.warpAffine(cv2.resize(al[i][1], (W, H), interpolation=cv2.INTER_NEAREST), M1, (IW, IH), flags=cv2.INTER_NEAREST)
                 occ = np.clip(always + band * cv2.dilate(sw & twin_struct, np.ones((19, 19), np.uint8)), 0, 1)

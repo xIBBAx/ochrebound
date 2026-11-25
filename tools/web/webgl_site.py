@@ -70,11 +70,16 @@ def main():
                 dst.parent.mkdir(parents=True, exist_ok=True)
                 shutil.copy(f, dst)
     tpl = (Path(__file__).parent / a.template).read_text()
-    film = None
+    film = poster = None
     if a.film and Path(a.film).exists():
         if Path(a.film).stat().st_size > 25 * 1024 * 1024:
             raise SystemExit("the film is over 25 MiB")
         (out / "film").mkdir(exist_ok=True); shutil.copy(a.film, out / "film" / "opening.mp4"); film = "film/opening.mp4"
+        # its first frame as the poster: what the Play click shows at once while the film starts (25 Nov 2026)
+        import subprocess
+        subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", str(out / "film" / "opening.mp4"), "-frames:v", "1",
+                        "-c:v", "libwebp", "-quality", "88", str(out / "film" / "poster.webp")], check=True)
+        poster = "film/poster.webp"
     if a.title:
         from PIL import Image
         im = Image.open(a.title).convert("RGB"); im.thumbnail((2560, 1440)); im.save(out / "title.webp", "WEBP", quality=86, method=6)
@@ -85,7 +90,7 @@ def main():
         subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", a.music, "-c:a", "aac", "-b:a", "160k", "-movflags", "+faststart",
                         str(out / "music" / "lofi.m4a")], check=True)
         music = "music/lofi.m4a"
-    (out / "index.html").write_text(tpl.replace("/*MANIFEST*/null", json.dumps(manifest)).replace("/*FILM*/null", json.dumps(film))
+    (out / "index.html").write_text(tpl.replace("/*MANIFEST*/null", json.dumps(manifest)).replace("/*FILM*/null", json.dumps(film)).replace("/*POSTER*/null", json.dumps(poster))
                                     .replace("/*MUSIC*/null", json.dumps(music)))
     (out / "robots.txt").write_text("User-agent: *\nDisallow: /\n")
     (out / "_headers").write_text("/*\n  X-Robots-Tag: noindex\n  X-Content-Type-Options: nosniff\n/\n  Cache-Control: no-cache\n/index.html\n  Cache-Control: no-cache\n/Build/*\n  Cache-Control: public, max-age=31536000, immutable\n/StreamingAssets/*\n  Cache-Control: public, max-age=86400\n/film/*\n  Cache-Control: public, max-age=86400\n/music/*\n  Cache-Control: public, max-age=86400\n")

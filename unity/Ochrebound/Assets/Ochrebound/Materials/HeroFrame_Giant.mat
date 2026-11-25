@@ -68,6 +68,7 @@ Material:
     - _LookAngle: 0
     - _LookAspect: 1
     - _LookDeck: 0
+    - _LookRadius: 0
     - _Mist: 0
     - _MistBottom: 0
     - _MistTop: 2
