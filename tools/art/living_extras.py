@@ -670,19 +670,23 @@ def arch_openings():
         print(f"arches: Panel{panel}/L4: {len(keep)} openings, {int(open_[:1974].sum())} px opened onto the far city", flush=True)
 
 
-def patches():
+def patches(only=None):
     """Repaint patches (tools/art/plane_patch.py): holes the walk uncovers in a plane, repainted in the owner's
-    ChatGPT thread and laid in solid (built) or clear (open air); everything outside a hole stays as it was."""
+    ChatGPT thread and laid in solid (built) or clear (open air); everything outside a hole stays as it was.
+    `only`: just these patches (re-laid after sprite_holes, which lays the painting's OLD paint under the moving
+    sprites: under the ships it punched old-sky squares and specks into the clean sky twin, and under the chimney
+    smoke it put the mid-town chimney's ghost back onto the far city; 25 Nov 2026)."""
     import sys as _sys; _sys.path.insert(0, str(Path(__file__).resolve().parent))
     import plane_patch as pp
     files = {}
-    for sp in pp.PATCHES.values():
+    sel = {k: v for k, v in pp.PATCHES.items() if only is None or k in only}
+    for sp in sel.values():
         p = ART / sp["plane"]
-        if p.exists() and (pp.FILL / f"patch_{[k for k, v in pp.PATCHES.items() if v is sp][0]}_fill.png").exists():
+        if p.exists() and (pp.FILL / f"patch_{[k for k, v in sel.items() if v is sp][0]}_fill.png").exists():
             files[sp["plane"]] = np.asarray(Image.open(p).convert("RGBA")).copy()
     if not files:
         return
-    done = pp.apply_all(files)
+    done = pp.apply_all(files, sel)
     for name, a in files.items():
         p = ART / name
         Image.fromarray(a).save(p); (WK / (p.parent.name + "_" + p.name + ".written")).write_text(sha(p))
@@ -733,6 +737,65 @@ def sky_end():
     print(f"sky end: L0 {w} -> {out.shape[1]} px wide, painted sky from col {X0}", flush=True)
 
 
+def ink():
+    """Lost-and-found edges on every painted plane and cut-out (tools/art/ink_soften.py; owner, 24-25 Nov 2026: strip back
+    heavy dark outlines on the background, the props and the background folk; only Kai and Ishia keep their hero ink).
+    Graded by depth: the far air loses nearly all its ink, the street keeps a readable trace. Runs last, on the planes as
+    every other step left them; L5 and the cut-outs (which no earlier step restores) keep a pre-ink copy by hash, so a
+    rerun starts from that copy and never softens twice."""
+    import sys as _sys; _sys.path.insert(0, str(Path(__file__).resolve().parent))
+    import ink_soften as ink_
+    S = ink_.STRENGTH
+    jobs = []
+    for d in [ART] + [ART / f"Panel{n}" for n in (2, 3, 4, 5)]:
+        if not d.exists():
+            continue
+        for k in ("L1", "L2", "L3", "L4", "L5"):
+            if (d / f"{k}.png").exists():
+                jobs.append((d / f"{k}.png", S[k]))
+        for f in sorted(d.glob("S_*.png")):
+            st = 0.0 if "smoke" in f.name else S["L2"] if "ship" in f.name else S["npc"]
+            jobs.append((f, st))
+    done = []
+    for p, st in jobs:
+        if st <= 0:
+            continue
+        tag = p.parent.name + "_" + p.name
+        pre, post = WK / ("ink_" + tag), WK / ("ink_" + tag + ".post")
+        px = lambda q: hashlib.sha256(np.asarray(Image.open(q).convert("RGBA")).tobytes()).hexdigest()   # pixels, not bytes
+        if post.exists() and post.read_text() == px(p) and pre.exists():
+            shutil.copy(pre, p)                 # ours from the last run and untouched since: start from its pre-ink copy
+        else:
+            shutil.copy(p, pre)
+        a = np.asarray(Image.open(p).convert("RGBA")).astype(np.float32) / 255
+        out = ink_.soften(a, st)
+        if p.name.startswith("S_"):            # cut-outs are stored premultiplied (edge_premultiply): soften straight colour
+            Image.fromarray(np.asarray(Image.open(pre).convert("RGBA"))).save(p)
+            ink_.premul_file(p, st)
+        else:
+            Image.fromarray((np.clip(out, 0, 1) * 255 + 0.5).astype(np.uint8), "RGBA").save(p)
+        post.write_text(px(p))
+        mk = WK / (tag + ".written")
+        if mk.exists():
+            mk.write_text(sha(p))               # the plane is still "ours" for original() on the next run
+        done.append(f"{tag} {st}")
+    print("ink: " + ", ".join(done), flush=True)
+
+
+def sky_pad():
+    """The sky plane's top pad (the 200 rows above the plate: column-stretched flat stripes, 25 Nov 2026) is never flat
+    colour now: the painted sky right below it, mirrored up (any rise of the camera sees sky, not stripes)."""
+    p = ART / "L0.png"
+    if not p.exists():
+        return
+    a = np.asarray(Image.open(p).convert("RGBA")).copy()
+    pad = 200
+    a[:pad] = a[pad:2 * pad][::-1]
+    a[:pad, :, 3] = 255
+    Image.fromarray(a).save(p); (WK / (p.parent.name + "_" + p.name + ".written")).write_text(sha(p))
+    print("sky pad: L0 rows 0-200 mirrored from the painted sky", flush=True)
+
+
 def sprite_holes():
     """Under the moving sprites (ships, birds, smoke, balcony and market folk, laundry): every plane at or behind the
     sprite's host takes ChatGPT's clean repaint of the painting there (tools/art/sprite_holes.py), so play never uncovers
@@ -754,11 +817,12 @@ def sky_debris():
     painted clouds (where the sky plane showed through in another tone) closed with the cloud's own paint."""
     import sys as _sys; _sys.path.insert(0, str(Path(__file__).resolve().parent))
     import sky_debris as sd
-    for rel in sd.PLANES:
+    # the far city too (25 Nov 2026): haze blobs, cloud flecks and a flag on a pole floating free above its skyline
+    for rel, holes in [(r, True) for r in sd.PLANES] + [(r, False) for r in sd.FAR_CITY]:
         p = ART / rel
         if not p.exists():
             continue
-        b, c = sd.fix(np.asarray(Image.open(p).convert("RGBA")))
+        b, c = sd.fix(np.asarray(Image.open(p).convert("RGBA")), holes)
         if any(c.values()):
             Image.fromarray(b).save(p); (WK / (p.parent.name + "_" + p.name + ".written")).write_text(sha(p))
             print(f"sky debris: {rel}: {c}", flush=True)
@@ -930,7 +994,11 @@ def main():
     patches()
     sky_end()
     sprite_holes()
-    sky_debris()
+    patches(only=("l0_sky_twin", "l0_sky_seam", "l2_arches", "l2_tower", "l3_chimney"))   # over what sprite_holes laid
+    sky_end()                                                                 # the sky's right end over the twin again
+    sky_pad()
+    sky_debris()                                                              # last: nothing after it lays paint in the sky
+    ink()
     (OUT / "living.json").write_text(json.dumps(meta, indent=1))
     print("petals", len(meta["petals"]), "flags", len(meta["flags"]), "walkers", len(meta["walkers"]))
     pad4.apply()                                                     # GPU-compressible sizes

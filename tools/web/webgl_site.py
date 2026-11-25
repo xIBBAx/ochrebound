@@ -27,6 +27,7 @@ def main():
     ap.add_argument("--title", default=None, help="the title backdrop image (any format; written as title.webp)")
     ap.add_argument("--music", default=None, help="the lo-fi track the page plays under the film (encoded to AAC)")
     ap.add_argument("--no-streaming", action="store_true", help="leave StreamingAssets out (a build that plays no films from it)")
+    ap.add_argument("--streaming-dirs", default="", help="only these StreamingAssets folders (comma list), e.g. giants")
     a = ap.parse_args()
     build, out = Path(a.build), Path(a.out)
     names = {}
@@ -61,6 +62,8 @@ def main():
     if sa.is_dir():
         for f in sorted(sa.rglob("*")):
             if f.is_file() and f.suffix != ".meta":
+                if a.streaming_dirs and f.relative_to(sa).parts[0] not in a.streaming_dirs.split(","):
+                    continue
                 if f.stat().st_size > 25 * 1024 * 1024:
                     raise SystemExit(f"{f.name} is over 25 MiB; a host like Pages would refuse it")
                 dst = out / "StreamingAssets" / f.relative_to(sa)

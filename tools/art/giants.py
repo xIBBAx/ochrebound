@@ -674,6 +674,7 @@ def video(name, clips, scale=0.94):
     import tempfile
     import flipbook as fb
     import hero_frame_grade as hg
+    import ink_soften
     titan = name == "T"
     G = _dir(name)
     pj = json.loads((G / f"{name}_pair.json").read_text())
@@ -773,6 +774,8 @@ def video(name, clips, scale=0.94):
             cs = cv2.resize(cc * ac[..., None], (w_, h_), interpolation=cv2.INTER_AREA)
             as_ = np.clip(cv2.resize(ac, (w_, h_), interpolation=cv2.INTER_AREA), 0, 1)
             straight = cs / np.maximum(as_[..., None], 1e-4)
+            # restrained outlines (owner, 24-25 Nov 2026: only Kai and Ishia keep their hero ink)
+            straight = ink_soften.soften(np.dstack([np.clip(straight, 0, 1), as_]).astype(np.float32), ink_soften.STRENGTH["giant"])[..., :3]
             straight = _bleed(np.clip(straight, 0, 1), as_)
             pc_ = np.zeros((hp, wp, 3), np.float32); pa_ = np.zeros((hp, wp), np.float32)
             pc_[hp - h_:, :w_] = straight; pa_[hp - h_:, :w_] = as_
@@ -854,6 +857,16 @@ if __name__ == "__main__":
     if sys.argv[1] == "audit":
         audit(sys.argv[2], {p.stem.split("_", 1)[1]: p for p in sorted(_dir(sys.argv[2]).glob(f"{sys.argv[2]}_*.mp4"))
                             if len(sys.argv) < 4 or p.stem.split("_", 1)[1] in sys.argv[3].split(",")})
+        raise SystemExit
+    if sys.argv[1] == "view_now":
+        # the giant's far view as the planes ship NOW (after every repaint), same crop as its input: what the
+        # depth occluder is cut against, so the stone that hides him is the stone the game draws
+        for nm in sys.argv[2].split(","):
+            im, x0, y0 = crop_box(nm)
+            c = im[y0:y0 + CH, x0:x0 + CW]
+            assert c.shape[:2] == (CH, CW), c.shape
+            Image.fromarray(c).save(G / f"{nm}_view_now.png")
+            print(nm, "view_now", c.shape)
         raise SystemExit
     if sys.argv[1] == "video":
         sel = sys.argv[3].split(",") if len(sys.argv) > 3 else None

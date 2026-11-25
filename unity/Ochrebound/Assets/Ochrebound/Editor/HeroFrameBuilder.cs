@@ -164,8 +164,12 @@ namespace Ochrebound.EditorTools
                 if (o == null) continue;
                 if (pressFlip && (name == "platen" || name == "pressman" || name == "woman")) continue;
                 var sj = JsonUtility.FromJson<SpriteJ>(o);
-                var host = planes[sj.host];
-                int order = planeOrder[sj.host] + (name == "platen" ? 4 : 5);
+                // the chimney smoke rises from the mid-town house's chimney (L3); the painting's split had left a ghost of
+                // that chimney on the far city (L2) for the smoke to sit on (25 Nov 2026: removed, the smoke moves with
+                // its real chimney)
+                string hostKey = name == "smoke" && planes.ContainsKey("L3") ? "L3" : sj.host;
+                var host = planes[hostKey];
+                int order = planeOrder[hostKey] + (name == "platen" ? 4 : 5);
                 if (Rigs.TryGetValue(name, out var rig))
                 {
                     var at = W((sj.rect_px[0] + sj.rect_px[2]) / 2f, sj.rect_px[3]);
@@ -727,7 +731,7 @@ namespace Ochrebound.EditorTools
         [Serializable] class GL3 { public string key, relief; public bool laugh; public string[] files, flows; public int[] box, tex; public float[] local_m; }
         [Serializable] class GL4 { public string key, file; public bool laugh; public int frames; }
         [Serializable] class GJ4 { public int version; public float fps, scale, deck_y_px, layer_factor, ppm_tex; public int[] size_px, box, tex;
-                                   public int canvas_x0, canvas_y0; public float[] neck_px, local_m; public string plane, name, kind; public GL4[] loops; }
+                                   public int canvas_x0, canvas_y0; public float[] neck_px, local_m; public string plane, name, kind, relief; public GL4[] loops; }
         [Serializable] class GJ3 { public int version; public float fps, scale, flow_max_px, deck_y_px, layer_factor, ppm_tex; public int[] size_px;
                                    public int canvas_x0, canvas_y0; public float[] neck_px; public string plane, name; public GL3[] loops; }
 
@@ -858,6 +862,7 @@ namespace Ochrebound.EditorTools
             if (titan) lpos = new Vector3(gj.local_m[0], gj.local_m[1], 0f);
             else { var w = W(gj.canvas_x0 + gj.box[0], gj.canvas_y0 + gj.box[1]); lpos = new Vector3(w.x, w.y, 0f); }
             float bx = gj.box[0], by = gj.box[1];
+            var relief = titan && !string.IsNullOrEmpty(gj.relief) ? ImportRelief($"{root}/{key}/{gj.relief}") : null;
             var loops = new System.Collections.Generic.List<GiantActor.Loop>();
             foreach (var lp in gj.loops)
                 loops.Add(new GiantActor.Loop
@@ -865,7 +870,7 @@ namespace Ochrebound.EditorTools
                     Key = lp.key, Laugh = lp.laugh, File = lp.file, Frames = lp.frames, Keys = new Sprite[0], Flows = new Texture2D[0], LocalPos = lpos,
                     NeckUV = new Vector2((gj.neck_px[0] - bx) * sc / wp, (h_ - (gj.neck_px[1] - by) * sc) / hp),
                     DeckV = titan ? -1f : (h_ - (gj.deck_y_px - by) * sc) / hp,
-                    Aspect = wp / (float)hp,
+                    Aspect = wp / (float)hp, Relief = relief,
                 });
             ga.Loops = loops.ToArray();
             go.transform.localPosition = lpos;
