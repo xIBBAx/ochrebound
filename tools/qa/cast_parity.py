@@ -12,20 +12,30 @@ import numpy as np, cv2
 
 d = Path(sys.argv[1]); fs = sorted(d.glob("f*.jpg"))
 times = json.loads((d.parent / "cast_times.json").read_text()) if (d.parent / "cast_times.json").exists() else None
-Y = []
+def gray(f):   # half resolution, streamed (a 45 s cast at 1080p no longer fits in memory at once, 25 Nov 2026)
+    im = cv2.imread(str(f), cv2.IMREAD_GRAYSCALE)
+    return cv2.resize(im, (im.shape[1] // 2, im.shape[0] // 2), interpolation=cv2.INTER_AREA).astype(np.float32)
+# pass 1: per-pixel temporal std of the upper frame (Welford), to find the moving regions
+n0 = 0; mean = None; m2 = None
 for f in fs:
-    im = cv2.imread(str(f), cv2.IMREAD_COLOR)
-    Y.append(cv2.cvtColor(im, cv2.COLOR_BGR2GRAY).astype(np.float32))
-Y = np.stack(Y); H, W = Y.shape[1:]
-sd = Y[:, : int(H * 0.6)].std(0)
+    g = gray(f); H, W = g.shape; g = g[: int(H * 0.6)]
+    if mean is None: mean = np.zeros_like(g); m2 = np.zeros_like(g)
+    n0 += 1; d = g - mean; mean += d / n0; m2 += d * (g - mean)
+sd = np.sqrt(m2 / max(1, n0 - 1)) * 1.0
 mov = (cv2.GaussianBlur(sd, (0, 0), 6) > 2.5).astype(np.uint8)
 n, lab, st, _ = cv2.connectedComponentsWithStats(mov, 8)
-boxes = [tuple(int(v) for v in st[i][:4]) for i in range(1, n) if st[i][4] > 3000]
+boxes = [tuple(int(v) for v in st[i][:4]) for i in range(1, n) if st[i][4] > 750]   # (3000 at full size)
+# pass 2: each box's mean luma per frame
+M = np.zeros((len(fs), len(boxes)), np.float32)
+for k, f in enumerate(fs):
+    g = gray(f)
+    for j, (x, y, w, h) in enumerate(boxes):
+        M[k, j] = g[y:y + h, x:x + w].mean()
 res = {"frames": len(fs), "size": [W, H], "boxes": []}
 if times:
     ts = np.array([t for _, t in times]); dt = np.diff(ts); res["cast_interval_ms"] = {"median": round(float(np.median(dt)) * 1000, 1), "max": round(float(dt.max()) * 1000, 1)}
-for (x, y, w, h) in boxes:
-    m = Y[:, y:y + h, x:x + w].mean((1, 2))
+for j, (x, y, w, h) in enumerate(boxes):
+    m = M[:, j]
     step = np.abs(np.diff(m))
     thr = max(1.5, 5 * float(np.median(step)))
     pops = []
@@ -34,7 +44,7 @@ for (x, y, w, h) in boxes:
         ctx = step[max(0, i - 2):i + 3]
         if (ctx > thr * 0.5).sum() <= 1:
             pops.append([int(i), round(float(m[i + 1] - m[i]), 2)])
-    res["boxes"].append({"box": [x, y, w, h], "mean_luma": round(float(m.mean()), 1), "median_step": round(float(np.median(step)), 3),
+    res["boxes"].append({"box": [2 * x, 2 * y, 2 * w, 2 * h], "mean_luma": round(float(m.mean()), 1), "median_step": round(float(np.median(step)), 3),
                          "max_step": round(float(step.max()), 2), "threshold": round(thr, 2), "pops": pops})
 print(json.dumps(res, indent=1))
 if "--json" in sys.argv: Path(sys.argv[sys.argv.index("--json") + 1]).write_text(json.dumps(res, indent=1))
