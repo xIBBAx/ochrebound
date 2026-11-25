@@ -208,3 +208,40 @@ is made to notice her, she walks back and forth (+-2.5 m) while it tracks and la
 giants and titans."** The Titan no longer veils itself away at rest: GiantActor keeps its reveal at 1 always, with only
 the far air's light haze over it (veil 0.10 at rest, 0.04 while it laughs); its waist still dissolves into the valley
 mist along soft cloud banks. The King and Queen were never hidden (their rest drawing always stands under the video).
+
+## 25 Nov 2026 (session e5c13219): the Titan made physically whole
+
+Found in the live WebGL stills (Workers ff87c385): a dark rain cloud and a loose brown fist floating in the sky by the
+Titan (game_0), a pale band under its face ending in a straight line across the sky, a sail-shaped cloud tip stuck to
+its right shoulder, and its chin and both hands dissolved away. Root causes, measured:
+
+- All five Flow loops broke depth at the source: `help_boulder` (a hand over the near roofs), `help_cloud` (a dark rain
+  cloud and a hand in front of the houses), `help_shade` (a hand over the aqueduct), `laugh_roar` (rocks falling in front
+  of the arcade, a hand out over it), `laugh_stare` (a hand pointing out over the roofs). The matte's region cut kept
+  only what lay above his ridge, so the cloud and the fist floated free. `titan_audit.py` (changes outside his own
+  envelope, his key matte grown 40 px, in his column): old `help_cloud` 28,242 px, old `laugh_roar` 26,234 px.
+- The coverage fade started at his mouth (rows 96 -> 136 of 160, a horizontal gradient): chin and hands gone, and the
+  shader tinted the half-transparent band pale (`mistTint`), so it read as a pale strip with a straight lower line.
+
+| Request | Tool | Input | Output | Audit (px outside his envelope, max) |
+|---|---|---|---|---|
+| 5 Titan loops, strict depth ("hands never in front of the aqueduct, houses, roofs or tree") | Google Flow agent, Mihar Shaikh account, project "Nov 25 - 14:45", Omni 1.2 Flash, 8 s, first = last frame, 120 credits | titan_T_key.png | rock, pat, breath (rejected: a hand or the breath streak still crossed the aqueduct), grin, roar | rock 15,461 / pat 9,527 / breath 8,305 / grin 57 / roar 4,327 (the head rising, never in front) |
+| 4 helping loops, hands perfectly still | same project, 96 credits | titan_T_key.png | shelter, watch, hum, listen | 0 / 5 / 0 / 0 |
+
+Shipped (1080p upscaled exports; 720p kept in titan/720p; every rejected clip in titan/rejected, the three rejected 25 Nov takes as T_take25_*):
+helping `help_shelter` (hunches his shoulders round the pass like a wall against the wind), `help_watch` (turns his head
+along the mountain road, two kind nods), `help_hum` (eyes shut, a slow lullaby, one deep breath), `help_listen` (tilts his
+head to the town, a small smile); laughs `laugh_grin` (eyes slide down to them, a slow cruel grin, shoulders shaking) and
+`laugh_roar` (throws his head back and roars, rising out of the massif to the chest, hands still). Nothing of him ever
+rises above his resting outline except the roaring head (21 px); no shoulder moves above it (max -3 px).
+
+giants.py video (Titan): `body_only` (only matte pieces touching his resting core), `titan_gate` (his outline descends
+from the crown like the massif: a grey opening of the outline drops any bump narrower than 82 px, so a redrawn cloud tip
+on a shoulder is cut; the head band keeps 40 px of headroom), `titan_tidy` (cracks closed, holes filled, slivers on the
+shoulder slopes opened away), `titan_body` (the convex hull of his lower massif so the band his hands rest on is whole;
+coverage solid past chin and hands, then an uneven cloud-bank fade that only ever lifts the boundary and is 0 at least
+8 px above the box's lower edge), `near_roofs` (the painting's terracotta roofs between his mouth and his box's bottom:
+his mist bank ends above them, so he never carries the old quarter's tiles). GiantLit: no pale tint on any edge (the
+far-air veil only), no top margin (his box's top IS the screen's top: StreetFraming pins the camera's height), waist 0 on
+the bottom rows whatever the noise and clear by 0.32 of his height at worst, head-only look (`_LookRadius` 0.45: the
+massif never tilts). TitanEcho: helping moves no longer kick up dust or birds (`ShiftStrength` 0); only his laughs do.

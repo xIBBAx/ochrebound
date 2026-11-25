@@ -25,7 +25,9 @@ namespace Ochrebound.Game.World
         public int Seed = 5;
         [Header("When it shifts (a helping move begins): a smaller echo")]
         [Tooltip("Share of the birds that start up")] public float ShiftBirds = 0.45f;
-        [Tooltip("Alpha of the shift's birds and dust against the laugh's")] public float ShiftStrength = 0.6f;
+        // 25 Nov 2026: its helping loops are calm now (it hums, listens, watches the road, shelters the pass with its
+        // shoulders; never a hand thrown out over the town), so a helping move no longer kicks up dust or birds: 0
+        [Tooltip("Alpha of the shift's birds and dust against the laugh's (0 = only its laughs are echoed)")] public float ShiftStrength = 0f;
         [Header("Dread: the far range loses its sun while the Titan laughs; the town stays warm")]
         public float DreadBrightness = 0.13f, DreadSaturation = 0.24f, DreadIn = 1.4f, DreadOut = 4.5f;
 
@@ -102,6 +104,7 @@ namespace Ochrebound.Game.World
             Dread(t);
             // the latest of its laugh and its last shift (a helping move beginning) sets the echo off
             bool shift = Titan.ShiftAt > Titan.LaughAt && t >= Titan.ShiftAt;
+            if (shift && ShiftStrength <= 0f) { Hide(); anchoredFor = float.NaN; return; }
             float at = shift ? Titan.ShiftAt : Titan.LaughAt;
             float e = t - at;
             float life = Mathf.Max(BirdLife, DustLife);

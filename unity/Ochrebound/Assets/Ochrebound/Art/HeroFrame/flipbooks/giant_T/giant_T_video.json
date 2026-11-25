@@ -30,60 +30,70 @@
  ],
  "loops": [
   {
-   "key": "help_boulder",
+   "key": "help_hum",
    "laugh": false,
-   "file": "giants/T_help_boulder.mp4",
-   "frames": 190,
+   "file": "giants/T_help_hum.mp4",
+   "frames": 169,
    "src": [
     1920,
     1080
    ],
-   "bytes": 897796
+   "bytes": 619403
   },
   {
-   "key": "help_cloud",
+   "key": "help_listen",
    "laugh": false,
-   "file": "giants/T_help_cloud.mp4",
-   "frames": 190,
+   "file": "giants/T_help_listen.mp4",
+   "frames": 177,
    "src": [
     1920,
     1080
    ],
-   "bytes": 867301
+   "bytes": 625526
   },
   {
-   "key": "help_shade",
+   "key": "help_shelter",
    "laugh": false,
-   "file": "giants/T_help_shade.mp4",
-   "frames": 190,
+   "file": "giants/T_help_shelter.mp4",
+   "frames": 169,
    "src": [
     1920,
     1080
    ],
-   "bytes": 914400
+   "bytes": 634579
+  },
+  {
+   "key": "help_watch",
+   "laugh": false,
+   "file": "giants/T_help_watch.mp4",
+   "frames": 167,
+   "src": [
+    1920,
+    1080
+   ],
+   "bytes": 608464
+  },
+  {
+   "key": "laugh_grin",
+   "laugh": true,
+   "file": "giants/T_laugh_grin.mp4",
+   "frames": 169,
+   "src": [
+    1920,
+    1080
+   ],
+   "bytes": 607898
   },
   {
    "key": "laugh_roar",
    "laugh": true,
    "file": "giants/T_laugh_roar.mp4",
-   "frames": 190,
+   "frames": 171,
    "src": [
     1920,
     1080
    ],
-   "bytes": 906838
-  },
-  {
-   "key": "laugh_stare",
-   "laugh": true,
-   "file": "giants/T_laugh_stare.mp4",
-   "frames": 182,
-   "src": [
-    1920,
-    1080
-   ],
-   "bytes": 810091,
-   "trim_end": "frames 0..181: frame 181 matches the rest drawing best (seam 0.87x the loop p95 step; the last step 188->189 is an upscaler jump)"
+   "bytes": 675885
   }
  ],
  "local_m": [

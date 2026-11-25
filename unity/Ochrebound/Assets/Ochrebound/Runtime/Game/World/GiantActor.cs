@@ -160,7 +160,8 @@ namespace Ochrebound.Game.World
             AspectId = Shader.PropertyToID("_LookAspect"), VeilId = Shader.PropertyToID("_Veil"), ColorId = Shader.PropertyToID("_Color"),
             ReliefTexId = Shader.PropertyToID("_ReliefTex"), ReliefId = Shader.PropertyToID("_Relief"), ReliefShiftId = Shader.PropertyToID("_ReliefShift"),
             ReliefTexelId = Shader.PropertyToID("_ReliefTexel"), RimId = Shader.PropertyToID("_Rim"), BreathId = Shader.PropertyToID("_Breath"),
-            SolidId = Shader.PropertyToID("_Solid"), RevealId = Shader.PropertyToID("_Reveal"), MistEdgeId = Shader.PropertyToID("_MistEdge");
+            SolidId = Shader.PropertyToID("_Solid"), RevealId = Shader.PropertyToID("_Reveal"), MistEdgeId = Shader.PropertyToID("_MistEdge"),
+            LookRadiusId = Shader.PropertyToID("_LookRadius");
 
         void OnEnable() { sr = GetComponent<SpriteRenderer>(); mpb ??= new MaterialPropertyBlock(); }
 
@@ -292,6 +293,7 @@ namespace Ochrebound.Game.World
                 mpb.SetFloat(VeilId, Mathf.Lerp(VeilRest, 0.04f, v));
                 mpb.SetFloat(RevealId, 1f);                                      // always fully there
                 mpb.SetVector(MistEdgeId, new Vector4(MistWaist.x, MistWaist.y, 0f, 0f));
+                mpb.SetFloat(LookRadiusId, 0.45f);                               // only his head turns, never the massif
                 mpb.SetColor(ColorId, Color.white);
             }
             sr.SetPropertyBlock(mpb);

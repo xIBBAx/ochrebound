@@ -66,7 +66,7 @@
 <script>
 (() => {
   "use strict";
-  const M = /*MANIFEST*/null, FILM = /*FILM*/null, MUSIC = /*MUSIC*/null;
+  const M = /*MANIFEST*/null, FILM = /*FILM*/null, MUSIC = /*MUSIC*/null, POSTER = /*POSTER*/null;
   const $ = (id) => document.getElementById(id);
   const total = Object.values(M).reduce((a, f) => a + f.size, 0);
   let got = 0;
@@ -78,7 +78,7 @@
     const job = (async () => {
       let cache = null;
       try { cache = await caches.open("ochrebound-build"); const hit = await cache.match(url); if (hit) { const b = await hit.blob(); got += b.size; progress(); return b; } } catch (e) { cache = null; }
-      const res = await fetch(url);
+      const res = await fetch(url, { priority: "low" });
       if (!res.ok) throw new Error(url + ": " + res.status);
       const reader = res.body.getReader(), chunks = [];
       for (;;) { const { done, value } = await reader.read(); if (done) break; chunks.push(value); got += value.length; progress(); }
@@ -95,7 +95,16 @@
     for (const p of f.parts) blobs.push(await fetchCached(p.url));
     return URL.createObjectURL(new Blob(blobs));
   }
-  for (const f of Object.values(M)) if (f.parts) for (const p of f.parts) fetchCached(p.url).catch(() => {});
+  // the film comes first (25 Nov 2026: the build's 255 MB prefetch starved it and Play sat on a frozen title for 5 s):
+  // it buffers from the moment the page opens, and the build follows at low priority once the film can play through
+  const vid = $("vid");
+  if (FILM) { if (POSTER) vid.poster = POSTER; vid.src = FILM; vid.load(); }
+  let prefetching = false;
+  function prefetch() {
+    if (prefetching) return; prefetching = true;
+    for (const f of Object.values(M)) if (f.parts) for (const p of f.parts) fetchCached(p.url).catch(() => {});
+  }
+  if (FILM) { vid.addEventListener("canplaythrough", prefetch, { once: true }); setTimeout(prefetch, 4000); } else prefetch();
   function script(src) { return new Promise((res, rej) => { const s = document.createElement("script"); s.src = src; s.onload = res; s.onerror = () => rej(new Error(src)); document.body.appendChild(s); }); }
 
   let unity = null, gameReady = null;
@@ -147,15 +156,17 @@
   async function play() {
     $("play").disabled = true;
     if (music) music.play().catch(() => {});                           // inside the click: the browser lets it sound
+    prefetch();
     bootGame().catch((e) => console.error(e));                          // the game loads under the film
     if (!FILM) { $("title").style.opacity = 0; return intoGame(); }
-    const v = $("vid"), film = $("film");
-    v.src = FILM; film.hidden = false;
+    const v = vid, film = $("film");
+    film.hidden = false;
     v.addEventListener("ended", intoGame, { once: true });
     v.addEventListener("error", intoGame, { once: true });
-    try { await v.play(); } catch (e) { return intoGame(); }
+    // the click answers at once: the film's own first frame comes up over the title while it starts (never a frozen title)
     requestAnimationFrame(() => { film.style.opacity = 1; $("title").style.opacity = 0; });
     $("skip").hidden = false; setTimeout(() => $("skip").classList.add("on"), 1200);
+    try { await v.play(); } catch (e) { return intoGame(); }
   }
   $("play").addEventListener("click", play);
   $("skip").addEventListener("click", intoGame);

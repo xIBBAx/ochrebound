@@ -45,6 +45,7 @@ Shader "Ochrebound/GiantLit"
         _LookShift("Look shift (uv)", Vector) = (0, 0, 0, 0)
         _LookDeck("Look from (uv y)", Float) = 0
         _LookAspect("Texture aspect (w / h)", Float) = 1
+        _LookRadius("Look reach round the pivot (height units, 0 = whole body)", Float) = 0
         _ReliefTex("Relief (Depth Anything V2, near = 1)", 2D) = "black" {}
         _Relief("Relief parallax (uv)", Float) = 0
         _ReliefShift("Camera offset (-1..1)", Float) = 0
@@ -108,7 +109,7 @@ Shader "Ochrebound/GiantLit"
                 half _CloudShadow; float _Warp; float4 _WarpRect;
              float _Premul;
                 float _Blend; float4 _FlowScale; float4 _LookPivot; float _LookAngle; float4 _LookShift; float _LookDeck;
-                float _LookAspect; half _Veil; half4 _VeilColor; half _Solid, _Reveal; float4 _MistEdge;
+                float _LookAspect; float _LookRadius; half _Veil; half4 _VeilColor; half _Solid, _Reveal; float4 _MistEdge;
                 float _Relief, _ReliefShift, _Rim, _Breath; float4 _ReliefTexel; half4 _RimColor;
                 half _VideoMix; float4 _VideoTexel;
              CBUFFER_END
@@ -180,6 +181,8 @@ Shader "Ochrebound/GiantLit"
                 float2 uv = input.uv;
                 float wl = smoothstep(_LookDeck, _LookDeck + 0.12, uv.y);
                 float2 d = uv - _LookPivot.xy; d.x *= _LookAspect;
+                // the Titan (25 Nov 2026): only his head turns; the massif of his shoulders (a mountain) never tilts
+                if (_LookRadius > 0.0) wl *= exp(-dot(d, d) / (_LookRadius * _LookRadius));
                 float sn, cs; sincos(-_LookAngle * wl, sn, cs);
                 d = float2(cs * d.x - sn * d.y, sn * d.x + cs * d.y); d.x /= _LookAspect;
                 uv = _LookPivot.xy + d - _LookShift.xy * wl;
@@ -202,7 +205,10 @@ Shader "Ochrebound/GiantLit"
                 // linear, so colour x coverage is exactly the rest drawing's premultiplied convention
                 if (_VideoMix > 0.0)
                 {
-                    float inBox = step(0.0, uv.x) * step(uv.x, 1.0) * step(0.0, uv.y) * step(uv.y, 1.0);
+                    // the Titan's box top IS the screen's top edge (StreetFraming pins the camera's height), so his
+                    // crown may breathe a hair past it without a cut line ever being on screen
+                    float topEdge = _MistEdge.y > _MistEdge.x ? 1.03 : 1.0;
+                    float inBox = step(0.0, uv.x) * step(uv.x, 1.0) * step(0.0, uv.y) * step(uv.y, topEdge);
                     float2 vu = float2(clamp(uv.x, _VideoTexel.x, 1.0 - _VideoTexel.x), clamp(uv.y, 2.0 * _VideoTexel.y, 1.0 - 2.0 * _VideoTexel.y));
                     half3 vc = SAMPLE_TEXTURE2D(_VideoTex, sampler_VideoTex, float2(vu.x, 0.5 + 0.5 * vu.y)).rgb;
                     half va = SAMPLE_TEXTURE2D(_VideoTex, sampler_VideoTex, float2(vu.x, 0.5 * vu.y)).g * (half)inBox;
@@ -213,7 +219,6 @@ Shader "Ochrebound/GiantLit"
                 // skirt and the Titan's shoulders). Coverage is pulled to solid; only the outermost edge stays soft.
                 half a0 = tex.a;
                 half acov = lerp(a0, smoothstep(0.05, 0.45, a0), _Solid);
-                half mistTint = 0;
                 if (_MistEdge.y > _MistEdge.x || _Reveal < 0.999)
                 {
                     // the Titan in the valley's mist: its waist dissolves along cloud noise (never a straight fade), and
@@ -224,17 +229,23 @@ Shader "Ochrebound/GiantLit"
                     // the mist's big shapes (25 Nov 2026): one low octave, so the air parts in soft banks, never in a
                     // fine camouflage dapple, and the drawing's box never shows (its matte is the massif it is painted into)
                     half nb = SAMPLE_TEXTURE2D(_OchreCloudTex, sampler_OchreCloudTex, uv * float2(1.1, 0.55) + float2(0.17 + _Time.y * 0.003, 0.61)).r;
-                    float2 e = min(uv, 1.0 - uv) + (nb - 0.5) * 0.06;
-                    half box = smoothstep(0.0, 0.14, e.x) * smoothstep(0.0, 0.08, 1.0 - uv.y + (nb - 0.5) * 0.04);
-                    acov *= box; mistTint = 1.0 - box;
+                    // the sides: every jitter only pulls the edge INWARD, so coverage is exactly 0 on the box's own
+                    // border columns (25 Nov: a +-jitter let 10-40 % through at the very edge, a straight line in the sky).
+                    // No top margin: the box's top is the screen's top edge, and a fade there only hazed his crown.
+                    float2 e = min(uv, 1.0 - uv) - 0.03 + (nb - 0.5) * 0.06;
+                    half box = smoothstep(0.0, 0.14, e.x);
+                    acov *= box;
                     if (_MistEdge.y > _MistEdge.x)
-                    {
-                        half w = smoothstep(_MistEdge.x, _MistEdge.y * 1.9, uv.y + (nb - 0.5) * 0.30 + (n - 0.5) * 0.08);
-                        acov *= w; mistTint = max(mistTint, 1.0 - w);
+                    {   // the drifting valley mist at his waist (the video's own matte already dissolves him into an
+                        // uneven cloud bank below his hands): 0 on the box's bottom rows whatever the noise, and fully
+                        // clear by 0.265 of his height at worst (0.22 typical); his roaring mouth's lowest row is at
+                        // 0.316 (measured on the packed laugh_roar), so a laughing mouth is never touched
+                        half w = smoothstep(_MistEdge.x, _MistEdge.y, uv.y - 0.05 + (nb - 0.5) * 0.06 + (n - 0.5) * 0.03);
+                        acov *= w;
                     }
                     half nr = nb * 0.75 + n * 0.25;
                     half r = smoothstep(nr - 0.28, nr + 0.28, _Reveal * 1.56 - 0.28);
-                    acov *= r; mistTint = max(mistTint, 1.0 - r);
+                    acov *= r;
                 }
                 if (_Premul > 0.5) tex.rgb *= acov / max(a0, 1e-3);
                 tex.a = acov;
@@ -271,7 +282,9 @@ Shader "Ochrebound/GiantLit"
                     half facing = saturate(((dr - dl) * 0.8 + (dd - du) * 0.6) * -6.0);
                     c = lerp(c, max(c, _RimColor.rgb), facing * _Rim * saturate(dep * 2.0));
                 }
-                c = lerp(c, _VeilColor.rgb, max(_Veil, mistTint * 0.65));
+                // the far air's even haze only: edges and the waist thin out in coverage, never in a pale tint (a
+                // tinted half-transparent edge read as a pale band with a straight lower line, 25 Nov 2026)
+                c = lerp(c, _VeilColor.rgb, _Veil);
                 return half4(ToLinear(c) * (_Premul > 0.5 ? lit.a : 1.0), lit.a);
             }
             ENDHLSL
@@ -307,7 +320,7 @@ Shader "Ochrebound/GiantLit"
                 half _CloudShadow; float _Warp; float4 _WarpRect;
              float _Premul;
                 float _Blend; float4 _FlowScale; float4 _LookPivot; float _LookAngle; float4 _LookShift; float _LookDeck;
-                float _LookAspect; half _Veil; half4 _VeilColor; half _Solid, _Reveal; float4 _MistEdge;
+                float _LookAspect; float _LookRadius; half _Veil; half4 _VeilColor; half _Solid, _Reveal; float4 _MistEdge;
                 float _Relief, _ReliefShift, _Rim, _Breath; float4 _ReliefTexel; half4 _RimColor;
                 half _VideoMix; float4 _VideoTexel;
              CBUFFER_END
@@ -360,7 +373,7 @@ Shader "Ochrebound/GiantLit"
                 half _CloudShadow; float _Warp; float4 _WarpRect;
              float _Premul;
                 float _Blend; float4 _FlowScale; float4 _LookPivot; float _LookAngle; float4 _LookShift; float _LookDeck;
-                float _LookAspect; half _Veil; half4 _VeilColor; half _Solid, _Reveal; float4 _MistEdge;
+                float _LookAspect; float _LookRadius; half _Veil; half4 _VeilColor; half _Solid, _Reveal; float4 _MistEdge;
                 float _Relief, _ReliefShift, _Rim, _Breath; float4 _ReliefTexel; half4 _RimColor;
                 half _VideoMix; float4 _VideoTexel;
              CBUFFER_END
