@@ -203,3 +203,8 @@ is made to notice her, she walks back and forth (+-2.5 m) while it tracks and la
   box's margins fade along low-frequency cloud noise (never a straight edge), the mist parts in large soft banks (one
   low octave, +-0.28 transition) instead of a fine dapple, and the waist is deeper (to 0.32 of its height). Re-run:
   the face rises out of the range with soft mist edges and re-veils with no rectangle.
+
+**Owner order, 25 Nov 2026 (~07:45 UTC, strict): "the titan should always be shown ... keep it visible all the time,
+giants and titans."** The Titan no longer veils itself away at rest: GiantActor keeps its reveal at 1 always, with only
+the far air's light haze over it (veil 0.10 at rest, 0.04 while it laughs); its waist still dissolves into the valley
+mist along soft cloud banks. The King and Queen were never hidden (their rest drawing always stands under the video).
