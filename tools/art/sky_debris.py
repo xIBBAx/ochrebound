@@ -38,7 +38,10 @@ def sha(p) -> str:
     return hashlib.sha256(Path(p).read_bytes()).hexdigest()
 
 
-def fix(a: np.ndarray) -> tuple[np.ndarray, dict]:
+FAR_CITY = ["L2.png", "Panel2/L2.png", "Panel3/L2.png"]   # islands only: its enclosed pockets can be real arch openings
+
+
+def fix(a: np.ndarray, holes: bool = True) -> tuple[np.ndarray, dict]:
     """In a copy of an RGBA plane: free-floating opaque flecks in the sky rows cleared, small enclosed transparent
     pockets in the sky rows filled with the surrounding paint. Returns (array, counts)."""
     a = a.copy()
@@ -62,6 +65,8 @@ def fix(a: np.ndarray) -> tuple[np.ndarray, dict]:
             clear = cv2.dilate(clear, np.ones((2 * r + 1, 2 * r + 1), np.uint8)).astype(bool)
             clear &= ~cv2.dilate((lab == big).astype(np.uint8), np.ones((3, 3), np.uint8)).astype(bool)   # never bite the range
             a[clear, 3] = 0
+    if not holes:
+        return a, out
     hole = (a[..., 3] <= 128).astype(np.uint8)
     n2, lab2, st2, _ = cv2.connectedComponentsWithStats(hole, connectivity=4)
     fill = np.zeros((h, w), np.uint8)

@@ -40,6 +40,19 @@ full = cv2.GaussianBlur(full, (0, 0), 1.5)
 pj = json.loads((TD / "T_pair.json").read_text())
 M1 = np.float32(pj["to_input"]["M"]); IW, IH = pj["size"]
 dv = cv2.warpAffine(full, M1, (IW, IH), flags=cv2.INTER_LINEAR)
+vb = FB / "giant_T_video.json"
+if vb.exists():
+    # the video book (giants.py video, 25 Nov 2026): one box for every loop, the rest drawing's relief serves them all
+    # (the Titan's head barely moves within a loop; the brow and nose keep their camera parallax)
+    v = json.loads(vb.read_text())
+    bx, by, bw, bh = v["box"]; wp, hp, w_, h_ = v["tex"]
+    c = cv2.resize(dv[by:by + bh, bx:bx + bw], (w_, h_), interpolation=cv2.INTER_AREA)
+    img = np.zeros((hp, wp), np.uint8); img[hp - h_:, :w_] = (np.clip(c, 0, 1) * 255 + 0.5).astype(np.uint8)
+    Image.fromarray(img).save(FB / "rest_relief.png")
+    v["relief"] = "rest_relief.png"
+    vb.write_text(json.dumps(v, indent=1))
+    print("relief for the video book", (bx, by, bw, bh))
+    raise SystemExit
 book = json.loads((FB / "giant_T.json").read_text())
 sc = book["scale"]
 for lp in book["loops"]:
