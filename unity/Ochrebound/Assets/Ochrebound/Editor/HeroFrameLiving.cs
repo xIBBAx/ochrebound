@@ -301,7 +301,9 @@ namespace Ochrebound.EditorTools
                 var d = go.AddComponent<SkyDrift>(); d.Speed = 0.22f; d.MinX = pot.x - 0.09f; d.MaxX = pot.x + 0.09f; d.Bob = 0f; d.Roll = 0f; d.FadeEdge = 0.05f;
             }
 
-            // the sky-ships glide the whole horizon, starting where the painting put them, a faint wake of air behind each
+            // the sky-ships glide the whole horizon, starting where the painting put them. No wake glow any more (25 Nov
+            // 2026): an additive streak behind each ship read as a white line drawn across the Titan's chin and the King's
+            // shoulder whenever a ship passed in front of them
             foreach (var n in new[] { "Plate ship_big", "Plate ship_small" })
             {
                 var go = GameObject.Find(n); if (go == null) continue;
@@ -310,16 +312,6 @@ namespace Ochrebound.EditorTools
                 bool big = n.EndsWith("big");
                 var d = go.AddComponent<SkyDrift>(); d.Speed = big ? 0.16f : 0.11f; d.MinX = rr.x - 3.5f; d.MaxX = rr.y + 3.5f;
                 d.Bob = big ? 0.035f : 0.028f; d.BobPeriod = big ? 6.5f : 5.1f; d.Roll = 0.7f; d.FadeEdge = 0f; d.Seed = n.Length;
-                var ssr = go.GetComponent<SpriteRenderer>();
-                if (glowSp != null && ssr != null)
-                {
-                    var wake = new GameObject("Wake"); wake.transform.SetParent(go.transform, false);
-                    var b = ssr.sprite.bounds;
-                    wake.transform.localPosition = new Vector3(b.min.x - b.size.x * 0.15f, b.min.y + b.size.y * 0.25f, 0f);
-                    wake.transform.localScale = new Vector3(b.size.x * 1.4f / glowSp.bounds.size.x, b.size.y * 0.22f / glowSp.bounds.size.y, 1f);
-                    var wsr = wake.AddComponent<SpriteRenderer>(); wsr.sprite = glowSp; wsr.sortingOrder = ssr.sortingOrder - 1; wsr.color = new Color(1f, 0.97f, 0.9f, 0.07f);
-                    wsr.sharedMaterial = AssetDatabase.LoadAssetAtPath<Material>(ProjectSetup.Materials + "/FxAdditive.mat");
-                }
             }
 
             // the pigeons watch the children (a sprint below sends them off on the painting's own flap cycle)

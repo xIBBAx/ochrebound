@@ -49,12 +49,18 @@
   #gold i { position: absolute; left: 50%; bottom: 9vh; width: min(220px, 40vw); height: 2px; transform: translateX(-50%); background: rgba(80,48,14,.18); overflow: hidden; border-radius: 2px; opacity: 0; transition: opacity 400ms; }
   #gold i b { display: block; height: 100%; width: 0; background: rgba(80,48,14,.55); transition: width 250ms linear; }
   #gold.wait i { opacity: 1; }
+  /* while the game finishes loading after the film (a first visit can take a while), the golden light breathes: a slow
+     warm swell, never a still frame (25 Nov 2026). It keeps breathing through the fade into the game, so nothing snaps */
+  #gold::before { content: ""; position: absolute; inset: -12%; opacity: 0; pointer-events: none;
+          background: radial-gradient(42% 38% at 50% 54%, rgba(255,247,224,.62) 0%, rgba(255,240,205,.25) 45%, rgba(255,236,196,0) 72%); }
+  #gold.breathe::before { animation: sunbreath 5.6s ease-in-out infinite alternate; }
+  @keyframes sunbreath { from { opacity: 0; transform: scale(.94) translate3d(0, 1.2%, 0); } to { opacity: 1; transform: scale(1.06) translate3d(0, -1.2%, 0); } }
   /* the game: full window from 4:3 to 21:9 (the street is framed for that whole range); a narrower or wider window gets
      clean bars, never a cropped or unpainted view (25 Nov 2026) */
   #game { z-index: 1; display: grid; place-items: center; background: #120c09; }
   #game canvas { width: min(100vw, calc(100dvh * 21 / 9)); height: min(100dvh, calc(100vw * 3 / 4)); }
   [hidden] { display: none !important; }
-  @media (prefers-reduced-motion: reduce) { #title::before { animation: none; } }
+  @media (prefers-reduced-motion: reduce) { #title::before { animation: none; } #gold.breathe::before { animation: none; } }
 </style>
 </head>
 <body>
@@ -145,7 +151,7 @@
     const gold = $("gold"); gold.style.opacity = 1;                     // the film ends in its own golden light
     await new Promise((r) => setTimeout(r, 900));
     $("vid").pause(); $("film").hidden = true; $("skip").hidden = true; $("title").hidden = true;
-    gold.classList.add("wait");
+    gold.classList.add("wait", "breathe");
     try { await bootGame(); } catch (e) { console.error(e); }
     handMusic();
     gold.classList.remove("wait");
