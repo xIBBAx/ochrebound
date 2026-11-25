@@ -144,6 +144,16 @@
     requestAnimationFrame(fade);
   }
 
+  // the fade into the game starts only once frames come smoothly (25 Nov 2026): hiding the film's video layer and the
+  // game's own first frames can hold the page for ~0.25 s, and a fade begun inside that hold jumped (a 19/255 step)
+  function settled(maxMs) {
+    return new Promise((res) => {
+      const t0 = performance.now(); let last = t0, good = 0;
+      const f = (t) => { good = t - last < 30 ? good + 1 : 0; last = t; if (good >= 10 || t - t0 > maxMs) res(); else requestAnimationFrame(f); };
+      requestAnimationFrame(f);
+    });
+  }
+
   let leaving = false;
   async function intoGame() {
     if (leaving) return; leaving = true;
@@ -154,6 +164,7 @@
     gold.classList.add("wait", "breathe");
     try { await bootGame(); } catch (e) { console.error(e); }
     handMusic();
+    await settled(2500);
     gold.classList.remove("wait");
     gold.style.transition = "opacity 1600ms cubic-bezier(.22,.61,.36,1)"; gold.style.opacity = 0;
     $("cv").focus();
