@@ -5,7 +5,7 @@ namespace Ochrebound.Game
 {
     /// <summary>
     /// A small readout for acceptance footage (motion steer, 22 Nov): the keys held, the signed horizontal and vertical
-    /// velocity, facing, ground phase, jumps and landings so far, headroom and crouch, the clip and drawing on screen,
+    /// velocity, facing, ground phase, jumps and landings so far, headroom, the clip and drawing on screen,
     /// and the simulation step. Only with -ochre-overlay on the desktop or ?ochre-overlay in a browser; never otherwise.
     /// </summary>
     public sealed class MotionOverlay : MonoBehaviour
@@ -33,7 +33,7 @@ namespace Ochrebound.Game
             string txt =
                 $"keys {keys}   input x {i.X:+0.00;-0.00; 0.00}\n" +
                 $"vx {m.Velocity.X:+0.00;-0.00; 0.00} m/s   vy {m.Velocity.Y:+0.00;-0.00; 0.00} m/s   facing {(m.Facing > 0 ? "right" : "left")}\n" +
-                $"{m.Phase}{(m.Crouching ? "  tucked" : "")}{(m.Skidding ? "  skid" : "")}   jumps {m.JumpCount}  landings {m.LandCount}   headroom {(body.Contacts.Headroom ? 1 : 0)}\n" +
+                $"{m.Phase}{(m.Skidding ? "  skid" : "")}   jumps {m.JumpCount}  landings {m.LandCount}   headroom {(body.Contacts.Headroom ? 1 : 0)}\n" +
                 $"clip {(driver != null ? driver.Mode : "-")}  drawing {(anim != null && anim.CurrentDrawing != null && anim.CurrentDrawing.Sprite != null ? anim.CurrentDrawing.Sprite.name : "-")}   step {body.Steps}   x {body.Position.x:0.00}";
             var r = new Rect(12, Screen.height - style.fontSize * 5.6f - 12, Screen.width * 0.62f, style.fontSize * 5.6f);
             GUI.color = new Color(0, 0, 0, 0.55f); GUI.DrawTexture(r, Texture2D.whiteTexture); GUI.color = Color.white;

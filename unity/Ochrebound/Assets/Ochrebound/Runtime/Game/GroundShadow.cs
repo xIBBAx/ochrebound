@@ -17,7 +17,7 @@ namespace Ochrebound.Game
         /// <summary>Where the shadow sits from the feet (world m): a hair toward the afternoon sun's far side.</summary>
         public Vector2 Offset = new Vector2(0.02f, 0.015f);
         /// <summary>Height (m) at which the shadow has shrunk and faded most.</summary>
-        public float FullHeight = 2.4f;                 // the kids' jump apex is ~2.3-2.4 m (Play-mode probe, 25 Nov 2026)
+        public float FullHeight = 1.05f;                // the kids' jump apex: ~1 m, a human jump (owner, 26 Nov 2026; was 2.4 m)
         [Range(0f, 1f)] public float MinScale = 0.74f;   // subtle: the shadow stays a clear mark on the stones at the apex
         [Range(0f, 1f)] public float MinAlpha = 0.6f;
         /// <summary>How far down a surface is looked for (m); with nothing below, the shadow is not drawn.</summary>

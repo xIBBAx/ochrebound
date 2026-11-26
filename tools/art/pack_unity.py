@@ -11,8 +11,11 @@ The editor importer (Assets/Ochrebound/Editor/CharacterArtImporter.cs) turns the
 their normal maps attached and a CharacterArt asset.
 """
 import json
+import os
 import sys
 from pathlib import Path
+
+import cv2
 
 import numpy as np
 from PIL import Image
@@ -20,7 +23,40 @@ from PIL import Image
 ROOT = Path(__file__).resolve().parents[2]
 PAGE = 4096
 PAD = 4
-SKIP = {"stand", "jump_anticip", "jump_takeoff", "jump_rise", "jump_apex", "fall", "run_start"}   # v1 clips replaced on 21 Nov
+SKIP = {"stand", "jump_anticip", "jump_takeoff", "jump_rise", "jump_apex", "fall", "run_start",   # v1 clips replaced on 21 Nov
+        "run", "run_stop", "skid", "jump_run",            # 26 Nov 2026: the children never run (owner)
+        "crouch", "crouch_idle", "crouch_walk",           # 26 Nov ~05:40: no ducking either (owner)
+        "i_hair"}                                         # 26 Nov: the hand-to-hair lift is past the tear-free envelope
+# 26 Nov 2026: drawings are packed at 0.75 of their painted size (192 px per metre). The game's view is 8.4 m tall, so at
+# 1080p a metre is 129 screen px and at 1440p 171: still supersampled, and the larger cast (idles, sibling beats,
+# reactions) fits in two pages per child instead of four.
+SCALE = float(os.environ.get("OCHRE_PACK_SCALE", "0.75"))
+
+
+def scaled(col, nrm, msk):
+    """Downscale one painted drawing: colour premultiplied and area-averaged, normals area-averaged and renormalised,
+    class ids nearest (they must stay exact), ink coverage area-averaged."""
+    if SCALE == 1.0:
+        return col, nrm, msk
+    h, w = col.shape[:2]
+    W, H = max(1, round(w * SCALE)), max(1, round(h * SCALE))
+    c = col.astype(np.float32) / 255.0
+    pm = c[..., :3] * c[..., 3:4]
+    pm = cv2.resize(pm, (W, H), interpolation=cv2.INTER_AREA)
+    a = cv2.resize(c[..., 3], (W, H), interpolation=cv2.INTER_AREA)
+    rgb = pm / np.maximum(a, 1e-4)[..., None]
+    col2 = (np.dstack([np.clip(rgb, 0, 1), np.clip(a, 0, 1)]) * 255 + 0.5).astype(np.uint8)
+    n = nrm.astype(np.float32) / 255.0 * 2 - 1
+    n = cv2.resize(n[..., :3], (W, H), interpolation=cv2.INTER_AREA)
+    n /= np.linalg.norm(n, axis=-1, keepdims=True) + 1e-6
+    na = cv2.resize(nrm[..., 3].astype(np.float32), (W, H), interpolation=cv2.INTER_AREA)
+    nrm2 = np.dstack([((n * 0.5 + 0.5) * 255 + 0.5).astype(np.uint8), np.clip(na + 0.5, 0, 255).astype(np.uint8)])
+    cls = cv2.resize(msk[..., 0], (W, H), interpolation=cv2.INTER_NEAREST)
+    ink = cv2.resize(msk[..., 1].astype(np.float32), (W, H), interpolation=cv2.INTER_AREA)
+    cls = np.where(col2[..., 3] > 0, cls, 0).astype(np.uint8)
+    ink = np.where(col2[..., 3] > 0, np.clip(ink + 0.5, 0, 255), 0).astype(np.uint8)
+    msk2 = np.dstack([cls, ink, np.zeros_like(cls)])
+    return col2, nrm2, msk2
 
 
 def main():
@@ -42,6 +78,7 @@ def main():
             if msk.ndim == 2:                       # class only (no ink channel): treat as uncovered
                 msk = np.dstack([msk, np.zeros_like(msk), np.zeros_like(msk)])
             msk = msk[..., :3]
+            col, nrm, msk = scaled(col, nrm, msk)
             a = col[..., 3] > 0
             ys, xs = np.nonzero(a)
             x0, x1 = max(xs.min() - PAD, 0), min(xs.max() + PAD + 1, col.shape[1])
@@ -50,7 +87,7 @@ def main():
             px, py = meta["pivot_px"]
             ppm = meta["px_per_m"]
             item = {"name": name, "col": col[y0:y1, x0:x1], "nrm": nrm[y0:y1, x0:x1], "msk": msk[y0:y1, x0:x1], "w": x1 - x0, "h": y1 - y0,
-                    "pivot_canvas": (px - x0, py - y0)}
+                    "pivot_canvas": (px * SCALE - x0, py * SCALE - y0)}
             items.append(item)
             k = dr.get("scarf_knot", [px, py])
             # ground contacts (metres from the pivot) and which feet are planted: lets captures measure foot drift
@@ -106,7 +143,7 @@ def main():
             dr["rect"] = [int(it["x"]), int(H - it["y"] - it["h"]), int(it["w"]), int(it["h"])]  # Unity: origin bottom-left
             pxc, pyc = it["pivot_canvas"]
             dr["pivot"] = [round(float(pxc / it["w"]), 5), round(float(1 - pyc / it["h"]), 5)]
-    out = {"character": cid, "ppm": 256, "pages": [{"color": f"{cid}_{i}.png", "normal": f"{cid}_{i}_n.png",
+    out = {"character": cid, "ppm": round(256 * SCALE, 3), "pages": [{"color": f"{cid}_{i}.png", "normal": f"{cid}_{i}_n.png",
                                                      "width": PAGE, "height": int(used_h[i])} for i in range(len(pages))],
            "clips": clips}
     m0 = json.loads(next(p for p in sorted(src.iterdir()) if (p / "meta.json").exists()).joinpath("meta.json").read_text())

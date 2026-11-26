@@ -31,6 +31,12 @@ namespace Ochrebound.Game.World
         [Tooltip("Play: the same for the Titan (0: none)")] public Vector2 TitanRest = Vector2.zero;
         [Tooltip("Play: when each giant first moves (s): all within the first two seconds, never together")] public Vector2 StartStagger = new Vector2(0.2f, 1.6f);
 
+        /// <summary>Play only: a giant's laugh begins (the giant, whom it laughs at). Ishia and Kai react
+        /// (SiblingDirector); nothing about the giants depends on who listens.</summary>
+        public static event System.Action<GiantActor, Transform> LaughBegan;
+        /// <summary>Play only: that laugh is over (the giant settles back to helping).</summary>
+        public static event System.Action<GiantActor> LaughEnded;
+
         System.Random rng;
         float nextNotice, lastT = -1f;
         readonly Dictionary<GiantActor, List<int>> bags = new Dictionary<GiantActor, List<int>>();
@@ -148,6 +154,7 @@ namespace Ochrebound.Game.World
                 {
                     if (!g.IsLaugh(g.Current)) g.PendingHelp = g.Current;      // the helping loop he was about to begin
                     g.Current = NextLaugh(g); g.LastLaugh = g.Current; g.State = GiantActor.Phase.Laugh; g.LaughAt = t; g.LoopStart = t;
+                    if (Application.isPlaying) LaughBegan?.Invoke(g, g.Target);
                 }
                 for (int guard = 0; guard < 64; guard++)
                 {
@@ -159,10 +166,12 @@ namespace Ochrebound.Game.World
                     if (g.State == GiantActor.Phase.Notice && g.LoopStart >= g.NoticeAt)
                     {
                         g.Current = NextLaugh(g); g.LastLaugh = g.Current; g.State = GiantActor.Phase.Laugh; g.LaughAt = g.LoopStart;
+                        if (Application.isPlaying) LaughBegan?.Invoke(g, g.Target);
                     }
                     else if (g.State == GiantActor.Phase.Laugh)
                     {
                         g.State = GiantActor.Phase.Settle; g.Target = null;
+                        if (Application.isPlaying) LaughEnded?.Invoke(g);
                         g.Current = g.PendingHelp >= 0 ? g.PendingHelp : NextHelp(g); g.PendingHelp = -1; g.LastHelp = g.Current;
                         nextNotice = g.LoopStart + U(Gap.x, Gap.y);
                     }

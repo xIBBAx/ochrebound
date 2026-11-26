@@ -1,15 +1,15 @@
 fileFormatVersion: 2
-guid: a884958c654d52a44b9868f7b1f85f1a
+guid: 133a68c932faead4e8014960c372a50c
 TextureImporter:
   internalIDToNameTable:
   - first:
-      213: 2382952394237140337
-    second: flag_p1_L2_1_0
+      213: -670003473865752135
+    second: fx_swift_1_0
   externalObjects: {}
   serializedVersion: 13
   mipmaps:
     mipMapMode: 0
-    enableMipMap: 1
+    enableMipMap: 0
     sRGBTexture: 1
     linearTexture: 0
     fadeOut: 0
@@ -50,8 +50,8 @@ TextureImporter:
   spriteExtrude: 1
   spriteMeshType: 0
   alignment: 9
-  spritePivot: {x: 0, y: 0.5}
-  spritePixelsToUnits: 233
+  spritePivot: {x: 0.5, y: 0.5}
+  spritePixelsToUnits: 369.23077
   spriteBorder: {x: 0, y: 0, z: 0, w: 0}
   spriteGenerateFallbackPhysicsShape: 1
   alphaUsage: 1
@@ -74,7 +74,7 @@ TextureImporter:
   platformSettings:
   - serializedVersion: 4
     buildTarget: DefaultTexturePlatform
-    maxTextureSize: 2048
+    maxTextureSize: 128
     resizeAlgorithm: 0
     textureFormat: -1
     textureCompression: 2
@@ -115,13 +115,13 @@ TextureImporter:
     serializedVersion: 2
     sprites:
     - serializedVersion: 2
-      name: flag_p1_L2_1_0
+      name: fx_swift_1_0
       rect:
         serializedVersion: 2
         x: 0
         y: 0
-        width: 77
-        height: 33
+        width: 96
+        height: 48
       alignment: 0
       pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
@@ -130,8 +130,8 @@ TextureImporter:
       physicsShape: []
       tessellationDetail: -1
       bones: []
-      spriteID: 17ddb2fb392f11120800000000000000
-      internalID: 2382952394237140337
+      spriteID: 9b144fde36ba3b6f0800000000000000
+      internalID: -670003473865752135
       vertices: []
       indices: 
       edges: []

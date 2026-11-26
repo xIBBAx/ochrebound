@@ -258,6 +258,34 @@ def _grounded(m, min_area):
     return np.maximum.accumulate(g.astype(np.uint8), axis=0).astype(bool)
 
 
+LAST_CLS = None
+
+
+def titan_footprint():
+    """Where Orom-Bael (flipbooks/giant_T: drawn on the range's depth, over L1 and under L2) passes behind the city's
+    plane on any camera of the walk, in Panel 1's canvas px (L2's own): his rest silhouette grown by 60 px (his loops
+    lift his head and arms), swept by the parallax between the two planes (L1 at 0.88, L2 at 0.76: on camera c he sits
+    27.96 * (c - 7.61) px further right on L2) over every camera from the street's start to its end. None without him."""
+    T = ROOT / "unity/Ochrebound/Assets/Ochrebound/Art/HeroFrame/flipbooks/giant_T"
+    jp, rp = T / "giant_T_video.json", T / "rest.png"
+    if not (jp.exists() and rp.exists()):
+        return None
+    j = json.loads(jp.read_text()); wp, hp, w_, h_ = j["tex"]
+    al = np.asarray(Image.open(rp).convert("RGBA"))[hp - h_:, :w_, 3] > 20
+    x0, y0 = j["canvas_x0"] + j["box"][0], j["canvas_y0"] + j["box"][1]
+    m = np.zeros((CH, CW), np.uint8)
+    ys, xs = slice(max(0, y0), min(CH, y0 + h_)), slice(max(0, x0), min(CW, x0 + w_))
+    m[ys, xs] = al[ys.start - y0:ys.stop - y0, xs.start - x0:xs.stop - x0]
+    m = cv2.dilate(m, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (121, 121)))
+    out = np.zeros_like(m)
+    for sh in range(-10, 1331, 6):                                   # cameras 7.2 .. 55.3 m
+        if sh >= 0:
+            out[:, sh:] |= m[:, :CW - sh]
+        else:
+            out[:, :sh] |= m[:, -sh:]
+    return out.astype(bool)
+
+
 def build_planes():
     """The new L1 and L2 as global strips (RGBA float, CH x STRIP_W) plus their sacred masks for Panel 1's canvas."""
     S = strip("full")
@@ -276,6 +304,8 @@ def build_planes():
     cols = np.nonzero(~hole.all(0))[0]
     S[:, :cols.min()] = S[:, cols.min():cols.min() + 1]; S[:, cols.max() + 1:] = S[:, cols.max():cols.max() + 1]
     cls, q = classify(S)
+    global LAST_CLS
+    LAST_CLS = cls                                          # living_extras.titan_clear reads the same split
     hq, wq = cls.shape
     city = cls == 2
     city = cv2.morphologyEx(city.astype(np.uint8), cv2.MORPH_OPEN, np.ones((3, 3), np.uint8)).astype(bool)

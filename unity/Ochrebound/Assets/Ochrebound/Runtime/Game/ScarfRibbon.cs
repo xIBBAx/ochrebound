@@ -47,20 +47,10 @@ namespace Ochrebound.Game
             Vector2 root = Driver.ScarfAnchorWorld();
             Vector2 feet = Body.Position;
             int f = Driver.VisualFacing;
-            if (Body.Model.Crouching)
-            {
-                // tucked: the head is forward of and barely above the knot, the back is behind it. Standing-height
-                // circles here hooked the tails up over an invisible head (seen in the 21 Nov capture review)
-                circles[0] = new BodyCircle { Centre = V(root + new Vector2(0.03f * f, -0.10f)), Radius = 0.13f };
-                circles[1] = new BodyCircle { Centre = V(root + new Vector2(0.20f * f, 0.09f)), Radius = 0.14f };
-                circles[2] = new BodyCircle { Centre = V(root + new Vector2(-0.14f * f, -0.12f)), Radius = 0.13f };
-            }
-            else
-            {
-                circles[0] = new BodyCircle { Centre = V(feet + new Vector2(0.01f * f, 1.02f)), Radius = 0.15f };
-                circles[1] = new BodyCircle { Centre = V(feet + new Vector2(0.03f * f, 1.36f)), Radius = 0.15f };
-                circles[2] = new BodyCircle { Centre = V(feet + new Vector2(-0.01f * f, 0.78f)), Radius = 0.15f };
-            }
+            circles[0] = new BodyCircle { Centre = V(feet + new Vector2(0.01f * f, 1.02f)), Radius = 0.15f };
+            circles[1] = new BodyCircle { Centre = V(feet + new Vector2(0.03f * f, 1.36f)), Radius = 0.15f };
+            circles[2] = new BodyCircle { Centre = V(feet + new Vector2(-0.01f * f, 0.78f)), Radius = 0.15f };
+
             var vel = Body.Model.Velocity;
             var wind = WindService.Instance != null ? WindService.Instance.Field : null;
             // The scarf feels the still air her running cuts through. Her wake (air dragged along with her)

@@ -103,6 +103,9 @@ class Painter:
         self.noise_a = sdf.Noise3(101, STYLE["pigment"]["cell_m"])
         self.noise_b = sdf.Noise3(202, STYLE["pigment"]["grain_m"])
         self.noise_c = sdf.Noise3(303, 0.02)
+        self.noise_bx = sdf.Noise3(404, 1.0)     # surface-anchored line boil (x, y) and dry brush: coherent ink
+        self.noise_by = sdf.Noise3(505, 1.0)
+        self.noise_dry = sdf.Noise3(606, 1.0)
         self.ink = hex_lin(STYLE["ink"]["color"])
         # Painterly revamp (owner's PDF, 22 Nov): world tiles are painted as unlit diffuse with no outlines; the sun's
         # baked n.l and cast shadows go to a mask (R) that the URP 2D sun light reads at runtime
@@ -184,6 +187,23 @@ class Painter:
         for idx, name in self.mat_names.items():
             if name in tab:
                 out[mat == idx] = tab[name]
+        return out
+
+    @staticmethod
+    def settle_light(light, obj, inside, sigma=2.2):
+        """The render's light pass, smoothed within each painted part only (normalised convolution per object id): the
+        path tracer's grain sits right at the hard tone bands' thresholds, so a still surface's band edges and highlight
+        specks flipped from drawing to drawing (the scarf's red folds boiled: 15.5 levels mean change between idle
+        drawings against 4.5 on the tunic, 26 Nov 2026). Shapes and real shadow edges stay; only the grain goes."""
+        out = light.copy()
+        for i in np.unique(obj[inside]):
+            m = (inside & (obj == i)).astype(np.float32)
+            if m.sum() < 4:
+                continue
+            num = cv2.GaussianBlur(light * m, (0, 0), sigma)
+            den = cv2.GaussianBlur(m, (0, 0), sigma)
+            sel = m > 0
+            out[sel] = (num[sel] / np.maximum(den[sel], 1e-4))
         return out
 
     def edges(self, P, inside):
@@ -291,6 +311,8 @@ class Painter:
         albedo = self.flatten(albedo, P["mat"])
         grass = None
         light = (lum(P["direct"]) + 0.65 * lum(P["indirect"])) / np.maximum(alpha, 1e-4) / st["light_ref"]
+        if st["ink"].get("coherent", False):
+            light = self.settle_light(light, P["obj"], inside)
         rest = P["rest"] / a
         R = np.moveaxis(rest, -1, 0)
         brush = self.noise_c(R * 1.0)
@@ -356,19 +378,37 @@ class Painter:
         d, (iy, ix) = ndimage.distance_transform_edt(~any_edge, return_indices=True)
         wn = width[iy, ix]
         cover = np.clip(wn / 2 - d + 0.5, 0, 1).astype(np.float32)
-        # boil and dry brush: a little life per drawing, never swimming
-        rng = np.random.default_rng(seed)
         H, W = cover.shape
-        cell = ik["boil_cell_px"] * 2
-        gh, gw = H // cell + 2, W // cell + 2
-        offs = rng.normal(0, ik["boil_px"] * 2, size=(2, gh, gw)).astype(np.float32)
-        fx = cv2.resize(offs[0], (W, H), interpolation=cv2.INTER_CUBIC)
-        fy = cv2.resize(offs[1], (W, H), interpolation=cv2.INTER_CUBIC)
         gx, gy = np.meshgrid(np.arange(W, dtype=np.float32), np.arange(H, dtype=np.float32))
-        cover = cv2.remap(cover, gx + fx, gy + fy, cv2.INTER_LINEAR)
-        dry = rng.random((H // 3 + 1, W // 3 + 1)).astype(np.float32)
-        dry = cv2.resize(cv2.GaussianBlur(dry, (0, 0), 1.2), (W, H), interpolation=cv2.INTER_LINEAR)
-        cover *= 1 - ik["dry_brush"] * smooth(0.55, 0.85, dry)
+        if ik.get("coherent", False):
+            # boil and dry brush STUCK TO THE SURFACE (owner, 26 Nov 2026: the scarf must never jitter at rest; it may
+            # only move when the body, the wind or the walk moves it). The line's wobble and its dry-brush breaks are
+            # read from noise at the painted surface's REST position (as the pigment is), so a still surface draws the
+            # same line in every drawing and a moving one carries its wobble with it: "coherent noise" for line
+            # stylisation (Benard, Lagae et al., Coherent Noise for Non-Photorealistic Rendering, SIGGRAPH 2011).
+            # Off the body (the outer half of a silhouette line) the nearest body pixel's rest position is used.
+            _, (ry, rx) = ndimage.distance_transform_edt(~inside, return_indices=True)
+            Rn = R[:, ry, rx]
+            mpp = 1.0 / max(1e-6, self.meta.get("px_per_m", 512.0))     # metres per pass pixel
+            cm = ik["boil_cell_px"] * 2 * mpp
+            fx = (ik["boil_px"] * 2 * 1.6) * self.noise_bx(Rn / cm * self.noise_bx.cell).astype(np.float32)
+            fy = (ik["boil_px"] * 2 * 1.6) * self.noise_by(Rn / cm * self.noise_by.cell).astype(np.float32)
+            cover = cv2.remap(cover, gx + fx, gy + fy, cv2.INTER_LINEAR)
+            dm = 3 * 2 * mpp
+            dry = 0.5 + 0.5 * self.noise_dry(Rn / dm * self.noise_dry.cell).astype(np.float32) / 0.6
+            cover *= 1 - ik["dry_brush"] * smooth(0.55, 0.85, dry)
+        else:
+            # boil and dry brush: a little life per drawing, never swimming
+            rng = np.random.default_rng(seed)
+            cell = ik["boil_cell_px"] * 2
+            gh, gw = H // cell + 2, W // cell + 2
+            offs = rng.normal(0, ik["boil_px"] * 2, size=(2, gh, gw)).astype(np.float32)
+            fx = cv2.resize(offs[0], (W, H), interpolation=cv2.INTER_CUBIC)
+            fy = cv2.resize(offs[1], (W, H), interpolation=cv2.INTER_CUBIC)
+            cover = cv2.remap(cover, gx + fx, gy + fy, cv2.INTER_LINEAR)
+            dry = rng.random((H // 3 + 1, W // 3 + 1)).astype(np.float32)
+            dry = cv2.resize(cv2.GaussianBlur(dry, (0, 0), 1.2), (W, H), interpolation=cv2.INTER_LINEAR)
+            cover *= 1 - ik["dry_brush"] * smooth(0.55, 0.85, dry)
         out_alpha = np.maximum(alpha, cover * smooth(0.0, 0.5, cover))
         col = np.where(inside[..., None], col, albedo)
         col = col * (1 - cover[..., None]) + self.ink * cover[..., None]

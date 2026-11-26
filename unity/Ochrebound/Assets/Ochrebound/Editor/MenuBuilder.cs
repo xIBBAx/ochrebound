@@ -60,7 +60,6 @@ namespace Ochrebound.EditorTools
             root.Left = Tab("←", bl.transform, new Vector3(0, 0, 0), 0.95f, ui);
             root.Right = Tab("→", bl.transform, new Vector3(1.15f, 0, 0), 0.95f, ui);
             root.Jump = Tab("Jump", br.transform, new Vector3(0, 0, 0), 1.05f, ui);
-            root.Crouch = Tab("Tuck", br.transform, new Vector3(-1.25f, 0, 0), 1.05f, ui);
             root.Look = Tab("Look", br.transform, new Vector3(0, 0.82f, 0), 1.05f, ui);
             root.Pause = Tab("Pause", tr.transform, new Vector3(-0.2f, 0, 0), 1.05f, ui);
             return root;

@@ -82,20 +82,6 @@ namespace Ochrebound.Game
                     : (t < 12 || !body.Contacts.Grounded) && t < 600 ? new MoveInput { X = x } : (MoveInput?)null);
                 return this;
             }
-            /// <summary>Tuck down for `seconds`, steering `x` (0 = crouch in place).</summary>
-            public Route CrouchHold(float seconds, float x)
-            {
-                int n = Mathf.RoundToInt(seconds * 120f);
-                acts.Add(t => t < n ? new MoveInput { X = x, Crouch = true } : (MoveInput?)null);
-                return this;
-            }
-            /// <summary>Crouch-walk until the body passes targetX.</summary>
-            public Route CrouchTo(float targetX, float x)
-            {
-                acts.Add(t => (x > 0 ? body.Position.x < targetX : body.Position.x > targetX) && t < 2400
-                    ? new MoveInput { X = x, Crouch = true } : (MoveInput?)null);
-                return this;
-            }
             /// <summary>Press interact once (inspect), standing still.</summary>
             public Route Interact()
             {
@@ -128,16 +114,16 @@ namespace Ochrebound.Game
             .Jump(0, 0.30f).Wait(0.5f, 0).Jump(0, 0.05f).Wait(0.5f, 0)
             .RunTo(13.4f, 1).Jump(1, 0.30f).RunTo(18.6f, 1).Jump(1, 0.30f).RunTo(23.2f, 1).Jump(1, 0.30f)
             .RunTo(29.6f, 1).Jump(1, 0.30f).Wait(0.25f, 1)
-            .RunTo(40.8f, 1).CrouchHold(0.6f, 0).CrouchTo(45.9f, 1).CrouchHold(0.3f, 0).Wait(0.7f, 0)
+            .RunTo(40.8f, 1).Wait(0.6f, 0).RunTo(45.9f, 1).Wait(1.0f, 0)
             .Wait(1.1f, 0.2f).Wait(1.2f, 0);
 
         /// <summary>Camera acceptance (flat floor only): idle, sprint, running jump, landing, abrupt turnaround,
-        /// standing jump, jump the other way, crouch and crouch-walk. The lens must not change size and the
+        /// standing jump, jump the other way, a stand and a walk. The lens must not change size and the
         /// camera must not move vertically at any point (tools/qa/camera_check.py).</summary>
         static Route CamTest(PlatformerController b) => new Route(b)
             .Wait(1.0f, 0).RunTo(8.0f, 1).Jump(1, 0.30f).RunTo(13.4f, 1).RunTo(6.0f, -1).Wait(0.6f, 0)
             .Jump(0, 0.30f).Wait(0.6f, 0).Jump(-1, 0.30f).Wait(0.9f, 0)
-            .CrouchHold(1.0f, 0).CrouchTo(-2.5f, -1).CrouchHold(0.4f, 0).Wait(1.0f, 0)
+            .Wait(1.0f, 0).RunTo(-2.5f, -1).Wait(1.4f, 0)
             .RunTo(-8.0f, -1).Wait(0.25f, 0).RunTo(-4.0f, 1).Wait(1.0f, 0);
 
         /// <summary>The Sunlit Margin, end to end: the notice board, the steps, Hesper's bridge (stand on it: it
@@ -290,7 +276,7 @@ namespace Ochrebound.Game
                .Append(Anim.CurrentDrawing != null && Anim.CurrentDrawing.Sprite != null ? Anim.CurrentDrawing.Sprite.name : "-")
                .Append(',').Append(Driver.VisualFacing).Append(',').Append(Body.LastInput.X.ToString("0.00"))
                .Append(',').Append(Body.RenderPosition.x.ToString("0.00000")).Append(',').Append(Anim.transform.position.x.ToString("0.00000"))
-               .Append(',').Append(Driver.FootLockOffset.ToString("0.00000")).Append(',').Append(Driver.Mode).Append(',').Append(m.Crouching ? 1 : 0);
+               .Append(',').Append(Driver.FootLockOffset.ToString("0.00000")).Append(',').Append(Driver.Mode).Append(',').Append(0);   // the old crouch column (no ducking since 26 Nov 2026)
             var cam = Camera.main;
             if (cam != null)
             {

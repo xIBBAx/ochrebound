@@ -57,3 +57,16 @@ exported "1080p Upscaled", 190 frames each):
 
 Built with `tools/art/flipbook.py v2 NAME clip_NAME_1.mp4 clip_NAME_2.mp4` + `ink_soften.py book ... 0.6` (also in
 `tools/art/rebuild_books.sh`); the cut audit over every book and every giant video at every frame: 0 cut frames.
+
+## 26 Nov 2026 (session 179baf87): the pigeons lose their matte
+- AGY's sweep: a pale matte halo round the parapet pigeon (sw_35-45). Root cause: the books are drawn at half size
+  about the birds' feet (HeroFramePigeons, PigeonScale 0.5, 25 Nov) but their frames carried a full-size matte of the
+  clip's wall and perch plus Flow's pale glow round each bird; at half size it can never line up with the stone.
+- pigeons.py bird_only(): bird = what differs from the take-off clip's median (the empty perch), except the pale glow
+  (lighter and only mildly off it); pale paint a bird's darker body closes round is kept (pale breasts and wings, so
+  the flights lost the holes they had); roof-tile pixels and chunks under a fifth of the largest bird dropped. All
+  three books rebuilt from the same clips (hand-overs, velocities and wing windows identical to before).
+- HeroFramePigeons: the half-size anchor ("the lowest drawn pixel") now in box px (it added scaled sizes to box-px
+  offsets; with the old matte below the feet the two errors happened to cancel).
+- Left as painted: pigeon d's soft warm glow on the wall is the painting's own light round the bird. Pigeon c's
+  doorway keeps an inpaint smudge the half-size bird no longer hides (a ChatGPT repaint would close it).

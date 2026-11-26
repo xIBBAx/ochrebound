@@ -553,7 +553,12 @@ def pier_cap(a4):
     w = w * np.maximum(rows, (box[..., 3] < 0.98).astype(np.float32))
     rgb = out * w[..., None] + box[..., :3] * (1 - w[..., None])
     alpha = np.maximum(w, box[..., 3] * cv2.GaussianBlur(stone.astype(np.float32), (0, 0), 2.5))
-    pale = ~stone & (box[..., 3] > 0) & (np.arange(y1 - y0)[:, None] < 170)
+    # only what really is pale (light, low chroma: the beam's sliver, the outline). Until 26 Nov 2026 this took every
+    # non-stone pixel in the top 170 rows, and the left 45 columns (the fig's ivy on the wall, kept out of the stone mask
+    # above) went with it: a straight-sided slot in the wall left of the Door at the opening, the King showing through.
+    lbox = cv2.cvtColor(np.ascontiguousarray((box[..., :3] * 255).astype(np.uint8)), cv2.COLOR_RGB2LAB).astype(np.float32)
+    light = (lbox[..., 0] / 2.55 > 68) & (np.hypot(lbox[..., 1] - 128, lbox[..., 2] - 128) < 22)
+    pale = ~stone & light & (box[..., 3] > 0) & (np.arange(y1 - y0)[:, None] < 170)
     alpha[pale] = np.minimum(alpha[pale], w[pale])                   # the pale outline and the beam's sliver
     box[..., :3] = np.clip(rgb, 0, 1); box[..., 3] = np.clip(alpha, 0, 1)
     a4[y0:y1, x0:x1] = (box * 255 + 0.5).astype(np.uint8)
@@ -801,6 +806,101 @@ def ink():
     print("ink: " + ", ".join(done), flush=True)
 
 
+def titan_clear():
+    """Orom-Bael lies on the range BEHIND the city's plane (L2): over him, L2 must hold only what is really built
+    (owner, 26 Nov 2026, of the lying Titan: "look at the bottom of it, it looks like it's trimmed"). Under the city's
+    skyline far_backdrop bakes whatever the opening view showed into L2, and where the painting's old chimney smoke
+    counted as city that was a whole block of sky and hills, which the tower repaint (plane_patch l2_tower) then painted
+    as sky: in front of him it stood as a pale sheet with a straight edge, and a sky-coloured halo rode round the tower's
+    top. Inside the footprint any camera shows him behind L2 (far_backdrop.titan_footprint), L2 paint goes where the
+    split does not call it city (sky, baked hills), or where its local colour just repeats what lies behind it at the
+    opening view (L0's sky over L1's hills: the old smoke, now sky); building edges (the city mask grown 4 px), red
+    pennant cloth and its pole stay. The opening view is unchanged but for him."""
+    import sys as _sys; _sys.path.insert(0, str(Path(__file__).resolve().parent))
+    import far_backdrop as fb
+    tfp = fb.titan_footprint()
+    p = ART / "L2.png"
+    if tfp is None or not p.exists():
+        return
+    cls = fb.LAST_CLS
+    if cls is None:
+        cls, _ = fb.classify(fb.strip("full"))
+    a2 = np.asarray(Image.open(p).convert("RGBA")).copy()
+    H, W = a2.shape[:2]
+    def fit(q):
+        out = np.zeros((H, W, 4), np.float32); im = np.asarray(Image.open(q).convert("RGBA")).astype(np.float32) / 255
+        h, w = min(H, im.shape[0]), min(W, im.shape[1]); out[:h, :w] = im[:h, :w]; return out
+    l0, l1 = fit(ART / "L0.png"), fit(ART / "L1.png")
+    beh = l0[..., :3] * l0[..., 3:4] + 0.8 * (1 - l0[..., 3:4])
+    beh = beh * (1 - l1[..., 3:4]) + l1[..., :3] * l1[..., 3:4]
+    f2 = a2.astype(np.float32) / 255
+    d = cv2.GaussianBlur(np.linalg.norm(f2[..., :3] - beh, axis=2), (0, 0), 3)
+    city = np.zeros((H, W), np.uint8)
+    cq = cv2.resize((cls == 2).astype(np.float32), (fb.STRIP_W, fb.Y1 - fb.Y0), interpolation=cv2.INTER_LINEAR) > 0.5
+    w_ = min(W, fb.STRIP_W); city[fb.Y0:fb.Y1, :w_] = cq[:, :w_]
+    city = cv2.dilate(city, np.ones((9, 9), np.uint8)).astype(bool)
+    hsv = cv2.cvtColor(np.ascontiguousarray(a2[..., :3]), cv2.COLOR_RGB2HSV)
+    red = (((hsv[..., 0] <= 12) | (hsv[..., 0] >= 172)) & (hsv[..., 1] > 90) & (hsv[..., 2] > 80))
+    red = cv2.dilate(red.astype(np.uint8), np.ones((5, 5), np.uint8)).astype(bool)
+    fp = np.zeros((H, W), bool); fp[:min(H, tfp.shape[0]), :min(W, tfp.shape[1])] = tfp[:H, :W]
+    # a pennant keeps its pole: within ~40 px of red cloth, what is clearly darker than the sky and hills behind it (the
+    # thin pole the blur above would average into the sky) stays, so no flag floats free over him
+    lum = lambda c: 0.2126 * c[..., 0] + 0.7152 * c[..., 1] + 0.0722 * c[..., 2]
+    near_red = cv2.dilate(red.astype(np.uint8), cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (81, 81))).astype(bool)
+    pole = near_red & (np.linalg.norm(f2[..., :3] - beh, axis=2) > 0.08) & (lum(f2[..., :3]) < lum(beh) - 0.04)
+    gone = fp & (a2[..., 3] > 5) & (~city | (d < 0.08)) & ~red & ~pole
+    gone = cv2.morphologyEx(gone.astype(np.uint8), cv2.MORPH_OPEN, np.ones((3, 3), np.uint8))
+    soft = cv2.GaussianBlur(gone.astype(np.float32), (0, 0), 1.2)
+    a2[..., 3] = (a2[..., 3].astype(np.float32) * (1 - soft) + 0.5).astype(np.uint8)
+    Image.fromarray(a2).save(p); (WK / (p.parent.name + "_" + p.name + ".written")).write_text(sha(p))
+    print(f"titan clear: {int(gone.sum())} px of sky, hills and old smoke off the city's plane in front of Orom-Bael",
+          flush=True)
+
+
+def far_east():
+    """The far panorama continued past the aqueduct's end tower (tools/art/far_east.py, 26 Nov 2026): Panel 2's city
+    plane takes the keyed east outpaint, its range plane the land twin behind the aqueduct (both were flat filler or
+    nothing where the end of the street now looks)."""
+    import sys as _sys; _sys.path.insert(0, str(Path(__file__).resolve().parent))
+    import far_east as fe
+    if not (fe.fb.FAR / "strip_east.png").exists():
+        return
+    for k, fn in (("L2", fe.extend_city), ("L1", fe.range_twin)):
+        p = ART / "Panel2" / f"{k}.png"
+        if not p.exists():
+            continue
+        a = np.asarray(Image.open(p).convert("RGBA")).astype(np.float32) / 255
+        Image.fromarray((np.clip(fn(a), 0, 1) * 255 + 0.5).astype(np.uint8), "RGBA").save(p)
+        (WK / (p.parent.name + "_" + p.name + ".written")).write_text(sha(p))
+    print("far east: Panel 2's city and range planes continued past the aqueduct's end", flush=True)
+
+
+def arch_islands():
+    """Old Kiln Square's lower bridge arches (Panel 4's street plane, 26 Nov 2026 audit): loose islands of paint the
+    arch opening left inside the openings (ochre leaf and house scraps floating in the far valley) go, with their soft
+    rims; the bridge's own body and rim stay."""
+    p = ART / "Panel4" / "L4.png"
+    if not p.exists():
+        return
+    a = np.asarray(Image.open(p).convert("RGBA")).copy()
+    y0 = int(a.shape[0] * 0.73)                                      # below the deck: the lower arches
+    op = a[..., 3] > 128
+    n, lab, st, _ = cv2.connectedComponentsWithStats(op[y0:].astype(np.uint8), 8)
+    if n < 3:
+        return
+    big = 1 + int(np.argmax(st[1:, 4]))
+    kill = np.zeros(op.shape, bool); main = np.zeros(op.shape, bool); main[y0:] = lab == big
+    for i in range(1, n):
+        if i != big and st[i, 4] < 23000:
+            kill[y0:] |= lab == i
+    rim = cv2.dilate(kill.astype(np.uint8), np.ones((7, 7), np.uint8)).astype(bool) & (a[..., 3] > 0) & \
+        ~cv2.dilate(main.astype(np.uint8), np.ones((5, 5), np.uint8)).astype(bool)
+    k = kill | rim
+    a[k, 3] = 0
+    Image.fromarray(a).save(p); (WK / (p.parent.name + "_" + p.name + ".written")).write_text(sha(p))
+    print(f"arch islands: {int(k.sum())} px of loose paint out of Old Kiln Square's lower arches", flush=True)
+
+
 def opening_rims():
     """The bridge arches' inner edges (25 Nov 2026, Arch #3 under the Door at the opening): where an arch was opened on a
     street plane (the depth split for Panel 1, arch_openings() for the others) its edge pixels kept the painting's own
@@ -960,6 +1060,9 @@ def gaps(a, panel, p):
 
 def flags():
     """Small saturated red-orange marks with open sky around them, high on a far plane: pennants."""
+    import sys as _sys; _sys.path.insert(0, str(Path(__file__).resolve().parent))
+    import far_backdrop as fb
+    over_titan = fb.titan_footprint()
     found = []
     for panel, k, p, ox in planes():
         key, mark = original(p)
@@ -1007,6 +1110,13 @@ def flags():
             if np.median(ring_a) < 128:
                 a[..., 3] = np.where(mm > 0, np.minimum(a[..., 3], int(np.median(ring_a))), a[..., 3])
             changed = True
+            # a pennant on the city's plane over Orom-Bael would fly free over his body (they were painted against the
+            # sky with no pole): painted out above, it is not flown (26 Nov 2026)
+            if k == "L2" and over_titan is not None:
+                cy, cx = (y0 + y1) // 2, (x0 + x1) // 2 + int(ox)
+                if 0 <= cy < over_titan.shape[0] and 0 <= cx < over_titan.shape[1] and over_titan[cy, cx]:
+                    print(f"flags: {name} over Orom-Bael: painted out, not flown", flush=True)
+                    continue
             found.append({"file": f"flags/{name}.png", "panel": panel, "plane": k, "rect_px": [int(x0), int(y0), int(x1), int(y1)], "origin_x": int(ox)})
         if changed:
             Image.fromarray(a).save(p); mark.write_text(sha(p))
@@ -1061,12 +1171,16 @@ def main():
     sky_end()                                                                 # the sky's right end over the twin again
     sky_pad()
     sky_debris()                                                              # last: nothing after it lays paint in the sky
+    titan_clear()                                                             # the city's plane in front of Orom-Bael
     pinholes()
     ink()
     opening_rims()                                                            # after ink: the arches' edges
+    far_east()                                                                # the far panorama past the aqueduct's end
+    arch_islands()                                                            # Old Kiln Square's lower arches
     (OUT / "living.json").write_text(json.dumps(meta, indent=1))
     print("petals", len(meta["petals"]), "flags", len(meta["flags"]), "walkers", len(meta["walkers"]))
     pad4.apply()                                                     # GPU-compressible sizes
+    import far_clean; far_clean.clean()                              # loose debris in the range's haze (shipped planes)
     import seam_seal; seam_seal.main()                               # last: panel joins that nothing can show through
 
 

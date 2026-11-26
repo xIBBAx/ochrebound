@@ -28,12 +28,20 @@ namespace Ochrebound.Game
         /// <summary>The body's position interpolated to this rendered frame (what the camera follows).</summary>
         public Vector2 RenderPosition { get; private set; }
         /// <summary>The collision box in use: shorter while tucked down.</summary>
-        public Vector2 CurrentBox => Model != null && Model.Crouching ? new Vector2(BoxSize.x, Model.T.CrouchHeight) : BoxSize;
+        public Vector2 CurrentBox => BoxSize;
         public int Steps { get; private set; }
         public MoveInput LastInput { get; private set; }
         /// <summary>Optional last word on the stick before the step (the Hero Frame: Kai keeps Ishia from walking into him
         /// when he is pinned against the street's end). Runtime only, never serialised.</summary>
         public System.Func<MoveInput, MoveInput> Filter;
+        /// <summary>The stick as read this step, before Filter and HoldMove (directors use it to see the player's intent).</summary>
+        public MoveInput RawInput { get; private set; }
+        /// <summary>While true the stick's sideways push is held back (a gesture unwinding to the standing drawing before
+        /// the first step; at most ~0.2 s). Jumps still go through.</summary>
+        public bool HoldMove { get; set; }
+        /// <summary>Set by the drawings (CharacterAnimationDriver): with the stick released, arrive at a stand in exactly
+        /// this many metres, so the stopping step ends on a footfall. Negative: none.</summary>
+        public float BrakeTo { get; set; } = -1f;
         /// <summary>The collider that refused the standing box on the last step (null when there was room): the input
         /// trace reports it, so a false "no headroom" can be told from a key-up the game never saw.</summary>
         public string HeadroomBlocker { get; private set; }
@@ -63,9 +71,12 @@ namespace Ochrebound.Game
             float dt = Time.fixedDeltaTime;
             prevPos = Position;
             var input = Input != null ? Input.Consume() : default;
+            RawInput = input;
             if (Filter != null) input = Filter(input);
+            if (HoldMove) input.X = 0f;
             LastInput = input;
             Contacts = Probe(Position);
+            Model.BrakeTo = BrakeTo;
             Model.Step(input, Contacts, dt);
             InputTrace.Step(this);
             Vector2 v = new Vector2(Model.Velocity.X, Model.Velocity.Y);
@@ -76,7 +87,7 @@ namespace Ochrebound.Game
             // tried from where the body stands now, against the riser, so the lift always clears the lip
             float push = Mathf.Abs(input.X) > 0.1f ? Mathf.Sign(input.X) : 0f;
             bool leaning = push != 0f && ((push > 0f && Contacts.WallRight) || (push < 0f && Contacts.WallLeft));
-            if ((hitX && Mathf.Sign(push) == Mathf.Sign(v.x) || leaning) && push != 0f && Contacts.Grounded && !Model.Crouching
+            if ((hitX && Mathf.Sign(push) == Mathf.Sign(v.x) || leaning) && push != 0f && Contacts.Grounded
                 && TryStep(p, new Vector2(push * Mathf.Max(Mathf.Abs(v.x * dt), 0.001f), 0f), out var stepped))
             { stepVisual -= stepped.y - p.y; p = stepped; hitX = false; StepsTaken++; }
             p = Sweep(p, new Vector2(0f, v.y * dt), out bool hitY);
@@ -85,6 +96,7 @@ namespace Ochrebound.Game
             if (Contacts.Grounded && Model.Velocity.Y <= 0f) p = Sweep(p, new Vector2(0f, -Skin * 3f), out _);
             if (hitX) Model.Velocity = new Vec2(0f, Model.Velocity.Y);
             if (hitY) Model.Velocity = new Vec2(Model.Velocity.X, 0f);
+            if (BrakeTo > 0f) BrakeTo = Mathf.Max(0.0005f, BrakeTo - Mathf.Abs(p.x - Position.x));   // the distance still to go
             Position = p;
             transform.position = p;
             Steps++;
@@ -123,7 +135,7 @@ namespace Ochrebound.Game
         /// it stands on, a wall it leans on or a step at its heel can never read as a ceiling. Records the blocker.</summary>
         bool StandingRoom(Vector2 feet)
         {
-            float lo = Model != null && Model.Crouching ? Model.T.CrouchHeight : BoxSize.y * 0.5f;
+            float lo = BoxSize.y * 0.5f;
             float hi = BoxSize.y;
             var size = new Vector2(BoxSize.x - Skin * 4f, Mathf.Max(0.02f, hi - lo - Skin * 2f));
             var centre = feet + new Vector2(0f, (lo + hi) * 0.5f);
@@ -131,6 +143,19 @@ namespace Ochrebound.Game
             HeadroomBlocker = n > 0 && overlap[0] != null ? overlap[0].name : null;
             return n == 0;
         }
+
+        /// <summary>This body's own top walking speed (Companion: Kai's catch-up pace) on a copy of the shared tuning.
+        /// Called at rest, before the first step (the model is replaced, its state is fresh).</summary>
+        public void SetTopSpeed(float speed)
+        {
+            if (Model == null || Mathf.Abs(Model.T.RunSpeed - speed) < 1e-4f) return;
+            var t = Model.T.Copy(); t.RunSpeed = speed;
+            Model = new MovementModel(t);
+        }
+
+        /// <summary>Is the wall this body leans on a riser it can step up (dir = +1 right, -1 left)? A script driving the
+        /// stick (Companion) uses it to tell a street-end wall from a stair.</summary>
+        public bool CanStepUp(float dir) => Contacts.Grounded && TryStep(Position, new Vector2(Mathf.Sign(dir) * 0.001f, 0f), out _);
 
         /// <summary>A riser no taller than StepUp, with room to stand on top: lift, move, settle onto the step.</summary>
         bool TryStep(Vector2 feet, Vector2 delta, out Vector2 result)

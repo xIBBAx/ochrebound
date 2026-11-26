@@ -43,10 +43,7 @@ namespace Ochrebound.Game
                 float x = GameControls.Move.ReadValue<float>();
                 if (TouchInput.Active && Mathf.Abs(TouchInput.X) > 0.01f) x = TouchInput.X;
                 if (Mathf.Abs(x) < 0.2f) x = 0f; // dead zone
-                bool stickDown = Gamepad.current != null && Gamepad.current.leftStick.ReadValue().y < -0.6f
-                                 && Mathf.Abs(Gamepad.current.leftStick.ReadValue().x) < 0.7f;
-                m = new MoveInput { X = x, JumpPressed = jumpLatched || GameControls.Jump.WasPressedThisFrame(), JumpHeld = GameControls.Jump.IsPressed() || TouchInput.JumpHeld,
-                                    Crouch = GameControls.Crouch.IsPressed() || stickDown || TouchInput.Crouch };
+                m = new MoveInput { X = x, JumpPressed = jumpLatched || GameControls.Jump.WasPressedThisFrame(), JumpHeld = GameControls.Jump.IsPressed() || TouchInput.JumpHeld };
                 jumpLatched = false;
             }
             step++;

@@ -1,20 +1,23 @@
+using System;
 using Ochrebound.Core.Movement;
 using UnityEngine;
 
 namespace Ochrebound.Game
 {
     /// <summary>
-    /// Chooses drawings from what the body is doing. It never holds the body back: physics moves on the
-    /// first step after input, and every animation can be interrupted.
+    /// Chooses drawings from what the body is doing (owner overhaul, 26 Nov 2026: the children never run; a calm stroll,
+    /// an eased first step, a stopping step that lands on a footfall and settles, an unhurried turn, varied idles).
+    /// Physics moves on the first step after input; the drawings follow it, never the other way round, except where a
+    /// stop is asked to end on a footfall (PlatformerController.BrakeTo) and while a gesture unwinds (at most ~0.2 s).
     ///
-    /// How each kind of clip is played (CharacterArt.AnimClip.Index):
-    ///  * "distance" (run, walk, crouch_walk): the drawing is picked by how far the body has travelled, so the
-    ///    cycle can never run faster or slower than the ground. Between drawings the sprite is nudged back by
-    ///    the fraction of a drawing already travelled, which keeps the planted foot exactly where it touched
-    ///    down (the cycles are drawn with feet that move backward at ground speed: tools/anim/locomotion.py).
-    ///  * "air" (jump_stand, jump_run): picked by vertical speed: push-off, rise, tuck at the apex, legs
-    ///    reaching for the ground as she falls. Standing or running jump is decided at takeoff.
-    ///  * "time" (idle, land, skid, run_stop, crouch, crouch_idle): played by the clock at 24 fps.
+    /// Clips (CharacterArt.AnimClip.Index):
+    ///  * "distance" (walk and its gaze banks, walk_start, walk_stop_r/l): the drawing is picked by how far
+    ///    the body has travelled, and between drawings the sprite is nudged back by the fraction already travelled, so
+    ///    the planted foot stays exactly where it touched down (tools/anim/locomotion.py, tools/anim/acting.py).
+    ///  * "air" (jump_stand): by vertical speed.
+    ///  * "time" (idle, settle, turn, land, gestures): by the clock at 24 fps.
+    /// Gaze: CharacterAwareness / SiblingDirector set Gaze ("up": chin lifts; "look": the head turns into the scene); the
+    /// walk swaps to that bank through its half-turned drawings, as a hand-drawn head turn has an in-between.
     /// Runs after the body has interpolated its visual (order -50) and before the camera focus (-30).
     /// </summary>
     [DefaultExecutionOrder(-40)]
@@ -23,36 +26,80 @@ namespace Ochrebound.Game
         public PlatformerController Body;
         public FrameAnimator Anim;
         public SpriteRenderer Sprite;
-        public float FallReference = 12f;         // fall speed (m/s) that reaches the last air drawing
-        public float RunningJumpFraction = 0.5f;  // faster takeoffs than this share of run speed use jump_run
-        public float LandRunPhase = 0.52f;        // landing at speed: the leading (left) foot takes the ground
+        /// <summary>Seconds a turn in the air takes on screen: the drawing narrows to 30 % and opens the other way (a paper
+        /// turn), so reversing mid-jump never pops (owner, 26 Nov 2026: "mid-air turning during a jump ... no flip-pop").</summary>
+        public float AirTurnTime = 0.12f;
+        [Tooltip("Seconds a head turn between gaze banks takes (through the half-turned drawings)")] public float GazeTurn = 0.22f;
+        [Tooltip("An interrupted gesture unwinds to the standing drawing in at most this long")] public float GestureUnwind = 0.2f;
 
         public int VisualFacing { get; private set; } = 1;
         public string Mode { get; private set; } = "idle";
         public float CyclePhase => phase;
         public float FootLockOffset => offset;
+        /// <summary>"", "up" or "look": where the head should go while walking (set every frame by the awareness).</summary>
+        [NonSerialized] public string Gaze = "";
+        public string Gesture => gesture;
+        public bool Gesturing => gesture != null;
+        /// <summary>Standing still on the ground in the idle loop: a gesture may begin.</summary>
+        public bool CanGesture => gesture == null && Mode == "idle" && Body != null && Body.Model != null
+                                  && Body.Model.Phase == MovePhase.Grounded && Mathf.Abs(Body.Model.Velocity.X) < 0.01f;
+        public event Action<string> GestureEnded;
 
         float phase, offset, moveSign = 1f;
         float lastX; bool hasLast;
-        string airClip; bool airFromJump;
-        float lastFast = -10f;
-        bool stopping, landing, wasCrouching, exitingCrouch;
+        float startTravel = -1f;                                  // >= 0 while the first step plays
+        float stopAt = -1f, stopTravel; string stopClip;          // stopping: distance to the footfall, travel since it
+        bool settling, landing;
         float exitClock;
-        float skidStartSpeed; int skidFrom; bool inSkid, turning; float turnClock;
         int seenJumps, seenLands;
+        string gazeKind = ""; float gazeLevel;
+        string gesture; float gestureT; bool unwinding;
         readonly WallContactModel wall = new WallContactModel();
         WallState lastWall;
 
         void Start()
         {
             seenJumps = Body.Model.JumpCount; seenLands = Body.Model.LandCount;
-            if (Anim.Art != null && Anim.Art.Get("idle") != null) Anim.Play("idle", true);
+            if (Has("idle")) Anim.Play("idle", true);
         }
 
+        bool Has(string clip) => Anim.Art != null && Anim.Art.Get(clip) != null;
+
+        // ------------------------------------------------------------------------------------------------ gestures
+        /// <summary>Play a standing gesture (it starts and ends on the idle drawing). False when not standing idle.</summary>
+        public bool PlayGesture(string clip)
+        {
+            if (!CanGesture || !Has(clip)) return false;
+            gesture = clip; gestureT = 0f; unwinding = false;
+            Anim.Play(clip, true);
+            Mode = clip;
+            return true;
+        }
+
+        /// <summary>Unwind the gesture back to the standing drawing quickly (the stick or a laugh interrupts it).</summary>
+        public void InterruptGesture() { if (gesture != null) unwinding = true; }
+
+        void StepGesture(float dt)
+        {
+            var c = Anim.Art.Get(gesture);
+            float len = c != null ? c.Length : 0f;
+            if (unwinding) gestureT -= dt * 24f * Mathf.Max(1f, gestureT / Mathf.Max(0.01f, GestureUnwind * 24f));
+            else gestureT += dt * 24f;
+            if (c == null || gestureT >= len - 0.001f || gestureT <= 0f)
+            {
+                var g = gesture; gesture = null; unwinding = false; Body.HoldMove = false;
+                Anim.Play("idle", true); Mode = "idle";
+                GestureEnded?.Invoke(g);
+                return;
+            }
+            Anim.Play(gesture, true, gestureT);
+            Mode = gesture;
+        }
+
+        // ------------------------------------------------------------------------------------------------ frame
         void LateUpdate()
         {
             var m = Body.Model;
-            var t = m.T;
             float dt = Time.deltaTime;
             Vector2 rp = Body.RenderPosition;
             float dx = hasLast ? rp.x - lastX : 0f;
@@ -63,96 +110,296 @@ namespace Ochrebound.Game
             bool jumped = m.JumpCount != seenJumps, landed = m.LandCount != seenLands;
             seenJumps = m.JumpCount; seenLands = m.LandCount;
             bool locomotion = false;
-            if (grounded && speed > t.RunSpeed * 0.75f) lastFast = Time.time;
+            bool stick = Mathf.Abs(Body.RawInput.X) > 0.1f;
+            StepGaze(dt);
+
+            // a gesture holds the standing body; the stick or a jump unwinds it first (the body waits at most ~0.2 s)
+            if (gesture != null)
+            {
+                if (stick || jumped || !grounded) { unwinding = true; Body.HoldMove = stick; }
+                if (!jumped && grounded)
+                {
+                    StepGesture(dt);
+                    if (gesture != null) { Finish(false, dt); return; }
+                }
+                else { gesture = null; unwinding = false; Body.HoldMove = false; }
+            }
 
             if (!grounded)
             {
-                inSkid = turning = stopping = landing = exitingCrouch = false;
-                wall.Step(false, false, 0f, speed, dt);   // leaving a wall by jumping ends the wall pose
-                if (jumped || airClip == null)
-                {
-                    airFromJump = jumped;
-                    airClip = speed > t.RunSpeed * RunningJumpFraction ? "jump_run" : "jump_stand";
-                }
-                float s = vy > 0f ? 6f * (1f - Mathf.Clamp01(vy / t.JumpSpeed)) : 6f + 6f * Mathf.Clamp01(-vy / FallReference);
-                if (!airFromJump) s = Mathf.Max(s, 7.2f);   // stepped off a ledge: no push-off or tuck
-                ShowNearest(airClip, s);
+                ResetGroundStates();
+                wall.Step(false, false, 0f, speed, dt);
+                // falling: the last drawing (feet reaching for the ground) at the speed a full jump lands with, from the tuning (a
+                // ~1 m human jump lands at ~6.9 m/s; the old fixed 12 m/s was the 2.35 m jump's)
+                float fallRef = Mathf.Max(1f, Mathf.Sqrt(2f * m.T.Gravity * m.T.FallGravity * m.T.JumpHeight));
+                float s = vy > 0f ? 6f * (1f - Mathf.Clamp01(vy / m.T.JumpSpeed)) : 6f + 6f * Mathf.Clamp01(-vy / fallRef);
+                if (!jumpedFromGround && !jumped) s = Mathf.Max(s, 7.2f);   // stepped off a ledge: no push-off or tuck
+                if (jumped) jumpedFromGround = true;
+                ShowNearest("jump_stand", s);
                 Mode = "air";
                 if (Mathf.Abs(Body.LastInput.X) > 0.1f) VisualFacing = Body.LastInput.X > 0 ? 1 : -1;
                 else if (speed > 0.3f) VisualFacing = vx > 0 ? 1 : -1;
             }
             else
             {
-                airClip = null;
+                jumpedFromGround = false;
                 if (landed)
                 {
-                    if (speed > t.RunSpeed * 0.5f && !m.Crouching) phase = LandRunPhase;     // land straight into the stride
-                    else if (!m.Crouching) { landing = true; Anim.Play("land", true); }
+                    if (speed > 0.3f) { phase = 0f; startTravel = -1f; }      // land straight into the stride
+                    else { landing = true; Anim.Play("land", true); }
                 }
-
                 int wallSide = Body.Contacts.WallRight ? 1 : Body.Contacts.WallLeft ? -1 : 0;
                 bool chestHigh = wallSide != 0 && Physics2D.Raycast(Body.Position + new Vector2(0f, 1.0f), new Vector2(wallSide, 0f),
                                                                      Body.BoxSize.x * 0.5f + 0.08f, Body.WorldMask).collider != null;
-                var ws = wall.Step(true, chestHigh && !m.Crouching, Body.LastInput.X * wallSide, speed, dt);
-                if (ws != WallState.None && !(m.Skidding || turning))
+                var ws = wall.Step(true, chestHigh, Body.LastInput.X * wallSide, speed, dt);
+                if (m.Turning)
                 {
+                    ResetGroundStates();
+                    Turn(m);
+                }
+                else if (ws != WallState.None)
+                {
+                    ResetGroundStates();
                     WallPose(ws, wallSide, dt);
                 }
-                else if (m.Skidding || turning)
+                else if (speed > 0.01f || stopAt >= 0f && stopClip != null)
                 {
-                    Skid(m, speed, dt);
-                    Mode = "skid";
-                }
-                else if (inSkid)
-                {
-                    // speed has reversed: spin through the camera
-                    turning = true; turnClock = 0f;
-                    Skid(m, speed, dt);
-                    Mode = "skid";
-                }
-                else if (m.Crouching || (wasCrouching && !m.Crouching && speed <= 0.08f) || exitingCrouch)
-                {
-                    Crouch(m, speed, dt, dx, ref locomotion);
-                }
-                else if (speed > 0.08f)
-                {
-                    stopping = landing = false;
-                    Cycle(speed > t.WalkSpeed * 1.35f ? "run" : "walk", dx);
-                    locomotion = true;
-                    VisualFacing = vx > 0 ? 1 : -1;
+                    landing = settling = false;
+                    Travel(m, speed, dx, stick, ref locomotion);
                 }
                 else
                 {
-                    bool input = Mathf.Abs(Body.LastInput.X) > 0.1f;
-                    if (!stopping && !landing && !input && Time.time - lastFast < 0.2f && Has("run_stop"))
-                    {
-                        stopping = true; Anim.Play("run_stop", true);
-                    }
-                    if (stopping && (Anim.Current != "run_stop" || Anim.Finished)) stopping = false;
+                    // standing: the stopping step's settle, a landing, then the idle loop
+                    startTravel = -1f; stopAt = -1f; stopClip = null; Body.BrakeTo = -1f;
+                    if (settling && (Anim.Current != "settle" || Anim.Finished)) settling = false;
                     if (landing && (Anim.Current != "land" || Anim.Finished)) landing = false;
-                    if (stopping) Mode = "run_stop";
+                    if (settling) Mode = "settle";
                     else if (landing) Mode = "land";
                     else { Mode = "idle"; Anim.Play("idle"); }
                     Anim.Rate = 1f;
                     Anim.Tick(dt);
+                    VisualFacing = m.Facing;
                 }
             }
-            wasCrouching = m.Crouching;
             if (wall.State == WallState.None) lastWall = WallState.None;
+            Finish(locomotion, dt);
+        }
 
-            // foot lock: exact while a cycle is playing, eased out afterwards so nothing pops
+        bool jumpedFromGround;
+
+        void ResetGroundStates()
+        {
+            startTravel = -1f; stopAt = -1f; stopClip = null; settling = landing = false;
+            if (Body != null) Body.BrakeTo = -1f;
+        }
+
+        void Finish(bool locomotion, float dt)
+        {
+            // foot lock: exact while a travelling clip plays, eased out afterwards so nothing pops
             if (!locomotion) offset = Mathf.MoveTowards(offset, 0f, 2.5f * dt);
             var v = Anim.transform.position;
             Anim.transform.position = new Vector3(v.x + offset, v.y, v.z);
-            Sprite.flipX = (inSkid ? skidFrom : VisualFacing) < 0;
+            // a turn in the air: narrow, flip at the middle, open (on the ground the turn drawings do it)
+            if (baseScaleX == 0f) baseScaleX = Sprite.transform.localScale.x;
+            bool air = Body.Model.Phase != MovePhase.Grounded;
+            if (shownFacing == 0) shownFacing = VisualFacing;
+            if (VisualFacing != shownFacing && air && AirTurnTime > 0f && airTurn < 0f) airTurn = 0f;
+            float squeeze = 1f;
+            if (airTurn >= 0f)
+            {
+                airTurn += dt / AirTurnTime;
+                if (airTurn >= 0.5f) shownFacing = VisualFacing;
+                squeeze = airTurn < 0.5f ? Mathf.Lerp(1f, 0.3f, airTurn / 0.5f) : Mathf.Lerp(0.3f, 1f, (airTurn - 0.5f) / 0.5f);
+                if (airTurn >= 1f || !air) { airTurn = -1f; squeeze = 1f; shownFacing = VisualFacing; }
+            }
+            else shownFacing = VisualFacing;
+            var ls = Sprite.transform.localScale;
+            Sprite.transform.localScale = new Vector3(baseScaleX * squeeze, ls.y, ls.z);
+            Sprite.flipX = shownFacing < 0;
+        }
+        float baseScaleX, airTurn = -1f; int shownFacing;
+
+        // ------------------------------------------------------------------------------------------------ walking
+        void Travel(MovementModel m, float speed, float dx, bool stick, ref bool locomotion)
+        {
+            var walk = Anim.Art.Get("walk");
+            float stride = walk != null && walk.StrideM > 0f ? walk.StrideM : 1f;
+            VisualFacing = Mathf.Abs(m.Velocity.X) > 0.01f ? (m.Velocity.X > 0 ? 1 : -1) : m.Facing;
+            float ad = Mathf.Abs(dx);
+
+            // the first step from standing (its last drawing is the walk at the left heel strike, phase 0.5)
+            bool fromStand = Mode == "idle" || Mode == "settle" || Mode == "land" || Mode == "turn"
+                             || (Mode.Length > 1 && Mode[1] == '_' && (Mode[0] == 'i' || Mode[0] == 'k' || Mode[0] == 'p' || Mode[0] == 'r'));
+            if (fromStand && startTravel < 0f && stopAt < 0f && Has("walk_start")) startTravel = 0f;
+
+            // the stick let go (or pushed the other way: the turn comes after a stand): arrive at a stand exactly at the end
+            // of a stopping step that begins on the next footfall
+            float sx = Body.RawInput.X;
+            bool reverse = stick && Mathf.Abs(m.Velocity.X) > 0.01f && Mathf.Sign(sx) != Mathf.Sign(m.Velocity.X);
+            if ((!stick || reverse) && stopAt < 0f) BeginStop(m, speed, stride);
+            if (stick && !reverse && stopAt >= 0f)
+            {   // changed its mind: walk on (from inside the stopping step, the stride resumes from its footfall)
+                if (stopClip != null && stopTravel > 0f) phase = Mathf.Repeat(StopContactPhase() + stopTravel / stride, 1f);
+                stopAt = -1f; stopClip = null; Body.BrakeTo = -1f;
+            }
+
+            if (startTravel >= 0f)
+            {
+                var st = Anim.Art.Get("walk_start");
+                startTravel += ad;
+                if (st != null && startTravel < st.StrideM)
+                {
+                    DistanceDrawing("walk_start", st, startTravel / st.StrideM);
+                    if (stopAt >= 0f) stopAt -= ad;
+                    locomotion = true;
+                    return;
+                }
+                float over = st != null ? startTravel - st.StrideM : 0f;
+                startTravel = -1f;
+                phase = Mathf.Repeat(0.5f + over / stride, 1f);
+                if (stopAt >= 0f)
+                {   // let go during the first step: its stopping step begins exactly where the first step ends
+                    stopAt = 0f; stopClip = pendingStop; stopTravel = 0f; phase = 0.5f; ad = over;
+                }
+                else ad = 0f;
+            }
+
+            if (stopAt >= 0f)
+            {
+                if (stopClip == null)
+                {
+                    float step = Mathf.Min(ad, stopAt);
+                    stopAt -= step; ad -= step;
+                    phase = Mathf.Repeat(phase + step / stride, 1f);
+                    if (stopAt <= 1e-4f) { stopClip = pendingStop; stopTravel = 0f; }
+                }
+                if (stopClip != null)
+                {
+                    var sc = Anim.Art.Get(stopClip);
+                    stopTravel += ad;
+                    float u = sc != null && sc.StrideM > 0f ? stopTravel / sc.StrideM : 1f;
+                    if (u >= 0.999f || speed <= 0.01f && Body.BrakeTo <= 0.002f)
+                    {   // the trailing foot is down beside the other: the weight settles
+                        stopAt = -1f; stopClip = null; Body.BrakeTo = -1f;
+                        settling = Has("settle"); if (settling) Anim.Play("settle", true);
+                        Mode = settling ? "settle" : "idle";
+                        if (!settling) Anim.Play("idle", true);
+                        return;
+                    }
+                    DistanceDrawing(stopClip, sc, u);
+                    locomotion = true;
+                    return;
+                }
+            }
+            phase = Mathf.Repeat(phase + ad / stride, 1f);
+            var bank = Bank();
+            var c = Anim.Art.Get(bank) ?? walk;
+            if (c == null) return;
+            int n = c.Drawings.Count;
+            float p = phase * n;
+            int idx = Mathf.RoundToInt(p);
+            float frac = p - idx;
+            Anim.Show(c.Name, idx % n);
+            offset = -frac * (c.StrideM / n) * moveSign;
+            Mode = "walk";
+            locomotion = true;
         }
 
-        bool Has(string clip) => Anim.Art != null && Anim.Art.Get(clip) != null;
+        string pendingStop;
+
+        float StopContactPhase() => pendingStop == "walk_stop_l" ? 0.5f : 0f;
+
+        /// <summary>The distance a stop asked for now would take: to the next footfall, plus its stopping step.</summary>
+        public float PredictStopDistance()
+        {
+            var walk = Anim != null && Anim.Art != null ? Anim.Art.Get("walk") : null;
+            if (walk == null || walk.StrideM <= 0f) return 0.3f;
+            Pick(phase, walk.StrideM, out float d, out string clip);
+            var sc = Anim.Art.Get(clip);
+            return d + (sc != null ? sc.StrideM : 0f) + (startTravel >= 0f && Anim.Art.Get("walk_start") is AnimClip st ? Mathf.Max(0f, st.StrideM - startTravel) : 0f);
+        }
+
+        void Pick(float ph, float stride, out float d, out string clip)
+        {
+            // the nearer heel strike at least 3 cm ahead: right at phase 0 (stop_r), left at 0.5 (stop_l)
+            float dr = Mathf.Repeat(0f - ph, 1f) * stride, dl = Mathf.Repeat(0.5f - ph, 1f) * stride;
+            if (dr < 0.03f) dr += stride;
+            if (dl < 0.03f) dl += stride;
+            if (dr <= dl) { d = dr; clip = "walk_stop_r"; } else { d = dl; clip = "walk_stop_l"; }
+            if (!Has(clip)) { clip = null; }
+        }
+
+        void BeginStop(MovementModel m, float speed, float stride)
+        {
+            if (!Has("walk_stop_r") || !Has("walk_stop_l")) return;
+            float d; string clip;
+            if (startTravel >= 0f)
+            {   // inside the first step: it ends on the left heel strike, where the left stopping step begins
+                var st = Anim.Art.Get("walk_start");
+                d = Mathf.Max(0f, (st != null ? st.StrideM : 0f) - startTravel); clip = "walk_stop_l";
+            }
+            else Pick(phase, stride, out d, out clip);
+            if (clip == null) return;
+            var sc = Anim.Art.Get(clip);
+            stopAt = d; pendingStop = clip; stopClip = null; stopTravel = 0f;
+            Body.BrakeTo = d + (sc != null ? sc.StrideM : 0f);
+        }
+
+        void DistanceDrawing(string clip, AnimClip c, float u)
+        {
+            int n = c.Drawings.Count;
+            float p = Mathf.Clamp(u, 0f, 0.9999f) * n;
+            int idx = Mathf.Min(n - 1, Mathf.FloorToInt(p + 0.5f));
+            float frac = p - idx;
+            Anim.Show(clip, idx);
+            offset = -frac * (c.StrideM / n) * moveSign;
+            Mode = clip;
+        }
+
+        // ------------------------------------------------------------------------------------------------ gaze
+        void StepGaze(float dt)
+        {
+            string want = Gaze ?? "";
+            float rate = dt / Mathf.Max(0.05f, GazeTurn);
+            if (want != gazeKind && gazeKind != "")
+            {   // turning from one bank to another goes back through ahead
+                gazeLevel = Mathf.MoveTowards(gazeLevel, 0f, rate);
+                if (gazeLevel <= 0f) gazeKind = want;
+            }
+            else
+            {
+                if (gazeKind == "") gazeKind = want;
+                gazeLevel = Mathf.MoveTowards(gazeLevel, want == "" ? 0f : 1f, rate);
+                if (gazeLevel <= 0f && want == "") gazeKind = "";
+            }
+        }
+
+        string Bank()
+        {
+            if (gazeKind == "" || gazeLevel < 0.2f) return "walk";
+            string b = "walk_" + gazeKind;
+            if (gazeLevel < 0.75f && Has(b + "_h")) return b + "_h";
+            return Has(b) ? b : "walk";
+        }
+
+        public string GazeShown => Bank();
+
+        // ------------------------------------------------------------------------------------------------ turning round
+        void Turn(MovementModel m)
+        {
+            var c = Anim.Art.Get("turn");
+            VisualFacing = m.Facing;                       // the model flips facing at the middle of the turn
+            if (c == null) { Mode = "turn"; Anim.Play("idle"); return; }
+            int n = c.Drawings.Count;
+            float p = m.TurnProgress;
+            float k = p < 0.5f ? p * 2f : (1f - p) * 2f;     // out to facing the camera, then back out the other way
+            Anim.Show("turn", Mathf.Clamp(Mathf.RoundToInt(k * (n - 1)), 0, n - 1));
+            Mode = "turn";
+        }
 
         /// <summary>Against a wall: bump (contact, absorb, brace), a sustained push, the release. Feet stay planted.</summary>
         void WallPose(WallState ws, int side, float dt)
         {
-            stopping = landing = false;
             string clip = ws == WallState.Bump ? "wall_bump" : ws == WallState.Push ? "wall_push" : "wall_release";
             if (!Has(clip)) clip = "idle";
             if (ws != lastWall || Anim.Current != clip) Anim.Play(clip, ws != lastWall);
@@ -162,7 +409,7 @@ namespace Ochrebound.Game
             Mode = clip;
         }
 
-        /// <summary>Distance-indexed cycle with the planted foot held to the ground.</summary>
+        /// <summary>Distance-indexed loop with the planted foot held to the ground.</summary>
         void Cycle(string clip, float dx)
         {
             var c = Anim.Art.Get(clip);
@@ -175,40 +422,6 @@ namespace Ochrebound.Game
             Anim.Show(clip, idx % n);
             offset = -frac * (c.StrideM / n) * moveSign;
             Mode = clip;
-        }
-
-        void Crouch(MovementModel m, float speed, float dt, float dx, ref bool locomotion)
-        {
-            stopping = landing = false;
-            if (m.Crouching)
-            {
-                exitingCrouch = false;
-                if (speed > 0.08f)
-                {
-                    Cycle(Has("crouch_walk") ? "crouch_walk" : "walk", dx);
-                    locomotion = true;
-                    VisualFacing = m.Velocity.X > 0 ? 1 : -1;
-                    return;
-                }
-                if (!wasCrouching || Anim.Current == "crouch_walk" || Anim.Current == "idle" || Anim.Current == "land")
-                {
-                    if (Anim.Current == "crouch_walk") Anim.Play("crouch_idle", true);
-                    else Anim.Play("crouch", true);
-                }
-                if (Anim.Current == "crouch" && Anim.Finished) Anim.Play("crouch_idle", true);
-                Anim.Rate = 1f; Anim.Tick(dt);
-                Mode = Anim.Current;
-                return;
-            }
-            // standing back up: the tuck drawings in reverse, quickly
-            if (!exitingCrouch) { exitingCrouch = true; exitClock = 0f; }
-            var c = Anim.Art.Get("crouch");
-            exitClock += dt;
-            float dur = 0.12f;
-            if (c == null || exitClock >= dur || speed > 0.08f) { exitingCrouch = false; Anim.Play("idle", true); Mode = "idle"; return; }
-            int n = c.Drawings.Count;
-            Anim.Show("crouch", Mathf.Clamp(n - 1 - Mathf.FloorToInt(exitClock / dur * n), 0, n - 1));
-            Mode = "crouch_exit";
         }
 
         void ShowNearest(string clip, float s)
@@ -224,34 +437,6 @@ namespace Ochrebound.Game
             Anim.Show(clip, best);
         }
 
-        void Skid(MovementModel m, float speed, float dt)
-        {
-            if (!inSkid)
-            {
-                inSkid = true;
-                skidStartSpeed = Mathf.Max(speed, 0.01f);
-                skidFrom = VisualFacing;
-                Anim.Play("skid", true);
-            }
-            // braking drawings (0-8) follow the speed lost; the spin (8-14) plays once speed has reversed
-            if (m.Skidding && !turning) { Anim.Rate = 0f; SetSkidFrame(8f * (1f - speed / skidStartSpeed)); return; }
-            turning = true;
-            turnClock += dt;
-            SetSkidFrame(8f + turnClock * 24f * 1.6f);
-            if (turnClock * 24f * 1.6f >= 6f)
-            {
-                turning = false; inSkid = false; turnClock = 0f; VisualFacing = -skidFrom;
-                phase = 0.02f;   // the run picks up from a right-foot contact
-            }
-        }
-
-        void SetSkidFrame(float f)
-        {
-            var clip = Anim.Art.Get("skid");
-            if (clip == null) return;
-            Anim.Play("skid", true, Mathf.Clamp(f, 0f, clip.Length - 0.01f));
-        }
-
         public Vector2 ScarfAnchorWorld()
         {
             var d = Anim.CurrentDrawing;
@@ -259,6 +444,17 @@ namespace Ochrebound.Game
             var a = d.ScarfKnot;
             if (Sprite.flipX) a.x = -a.x;
             return (Vector2)Sprite.transform.position + a;
+        }
+
+        /// <summary>World x of each foot's ground contact in the drawing shown (left heel, right heel), and which are planted.</summary>
+        public void FeetWorld(out float leftX, out float rightX, out int planted)
+        {
+            var d = Anim.CurrentDrawing;
+            float x = Sprite.transform.position.x, f = Sprite.flipX ? -1f : 1f;
+            if (d == null) { leftX = rightX = x; planted = 0; return; }
+            leftX = x + f * 0.5f * (d.Feet.x + d.Feet.y);
+            rightX = x + f * 0.5f * (d.Feet.z + d.Feet.w);
+            planted = d.Planted;
         }
     }
 }
