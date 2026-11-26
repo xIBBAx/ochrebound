@@ -129,6 +129,92 @@ def haze_bumps(out, haze, vo, vw, flagzone, pn):
     return found, changed
 
 
+NEEDLE_RISE = 60        # a column whose painted top stands this far above its neighbours' level...
+NEEDLE_MAX_W = 120      # ...in a run no wider than this
+
+
+def sky_needles(out, vo, vw, pn):
+    """Sky columns standing up out of the range (AGY T7, 26 Nov: "vertical blue sky needles" over the aqueduct at
+    cams 32.5-54.4). far_east.range_twin read clear sky under the twin's clouds as land and copied whole sky columns
+    down Panel 2's L1 (tex ~540, ~1690-1790, ~1805). A NEEDLE is a run of columns <= NEEDLE_MAX_W wide whose first
+    painted row stands >= NEEDLE_RISE px above the median top of the columns within 150 px; its SKY-coloured texels
+    (light, near-neutral or blue: the twin's sky and clouds) above that level are cleared, never below it, only where
+    the opening camera does not see (seen by the walk or not). Edits `out` in place."""
+    H, W = out.shape[:2]
+    a = out[..., 3] > 0.08
+    has = a.any(0)
+    top = np.where(has, np.argmax(a, 0), H).astype(np.float32)
+    base = np.full(W, -1.0, np.float32)
+    for x in np.nonzero(has)[0]:
+        lo, hi = max(0, x - 150), min(W, x + 151)
+        base[x] = np.median(top[lo:hi][has[lo:hi]])
+    spike = has & (base >= 0) & (base - top >= NEEDLE_RISE)
+    lab8 = cv2.cvtColor((np.clip(out[..., :3], 0, 1) * 255).astype(np.uint8), cv2.COLOR_RGB2LAB).astype(np.float32)
+    sky = (lab8[..., 0] > 178) & (np.abs(lab8[..., 1] - 128) < 12) & (lab8[..., 2] < 150)   # blue sky and white cloud
+    found = changed = 0
+    x = 0
+    while x < W:
+        if not spike[x]:
+            x += 1; continue
+        x0 = x
+        while x < W and spike[x]:
+            x += 1
+        x1 = x
+        if x1 - x0 > NEEDLE_MAX_W:
+            continue
+        sel = np.zeros((H, W), bool)
+        for cx in range(max(0, x0 - 2), min(W, x1 + 2)):
+            if base[cx] >= 0:
+                sel[:int(base[cx]), cx] = True
+        sel &= a & sky
+        # (no walk-visibility test: a needle is never meant to be anywhere, and the reveal model undercounts the street's
+        # east end, where the stills show the 1738-1797 one plainly)
+        if not sel.any() or (vo[sel] >= 0.02).any():
+            import os
+            if os.environ.get("FAR_CLEAN_DEBUG"):
+                print(f"  needle run {x0}-{x1} skipped: sel {int(sel.sum())} opening-seen {int((vo[sel] >= 0.02).sum()) if sel.any() else 0}")
+            continue
+        found += 1; changed += int(sel.sum())
+        out[sel, 3] = 0.0
+        # what the sky test left of it (warm cloud flecks): small pieces wholly above the level, detached from the ridge
+        bx0, bx1 = max(0, x0 - 2), min(W, x1 + 2)
+        lvl = int(np.median(base[bx0:bx1]))
+        sub = (out[:lvl, bx0:bx1, 3] > 0.02).astype(np.uint8)
+        nn, lb, st, _ = cv2.connectedComponentsWithStats(sub, 8)
+        for i in range(1, nn):
+            xx, yy, ww, hh, ar = st[i]
+            if ar < 400 and yy + hh < lvl - 2:
+                m = lb == i
+                out[:lvl, bx0:bx1, 3][m] = 0.0
+                changed += int(ar)
+        print(f"far_clean Panel{pn}/L1: sky needle cleared at tex x {x0}-{x1} (top {int(top[x0:x1].min())}, level {int(np.median(base[x0:x1]))}, {int(sel.sum())} px)")
+    return found, changed
+
+
+HAZE_SLABS = {1: (3440, 3720), 2: (100, 572)}   # texel columns of the flat haze filler with no city in front
+HAZE_SLAB_TOP = 545                              # the aqueduct's rail line in these texels (every camera: no vertical parallax)
+
+
+def haze_slab(out, haze, vo, pn):
+    """The flat valley-haze filler east of Panel 1's range and west of Panel 2's land twin (AGY T7 + fresh stills, cams
+    45-52: "pale-blue rectangular box" between the Queen and the bell tower). Its top stood ~60 texels above the
+    aqueduct's rail, with nothing in front: a blank slab in the sky. The filler's haze texels above the rail line are
+    cleared (6 px soft edge), never on what the opening frame sees. Edits `out` in place."""
+    if pn not in HAZE_SLABS:
+        return 0
+    x0, x1 = HAZE_SLABS[pn]
+    H = out.shape[0]
+    sel = np.zeros(out.shape[:2], bool); sel[:HAZE_SLAB_TOP, x0:x1] = True
+    sel &= (out[..., 3] > 0.02) & (vo < 0.02)
+    sel &= cv2.dilate(haze.astype(np.uint8), np.ones((5, 5), np.uint8)).astype(bool)
+    if not sel.any():
+        return 0
+    fade = np.clip((np.arange(H) - (HAZE_SLAB_TOP - 6)) / 6.0, 0, 1)[:, None]
+    out[..., 3] = np.where(sel, out[..., 3] * fade, out[..., 3])
+    print(f"far_clean Panel{pn}/L1: haze filler above the rail cleared at tex x {x0}-{x1} ({int(sel.sum())} px)")
+    return int(sel.sum())
+
+
 def clean(check=False):
     open_seen, walk_seen, geo = _vis()
     panels = [(1, ART, 0)]
@@ -218,6 +304,9 @@ def clean(check=False):
         print(f"far_clean Panel{pn}/L1: {pieces} scraps in the haze replaced by the haze ({changed} px), opening view untouched")
         nb, cb = haze_bumps(out, haze, vo, vw, flagzone, pn)
         changed += cb
+        nn, cn = sky_needles(out, vo, vw, pn)
+        changed += cn
+        changed += haze_slab(out, haze, vo, pn)
         import os
         pv = os.environ.get("FAR_CLEAN_PREVIEW")
         if pv and changed:

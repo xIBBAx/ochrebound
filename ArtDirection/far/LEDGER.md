@@ -45,3 +45,13 @@ cut through the town; Old Kiln Square's lower arches looked into that cut.
   over +-150 px), steep-sided (a box, not a hill), blank (luminance std < 0.025, chroma < 0.06; the range's painted
   hills measure 0.034-0.042), seen by some walk camera, never by the opening frame (whole bumps only) -> cleared to the
   sky behind. 3 cleared (5,611 px); pad4.json + living marks rehashed; integrity 34 planes / 14 marks consistent.
+- 26 Nov (179baf87), AGY T7: Panel 2's L1 "sky needles" (far_east.range_twin read clear sky under the twin's clouds as
+  land and copied whole sky columns down: tex ~540, ~930-1003, ~1173-1244, ~1678-1819). Root cause fixed (sky level
+  clamped to the clear sky's own) + far_clean.sky_needles() on the shipped plane (8 runs, sky texels above the ridge
+  level cleared, flecks swept). The reveal model said the 1738-1797 one was never seen; the stills show it: needles
+  have no walk-visibility test.
+- 26 Nov (179baf87), AGY T7: L0's eastern sky behind the old fig canopy (washed column with leaf specks, the canopy's
+  ghost, mirrored cloud ghosts, an aqueduct rail, a stray pennant, a long sliver). ChatGPT request: "Repaint Magenta
+  Sky Areas" thread, input ArtDirection/fill/l0_east_input.png (shipped L0 texels 2280-3480 x 0-900, defects magenta)
+  -> l0_east_chatgpt.png; tools/art/sky_east.py (ECC affine, error 3.3/255 on the untouched sky; 326,454 texels laid,
+  86,296 kept because the opening frame shows them). Panel 3's well wall carried down to the ground: tools/art/wall_foot.py.

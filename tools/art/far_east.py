@@ -177,6 +177,10 @@ def range_twin(a1):
     tl = cv2.cvtColor((np.clip(land1, 0, 1) * 255).astype(np.uint8), cv2.COLOR_RGB2LAB).astype(np.float32)[..., 0] / 2.55
     hb = tl.shape[0]
     skyL = np.median(tl[:120], axis=0)
+    # 26 Nov 2026 (AGY's T7 sweep): white clouds in the twin's top rows lift a column's median, and the clear blue sky
+    # under them then counts as "dark" land from row 0: whole sky columns were copied down as needles. The sky level is
+    # clamped to the clear sky's own (a quarter of the columns are cloud-free)
+    skyL = np.minimum(skyL, float(np.percentile(skyL, 25)) + 1.5)
     dark = tl < (skyL[None, :] - 6)
     run = np.zeros_like(dark)
     for r in range(hb - 6):

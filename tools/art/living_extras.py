@@ -1181,6 +1181,8 @@ def main():
     print("petals", len(meta["petals"]), "flags", len(meta["flags"]), "walkers", len(meta["walkers"]))
     pad4.apply()                                                     # GPU-compressible sizes
     import far_clean; far_clean.clean()                              # loose debris in the range's haze (shipped planes)
+    import wall_foot; wall_foot.fill()                               # Panel 3's well wall carried down to the ground
+    import sky_east; sky_east.apply()                                # the sky behind the old fig canopy (ChatGPT repaint)
     import seam_seal; seam_seal.main()                               # last: panel joins that nothing can show through
 
 

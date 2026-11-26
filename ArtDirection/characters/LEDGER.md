@@ -108,3 +108,12 @@ tightened to the owner's tear-free envelope.
   applies only where PlatformerController.CanStepUp says the wall is no step.
 - Ishia's ease-off before him takes her own braking distance (v^2 / 2a) off first (she settled 3 cm inside 0.85 m).
 - kai_test (edit-mode physics over the whole street and back, pushes and quick reversals): min 0.850 m, 0 steps under.
+
+## 7. Kai's drawings cleaned (session 179baf87, 26 Nov ~09:55; AGY T6 findings verified at 1:1)
+- tools/art/kid_cleanup.py kai (2D, before pack_unity; backups of the frames in the session scratchpad):
+  detached ink curls beside the waist in the front-facing turn drawings removed (654 px); see-through slits in the hair
+  crown by the goggles on upward looks (k_pin, k_scan, k_back, r_royal, r_titan) filled from the hair with their soft
+  rim (64,474 px over the clip set); thin cream runs (<= 5 px, >= 4 rows) with coat on both sides, the thigh through
+  the coat panel at the stride's extremes (walk, walk_start/stop, walk_up/look, land), take the coat (43,449 px).
+  Re-packed (layout unchanged). Left: Kai's front-on hands read as small curls for ~0.1 s mid-turn; k_nudge's toe dips
+  ~4 cm (the gesture toes a loose cobble). Ishia not touched (AGY: clean but for minor notes).
