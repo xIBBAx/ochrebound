@@ -11,7 +11,7 @@ namespace Ochrebound.Game
     /// the live character at once (the dye recolours every drawing, so it moves exactly like the original); Confirm
     /// buys it with Inkmarks actually earned and wears it, through the ledger; items that need a Proof-Seal say so
     /// plainly and cannot be had in Stage 0. Keyboard (arrows / W S, Enter, Esc) and controller (d-pad / stick,
-    /// South, East). In character select the model also walks, runs and crouches through the colour.
+    /// South, East). In character select the model also walks, looks about and leans on a wall through the colour.
     /// </summary>
     public sealed class Atelier : MonoBehaviour
     {
@@ -22,7 +22,7 @@ namespace Ochrebound.Game
         public bool IsOpen { get; private set; }
         public int ClosedFrame { get; private set; } = -1;   // hosts ignore input on the frame it closed
         int openedFrame = -1;
-        static readonly string[] Showcase = { "idle", "walk", "run", "crouch_walk", "wall_push" };
+        static readonly string[] Showcase = { "idle", "walk", "walk_look", "wall_push" };   // walk only (owner, 26 Nov 2026)
         DyeApplier target; FrameAnimator showcase; string character;
         List<AtelierRow> rows = new List<AtelierRow>();
         readonly List<TextMeshPro> names = new List<TextMeshPro>(), notes = new List<TextMeshPro>(), heads = new List<TextMeshPro>();

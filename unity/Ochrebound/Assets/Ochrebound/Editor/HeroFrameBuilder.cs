@@ -604,6 +604,8 @@ namespace Ochrebound.EditorTools
             Grade(cam);
             camGo.AddComponent<CameraNudge>();
             AddGiantDirector();
+            AddSiblings();
+            AddLoreLife();
             EditorSceneManager.SaveScene(scene, ScenePath);
             Debug.Log("Ochrebound: Hero Frame built");
         }
@@ -1001,6 +1003,32 @@ namespace Ochrebound.EditorTools
             echo.Dust = dust.ToArray();
         }
 
+        /// <summary>The lore's small life (Master Narrative 3.4), uncluttered: Kiln-Swifts out of Old Kiln Square's flues now
+        /// and then, Chalk-Moths in the Door's warm air (26 Nov 2026). Both play only, after the opening frame.</summary>
+        static void AddLoreLife()
+        {
+            string A = ProjectSetup.Root + "/Art/World/";
+            var flues = new System.Collections.Generic.List<Vector2>();
+            Transform door = null;
+            foreach (var t in UnityEngine.Object.FindObjectsByType<Transform>(FindObjectsSortMode.None))
+            {
+                if (t.name.StartsWith("Kiln chimney smoke")) flues.Add(t.position);
+                else if (t.name == "The Door's warmth") door = t;
+            }
+            if (flues.Count > 0)
+            {
+                var sw = new Sprite[3];
+                for (int i = 0; i < 3; i++) sw[i] = WorldPainterly.Import($"{A}fx_swift_{i}.png", 96f / 0.26f, new Vector2(0.5f, 0.5f), 128, false);
+                var ks = new GameObject("Kiln-swifts").AddComponent<KilnSwifts>(); ks.Frames = sw; ks.Flues = flues.ToArray();
+            }
+            if (door != null)
+            {
+                var mf = new Sprite[2];
+                for (int i = 0; i < 2; i++) mf[i] = WorldPainterly.Import($"{A}fx_moth_{i}.png", 48f / 0.065f, new Vector2(0.5f, 0.5f), 64, false);
+                var cm = new GameObject("Chalk-moths").AddComponent<ChalkMoths>(); cm.Frames = mf; cm.Centre = (Vector2)door.position + new Vector2(0.35f, -0.1f);
+            }
+        }
+
         /// <summary>The director that paces the giants: who they may look at (the children, the old quarter's workers).</summary>
         static void AddGiantDirector()
         {
@@ -1159,18 +1187,54 @@ namespace Ochrebound.EditorTools
 
         [Serializable] class BirdList { public BirdJ[] items; }
 
-        /// <summary>One pool of ground dust for both children, lifted by FootDust on each.</summary>
+        /// <summary>One pool of painted ground motes for both children (GroundFX), lifted by FootstepSurfaceFX on each child
+        /// on the exact drawing a boot is planted: ochre dust off stone, cut blades and pollen off the Door's grass, pale
+        /// mortar flecks off the stairs (owner, 26 Nov 2026). The old FootDust is no longer added.</summary>
         public static void FootstepDust(PlatformerController a, CharacterAnimationDriver da, PlatformerController b, CharacterAnimationDriver db)
         {
             var blot = AssetDatabase.LoadAssetAtPath<Sprite>(ProjectSetup.Root + "/Art/World/dust.png");
             if (blot == null || a == null) return;
-            var dust = new GameObject("Footstep dust").AddComponent<DustPuffs>(); dust.Blot = blot; dust.Pool = 14; dust.SortingOrder = 8;
+            var fleck = WorldPainterly.Import(ProjectSetup.Root + "/Art/World/fx_fleck.png", 48f / 0.05f, new Vector2(0.5f, 0.5f), 64, false);
+            var blade = WorldPainterly.Import(ProjectSetup.Root + "/Art/World/fx_blade.png", 72f / 0.05f, new Vector2(0.5f, 0.1f), 128, false);
+            var fx = new GameObject("Footstep motes").AddComponent<GroundFX>(); fx.Dust = blot; fx.Fleck = fleck; fx.Blade = blade; fx.Pool = 48; fx.SortingOrder = 8;
             foreach (var (pc, drv) in new[] { (a, da), (b, db) })
             {
                 if (pc == null) continue;
-                var fd = pc.GetComponent<FootDust>(); if (fd == null) fd = pc.gameObject.AddComponent<FootDust>();   // never ?? on a Unity object
-                fd.Dust = dust; fd.Body = pc; fd.Driver = drv; fd.Anim = pc.Visual != null ? pc.Visual.GetComponent<FrameAnimator>() : null;
+                var old = pc.GetComponent<FootDust>(); if (old != null) UnityEngine.Object.DestroyImmediate(old);
+                var fs = pc.GetComponent<FootstepSurfaceFX>(); if (fs == null) fs = pc.gameObject.AddComponent<FootstepSurfaceFX>();   // never ?? on a Unity object
+                fs.Fx = fx; fs.Body = pc; fs.Driver = drv;
             }
+        }
+
+        /// <summary>Ishia and Kai between steps and as they stroll (owner, 26 Nov 2026): heads that turn toward the workshops,
+        /// the Door, the smoke and the ships (CharacterAwareness), and the sibling beats and giant-laugh reactions
+        /// (SiblingDirector).</summary>
+        static void AddSiblings()
+        {
+            CharacterAnimationDriver ishia = null, kai = null;
+            foreach (var d in UnityEngine.Object.FindObjectsByType<CharacterAnimationDriver>(FindObjectsSortMode.None))
+                if (d.GetComponent<Companion>() != null) kai = d; else ishia = d;
+            if (ishia == null || kai == null) return;
+            var pts = new System.Collections.Generic.List<Transform>(); var kinds = new System.Collections.Generic.List<int>();
+            foreach (var fa in UnityEngine.Object.FindObjectsByType<FlipbookActor>(FindObjectsSortMode.None)) { pts.Add(fa.transform); kinds.Add(0); }
+            foreach (var pr in UnityEngine.Object.FindObjectsByType<PorterRoutine>(FindObjectsSortMode.None)) { pts.Add(pr.transform); kinds.Add(0); }
+            foreach (var t in UnityEngine.Object.FindObjectsByType<Transform>(FindObjectsSortMode.None))
+            {
+                string n = t.name;
+                if (n.StartsWith("Plate ship") || n == "Plate smoke" || n.StartsWith("Kiln chimney smoke")) { pts.Add(t); kinds.Add(1); }
+                else if (n == "The Door's warmth") { pts.Add(t); kinds.Add(0); }
+            }
+            CharacterAwareness Eyes(CharacterAnimationDriver d, int seed, Vector2 every, float aqueduct)
+            {
+                var e = d.GetComponent<CharacterAwareness>(); if (e == null) e = d.gameObject.AddComponent<CharacterAwareness>();
+                e.Driver = d; e.Body = d.Body; e.Points = pts.ToArray(); e.Kinds = kinds.ToArray(); e.Seed = seed; e.Every = every; e.IdleLookChance = aqueduct;
+                return e;
+            }
+            var ie = Eyes(ishia, 3, new Vector2(3.5f, 7f), 0.12f);
+            var ke = Eyes(kai, 7, new Vector2(4.5f, 9f), 0.35f);
+            var sd = new GameObject("Sibling director").AddComponent<SiblingDirector>();
+            sd.Ishia = ishia; sd.Kai = kai; sd.IshiaEyes = ie; sd.KaiEyes = ke;
+            Debug.Log($"Ochrebound: siblings wired ({pts.Count} places worth a glance)");
         }
 
         static void Grade(Camera cam)

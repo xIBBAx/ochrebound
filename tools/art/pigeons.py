@@ -87,6 +87,48 @@ def sky_tight(m, f, LB, solid):
     return (m & core) | (m & ~core & bird)
 
 
+def bird_only(f, LB, keep=None):
+    """The birds and nothing else (26 Nov 2026, AGY's sweep: a pale matte ringed each perched pigeon). The game draws a
+    book at half size about the birds' feet (HeroFramePigeons, PigeonScale 0.5), so a matte of the clip's wall or perch
+    can never line up with the stone behind it: only the bird is kept. Bird = what differs from the empty perch (LB, the
+    take-off clip's median), except the pale glow Flow leaves round a bird (lighter than the stone and only mildly off
+    it); whatever a bird's ink outline encloses is bird too (a pale pigeon's body); specks and perch chunks are dropped."""
+    d = lab(f) - LB
+    dd = cv2.GaussianBlur(np.linalg.norm(d, axis=2), (0, 0), 0.8)
+    lighter = cv2.GaussianBlur(d[..., 0], (0, 0), 0.8) > 0
+    hsv = cv2.cvtColor(f, cv2.COLOR_RGB2HSV)
+    tile = (hsv[..., 0] >= 9) & (hsv[..., 0] <= 30) & (hsv[..., 1] > 90) & (hsv[..., 2] > 110)   # roof tile, not a red foot
+    strong = (((dd > 14) & ~lighter) | (dd > 32)) & ~tile
+    pale = lighter & (dd > 14) & (dd <= 32) & ~tile
+    if keep is not None:
+        strong &= keep.astype(bool); pale &= keep.astype(bool)
+    # pale paint is the bird's only where its darker body closes round it (a pale wing, a light breast); the pale band
+    # outside the ink outline is the glow
+    enc = cv2.morphologyEx(strong.astype(np.uint8), cv2.MORPH_CLOSE, np.ones((7, 7), np.uint8))
+    hh_, ww_ = enc.shape
+    n0, lb0, st0, _ = cv2.connectedComponentsWithStats((1 - enc).astype(np.uint8), 4)
+    for i in range(1, n0):
+        x, y, ww, hh, ar = st0[i]
+        if x > 0 and y > 0 and x + ww < ww_ and y + hh < hh_ and ar < 4000:
+            enc[lb0 == i] = 1
+    core = (strong | (pale & enc.astype(bool))).astype(np.uint8)
+    core = cv2.morphologyEx(core, cv2.MORPH_CLOSE, np.ones((3, 3), np.uint8))
+    h, w = core.shape
+    n, lb, st, _ = cv2.connectedComponentsWithStats((1 - core).astype(np.uint8), 4)
+    for i in range(1, n):
+        x, y, ww, hh, ar = st[i]
+        if x > 0 and y > 0 and x + ww < w and y + hh < h and ar < 4000:
+            core[lb == i] = 1
+    # specks, and loose bits of the clip's perch (a chunk that moved under a pecking bird): a bird is at least a fifth
+    # the size of the largest one in the frame
+    n, lb, st, _ = cv2.connectedComponentsWithStats(core, 8)
+    big = max([st[i][4] for i in range(1, n)], default=0)
+    for i in range(1, n):
+        if st[i][4] < max(60, 0.2 * big):
+            core[lb == i] = 0
+    return core.astype(bool)
+
+
 def soft(m, r=1.4):
     return np.clip(cv2.GaussianBlur(m.astype(np.float32), (0, 0), r) * 1.35, 0, 1)
 
@@ -216,7 +258,7 @@ def build(group, idle_clip, takeoff_clip):
         dd = cv2.GaussianBlur(np.linalg.norm(lab(f) - LB, axis=2), (0, 0), 1.2)
         mv = (dd > 14) & (near > 0)
         m = cv2.dilate((mv | (perch > 0)).astype(np.uint8), np.ones((5, 5), np.uint8)).astype(bool)
-        out_idle.append((f, soft(sky_tight(m, f, LB, solid))))
+        out_idle.append((f, soft(bird_only(f, LB, cv2.dilate(m.astype(np.uint8), np.ones((9, 9), np.uint8))), 0.8)))
     # takeoff: the perch every frame, each airborne bird until its hand-over
     home = cv2.dilate(sil, np.ones((161, 161), np.uint8))
     tracks = track_birds(take, B, perch, bw, bh, home=home)
@@ -278,7 +320,7 @@ def build(group, idle_clip, takeoff_clip):
                 if not all(ins[:j + 1]):
                     continue
                 m = m | cv2.dilate(t["m"][j].astype(np.uint8), np.ones((5, 5), np.uint8)).astype(bool)
-        out_take.append((f, soft(sky_tight(m, f, LB, solid))))
+        out_take.append((f, soft(bird_only(f, LB, cv2.dilate(m.astype(np.uint8), np.ones((9, 9), np.uint8))), 0.8)))
     # write
     name = f"pigeons_{group}"
     d_ = ART / "flipbooks" / name
@@ -324,7 +366,7 @@ def build(group, idle_clip, takeoff_clip):
             x, y, w, hh = t["bb"][j]
             x0, y0, x1, y1 = max(0, x - 4), max(0, y - 4), min(bw, x + w + 4), min(bh, y + hh + 4)
             fi = t["f"][j]
-            a = soft(cv2.dilate(t["m"][j].astype(np.uint8), np.ones((3, 3), np.uint8)))[y0:y1, x0:x1]
+            a = soft(bird_only(take[fi], LB, cv2.dilate(t["m"][j].astype(np.uint8), np.ones((7, 7), np.uint8))), 0.8)[y0:y1, x0:x1]
             fn = f"{key}/w_{k:03d}.png"
             w_, h_, wp, hp = save_rgba(d_ / fn, take[fi][y0:y1, x0:x1], a)
             files.append(fn); offs += [int(x0), int(y0)]; sizes += [int(wp), int(hp), int(w_), int(h_)]

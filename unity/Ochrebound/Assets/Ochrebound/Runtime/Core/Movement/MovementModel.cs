@@ -7,7 +7,6 @@ namespace Ochrebound.Core.Movement
         public float X;            // -1..1
         public bool JumpPressed;   // went down since the last step
         public bool JumpHeld;
-        public bool Crouch;        // held: tuck down (ground only)
     }
 
     public struct Contacts
@@ -31,18 +30,35 @@ namespace Ochrebound.Core.Movement
         public int Facing = 1;
         public MovePhase Phase = MovePhase.Grounded;
         public bool Skidding { get; private set; }
-        /// <summary>Tucked down: slower, lower box. Held while the button is held on the ground, and kept
-        /// under a low ceiling until there is room to stand.</summary>
-        public bool Crouching { get; private set; }
         public bool JumpedThisStep { get; private set; }
         public bool LandedThisStep { get; private set; }
         public float LandingImpact { get; private set; }  // fall speed at touchdown, for the landing drawing
         public float TimeSinceGrounded { get; private set; } = 1000f; // never grounded yet: no coyote jump on spawn
+        /// <summary>Turning round on the spot (TurnTime): the body stands still while its drawings turn; Facing flips at
+        /// the middle. TurnProgress runs 0..1.</summary>
+        public bool Turning { get; private set; }
+        public float TurnProgress { get; private set; }
+        /// <summary>Optional: brake to a stop over exactly this many metres (the drawings ask for it so the stop ends on
+        /// a footfall: CharacterAnimationDriver). Negative: none. Read each step; the caller keeps it current.</summary>
+        public float BrakeTo = -1f;
+        float turnClock; int turnTo;
         public int JumpCount { get; private set; }
         public int LandCount { get; private set; }
         public float JumpBufferLeft { get; private set; }
         bool jumpCut;
         bool wasGrounded = true;
+
+        /// <summary>Arrive at a stand in exactly the distance the drawings asked for (BrakeTo: the last step lands on a
+        /// footfall, then the weight settles): the speed follows sqrt(2 a d) for the distance left, braking at BrakeMin,
+        /// never above the stroll and never braking harder than BrakeMax.</summary>
+        float Arrive(float vx, float dt)
+        {
+            int dir = MathF.Abs(vx) > 0.01f ? MathF.Sign(vx) : Facing;
+            float vArrive = MathF.Sqrt(2f * T.BrakeMin * MathF.Max(0f, BrakeTo));
+            float vt = dir * MathF.Min(vArrive, T.RunSpeed);
+            vx = MathF.Abs(vt) < MathF.Abs(vx) ? Mathx.MoveTowards(vx, vt, T.BrakeMax * dt) : Mathx.MoveTowards(vx, vt, T.GroundAccel * dt);
+            return BrakeTo <= 0.0006f ? 0f : vx;
+        }
 
         public MovementModel(MovementTuning tuning) { T = tuning ?? throw new ArgumentNullException(nameof(tuning)); }
 
@@ -62,32 +78,49 @@ namespace Ochrebound.Core.Movement
                 LandingImpact = -Velocity.Y;
             }
 
-            // crouch: only from the ground; standing up needs headroom
-            if (input.Crouch && c.Grounded) Crouching = true;
-            else if (Crouching && (c.Headroom || !c.Grounded)) Crouching = false;
-
             // horizontal
-            float target = ix * (Crouching ? T.CrouchSpeed : T.RunSpeed);
+            float target = ix * T.RunSpeed;
             float vx = Velocity.X;
             Skidding = false;
+            int want = ix > 0f ? 1 : ix < 0f ? -1 : 0;
             if (c.Grounded)
             {
-                bool reversing = !Crouching && ix != 0f && MathF.Sign(ix) != MathF.Sign(vx) && MathF.Abs(vx) > 0.01f;
-                if (reversing && MathF.Abs(vx) >= T.SkidMinSpeed) { vx = Mathx.MoveTowards(vx, 0f, T.SkidDecel * dt); Skidding = true; }
-                else if (ix != 0f) vx = Mathx.MoveTowards(vx, target, T.GroundAccel * dt);
+                bool reversing = want != 0 && want != MathF.Sign(vx) && MathF.Abs(vx) > 0.01f;
+                if (Turning)
+                {
+                    // turning round: the body stands while its drawings turn; the stick may still change its mind before
+                    // the middle (back the way it faced: the turn unwinds)
+                    vx = 0f;
+                    if (want == -turnTo && TurnProgress < 0.5f) { Turning = false; TurnProgress = 0f; }
+                    else
+                    {
+                        turnClock += dt; TurnProgress = MathF.Min(1f, turnClock / MathF.Max(0.01f, T.TurnTime));
+                        if (TurnProgress >= 0.5f) Facing = turnTo;
+                        if (TurnProgress >= 1f) { Turning = false; TurnProgress = 0f; }
+                    }
+                }
+                else if (reversing && BrakeTo > 0f) vx = Arrive(vx, dt);                     // the stopping step first, then the turn
+                else if (reversing) vx = Mathx.MoveTowards(vx, 0f, T.SkidDecel * dt);      // slow to a stand first
+                else if (want != 0 && want != Facing && MathF.Abs(vx) <= 0.01f && T.TurnTime > 0f)
+                {   // standing and asked to go the other way: turn round first, unhurried
+                    Turning = true; turnClock = 0f; TurnProgress = 0f; turnTo = want; vx = 0f;
+                }
+                else if (want != 0) vx = Mathx.MoveTowards(vx, target, T.GroundAccel * dt);
+                else if (BrakeTo > 0f && (MathF.Abs(vx) > 0.01f || BrakeTo > 0.002f)) vx = Arrive(vx, dt);
                 else vx = Mathx.MoveTowards(vx, 0f, T.GroundDecel * dt);
             }
             else
             {
+                Turning = false; TurnProgress = 0f;
                 vx = ix != 0f ? Mathx.MoveTowards(vx, target, T.AirAccel * dt) : Mathx.MoveTowards(vx, 0f, T.AirDecel * dt);
             }
             if ((c.WallLeft && vx < 0f) || (c.WallRight && vx > 0f)) vx = 0f;
-            if (ix != 0f && !Skidding) Facing = ix > 0 ? 1 : -1;
-            else if (Skidding && MathF.Abs(vx) < 0.05f) Facing = ix > 0 ? 1 : -1;
+            if (!c.Grounded && want != 0) Facing = want;                 // in the air the body faces the stick at once
+            else if (c.Grounded && want != 0 && !Turning && MathF.Abs(vx) > 0.01f && MathF.Sign(vx) == want) Facing = want;
 
             // vertical
             float vy = Velocity.Y;
-            bool canJump = (c.Grounded || TimeSinceGrounded <= T.CoyoteTime) && (!Crouching || c.Headroom);
+            bool canJump = c.Grounded || TimeSinceGrounded <= T.CoyoteTime;
             if (JumpBufferLeft > 0f && canJump && Phase != MovePhase.Rising)
             {
                 vy = T.JumpSpeed;
@@ -97,7 +130,6 @@ namespace Ochrebound.Core.Movement
                 JumpedThisStep = true;
                 JumpCount++;
                 Phase = MovePhase.Rising;
-                Crouching = false;
             }
             else if (c.Grounded && vy <= 0f)
             {

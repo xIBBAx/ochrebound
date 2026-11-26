@@ -78,10 +78,12 @@ namespace Ochrebound.EditorTools
             // birds' mean centre), they stay on their perch at a pigeon's size beside the children
             const float PigeonScale = 0.5f;
             float feet = 0f, cxs = 0f; int nf = 0;
+            // in box px: offsets are box px, sizes are the drawings' (scaled by sc) px. 26 Nov 2026: the books hold the birds
+            // alone now (no matte of the clip's perch below the feet), so the lowest drawn pixel is the feet themselves
             for (int i = 0; i < idle.files.Length; i++)
             {
-                feet = Mathf.Max(feet, idle.offsets[2 * i + 1] + idle.sizes[4 * i + 3]);
-                cxs += idle.offsets[2 * i] + idle.sizes[4 * i + 2] * 0.5f; nf++;
+                feet = Mathf.Max(feet, idle.offsets[2 * i + 1] + idle.sizes[4 * i + 3] / sc);
+                cxs += idle.offsets[2 * i] + idle.sizes[4 * i + 2] / sc * 0.5f; nf++;
             }
             var pvt = new Vector2(cxs / Mathf.Max(1, nf) / ppm, (pj.size_px[1] - feet) / ppm);
             go.transform.localPosition = new Vector3(at.x + pvt.x * (1f - PigeonScale), at.y + pvt.y * (1f - PigeonScale), 0f);

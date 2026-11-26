@@ -1,0 +1,11 @@
+{
+ "plane": "Panel3/L4.png",
+ "box": [
+  675,
+  1000,
+  1315,
+  1480
+ ],
+ "painting": "ArtDirection/fill/patch_p3_slot_chatgpt.png",
+ "registration": "518/537 inliers, scale 1.0008, mean error 13.8/255"
+}

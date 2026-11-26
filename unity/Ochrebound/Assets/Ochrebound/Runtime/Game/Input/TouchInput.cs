@@ -6,7 +6,7 @@ namespace Ochrebound.Game
     {
         public static bool Active;
         public static float X;
-        public static bool JumpHeld, JumpPressed, Crouch, InteractPressed, PausePressed;
+        public static bool JumpHeld, JumpPressed, InteractPressed, PausePressed;
         public static void ClearPresses() { JumpPressed = false; InteractPressed = false; PausePressed = false; }
     }
 }

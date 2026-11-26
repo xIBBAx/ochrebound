@@ -1,3 +1,4 @@
+using System;
 using NUnit.Framework;
 using Ochrebound.Core;
 using Ochrebound.Core.Movement;
@@ -99,21 +100,47 @@ namespace Ochrebound.Tests
         }
 
         [Test]
-        public void ReversingAtSpeedSkidsThenTurns()
+        public void TheyNeverRunAndTurnRoundUnhurried()
+        {
+            // owner, 26 Nov 2026: a stroll, never a run; reversing slows to a stand, turns round on the spot, then walks
+            var t = new MovementTuning();
+            var m = new MovementModel(t);
+            var g = new Contacts { Grounded = true };
+            for (int i = 0; i < 240; i++) m.Step(new MoveInput { X = 1 }, g, Dt);
+            Assert.That(m.Velocity.X, Is.EqualTo(t.RunSpeed).Within(1e-3f));
+            Assert.That(t.RunSpeed, Is.InRange(1.5f, 1.85f), "a calm human walk, never a run (owner, 26 Nov 2026)");
+            int n = 0;
+            while (m.Velocity.X > 0 && n++ < 240) m.Step(new MoveInput { X = -1 }, g, Dt);
+            Assert.That(m.Skidding, Is.False);
+            Assert.That(m.Facing, Is.EqualTo(1), "still facing the way it walked until it turns");
+            m.Step(new MoveInput { X = -1 }, g, Dt);
+            Assert.That(m.Turning, Is.True);
+            int k = 0;
+            while (m.Turning && k++ < 240) { m.Step(new MoveInput { X = -1 }, g, Dt); Assert.That(m.Velocity.X, Is.EqualTo(0f)); }
+            Assert.That(k * Dt, Is.EqualTo(t.TurnTime).Within(2 * Dt));
+            Assert.That(m.Facing, Is.EqualTo(-1));
+            for (int i = 0; i < 240; i++) m.Step(new MoveInput { X = -1 }, g, Dt);
+            Assert.That(m.Velocity.X, Is.EqualTo(-t.RunSpeed).Within(1e-3f));
+        }
+
+        [Test]
+        public void ARequestedStopArrivesExactlyThere()
         {
             var t = new MovementTuning();
             var m = new MovementModel(t);
             var g = new Contacts { Grounded = true };
-            for (int i = 0; i < 120; i++) m.Step(new MoveInput { X = 1 }, g, Dt);
-            Assert.That(m.Velocity.X, Is.EqualTo(t.RunSpeed).Within(1e-3f));
-            m.Step(new MoveInput { X = -1 }, g, Dt);
-            Assert.That(m.Skidding, Is.True);
-            int n = 0;
-            while (m.Velocity.X > 0 && n++ < 240) m.Step(new MoveInput { X = -1 }, g, Dt);
-            Assert.That(n, Is.LessThan(40), "the brake must be short or the controls feel heavy");
-            for (int i = 0; i < 60; i++) m.Step(new MoveInput { X = -1 }, g, Dt);
-            Assert.That(m.Velocity.X, Is.EqualTo(-t.RunSpeed).Within(1e-3f));
-            Assert.That(m.Facing, Is.EqualTo(-1));
+            for (int i = 0; i < 240; i++) m.Step(new MoveInput { X = 1 }, g, Dt);
+            foreach (float want in new[] { 0.18f, 0.45f, 0.8f })
+            {
+                var mm = new MovementModel(t); mm.Velocity = m.Velocity;
+                float x = 0f, left = want; int s = 0;
+                while ((mm.Velocity.X > 0f || s == 0) && s++ < 2000)
+                {
+                    mm.BrakeTo = left; mm.Step(default, g, Dt);
+                    float dx = mm.Velocity.X * Dt; x += dx; left = MathF.Max(0.0005f, left - dx);
+                }
+                Assert.That(x, Is.EqualTo(want).Within(0.012f), $"stopping distance asked {want}");
+            }
         }
 
         [Test]
@@ -135,33 +162,13 @@ namespace Ochrebound.Tests
         }
 
         [Test]
-        public void CrouchSlowsOnTheFirstStepAndCannotStandUnderACeiling()
+        public void TheJumpIsAHumanJumpAndNobodyDucks()
         {
             var t = new MovementTuning();
-            var m = new MovementModel(t);
-            var open = new Contacts { Grounded = true, Headroom = true };
-            var low = new Contacts { Grounded = true, Headroom = false };
-            m.Step(new MoveInput { X = 1, Crouch = true }, open, Dt);
-            Assert.That(m.Crouching, Is.True, "tucks down on the first step");
-            for (int i = 0; i < 120; i++) m.Step(new MoveInput { X = 1, Crouch = true }, open, Dt);
-            Assert.That(m.Velocity.X, Is.EqualTo(t.CrouchSpeed).Within(1e-3f), "crouch-walk speed");
-            m.Step(new MoveInput { X = 1 }, low, Dt);
-            Assert.That(m.Crouching, Is.True, "button released under a low ceiling: stays tucked");
-            m.Step(new MoveInput { X = 1, JumpPressed = true, JumpHeld = true }, low, Dt);
-            Assert.That(m.Phase, Is.EqualTo(MovePhase.Grounded), "no jump into the ceiling");
-            m.Step(new MoveInput { X = 1 }, open, Dt);
-            Assert.That(m.Crouching, Is.False, "stands as soon as there is room");
+            Assert.That(t.JumpHeight, Is.InRange(0.85f, 1.15f), "a human, game-character jump (owner, 26 Nov 2026: not 2.4 m)");
+            Assert.That(typeof(MoveInput).GetField("Crouch"), Is.Null, "no ducking: the input has no crouch");
+            Assert.That(typeof(MovementModel).GetProperty("Crouching"), Is.Null, "no ducking: the model has no crouched state");
         }
 
-        [Test]
-        public void JumpingFromACrouchStandsUpAndUsesTheSameJump()
-        {
-            var m = new MovementModel(new MovementTuning());
-            var open = new Contacts { Grounded = true, Headroom = true };
-            m.Step(new MoveInput { Crouch = true }, open, Dt);
-            m.Step(new MoveInput { Crouch = true, JumpPressed = true, JumpHeld = true }, open, Dt);
-            Assert.That(m.Crouching, Is.False);
-            Assert.That(m.Velocity.Y, Is.EqualTo(m.T.JumpSpeed).Within(1e-4f));
-        }
     }
 }

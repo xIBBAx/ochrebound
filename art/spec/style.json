@@ -75,7 +75,9 @@
   "light_thin": 0.72,
   "boil_px": 0.45,
   "boil_cell_px": 46,
-  "dry_brush": 0.16
+  "dry_brush": 0.16,
+  "coherent": true,
+  "_coherent_note": "26 Nov 2026 (owner: the scarf must never jitter at rest): line boil, dry brush and the light's render grain are surface-anchored (paint.py), so a still surface paints identically in every drawing."
  },
  "no_line_parts": [
   "face_sclera",

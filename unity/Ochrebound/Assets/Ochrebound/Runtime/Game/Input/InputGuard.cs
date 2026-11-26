@@ -84,7 +84,7 @@ namespace Ochrebound.Game
             FocusResets++;
             if (Keyboard.current != null) InputSystem.ResetDevice(Keyboard.current);
             if (Gamepad.current != null) InputSystem.ResetDevice(Gamepad.current);
-            TouchInput.X = 0f; TouchInput.JumpHeld = false; TouchInput.Crouch = false; TouchInput.ClearPresses();
+            TouchInput.X = 0f; TouchInput.JumpHeld = false; TouchInput.ClearPresses();
             staleFrames.Clear();
             InputTrace.Note("released every key: " + why);
         }

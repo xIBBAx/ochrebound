@@ -1,0 +1,1471 @@
+diff --git a/art/spec/style.json b/art/spec/style.json
+index 1cd1bbf0..ab228986 100644
+--- a/art/spec/style.json
++++ b/art/spec/style.json
+@@ -75,7 +75,9 @@
+   "light_thin": 0.72,
+   "boil_px": 0.45,
+   "boil_cell_px": 46,
+-  "dry_brush": 0.16
++  "dry_brush": 0.16,
++  "coherent": true,
++  "_coherent_note": "26 Nov 2026 (owner: the scarf must never jitter at rest): line boil, dry brush and the light's render grain are surface-anchored (paint.py), so a still surface paints identically in every drawing."
+  },
+  "no_line_parts": [
+   "face_sclera",
+@@ -446,4 +448,4 @@
+   "sky_lift": 0.08,
+   "wash": 0.45
+  }
+-}
++}
+\ No newline at end of file
+diff --git a/tools/anim/ishia_moves.py b/tools/anim/ishia_moves.py
+index d7566ebe..a308b28d 100644
+--- a/tools/anim/ishia_moves.py
++++ b/tools/anim/ishia_moves.py
+@@ -650,3 +650,133 @@ for _old in ("jump_takeoff", "jump_rise", "jump_apex", "fall", "jump_anticip", "
+ # ------------------------------------------------------------------------------------------------ wall contact (WS3)
+ import wall as _wall  # noqa: E402
+ ANIMS.update(_wall.make_wall(sys.modules[__name__], BODY, "ishia", IDLE_BASE))
++
++# ================================================================================================ v3 (26 Nov 2026)
++# Owner overhaul: never run, a cool unhurried stroll, NO hand held up (the old idle hooked her right hand on the strap
++# with a 118 deg elbow), relaxed hanging arms, varied idles, sibling beats with Kai, reactions to the laughing giants
++# and Orom-Bael, heads that turn toward the world. Motion numbers from real capture: tools/anim/acting.py.
++import acting as _act  # noqa: E402
++_act.FACING = FACING
++
++# Standing: weight on her near (right) leg, hip shifted over it; the far arm hangs; the near hand rests low on the
++# satchel at her hip (elbow ~24 deg). Feet side by side under the hips, where the stopping step leaves them.
++IDLE3 = {
++    "hips": {"loc": [-0.016, 0, -0.012], "rot": [1.5, -2, -4]},
++    "spine": [-1, 1, 2], "chest": [-2, 1, 3], "neck": [1, -1, -3], "head": [-1, -2, 5],
++    "upper_arm_L": [-1, 36, 3], "forearm_L": [-12, 0, 0], "hand_L": [4, 0, 0],
++    "upper_arm_R": [-9, -32, -5], "forearm_R": [-24, 0, 6], "hand_R": [-6, 0, 0],
++    "fingers_L": 0.30, "thumb_L": 0.22, "fingers_R": 0.40, "thumb_R": 0.30,
++    "foot_R": _act.flat(0.010, x=-0.006, toe_out=6), "foot_L": _act.flat(-0.030, x=0.014, toe_out=-8),
++    "knee_L": [0.03, -0.12, 0], "knee_R": [-0.02, -0.1, 0],
++}
++_A = _act.add
++_IN = _A(IDLE3, chest=[-1.5, 0, 0], spine=[-0.8, 0, 0], hips={"loc": [0, 0, 0.003]}, head=[-0.8, 0, 0], upper_arm_L=[-0.8, -1, 0])
++_SWAY = _A(IDLE3, hips={"loc": [-0.005, 0, -0.002], "rot": [0.5, -0.8, -1]}, head=[0, -0.5, 1.5])
++_PRE = _A(IDLE3, hips={"loc": [0, -0.012, 0.004], "rot": [2.5, 0, 0]}, upper_arm_L=[-8, 0, 0], upper_arm_R=[6, 0, 0], forearm_L=[-6, 0, 0])
++
++G3 = _act.gait(BODY, "ishia", 0.80, -0.22)
++ANIMS["idle"] = _act.loop_idle(IDLE3, _IN, _SWAY)
++ANIMS["stand"] = {"length": 1, "keys": [{"t": 0, "pose": IDLE3}], "exposures": [[0, 1]]}
++ANIMS["walk"] = _act.stroll(BODY, "ishia", G3, 24)
++ANIMS["walk_up"] = _act.stroll(BODY, "ishia", G3, 16, "up")
++ANIMS["walk_up_h"] = _act.stroll(BODY, "ishia", G3, 8, "up", 0.5)
++ANIMS["walk_look"] = _act.stroll(BODY, "ishia", G3, 16, "look")
++ANIMS["walk_look_h"] = _act.stroll(BODY, "ishia", G3, 8, "look", 0.5)
++ANIMS["walk_start"] = _act.start_clip(BODY, "ishia", G3, IDLE3)
++ANIMS["walk_stop_r"] = _act.stop_clip(BODY, "ishia", G3, IDLE3, _PRE, "R")
++ANIMS["walk_stop_l"] = _act.stop_clip(BODY, "ishia", G3, IDLE3, _PRE, "L")
++ANIMS["settle"] = _act.settle_clip(IDLE3, _PRE)
++ANIMS["turn"] = _act.turn_clip(IDLE3)
++
++# ---- her own idles (2.5-3.5 s, on twos; each starts and ends on IDLE3)
++_UP = lambda k=1.0: {b: [v * k for v in d] for b, d in _act.GAZE["up"].items()}
++ANIMS["i_hip"] = _act.gesture(IDLE3, [
++    (16, dict(hips={"loc": [0.022, 0, 0.002], "rot": [0, 2.5, 4]}, chest=[0, -1, -3], head=[0, 1, -4]), "smooth"),
++    (28, dict(hips={"loc": [0.034, 0, 0.004], "rot": [-0.5, 3.5, 6]}, chest=[0, -1.5, -5], head=[1, 1.5, -9],
++              upper_arm_R=[8, -2, 0], forearm_R=[10, 0, -4]), "out"),
++    (52, dict(hips={"loc": [0.034, 0, 0.004], "rot": [-0.5, 3.5, 6]}, chest=[0, -1.5, -4], head=[2, 1.5, -5],
++              upper_arm_R=[8, -2, 0], forearm_R=[10, 0, -4]), "smooth"),
++], 72)
++ANIMS["i_sky"] = _act.gesture(IDLE3, [
++    (12, dict(**{b: [v * 0.5 for v in d] for b, d in _act.GAZE["look"].items()}, hips={"rot": [-0.5, 0, 0]}), "smooth"),
++    (26, dict(chest=[-1.5, 0, 4], neck=[-5, 0, 10], head=[-11, 6, 14]), "out"),
++    (42, dict(chest=[-1.5, 0, 6], neck=[-5, 0, 14], head=[-10, 7, 24]), "smooth"),
++    (54, dict(chest=[-1, 0, 3], neck=[-3, 0, 6], head=[-5, 3, 8]), "smooth"),
++], 66)
++ANIMS["i_satchel"] = _act.gesture(IDLE3, [
++    (12, dict(neck=[8, 0, -4], head=[10, 0, -6], chest=[3, 0, -2], upper_arm_R=[3, 2, 0], forearm_R=[-4, 0, 0], hand_R=[-10, 0, 0]), "smooth"),
++    (24, dict(neck=[10, 0, -5], head=[13, 0, -8], chest=[4, 0, -3], upper_arm_R=[5, 3, 0], forearm_R=[-8, 0, 0], hand_R=[-22, 0, 0], fingers_R=0.2), "out"),
++    (44, dict(neck=[10, 0, -6], head=[14, 1, -9], chest=[4, 0, -3], upper_arm_R=[4, 3, 0], forearm_R=[-10, 0, 0], hand_R=[-26, 0, 0], fingers_R=0.6), "smooth"),
++    (58, dict(neck=[4, 0, -2], head=[5, 0, -3], chest=[2, 0, -1], upper_arm_R=[1, 1, 0], forearm_R=[-2, 0, 0], hand_R=[-4, 0, 0]), "smooth"),
++], 72)
++ANIMS["i_hair"] = _act.gesture(IDLE3, [
++    (10, dict(upper_arm_R=[-40, 14, 0], forearm_R=[-96, 0, 10], hand_R=[-10, 0, 0], head=[0, -4, -2]), "smooth"),
++    (18, dict(upper_arm_R=[-44, 44, -22], forearm_R=[-142, 0, 20], hand_R=[-24, 0, -14], head=[1, -8, -6], fingers_R=0.15), "out"),
++    (26, dict(upper_arm_R=[-40, 46, -26], forearm_R=[-146, 0, 22], hand_R=[-30, 0, -20], head=[1, -7, -3], fingers_R=0.2), "smooth"),
++    (36, dict(upper_arm_R=[-18, 6, 0], forearm_R=[-50, 0, 6], head=[0, -2, 0]), "smooth"),
++], 48)
++
++# ---- sibling beats (her half; Kai's half is in kai_moves; SiblingDirector starts them together)
++_TURN_BACK = dict(hips={"rot": [0, 0, -10]}, spine=[0, 0, -8], chest=[0, 0, -14], neck=[0, 0, -16], head=[-2, 0, -24])
++ANIMS["p_talk"] = _act.gesture(IDLE3, [
++    (10, dict(_TURN_BACK), "smooth"),
++    (22, dict(_TURN_BACK, upper_arm_R=[-126, 18, 1], forearm_R=[34, 0, -6], hand_R=[10, 0, 0], grip_R="point", head=[-12, 0, -8]), "out"),
++    (36, dict(_TURN_BACK, upper_arm_R=[-126, 18, 1], forearm_R=[34, 0, -6], hand_R=[10, 0, 0], grip_R="point", head=[-13, 0, -6]), "smooth"),
++    (48, dict(_TURN_BACK, upper_arm_R=[-30, -2, -6], forearm_R=[-58, 0, 30], hand_R=[-6, 0, 20], grip_R="open",
++              upper_arm_L=[-24, -4, 0], forearm_L=[-50, 0, -20], grip_L="open", head=[2, 4, -26]), "smooth"),
++    (60, dict(_TURN_BACK, upper_arm_R=[-26, -2, -6], forearm_R=[-52, 0, 30], grip_R="open", upper_arm_L=[-20, -4, 0], forearm_L=[-44, 0, -20],
++              grip_L="open", head=[6, 4, -26]), "smooth"),
++    (72, dict(hips={"rot": [0, 0, -4]}, chest=[0, 0, -6], head=[0, 0, -10]), "smooth"),
++], 84)
++ANIMS["p_tapped"] = _act.gesture(IDLE3, [
++    (4, dict(chest=[-2, 0, 0], neck=[0, 0, 6], head=[-2, 0, 10]), "out"),
++    (10, dict(chest=[-1, 0, 8], neck=[0, 0, 22], head=[-2, 2, 32]), "out"),
++    (18, dict(chest=[-1, 0, 8], neck=[0, 0, 22], head=[-2, 3, 34]), "smooth"),
++    (28, dict(_TURN_BACK, head=[2, -8, -30]), "out"),
++    (34, dict(_TURN_BACK, head=[2, -8, -30], upper_arm_R=[30, 0, 0], forearm_R=[-50, 0, 0], grip_R="loose_fist"), "out"),
++    (40, dict(_TURN_BACK, head=[1, -6, -28], upper_arm_R=[14, 0, 0], forearm_R=[-30, 0, 0]), "smooth"),
++    (50, dict(hips={"rot": [0, 0, -3]}, chest=[0, 0, -4], head=[0, -2, -8]), "smooth"),
++], 60)
++ANIMS["p_point"] = _act.gesture(IDLE3, [
++    (12, dict(**_UP(0.5), upper_arm_R=[-60, 10, 0], forearm_R=[40, 0, -40], grip_R="point"), "smooth"),
++    (22, dict(**_UP(1.0), upper_arm_R=[-109, 14, 1], forearm_R=[64, 0, -66], hand_R=[10, 0, 0], grip_R="point"), "out"),
++    (44, dict(_UP(1.0), upper_arm_R=[-109, 14, 1], forearm_R=[64, 0, -66], hand_R=[10, 0, 0], grip_R="point", head=[-15, 0, -6]), "smooth"),
++    (56, dict(**_UP(0.4), upper_arm_R=[-24, 2, 0], forearm_R=[-34, 0, 0]), "smooth"),
++], 66)
++ANIMS["p_follow"] = _act.gesture(IDLE3, [
++    (12, dict(hips={"loc": [0, -0.02, 0], "rot": [3, 0, 0]}, **_UP(0.5)), "smooth"),
++    (24, dict(hips={"loc": [0, -0.03, 0], "rot": [4, 0, 0]}, chest=[0, 0, 3], neck=[-9, 0, 4], head=[-15, 3, 8]), "out"),
++    (42, dict(hips={"loc": [0, -0.03, 0], "rot": [4, 0, 0]}, chest=[0, 0, 3], neck=[-9, 0, 4], head=[-14, 4, 6]), "smooth"),
++], 60)
++ANIMS["p_go"] = _act.gesture(IDLE3, [
++    (12, dict(_TURN_BACK, head=[4, 8, -26]), "smooth"),
++    (22, dict(_TURN_BACK, head=[6, 10, -28], upper_arm_R=[-14, 2, 0], forearm_R=[-48, 0, 10], hand_R=[-20, 0, 0], grip_R="open"), "out"),
++    (28, dict(_TURN_BACK, head=[4, 10, -26], upper_arm_R=[-10, 2, 0], forearm_R=[-20, 0, 10], hand_R=[10, 0, 0], grip_R="relaxed"), "out"),
++    (44, dict(hips={"rot": [0, 0, -4]}, chest=[0, 0, -6], head=[2, 4, -10]), "smooth"),
++], 60)
++
++# ---- reactions
++ANIMS["r_royal"] = _act.gesture(IDLE3, [
++    (10, dict(chest=[-1, 0, 3], neck=[-6, 0, 8], head=[-9, 0, 12]), "smooth"),
++    (20, dict(chest=[-2, 0, 4], neck=[-7, 0, 9], head=[-10, -4, 13], hips={"rot": [-1, 0, 0]},
++              upper_arm_R=[-21, 6, -65], forearm_R=[-76, 0, -6], hand_R=[6, 0, 0], upper_arm_L=[-29, -6, 67], forearm_L=[-88, 0, 0]), "out"),
++    (34, dict(chest=[-2, 0, 4], neck=[-7, 0, 9], head=[-10, -5, 21], upper_arm_R=[-21, 6, -65], forearm_R=[-76, 0, -6], hand_R=[6, 0, 0], upper_arm_L=[-29, -6, 67], forearm_L=[-88, 0, 0]), "smooth"),
++    (46, dict(chest=[-2, 0, 4], neck=[-7, 0, 9], head=[-10, -5, 6], upper_arm_R=[-21, 6, -65], forearm_R=[-76, 0, -6], hand_R=[6, 0, 0], upper_arm_L=[-29, -6, 67], forearm_L=[-88, 0, 0]), "smooth"),
++    (58, dict(chest=[-2, 0, 4], neck=[-7, 0, 9], head=[-9, -4, 14], upper_arm_R=[-21, 6, -65], forearm_R=[-76, 0, -6], hand_R=[6, 0, 0], upper_arm_L=[-29, -6, 67], forearm_L=[-88, 0, 0]), "smooth"),
++    (72, dict(chest=[-1, 0, 2], neck=[-3, 0, 4], head=[-4, -2, 6]), "smooth"),
++], 84)
++ANIMS["r_titan"] = _act.gesture(IDLE3, [
++    (10, dict(chest=[-2, 0, 3], neck=[-8, 0, 6], head=[-12, 0, 10], hips={"rot": [-1, 0, 0]}), "smooth"),
++    (22, dict(chest=[-2, 0, 5], neck=[-7, 0, 9], head=[-12, 8, 14], hips={"loc": [0, 0.004, 0]}), "out"),
++    (50, dict(chest=[-2, 0, 6], neck=[-7, 0, 10], head=[-11, 10, 16], hips={"loc": [0, 0.004, 0]}), "smooth"),
++    (68, dict(chest=[-1.5, 0, 2], neck=[-5, 0, 4], head=[-6, 4, 6]), "smooth"),
++], 84)
++
++# the kept clips settle into the new stance (they ended on the old raised-hand idle)
++ANIMS["land"] = {"length": 10, "keys": [{"t": 0, "pose": STAND_LAND_READY, "ease": "snap"}, {"t": 1, "pose": LAND_V2, "ease": "out"},
++                                        {"t": 4, "pose": BOUNCE_V2, "ease": "smooth"}, {"t": 9, "pose": IDLE3}],
++                 "exposures": [[0, 1], [1, 2], [3, 1], [4, 2], [6, 2], [8, 2]], "pony_lift": 0.0}
++ANIMS.update(make_crouch_set(BODY, idle_pose=IDLE3))
++ANIMS.update(_wall.make_wall(sys.modules[__name__], BODY, "ishia", IDLE3))
++for _gone in ("run", "run_stop", "skid", "jump_run", "run_start"):
++    ANIMS.pop(_gone, None)
+diff --git a/tools/anim/kai_moves.py b/tools/anim/kai_moves.py
+index b5729110..5d68cd52 100644
+--- a/tools/anim/kai_moves.py
++++ b/tools/anim/kai_moves.py
+@@ -108,3 +108,155 @@ if isinstance(land.get("exposures"), list):
+ # wall contact (WS3): composed (upright, half the head lead) and slower to settle; arms solved for his own reach
+ import wall as _wall  # noqa: E402
+ ANIMS.update(_wall.make_wall(base, BODY, "kai", KAI_IDLE, upright=-3.0, head_k=0.5, settle=1.4))
++
++# ================================================================================================ v3 (26 Nov 2026)
++# Owner overhaul (see acting.py): never run; his old idle held his right hand out at the chest on the strap (72 deg
++# elbow, palm up) - gone. He stands squared, weight settled, near hand in his coat pocket where Nadia's brass pin is;
++# the far arm hangs. He strolls with that hand in the pocket: longer, calmer strides than his sister.
++import acting as _act  # noqa: E402
++_act.FACING = FACING
++_A = _act.add
++POCKET = {"upper_arm_R": [4, -44, -6], "forearm_R": [-30, 0, 10], "hand_R": [-10, 0, -4], "fingers_R": 0.55, "thumb_R": 0.4}
++KAI3 = {
++    "hips": {"loc": [-0.006, 0, -0.010], "rot": [1, -1, -2]}, "spine": [-1, 0, 1], "chest": [-3, 0, 1],
++    "neck": [1, 0, -1], "head": [-1, 0, 2],
++    **POCKET,
++    "upper_arm_L": [-2, 35, 3], "forearm_L": [-10, 0, 0], "hand_L": [3, 0, 0], "fingers_L": 0.32, "thumb_L": 0.25,
++    "foot_R": _act.flat(0.012, x=-0.010, toe_out=5), "foot_L": _act.flat(-0.020, x=0.016, toe_out=-6),
++    "knee_L": [0.02, -0.1, 0], "knee_R": [-0.02, -0.1, 0],
++}
++_IN = _A(KAI3, chest=[-1.5, 0, 0], spine=[-0.5, 0, 0], hips={"loc": [0, 0, 0.003]})
++_SWAY = _A(KAI3, hips={"loc": [0.003, 0, -0.002], "rot": [0.5, 0.4, 0.8]}, head=[0, 0.5, -1.5])
++_PRE = _A(KAI3, hips={"loc": [0, -0.012, 0.004], "rot": [2.5, 0, 0]}, upper_arm_L=[-7, 0, 0], forearm_L=[-5, 0, 0])
++G3 = _act.gait(BODY, "kai", 0.86, -0.25)
++ANIMS["idle"] = _act.loop_idle(KAI3, _IN, _SWAY, length=56)
++ANIMS["stand"] = {"length": 1, "keys": [{"t": 0, "pose": KAI3}], "exposures": [[0, 1]]}
++ANIMS["walk"] = _act.stroll(BODY, "kai", G3, 24)
++ANIMS["walk_up"] = _act.stroll(BODY, "kai", G3, 16, "up")
++ANIMS["walk_up_h"] = _act.stroll(BODY, "kai", G3, 8, "up", 0.5)
++ANIMS["walk_look"] = _act.stroll(BODY, "kai", G3, 16, "look")
++ANIMS["walk_look_h"] = _act.stroll(BODY, "kai", G3, 8, "look", 0.5)
++ANIMS["walk_start"] = _act.start_clip(BODY, "kai", G3, KAI3)
++ANIMS["walk_stop_r"] = _act.stop_clip(BODY, "kai", G3, KAI3, _PRE, "R")
++ANIMS["walk_stop_l"] = _act.stop_clip(BODY, "kai", G3, KAI3, _PRE, "L")
++ANIMS["settle"] = _act.settle_clip(KAI3, _PRE)
++ANIMS["turn"] = _act.turn_clip(KAI3)
++
++_OUT_HAND = dict(upper_arm_R=[-6, 9, 3], forearm_R=[16, 0, -10], hand_R=[12, 0, 4], fingers_R=-0.2)   # pocket -> hanging free
++_POINT = dict(upper_arm_R=[-122, 30, 2], forearm_R=[70, 0, -70], hand_R=[20, 0, 4], grip_R="point")
++_UP = lambda k=1.0: {b: [v * k for v in d] for b, d in _act.GAZE["up"].items()}
++
++# ---- his own idles
++ANIMS["k_pin"] = _act.gesture(KAI3, [
++    (10, dict(chest=[1.5, 0, -2], neck=[6, 0, -6], head=[8, 0, -10], upper_arm_R=[-3, 2, 0], fingers_R=0.95), "smooth"),
++    (22, dict(chest=[2, 0, -3], neck=[9, 0, -8], head=[12, 0, -14], upper_arm_R=[-4, 2, 0], forearm_R=[-4, 0, 0], fingers_R=1.0), "out"),
++    (38, dict(chest=[2.5, 0, -3], neck=[9, 0, -8], head=[13, 0, -13], upper_arm_R=[-4, 2, 0], forearm_R=[-4, 0, 0], fingers_R=1.0,
++              hips={"loc": [0, 0, -0.003]}), "smooth"),
++    (52, dict(chest=[-1, 0, 3], neck=[-3, 0, 8], head=[-5, 0, 16], fingers_R=0.7), "smooth"),
++], 72)
++ANIMS["k_scan"] = _act.gesture(KAI3, [
++    (12, dict(chest=[-1, 0, -1], neck=[-4, 0, -2], head=[-7, 0, -5]), "smooth"),
++    (26, dict(chest=[-2, 0, -2], neck=[-7, 0, -4], head=[-11, 0, -10]), "out"),
++    (50, dict(chest=[-2, 0, 4], neck=[-7, 0, 10], head=[-11, 2, 18]), "smooth"),
++    (66, dict(chest=[-2, 0, 5], neck=[-6, 0, 13], head=[-9, 2, 22]), "smooth"),
++    (76, dict(chest=[-1, 0, 2], neck=[-2, 0, 5], head=[-3, 0, 8]), "smooth"),
++], 84)
++ANIMS["k_roll"] = _act.gesture(KAI3, [
++    (10, dict(chest=[-4, 0, 0], neck=[0, 9, 0], head=[0, 6, 0], upper_arm_L=[5, -2, 0]), "smooth"),
++    (22, dict(chest=[-3, 0, 0], neck=[0, -9, 0], head=[0, -6, 0], upper_arm_L=[2, -1, 0]), "smooth"),
++    (34, dict(chest=[2, 0, 0], neck=[5, 0, 0], head=[3, 0, 0], hips={"loc": [0, 0, -0.004]}), "smooth"),
++    (46, dict(chest=[-1, 0, 0], neck=[-1, 0, 0]), "smooth"),
++], 60)
++_FR = KAI3["foot_R"]
++ANIMS["k_nudge"] = _act.gesture(KAI3, [
++    (10, dict(neck=[7, 0, -4], head=[10, 0, -6], foot_R={"loc": [_FR["loc"][0], -0.07, 0.03], "rot": [10, 0, 5]}), "smooth"),
++    (18, dict(neck=[9, 0, -5], head=[12, 0, -8], foot_R={"loc": [_FR["loc"][0], -0.13, 0.012], "rot": [26, 0, 5]}, hips={"loc": [0, -0.008, 0]}), "out"),
++    (26, dict(neck=[9, 0, -5], head=[12, 0, -8], foot_R={"loc": [_FR["loc"][0], -0.09, 0.03], "rot": [14, 0, 5]}), "smooth"),
++    (33, dict(neck=[9, 0, -5], head=[12, 0, -8], foot_R={"loc": [_FR["loc"][0], -0.14, 0.012], "rot": [28, 0, 5]}, hips={"loc": [0, -0.008, 0]}), "out"),
++    (46, dict(neck=[3, 0, -2], head=[4, 0, -3], foot_R={"loc": [_FR["loc"][0], -0.01, 0.02], "rot": [4, 0, 5]}), "smooth"),
++], 60)
++
++# ---- his half of the sibling beats
++ANIMS["p_listen"] = _act.gesture(KAI3, [
++    (10, dict(head=[1, 6, -4], neck=[0, 2, -3]), "smooth"),
++    (24, dict(head=[7, 6, -4], neck=[2, 2, -3]), "smooth"),
++    (30, dict(head=[0, 6, -4], neck=[0, 2, -3]), "smooth"),
++    (38, dict(head=[6, 5, -4], neck=[2, 2, -3]), "smooth"),
++    (48, dict(head=[1, 4, -3]), "smooth"),
++    (58, dict(chest=[-3, 0, 0], head=[0, -7, -2], neck=[0, -3, 0], upper_arm_L=[-14, -6, 40], forearm_L=[-50, 0, 0], hand_L=[-10, 0, 0], fingers_L=0.05), "out"),
++    (66, dict(chest=[-3, 0, 0], head=[0, -7, -2], neck=[0, -3, 0], upper_arm_L=[-12, -6, 40], forearm_L=[-46, 0, 0], hand_L=[-10, 0, 0], fingers_L=0.05), "smooth"),
++    (76, dict(head=[6, 0, 0]), "smooth"),
++], 84)
++ANIMS["p_tap"] = _act.gesture(KAI3, [
++    (8, dict(hips={"loc": [0, -0.02, 0], "rot": [3, 0, 0]}, chest=[2, 0, -4], **_OUT_HAND), "smooth"),
++    (18, dict(hips={"loc": [0, -0.05, -0.006], "rot": [7, 0, 0]}, chest=[4, 0, -6], neck=[-2, 0, 0], head=[-2, 0, -4],
++              upper_arm_R=[-77, 23, 6], forearm_R=[16, 0, -10], hand_R=[4, 0, 4], fingers_R=0.1), "out"),
++    (22, dict(hips={"loc": [0, -0.05, -0.006], "rot": [7, 0, 0]}, chest=[4, 0, -6], neck=[-2, 0, 0], head=[-2, 0, -4],
++              upper_arm_R=[-71, 23, 6], forearm_R=[6, 0, -10], hand_R=[18, 0, 4], fingers_R=0.15), "out"),
++    (30, dict(hips={"loc": [0, -0.02, 0], "rot": [3, 0, 0]}, chest=[1, 0, -2], **_OUT_HAND), "smooth"),
++    (40, dict(neck=[-6, 0, 8], head=[-10, 3, 14]), "smooth"),
++    (50, dict(neck=[-4, 0, 6], head=[-7, 2, 10]), "smooth"),
++], 60)
++ANIMS["p_follow"] = _act.gesture(KAI3, [
++    (12, dict(hips={"loc": [0, -0.015, 0], "rot": [2, 0, 0]}, **_UP(0.5)), "smooth"),
++    (24, dict(hips={"loc": [0, -0.025, 0], "rot": [3.5, 0, 0]}, chest=[0, 0, 2], neck=[-8, 0, 2], head=[-14, 2, 5]), "out"),
++    (44, dict(hips={"loc": [0, -0.025, 0], "rot": [3.5, 0, 0]}, chest=[0, 0, 2], neck=[-8, 0, 2], head=[-13, 2, 4]), "smooth"),
++], 60)
++ANIMS["p_point"] = _act.gesture(KAI3, [
++    (10, dict(**_UP(0.4), **_OUT_HAND), "smooth"),
++    (22, dict(**_UP(1.0), **_POINT), "out"),
++    (44, dict(_UP(1.0), **_POINT, head=[-15, 0, -4]), "smooth"),
++    (54, dict(**_UP(0.3), **_OUT_HAND), "smooth"),
++], 66)
++ANIMS["p_nod"] = _act.gesture(KAI3, [
++    (10, dict(head=[1, 3, -6], neck=[0, 0, -4]), "smooth"),
++    (20, dict(head=[8, 3, -6], neck=[2, 0, -4], chest=[1, 0, 0]), "smooth"),
++    (27, dict(head=[1, 3, -6], neck=[0, 0, -4]), "smooth"),
++    (34, dict(head=[7, 2, -5], neck=[2, 0, -4], chest=[1.5, 0, 0], hips={"loc": [0, 0, -0.003]}), "smooth"),
++    (46, dict(head=[1, 1, -2]), "smooth"),
++], 60)
++
++# ---- reactions
++ANIMS["r_royal"] = _act.gesture(KAI3, [
++    (10, dict(chest=[-2, 0, 3], **_OUT_HAND), "smooth"),
++    (22, dict(chest=[-2, 0, 5], neck=[-7, 0, 10], head=[-11, 0, 16], hips={"loc": [0, -0.03, -0.004], "rot": [2, 0, 0]}, **_OUT_HAND), "out"),
++    (62, dict(chest=[-2, 0, 5], neck=[-7, 0, 11], head=[-11, 0, 17], hips={"loc": [0, -0.03, -0.004], "rot": [2, 0, 0]}, **_OUT_HAND), "smooth"),
++    (74, dict(chest=[-1, 0, 2], neck=[-2, 0, 4], head=[-3, 0, 6]), "smooth"),
++], 84)
++ANIMS["r_titan"] = _act.gesture(KAI3, [
++    (12, dict(chest=[-1, 0, 2], neck=[-6, 0, 6], head=[-10, 0, 10]), "smooth"),
++    (24, dict(chest=[-2, 0, 3], neck=[-9, 0, 8], head=[-14, 4, 12], upper_arm_R=[-3, 2, 0], fingers_R=1.0), "out"),
++    (56, dict(chest=[-2, 0, 3], neck=[-9, 0, 8], head=[-14, 4, 13], upper_arm_R=[-3, 2, 0], fingers_R=1.0, hips={"loc": [0, 0, -0.003]}), "smooth"),
++    (70, dict(chest=[-1, 0, 1], neck=[-3, 0, 3], head=[-4, 1, 4], fingers_R=0.7), "smooth"),
++], 84)
++
++# kept clips: they now end (and start) on his new stance
++_land = ANIMS["land"]
++if _land["keys"]:
++    _land["keys"][-1] = dict(_land["keys"][-1], pose=KAI3)
++_cs = base.make_crouch_set(BODY, depth=0.42, walk_cycle_s=0.70, contact_y=-0.26, idle_pose=KAI3, lean=44.0)
++for _name, _a in _cs.items():
++    for _k in _a["keys"]:
++        if _k["pose"] is not KAI3:
++            _k["pose"] = compose(_k["pose"])
++ANIMS.update(_cs)
++ANIMS.update(_wall.make_wall(base, BODY, "kai", KAI3, upright=-3.0, head_k=0.5, settle=1.4))
++for _gone in ("run", "run_stop", "skid", "jump_run", "run_start"):
++    ANIMS.pop(_gone, None)
++
++# his look-ups stay restrained (a steady, reading gaze, never the head thrown back): 60 % of the authored pitch
++def _damp_pitch(anim, k=0.6):
++    for key in anim["keys"]:
++        p = key["pose"]
++        if p is KAI3:
++            continue
++        p = dict(p)
++        for b in ("neck", "head", "chest"):
++            if b in p and isinstance(p[b], list):
++                base_v = KAI3.get(b, [0, 0, 0])
++                p[b] = [base_v[0] + (p[b][0] - base_v[0]) * k if p[b][0] < base_v[0] else p[b][0], p[b][1], p[b][2]]
++        key["pose"] = p
++for _n in ("k_scan", "r_royal", "r_titan", "p_follow", "p_point"):
++    _damp_pitch(ANIMS[_n])
++for _n in [n for n in list(ANIMS) if n.startswith("i_") or n in ("p_talk", "p_tapped", "p_go")]:
++    ANIMS.pop(_n)
+diff --git a/tools/art/pack_unity.py b/tools/art/pack_unity.py
+index 8f847788..3e9c299d 100644
+--- a/tools/art/pack_unity.py
++++ b/tools/art/pack_unity.py
+@@ -11,16 +11,50 @@ The editor importer (Assets/Ochrebound/Editor/CharacterArtImporter.cs) turns the
+ their normal maps attached and a CharacterArt asset.
+ """
+ import json
++import os
+ import sys
+ from pathlib import Path
+ 
++import cv2
++
+ import numpy as np
+ from PIL import Image
+ 
+ ROOT = Path(__file__).resolve().parents[2]
+ PAGE = 4096
+ PAD = 4
+-SKIP = {"stand", "jump_anticip", "jump_takeoff", "jump_rise", "jump_apex", "fall", "run_start"}   # v1 clips replaced on 21 Nov
++SKIP = {"stand", "jump_anticip", "jump_takeoff", "jump_rise", "jump_apex", "fall", "run_start",   # v1 clips replaced on 21 Nov
++        "run", "run_stop", "skid", "jump_run"}            # 26 Nov 2026: the children never run (owner)
++# 26 Nov 2026: drawings are packed at 0.75 of their painted size (192 px per metre). The game's view is 8.4 m tall, so at
++# 1080p a metre is 129 screen px and at 1440p 171: still supersampled, and the larger cast (idles, sibling beats,
++# reactions) fits in two pages per child instead of four.
++SCALE = float(os.environ.get("OCHRE_PACK_SCALE", "0.75"))
++
++
++def scaled(col, nrm, msk):
++    """Downscale one painted drawing: colour premultiplied and area-averaged, normals area-averaged and renormalised,
++    class ids nearest (they must stay exact), ink coverage area-averaged."""
++    if SCALE == 1.0:
++        return col, nrm, msk
++    h, w = col.shape[:2]
++    W, H = max(1, round(w * SCALE)), max(1, round(h * SCALE))
++    c = col.astype(np.float32) / 255.0
++    pm = c[..., :3] * c[..., 3:4]
++    pm = cv2.resize(pm, (W, H), interpolation=cv2.INTER_AREA)
++    a = cv2.resize(c[..., 3], (W, H), interpolation=cv2.INTER_AREA)
++    rgb = pm / np.maximum(a, 1e-4)[..., None]
++    col2 = (np.dstack([np.clip(rgb, 0, 1), np.clip(a, 0, 1)]) * 255 + 0.5).astype(np.uint8)
++    n = nrm.astype(np.float32) / 255.0 * 2 - 1
++    n = cv2.resize(n[..., :3], (W, H), interpolation=cv2.INTER_AREA)
++    n /= np.linalg.norm(n, axis=-1, keepdims=True) + 1e-6
++    na = cv2.resize(nrm[..., 3].astype(np.float32), (W, H), interpolation=cv2.INTER_AREA)
++    nrm2 = np.dstack([((n * 0.5 + 0.5) * 255 + 0.5).astype(np.uint8), np.clip(na + 0.5, 0, 255).astype(np.uint8)])
++    cls = cv2.resize(msk[..., 0], (W, H), interpolation=cv2.INTER_NEAREST)
++    ink = cv2.resize(msk[..., 1].astype(np.float32), (W, H), interpolation=cv2.INTER_AREA)
++    cls = np.where(col2[..., 3] > 0, cls, 0).astype(np.uint8)
++    ink = np.where(col2[..., 3] > 0, np.clip(ink + 0.5, 0, 255), 0).astype(np.uint8)
++    msk2 = np.dstack([cls, ink, np.zeros_like(cls)])
++    return col2, nrm2, msk2
+ 
+ 
+ def main():
+@@ -42,6 +76,7 @@ def main():
+             if msk.ndim == 2:                       # class only (no ink channel): treat as uncovered
+                 msk = np.dstack([msk, np.zeros_like(msk), np.zeros_like(msk)])
+             msk = msk[..., :3]
++            col, nrm, msk = scaled(col, nrm, msk)
+             a = col[..., 3] > 0
+             ys, xs = np.nonzero(a)
+             x0, x1 = max(xs.min() - PAD, 0), min(xs.max() + PAD + 1, col.shape[1])
+@@ -50,7 +85,7 @@ def main():
+             px, py = meta["pivot_px"]
+             ppm = meta["px_per_m"]
+             item = {"name": name, "col": col[y0:y1, x0:x1], "nrm": nrm[y0:y1, x0:x1], "msk": msk[y0:y1, x0:x1], "w": x1 - x0, "h": y1 - y0,
+-                    "pivot_canvas": (px - x0, py - y0)}
++                    "pivot_canvas": (px * SCALE - x0, py * SCALE - y0)}
+             items.append(item)
+             k = dr.get("scarf_knot", [px, py])
+             # ground contacts (metres from the pivot) and which feet are planted: lets captures measure foot drift
+@@ -106,7 +141,7 @@ def main():
+             dr["rect"] = [int(it["x"]), int(H - it["y"] - it["h"]), int(it["w"]), int(it["h"])]  # Unity: origin bottom-left
+             pxc, pyc = it["pivot_canvas"]
+             dr["pivot"] = [round(float(pxc / it["w"]), 5), round(float(1 - pyc / it["h"]), 5)]
+-    out = {"character": cid, "ppm": 256, "pages": [{"color": f"{cid}_{i}.png", "normal": f"{cid}_{i}_n.png",
++    out = {"character": cid, "ppm": round(256 * SCALE, 3), "pages": [{"color": f"{cid}_{i}.png", "normal": f"{cid}_{i}_n.png",
+                                                      "width": PAGE, "height": int(used_h[i])} for i in range(len(pages))],
+            "clips": clips}
+     m0 = json.loads(next(p for p in sorted(src.iterdir()) if (p / "meta.json").exists()).joinpath("meta.json").read_text())
+diff --git a/tools/art/paint.py b/tools/art/paint.py
+index 22770a89..8307e432 100644
+--- a/tools/art/paint.py
++++ b/tools/art/paint.py
+@@ -103,6 +103,9 @@ class Painter:
+         self.noise_a = sdf.Noise3(101, STYLE["pigment"]["cell_m"])
+         self.noise_b = sdf.Noise3(202, STYLE["pigment"]["grain_m"])
+         self.noise_c = sdf.Noise3(303, 0.02)
++        self.noise_bx = sdf.Noise3(404, 1.0)     # surface-anchored line boil (x, y) and dry brush: coherent ink
++        self.noise_by = sdf.Noise3(505, 1.0)
++        self.noise_dry = sdf.Noise3(606, 1.0)
+         self.ink = hex_lin(STYLE["ink"]["color"])
+         # Painterly revamp (owner's PDF, 22 Nov): world tiles are painted as unlit diffuse with no outlines; the sun's
+         # baked n.l and cast shadows go to a mask (R) that the URP 2D sun light reads at runtime
+@@ -186,6 +189,23 @@ class Painter:
+                 out[mat == idx] = tab[name]
+         return out
+ 
++    @staticmethod
++    def settle_light(light, obj, inside, sigma=2.2):
++        """The render's light pass, smoothed within each painted part only (normalised convolution per object id): the
++        path tracer's grain sits right at the hard tone bands' thresholds, so a still surface's band edges and highlight
++        specks flipped from drawing to drawing (the scarf's red folds boiled: 15.5 levels mean change between idle
++        drawings against 4.5 on the tunic, 26 Nov 2026). Shapes and real shadow edges stay; only the grain goes."""
++        out = light.copy()
++        for i in np.unique(obj[inside]):
++            m = (inside & (obj == i)).astype(np.float32)
++            if m.sum() < 4:
++                continue
++            num = cv2.GaussianBlur(light * m, (0, 0), sigma)
++            den = cv2.GaussianBlur(m, (0, 0), sigma)
++            sel = m > 0
++            out[sel] = (num[sel] / np.maximum(den[sel], 1e-4))
++        return out
++
+     def edges(self, P, inside):
+         """Edge maps (1-pixel, at pass resolution) and per-pixel line widths."""
+         st = STYLE["ink"]
+@@ -291,6 +311,8 @@ class Painter:
+         albedo = self.flatten(albedo, P["mat"])
+         grass = None
+         light = (lum(P["direct"]) + 0.65 * lum(P["indirect"])) / np.maximum(alpha, 1e-4) / st["light_ref"]
++        if st["ink"].get("coherent", False):
++            light = self.settle_light(light, P["obj"], inside)
+         rest = P["rest"] / a
+         R = np.moveaxis(rest, -1, 0)
+         brush = self.noise_c(R * 1.0)
+@@ -356,19 +378,37 @@ class Painter:
+         d, (iy, ix) = ndimage.distance_transform_edt(~any_edge, return_indices=True)
+         wn = width[iy, ix]
+         cover = np.clip(wn / 2 - d + 0.5, 0, 1).astype(np.float32)
+-        # boil and dry brush: a little life per drawing, never swimming
+-        rng = np.random.default_rng(seed)
+         H, W = cover.shape
+-        cell = ik["boil_cell_px"] * 2
+-        gh, gw = H // cell + 2, W // cell + 2
+-        offs = rng.normal(0, ik["boil_px"] * 2, size=(2, gh, gw)).astype(np.float32)
+-        fx = cv2.resize(offs[0], (W, H), interpolation=cv2.INTER_CUBIC)
+-        fy = cv2.resize(offs[1], (W, H), interpolation=cv2.INTER_CUBIC)
+         gx, gy = np.meshgrid(np.arange(W, dtype=np.float32), np.arange(H, dtype=np.float32))
+-        cover = cv2.remap(cover, gx + fx, gy + fy, cv2.INTER_LINEAR)
+-        dry = rng.random((H // 3 + 1, W // 3 + 1)).astype(np.float32)
+-        dry = cv2.resize(cv2.GaussianBlur(dry, (0, 0), 1.2), (W, H), interpolation=cv2.INTER_LINEAR)
+-        cover *= 1 - ik["dry_brush"] * smooth(0.55, 0.85, dry)
++        if ik.get("coherent", False):
++            # boil and dry brush STUCK TO THE SURFACE (owner, 26 Nov 2026: the scarf must never jitter at rest; it may
++            # only move when the body, the wind or the walk moves it). The line's wobble and its dry-brush breaks are
++            # read from noise at the painted surface's REST position (as the pigment is), so a still surface draws the
++            # same line in every drawing and a moving one carries its wobble with it: "coherent noise" for line
++            # stylisation (Benard, Lagae et al., Coherent Noise for Non-Photorealistic Rendering, SIGGRAPH 2011).
++            # Off the body (the outer half of a silhouette line) the nearest body pixel's rest position is used.
++            _, (ry, rx) = ndimage.distance_transform_edt(~inside, return_indices=True)
++            Rn = R[:, ry, rx]
++            mpp = 1.0 / max(1e-6, self.meta.get("px_per_m", 512.0))     # metres per pass pixel
++            cm = ik["boil_cell_px"] * 2 * mpp
++            fx = (ik["boil_px"] * 2 * 1.6) * self.noise_bx(Rn / cm * self.noise_bx.cell).astype(np.float32)
++            fy = (ik["boil_px"] * 2 * 1.6) * self.noise_by(Rn / cm * self.noise_by.cell).astype(np.float32)
++            cover = cv2.remap(cover, gx + fx, gy + fy, cv2.INTER_LINEAR)
++            dm = 3 * 2 * mpp
++            dry = 0.5 + 0.5 * self.noise_dry(Rn / dm * self.noise_dry.cell).astype(np.float32) / 0.6
++            cover *= 1 - ik["dry_brush"] * smooth(0.55, 0.85, dry)
++        else:
++            # boil and dry brush: a little life per drawing, never swimming
++            rng = np.random.default_rng(seed)
++            cell = ik["boil_cell_px"] * 2
++            gh, gw = H // cell + 2, W // cell + 2
++            offs = rng.normal(0, ik["boil_px"] * 2, size=(2, gh, gw)).astype(np.float32)
++            fx = cv2.resize(offs[0], (W, H), interpolation=cv2.INTER_CUBIC)
++            fy = cv2.resize(offs[1], (W, H), interpolation=cv2.INTER_CUBIC)
++            cover = cv2.remap(cover, gx + fx, gy + fy, cv2.INTER_LINEAR)
++            dry = rng.random((H // 3 + 1, W // 3 + 1)).astype(np.float32)
++            dry = cv2.resize(cv2.GaussianBlur(dry, (0, 0), 1.2), (W, H), interpolation=cv2.INTER_LINEAR)
++            cover *= 1 - ik["dry_brush"] * smooth(0.55, 0.85, dry)
+         out_alpha = np.maximum(alpha, cover * smooth(0.0, 0.5, cover))
+         col = np.where(inside[..., None], col, albedo)
+         col = col * (1 - cover[..., None]) + self.ink * cover[..., None]
+diff --git a/unity/Ochrebound/Assets/Ochrebound/Editor/HeroFrameBuilder.cs b/unity/Ochrebound/Assets/Ochrebound/Editor/HeroFrameBuilder.cs
+index 43fa1e22..4b444450 100644
+--- a/unity/Ochrebound/Assets/Ochrebound/Editor/HeroFrameBuilder.cs
++++ b/unity/Ochrebound/Assets/Ochrebound/Editor/HeroFrameBuilder.cs
+@@ -604,6 +604,8 @@ ParticleSystem Ps(string n, Vector2 at, Transform parent, int order)
+             Grade(cam);
+             camGo.AddComponent<CameraNudge>();
+             AddGiantDirector();
++            AddSiblings();
++            AddLoreLife();
+             EditorSceneManager.SaveScene(scene, ScenePath);
+             Debug.Log("Ochrebound: Hero Frame built");
+         }
+@@ -1159,20 +1161,82 @@ static void AddBirds(string txt, Transform plane)
+ 
+         [Serializable] class BirdList { public BirdJ[] items; }
+ 
+-        /// <summary>One pool of ground dust for both children, lifted by FootDust on each.</summary>
++        /// <summary>One pool of painted ground motes for both children (GroundFX), lifted by FootstepSurfaceFX on each child
++        /// on the exact drawing a boot is planted: ochre dust off stone, cut blades and pollen off the Door's grass, pale
++        /// mortar flecks off the stairs (owner, 26 Nov 2026). The old FootDust is no longer added.</summary>
+         public static void FootstepDust(PlatformerController a, CharacterAnimationDriver da, PlatformerController b, CharacterAnimationDriver db)
+         {
+             var blot = AssetDatabase.LoadAssetAtPath<Sprite>(ProjectSetup.Root + "/Art/World/dust.png");
+             if (blot == null || a == null) return;
+-            var dust = new GameObject("Footstep dust").AddComponent<DustPuffs>(); dust.Blot = blot; dust.Pool = 14; dust.SortingOrder = 8;
++            var fleck = WorldPainterly.Import(ProjectSetup.Root + "/Art/World/fx_fleck.png", 48f / 0.05f, new Vector2(0.5f, 0.5f), 64, false);
++            var blade = WorldPainterly.Import(ProjectSetup.Root + "/Art/World/fx_blade.png", 72f / 0.05f, new Vector2(0.5f, 0.1f), 128, false);
++            var fx = new GameObject("Footstep motes").AddComponent<GroundFX>(); fx.Dust = blot; fx.Fleck = fleck; fx.Blade = blade; fx.Pool = 48; fx.SortingOrder = 8;
+             foreach (var (pc, drv) in new[] { (a, da), (b, db) })
+             {
+                 if (pc == null) continue;
+-                var fd = pc.GetComponent<FootDust>(); if (fd == null) fd = pc.gameObject.AddComponent<FootDust>();   // never ?? on a Unity object
+-                fd.Dust = dust; fd.Body = pc; fd.Driver = drv; fd.Anim = pc.Visual != null ? pc.Visual.GetComponent<FrameAnimator>() : null;
++                var old = pc.GetComponent<FootDust>(); if (old != null) UnityEngine.Object.DestroyImmediate(old);
++                var fs = pc.GetComponent<FootstepSurfaceFX>(); if (fs == null) fs = pc.gameObject.AddComponent<FootstepSurfaceFX>();   // never ?? on a Unity object
++                fs.Fx = fx; fs.Body = pc; fs.Driver = drv;
+             }
+         }
+ 
++        /// <summary>Ishia and Kai between steps and as they stroll (owner, 26 Nov 2026): heads that turn toward the workshops,
++        /// the Door, the smoke and the ships (CharacterAwareness), and the sibling beats and giant-laugh reactions
++        /// (SiblingDirector).</summary>
++        /// <summary>The lore's small life (Master Narrative 3.4), uncluttered: Kiln-Swifts out of Old Kiln Square's flues now
++        /// and then, Chalk-Moths in the Door's warm air. Both play only, after the opening frame.</summary>
++        static void AddLoreLife()
++        {
++            string A = ProjectSetup.Root + "/Art/World/";
++            var flues = new System.Collections.Generic.List<Vector2>();
++            Transform door = null;
++            foreach (var t in UnityEngine.Object.FindObjectsByType<Transform>(FindObjectsSortMode.None))
++            {
++                if (t.name.StartsWith("Kiln chimney smoke")) flues.Add(t.position);
++                else if (t.name == "The Door's warmth") door = t;
++            }
++            if (flues.Count > 0)
++            {
++                var sw = new Sprite[3];
++                for (int i = 0; i < 3; i++) sw[i] = WorldPainterly.Import($"{A}fx_swift_{i}.png", 96f / 0.26f, new Vector2(0.5f, 0.5f), 128, false);
++                var ks = new GameObject("Kiln-swifts").AddComponent<KilnSwifts>(); ks.Frames = sw; ks.Flues = flues.ToArray();
++            }
++            if (door != null)
++            {
++                var mf = new Sprite[2];
++                for (int i = 0; i < 2; i++) mf[i] = WorldPainterly.Import($"{A}fx_moth_{i}.png", 48f / 0.065f, new Vector2(0.5f, 0.5f), 64, false);
++                var cm = new GameObject("Chalk-moths").AddComponent<ChalkMoths>(); cm.Frames = mf; cm.Centre = (Vector2)door.position + new Vector2(0.35f, -0.1f);
++            }
++        }
++
++        static void AddSiblings()
++        {
++            CharacterAnimationDriver ishia = null, kai = null;
++            foreach (var d in UnityEngine.Object.FindObjectsByType<CharacterAnimationDriver>(FindObjectsSortMode.None))
++                if (d.GetComponent<Companion>() != null) kai = d; else ishia = d;
++            if (ishia == null || kai == null) return;
++            var pts = new System.Collections.Generic.List<Transform>(); var kinds = new System.Collections.Generic.List<int>();
++            foreach (var fa in UnityEngine.Object.FindObjectsByType<FlipbookActor>(FindObjectsSortMode.None)) { pts.Add(fa.transform); kinds.Add(0); }
++            foreach (var pr in UnityEngine.Object.FindObjectsByType<PorterRoutine>(FindObjectsSortMode.None)) { pts.Add(pr.transform); kinds.Add(0); }
++            foreach (var t in UnityEngine.Object.FindObjectsByType<Transform>(FindObjectsSortMode.None))
++            {
++                string n = t.name;
++                if (n.StartsWith("Plate ship") || n == "Plate smoke" || n.StartsWith("Kiln chimney smoke")) { pts.Add(t); kinds.Add(1); }
++                else if (n == "The Door's warmth") { pts.Add(t); kinds.Add(0); }
++            }
++            CharacterAwareness Eyes(CharacterAnimationDriver d, int seed, Vector2 every, float aqueduct)
++            {
++                var e = d.GetComponent<CharacterAwareness>(); if (e == null) e = d.gameObject.AddComponent<CharacterAwareness>();
++                e.Driver = d; e.Body = d.Body; e.Points = pts.ToArray(); e.Kinds = kinds.ToArray(); e.Seed = seed; e.Every = every; e.IdleLookChance = aqueduct;
++                return e;
++            }
++            var ie = Eyes(ishia, 3, new Vector2(3.5f, 7f), 0.12f);
++            var ke = Eyes(kai, 7, new Vector2(4.5f, 9f), 0.35f);
++            var sd = new GameObject("Sibling director").AddComponent<SiblingDirector>();
++            sd.Ishia = ishia; sd.Kai = kai; sd.IshiaEyes = ie; sd.KaiEyes = ke;
++            Debug.Log($"Ochrebound: siblings wired ({pts.Count} places worth a glance)");
++        }
++
+         static void Grade(Camera cam)
+         {
+             string path = ProjectSetup.Materials + "/HeroFrameGrade.asset";
+diff --git a/unity/Ochrebound/Assets/Ochrebound/Runtime/Core/Movement/MovementModel.cs b/unity/Ochrebound/Assets/Ochrebound/Runtime/Core/Movement/MovementModel.cs
+index 954c0b66..5d2fb22b 100644
+--- a/unity/Ochrebound/Assets/Ochrebound/Runtime/Core/Movement/MovementModel.cs
++++ b/unity/Ochrebound/Assets/Ochrebound/Runtime/Core/Movement/MovementModel.cs
+@@ -38,12 +38,32 @@ public sealed class MovementModel
+         public bool LandedThisStep { get; private set; }
+         public float LandingImpact { get; private set; }  // fall speed at touchdown, for the landing drawing
+         public float TimeSinceGrounded { get; private set; } = 1000f; // never grounded yet: no coyote jump on spawn
++        /// <summary>Turning round on the spot (TurnTime): the body stands still while its drawings turn; Facing flips at
++        /// the middle. TurnProgress runs 0..1.</summary>
++        public bool Turning { get; private set; }
++        public float TurnProgress { get; private set; }
++        /// <summary>Optional: brake to a stop over exactly this many metres (the drawings ask for it so the stop ends on
++        /// a footfall: CharacterAnimationDriver). Negative: none. Read each step; the caller keeps it current.</summary>
++        public float BrakeTo = -1f;
++        float turnClock; int turnTo;
+         public int JumpCount { get; private set; }
+         public int LandCount { get; private set; }
+         public float JumpBufferLeft { get; private set; }
+         bool jumpCut;
+         bool wasGrounded = true;
+ 
++        /// <summary>Arrive at a stand in exactly the distance the drawings asked for (BrakeTo: the last step lands on a
++        /// footfall, then the weight settles): the speed follows sqrt(2 a d) for the distance left, braking at BrakeMin,
++        /// never above the stroll and never braking harder than BrakeMax.</summary>
++        float Arrive(float vx, float dt)
++        {
++            int dir = MathF.Abs(vx) > 0.01f ? MathF.Sign(vx) : Facing;
++            float vArrive = MathF.Sqrt(2f * T.BrakeMin * MathF.Max(0f, BrakeTo));
++            float vt = dir * MathF.Min(vArrive, T.RunSpeed);
++            vx = MathF.Abs(vt) < MathF.Abs(vx) ? Mathx.MoveTowards(vx, vt, T.BrakeMax * dt) : Mathx.MoveTowards(vx, vt, T.GroundAccel * dt);
++            return BrakeTo <= 0.0006f ? 0f : vx;
++        }
++
+         public MovementModel(MovementTuning tuning) { T = tuning ?? throw new ArgumentNullException(nameof(tuning)); }
+ 
+         public void Step(MoveInput input, Contacts c, float dt)
+@@ -70,20 +90,42 @@ public void Step(MoveInput input, Contacts c, float dt)
+             float target = ix * (Crouching ? T.CrouchSpeed : T.RunSpeed);
+             float vx = Velocity.X;
+             Skidding = false;
++            int want = ix > 0f ? 1 : ix < 0f ? -1 : 0;
+             if (c.Grounded)
+             {
+-                bool reversing = !Crouching && ix != 0f && MathF.Sign(ix) != MathF.Sign(vx) && MathF.Abs(vx) > 0.01f;
+-                if (reversing && MathF.Abs(vx) >= T.SkidMinSpeed) { vx = Mathx.MoveTowards(vx, 0f, T.SkidDecel * dt); Skidding = true; }
+-                else if (ix != 0f) vx = Mathx.MoveTowards(vx, target, T.GroundAccel * dt);
++                bool reversing = !Crouching && want != 0 && want != MathF.Sign(vx) && MathF.Abs(vx) > 0.01f;
++                if (Turning)
++                {
++                    // turning round: the body stands while its drawings turn; the stick may still change its mind before
++                    // the middle (back the way it faced: the turn unwinds)
++                    vx = 0f;
++                    if (want == -turnTo && TurnProgress < 0.5f) { Turning = false; TurnProgress = 0f; }
++                    else
++                    {
++                        turnClock += dt; TurnProgress = MathF.Min(1f, turnClock / MathF.Max(0.01f, T.TurnTime));
++                        if (TurnProgress >= 0.5f) Facing = turnTo;
++                        if (TurnProgress >= 1f) { Turning = false; TurnProgress = 0f; }
++                    }
++                }
++                else if (reversing && BrakeTo > 0f) vx = Arrive(vx, dt);                     // the stopping step first, then the turn
++                else if (reversing) vx = Mathx.MoveTowards(vx, 0f, T.SkidDecel * dt);      // slow to a stand first
++                else if (want != 0 && want != Facing && MathF.Abs(vx) <= 0.01f && !Crouching && T.TurnTime > 0f)
++                {   // standing and asked to go the other way: turn round first, unhurried
++                    Turning = true; turnClock = 0f; TurnProgress = 0f; turnTo = want; vx = 0f;
++                }
++                else if (want != 0) vx = Mathx.MoveTowards(vx, target, T.GroundAccel * dt);
++                else if (BrakeTo > 0f && (MathF.Abs(vx) > 0.01f || BrakeTo > 0.002f)) vx = Arrive(vx, dt);
+                 else vx = Mathx.MoveTowards(vx, 0f, T.GroundDecel * dt);
+             }
+             else
+             {
++                Turning = false; TurnProgress = 0f;
+                 vx = ix != 0f ? Mathx.MoveTowards(vx, target, T.AirAccel * dt) : Mathx.MoveTowards(vx, 0f, T.AirDecel * dt);
+             }
+             if ((c.WallLeft && vx < 0f) || (c.WallRight && vx > 0f)) vx = 0f;
+-            if (ix != 0f && !Skidding) Facing = ix > 0 ? 1 : -1;
+-            else if (Skidding && MathF.Abs(vx) < 0.05f) Facing = ix > 0 ? 1 : -1;
++            if (!c.Grounded && want != 0) Facing = want;                 // in the air the body faces the stick at once
++            else if (c.Grounded && want != 0 && !Turning && MathF.Abs(vx) > 0.01f && MathF.Sign(vx) == want) Facing = want;
++            else if (c.Grounded && want != 0 && Crouching) Facing = want;
+ 
+             // vertical
+             float vy = Velocity.Y;
+diff --git a/unity/Ochrebound/Assets/Ochrebound/Runtime/Core/Movement/MovementTuning.cs b/unity/Ochrebound/Assets/Ochrebound/Runtime/Core/Movement/MovementTuning.cs
+index 4958448a..d1c87d07 100644
+--- a/unity/Ochrebound/Assets/Ochrebound/Runtime/Core/Movement/MovementTuning.cs
++++ b/unity/Ochrebound/Assets/Ochrebound/Runtime/Core/Movement/MovementTuning.cs
+@@ -12,15 +12,19 @@ namespace Ochrebound.Core.Movement
+     [Serializable]
+     public sealed class MovementTuning
+     {
+-        // owner, 24 Nov 2026: "running too fast, their body stance is not seen at all". At 6.8 m/s the 22-drawing run
+-        // cycle turned over ~61 drawings a second (a new pose every 60 Hz refresh); at 4.2 it is ~38 (Ishia) / ~31 (Kai),
+-        // each pose held about two refreshes. The cycles are distance-indexed, so the feet still meet the ground.
+-        public float RunSpeed = 4.2f;           // m/s
+-        public float WalkSpeed = 1.25f;          // m/s at light stick pressure
+-        public float GroundAccel = 60f;         // m/s^2 toward the target speed
+-        public float GroundDecel = 70f;         // m/s^2 when there is no input
+-        public float SkidDecel = 46f;           // m/s^2 while braking against the direction of travel
+-        public float SkidMinSpeed = 2.6f;       // reversing faster than this plays the skid (same share of the run as before)
++        // owner, 26 Nov 2026: the children NEVER run. A calm, weighty stroll with an eased start, a settled stop on both
++        // feet and an unhurried turn. RunSpeed (the name kept for the serialized asset and older readers) is the stroll's
++        // top speed: 1.3 m/s is a Froude number of ~0.31 on Ishia's 0.55 m legs, the dynamics of a ~1.55 m/s adult stroll
++        // (tools/anim/acting.py; measured on real captures by tools/anim/mocap/bvh_study.py).
++        public float RunSpeed = 1.3f;           // m/s: the stroll's top speed
++        public float WalkSpeed = 1.3f;          // m/s: the same (there is no faster gait)
++        public float GroundAccel = 3.4f;        // m/s^2: ~0.38 s from standing to the stroll (the first step leans in)
++        public float GroundDecel = 4.5f;        // m/s^2 with no input, unless the drawings ask for a stop on a footfall
++        public float SkidDecel = 6f;            // m/s^2 braking against the direction of travel (before the turn)
++        public float SkidMinSpeed = 99f;        // never: a stroll has no skid
++        public float TurnTime = 0.36f;          // s standing still while the body turns round (drawings: "turn")
++        public float BrakeMin = 2.6f;           // m/s^2: the stopping step's own deceleration (arrive profile)
++        public float BrakeMax = 9f;             // m/s^2: never brakes harder than this
+         public float AirAccel = 38f;
+         public float AirDecel = 14f;
+         public float JumpHeight = 2.35f;        // m, apex of a full-height jump (about 1.6 body heights)
+@@ -33,7 +37,7 @@ public sealed class MovementTuning
+         public float CoyoteTime = 0.10f;        // s after walking off a ledge that a jump still works
+         public float JumpBuffer = 0.12f;        // s a jump press waits for the ground
+         public float LandingRecovery = 0.06f;   // s of visual weight only: never blocks input
+-        public float CrouchSpeed = 1.6f;        // m/s tucked down (owner request, 21 Nov)
++        public float CrouchSpeed = 0.9f;        // m/s tucked down (slower than the stroll)
+         public float CrouchHeight = 0.86f;      // m, collision box height while tucked (standing box: controller)
+ 
+         public float Gravity => 2f * JumpHeight / (TimeToApex * TimeToApex);
+diff --git a/unity/Ochrebound/Assets/Ochrebound/Runtime/Game/CharacterAnimationDriver.cs b/unity/Ochrebound/Assets/Ochrebound/Runtime/Game/CharacterAnimationDriver.cs
+index 18305013..80fd53df 100644
+--- a/unity/Ochrebound/Assets/Ochrebound/Runtime/Game/CharacterAnimationDriver.cs
++++ b/unity/Ochrebound/Assets/Ochrebound/Runtime/Game/CharacterAnimationDriver.cs
+@@ -1,20 +1,23 @@
++using System;
+ using Ochrebound.Core.Movement;
+ using UnityEngine;
+ 
+ namespace Ochrebound.Game
+ {
+     /// <summary>
+-    /// Chooses drawings from what the body is doing. It never holds the body back: physics moves on the
+-    /// first step after input, and every animation can be interrupted.
++    /// Chooses drawings from what the body is doing (owner overhaul, 26 Nov 2026: the children never run; a calm stroll,
++    /// an eased first step, a stopping step that lands on a footfall and settles, an unhurried turn, varied idles).
++    /// Physics moves on the first step after input; the drawings follow it, never the other way round, except where a
++    /// stop is asked to end on a footfall (PlatformerController.BrakeTo) and while a gesture unwinds (at most ~0.2 s).
+     ///
+-    /// How each kind of clip is played (CharacterArt.AnimClip.Index):
+-    ///  * "distance" (run, walk, crouch_walk): the drawing is picked by how far the body has travelled, so the
+-    ///    cycle can never run faster or slower than the ground. Between drawings the sprite is nudged back by
+-    ///    the fraction of a drawing already travelled, which keeps the planted foot exactly where it touched
+-    ///    down (the cycles are drawn with feet that move backward at ground speed: tools/anim/locomotion.py).
+-    ///  * "air" (jump_stand, jump_run): picked by vertical speed: push-off, rise, tuck at the apex, legs
+-    ///    reaching for the ground as she falls. Standing or running jump is decided at takeoff.
+-    ///  * "time" (idle, land, skid, run_stop, crouch, crouch_idle): played by the clock at 24 fps.
++    /// Clips (CharacterArt.AnimClip.Index):
++    ///  * "distance" (walk and its gaze banks, walk_start, walk_stop_r/l, crouch_walk): the drawing is picked by how far
++    ///    the body has travelled, and between drawings the sprite is nudged back by the fraction already travelled, so
++    ///    the planted foot stays exactly where it touched down (tools/anim/locomotion.py, tools/anim/acting.py).
++    ///  * "air" (jump_stand): by vertical speed.
++    ///  * "time" (idle, settle, turn, land, crouch, gestures): by the clock at 24 fps.
++    /// Gaze: CharacterAwareness / SiblingDirector set Gaze ("up": chin lifts; "look": the head turns into the scene); the
++    /// walk swaps to that bank through its half-turned drawings, as a hand-drawn head turn has an in-between.
+     /// Runs after the body has interpolated its visual (order -50) and before the camera focus (-30).
+     /// </summary>
+     [DefaultExecutionOrder(-40)]
+@@ -24,35 +27,77 @@ public sealed class CharacterAnimationDriver : MonoBehaviour
+         public FrameAnimator Anim;
+         public SpriteRenderer Sprite;
+         public float FallReference = 12f;         // fall speed (m/s) that reaches the last air drawing
+-        public float RunningJumpFraction = 0.5f;  // faster takeoffs than this share of run speed use jump_run
+-        public float LandRunPhase = 0.52f;        // landing at speed: the leading (left) foot takes the ground
++        [Tooltip("Seconds a head turn between gaze banks takes (through the half-turned drawings)")] public float GazeTurn = 0.22f;
++        [Tooltip("An interrupted gesture unwinds to the standing drawing in at most this long")] public float GestureUnwind = 0.2f;
+ 
+         public int VisualFacing { get; private set; } = 1;
+         public string Mode { get; private set; } = "idle";
+         public float CyclePhase => phase;
+         public float FootLockOffset => offset;
++        /// <summary>"", "up" or "look": where the head should go while walking (set every frame by the awareness).</summary>
++        [NonSerialized] public string Gaze = "";
++        public string Gesture => gesture;
++        public bool Gesturing => gesture != null;
++        /// <summary>Standing still on the ground in the idle loop: a gesture may begin.</summary>
++        public bool CanGesture => gesture == null && Mode == "idle" && Body != null && Body.Model != null
++                                  && Body.Model.Phase == MovePhase.Grounded && Mathf.Abs(Body.Model.Velocity.X) < 0.01f && !Body.Model.Crouching;
++        public event Action<string> GestureEnded;
+ 
+         float phase, offset, moveSign = 1f;
+         float lastX; bool hasLast;
+-        string airClip; bool airFromJump;
+-        float lastFast = -10f;
+-        bool stopping, landing, wasCrouching, exitingCrouch;
++        float startTravel = -1f;                                  // >= 0 while the first step plays
++        float stopAt = -1f, stopTravel; string stopClip;          // stopping: distance to the footfall, travel since it
++        bool settling, landing, wasCrouching, exitingCrouch;
+         float exitClock;
+-        float skidStartSpeed; int skidFrom; bool inSkid, turning; float turnClock;
+         int seenJumps, seenLands;
++        string gazeKind = ""; float gazeLevel;
++        string gesture; float gestureT; bool unwinding;
+         readonly WallContactModel wall = new WallContactModel();
+         WallState lastWall;
+ 
+         void Start()
+         {
+             seenJumps = Body.Model.JumpCount; seenLands = Body.Model.LandCount;
+-            if (Anim.Art != null && Anim.Art.Get("idle") != null) Anim.Play("idle", true);
++            if (Has("idle")) Anim.Play("idle", true);
+         }
+ 
++        bool Has(string clip) => Anim.Art != null && Anim.Art.Get(clip) != null;
++
++        // ------------------------------------------------------------------------------------------------ gestures
++        /// <summary>Play a standing gesture (it starts and ends on the idle drawing). False when not standing idle.</summary>
++        public bool PlayGesture(string clip)
++        {
++            if (!CanGesture || !Has(clip)) return false;
++            gesture = clip; gestureT = 0f; unwinding = false;
++            Anim.Play(clip, true);
++            Mode = clip;
++            return true;
++        }
++
++        /// <summary>Unwind the gesture back to the standing drawing quickly (the stick or a laugh interrupts it).</summary>
++        public void InterruptGesture() { if (gesture != null) unwinding = true; }
++
++        void StepGesture(float dt)
++        {
++            var c = Anim.Art.Get(gesture);
++            float len = c != null ? c.Length : 0f;
++            if (unwinding) gestureT -= dt * 24f * Mathf.Max(1f, gestureT / Mathf.Max(0.01f, GestureUnwind * 24f));
++            else gestureT += dt * 24f;
++            if (c == null || gestureT >= len - 0.001f || gestureT <= 0f)
++            {
++                var g = gesture; gesture = null; unwinding = false; Body.HoldMove = false;
++                Anim.Play("idle", true); Mode = "idle";
++                GestureEnded?.Invoke(g);
++                return;
++            }
++            Anim.Play(gesture, true, gestureT);
++            Mode = gesture;
++        }
++
++        // ------------------------------------------------------------------------------------------------ frame
+         void LateUpdate()
+         {
+             var m = Body.Model;
+-            var t = m.T;
+             float dt = Time.deltaTime;
+             Vector2 rp = Body.RenderPosition;
+             float dx = hasLast ? rp.x - lastX : 0f;
+@@ -63,96 +108,282 @@ void LateUpdate()
+             bool jumped = m.JumpCount != seenJumps, landed = m.LandCount != seenLands;
+             seenJumps = m.JumpCount; seenLands = m.LandCount;
+             bool locomotion = false;
+-            if (grounded && speed > t.RunSpeed * 0.75f) lastFast = Time.time;
++            bool stick = Mathf.Abs(Body.RawInput.X) > 0.1f;
++            StepGaze(dt);
+ 
+-            if (!grounded)
++            // a gesture holds the standing body; the stick or a jump unwinds it first (the body waits at most ~0.2 s)
++            if (gesture != null)
+             {
+-                inSkid = turning = stopping = landing = exitingCrouch = false;
+-                wall.Step(false, false, 0f, speed, dt);   // leaving a wall by jumping ends the wall pose
+-                if (jumped || airClip == null)
++                if (stick || jumped || !grounded || m.Crouching) { unwinding = true; Body.HoldMove = stick; }
++                if (!jumped && grounded)
+                 {
+-                    airFromJump = jumped;
+-                    airClip = speed > t.RunSpeed * RunningJumpFraction ? "jump_run" : "jump_stand";
++                    StepGesture(dt);
++                    if (gesture != null) { Finish(false, dt); return; }
+                 }
+-                float s = vy > 0f ? 6f * (1f - Mathf.Clamp01(vy / t.JumpSpeed)) : 6f + 6f * Mathf.Clamp01(-vy / FallReference);
+-                if (!airFromJump) s = Mathf.Max(s, 7.2f);   // stepped off a ledge: no push-off or tuck
+-                ShowNearest(airClip, s);
++                else { gesture = null; unwinding = false; Body.HoldMove = false; }
++            }
++
++            if (!grounded)
++            {
++                ResetGroundStates();
++                wall.Step(false, false, 0f, speed, dt);
++                float s = vy > 0f ? 6f * (1f - Mathf.Clamp01(vy / m.T.JumpSpeed)) : 6f + 6f * Mathf.Clamp01(-vy / FallReference);
++                if (!jumpedFromGround && !jumped) s = Mathf.Max(s, 7.2f);   // stepped off a ledge: no push-off or tuck
++                if (jumped) jumpedFromGround = true;
++                ShowNearest("jump_stand", s);
+                 Mode = "air";
+                 if (Mathf.Abs(Body.LastInput.X) > 0.1f) VisualFacing = Body.LastInput.X > 0 ? 1 : -1;
+                 else if (speed > 0.3f) VisualFacing = vx > 0 ? 1 : -1;
+             }
+             else
+             {
+-                airClip = null;
++                jumpedFromGround = false;
+                 if (landed)
+                 {
+-                    if (speed > t.RunSpeed * 0.5f && !m.Crouching) phase = LandRunPhase;     // land straight into the stride
++                    if (speed > 0.3f && !m.Crouching) { phase = 0f; startTravel = -1f; }      // land straight into the stride
+                     else if (!m.Crouching) { landing = true; Anim.Play("land", true); }
+                 }
+-
+                 int wallSide = Body.Contacts.WallRight ? 1 : Body.Contacts.WallLeft ? -1 : 0;
+                 bool chestHigh = wallSide != 0 && Physics2D.Raycast(Body.Position + new Vector2(0f, 1.0f), new Vector2(wallSide, 0f),
+                                                                      Body.BoxSize.x * 0.5f + 0.08f, Body.WorldMask).collider != null;
+                 var ws = wall.Step(true, chestHigh && !m.Crouching, Body.LastInput.X * wallSide, speed, dt);
+-                if (ws != WallState.None && !(m.Skidding || turning))
+-                {
+-                    WallPose(ws, wallSide, dt);
+-                }
+-                else if (m.Skidding || turning)
++                if (m.Turning)
+                 {
+-                    Skid(m, speed, dt);
+-                    Mode = "skid";
++                    ResetGroundStates();
++                    Turn(m);
+                 }
+-                else if (inSkid)
++                else if (ws != WallState.None)
+                 {
+-                    // speed has reversed: spin through the camera
+-                    turning = true; turnClock = 0f;
+-                    Skid(m, speed, dt);
+-                    Mode = "skid";
++                    ResetGroundStates();
++                    WallPose(ws, wallSide, dt);
+                 }
+                 else if (m.Crouching || (wasCrouching && !m.Crouching && speed <= 0.08f) || exitingCrouch)
+                 {
++                    ResetGroundStates();
+                     Crouch(m, speed, dt, dx, ref locomotion);
+                 }
+-                else if (speed > 0.08f)
++                else if (speed > 0.01f || stopAt >= 0f && stopClip != null)
+                 {
+-                    stopping = landing = false;
+-                    Cycle(speed > t.WalkSpeed * 1.35f ? "run" : "walk", dx);
+-                    locomotion = true;
+-                    VisualFacing = vx > 0 ? 1 : -1;
++                    landing = settling = false;
++                    Travel(m, speed, dx, stick, ref locomotion);
+                 }
+                 else
+                 {
+-                    bool input = Mathf.Abs(Body.LastInput.X) > 0.1f;
+-                    if (!stopping && !landing && !input && Time.time - lastFast < 0.2f && Has("run_stop"))
+-                    {
+-                        stopping = true; Anim.Play("run_stop", true);
+-                    }
+-                    if (stopping && (Anim.Current != "run_stop" || Anim.Finished)) stopping = false;
++                    // standing: the stopping step's settle, a landing, then the idle loop
++                    startTravel = -1f; stopAt = -1f; stopClip = null; Body.BrakeTo = -1f;
++                    if (settling && (Anim.Current != "settle" || Anim.Finished)) settling = false;
+                     if (landing && (Anim.Current != "land" || Anim.Finished)) landing = false;
+-                    if (stopping) Mode = "run_stop";
++                    if (settling) Mode = "settle";
+                     else if (landing) Mode = "land";
+                     else { Mode = "idle"; Anim.Play("idle"); }
+                     Anim.Rate = 1f;
+                     Anim.Tick(dt);
++                    VisualFacing = m.Facing;
+                 }
+             }
+             wasCrouching = m.Crouching;
+             if (wall.State == WallState.None) lastWall = WallState.None;
++            Finish(locomotion, dt);
++        }
++
++        bool jumpedFromGround;
++
++        void ResetGroundStates()
++        {
++            startTravel = -1f; stopAt = -1f; stopClip = null; settling = landing = false;
++            if (Body != null) Body.BrakeTo = -1f;
++        }
+ 
+-            // foot lock: exact while a cycle is playing, eased out afterwards so nothing pops
++        void Finish(bool locomotion, float dt)
++        {
++            // foot lock: exact while a travelling clip plays, eased out afterwards so nothing pops
+             if (!locomotion) offset = Mathf.MoveTowards(offset, 0f, 2.5f * dt);
+             var v = Anim.transform.position;
+             Anim.transform.position = new Vector3(v.x + offset, v.y, v.z);
+-            Sprite.flipX = (inSkid ? skidFrom : VisualFacing) < 0;
++            Sprite.flipX = VisualFacing < 0;
+         }
+ 
+-        bool Has(string clip) => Anim.Art != null && Anim.Art.Get(clip) != null;
++        // ------------------------------------------------------------------------------------------------ walking
++        void Travel(MovementModel m, float speed, float dx, bool stick, ref bool locomotion)
++        {
++            var walk = Anim.Art.Get("walk");
++            float stride = walk != null && walk.StrideM > 0f ? walk.StrideM : 1f;
++            VisualFacing = Mathf.Abs(m.Velocity.X) > 0.01f ? (m.Velocity.X > 0 ? 1 : -1) : m.Facing;
++            float ad = Mathf.Abs(dx);
++
++            // the first step from standing (its last drawing is the walk at the left heel strike, phase 0.5)
++            bool fromStand = Mode == "idle" || Mode == "settle" || Mode == "land" || Mode == "turn" || Mode == "crouch_exit"
++                             || (Mode.Length > 1 && Mode[1] == '_' && (Mode[0] == 'i' || Mode[0] == 'k' || Mode[0] == 'p' || Mode[0] == 'r'));
++            if (fromStand && startTravel < 0f && stopAt < 0f && Has("walk_start")) startTravel = 0f;
++
++            // the stick let go (or pushed the other way: the turn comes after a stand): arrive at a stand exactly at the end
++            // of a stopping step that begins on the next footfall
++            float sx = Body.RawInput.X;
++            bool reverse = stick && Mathf.Abs(m.Velocity.X) > 0.01f && Mathf.Sign(sx) != Mathf.Sign(m.Velocity.X);
++            if ((!stick || reverse) && stopAt < 0f) BeginStop(m, speed, stride);
++            if (stick && !reverse && stopAt >= 0f)
++            {   // changed its mind: walk on (from inside the stopping step, the stride resumes from its footfall)
++                if (stopClip != null && stopTravel > 0f) phase = Mathf.Repeat(StopContactPhase() + stopTravel / stride, 1f);
++                stopAt = -1f; stopClip = null; Body.BrakeTo = -1f;
++            }
++
++            if (startTravel >= 0f)
++            {
++                var st = Anim.Art.Get("walk_start");
++                startTravel += ad;
++                if (st != null && startTravel < st.StrideM)
++                {
++                    DistanceDrawing("walk_start", st, startTravel / st.StrideM);
++                    if (stopAt >= 0f) stopAt -= ad;
++                    locomotion = true;
++                    return;
++                }
++                float over = st != null ? startTravel - st.StrideM : 0f;
++                startTravel = -1f;
++                phase = Mathf.Repeat(0.5f + over / stride, 1f);
++                if (stopAt >= 0f)
++                {   // let go during the first step: its stopping step begins exactly where the first step ends
++                    stopAt = 0f; stopClip = pendingStop; stopTravel = 0f; phase = 0.5f; ad = over;
++                }
++                else ad = 0f;
++            }
++
++            if (stopAt >= 0f)
++            {
++                if (stopClip == null)
++                {
++                    float step = Mathf.Min(ad, stopAt);
++                    stopAt -= step; ad -= step;
++                    phase = Mathf.Repeat(phase + step / stride, 1f);
++                    if (stopAt <= 1e-4f) { stopClip = pendingStop; stopTravel = 0f; }
++                }
++                if (stopClip != null)
++                {
++                    var sc = Anim.Art.Get(stopClip);
++                    stopTravel += ad;
++                    float u = sc != null && sc.StrideM > 0f ? stopTravel / sc.StrideM : 1f;
++                    if (u >= 0.999f || speed <= 0.01f && Body.BrakeTo <= 0.002f)
++                    {   // the trailing foot is down beside the other: the weight settles
++                        stopAt = -1f; stopClip = null; Body.BrakeTo = -1f;
++                        settling = Has("settle"); if (settling) Anim.Play("settle", true);
++                        Mode = settling ? "settle" : "idle";
++                        if (!settling) Anim.Play("idle", true);
++                        return;
++                    }
++                    DistanceDrawing(stopClip, sc, u);
++                    locomotion = true;
++                    return;
++                }
++            }
++            phase = Mathf.Repeat(phase + ad / stride, 1f);
++            var bank = Bank();
++            var c = Anim.Art.Get(bank) ?? walk;
++            if (c == null) return;
++            int n = c.Drawings.Count;
++            float p = phase * n;
++            int idx = Mathf.RoundToInt(p);
++            float frac = p - idx;
++            Anim.Show(c.Name, idx % n);
++            offset = -frac * (c.StrideM / n) * moveSign;
++            Mode = "walk";
++            locomotion = true;
++        }
++
++        string pendingStop;
++
++        float StopContactPhase() => pendingStop == "walk_stop_l" ? 0.5f : 0f;
++
++        /// <summary>The distance a stop asked for now would take: to the next footfall, plus its stopping step.</summary>
++        public float PredictStopDistance()
++        {
++            var walk = Anim != null && Anim.Art != null ? Anim.Art.Get("walk") : null;
++            if (walk == null || walk.StrideM <= 0f) return 0.3f;
++            Pick(phase, walk.StrideM, out float d, out string clip);
++            var sc = Anim.Art.Get(clip);
++            return d + (sc != null ? sc.StrideM : 0f) + (startTravel >= 0f && Anim.Art.Get("walk_start") is AnimClip st ? Mathf.Max(0f, st.StrideM - startTravel) : 0f);
++        }
++
++        void Pick(float ph, float stride, out float d, out string clip)
++        {
++            // the nearer heel strike at least 3 cm ahead: right at phase 0 (stop_r), left at 0.5 (stop_l)
++            float dr = Mathf.Repeat(0f - ph, 1f) * stride, dl = Mathf.Repeat(0.5f - ph, 1f) * stride;
++            if (dr < 0.03f) dr += stride;
++            if (dl < 0.03f) dl += stride;
++            if (dr <= dl) { d = dr; clip = "walk_stop_r"; } else { d = dl; clip = "walk_stop_l"; }
++            if (!Has(clip)) { clip = null; }
++        }
++
++        void BeginStop(MovementModel m, float speed, float stride)
++        {
++            if (!Has("walk_stop_r") || !Has("walk_stop_l")) return;
++            float d; string clip;
++            if (startTravel >= 0f)
++            {   // inside the first step: it ends on the left heel strike, where the left stopping step begins
++                var st = Anim.Art.Get("walk_start");
++                d = Mathf.Max(0f, (st != null ? st.StrideM : 0f) - startTravel); clip = "walk_stop_l";
++            }
++            else Pick(phase, stride, out d, out clip);
++            if (clip == null) return;
++            var sc = Anim.Art.Get(clip);
++            stopAt = d; pendingStop = clip; stopClip = null; stopTravel = 0f;
++            Body.BrakeTo = d + (sc != null ? sc.StrideM : 0f);
++        }
++
++        void DistanceDrawing(string clip, AnimClip c, float u)
++        {
++            int n = c.Drawings.Count;
++            float p = Mathf.Clamp(u, 0f, 0.9999f) * n;
++            int idx = Mathf.Min(n - 1, Mathf.FloorToInt(p + 0.5f));
++            float frac = p - idx;
++            Anim.Show(clip, idx);
++            offset = -frac * (c.StrideM / n) * moveSign;
++            Mode = clip;
++        }
++
++        // ------------------------------------------------------------------------------------------------ gaze
++        void StepGaze(float dt)
++        {
++            string want = Gaze ?? "";
++            float rate = dt / Mathf.Max(0.05f, GazeTurn);
++            if (want != gazeKind && gazeKind != "")
++            {   // turning from one bank to another goes back through ahead
++                gazeLevel = Mathf.MoveTowards(gazeLevel, 0f, rate);
++                if (gazeLevel <= 0f) gazeKind = want;
++            }
++            else
++            {
++                if (gazeKind == "") gazeKind = want;
++                gazeLevel = Mathf.MoveTowards(gazeLevel, want == "" ? 0f : 1f, rate);
++                if (gazeLevel <= 0f && want == "") gazeKind = "";
++            }
++        }
++
++        string Bank()
++        {
++            if (gazeKind == "" || gazeLevel < 0.2f) return "walk";
++            string b = "walk_" + gazeKind;
++            if (gazeLevel < 0.75f && Has(b + "_h")) return b + "_h";
++            return Has(b) ? b : "walk";
++        }
++
++        public string GazeShown => Bank();
++
++        // ------------------------------------------------------------------------------------------------ turning round
++        void Turn(MovementModel m)
++        {
++            var c = Anim.Art.Get("turn");
++            VisualFacing = m.Facing;                       // the model flips facing at the middle of the turn
++            if (c == null) { Mode = "turn"; Anim.Play("idle"); return; }
++            int n = c.Drawings.Count;
++            float p = m.TurnProgress;
++            float k = p < 0.5f ? p * 2f : (1f - p) * 2f;     // out to facing the camera, then back out the other way
++            Anim.Show("turn", Mathf.Clamp(Mathf.RoundToInt(k * (n - 1)), 0, n - 1));
++            Mode = "turn";
++        }
+ 
+         /// <summary>Against a wall: bump (contact, absorb, brace), a sustained push, the release. Feet stay planted.</summary>
+         void WallPose(WallState ws, int side, float dt)
+         {
+-            stopping = landing = false;
+             string clip = ws == WallState.Bump ? "wall_bump" : ws == WallState.Push ? "wall_push" : "wall_release";
+             if (!Has(clip)) clip = "idle";
+             if (ws != lastWall || Anim.Current != clip) Anim.Play(clip, ws != lastWall);
+@@ -162,7 +393,7 @@ void WallPose(WallState ws, int side, float dt)
+             Mode = clip;
+         }
+ 
+-        /// <summary>Distance-indexed cycle with the planted foot held to the ground.</summary>
++        /// <summary>Distance-indexed loop with the planted foot held to the ground (the crouched walk).</summary>
+         void Cycle(string clip, float dx)
+         {
+             var c = Anim.Art.Get(clip);
+@@ -179,7 +410,7 @@ void Cycle(string clip, float dx)
+ 
+         void Crouch(MovementModel m, float speed, float dt, float dx, ref bool locomotion)
+         {
+-            stopping = landing = false;
++            landing = false;
+             if (m.Crouching)
+             {
+                 exitingCrouch = false;
+@@ -205,7 +436,7 @@ void Crouch(MovementModel m, float speed, float dt, float dx, ref bool locomotio
+             var c = Anim.Art.Get("crouch");
+             exitClock += dt;
+             float dur = 0.12f;
+-            if (c == null || exitClock >= dur || speed > 0.08f) { exitingCrouch = false; Anim.Play("idle", true); Mode = "idle"; return; }
++            if (c == null || exitClock >= dur || speed > 0.08f) { exitingCrouch = false; Anim.Play("idle", true); Mode = "crouch_exit"; return; }
+             int n = c.Drawings.Count;
+             Anim.Show("crouch", Mathf.Clamp(n - 1 - Mathf.FloorToInt(exitClock / dur * n), 0, n - 1));
+             Mode = "crouch_exit";
+@@ -224,34 +455,6 @@ void ShowNearest(string clip, float s)
+             Anim.Show(clip, best);
+         }
+ 
+-        void Skid(MovementModel m, float speed, float dt)
+-        {
+-            if (!inSkid)
+-            {
+-                inSkid = true;
+-                skidStartSpeed = Mathf.Max(speed, 0.01f);
+-                skidFrom = VisualFacing;
+-                Anim.Play("skid", true);
+-            }
+-            // braking drawings (0-8) follow the speed lost; the spin (8-14) plays once speed has reversed
+-            if (m.Skidding && !turning) { Anim.Rate = 0f; SetSkidFrame(8f * (1f - speed / skidStartSpeed)); return; }
+-            turning = true;
+-            turnClock += dt;
+-            SetSkidFrame(8f + turnClock * 24f * 1.6f);
+-            if (turnClock * 24f * 1.6f >= 6f)
+-            {
+-                turning = false; inSkid = false; turnClock = 0f; VisualFacing = -skidFrom;
+-                phase = 0.02f;   // the run picks up from a right-foot contact
+-            }
+-        }
+-
+-        void SetSkidFrame(float f)
+-        {
+-            var clip = Anim.Art.Get("skid");
+-            if (clip == null) return;
+-            Anim.Play("skid", true, Mathf.Clamp(f, 0f, clip.Length - 0.01f));
+-        }
+-
+         public Vector2 ScarfAnchorWorld()
+         {
+             var d = Anim.CurrentDrawing;
+@@ -260,5 +463,16 @@ public Vector2 ScarfAnchorWorld()
+             if (Sprite.flipX) a.x = -a.x;
+             return (Vector2)Sprite.transform.position + a;
+         }
++
++        /// <summary>World x of each foot's ground contact in the drawing shown (left heel, right heel), and which are planted.</summary>
++        public void FeetWorld(out float leftX, out float rightX, out int planted)
++        {
++            var d = Anim.CurrentDrawing;
++            float x = Sprite.transform.position.x, f = Sprite.flipX ? -1f : 1f;
++            if (d == null) { leftX = rightX = x; planted = 0; return; }
++            leftX = x + f * 0.5f * (d.Feet.x + d.Feet.y);
++            rightX = x + f * 0.5f * (d.Feet.z + d.Feet.w);
++            planted = d.Planted;
++        }
+     }
+ }
+diff --git a/unity/Ochrebound/Assets/Ochrebound/Runtime/Game/Companion.cs b/unity/Ochrebound/Assets/Ochrebound/Runtime/Game/Companion.cs
+index 9fd45f39..9ba8c137 100644
+--- a/unity/Ochrebound/Assets/Ochrebound/Runtime/Game/Companion.cs
++++ b/unity/Ochrebound/Assets/Ochrebound/Runtime/Game/Companion.cs
+@@ -23,6 +23,7 @@ public sealed class Companion : MonoBehaviour, PlayerInput2D.IScript
+         [Tooltip("...and stops here: their widest standing drawings (Kai 0.44 m behind his feet, Ishia 0.32 m) never meet")]
+         public float Contact = 0.85f;
+         bool moving; int seenJumps = -1; float jumpAt = -1f, holdUntil = -1f; int side = -1;
++        CharacterAnimationDriver drawings;
+ 
+         void Awake()
+         {
+@@ -30,6 +31,7 @@ void Awake()
+             if (input != null) input.Script = this;
+             if (Body == null) Body = GetComponent<PlatformerController>();
+             if (Leader != null) Leader.Filter = KeepApart;
++            drawings = GetComponent<CharacterAnimationDriver>();
+         }
+ 
+         /// <summary>Ishia never walks through Kai (owner, 24 Nov: "Kai must never overlap Ishia"). Walking back his way he
+@@ -56,7 +58,10 @@ public MoveInput Sample(int step)
+             // her while she walks away from him, a step ahead of her, leading at her pace, while she walks back his way,
+             // so he never has to pass through her to get to his place
+             if (Mathf.Abs(rel) > 0.05f) side = rel > 0f ? 1 : -1;
+-            float d = Leader.Position.x + side * Gap - Body.Position.x;
++            // where she will stand: with her stick let go she is arriving at a stand BrakeTo metres on (her stopping step)
++            float leaderX = Leader.Position.x;
++            if (Mathf.Abs(Leader.LastInput.X) < 0.1f && Leader.BrakeTo > 0f && Mathf.Abs(lvx) > 0.01f) leaderX += Mathf.Sign(lvx) * Leader.BrakeTo;
++            float d = leaderX + side * Gap - Body.Position.x;
+             float x = 0f;
+             bool ahead = false;
+             // she is walking his way: he sets off with her at once and leads at her pace. Waiting for the usual start
+@@ -69,6 +74,11 @@ public MoveInput Sample(int step)
+             if (!ahead)
+             {
+                 if (!moving && (Mathf.Abs(d) > StartDistance || towardHim)) moving = true;
++                // he lets go early enough that his own stopping step (to his next footfall, then the step) ends at his
++                // place: a stroll does not stop on a sixpence
++                float settleIn = drawings != null && Mathf.Abs(Body.Model.Velocity.X) > 0.05f ? drawings.PredictStopDistance() : StopDistance;
++                bool herStick = Mathf.Abs(Leader.LastInput.X) > 0.1f;
++                if (moving && !towardHim && !herStick && Mathf.Abs(d) <= Mathf.Max(StopDistance, settleIn)) moving = false;
+                 if (moving && Mathf.Abs(d) < StopDistance && Mathf.Abs(lvx) < 0.3f) moving = false;
+                 if (moving)
+                 {
+diff --git a/unity/Ochrebound/Assets/Ochrebound/Runtime/Game/PlatformerController.cs b/unity/Ochrebound/Assets/Ochrebound/Runtime/Game/PlatformerController.cs
+index c75a906f..8de0e123 100644
+--- a/unity/Ochrebound/Assets/Ochrebound/Runtime/Game/PlatformerController.cs
++++ b/unity/Ochrebound/Assets/Ochrebound/Runtime/Game/PlatformerController.cs
+@@ -34,6 +34,14 @@ public sealed class PlatformerController : MonoBehaviour
+         /// <summary>Optional last word on the stick before the step (the Hero Frame: Kai keeps Ishia from walking into him
+         /// when he is pinned against the street's end). Runtime only, never serialised.</summary>
+         public System.Func<MoveInput, MoveInput> Filter;
++        /// <summary>The stick as read this step, before Filter and HoldMove (directors use it to see the player's intent).</summary>
++        public MoveInput RawInput { get; private set; }
++        /// <summary>While true the stick's sideways push is held back (a gesture unwinding to the standing drawing before
++        /// the first step; at most ~0.2 s). Jumps still go through.</summary>
++        public bool HoldMove { get; set; }
++        /// <summary>Set by the drawings (CharacterAnimationDriver): with the stick released, arrive at a stand in exactly
++        /// this many metres, so the stopping step ends on a footfall. Negative: none.</summary>
++        public float BrakeTo { get; set; } = -1f;
+         /// <summary>The collider that refused the standing box on the last step (null when there was room): the input
+         /// trace reports it, so a false "no headroom" can be told from a key-up the game never saw.</summary>
+         public string HeadroomBlocker { get; private set; }
+@@ -63,9 +71,12 @@ void FixedUpdate()
+             float dt = Time.fixedDeltaTime;
+             prevPos = Position;
+             var input = Input != null ? Input.Consume() : default;
++            RawInput = input;
+             if (Filter != null) input = Filter(input);
++            if (HoldMove) input.X = 0f;
+             LastInput = input;
+             Contacts = Probe(Position);
++            Model.BrakeTo = BrakeTo;
+             Model.Step(input, Contacts, dt);
+             InputTrace.Step(this);
+             Vector2 v = new Vector2(Model.Velocity.X, Model.Velocity.Y);
+@@ -85,6 +96,7 @@ void FixedUpdate()
+             if (Contacts.Grounded && Model.Velocity.Y <= 0f) p = Sweep(p, new Vector2(0f, -Skin * 3f), out _);
+             if (hitX) Model.Velocity = new Vec2(0f, Model.Velocity.Y);
+             if (hitY) Model.Velocity = new Vec2(Model.Velocity.X, 0f);
++            if (BrakeTo > 0f) BrakeTo = Mathf.Max(0.0005f, BrakeTo - Mathf.Abs(p.x - Position.x));   // the distance still to go
+             Position = p;
+             transform.position = p;
+             Steps++;
+diff --git a/unity/Ochrebound/Assets/Ochrebound/Runtime/Game/World/GiantDirector.cs b/unity/Ochrebound/Assets/Ochrebound/Runtime/Game/World/GiantDirector.cs
+index 3ce1d8a3..927eba82 100644
+--- a/unity/Ochrebound/Assets/Ochrebound/Runtime/Game/World/GiantDirector.cs
++++ b/unity/Ochrebound/Assets/Ochrebound/Runtime/Game/World/GiantDirector.cs
+@@ -31,6 +31,12 @@ public sealed class GiantDirector : MonoBehaviour, ILiveStep
+         [Tooltip("Play: the same for the Titan (0: none)")] public Vector2 TitanRest = Vector2.zero;
+         [Tooltip("Play: when each giant first moves (s): all within the first two seconds, never together")] public Vector2 StartStagger = new Vector2(0.2f, 1.6f);
+ 
++        /// <summary>Play only: a giant's laugh begins (the giant, whom it laughs at). Ishia and Kai react
++        /// (SiblingDirector); nothing about the giants depends on who listens.</summary>
++        public static event System.Action<GiantActor, Transform> LaughBegan;
++        /// <summary>Play only: that laugh is over (the giant settles back to helping).</summary>
++        public static event System.Action<GiantActor> LaughEnded;
++
+         System.Random rng;
+         float nextNotice, lastT = -1f;
+         readonly Dictionary<GiantActor, List<int>> bags = new Dictionary<GiantActor, List<int>>();
+@@ -148,6 +154,7 @@ public void LiveStep(float t, float dt)
+                 {
+                     if (!g.IsLaugh(g.Current)) g.PendingHelp = g.Current;      // the helping loop he was about to begin
+                     g.Current = NextLaugh(g); g.LastLaugh = g.Current; g.State = GiantActor.Phase.Laugh; g.LaughAt = t; g.LoopStart = t;
++                    if (Application.isPlaying) LaughBegan?.Invoke(g, g.Target);
+                 }
+                 for (int guard = 0; guard < 64; guard++)
+                 {
+@@ -159,10 +166,12 @@ public void LiveStep(float t, float dt)
+                     if (g.State == GiantActor.Phase.Notice && g.LoopStart >= g.NoticeAt)
+                     {
+                         g.Current = NextLaugh(g); g.LastLaugh = g.Current; g.State = GiantActor.Phase.Laugh; g.LaughAt = g.LoopStart;
++                        if (Application.isPlaying) LaughBegan?.Invoke(g, g.Target);
+                     }
+                     else if (g.State == GiantActor.Phase.Laugh)
+                     {
+                         g.State = GiantActor.Phase.Settle; g.Target = null;
++                        if (Application.isPlaying) LaughEnded?.Invoke(g);
+                         g.Current = g.PendingHelp >= 0 ? g.PendingHelp : NextHelp(g); g.PendingHelp = -1; g.LastHelp = g.Current;
+                         nextNotice = g.LoopStart + U(Gap.x, Gap.y);
+                     }
+diff --git a/unity/Ochrebound/Assets/Ochrebound/Settings/ProtagonistMovement.asset b/unity/Ochrebound/Assets/Ochrebound/Settings/ProtagonistMovement.asset
+index 579bba03..a51fd04a 100644
+--- a/unity/Ochrebound/Assets/Ochrebound/Settings/ProtagonistMovement.asset
++++ b/unity/Ochrebound/Assets/Ochrebound/Settings/ProtagonistMovement.asset
+@@ -13,12 +13,15 @@ MonoBehaviour:
+   m_Name: ProtagonistMovement
+   m_EditorClassIdentifier: Ochrebound.Game::Ochrebound.Game.MovementTuningAsset
+   Values:
+-    RunSpeed: 4.2
+-    WalkSpeed: 1.25
+-    GroundAccel: 60
+-    GroundDecel: 70
+-    SkidDecel: 46
+-    SkidMinSpeed: 2.6
++    RunSpeed: 1.3
++    WalkSpeed: 1.3
++    GroundAccel: 3.4
++    GroundDecel: 4.5
++    SkidDecel: 6
++    SkidMinSpeed: 99
++    TurnTime: 0.36
++    BrakeMin: 2.6
++    BrakeMax: 9
+     AirAccel: 38
+     AirDecel: 14
+     JumpHeight: 2.35
+@@ -31,5 +34,5 @@ MonoBehaviour:
+     CoyoteTime: 0.1
+     JumpBuffer: 0.12
+     LandingRecovery: 0.06
+-    CrouchSpeed: 1.6
++    CrouchSpeed: 0.9
+     CrouchHeight: 0.86
+diff --git a/unity/Ochrebound/Assets/Ochrebound/Tests/EditMode/MovementTests.cs b/unity/Ochrebound/Assets/Ochrebound/Tests/EditMode/MovementTests.cs
+index 50fbe9ff..cd714fd8 100644
+--- a/unity/Ochrebound/Assets/Ochrebound/Tests/EditMode/MovementTests.cs
++++ b/unity/Ochrebound/Assets/Ochrebound/Tests/EditMode/MovementTests.cs
+@@ -1,3 +1,4 @@
++using System;
+ using NUnit.Framework;
+ using Ochrebound.Core;
+ using Ochrebound.Core.Movement;
+@@ -99,21 +100,47 @@ public void HorizontalInputActsOnTheVeryFirstStep()
+         }
+ 
+         [Test]
+-        public void ReversingAtSpeedSkidsThenTurns()
++        public void TheyNeverRunAndTurnRoundUnhurried()
+         {
++            // owner, 26 Nov 2026: a stroll, never a run; reversing slows to a stand, turns round on the spot, then walks
+             var t = new MovementTuning();
+             var m = new MovementModel(t);
+             var g = new Contacts { Grounded = true };
+-            for (int i = 0; i < 120; i++) m.Step(new MoveInput { X = 1 }, g, Dt);
++            for (int i = 0; i < 240; i++) m.Step(new MoveInput { X = 1 }, g, Dt);
+             Assert.That(m.Velocity.X, Is.EqualTo(t.RunSpeed).Within(1e-3f));
+-            m.Step(new MoveInput { X = -1 }, g, Dt);
+-            Assert.That(m.Skidding, Is.True);
++            Assert.That(t.RunSpeed, Is.LessThanOrEqualTo(1.4f), "a stroll's top speed");
+             int n = 0;
+             while (m.Velocity.X > 0 && n++ < 240) m.Step(new MoveInput { X = -1 }, g, Dt);
+-            Assert.That(n, Is.LessThan(40), "the brake must be short or the controls feel heavy");
+-            for (int i = 0; i < 60; i++) m.Step(new MoveInput { X = -1 }, g, Dt);
+-            Assert.That(m.Velocity.X, Is.EqualTo(-t.RunSpeed).Within(1e-3f));
++            Assert.That(m.Skidding, Is.False);
++            Assert.That(m.Facing, Is.EqualTo(1), "still facing the way it walked until it turns");
++            m.Step(new MoveInput { X = -1 }, g, Dt);
++            Assert.That(m.Turning, Is.True);
++            int k = 0;
++            while (m.Turning && k++ < 240) { m.Step(new MoveInput { X = -1 }, g, Dt); Assert.That(m.Velocity.X, Is.EqualTo(0f)); }
++            Assert.That(k * Dt, Is.EqualTo(t.TurnTime).Within(2 * Dt));
+             Assert.That(m.Facing, Is.EqualTo(-1));
++            for (int i = 0; i < 240; i++) m.Step(new MoveInput { X = -1 }, g, Dt);
++            Assert.That(m.Velocity.X, Is.EqualTo(-t.RunSpeed).Within(1e-3f));
++        }
++
++        [Test]
++        public void ARequestedStopArrivesExactlyThere()
++        {
++            var t = new MovementTuning();
++            var m = new MovementModel(t);
++            var g = new Contacts { Grounded = true };
++            for (int i = 0; i < 240; i++) m.Step(new MoveInput { X = 1 }, g, Dt);
++            foreach (float want in new[] { 0.18f, 0.45f, 0.8f })
++            {
++                var mm = new MovementModel(t); mm.Velocity = m.Velocity;
++                float x = 0f, left = want; int s = 0;
++                while ((mm.Velocity.X > 0f || s == 0) && s++ < 2000)
++                {
++                    mm.BrakeTo = left; mm.Step(default, g, Dt);
++                    float dx = mm.Velocity.X * Dt; x += dx; left = MathF.Max(0.0005f, left - dx);
++                }
++                Assert.That(x, Is.EqualTo(want).Within(0.012f), $"stopping distance asked {want}");
++            }
+         }
+ 
+         [Test]

@@ -59,6 +59,9 @@ PATCHES = {
                  "limit": [2622, 1200, 3160, 1650], "close": 9},
     # a pale wall of the far city between two towers (cam ~12) smeared into vertical streaks by the split's fill
     "l2_wall": {"plane": "L2.png", "box": [1388, 868, 1708, 1108], "rule": "rect", "rects": [[1500, 950, 1600, 1060]]},
+    # Panel 3's wall between the scribe's booth and the potted olive (26 Nov 2026 audit): the depth split left a slot
+    # open there, and the far city showed through it as a soft cyan band from cam ~27 to 33
+    "p3_slot": {"plane": "Panel3/L4.png", "box": [675, 1000, 1315, 1480], "rule": "slot", "rects": [[950, 1075, 1040, 1400]]},
     # 25 Nov 2026 (owner: zero half-baked items, every square inch finished): the far city's aqueduct where the King
     # stands - brown rock scraps, grey streaks, ghost wisps and a see-through half pillar baked into the arch openings -
     # and the far city's towers left of it, crossed by an orange roof edge and a chimney stub left over from the
@@ -195,6 +198,11 @@ def make(name):
             hole = cv2.morphologyEx(hole.astype(np.uint8), cv2.MORPH_CLOSE, np.ones((1, sp["close"]), np.uint8)).astype(bool)
     elif sp["rule"] == "cleanup":                    # the whole crop goes to ChatGPT as it is; nothing is greyed out
         hole = np.zeros_like(a, bool)
+    elif sp["rule"] == "slot":                       # a see-through slot in a wall (the depth split left it open):
+        hole = np.zeros_like(a, bool)                # repainted as the wall, its soft edges with it
+        for rx0, ry0, rx1, ry1 in sp["rects"]:
+            hole[ry0 - y0:ry1 - y0, rx0 - x0:rx1 - x0] = True
+        hole &= cv2.dilate((a < 0.97).astype(np.uint8), np.ones((9, 9), np.uint8)).astype(bool)
     elif sp["rule"] == "rect":                       # an explicit smear on a solid surface: repainted solid
         hole = np.zeros_like(a, bool)
         for rx0, ry0, rx1, ry1 in sp["rects"]:
@@ -400,7 +408,7 @@ def place(name, painting):
     # tone: per channel on a ring of known (non-sky) paint round the hole
     src = inp.astype(np.float32) / 255
     known = np.abs(src - KEY).sum(2) > 0.08
-    rk = 25 if sp["rule"] == "rect" else 61              # a wall patch matches the plaster right round it, not the next wall
+    rk = 25 if sp["rule"] in ("rect", "slot") else 61              # a wall patch matches the plaster right round it, not the next wall
     ring = cv2.dilate(hole.astype(np.uint8), np.ones((rk, rk), np.uint8)).astype(bool) & ~hole & known
     for c in range(3 if ring.sum() > 500 else 0):
         av, bv = reg[..., c][ring], src[..., c][ring]
@@ -414,7 +422,7 @@ def place(name, painting):
     built = (d > 9).astype(np.uint8)
     built = cv2.morphologyEx(built, cv2.MORPH_CLOSE, np.ones((7, 7), np.uint8))
     built = cv2.morphologyEx(built, cv2.MORPH_OPEN, np.ones((3, 3), np.uint8))
-    if sp["rule"] in ("mass", "under", "wash", "sky", "cloudbite", "rect"):  # a house's body is solid through and through
+    if sp["rule"] in ("mass", "under", "wash", "sky", "cloudbite", "rect", "slot"):  # a house's body is solid through and through
         built = np.ones_like(built)
     alpha = cv2.GaussianBlur(built.astype(np.float32), (0, 0), 0.8) * hole
     if sp["rule"] in ("sky", "cloudbite"):
@@ -431,8 +439,15 @@ def place(name, painting):
         show(name)
         return
     alpha = np.where(hole & (built > 0), np.maximum(alpha, 1.0 * (cv2.erode(hole.astype(np.uint8), np.ones((3, 3), np.uint8)) > 0)), alpha)
-    if sp["rule"] == "rect":                         # a patch on a painted wall: it melts into the wall over 14 px
+    if sp["rule"] in ("rect", "slot"):               # a patch on a painted wall: it melts into the wall over 14 px
         alpha = alpha * np.clip(cv2.distanceTransform(hole.astype(np.uint8), cv2.DIST_L2, 5) / 14.0, 0, 1)
+    if sp["rule"] == "slot":
+        # the slot itself was see-through: the patch is solid across all of it (a feather there would leave a rim the
+        # far city shows through); it eases in only where it overlaps the wall's own solid paint
+        bx0, by0, bx1, by1 = sp["box"]
+        pa = load_plane(sp["plane"])[by0:by1, bx0:bx1, 3]
+        open_ = cv2.dilate((pa < 0.97).astype(np.uint8), np.ones((5, 5), np.uint8)).astype(bool) & hole
+        alpha = np.maximum(alpha, open_.astype(np.float32))
     Image.fromarray((np.dstack([reg, alpha]) * 255 + 0.5).astype(np.uint8)).save(FILL / f"patch_{name}_fill.png")
     (FILL / f"patch_{name}.json").write_text(json.dumps({"plane": sp["plane"], "box": sp["box"], "painting": str(painting),
                                                          "registration": how}, indent=1))

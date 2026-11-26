@@ -35,9 +35,9 @@ namespace Ochrebound.Game
                 $"{(kb.aKey.isPressed ? "A" : "")}{(kb.dKey.isPressed ? "D" : "")}{(kb.leftArrowKey.isPressed ? "<" : "")}{(kb.rightArrowKey.isPressed ? ">" : "")}" +
                 $"{(kb.sKey.isPressed ? "S" : "")}{(kb.downArrowKey.isPressed ? "v" : "")}{(kb.leftCtrlKey.isPressed ? "^" : "")}{(kb.spaceKey.isPressed ? "_" : "")}{(kb.wKey.isPressed ? "W" : "")}{(kb.upArrowKey.isPressed ? "u" : "")}";
             var m = b.Model; var c = b.Contacts; var i = b.LastInput;
-            string s = $"raw={raw} page={WebSync.BrowserKeys} act[crouch={(GameControls.Crouch.IsPressed() ? 1 : 0)} jump={(GameControls.Jump.IsPressed() ? 1 : 0)} move={GameControls.Move.ReadValue<float>():0.##}]" +
-                       $" in[x={i.X:0.##} c={(i.Crouch ? 1 : 0)} jp={(i.JumpPressed ? 1 : 0)} jh={(i.JumpHeld ? 1 : 0)}] headroom={(c.Headroom ? 1 : 0)} blocker={b.HeadroomBlocker ?? "-"}" +
-                       $" crouching={(m.Crouching ? 1 : 0)} phase={m.Phase} grounded={(c.Grounded ? 1 : 0)} blocked={(PlayerInput2D.Blocked ? 1 : 0)}";
+            string s = $"raw={raw} page={WebSync.BrowserKeys} act[jump={(GameControls.Jump.IsPressed() ? 1 : 0)} move={GameControls.Move.ReadValue<float>():0.##}]" +
+                       $" in[x={i.X:0.##} jp={(i.JumpPressed ? 1 : 0)} jh={(i.JumpHeld ? 1 : 0)}] headroom={(c.Headroom ? 1 : 0)} blocker={b.HeadroomBlocker ?? "-"}" +
+                       $" phase={m.Phase} grounded={(c.Grounded ? 1 : 0)} blocked={(PlayerInput2D.Blocked ? 1 : 0)}";
             if (s == last && Time.time - lastBeat < 1f) return;
             if (i.JumpPressed || m.JumpedThisStep) s += m.JumpedThisStep ? " JUMPED" : " jump-refused";
             last = s; lastBeat = Time.time;

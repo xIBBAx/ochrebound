@@ -12,7 +12,7 @@ namespace Ochrebound.Game
     public static class GameControls
     {
         public static InputActionMap Map { get; private set; }
-        public static InputAction Move, Jump, Crouch, Interact;
+        public static InputAction Move, Jump, Interact;
 
         static GameControls() { Build(); }
 
@@ -26,12 +26,7 @@ namespace Ochrebound.Game
             Move.AddBinding("<Gamepad>/dpad/x");
             Jump = Map.AddAction("Jump", InputActionType.Button);
             Jump.AddBinding("<Keyboard>/space"); Jump.AddBinding("<Keyboard>/w"); Jump.AddBinding("<Keyboard>/upArrow"); Jump.AddBinding("<Gamepad>/buttonSouth");
-            Crouch = Map.AddAction("Crouch", InputActionType.Button);
-            Crouch.AddBinding("<Keyboard>/s"); Crouch.AddBinding("<Keyboard>/downArrow");
-            // Ctrl tucks down on the desktop only: in a browser Ctrl+W closes the tab, Ctrl+D opens a bookmark dialog that
-            // takes the focus (and the key-ups with it), Ctrl+S a save dialog
-            if (Application.platform != RuntimePlatform.WebGLPlayer) Crouch.AddBinding("<Keyboard>/leftCtrl");
-            Crouch.AddBinding("<Gamepad>/dpad/down"); Crouch.AddBinding("<Gamepad>/buttonEast");
+            // no ducking (owner, 26 Nov 2026: "walk only - no running, no sprinting, no ducking"): the old Crouch action is gone
             Interact = Map.AddAction("Interact", InputActionType.Button);
             // one key, one meaning (audit OB-22): W and Up only ever jump; looking and using is E (West or North on a pad)
             Interact.AddBinding("<Keyboard>/e");
@@ -47,7 +42,6 @@ namespace Ochrebound.Game
             new Row { Label = "Walk left", Action = Move, Binding = 1 },          // first 1DAxis composite: negative part
             new Row { Label = "Walk right", Action = Move, Binding = 2 },
             new Row { Label = "Jump", Action = Jump, Binding = 0 },
-            new Row { Label = "Tuck down", Action = Crouch, Binding = 0 },
             new Row { Label = "Look, use", Action = Interact, Binding = 0 },
         };
 

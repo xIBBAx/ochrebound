@@ -650,3 +650,152 @@ for _old in ("jump_takeoff", "jump_rise", "jump_apex", "fall", "jump_anticip", "
 # ------------------------------------------------------------------------------------------------ wall contact (WS3)
 import wall as _wall  # noqa: E402
 ANIMS.update(_wall.make_wall(sys.modules[__name__], BODY, "ishia", IDLE_BASE))
+
+# ================================================================================================ v3 (26 Nov 2026)
+# Owner overhaul: never run, a cool unhurried stroll, NO hand held up (the old idle hooked her right hand on the strap
+# with a 118 deg elbow), relaxed hanging arms, varied idles, sibling beats with Kai, reactions to the laughing giants
+# and Orom-Bael, heads that turn toward the world. Motion numbers from real capture: tools/anim/acting.py.
+import acting as _act  # noqa: E402
+_act.FACING = FACING
+
+# Standing: weight on her near (right) leg, hip shifted over it; the far arm hangs; the near hand rests low on the
+# satchel at her hip (elbow ~24 deg). Feet side by side under the hips, where the stopping step leaves them.
+IDLE3 = {
+    "hips": {"loc": [-0.016, 0, -0.012], "rot": [1.5, -2, -4]},
+    "spine": [-1, 1, 2], "chest": [-2, 1, 3], "neck": [1, -1, -3], "head": [-1, -2, 5],
+    "upper_arm_L": [-1, 36, 3], "forearm_L": [-12, 0, 0], "hand_L": [4, 0, 0],
+    "upper_arm_R": [-9, -32, -5], "forearm_R": [-24, 0, 6], "hand_R": [-6, 0, 0],
+    "fingers_L": 0.30, "thumb_L": 0.22, "fingers_R": 0.40, "thumb_R": 0.30,
+    "foot_R": _act.flat(0.010, x=-0.006, toe_out=6), "foot_L": _act.flat(-0.030, x=0.014, toe_out=-8),
+    "knee_L": [0.03, -0.12, 0], "knee_R": [-0.02, -0.1, 0],
+}
+_A = _act.add
+_IN = _A(IDLE3, chest=[-1.5, 0, 0], spine=[-0.8, 0, 0], hips={"loc": [0, 0, 0.003]}, head=[-0.8, 0, 0], upper_arm_L=[-0.8, -1, 0])
+_SWAY = _A(IDLE3, hips={"loc": [-0.005, 0, -0.002], "rot": [0.5, -0.8, -1]}, head=[0, -0.5, 1.5])
+_PRE = _A(IDLE3, hips={"loc": [0, -0.012, 0.004], "rot": [2.5, 0, 0]}, upper_arm_L=[-8, 0, 0], upper_arm_R=[6, 0, 0], forearm_L=[-6, 0, 0])
+
+G3 = _act.gait(BODY, "ishia", 0.76, -0.22)
+ANIMS["idle"] = _act.loop_idle(IDLE3, _IN, _SWAY)
+ANIMS["stand"] = {"length": 1, "keys": [{"t": 0, "pose": IDLE3}], "exposures": [[0, 1]]}
+ANIMS["walk"] = _act.stroll(BODY, "ishia", G3, 24)
+ANIMS["walk_up"] = _act.stroll(BODY, "ishia", G3, 16, "up")
+ANIMS["walk_up_h"] = _act.stroll(BODY, "ishia", G3, 8, "up", 0.5)
+ANIMS["walk_look"] = _act.stroll(BODY, "ishia", G3, 16, "look")
+ANIMS["walk_look_h"] = _act.stroll(BODY, "ishia", G3, 8, "look", 0.5)
+ANIMS["walk_start"] = _act.start_clip(BODY, "ishia", G3, IDLE3)
+ANIMS["walk_stop_r"] = _act.stop_clip(BODY, "ishia", G3, IDLE3, _PRE, "R")
+ANIMS["walk_stop_l"] = _act.stop_clip(BODY, "ishia", G3, IDLE3, _PRE, "L")
+ANIMS["settle"] = _act.settle_clip(IDLE3, _PRE)
+ANIMS["turn"] = _act.turn_clip(IDLE3)
+
+# ---- her own idles (2.5-3.5 s, on twos; each starts and ends on IDLE3)
+_UP = lambda k=1.0: {b: [v * k for v in d] for b, d in _act.GAZE["up"].items()}
+ANIMS["i_hip"] = _act.gesture(IDLE3, [
+    (16, dict(hips={"loc": [0.022, 0, 0.002], "rot": [0, 2.5, 4]}, chest=[0, -1, -3], head=[0, 1, -4]), "smooth"),
+    (28, dict(hips={"loc": [0.034, 0, 0.004], "rot": [-0.5, 3.5, 6]}, chest=[0, -1.5, -5], head=[1, 1.5, -9],
+              upper_arm_R=[8, -2, 0], forearm_R=[10, 0, -4]), "out"),
+    (52, dict(hips={"loc": [0.034, 0, 0.004], "rot": [-0.5, 3.5, 6]}, chest=[0, -1.5, -4], head=[2, 1.5, -5],
+              upper_arm_R=[8, -2, 0], forearm_R=[10, 0, -4]), "smooth"),
+], 72)
+ANIMS["i_sky"] = _act.gesture(IDLE3, [
+    (12, dict(**{b: [v * 0.5 for v in d] for b, d in _act.GAZE["look"].items()}, hips={"rot": [-0.5, 0, 0]}), "smooth"),
+    (26, dict(chest=[-1.5, 0, 4], neck=[-5, 0, 10], head=[-11, 6, 14]), "out"),
+    (42, dict(chest=[-1.5, 0, 6], neck=[-5, 0, 14], head=[-10, 7, 24]), "smooth"),
+    (54, dict(chest=[-1, 0, 3], neck=[-3, 0, 6], head=[-5, 3, 8]), "smooth"),
+], 66)
+ANIMS["i_satchel"] = _act.gesture(IDLE3, [
+    (12, dict(neck=[8, 0, -4], head=[10, 0, -6], chest=[3, 0, -2], upper_arm_R=[3, 2, 0], forearm_R=[-4, 0, 0], hand_R=[-10, 0, 0]), "smooth"),
+    (24, dict(neck=[10, 0, -5], head=[13, 0, -8], chest=[4, 0, -3], upper_arm_R=[5, 3, 0], forearm_R=[-8, 0, 0], hand_R=[-22, 0, 0], fingers_R=0.2), "out"),
+    (44, dict(neck=[10, 0, -6], head=[14, 1, -9], chest=[4, 0, -3], upper_arm_R=[4, 3, 0], forearm_R=[-10, 0, 0], hand_R=[-26, 0, 0], fingers_R=0.6), "smooth"),
+    (58, dict(neck=[4, 0, -2], head=[5, 0, -3], chest=[2, 0, -1], upper_arm_R=[1, 1, 0], forearm_R=[-2, 0, 0], hand_R=[-4, 0, 0]), "smooth"),
+], 72)
+ANIMS["i_hair"] = _act.gesture(IDLE3, [
+    (10, dict(upper_arm_R=[-40, 14, 0], forearm_R=[-96, 0, 10], hand_R=[-10, 0, 0], head=[0, -4, -2]), "smooth"),
+    (18, dict(upper_arm_R=[-44, 44, -22], forearm_R=[-142, 0, 20], hand_R=[-24, 0, -14], head=[1, -8, -6], fingers_R=0.15), "out"),
+    (26, dict(upper_arm_R=[-40, 46, -26], forearm_R=[-146, 0, 22], hand_R=[-30, 0, -20], head=[1, -7, -3], fingers_R=0.2), "smooth"),
+    (36, dict(upper_arm_R=[-18, 6, 0], forearm_R=[-50, 0, 6], head=[0, -2, 0]), "smooth"),
+], 48)
+
+# ---- sibling beats (her half; Kai's half is in kai_moves; SiblingDirector starts them together)
+_TURN_BACK = dict(hips={"rot": [0, 0, -10]}, spine=[0, 0, -8], chest=[0, 0, -14], neck=[0, 0, -16], head=[-2, 0, -24])
+ANIMS["p_talk"] = _act.gesture(IDLE3, [
+    (10, dict(_TURN_BACK), "smooth"),
+    (22, dict(_TURN_BACK, upper_arm_R=[-126, 18, 1], forearm_R=[34, 0, -6], hand_R=[10, 0, 0], grip_R="point", head=[-12, 0, -8]), "out"),
+    (36, dict(_TURN_BACK, upper_arm_R=[-126, 18, 1], forearm_R=[34, 0, -6], hand_R=[10, 0, 0], grip_R="point", head=[-13, 0, -6]), "smooth"),
+    (48, dict(_TURN_BACK, upper_arm_R=[-30, -2, -6], forearm_R=[-58, 0, 30], hand_R=[-6, 0, 20], grip_R="open",
+              upper_arm_L=[-24, -4, 0], forearm_L=[-50, 0, -20], grip_L="open", head=[2, 4, -26]), "smooth"),
+    (60, dict(_TURN_BACK, upper_arm_R=[-26, -2, -6], forearm_R=[-52, 0, 30], grip_R="open", upper_arm_L=[-20, -4, 0], forearm_L=[-44, 0, -20],
+              grip_L="open", head=[6, 4, -26]), "smooth"),
+    (72, dict(hips={"rot": [0, 0, -4]}, chest=[0, 0, -6], head=[0, 0, -10]), "smooth"),
+], 84)
+ANIMS["p_tapped"] = _act.gesture(IDLE3, [
+    (4, dict(chest=[-2, 0, 0], neck=[0, 0, 6], head=[-2, 0, 10]), "out"),
+    (10, dict(chest=[-1, 0, 8], neck=[0, 0, 22], head=[-2, 2, 32]), "out"),
+    (18, dict(chest=[-1, 0, 8], neck=[0, 0, 22], head=[-2, 3, 34]), "smooth"),
+    (28, dict(_TURN_BACK, head=[2, -8, -30]), "out"),
+    (34, dict(_TURN_BACK, head=[2, -8, -30], upper_arm_R=[30, 0, 0], forearm_R=[-50, 0, 0], grip_R="loose_fist"), "out"),
+    (40, dict(_TURN_BACK, head=[1, -6, -28], upper_arm_R=[14, 0, 0], forearm_R=[-30, 0, 0]), "smooth"),
+    (50, dict(hips={"rot": [0, 0, -3]}, chest=[0, 0, -4], head=[0, -2, -8]), "smooth"),
+], 60)
+ANIMS["p_point"] = _act.gesture(IDLE3, [
+    (12, dict(**_UP(0.5), upper_arm_R=[-60, 10, 0], forearm_R=[40, 0, -40], grip_R="point"), "smooth"),
+    (22, dict(**_UP(1.0), upper_arm_R=[-109, 14, 1], forearm_R=[64, 0, -66], hand_R=[10, 0, 0], grip_R="point"), "out"),
+    (44, dict(_UP(1.0), upper_arm_R=[-109, 14, 1], forearm_R=[64, 0, -66], hand_R=[10, 0, 0], grip_R="point", head=[-15, 0, -6]), "smooth"),
+    (56, dict(**_UP(0.4), upper_arm_R=[-24, 2, 0], forearm_R=[-34, 0, 0]), "smooth"),
+], 66)
+ANIMS["p_follow"] = _act.gesture(IDLE3, [
+    (12, dict(hips={"loc": [0, -0.02, 0], "rot": [3, 0, 0]}, **_UP(0.5)), "smooth"),
+    (24, dict(hips={"loc": [0, -0.03, 0], "rot": [4, 0, 0]}, chest=[0, 0, 3], neck=[-9, 0, 4], head=[-15, 3, 8]), "out"),
+    (42, dict(hips={"loc": [0, -0.03, 0], "rot": [4, 0, 0]}, chest=[0, 0, 3], neck=[-9, 0, 4], head=[-14, 4, 6]), "smooth"),
+], 60)
+ANIMS["p_go"] = _act.gesture(IDLE3, [
+    (12, dict(_TURN_BACK, head=[4, 8, -26]), "smooth"),
+    (22, dict(_TURN_BACK, head=[6, 10, -28], upper_arm_R=[-14, 2, 0], forearm_R=[-48, 0, 10], hand_R=[-20, 0, 0], grip_R="open"), "out"),
+    (28, dict(_TURN_BACK, head=[4, 10, -26], upper_arm_R=[-10, 2, 0], forearm_R=[-20, 0, 10], hand_R=[10, 0, 0], grip_R="relaxed"), "out"),
+    (44, dict(hips={"rot": [0, 0, -4]}, chest=[0, 0, -6], head=[2, 4, -10]), "smooth"),
+], 60)
+
+# ---- reactions
+ANIMS["r_royal"] = _act.gesture(IDLE3, [
+    (10, dict(chest=[-1, 0, 3], neck=[-6, 0, 8], head=[-9, 0, 12]), "smooth"),
+    (20, dict(chest=[-2, 0, 4], neck=[-7, 0, 9], head=[-10, -4, 13], hips={"rot": [-1, 0, 0]},
+              upper_arm_R=[-21, 6, -65], forearm_R=[-76, 0, -6], hand_R=[6, 0, 0], upper_arm_L=[-29, -6, 67], forearm_L=[-88, 0, 0]), "out"),
+    (34, dict(chest=[-2, 0, 4], neck=[-7, 0, 9], head=[-10, -5, 21], upper_arm_R=[-21, 6, -65], forearm_R=[-76, 0, -6], hand_R=[6, 0, 0], upper_arm_L=[-29, -6, 67], forearm_L=[-88, 0, 0]), "smooth"),
+    (46, dict(chest=[-2, 0, 4], neck=[-7, 0, 9], head=[-10, -5, 6], upper_arm_R=[-21, 6, -65], forearm_R=[-76, 0, -6], hand_R=[6, 0, 0], upper_arm_L=[-29, -6, 67], forearm_L=[-88, 0, 0]), "smooth"),
+    (58, dict(chest=[-2, 0, 4], neck=[-7, 0, 9], head=[-9, -4, 14], upper_arm_R=[-21, 6, -65], forearm_R=[-76, 0, -6], hand_R=[6, 0, 0], upper_arm_L=[-29, -6, 67], forearm_L=[-88, 0, 0]), "smooth"),
+    (72, dict(chest=[-1, 0, 2], neck=[-3, 0, 4], head=[-4, -2, 6]), "smooth"),
+], 84)
+ANIMS["r_titan"] = _act.gesture(IDLE3, [
+    (10, dict(chest=[-2, 0, 3], neck=[-8, 0, 6], head=[-12, 0, 10], hips={"rot": [-1, 0, 0]}), "smooth"),
+    (22, dict(chest=[-2, 0, 5], neck=[-7, 0, 9], head=[-12, 8, 14], hips={"loc": [0, 0.004, 0]}), "out"),
+    (50, dict(chest=[-2, 0, 6], neck=[-7, 0, 10], head=[-11, 10, 16], hips={"loc": [0, 0.004, 0]}), "smooth"),
+    (68, dict(chest=[-1.5, 0, 2], neck=[-5, 0, 4], head=[-6, 4, 6]), "smooth"),
+], 84)
+
+# the kept clips settle into the new stance (they ended on the old raised-hand idle)
+ANIMS["land"] = {"length": 10, "keys": [{"t": 0, "pose": STAND_LAND_READY, "ease": "snap"}, {"t": 1, "pose": LAND_V2, "ease": "out"},
+                                        {"t": 4, "pose": BOUNCE_V2, "ease": "smooth"}, {"t": 9, "pose": IDLE3}],
+                 "exposures": [[0, 1], [1, 2], [3, 1], [4, 2], [6, 2], [8, 2]], "pony_lift": 0.0}
+ANIMS.update(_wall.make_wall(sys.modules[__name__], BODY, "ishia", IDLE3))
+# ---- a look behind (owner, 26 Nov ~05:40: "glancing behind over their shoulder"): the turn is shared by hips, spine,
+# chest, neck and head (~100 deg in all, no joint past 34), the face rigid on the head bone, the hands where they rest
+ANIMS["i_back"] = _act.gesture(IDLE3, [
+    (12, dict(hips={"rot": [0, 0, -5]}, spine=[0, 0, -4], chest=[0, 0, -8], neck=[0, 0, -10], head=[-2, 0, -15]), "smooth"),
+    (24, dict(hips={"rot": [0, 0, -12]}, spine=[0, 0, -10], chest=[-1, 0, -18], neck=[-3, 0, -22], head=[-6, 2, -34]), "out"),
+    (46, dict(hips={"rot": [0, 0, -12]}, spine=[0, 0, -10], chest=[-1, 0, -18], neck=[-4, 0, -22], head=[-8, 3, -32]), "smooth"),
+    (60, dict(hips={"rot": [0, 0, -3]}, chest=[0, 0, -4], neck=[0, 0, -4], head=[-1, 0, -6]), "smooth"),
+], 72)
+# a human jump (owner, 26 Nov ~05:40: apex ~0.85-1.15 m, "not a 2.4 m superhero jump"; "keep jump poses compact and
+# tear-free"): the old tuck and landing squash were sized for 2.35 m and tore the garment at 640 px (the tunic at the hip,
+# Kai's coat over the knees). The air poses now go 40 % of the way back to the stance, the landing 50 %: a compact tuck
+# and a light give at the knees.
+def _soften(clip, stance, k):
+    for _k in clip["keys"]:
+        if _k["pose"] is not stance:
+            _st = dict(stance, squash=[1.0, 1.0, 1.0]) if "squash" in _k["pose"] else stance   # scale blends toward 1, not 0
+            _k["pose"] = blend(_k["pose"], _st, k)
+_soften(ANIMS["jump_stand"], IDLE3, 0.40)
+_soften(ANIMS["land"], IDLE3, 0.50)
+# no running and no ducking (owner, 26 Nov ~05:40: "walk only - no running, no sprinting, no ducking")
+for _gone in ("run", "run_stop", "skid", "jump_run", "run_start", "crouch", "crouch_idle", "crouch_walk"):
+    ANIMS.pop(_gone, None)
