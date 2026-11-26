@@ -73,6 +73,11 @@
 <script>
 (() => {
   "use strict";
+  // every <video> the engine creates (the giants' clips) buffers its whole in-memory source: with the browser's default
+  // preload ("metadata") Chrome read each blob's header and then cancelled the read, one net::ERR_ABORTED per clip
+  // (25 Nov 2026; preload "auto" set before the source loads them with none). The film's own <video> is in the page.
+  { const make = document.createElement.bind(document);
+    document.createElement = function (tag, opts) { const el = make(tag, opts); if (String(tag).toLowerCase() === "video") el.preload = "auto"; return el; }; }
   const M = /*MANIFEST*/null, FILM = /*FILM*/null, MUSIC = /*MUSIC*/null, POSTER = /*POSTER*/null, GIANTS = /*GIANTS*/null;
   const $ = (id) => document.getElementById(id);
   const total = Object.values(M).reduce((a, f) => a + f.size, 0);
@@ -125,7 +130,8 @@
       try {
         const res = await fetch(g.url, { priority: "low" });
         if (!res.ok) return;
-        window.ochreGiantUrls[g.file] = URL.createObjectURL(new Blob([await res.arrayBuffer()], { type: "video/mp4" }));
+        // "#<file>": the engine's player reads the format from the URL's ending (a bare blob: URL drew a warning per clip)
+        window.ochreGiantUrls[g.file] = URL.createObjectURL(new Blob([await res.arrayBuffer()], { type: "video/mp4" })) + "#" + g.file;
       } catch (e) { /* that giant streams from StreamingAssets instead */ }
     }));
     return giantsJob;
