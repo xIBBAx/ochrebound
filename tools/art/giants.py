@@ -671,7 +671,7 @@ def _bleed(rgb, a, thr=0.5):
     return out
 
 
-def extend_hem(aw, fw, always, deck_y, y_lim, rows_src=48):
+def extend_hem(aw, fw, always, deck_y, y_lim, rows_src=48, ref=None):
     """The King's and Queen's robes reach the lower deck (25 Nov 2026, the live audit D-02/D-03): Flow faded their hems
     into mist halfway down the top tier's openings, so through the arches they ended in mid-air over the far valley.
     They stand on the aqueduct's lower deck behind the top tier: in every column of a frame where the robe is solid in
@@ -684,7 +684,12 @@ def extend_hem(aw, fw, always, deck_y, y_lim, rows_src=48):
     with depth and shading toward the deck. The carrying starts 10 rows above the hem and eases in over 14 rows. Only the
     paper's fine grain (a 0.7 px high-pass, clipped) comes from the rows above. The first version mirrored the last 48
     rows back and forth, which turned every slanted fold and border band into a zigzag of chevrons. A piece's outermost
-    columns take the colour a few px inside it, so the clip's sky at a robe's outline can never run down as a blue streak."""
+    columns take the colour a few px inside it, so the clip's sky at a robe's outline can never run down as a blue streak.
+
+    `ref` (a dict, empty on the loops' first frame, the rest pose): that frame's carried robe is kept per column; in a later
+    frame, a column where something hangs lower than the robe's own hem (the King's bucket on its rope, a hand, poured
+    water) keeps that thing and shows the resting robe behind it, instead of carrying the thing's own colour down to the
+    deck as a dark slab (25 Nov 2026, seen in the King's water loop)."""
     IH, IW = aw.shape
     rows = np.arange(IH)[:, None]
     s = (aw > 0.97) & (rows > deck_y + 40)
@@ -767,8 +772,18 @@ def extend_hem(aw, fw, always, deck_y, y_lim, rows_src=48):
         lo_[r0:r1 + 1] = r0; hi_[r0:r1 + 1] = r1
     L = 12.0
     UP = 10                      # the carrying begins this many rows above the hem: the robe's last rows are Flow's mist
+    first = ref is not None and not ref
     for x in cols:
         h, stop = spans[int(x)]
+        if ref and int(x) in ref and h > ref[int(x)][0] + 6:
+            # something hangs below the robe's own hem here: it stays, and the resting robe is behind it
+            rh, r0, rc = ref[int(x)]
+            r1 = min(r0 + len(rc), stop, IH)
+            if r1 > r0:
+                ah = np.clip(aw[r0:r1, x], 0, 1)[:, None]
+                out_c[r0:r1, x] = ff[r0:r1, x] * ah + rc[:r1 - r0] * (1 - ah)
+                out_a[r0:r1, x] = 1.0
+            continue
         h = max(int(deck_y) + 8 + UP, h - UP)
         n = stop - (h - 3)
         k = np.arange(n); t = (k / max(1, n))[:, None]
@@ -787,6 +802,8 @@ def extend_hem(aw, fw, always, deck_y, y_lim, rows_src=48):
         c = orig * (1 - e) + c * e
         out_c[h - 3:stop, x] = np.clip(c, 0, top)
         out_a[h - 3:stop, x] = 1.0
+        if first:
+            ref[int(x)] = (spans[int(x)][0], h - 3, out_c[h - 3:stop, x].astype(np.float32).copy())
     return out_a, out_c
 
 
@@ -1040,6 +1057,7 @@ def video(name, clips, scale=0.94):
         res["local_m"] = [TITAN["cam"] - half_w + x0 / ppm_v - TITAN["factor"] * (TITAN["cam"] - TITAN["ref"]), 2 * TITAN["half_h"] - y0 / ppm_v]
         res.update({"layer_factor": TITAN["factor"], "ppm_tex": ppm_v * scale})
     rest_done = False
+    hem_ref = {}                  # extend_hem's carried robe on the rest pose (the first loop's first frame)
     for k, clip in clips.items():
         cap = cv2.VideoCapture(str(clip)); src_fps = cap.get(cv2.CAP_PROP_FPS) or 24.0
         raw = []
@@ -1094,7 +1112,7 @@ def video(name, clips, scale=0.94):
             if guard is not None:
                 aw = aw * guard
             if not titan:
-                aw, fw = extend_hem(aw, fw, always, deck_y, y1 - 12)
+                aw, fw = extend_hem(aw, fw, always, deck_y, y1 - 12, ref=hem_ref)
             if not titan:
                 sw = cv2.warpAffine(cv2.resize(al[i][1], (W, H), interpolation=cv2.INTER_NEAREST), M1, (IW, IH), flags=cv2.INTER_NEAREST)
                 occ = np.clip(always + band * cv2.dilate(sw & twin_struct, np.ones((19, 19), np.uint8)), 0, 1)
