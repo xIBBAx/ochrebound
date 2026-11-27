@@ -74,13 +74,18 @@ GitHub pushed; native exe built and smoke-run (Player.log 0 errors); WebGL deplo
   the same 118 BPM grid through the hand-over, no gap, no restart; the game's copy runs 40 ms ahead and the two overlap
   for the fade (one faint accent, +2.9 dB over the bed). The old behaviour, rebuilt the same way, is clearly different
   (the intro starting over). Not heard through speakers: recording the system's audio was not allowed.
+  That residual is now removed too (commit `963fb41b`, Workers `28c521b0`): the page sends its raw position and holds
+  full for 400 ms while the game lines its copy up silently against the page's clock (aim 10 ms ahead, measure, correct
+  up to four times), then the two cross over 350 ms. Production probes: the copies meet 16 ms and 3 ms apart (was 40 ms
+  at full volume). Rebuilt at the worst case (15 ms) and listened to with earshot: the same events at the same times as
+  the uninterrupted track, no extra accent, no measurable difference (cosine 0.98, loudness within 0.2 dB).
 - **The children's walk (owner, 27 Nov):** both walked with steps longer than their legs (Ishia 1.04, Kai 0.98 of leg
   length) on a 2 cm crouch, so the rig dropped them ~8 cm at every double support. From the measured human walk (Bandai
   `walk_normal`: steps 0.805 of the leg): at the same 1.5 m/s, Ishia 180 steps/min with 0.50 m steps, Kai 168 with
   0.535 m; heel strike 20 deg, no crouch, loose arms. All walking clips re-rendered for both; sprites regenerated from
   the new atlases (`CharacterArtImporter.ImportAll`).
 
-## Final end-to-end playtest (production, the owner's Chrome, build `a479f79c` / Workers `5892b12b`)
+## Final end-to-end playtest (production, the owner's Chrome, build `a479f79c` / Workers `5892b12b`; the music change after it, `963fb41b` / Workers `28c521b0`, touches only the hand-over and was re-proved on production: 0 errors, 0 failed requests, 19/19 videos, 144 Hz)
 
 Title (OCHREBOUND + Play) -> the film with the lo-fi track -> the golden breath -> the game on the bridge -> one hold up
 and over the Door stairs (Kai a step behind, no lag) -> the smith, carpenter, porter, bakery, scribe, the well (passed
