@@ -44,6 +44,7 @@ SA = ROOT / "unity/Ochrebound/Assets/StreamingAssets/giants"
 PPM, PAD, PLATE_H = 233.0, 200, 1774
 FACTOR = 0.88                                    # L1's parallax: the Titan lies on the range, at the range's depth
 MAG = np.float32([1.0, 0.0, 1.0])
+TOPX, PADX, MARGIN = 120, 64, 48                 # the pack's canvas: rows above the screen's top, columns past each side
 
 
 def rgb(p):
@@ -291,7 +292,9 @@ def _key_clip(job):
         import giants as gi
         x0, y0, x1, y1 = extra["box"]; drop = extra["drop"]; fade = np.load(extra["fade"])
         wp, hp, w_, h_ = extra["tex"]; tmp = Path(extra["tmp"])
-        Md = M.copy(); Md[1, 2] += drop
+        Md = M.copy(); Md[0, 2] += PADX; Md[1, 2] += drop + TOPX
+        EW, EH = CW + 2 * PADX, CH + TOPX
+        border = 0
     while True:
         ok, f = cap.read()
         if not ok:
@@ -310,9 +313,10 @@ def _key_clip(job):
             union |= cv2.warpAffine(a, Mu, (CW, CH + 400), flags=cv2.INTER_LINEAR) > 0.004
         else:
             col = to_game(f, a, T1, T2)
-            cw = cv2.warpAffine(col, Md, (CW, CH), flags=cv2.INTER_LANCZOS4)
-            aw = np.clip(cv2.warpAffine(a, Md, (CW, CH), flags=cv2.INTER_LINEAR), 0, 1) * fade
+            cw = cv2.warpAffine(col, Md, (EW, EH), flags=cv2.INTER_LANCZOS4)
+            aw = np.clip(cv2.warpAffine(a, Md, (EW, EH), flags=cv2.INTER_LINEAR), 0, 1) * fade
             cc, ac = cw[y0:y1, x0:x1] / 255, aw[y0:y1, x0:x1]
+            border = max(border, int((ac[0] > 0.06).sum()), int((ac[-1] > 0.06).sum()), int((ac[:, 0] > 0.06).sum()), int((ac[:, -1] > 0.06).sum()))
             straight = ink_soften.soften(np.dstack([np.clip(cc, 0, 1), ac]).astype(np.float32), ink_soften.STRENGTH["giant"])[..., :3]
             straight = gi._bleed(np.clip(straight, 0, 1), ac, 0.92)
             pc_ = np.zeros((hp, wp, 3), np.float32); pa_ = np.zeros((hp, wp), np.float32)
@@ -324,7 +328,7 @@ def _key_clip(job):
                 Image.fromarray((np.clip(np.dstack([pc_, pa_]), 0, 1) * 255 + 0.5).astype(np.uint8), "RGBA").save(extra["rest"])
         n += 1
     cap.release()
-    return k, n, union
+    return k, n, (union if mode == "union" else border)
 
 
 def pack(*args):
@@ -348,6 +352,7 @@ def pack(*args):
         union |= u
         print(k, n, "frames, top", int(np.nonzero(u.any(1))[0].min()) - 400, flush=True)
     top_px = int(np.nonzero(union.any(1))[0].min()) - 400
+    union_full = union                     # (CH + 400) rows: full row r is crop row r - 400
     union = union[400:]
     drop = max(0, 16 - top_px)             # his highest reach (the sheltering hand) 16 px under the screen's top
     # the mist bank (in the range's own place: he sinks into it as he lies lower) and the feet's melt
@@ -361,11 +366,24 @@ def pack(*args):
     ux = np.nonzero(union.any(0))[0]
     feet = np.clip((np.arange(CW)[None, :] - ux.min()) / 160.0, 0, 1); feet = feet * feet * (3 - 2 * feet)
     fade = (bank * feet).astype(np.float32)
+    # 27 Nov 2026 (owner: "a razor-flat horizontal crop slicing off the top of his outstretched hand"): the box was taken
+    # from union[400:], the reach WITHOUT the rows above the crop, and only then shifted down by `drop`; the sheltering
+    # hand (crop rows -56..0 before the drop, 16..72 after) lay above the box, which started at row 66 and cut it flat in
+    # every frame it was raised. Now the box is the whole measured reach after the drop, in a canvas TOPX rows taller
+    # (above the screen's top) and PADX wider each side, plus MARGIN of clear air on every side: nothing he does can end
+    # on a box line.
+    fade = np.pad(fade, ((TOPX, 0), (PADX, PADX)), mode="edge")
     fp = Path(tempfile.mkdtemp(prefix="orom_fade_", dir="/tmp/claude-1000")) / "fade.npy"; np.save(fp, fade)
-    shifted = np.zeros_like(union); shifted[drop:] = union[:CH - drop] if drop else union
+    EW, EH = CW + 2 * PADX, CH + TOPX
+    shifted = np.zeros((EH, EW), bool)
+    for er in range(EH):                   # ext row er = crop row er - TOPX = full row er - TOPX - drop + 400
+        fr_ = er - TOPX - drop + 400
+        if 0 <= fr_ < union_full.shape[0]:
+            shifted[er, PADX:PADX + CW] = union_full[fr_]
     vis = shifted & (fade > 0.004)
     yy, xx = np.nonzero(vis)
-    x0, y0, x1, y1 = int(max(0, xx.min() - 6)), int(max(0, yy.min() - 6)), int(min(CW, xx.max() + 7)), int(min(CH, yy.max() + 7))
+    x0, y0, x1, y1 = int(max(0, xx.min() - MARGIN)), int(max(0, yy.min() - MARGIN)), int(min(EW, xx.max() + 1 + MARGIN)), int(min(EH, yy.max() + 1 + MARGIN))
+    print("reach (ext canvas)", xx.min(), yy.min(), xx.max(), yy.max(), "box", x0, y0, x1, y1, flush=True)
     w_, h_ = x1 - x0, y1 - y0
     wp, hp = -(-w_ // 16) * 16, -(-h_ // 16) * 16
     OUT.mkdir(parents=True, exist_ok=True); SA.mkdir(parents=True, exist_ok=True)
@@ -390,16 +408,18 @@ def pack(*args):
     ra = np.asarray(Image.open(OUT / "rest.png"))[..., 3][hp - h_:, :w_] > 128
     rx0 = int(0.72 * w_)
     ry, rx = np.nonzero(ra[:, rx0:])
-    neck = (float(x0 + rx0 + rx.mean()), float(y0 + ry.min() + 0.55 * (ry.max() - ry.min())))
+    neck = (float(x0 - PADX + rx0 + rx.mean()), float(y0 - TOPX + ry.min() + 0.55 * (ry.max() - ry.min())))
     wp, hp, w_, h_ = int(wp), int(hp), int(w_), int(h_)
     res = {"version": 4, "kind": "titan", "fps": 24, "scale": 1.0, "plane": "titan", "name": "Orom-Bael",
-           "size_px": [CW, CH], "canvas_x0": x0c, "canvas_y0": y0c, "neck_px": list(neck), "deck_y_px": float(y1),
-           "box": [int(x0), int(y0), int(w_), int(h_)], "tex": [wp, hp, w_, h_], "loops": [],
+           "size_px": [CW, CH], "canvas_x0": x0c, "canvas_y0": y0c, "neck_px": list(neck), "deck_y_px": float(y1 - TOPX),
+           "box": [int(x0 - PADX), int(y0 - TOPX), int(w_), int(h_)], "tex": [wp, hp, w_, h_], "loops": [],
            "layer_factor": FACTOR, "ppm_tex": PPM,
-           "local_m": [(x0c + x0 - PAD) / PPM, (PLATE_H - (y0c + y0 - PAD)) / PPM],
+           "local_m": [(x0c + x0 - PADX - PAD) / PPM, (PLATE_H - (y0c + y0 - TOPX - PAD)) / PPM],
            "keyed": "chroma (magenta), whole figure every frame; ref " + ref_name, "top_px_min": int(top_px), "drop_px": int(drop),
            "look_radius": 0.16, "look_scale": 0.5, "mist_waist": [0.0, 0.0]}
-    for k, n, _ in res_w:
+    for k, n, bd in res_w:
+        if bd:
+            raise SystemExit(f"T {k}: {bd} px of him on the box border: the box must clear his whole reach")
         dst = SA / f"T_{k}.mp4"
         if json_only:
             res["loops"].append({"key": k, "laugh": k.startswith("laugh"), "file": f"giants/{dst.name}", "frames": int(n),

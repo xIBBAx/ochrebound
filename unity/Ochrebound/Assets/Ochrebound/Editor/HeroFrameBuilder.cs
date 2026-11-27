@@ -979,7 +979,7 @@ namespace Ochrebound.EditorTools
             for (int b = 0; b < 8; b++) { var s = AssetDatabase.LoadAssetAtPath<Sprite>($"{Dir}/B_bird_{b}.png"); if (s != null) frames.Add(s); }
             if (frames.Count > 1)
             {   // wings up -> down -> back up, as the far flocks fly
-                frames.Sort((a, b) => (b.rect.height / b.rect.width).CompareTo(a.rect.height / a.rect.width));
+                frames.Sort((a, b) => BirdLift(b).CompareTo(BirdLift(a)));
                 var cyc = new System.Collections.Generic.List<Sprite>(frames); for (int b = frames.Count - 2; b > 0; b--) cyc.Add(frames[b]);
                 echo.BirdFrames = cyc.ToArray();
                 var birds = new SpriteRenderer[13];
@@ -1150,6 +1150,28 @@ namespace Ochrebound.EditorTools
         }
 
         [Serializable] class BirdJ { public string file; public int w, h; public int[] at_px; }
+
+        static System.Collections.Generic.Dictionary<string, float> birdLift;
+        /// <summary>How high an ink bird's wings are (its painted stroke's h / w, as hero_frame.json records it): the key every
+        /// flap cycle is sorted by. The sprites carry clear air round their wings now (tools/art/bird_air.py, 27 Nov 2026),
+        /// so their own rects no longer say it; a sprite the json does not list falls back to its rect.</summary>
+        static float BirdLift(Sprite s)
+        {
+            if (birdLift == null)
+            {
+                birdLift = new System.Collections.Generic.Dictionary<string, float>();
+                string hj = File.Exists($"{Dir}/hero_frame.json") ? File.ReadAllText($"{Dir}/hero_frame.json") : "";
+                for (int b = 0; b < 16; b++)
+                {
+                    int at = hj.IndexOf($"\"B_bird_{b}.png\"", StringComparison.Ordinal);
+                    if (at < 0) continue;
+                    int e = hj.IndexOf('}', at);
+                    var bj = JsonUtility.FromJson<BirdJ>("{\"file\":" + hj.Substring(at, e - at + 1));
+                    if (bj != null && bj.w > 0) birdLift[$"B_bird_{b}"] = bj.h / (float)bj.w;
+                }
+            }
+            return birdLift.TryGetValue(s.name, out var v) ? v : s.rect.height / s.rect.width;
+        }
 
         static void AddBirds(string txt, Transform plane)
         {

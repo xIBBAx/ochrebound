@@ -1140,6 +1140,9 @@ def walkers():
         haze = np.array([0.80, 0.80, 0.82])
         col = col * 0.5 + haze * 0.5                                 # the far plane's air
         img = np.dstack([np.clip(col, 0, 1), pr[..., 3]])
+        # 2 px of clear air over the head and at both sides (27 Nov 2026, the border audit: the downscale shrank the cut-
+        # out's air to a fraction of a pixel, so the figure met its rect); none under the feet: they stand on the deck
+        img = np.pad(img, ((2, 0), (2, 2), (0, 0)))
         p = OUT / "far" / f"walker_{k}.png"
         Image.fromarray((img * 255 + 0.5).astype(np.uint8)).save(p); out.append(p.name)
     return out

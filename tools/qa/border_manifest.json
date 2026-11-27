@@ -1,0 +1,13 @@
+{
+ "about": "Edges of a drawing that are MEANT to meet something (tools/qa/border_clip_audit.py). Every other edge is exposed air and must never be touched on any frame. Each tag says why; sprite edges on the painting's own border are tagged by the audit itself from the rect json. Added 27 Nov 2026.",
+ "tags": [
+  {"glob": "flipbook porter_job/*", "edges": ["bottom"],
+   "why": "ground: each frame is a crop of the porter's canvas whose foot is the street he stands on (pivot_px y 4.3 px above it); his soles and the sacks he sets down rest on that line, outlines intact (checked at 3x)"},
+  {"glob": "sprite living/far/walker_*.png", "edges": ["bottom"],
+   "why": "ground: the tiny far walkers stand on the high aqueduct's deck (pivot at the feet, HeroFrameLiving); air above and at both sides since 27 Nov"},
+  {"glob": "flipbook */base.png", "edges": ["top", "bottom", "left", "right"],
+   "why": "an in-place book's still base is a patch of the painting laid back in its own place under the frames; its edges continue the plane it was cut from (book_seams.py: surroundings still); the frames over it are audited against it pixel by pixel"},
+  {"glob": "sprite S_awning_span.png", "edges": ["top", "bottom", "left", "right"],
+   "why": "attached: the span is cut from the planes and pinned at both ends (awning_span.json near_x/far_x; HeroFrameBuilder keeps the ends fixed): at the left it continues into the main awning, at the right past the post into the painted cloth; its corner contacts are those joins"}
+ ]
+}

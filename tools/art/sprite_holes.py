@@ -333,6 +333,14 @@ def rig_to_ships():
         near = cv2.dilate(f.astype(np.uint8), cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (2 * NEAR[name] + 1,) * 2)).astype(bool)
         la = np.clip((dk - 0.03) / 0.18, 0, 1) * near
         la = np.where(S[..., 3] > 0.9, 0, la)
+        # a rope that runs past the sprite's rect thins out into the sky over its last 12 px (27 Nov 2026, the border
+        # audit: the rigging met the rect's top, right and bottom at full strength, so as the ship sailed its ropes
+        # ended on straight lines)
+        hh_, ww_ = la.shape
+        yy_, xx_ = np.mgrid[0:hh_, 0:ww_]
+        edge = np.minimum(np.minimum(yy_, hh_ - 1 - yy_), np.minimum(xx_, ww_ - 1 - xx_)).astype(np.float32)
+        t_ = np.clip((edge - 1) / 12.0, 0, 1)
+        la = la * t_ * t_ * (3 - 2 * t_)
         a = S[..., 3] + la * (1 - S[..., 3])
         c = (S[..., :3] * S[..., 3:4] + orig_g[sl] * (la * (1 - S[..., 3]))[..., None]) / np.maximum(a[..., None], 1e-5)
         out = ART / sp["file"]

@@ -35,3 +35,12 @@ children's 9-10; the bucket raised to 16) so its rim, base and posts hide their 
 shadow, dust and footstep flecks follow the drawn feet; a rigid lean (<= 1.5 deg) and turn (<= 3.5 % narrower) only
 while the lane bends. Kai takes the same arc a step behind (the depth is the street's, by x); physics, spacing (>= 0.85 m)
 and jumps are untouched, and nothing collides with the well (no collider: no snagging).
+
+Checked on production (27 Nov 2026, Workers 70902c99 = 04162ffc, the owner's Chrome, headed, GPU): one continuous walk
+east through all four panels and back west, a frame every ~150 ms (542 frames, 0 console errors, 0 failed requests;
+`/mnt/d/ochrebound-tools/winnode/prop_strips.js` + `prop_strips.py`, strips in `winnode/out/prod_props_7090`). Every
+prop in the table above stays where the table says: the children pass in front of every shop, stall, stair and kiln
+(their lane is the walkway's front edge, so nothing of those can overlap them), and behind the well's rim, base and
+posts both ways; a jump at the well from behind it lands back on the curved lane (`well_proof.js ... jump 20200`,
+`winnode/out/prod_jump_7090`). Spacing is measured separately, in the editor's Play mode on the same route (kai_test:
+minimum gap 0.850 m, 0 frames under it).

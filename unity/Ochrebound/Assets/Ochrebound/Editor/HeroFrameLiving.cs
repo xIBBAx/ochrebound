@@ -237,7 +237,7 @@ namespace Ochrebound.EditorTools
             for (int b = 0; b < 8; b++) { var s = AssetDatabase.LoadAssetAtPath<Sprite>($"{Dir}/B_bird_{b}.png"); if (s != null) birdFrames.Add(s); }
             if (birdFrames.Count > 1)
             {
-                birdFrames.Sort((a, b) => (b.rect.height / b.rect.width).CompareTo(a.rect.height / a.rect.width));
+                birdFrames.Sort((a, b) => BirdLift(b).CompareTo(BirdLift(a)));     // the painted strokes' own shape (bird_air.py)
                 var cyc = new List<Sprite>(birdFrames); for (int b = birdFrames.Count - 2; b > 0; b--) cyc.Add(birdFrames[b]);
                 var r2 = VisibleLocal(L2.GetComponent<ParallaxLayer>().Factor, refCam.x, WmAll, halfW);
                 float mid = (r2.x + r2.y) * 0.5f + 2.5f;

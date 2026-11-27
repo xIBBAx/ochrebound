@@ -339,3 +339,79 @@ both ways, warped half way, colour and coverage by the same flow, blended by for
 clip made is untouched, encode settings as giants.py. Originals: ArtDirection/giants/pre_twos/. The Titan's 1-2 single
 "stalls" sit in near-static motion (steps of 0.5-1.6 levels, noise) and were left. Shake (phase correlation on each clip's
 still solid parts): <= 0.19 video px frame to frame on all 19 clips, so nothing shakes against the painting.
+
+## 27 Nov 2026 (session 185012d0): nothing cut, nothing ghosted (owner's URGENT steer, 08:00)
+
+The owner's screenshot: Orom-Bael's raised hand sliced flat against the sky; the King's lower body through the arches
+"glitchy, semi-transparent/ghosted, misaligned" with a stray red pennant at his hip; and the Queen the same ("this
+cropping is bad"). Root causes, each fixed in the pipeline that makes the clips:
+
+- **Titan (`orom_titan.py pack`).** The box was taken from `union[400:]`, his reach WITHOUT the rows above the crop,
+  and only then shifted down by `drop` (72 px, so his highest reach sits 16 px under the screen's top): the sheltering
+  hand lay at rows 16-72, the box began at row 66 and cut it flat on every raised frame. The pack now works on a canvas
+  120 rows taller and 64 px wider each side, the box is his whole measured reach plus 48 px of air on every side, and
+  the pack refuses to write if any loop puts alpha on the box border. All five loops re-packed (box [-4, -32, 1738, 531]);
+  nearest approach to any edge: 48 px (the hand), 50+ elsewhere.
+- **King and Queen (`giants.py video`).** Processed in a headroom canvas (240 rows above, 64 px each side), box = reach
+  plus 48 px. The Queen's crown was cut by Flow's own frame on 63-156 frames per loop: `crown_tracks` (SIFT, refined by
+  ECC on the head silhouettes) and `cap_fit` lay the key painting's crown above the frame's top row, placed by the
+  frame's own crown WIDTH at the cut (the dome widens steadily from its top, so the width says how deep the cut fell) and
+  stretched to meet the frame's crown edges; its colour melts into the frame over 8 rows. The rail's pennants that Flow
+  redrew next to the King were taken as his (`pennant_dupes` drops them; the game's own pennants stay in front).
+- **The robes through the arches.** Flow drew both robes fading into the valley's haze, and so did the key paintings it
+  started from, so every frame-based fix stretched haze into streaks. Each giant's lower robe is now one painting
+  (`tools/art/giant_robes.py`: the game's own view with his upper body as it ships and the robe's place in the arch
+  openings flat grey -> ChatGPT GPT-6.2, thinking High, thread "Edit Robe Image" -> SIFT affine back, colour by a quantile
+  map fitted on his own upper body -> `G?_robe.png`), laid behind the game's arches; the parapet's stone band hides the
+  join. In the openings the clip keeps only what is not its hazed robe (`arcade_props`: new against the loop's rest frame
+  allowing 3 px of sway, kept whole; dropped only when large, in the robe's zone and of its colour by Lab chroma, or a
+  sliver of the robe's own swaying outline): the Queen's ewer, the King's bucket and basket, bread, fruit, petals and
+  arms all stay. The poured water (`pour_px`: brighter than the rest frame, the pour's main body only) is drawn whole in
+  front of the arcade, never warped or sliced. `giant_dehaze.py` is no longer applied: the robe below the deck is
+  painted solid.
+- Gate: `tools/qa/border_clip_audit.py` (every frame of every giant video, flipbook, cut-out and the kids' atlases; 20 px
+  of clear air required on a giant's exposed edges).
+
+## 27 Nov 2026 (session 4861b08f): the last eight edges, and what the 1:1 peaks showed
+
+The 185012d0 renders left 8 of 201 audited assets failing: the Queen's completed crown came within 4-18 px of her box's
+top in all seven loops (her box allowed 48 px over Flow's frame; the cap uses up to 40), and the King's splash and the
+Queen's dropped fruit reached the box foot, which the nearer planes do not cover at every camera (7 % of the King's
+foot band at cam 21.6, 50 % of the Queen's at cam 29.0). `giants.py video` now keeps the room itself: `CAP_ROOM` (50 box
+px more above the Queen) and the foot rule (`FOOT_FADE` 60 / `FOOT_AIR` 23 box px: alpha fades to nothing 23 px above
+the box foot, applied after the painted robe and the pour are composited, so the splash thins out too; every robe and
+hem ends 60+ px above the foot and is untouched). `tools/art/giant_repack.py` applied the same to the shipped loops while
+the pipeline was fixed (backups in `pre_repack/`).
+
+Then the 1:1 peak sheets (`tools/qa/giant_peaks.py`) and a source-vs-render comparison at the same frames found two
+things no edge audit can see:
+
+- **Scraps of the King's hem on the painted robe.** `arcade_props` allowed the clip's robe 3 px of sway, then tested a
+  piece by the robe's chroma. His gold-embroidered hem swings 6-14 px as he leans to pour, and gold is not his robe's
+  blue-grey, so each swing stayed: a grey-gold scrap floating on the painted robe (help_water 70-140, a pale fleck in
+  laugh_ear). `robe_sway()`: a piece lying mostly in the robe's area whose pixels are nearly all (85 %) the rest frame's
+  own paint within 14 px is the robe moving, and goes. A real prop brings colours the robe never had there (the bucket's
+  wood, bread, petals, the ewer, a hand) and stays whole.
+- **The Queen's pour was lost.** `pour_px` took water only inside her matte and only where it was BRIGHTER than the
+  loop's first frame. She pours a hand's length from her gown, where her matte ends, and her stream falls over pale sky
+  and stone: 48 % of it passed, so she poured broken translucent slivers and a splash in blocks. The pour is now found
+  within 120 px of the giant (inside the box), "new" = brighter OR more than 16 levels off the rest frame under +-6 px of
+  shifts (a swaying hazed robe cancels out, water does not), holes inside the stream filled; a pale piece beside the
+  stream that lies on the robe and is the robe's own paint moved (`robe_sway` >= 0.7) is not water. Both pours now read
+  as one body of water from the vessel to the splash on the deck, and the King's sheet no longer shows his robe's
+  pattern through holes.
+
+`GIANT_DEBUG=1` with `GIANT_DRY` writes the two masks the arcade keeps (red: props, green: pour) next to each dry frame.
+All 14 King and Queen loops re-rendered from the fixed pipeline (27 Nov, 14:43-15:48 UTC). The fuller pours then showed
+two more edges, both now rules in `giants.py` and applied to the shipped loops by `giant_repack.py`:
+
+- **A pour's splash at the box's sides** (the King's reached his right side on frames 121-129, the Queen's came 13 px
+  from her left): in a water loop only, below the deck, alpha fades to nothing 23 px from either side, as at the foot.
+  Not in other loops: the Queen's fan hand dips into an arch 38 px from her side in `laugh`, a real prop, kept as drawn.
+- **The King's plume at Flow's own frame top** (laugh_lean 100-108: the feather's tip ran into the frame's top row and
+  ended on a 19 px straight line): where a drawing meets Flow's top row, its alpha rolls off over the 10 rows below, in
+  those columns only, so the tip ends soft, as a feather does. The Queen's crown is completed from the key painting
+  instead (`crowns`), so the rule skips her.
+
+Held frames: G1_laugh 55, G1_help_shade 3, G1_idle 1, repaired by `twos_fix.py` (0 left on all 14). Gates: border audit
+201 assets / 9,577 frames, 201 pass; cut_audit 0 cut frames; 1:1 peak sheets of every loop (`giant_peaks.py`) clean.
