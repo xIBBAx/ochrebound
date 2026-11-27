@@ -50,7 +50,7 @@ Pose(t), HandBack).
   played-through end time and hands back once; start and arrival poses exact, zero velocity at both ends, peak speed as
   planned; Reduced never travels and changes framing only under full paper; page, title, light and sound beats; caption
   limits, reading rate and plate contrast; the flow order.
-- PlayMode (`OpeningTests`, 3, in the real Sunlit Margin at a fixed 1/60 s step): input locked every frame; the body does
+- (27 Nov 2026: removed with the dropped Sunlit Margin game.) - PlayMode (`OpeningTests`, 3, in the real Sunlit Margin at a fixed 1/60 s step): input locked every frame; the body does
   not move; the last frame is the gameplay frame (position < 2 cm, lens exact); the page leaves a window inside the view;
   controls and sound return; holding skip lands on the same end state within the hold; without the flow there is no
   opening. The camera path is written to `Logs/opening_path.json`.
