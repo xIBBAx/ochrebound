@@ -1,0 +1,76 @@
+# Close-out: the 27 Nov 2026 08:00 steer, and what followed it
+
+The owner's URGENT steer of 27 Nov 08:00 (clipped Titan hand, the King's ghosted lower body and stray pennant, the
+Queen's cut crown, a systemic every-frame border audit, 1:1 peak proofs, dual ship), item by item, with the evidence.
+Live at the end: commit `a479f79c` on `feat/painterly-2d-ambience` = Workers `5892b12b`
+(https://ochrebound.ibrahim-sultan.workers.dev), native exe `D:\ochrebound-playtest\Ochrebound.exe` stamped `a479f79`.
+
+## 1. Orom-Bael (Titan): zero flat-cut arm or hand
+
+| Requirement | Status | Evidence |
+|---|---|---|
+| Diagnose where the cut originates | Done | `orom_titan.py pack` took the box from his reach without the rows above the crop, then shifted it down: the box began below the sheltering hand (ledger, `ArtDirection/giants/LEDGER.md`, session 185012d0) |
+| Union box over 100 % of frames + 48-64 px clear air, nothing within 20 px of an edge | Done | box `[-4,-32,1738,531]`; border audit nearest approach 48 px (help_shelter, the hand), 50+ elsewhere, all 5 loops PASS |
+| Full unclipped hand at peak reach | Done | `tools/qa/giant_peaks.py` T sheet: help_shelter f87 hand whole; 3x crop of the fingers, no flat line |
+| No pale matte halo; body 100 % opaque | Done | 3x of the raised hand over his real background: no fringe. Alpha = 1.000 from the head through the chest (rows 54-353 of 445); only the waist band thins into the valley mist, by the 24 Nov spec |
+
+## 2. The King (G1): solid lower body, crisp occlusion, the pour
+
+| Requirement | Status | Evidence |
+|---|---|---|
+| No ghosted / semi-transparent lower robe | Done | `giant_robes.py`: one painted robe per giant behind the game's arches. Before/after strips (live vs new) at the same frames |
+| Stone in front 100 % opaque, no leaky alpha | Done | giant alpha inside the aqueduct's stone (Depth-Anything split, eroded 3 px): <= 0.004 on every 4th frame of all 12 non-pour loops |
+| No glitchy leg/hip scraps in the arches | Done | `arcade_props` + `robe_sway()`: the gold hem's 6-14 px swing no longer survives as scraps (peak sheets, laugh_ear/help_water before/after) |
+| No stray pennant at the hip | Done | `pennant_dupes`; the rail's own pennants stay in front |
+| Water arcs over the parapet in front of the stone | Done | `pour_px` rewritten: whole curtain from the bucket to the splash; on-stone alpha in the pour loops is the water |
+
+## 3. Systemic audit of every animated asset
+
+| Requirement | Status | Evidence |
+|---|---|---|
+| `border_clip_audit.py`, every frame, all four edges, alpha > 15 | Done | 201 assets, 9,577 frames: **201 PASS, 0 FAIL** (`captures/qa/border_clip_report.json`) |
+| Giants: 20 px of air on every exposed edge | Done | King/Queen 27-73 px, Titan 48+ px (foot, crown room, pour sides, the plume's soft tip are rules in `giants.py`) |
+| Tagged (occluded / attached) edges listed and verified in the live render | Done | 13 tagged: porter (feet on the street), far walkers (feet on the deck, pivot at the feet), smith/carpenter/potter/scribe still bases, awning span, two sprites on the painting's border. 1:1 crops of production stills: no seam, no cut |
+| Queen crown/plume, arms, hem | Done | crown completed from the key painting (`crown_tracks`, `cap_fit`); peak sheets clean in all 7 loops |
+
+## 4. Proofs and gates
+
+| Gate | Result |
+|---|---|
+| 1:1 peak-frame proofs (Titan, King, Queen) | `giant_peaks.py` sheets, all loops |
+| `cut_audit.py --every 1` | 0 cut frames |
+| Freezes > 0.3 s | 0: production cadence 12,070 frames, max 34.7 ms, 0 over 50 ms (`pace_proof`, no captures inside the timed window) |
+| Skipped giant video frames | 0 of 6,272 presented |
+| Luma pops at rest <-> video switches | 0 across 7 moving regions, 2,122 frames (`cast_parity.py`), largest step 0.7/255 |
+| `net::ERR_ABORTED` / `MEDIA_ELEMENT_ERROR` | 0 |
+| HTTP 200, all assets + `StreamingAssets/giants` | 36/36, 19/19 |
+| Letterboxing 4:3 / 16:9 / 21:9 / 32:9 / portrait | correct bars, canvas inside the window, 0 errors |
+| Every web part < 25 MiB | largest 24 MiB |
+
+## 5. Dual ship
+
+GitHub pushed; native exe built and smoke-run (Player.log 0 errors); WebGL deployed and re-verified on production.
+
+## 6. "Keep existing objectives intact"
+
+| Objective | Status |
+|---|---|
+| far-plane-only `seam_seal`, fig tree untouched, `far_clean.py` | untouched since `04162ffc` (no diff in those tools or the plane art) |
+| Kai & Ishia: safe walk, ~1 m jump, turns, 2.5D around the well | Play-mode route: minimum spacing 0.850 m, 0 frames under; EditMode 86/86, PlayMode 11/11; well pass verified in production stills |
+| ZERO audio changes | One deliberate exception, see below |
+
+## After the steer (same day)
+
+- **Door stairs:** every riser was a wall to the movement model, so each step began from a stand and Kai fell 3.2 m
+  behind. Steppable risers are no longer walls: Kai stays 1.0-1.3 m behind on the stairs, both directions, in two
+  harnesses (Play-mode route; edit-mode walk test).
+- **Music hand-over (web):** the page's track was handed to the game before the game had decoded it; the seek was lost
+  and the track restarted at 0:00 (page 38.7 s, game offset 0.000). `WebMusic.cs` now decodes it during the golden
+  breath and resumes at the page's position (production: page 36.4 s, game 36.43 s). This is the one change to an audio
+  script; the track and its import settings are untouched. Verified by measuring the WebAudio start/stop offsets inside
+  the page; it has not been listened to by ear.
+- **The children's walk (owner, 27 Nov):** both walked with steps longer than their legs (Ishia 1.04, Kai 0.98 of leg
+  length) on a 2 cm crouch, so the rig dropped them ~8 cm at every double support. From the measured human walk (Bandai
+  `walk_normal`: steps 0.805 of the leg): at the same 1.5 m/s, Ishia 180 steps/min with 0.50 m steps, Kai 168 with
+  0.535 m; heel strike 20 deg, no crouch, loose arms. All walking clips re-rendered for both; sprites regenerated from
+  the new atlases (`CharacterArtImporter.ImportAll`).
