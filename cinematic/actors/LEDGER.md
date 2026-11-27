@@ -70,3 +70,7 @@ Built with `tools/art/flipbook.py v2 NAME clip_NAME_1.mp4 clip_NAME_2.mp4` + `in
   offsets; with the old matte below the feet the two errors happened to cancel).
 - Left as painted: pigeon d's soft warm glow on the wall is the painting's own light round the bird. Pigeon c's
   doorway keeps an inpaint smudge the half-size bird no longer hides (a ChatGPT repaint would close it).
+- 27 Nov 2026: carpenter loop b had two stretches made "on twos" (14 held frames, 12 % of its moving steps); each held
+  copy replaced by its neighbours' midpoint with `tools/art/twos_fix.py book .../flipbooks/carpenter b` (loops + clips
+  offsets/sizes and ink.json updated; originals in ArtDirection/flipbooks_pre_twos/carpenter). Every other worker,
+  porter and pigeon loop measured <= 5 % (noise). Pigeon c's doorway smudge: repainted, see ArtDirection/fill/PATCHES.md.

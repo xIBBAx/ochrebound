@@ -50,13 +50,15 @@ namespace Ochrebound.Core.Movement
 
         /// <summary>Arrive at a stand in exactly the distance the drawings asked for (BrakeTo: the last step lands on a
         /// footfall, then the weight settles): the speed follows sqrt(2 a d) for the distance left, braking at BrakeMin,
-        /// never above the stroll and never braking harder than BrakeMax.</summary>
-        float Arrive(float vx, float dt)
+        /// never above the stroll and never braking harder than BrakeMax. Turning back (noFaster) the stopping step keeps the
+        /// pace it began at and only brakes (27 Nov: it sped up the old way, against the stick, to reach its footfall).</summary>
+        float Arrive(float vx, float dt, bool noFaster = false)
         {
             int dir = MathF.Abs(vx) > 0.01f ? MathF.Sign(vx) : Facing;
             float vArrive = MathF.Sqrt(2f * T.BrakeMin * MathF.Max(0f, BrakeTo));
             float vt = dir * MathF.Min(vArrive, T.RunSpeed);
-            vx = MathF.Abs(vt) < MathF.Abs(vx) ? Mathx.MoveTowards(vx, vt, T.BrakeMax * dt) : Mathx.MoveTowards(vx, vt, T.GroundAccel * dt);
+            vx = MathF.Abs(vt) < MathF.Abs(vx) ? Mathx.MoveTowards(vx, vt, T.BrakeMax * dt)
+                 : noFaster ? vx : Mathx.MoveTowards(vx, vt, T.GroundAccel * dt);
             return BrakeTo <= 0.0006f ? 0f : vx;
         }
 
@@ -99,7 +101,7 @@ namespace Ochrebound.Core.Movement
                         if (TurnProgress >= 1f) { Turning = false; TurnProgress = 0f; }
                     }
                 }
-                else if (reversing && BrakeTo > 0f) vx = Arrive(vx, dt);                     // the stopping step first, then the turn
+                else if (reversing && BrakeTo > 0f) vx = Arrive(vx, dt, true);               // the stopping step first, then the turn
                 else if (reversing) vx = Mathx.MoveTowards(vx, 0f, T.SkidDecel * dt);      // slow to a stand first
                 else if (want != 0 && want != Facing && MathF.Abs(vx) <= 0.01f && T.TurnTime > 0f)
                 {   // standing and asked to go the other way: turn round first, unhurried

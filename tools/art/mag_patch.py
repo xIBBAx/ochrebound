@@ -56,6 +56,15 @@ SPECS = {
                            "lime plaster with subtle wear, ending on a stone plinth at the bottom, consistent with the wall above")},
     # Panel 3: the wall between the well and the pottery house had a see-through hole (the far city and sky showed
     # through: "a pasted blue sky patch with a crisp seam")
+    # Panel 3: the arched window niche above pigeon c's sill (27 Nov 2026, the known smudge left by 179baf87): where the
+    # painting's pigeon was taken out of the street plane a muddy dark smear runs down out of the niche over the sill and
+    # the wall at its right; the bird is a half-size Flow book now, so the smear showed round it and whole once it flew
+    "p3_niche": {"plane": "Panel3/L4.png", "box": [963, 785, 1323, 1055], "grey": [], "melt": 22, "only": [1093, 862, 1193, 982],
+                 "ask": ("the dark arched window niche in the middle of the stone wall has a muddy, dark, blotchy smear running "
+                         "down out of it over the stone sill below it and onto the wall at its right (where a bird was painted "
+                         "out): repaint the niche as a clean, simple dark arched opening with crisp edges and a little shadowed "
+                         "depth, and the stone sill and the warm plaster-and-stone wall round it clean and continuous, the same "
+                         "painted stone, wear and light as the rest of the wall; no bird, nothing new in it")},
     "p3_wellwall": {"plane": "Panel3/L4.png", "box": [1560, 960, 2120, 1380], "grey": "holes", "limit": [1660, 1020, 1960, 1440], "melt": 20,
                     "ask": ("the flat grey area is a hole in the house wall: fill it with the house's own stone-and-plaster "
                             "wall continuing naturally (the same courses, the same light), the well's wooden post and the "
@@ -136,6 +145,10 @@ def place(name, painting):
     yy, xx = np.mgrid[0:H, 0:W].astype(np.float32)
     d = np.minimum(np.minimum(xx, W - 1 - xx), np.minimum(yy, H - 1 - yy))
     w = np.clip(d / sp["melt"], 0, 1); w = w * w * (3 - 2 * w)
+    if "only" in sp:                       # just this rect of the box (canvas px), melted over `melt`: the rest stays exact
+        ox0, oy0, ox1, oy1 = sp["only"]
+        do = np.minimum(np.minimum(xx - (ox0 - x0), (ox1 - x0) - xx), np.minimum(yy - (oy0 - y0), (oy1 - y0) - yy))
+        wo = np.clip(do / sp["melt"], 0, 1); w = np.minimum(w, wo * wo * (3 - 2 * wo))
     fill_a = (w * cover).astype(np.float32)
     opening = (w * (1 - cover)).astype(np.float32)
     hole = w > 0

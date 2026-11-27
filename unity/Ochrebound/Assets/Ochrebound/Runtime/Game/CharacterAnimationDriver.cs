@@ -152,6 +152,7 @@ namespace Ochrebound.Game
                 bool chestHigh = wallSide != 0 && Physics2D.Raycast(Body.Position + new Vector2(0f, 1.0f), new Vector2(wallSide, 0f),
                                                                      Body.BoxSize.x * 0.5f + 0.08f, Body.WorldMask).collider != null;
                 var ws = wall.Step(true, chestHigh, Body.LastInput.X * wallSide, speed, dt);
+                if (arrived && stick && (speed <= 0.01f || Mathf.Sign(Body.RawInput.X) == Mathf.Sign(vx))) { arrived = false; Body.BrakeTo = -1f; }
                 if (m.Turning)
                 {
                     ResetGroundStates();
@@ -162,15 +163,17 @@ namespace Ochrebound.Game
                     ResetGroundStates();
                     WallPose(ws, wallSide, dt);
                 }
-                else if (speed > 0.01f || stopAt >= 0f && stopClip != null)
+                else if ((speed > 0.01f && !arrived) || stopAt >= 0f && stopClip != null)
                 {
                     landing = settling = false;
                     Travel(m, speed, dx, stick, ref locomotion);
                 }
                 else
                 {
-                    // standing: the stopping step's settle, a landing, then the idle loop
-                    startTravel = -1f; stopAt = -1f; stopClip = null; Body.BrakeTo = -1f;
+                    // standing: the stopping step's settle, a landing, then the idle loop (an arrived body still drifting
+                    // the last centimetres of its stop is held at a stand by the model: BrakeTo at its 0.0005 floor)
+                    startTravel = -1f; stopAt = -1f; stopClip = null;
+                    if (arrived && speed > 0.01f) Body.BrakeTo = 0.0005f; else { arrived = false; Body.BrakeTo = -1f; }
                     if (settling && (Anim.Current != "settle" || Anim.Finished)) settling = false;
                     if (landing && (Anim.Current != "land" || Anim.Finished)) landing = false;
                     if (settling) Mode = "settle";
@@ -189,7 +192,7 @@ namespace Ochrebound.Game
 
         void ResetGroundStates()
         {
-            startTravel = -1f; stopAt = -1f; stopClip = null; settling = landing = false;
+            startTravel = -1f; stopAt = -1f; stopClip = null; settling = landing = arrived = false;
             if (Body != null) Body.BrakeTo = -1f;
         }
 
@@ -236,7 +239,10 @@ namespace Ochrebound.Game
             // of a stopping step that begins on the next footfall
             float sx = Body.RawInput.X;
             bool reverse = stick && Mathf.Abs(m.Velocity.X) > 0.01f && Mathf.Sign(sx) != Mathf.Sign(m.Velocity.X);
-            if ((!stick || reverse) && stopAt < 0f) BeginStop(m, speed, stride);
+            // turning back from a shuffle (slower than TurnStepMinSpeed) the body just stops (the model's skid: a few cm)
+            // and turns: a whole stopping step from there took seconds, the body speeding up the wrong way to finish it
+            bool slowTurn = reverse && speed < TurnStepMinSpeed;
+            if ((!stick || reverse) && stopAt < 0f && !arrived && !slowTurn) BeginStop(m, speed, stride);
             if (stick && !reverse && stopAt >= 0f)
             {   // changed its mind: walk on (from inside the stopping step, the stride resumes from its footfall)
                 if (stopClip != null && stopTravel > 0f) phase = Mathf.Repeat(StopContactPhase() + stopTravel / stride, 1f);
@@ -279,8 +285,12 @@ namespace Ochrebound.Game
                     stopTravel += ad;
                     float u = sc != null && sc.StrideM > 0f ? stopTravel / sc.StrideM : 1f;
                     if (u >= 0.999f || speed <= 0.01f && Body.BrakeTo <= 0.002f)
-                    {   // the trailing foot is down beside the other: the weight settles
-                        stopAt = -1f; stopClip = null; Body.BrakeTo = -1f;
+                    {   // the trailing foot is down beside the other: the weight settles, and the body stands HERE. With the
+                        // last centimetres of its stop not yet run out (u reaches 1 a hair before BrakeTo does) the next frame
+                        // used to begin a fresh stop, a whole step more, speeding the body up again: held on the opposite
+                        // stick a child shuffled on the old way for seconds (Play mode, 27 Nov)
+                        stopAt = -1f; stopClip = null;
+                        arrived = speed > 0.01f; Body.BrakeTo = arrived ? 0.0005f : -1f;
                         settling = Has("settle"); if (settling) Anim.Play("settle", true);
                         Mode = settling ? "settle" : "idle";
                         if (!settling) Anim.Play("idle", true);
@@ -306,6 +316,10 @@ namespace Ochrebound.Game
         }
 
         string pendingStop;
+        bool arrived;   // a stopping step has ended: the body stands there (no fresh stop) until it is at rest or walks on
+        /// <summary>Turning back slower than this (m/s), the body skips the stopping step: the model's skid stops it in a
+        /// few cm and it turns at once.</summary>
+        public const float TurnStepMinSpeed = 0.9f;
 
         float StopContactPhase() => pendingStop == "walk_stop_l" ? 0.5f : 0f;
 
