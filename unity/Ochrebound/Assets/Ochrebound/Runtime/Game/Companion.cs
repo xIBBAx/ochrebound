@@ -37,6 +37,11 @@ namespace Ochrebound.Game
             if (input != null) input.Script = this;
             if (Body == null) Body = GetComponent<PlatformerController>();
             if (Leader != null) Leader.Filter = KeepApart;
+            if (Leader != null && Body != null)
+            {   // the bodies' own last word: neither steps nearer the other than Contact
+                Body.KeepClearOf = Leader; Leader.KeepClearOf = Body;
+                Body.KeepClear = Leader.KeepClear = Contact;
+            }
             drawings = GetComponent<CharacterAnimationDriver>();
         }
 
@@ -54,11 +59,52 @@ namespace Ochrebound.Game
             var lm = Leader.Model;
             float v = lm != null ? Mathf.Abs(lm.Velocity.X) : 0f;
             float brake = lm != null ? v * v / (2f * Mathf.Max(0.1f, lm.T.GroundDecel)) : 0f;
-            m.X *= Mathf.Clamp01((dist - Contact - brake) / Mathf.Max(0.01f, Personal - Contact));
+            // continuous: full stick at Personal, none at Contact + her braking distance (a cut from 0.27 to 1 at
+            // Personal, where Kai walks when he leads, left her stuttering there; the browser playtest, 26 Nov)
+            float lo = Mathf.Min(Contact + brake, Personal - 0.05f);
+            m.X *= Mathf.Clamp01((dist - lo) / Mathf.Max(0.01f, Personal - lo));
             return m;
         }
 
         float lm0() => Leader != null && Leader.Model != null ? Leader.Model.T.RunSpeed : 0f;
+
+        /// <summary>How far his body goes from here if his stick is let go now: the stop already under way, else the
+        /// drawings' stopping step (to the next footfall, then the step itself: up to ~1.1 m at the walk), else (the
+        /// edit-mode walk test, no live drawings) his plain deceleration.</summary>
+        float StopNow(float v)
+        {
+            if (v < 0.05f) return 0f;
+            if (Body.BrakeTo > 0f) return Body.BrakeTo;
+            if (Application.isPlaying && drawings != null && drawings.isActiveAndEnabled)
+            {
+                try { return drawings.PredictStopDistance(); } catch (System.Exception) { }
+            }
+            return v * v / (2f * Mathf.Max(0.1f, Body.Model.T.GroundDecel));
+        }
+
+        /// <summary>He never closes in on her past his own stop (owner, 24 Nov: "Kai must never overlap Ishia"). KeepApart
+        /// stops HER short of him; this stops HIM short of her: walking at her, his stick goes while his stop would still
+        /// end no nearer her than Personal, counting how far she goes meanwhile (on and away from him, her own stop when she
+        /// has let go, or towards him until KeepApart halts her at Contact). Without it a catch-up at 1.75 m/s, or her
+        /// turning back into him, ended with his stopping step inside her drawing (Play mode, 27 Nov).</summary>
+        float Closing(float x, float rel, float lvx, bool herStick)
+        {
+            if (Mathf.Abs(Body.Position.y - Leader.Position.y) > 1.3f) return x;     // a jump over him, the stairs
+            float toHer = rel > 0f ? -1f : 1f;
+            float vk = Body.Model.Velocity.X;
+            if (vk * toHer < 0.05f || x * toHer <= 0f) return x;                     // not walking at her
+            float v = Mathf.Abs(vk), stop = StopNow(v);
+            float tStop = 2f * stop / Mathf.Max(0.3f, v);
+            float dist = Mathf.Abs(rel), vh = lvx * toHer;                          // her pace away from him (+)
+            float hers;
+            if (vh >= 0f)
+            {
+                float herStop = Leader.BrakeTo > 0f ? Leader.BrakeTo : vh * vh / (2f * Mathf.Max(0.1f, Leader.Model.T.GroundDecel));
+                hers = herStick ? vh * tStop : Mathf.Min(vh * tStop, herStop);
+            }
+            else hers = -Mathf.Min(-vh * tStop, Mathf.Max(0f, dist - Contact));
+            return dist - stop + hers < Personal ? 0f : x;
+        }
 
         public MoveInput Sample(int step)
         {
@@ -77,13 +123,33 @@ namespace Ochrebound.Game
             float leaderX = Leader.Position.x;
             if (Mathf.Abs(Leader.LastInput.X) < 0.1f && Leader.BrakeTo > 0f && Mathf.Abs(lvx) > 0.01f) leaderX += Mathf.Sign(lvx) * Leader.BrakeTo;
             float d = leaderX + side * Gap - Body.Position.x;
+            // a street end ahead of her walk away from him: she will stop dead against it, so once his place behind where
+            // she will stand is within his own stop he lets go, as if she stood there already (from his walking place a
+            // step behind her, his stopping step, up to ~1.1 m, ended 0.48 m from her at the east end: Play mode, 27 Nov)
+            bool walled = false;
+            float stopK = Mathf.Max(StopDistance, StopNow(Mathf.Abs(Body.Model.Velocity.X)));
+            float hw = Leader.LastInput.X;
+            if (Mathf.Abs(hw) > 0.1f && Mathf.Sign(hw) == -side && Leader.Contacts.Grounded
+                && Mathf.Abs(Body.Position.y - Leader.Position.y) < 1.3f)
+            {
+                float look = Gap + stopK + 0.5f, clear = Leader.ClearAhead(hw, look);
+                if (clear < look)
+                {
+                    float dw = Leader.Position.x + Mathf.Sign(hw) * clear + side * Gap - Body.Position.x;
+                    if (dw * -side <= stopK) { walled = true; d = dw; }
+                }
+            }
             float x = 0f;
             bool ahead = false;
             // she is walking his way: he sets off with her at once and leads at her pace. Waiting for the usual start
             // distance let her close to ~0.7 m before he moved, and at her own top speed he could never win it back:
             // she stayed pinned at his shoulder, their drawings overlapping (native playtest, 24 Nov)
             // her stick, not only her speed: he sets off on the same step she does (the stick is read before her body moves)
-            float lix = Leader.LastInput.X;
+            // her stick as the player holds it (RawInput, before KeepApart eases it): leading her at her FILTERED pace
+            // fed back on itself (she eased off near him, he slowed to her eased pace, the gap never opened) and the two
+            // crawled at ~0.25 m/s back from the street's end (browser playtest, 26 Nov)
+            // (scripted drivers that steer her through her Filter leave RawInput empty: then her filtered stick)
+            float lix = Mathf.Abs(Leader.RawInput.X) > 0.1f ? Leader.RawInput.X : Leader.LastInput.X;
             bool stickToward = Mathf.Abs(lix) > 0.1f && Mathf.Sign(lix) == side;
             bool towardHim = stickToward || (Mathf.Abs(lvx) > 0.3f && Mathf.Sign(lvx) == side);
             // she walks off away from him: he follows a beat after her stick. Waiting until he was StartDistance from his
@@ -95,7 +161,7 @@ namespace Ochrebound.Game
             bool follow = stickAway && (step - awaySince) * Time.fixedDeltaTime >= FollowDelay;
             if (!ahead)
             {
-                if (!moving && (Mathf.Abs(d) > StartDistance || towardHim || (follow && d * side < 0f))) moving = true;
+                if (!moving && (Mathf.Abs(d) > StartDistance || towardHim || (follow && !walled && d * side < 0f))) moving = true;
                 // he lets go early enough that his own stopping step (to his next footfall, then the step) ends at his
                 // place: a stroll does not stop on a sixpence
                 // (the drawings' prediction only when the driver is live: in the edit-mode walk test, kai_test, it is not, and
@@ -105,7 +171,15 @@ namespace Ochrebound.Game
                 {
                     try { settleIn = drawings.PredictStopDistance(); } catch (System.Exception) { settleIn = StopDistance; }
                 }
-                bool herStick = Mathf.Abs(Leader.LastInput.X) > 0.1f;
+                // her stick held AND her body free to go: pushed against a street end (a wall she cannot step up) she is
+                // standing as far as his place goes. With her stick held there he crept on to his place until his own stick
+                // fell under the drawings' 0.1, and then their stopping step carried him up to ~1.1 m on, into her (Play
+                // mode, the street's east end, 27 Nov)
+                float hs = Leader.LastInput.X;
+                bool herPinned = Mathf.Abs(hs) > 0.1f && ((hs > 0f && Leader.Contacts.WallRight) || (hs < 0f && Leader.Contacts.WallLeft))
+                                 && !Leader.CanStepUp(hs);
+                bool herStick = Mathf.Abs(hs) > 0.1f && !herPinned && !walled;
+                if (walled) settleIn = Mathf.Max(settleIn, stopK);
                 if (moving && !towardHim && !herStick && Mathf.Abs(d) <= Mathf.Max(StopDistance, settleIn)) moving = false;
                 if (moving && Mathf.Abs(d) < StopDistance && Mathf.Abs(lvx) < 0.3f) moving = false;
                 if (moving)
@@ -117,6 +191,7 @@ namespace Ochrebound.Game
                     // one he steps up: zeroing the stick there left him stalled at the foot of the stair, kai_test 26 Nov)
                     var bc = Body.Contacts;
                     if (((x < 0f && bc.WallLeft) || (x > 0f && bc.WallRight)) && !Body.CanStepUp(x)) x = 0f;
+                    x = Closing(x, rel, lvx, herStick);
                 }
             }
             else moving = false;

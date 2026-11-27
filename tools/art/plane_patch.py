@@ -118,6 +118,8 @@ PATCHES = {
     "l2_cone": {"plane": "L2.png", "box": [2740, 1000, 3260, 1390], "rule": "magfill"},
     "l3_terrace": {"plane": "L3.png", "box": [1380, 1250, 2100, 1790], "rule": "magfill"},
     "p3_wellwall": {"plane": "Panel3/L4.png", "box": [1560, 960, 2120, 1380], "rule": "magfill"},
+    # 27 Nov 2026: pigeon c's niche on Panel 3, its painted-out bird's smear repainted (mag_patch.py p3_niche)
+    "p3_niche": {"plane": "Panel3/L4.png", "box": [963, 785, 1323, 1055], "rule": "magfill"},
 }
 
 

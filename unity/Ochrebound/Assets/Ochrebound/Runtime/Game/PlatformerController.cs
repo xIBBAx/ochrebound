@@ -39,6 +39,13 @@ namespace Ochrebound.Game
         /// <summary>While true the stick's sideways push is held back (a gesture unwinding to the standing drawing before
         /// the first step; at most ~0.2 s). Jumps still go through.</summary>
         public bool HoldMove { get; set; }
+        /// <summary>The other child (Companion sets both ways): at the same height no step brings this body nearer it than
+        /// KeepClear; where it already is nearer it may only move away. The last word under Companion's rules that keep the
+        /// two apart ahead of time (owner, 24 Nov: "Kai must never overlap Ishia").</summary>
+        public PlatformerController KeepClearOf;
+        public float KeepClear = 0.85f;
+        /// <summary>Steps this body was held by KeepClear (diagnostics: ~0 while the rules ahead of it work).</summary>
+        public int ClearHolds { get; private set; }
         /// <summary>Set by the drawings (CharacterAnimationDriver): with the stick released, arrive at a stand in exactly
         /// this many metres, so the stopping step ends on a footfall. Negative: none.</summary>
         public float BrakeTo { get; set; } = -1f;
@@ -90,6 +97,15 @@ namespace Ochrebound.Game
             if ((hitX && Mathf.Sign(push) == Mathf.Sign(v.x) || leaning) && push != 0f && Contacts.Grounded
                 && TryStep(p, new Vector2(push * Mathf.Max(Mathf.Abs(v.x * dt), 0.001f), 0f), out var stepped))
             { stepVisual -= stepped.y - p.y; p = stepped; hitX = false; StepsTaken++; }
+            if (KeepClearOf != null && Mathf.Abs(KeepClearOf.Position.y - p.y) < 1.3f)
+            {
+                float ox = KeepClearOf.Position.x, before = Position.x - ox, after = p.x - ox;
+                if (Mathf.Abs(after) < KeepClear && Mathf.Abs(after) < Mathf.Abs(before) - 1e-5f)
+                {
+                    p.x = ox + (before >= 0f ? 1f : -1f) * Mathf.Min(KeepClear, Mathf.Abs(before));
+                    hitX = true; ClearHolds++;
+                }
+            }
             p = Sweep(p, new Vector2(0f, v.y * dt), out bool hitY);
             // standing: settle onto the floor (a landing that ends inside the ground probe's reach would otherwise hover
             // there, up to 3 cm above the stone, because the model stops a grounded body's fall)
@@ -156,6 +172,20 @@ namespace Ochrebound.Game
         /// <summary>Is the wall this body leans on a riser it can step up (dir = +1 right, -1 left)? A script driving the
         /// stick (Companion) uses it to tell a street-end wall from a stair.</summary>
         public bool CanStepUp(float dir) => Contacts.Grounded && TryStep(Position, new Vector2(Mathf.Sign(dir) * 0.001f, 0f), out _);
+
+        /// <summary>How far this body can walk on (dir = +1 right, -1 left) before a wall it cannot step up, up to max (m):
+        /// the box is cast lifted by StepUp, so a stair's riser is no wall. Companion reads it off Ishia to know where a
+        /// street end will stop her.</summary>
+        public float ClearAhead(float dir, float max)
+        {
+            var size = CurrentBox - new Vector2(Skin * 2f, Skin * 2f);
+            var up = Position + new Vector2(0f, StepUp + Skin);
+            int n = Physics2D.BoxCast(Centre(up), size, 0f, new Vector2(Mathf.Sign(dir), 0f), solids, castHits, max + Skin);
+            float d = max;
+            for (int i = 0; i < n; i++)
+                if (castHits[i].distance > 0f) d = Mathf.Min(d, castHits[i].distance - Skin);   // (0: the box began inside it)
+            return Mathf.Max(0f, d);
+        }
 
         /// <summary>A riser no taller than StepUp, with room to stand on top: lift, move, settle onto the step.</summary>
         bool TryStep(Vector2 feet, Vector2 delta, out Vector2 result)

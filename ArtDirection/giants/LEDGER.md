@@ -324,3 +324,18 @@ shader's drifting waist is clear from 0.262.
   the paper's fine grain (0.7 px high-pass, clipped to 2 %) comes from the rows above; a piece's 6 outermost columns take
   the colour 7 px inside (the outline can carry the clip's sky). Both giants
   re-rendered (`giants.py video G1/G2`), then `giant_dehaze.py apply` again from a fresh backup of the new frames.
+
+## 27 Nov 2026: stalls inside the clips' motion (owner: "the giants jitter when they move")
+
+Measured, not guessed. In the GUI editor's Play mode every giant video frame and worker drawing held its 41.7 ms (0 holds
+over 60 ms, 0-2 skipped frames in 40 s); in the owner's Chrome on the live site (idle machine) the render loop held
+144 Hz (p99 7.2 ms) and every frame the browser presented for a giant advanced its clip by exactly one frame (0 skipped
+over 14 clips). With every CPU core busy the same walk dropped to ~83 fps (p95 20.8 ms, 74 frames over 25 ms) and the
+clips started skipping frames (83 ms media steps): the jitter he saw while the machine was rendering was mostly load.
+What was genuinely in the art: `tools/art/twos_fix.py` (frame t+1 that repeats frame t, between two frames that move,
+inside a moving stretch) found G1_laugh made "on twos" for long stretches (49 held frames, 29 % of its moving steps:
+stop-go judder) and two held frames in G1_help_shade. Each held copy is now the true midpoint of its neighbours (DIS flow
+both ways, warped half way, colour and coverage by the same flow, blended by forward-backward agreement); every pose the
+clip made is untouched, encode settings as giants.py. Originals: ArtDirection/giants/pre_twos/. The Titan's 1-2 single
+"stalls" sit in near-static motion (steps of 0.5-1.6 levels, noise) and were left. Shake (phase correlation on each clip's
+still solid parts): <= 0.19 video px frame to frame on all 19 clips, so nothing shakes against the painting.
