@@ -74,20 +74,26 @@ def stroll_pose(t, who, gaze_kind=None, gk=1.0):
     ph = t / L.LENGTH * 2 * math.pi
     tw = 7.0 * math.cos(ph)                        # pelvis yaw: the forward leg's hip leads
     bob = 0.013 if who == "ishia" else 0.012
+    # (27 Nov 2026, owner: "check how normally people walk"): no standing crouch under the walk. The hips ride at full
+    # height at mid-stance and are lowest just after each heel strike, bob 2.6 cm peak to peak (the measured adult walk's
+    # 3.7 cm, scaled to her 0.55 m legs); the 2 cm crouch plus a stride longer than her leg had made fix_reach drop her
+    # ~8 cm at every double support, a lunging bounce no person walks with
     pose = {
-        "hips": {"loc": [0.011 * math.sin(ph), 0, -0.020 - bob * math.cos(2 * ph - 0.6)],
+        "hips": {"loc": [0.011 * math.sin(ph), 0, -bob - bob * math.cos(2 * ph - 0.6)],
                  "rot": [3.0, 2.6 * math.sin(ph), tw]},
         "spine": [1, 0, -0.5 * tw], "chest": [-2.5, 0, -0.9 * tw],                # shoulders counter the pelvis ~10 deg
         "neck": [-2, 0, 0.25 * tw], "head": [1.0, 0, 0.35 * tw],                  # the head stays on the line of travel
-        "fingers_L": 0.30, "fingers_R": 0.30, "thumb_L": 0.22, "thumb_R": 0.22,
+        "fingers_L": 0.20, "fingers_R": 0.20, "thumb_L": 0.15, "thumb_R": 0.15,           # hands relaxed, never fists
         "knee_L": [0.02, -0.1, 0], "knee_R": [-0.02, -0.1, 0],
     }
     lag = 0.30                                      # the arms trail the legs ~0.05 cycle
-    A = 21.0 if who == "ishia" else 17.0
+    A = 18.0 if who == "ishia" else 17.0           # Bandai walk_normal: upper arm -30..+23 deg, a loose pendulum
     for side, sgn in (("L", 1.0), ("R", -1.0)):
         c = math.cos(ph - lag) * sgn                # +1: this arm at its most forward
         pose[f"upper_arm_{side}"] = [-A * c - 1.0, 35 * sgn, 3 * sgn]
-        pose[f"forearm_{side}"] = [-(7.0 + 23.0 * max(0.0, math.cos(ph - 0.55) * sgn) ** 1.3), 0, 0]
+        # the elbow only softens on the forward swing (measured 1-36 deg, mean 16): a forearm held bent read as a fist
+        # punched forward at the waist
+        pose[f"forearm_{side}"] = [-(6.0 + 16.0 * max(0.0, math.cos(ph - 0.55) * sgn) ** 1.3), 0, 0]
         pose[f"hand_{side}"] = [-3.0 - 5.0 * math.cos(ph - 1.25) * sgn, 0, 0]   # the wrist trails (relaxed, drooping)
     if who == "kai":
         # his near hand rides in the coat pocket; the shoulder still breathes with the walk
@@ -100,14 +106,16 @@ def stroll_pose(t, who, gaze_kind=None, gk=1.0):
     return gaze(pose, gaze_kind, gk)
 
 
-def stroll_swing(contact_y):
-    """Swing-foot keys (t, y, z, rot) between toe-off (7.2) and the next heel strike (12)."""
-    return [(8.2, 0.33, 0.075, 30), (9.4, 0.12, 0.105, 14), (10.6, contact_y + 0.13, 0.08, 0), (11.4, contact_y + 0.03, 0.03, -10)]
+def stroll_swing(contact_y, k=1.0):
+    """Swing-foot keys (t, y, z, rot) between toe-off (7.2) and the next heel strike (12); the trailing positions were
+    authored for a 0.57 m step and scale with the step (k = step / 0.57)."""
+    return [(8.2, 0.33 * k, 0.075, 30), (9.4, 0.12 * k, 0.105, 14), (10.6, contact_y + 0.13 * k, 0.08, 0), (11.4, contact_y + 0.03, 0.03, -10)]
 
 
 def gait(body, who, cycle_s, contact_y):
-    return L.Gait(body, SPEED, cycle_s, FACING, contact_y, T_OFF, stroll_swing(contact_y),
-                  strike=-14.0, toe_off=34.0, t_flat=1.2, t_roll=4.4)
+    k = SPEED * cycle_s / 2.0 / 0.57
+    return L.Gait(body, SPEED, cycle_s, FACING, contact_y, T_OFF, stroll_swing(contact_y, k),
+                  strike=-20.0, toe_off=34.0, t_flat=1.2, t_roll=4.4)    # heel first, toes up ~20 deg (people land 15-25)
 
 
 def stroll(body, who, g, drawings, gaze_kind=None, gk=1.0):

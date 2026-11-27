@@ -674,7 +674,11 @@ _IN = _A(IDLE3, chest=[-1.5, 0, 0], spine=[-0.8, 0, 0], hips={"loc": [0, 0, 0.00
 _SWAY = _A(IDLE3, hips={"loc": [-0.005, 0, -0.002], "rot": [0.5, -0.8, -1]}, head=[0, -0.5, 1.5])
 _PRE = _A(IDLE3, hips={"loc": [0, -0.012, 0.004], "rot": [2.5, 0, 0]}, upper_arm_L=[-8, 0, 0], upper_arm_R=[6, 0, 0], forearm_L=[-6, 0, 0])
 
-G3 = _act.gait(BODY, "ishia", 0.76, -0.22)
+# (27 Nov 2026, owner: "the walk of Ishia is so stupid ... how normally people walk"): measured human walking keeps the
+# step at ~0.8-0.9 of the leg (Bandai walk_normal: 0.805); at the owner's 1.5 m/s her 0.76 s cycle made 0.57 m steps on
+# 0.55 m legs (1.04), a lunge the IK could only reach by crouching. A brisk child's cadence instead: 180 steps a minute,
+# 0.50 m steps (0.9 of her leg), the heel landing ahead of a straight leg.
+G3 = _act.gait(BODY, "ishia", 0.667, -0.19)
 ANIMS["idle"] = _act.loop_idle(IDLE3, _IN, _SWAY)
 ANIMS["stand"] = {"length": 1, "keys": [{"t": 0, "pose": IDLE3}], "exposures": [[0, 1]]}
 ANIMS["walk"] = _act.stroll(BODY, "ishia", G3, 24)
