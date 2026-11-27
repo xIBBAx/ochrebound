@@ -5,6 +5,8 @@
   2. holes in the hair: small see-through slits that open in Kai's crown by the goggles when his head tips up (k_pin,
      k_scan, k_back, r_royal, r_titan) - transparent pockets the head's paint encloses, under 250 px, in the top fifth
      of the figure - are filled from the hair round them (colour and normal inpainted, class = the ring's class);
+  2b. crown pockets (27 Nov): the same slits walled in at half alpha but joined to the sky by their soft rim
+      (crown_notches), which 2. could not see;
   3. trousers through the coat: thin runs (<= 5 px) of cream paint with coat on both sides of the run, where the
      thigh pushes through the coat panel at the stride's extremes, take the coat round them.
 Edits art/build/<id>/frames/<clip>/NNN.png, NNN_n.png, NNN_m.png in place (back them up first), packed clips only.
@@ -67,6 +69,47 @@ def hair_holes(a8, mat):
     return out
 
 
+def crown_notches(a8, mat):
+    """27 Nov 2026 (T6 re-check on the shipped atlas): the slits under Kai's goggle strap on his upward looks (k_pin,
+    k_scan, k_back, r_royal, r_titan) were still there. They are walled in by paint at the half-alpha line, but
+    hair_holes measures holes at alpha < 250, where the soft rim joins them to the sky, so it skipped them. A pocket
+    here = a see-through region (alpha < 128) that does not reach the outside, under 400 px, in the top quarter of the
+    figure, in the hair (>= 40 % hair round it, under 10 % skin, cream or eye white), with its soft rim. The outline is
+    never touched."""
+    solid = a8 >= 128
+    ys, xs = np.nonzero(solid)
+    if ys.size == 0:
+        return np.zeros(a8.shape, bool)
+    top, bot = ys.min(), ys.max()
+    head = np.zeros(a8.shape, bool); head[top:top + int(0.25 * (bot - top))] = True
+    n, lb, st, _ = cv2.connectedComponentsWithStats((~solid).astype(np.uint8), 4)
+    H, W = a8.shape
+    out = np.zeros(a8.shape, bool)
+    for i in range(1, n):
+        x, y, w, h, ar = st[i]
+        if x == 0 or y == 0 or x + w >= W or y + h >= H or ar > 400:
+            continue                                  # the sky round the figure, or too big to be a slit
+        c = lb == i
+        if not (c & head).any():
+            continue
+        r7 = cv2.dilate(c.astype(np.uint8), np.ones((7, 7), np.uint8)).astype(bool) & ~c & solid
+        cl = mat[r7]
+        if cl.size == 0 or (cl == HAIR).mean() < 0.4 or np.isin(cl, (1, CREAM, 9)).mean() > 0.1:
+            continue                                  # in the hair (with its ink and strap), never by the face
+        out |= c
+    if out.any():
+        # with the pocket's own soft rim (alpha 128-250 round it, or a pale ring stays where it was), never the outline
+        outside = np.zeros(a8.shape, bool)
+        for i in range(1, n):
+            x, y, w, h, ar = st[i]
+            if x == 0 or y == 0 or x + w >= W or y + h >= H:
+                outside |= lb == i
+        near_out = cv2.dilate(outside.astype(np.uint8), np.ones((5, 5), np.uint8)).astype(bool)
+        rim = cv2.dilate(out.astype(np.uint8), np.ones((5, 5), np.uint8)).astype(bool) & (a8 < 250) & ~near_out
+        out |= rim
+    return out
+
+
 def coat_pokes(mat):
     cr = mat == CREAM
     out = np.zeros(mat.shape, bool)
@@ -91,7 +134,7 @@ def run(kid, check=False, sheet=None):
     K = kid.capitalize()
     atlas = json.loads((ROOT / f"unity/Ochrebound/Assets/Ochrebound/Art/Characters/{K}/{kid}_atlas.json").read_text())
     clips = [c["name"] for c in atlas["clips"]]
-    tot = {"frag": 0, "hole": 0, "poke": 0}; shown = []
+    tot = {"frag": 0, "hole": 0, "notch": 0, "poke": 0}; shown = []
     for clip in clips:
         d = ROOT / f"art/build/{kid}/frames/{clip}"
         for f in sorted(d.glob("[0-9][0-9][0-9].png")):
@@ -101,9 +144,11 @@ def run(kid, check=False, sheet=None):
             mk = np.asarray(Image.open(fm).convert("RGB")).copy()
             a8, mat = rgba[..., 3], mk[..., 0]
             fr = fragments(a8); ho = hair_holes(a8, mat); po = coat_pokes(mat) & (a8 >= 128)
-            if not (fr.any() or ho.any() or po.any()):
+            # Kai only: Ishia's see-through pockets up there are the open curl loops drawn above her goggles (27 Nov)
+            no = crown_notches(a8, mat) & ~ho if kid == "kai" else np.zeros(a8.shape, bool)
+            if not (fr.any() or ho.any() or no.any() or po.any()):
                 continue
-            tot["frag"] += int(fr.sum()); tot["hole"] += int(ho.sum()); tot["poke"] += int(po.sum())
+            tot["frag"] += int(fr.sum()); tot["hole"] += int(ho.sum()); tot["notch"] += int(no.sum()); tot["poke"] += int(po.sum())
             before = rgba.copy()
             if fr.any():
                 rgba[fr, 3] = 0; nrm[fr, 3] = 0; mk[fr] = 0
@@ -113,17 +158,24 @@ def run(kid, check=False, sheet=None):
                 nrm[..., :3] = cv2.inpaint(nrm[..., :3], m8, 3, cv2.INPAINT_TELEA)
                 rgba[ho, 3] = 255; nrm[ho, 3] = 255
                 mk[ho, 0] = HAIR; mk[ho, 1] = 0
+            if no.any():
+                # colour from the paint round the notch only (the sky beyond its mouth joins the mask, so it is never sampled)
+                m8 = (no | ((a8 < 128) & cv2.dilate(no.astype(np.uint8), np.ones((9, 9), np.uint8)).astype(bool))).astype(np.uint8)
+                rgba[no, :3] = cv2.inpaint(rgba[..., :3], m8, 4, cv2.INPAINT_TELEA)[no]
+                nrm[no, :3] = cv2.inpaint(nrm[..., :3], m8, 4, cv2.INPAINT_TELEA)[no]
+                rgba[no, 3] = 255; nrm[no, 3] = 255
+                mk[no, 0] = HAIR; mk[no, 1] = 0
             if po.any():
                 m8 = cv2.dilate(po.astype(np.uint8), np.ones((3, 1), np.uint8))
                 rgba[..., :3] = np.where(m8[..., None] > 0, cv2.inpaint(rgba[..., :3], m8, 3, cv2.INPAINT_TELEA), rgba[..., :3])
                 mk[po, 0] = COAT
-            if len(shown) < 12 and sheet:
-                shown.append((f"{clip}/{f.stem}", before, rgba.copy(), fr | ho | po))
+            if len(shown) < 30 and sheet:
+                shown.append((f"{clip}/{f.stem}", before, rgba.copy(), fr | ho | no | po))
             if not check:
                 Image.fromarray(rgba, "RGBA").save(f, optimize=True)
                 Image.fromarray(nrm, "RGBA").save(fn, optimize=True)
                 Image.fromarray(mk, "RGB").save(fm, optimize=True)
-    print(f"{kid}: fragments {tot['frag']} px, hair holes {tot['hole']} px, coat pokes {tot['poke']} px")
+    print(f"{kid}: fragments {tot['frag']} px, hair holes {tot['hole']} px, crown notches {tot['notch']} px, coat pokes {tot['poke']} px")
     if sheet and shown:
         tiles = []
         for name, b, a, m in shown:
