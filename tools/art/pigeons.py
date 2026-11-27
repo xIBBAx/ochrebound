@@ -364,7 +364,9 @@ def build(group, idle_clip, takeoff_clip):
         files, offs, sizes, cens = [], [], [], []
         for k, j in enumerate(hd["js"]):
             x, y, w, hh = t["bb"][j]
-            x0, y0, x1, y1 = max(0, x - 4), max(0, y - 4), min(bw, x + w + 4), min(bh, y + hh + 4)
+            # the bird's alpha is its track mask dilated 3 px and softened, so the crop clears the mask by 12 px (27 Nov
+            # 2026, the border audit: at +-4 px flight_0's first wingbeat lost the end of its body on a straight line)
+            x0, y0, x1, y1 = max(0, x - 12), max(0, y - 12), min(bw, x + w + 12), min(bh, y + hh + 12)
             fi = t["f"][j]
             a = soft(bird_only(take[fi], LB, cv2.dilate(t["m"][j].astype(np.uint8), np.ones((7, 7), np.uint8))), 0.8)[y0:y1, x0:x1]
             fn = f"{key}/w_{k:03d}.png"

@@ -608,6 +608,38 @@ def aqueduct_parts(inp):
     return soft(always), soft(band)
 
 
+def aqueduct_sam(img, near):
+    """The whole aqueduct as one object (27 Nov 2026, owner: "the King's lower body behind the arches looks glitchy,
+    ghosted, misaligned"): in the King's far view Depth Anything reads the left third of the upper arcade (the same stone,
+    hazier) as far, so nothing hid him there and his robe lay over its piers wherever Flow's own piers stood elsewhere.
+    SAM 2.1 (plate_layers.Sam) segments the arcade from prompts it can trust: stone that both the depth and the colour
+    tests call near (eroded), blue sky well away from any stone as negatives; a second pass adds points along the top
+    deck the first pass found, across the whole width. Returns a bool mask; aqueduct_depth takes the union."""
+    import plate_layers as pl
+    al, bd = aqueduct_parts(img)
+    col = (al + bd) > 0.5
+    sure = cv2.erode((near & col).astype(np.uint8), np.ones((15, 15), np.uint8)) > 0
+    if sure.sum() < 50:
+        return np.zeros(near.shape, bool)
+    hsv = cv2.cvtColor(img, cv2.COLOR_RGB2HSV)
+    sky = (hsv[..., 0] > 95) & (hsv[..., 0] < 125) & (hsv[..., 1] > 40) & ~(cv2.dilate((near | col).astype(np.uint8), np.ones((31, 31), np.uint8)) > 0)
+    rng = np.random.default_rng(3)
+    ys, xs = np.nonzero(sure); idx = rng.choice(len(ys), min(14, len(ys)), replace=False)
+    pos = [[int(xs[i]), int(ys[i])] for i in idx]
+    sy, sx = np.nonzero(sky)
+    neg = [[int(sx[i]), int(sy[i])] for i in rng.choice(len(sy), min(14, len(sy)), replace=False)] if len(sy) else []
+    top = int(np.nonzero(near.any(1))[0].min())
+    box = [0, max(0, top - 60), img.shape[1] - 1, img.shape[0] - 1]
+    s = pl.Sam(img)
+    m1 = s.mask(box, pos + neg, [1] * len(pos) + [0] * len(neg)) > 0
+    # the top deck the first pass found, sampled along the full width (a few rows inside its upper edge)
+    cols = np.nonzero(m1.any(0))[0]
+    deck = [[int(x), int(np.argmax(m1[:, x])) + 14] for x in np.linspace(cols.min() + 20, cols.max() - 20, 10).astype(int)] if len(cols) else []
+    m2 = s.mask(box, pos + deck + neg, [1] * (len(pos) + len(deck)) + [0] * len(neg)) > 0
+    m2 = cv2.morphologyEx(m2.astype(np.uint8), cv2.MORPH_OPEN, np.ones((5, 5), np.uint8)) > 0
+    return m2
+
+
 def aqueduct_depth(img, tag):
     """The aqueduct (and anything else as near) in a far view, from Depth Anything V2 (small, ONNX, local): the arcade
     a giant stands behind reads near and flat; the hills, the town and the sky seen through its arches read far (owner,
@@ -627,6 +659,7 @@ def aqueduct_depth(img, tag):
     near = cv2.morphologyEx(near, cv2.MORPH_OPEN, np.ones((5, 5), np.uint8))
     n, lb, st, _ = cv2.connectedComponentsWithStats(near, 8)
     near = np.isin(lb, [i for i in range(1, n) if st[i, 4] > 0.002 * near.size])
+    near = near | aqueduct_sam(img, near)       # 27 Nov 2026: depth alone missed hazy stretches of the arcade
     h, w = near.shape
     rows = np.arange(h)[:, None]
     has = near.any(0)
@@ -986,18 +1019,452 @@ TRIM = {("T", "laugh_stare"): 182,
         ("T", "laugh_grin"): 169, ("T", "laugh_roar"): 171}
 
 
+# Headroom canvas (owner, 27 Nov 2026: "no video, flipbook or sprite can ever clip a limb"): every giant is processed in
+# the game's view padded by PADT rows above and PADS columns at each side, and his box is his whole reach plus BOX_MARGIN
+# of clear air, so nothing he does can end on a box line or on the old window's top row. json coordinates stay in the
+# unpadded view (a box may start at a negative row: it simply begins above the old window).
+PADT, PADS, BOX_MARGIN = 240, 64, 48
+CAP_ROOM, FOOT_FADE, FOOT_AIR = 50, 60, 23   # box px (27 Nov 2026, tools/art/giant_repack.py did the same to the shipped
+                                             # loops): crown room; the foot's fade, of which the last FOOT_AIR rows are bare
+
+
+def flag_red(img):
+    """The rail's pennants: bright orange-red cloth (the robes' reds are darker or browner)."""
+    hsv = cv2.cvtColor(img, cv2.COLOR_RGB2HSV)
+    return ((hsv[..., 0] < 13) | (hsv[..., 0] > 170)) & (hsv[..., 1] > 120) & (hsv[..., 2] > 170)
+
+
+def pennant_dupes(m, fs, Bs, deck_y_h):
+    """Flow redraws the rail's pennants fluttering; where a frame's pennant sits a few px from the twin's, the change
+    matte takes it in, and next to the King's hip it passed as a prop he holds (owner, 27 Nov 2026: "a stray red pennant
+    fragment sticking out near his left hip on the rail"). A small piece of flag red, near the rail, near a pennant the
+    twin itself has, is the rail's, never his: dropped. The game draws its own pennants in front of him."""
+    red = flag_red(fs) & (m > 0)
+    near_twin = cv2.dilate(flag_red(Bs).astype(np.uint8), cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (41, 41))) > 0
+    rows = np.arange(m.shape[0])[:, None]
+    rail = (rows > deck_y_h - 70) & (rows < deck_y_h + 20)
+    n, lb, st, _ = cv2.connectedComponentsWithStats(red.astype(np.uint8), 8)
+    out = m.copy()
+    for i in range(1, n):
+        if st[i, 4] > 1500:
+            continue
+        c = lb == i
+        if (c & near_twin & rail).sum() >= 0.5 * st[i, 4]:
+            out[cv2.dilate(c.astype(np.uint8), np.ones((5, 5), np.uint8)) > 0] = 0
+    return out
+
+
+def sky_tabs(m, fs, band=60):
+    """Flow's repainted sky hanging from the clip's top row down to a plume or hat (27 Nov 2026: in the King's
+    help_bread, 46 frames carried a flat-topped tab of sky 31 px wide from his plume up to the top row, sky on sky but
+    ending on a straight line). From the matte's pixels in the top 3 rows that look like daylight sky (blue hue, some
+    saturation, bright), a flood through matte pixels that also look like sky; that region is dropped. The cream plume
+    and the navy hat are not sky and stop it."""
+    hsv = cv2.cvtColor(fs[:band], cv2.COLOR_RGB2HSV)
+    h, sat, v = hsv[..., 0], hsv[..., 1].astype(np.float32) / 255, hsv[..., 2].astype(np.float32) / 255
+    skyish = (h >= 92) & (h <= 128) & (sat >= 0.06) & (sat <= 0.6) & (v >= 0.66) & (m[:band] > 0)
+    if not skyish[:3].any():
+        return m
+    n, lb = cv2.connectedComponents(skyish.astype(np.uint8), connectivity=8)
+    seeds = np.unique(lb[:3][skyish[:3]])
+    out = m.copy()
+    out[:band][np.isin(lb, seeds[seeds > 0])] = 0
+    return out
+
+
+def top_slivers(m, band=40, max_area=400):
+    """Thin strips that join a giant to the clip's top row (redrawn sky above a plume): pieces of the top band that touch
+    row 0 and are small, and (27 Nov 2026: a 55 px strip of Flow's redrawn sky hung from the top row of the King's lean,
+    joined to his plume through the soft matte, so it was not a small piece) every run of matte hanging from row 0 less
+    than 4 rows deep. A real body part at the top runs deeper (the Queen's crown: crown_cap completes it)."""
+    t = m[:band].astype(np.uint8)
+    n, lb, st, _ = cv2.connectedComponentsWithStats(t, 8)
+    out = m.copy()
+    for i in range(1, n):
+        if st[i, 1] <= 6 and st[i, 4] < max_area:          # at or just under the top row (reflected border rows)
+            out[:band][lb == i] = 0
+    top = out[:8] > 0
+    depth = np.where(top.all(0), 8, np.argmin(top, 0))      # rows of matte hanging from row 0, per column
+    shallow = (depth > 0) & (depth < 4)
+    for r in range(4):
+        out[r, shallow] = 0
+    return out
+
+def runs(b, min_len):
+    d = np.diff(np.concatenate([[0], b.astype(np.int8), [0]]))
+    s, e = np.nonzero(d == 1)[0], np.nonzero(d == -1)[0]
+    return [(a, z) for a, z in zip(s, e) if z - a >= min_len]
+
+
+def arch_remap(aw, fw, alw, tst, y_from, y_to, x_lo, x_hi):
+    """Through the arches, the robe fills each of the GAME's openings pier to pier (owner, 27 Nov 2026: "his lower
+    robe/legs behind the stone arches look glitchy ... misaligned"). Flow redrew the aqueduct: its piers stand up to ~30
+    px from the game's, and behind them the clip has no robe, so the game's openings showed sky slots and straight-edged
+    robe panels. In every row of the arcade each game opening takes the clip's robe from the matching Flow opening (the
+    one it overlaps most), resampled across it: the drapery runs from pier to pier, the game's piers hide the joins."""
+    IH, IW = aw.shape
+    mx = np.tile(np.arange(IW, dtype=np.float32), (IH, 1))
+    my = np.tile(np.arange(IH, dtype=np.float32)[:, None], (1, IW))
+    changed = False
+    for r in range(max(0, int(y_from)), min(IH, int(y_to))):
+        g = runs(~alw[r, x_lo:x_hi], 12); f = runs(~tst[r, x_lo:x_hi], 12)
+        if not g or not f:
+            continue
+        for c, d in g:
+            best, ov = None, 0
+            for a, b in f:
+                o = min(d, b) - max(c, a)
+                if o > ov:
+                    best, ov = (a, b), o
+            if best is None or ov < 0.3 * (d - c) or abs((best[1] - best[0]) - (d - c)) > 0.6 * (d - c):
+                continue
+            a, b = best
+            xs = np.arange(c, d, dtype=np.float32)
+            mx[r, x_lo + c:x_lo + d] = x_lo + a + (xs - c + 0.5) * (b - a) / (d - c) - 0.5
+            changed = True
+    if not changed:
+        return aw, fw
+    aw2 = cv2.remap(aw, mx, my, cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE)
+    fw2 = cv2.remap(fw, mx, my, cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE)
+    return aw2, fw2
+
+
+def water_px(fw, aw, rows_ok):
+    """Poured water: bright, and white or pale blue-cyan (the robes are dark blue, the furs never fall below the rail)."""
+    f = np.clip(fw / 255.0, 0, 1).astype(np.float32)
+    mx, mn = f.max(2), f.min(2)
+    sat = (mx - mn) / np.maximum(mx, 1e-4)
+    hsv = cv2.cvtColor((f * 255).astype(np.uint8), cv2.COLOR_RGB2HSV)
+    cyan = (hsv[..., 0] >= 80) & (hsv[..., 0] <= 112) & (sat < 0.6)
+    w = (mx > 0.72) & ((sat < 0.18) | cyan) & (aw > 0.3) & rows_ok
+    w = cv2.morphologyEx(w.astype(np.uint8), cv2.MORPH_CLOSE, np.ones((5, 5), np.uint8))
+    w = cv2.morphologyEx(w, cv2.MORPH_OPEN, np.ones((3, 3), np.uint8))
+    n, lb, st, _ = cv2.connectedComponentsWithStats(w, 8)        # a stream or a splash, never a highlight on a robe
+    w = np.isin(lb, [i for i in range(1, n) if st[i, 4] >= 300 and st[i, 3] >= 30]).astype(np.float32)
+    return cv2.GaussianBlur(w, (0, 0), 1.0)
+
+
+def pour_px(fw, fw0, aw, rows_ok, robe_zone=None):
+    """The poured water alone (27 Nov 2026): water_px also takes Flow's own hazed robe below the deck (pale blue-grey,
+    in the matte), which then lay over the painted robe as pale blocks. The pour is new paint: it is what water_px
+    finds AND is clearly brighter than the same pixel in the loop's first frame (no water yet), as a stream or splash
+    of real size (300+ px, 30+ rows), never a sliver of the robe's sway."""
+    lum = lambda x: x @ np.float32([0.299, 0.587, 0.114])
+    # new paint, allowing 6 px of sway (27 Nov 2026): "brighter than the rest frame" alone held only 48 % of the
+    # Queen's stream, which falls over pale sky and stone; a swaying hazed robe cancels out under the shifts, water does not
+    d = np.full(fw.shape[:2], 1e9, np.float32)
+    for dy in (-6, -3, 0, 3, 6):
+        for dx in (-6, -3, 0, 3, 6):
+            d = np.minimum(d, np.abs(fw - np.roll(np.roll(fw0, dy, 0), dx, 1)).max(2))
+    w = water_px(fw, aw, rows_ok) * (((lum(fw) - lum(fw0)) > 0.07 * 255) | (d > 16))
+    b = (w > 0.5).astype(np.uint8)
+    b = cv2.morphologyEx(b, cv2.MORPH_CLOSE, np.ones((5, 5), np.uint8))
+    n, lb, st, _ = cv2.connectedComponentsWithStats(b, 8)
+    big = [i for i in range(1, n) if st[i, 4] >= 300 and st[i, 3] >= 30]
+    if not big or max(st[i, 4] for i in big) < 2000:          # no pour in this frame (before / after it)
+        return np.zeros(w.shape, np.float32)
+    # the pour is one body (stream and splash): its largest piece and what falls within 60 px of it; a lone bright
+    # patch on the robe elsewhere is the robe's haze catching light
+    main = lb == max(big, key=lambda i: st[i, 4])
+    near = cv2.dilate(main.astype(np.uint8), cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (121, 121))) > 0
+    keep = [i for i in range(1, n) if st[i, 4] >= 30 and (near & (lb == i)).any()]
+    if robe_zone is not None:     # a pale piece beside the stream that lies on the robe and is the robe's own paint moved
+        mi = max(big, key=lambda i: st[i, 4])         # (the King's swinging hem, the Queen's gown catching light) is no water
+        def robe_paint(i):
+            x, y, w_, h_ = st[i, :4]; c = lb[y:y + h_, x:x + w_] == i
+            return (c & robe_zone[y:y + h_, x:x + w_]).sum() >= 0.5 * st[i, 4] and robe_sway(fw, fw0, x, y, w_, h_, c) >= 0.7
+        keep = [i for i in keep if i == mi or not robe_paint(i)]
+    import scipy.ndimage as nd
+    b = nd.binary_fill_holes(np.isin(lb, keep)).astype(np.float32)        # the stream whole: no see-through specks
+    return cv2.GaussianBlur(b, (0, 0), 1.0)
+
+
+def robe_sway(fw, fw0, x, y, w, h, c, reach=14, step=2):
+    """Share of a piece's pixels that are the rest frame's own paint moved by up to `reach` px (27 Nov 2026): the King's
+    gold hem swings 6-14 px as he leans to pour; gold is not his robe's hue, so the hue test kept each swing as a
+    grey-gold scrap floating on the painted robe. A real prop (the bucket's wood, bread, petals, the ewer, a hand)
+    brings colours the robe never had there, so it never reaches the 85 % this is held to."""
+    H_, W_ = fw0.shape[:2]
+    piece = fw[y:y + h, x:x + w][c].astype(np.float32)
+    best = np.full(len(piece), 1e9, np.float32)
+    ys_, xs_ = np.nonzero(c)
+    for dy in range(-reach, reach + 1, step):
+        for dx in range(-reach, reach + 1, step):
+            yy_ = np.clip(ys_ + y + dy, 0, H_ - 1); xx_ = np.clip(xs_ + x + dx, 0, W_ - 1)
+            best = np.minimum(best, np.abs(piece - fw0[yy_, xx_].astype(np.float32)).max(1))
+    return float((best <= 32).mean()) if len(best) else 0.0
+
+
+def arcade_props(fw, fw0, aw, opening, robe, robe_hue, robe_edge=None):
+    """What the clip shows in the arch openings that is NOT the hazed robe (27 Nov 2026): a prop held low (the Queen's
+    ewer, the King's bucket, her fruit basket, a fan), an arm, bread, fruit and petals falling past. The robe there is
+    replaced by the painted one (giant_robes.py), so these must stay or they would vanish whenever they dip below the
+    parapet. A pixel is new when it differs from the loop's rest frame (fw0) by more than 32 levels even allowing 3 px of
+    sway (6 px let the gown's gold embroidery stand in for the ewer's gold: its side came out in steps); each new piece
+    is kept whole (holes filled, closed by 9 px, inside the clip's own matte), unless it is the robe itself: 300+ px,
+    mostly inside the robe's area and of the robe's own colour (Lab chroma; the King leaning: his hazed robe darkens). Petals and
+    fruit are smaller than that and pass. Returns a soft mask."""
+    m = (aw > 0.3) & opening
+    if not m.any():
+        return np.zeros(aw.shape, np.float32)
+    d = np.full(aw.shape, 1e9, np.float32)
+    for dy in (-3, 0, 3):
+        for dx in (-3, 0, 3):
+            sh = np.roll(np.roll(fw0, dy, 0), dx, 1)
+            d = np.minimum(d, np.abs(fw - sh).max(2))
+    new = (d > 32) & m
+    new = cv2.morphologyEx(new.astype(np.uint8), cv2.MORPH_OPEN, np.ones((3, 3), np.uint8))
+    new = cv2.morphologyEx(new, cv2.MORPH_CLOSE, np.ones((9, 9), np.uint8))
+    n, lb, st, _ = cv2.connectedComponentsWithStats(new, 8)
+    lab = cv2.cvtColor(np.clip(fw, 0, 255).astype(np.uint8), cv2.COLOR_RGB2LAB).astype(np.float32)
+    k = np.zeros(aw.shape, np.uint8)
+    for i in range(1, n):
+        area = st[i, 4]
+        if area < 60:
+            continue
+        x, y, w, h = st[i, :4]
+        c = (lb[y:y + h, x:x + w] == i)
+        # the robe's colour by chroma (Lab a*, b*): the hazed robes are pale, where hue means nothing (27 Nov 2026: a
+        # sliver of the Queen's swaying bell skirt, saturation 20/255, read 15-25 deg off her hue and stayed)
+        ca_ = np.median(lab[y:y + h, x:x + w, 1][c]); cb_ = np.median(lab[y:y + h, x:x + w, 2][c])
+        robe_hued = float(np.hypot(ca_ - robe_hue[0], cb_ - robe_hue[1])) < 12
+        if robe_hued and area >= 300 and (c & robe[y:y + h, x:x + w]).sum() >= 0.6 * area:
+            continue                                         # the robe swaying or darkening: the painted robe stays
+        if robe_hued and robe_edge is not None and (c & robe_edge[y:y + h, x:x + w]).sum() >= 0.6 * area:
+            continue                                         # a sliver of the clip robe's own outline swaying (any size)
+        if (c & robe[y:y + h, x:x + w]).sum() >= 0.6 * area and robe_sway(fw, fw0, x, y, w, h, c) >= 0.85:
+            continue                                         # the clip robe's trim swinging further than 3 px
+        cf = c.astype(np.uint8).copy(); ff = np.zeros((h + 2, w + 2), np.uint8)
+        pad = np.pad(cf, 1)
+        cv2.floodFill(pad, np.zeros((h + 4, w + 4), np.uint8), (0, 0), 2)
+        filled = (pad[1:-1, 1:-1] != 2)                       # the piece with its holes filled
+        k[y:y + h, x:x + w] |= filled.astype(np.uint8)
+    k = cv2.dilate(k, np.ones((5, 5), np.uint8)) & m.astype(np.uint8)
+    return cv2.GaussianBlur(k.astype(np.float32), (0, 0), 0.8)
+
+
+def lower_deck_top(alw):
+    """Per column, the top row of the stone that runs unbroken to the view's bottom (the lower tier)."""
+    IH, IW = alw.shape
+    rev = alw[::-1]
+    run = np.where((~rev).any(0), np.argmax(~rev, 0), IH)
+    top = (IH - run).astype(np.float32)
+    import scipy.ndimage as nd
+    return nd.grey_erosion(top, size=31, mode="nearest")
+
+
+def crown_tracks(fr, A, K, mattes=None, consecutive=True):
+    """Per frame, the similarity that carries the key painting's head onto the frame (key px -> frame px), for
+    crown_cap. When she lifts or tilts her head (the Queen's fan loop: up to 9 deg of roll) SIFT finds only 5-6
+    inliers on the head, which put the key's crown 10-30 px off; so SIFT (re-anchored to the painting when it is
+    strong, else composed frame to frame) only starts it, and ECC (cv2.findTransformECC) then fits the key's head
+    silhouette (the crown and the hair, key rows up to 260 px below its top) to the frame's own matte (`mattes`, half
+    res), counting only the rows the frame has: the crown's visible sides and the hair fix the pose, the dome the
+    frame lost follows from the painting (27 Nov 2026). The parameters are then smoothed over time (a loop: wrapped)."""
+    ys, xs = np.nonzero(K)
+    kt = int(ys.min())
+    hx = xs[ys < kt + 150]
+    hx0, hx1 = int(hx.min()), int(hx.max())
+    H, W = A.shape[:2]
+    sift = cv2.SIFT_create(nfeatures=2000)
+    bf = cv2.BFMatcher()
+
+    def win(T):
+        c = np.float32([[hx0 - 120, 0], [hx1 + 120, 0], [hx0 - 120, kt + 320], [hx1 + 120, kt + 320]])
+        c = c @ T[:, :2].T + T[:, 2]
+        m = np.zeros((H, W), np.uint8)
+        x0, x1 = int(max(0, c[:, 0].min())), int(min(W, c[:, 0].max()))
+        y0, y1 = int(max(0, c[:, 1].min())), int(min(H, c[:, 1].max()))
+        m[y0:y1, x0:x1] = 255
+        return m
+
+    def fit(ka, da, kb, db, need):
+        if da is None or db is None or len(ka) < 8 or len(kb) < 8:
+            return None, 0
+        mm = [m for m, n in bf.knnMatch(da, db, k=2) if m.distance < 0.75 * n.distance]
+        if len(mm) < need:
+            return None, 0
+        pa = np.float32([ka[m.queryIdx].pt for m in mm]); pb = np.float32([kb[m.trainIdx].pt for m in mm])
+        M, inl = cv2.estimateAffinePartial2D(pa, pb, method=cv2.RANSAC, ransacReprojThreshold=2.0)
+        if M is None or inl is None:
+            return None, 0
+        return M.astype(np.float64), int(inl.sum())
+
+    idx = sorted(fr) if isinstance(fr, dict) else list(range(len(fr)))
+    get = (lambda i: fr[i])
+    ga = cv2.cvtColor(A, cv2.COLOR_RGB2GRAY)
+    kA, dA = sift.detectAndCompute(ga, win(np.float64([[1, 0, 0], [0, 1, 0]])))
+    Ts = {}; T = np.float64([[1, 0, 0], [0, 1, 0]]); prev = None
+    for i in idx:
+        g = cv2.cvtColor(get(i), cv2.COLOR_RGB2GRAY)
+        m = win(T)
+        kf, df = sift.detectAndCompute(g, m)
+        Md, nd = fit(kA, dA, kf, df, 12)
+        if Md is not None and nd >= 25:
+            T = Md
+        elif prev is not None and consecutive:
+            D, ns = fit(prev[0], prev[1], kf, df, 10)
+            if D is not None and ns >= 10:
+                T = (np.vstack([D, [0, 0, 1]]) @ np.vstack([T, [0, 0, 1]]))[:2]
+        elif Md is not None:
+            T = Md
+        Ts[i] = T.copy(); prev = (kf, df)
+    if mattes is not None:
+        # ECC on the silhouettes at half resolution: template = the key's head band, input = the frame's matte padded
+        # with EP empty rows on top that the mask excludes (the frame has nothing there)
+        EP = 120
+        Kh = cv2.resize(K.astype(np.float32), (W // 2, H // 2), interpolation=cv2.INTER_AREA)
+        cx0, cx1 = max(0, (hx0 - 140) // 2), min(W // 2, (hx1 + 140) // 2)
+        cy1 = min(H // 2, (kt + 260) // 2)
+        tpl = cv2.GaussianBlur(Kh[:cy1, cx0:cx1], (0, 0), 1.5)
+        S = np.float64([[0.5, 0, 0], [0, 0.5, 0], [0, 0, 1]])
+        crop = np.float64([[1, 0, cx0], [0, 1, 0], [0, 0, 1]])
+        pad = np.float64([[1, 0, 0], [0, 1, EP], [0, 0, 1]])
+        crit = (cv2.TERM_CRITERIA_EPS | cv2.TERM_CRITERIA_COUNT, 200, 1e-6)
+        last = None
+        for i in idx:
+            mh = mattes[i].astype(np.float32)
+            inp = np.zeros((mh.shape[0] + EP, mh.shape[1]), np.float32); inp[EP:] = cv2.GaussianBlur(mh, (0, 0), 1.5)
+            msk = np.zeros(inp.shape, np.uint8); msk[EP + 1:] = 255
+            best = None
+            for T0 in ([Ts[i]] + ([last] if last is not None else [])):
+                W0 = pad @ S @ np.vstack([T0, [0, 0, 1]]) @ np.linalg.inv(S) @ crop
+                wm = W0[:2].astype(np.float32)
+                try:
+                    cc, wm = cv2.findTransformECC(tpl, inp, wm, cv2.MOTION_AFFINE, crit, msk, 5)
+                except cv2.error:
+                    continue
+                if best is None or cc > best[0]:
+                    best = (cc, wm)
+            if best is None:
+                continue
+            Wf = np.vstack([best[1].astype(np.float64), [0, 0, 1]])
+            Tf = np.linalg.inv(S) @ np.linalg.inv(pad) @ Wf @ np.linalg.inv(crop) @ S
+            a, b = Tf[0, 0], Tf[1, 0]; c, d = Tf[0, 1], Tf[1, 1]
+            sc = np.sqrt(abs(a * d - b * c)); ang = np.arctan2(b - c, a + d)     # the nearest similarity (no shear)
+            R = sc * np.float64([[np.cos(ang), -np.sin(ang)], [np.sin(ang), np.cos(ang)]])
+            # keep the head's centre where the affine fit put it
+            ctr = np.float64([(hx0 + hx1) / 2, kt + 120])
+            t = Tf[:2, :2] @ ctr + Tf[:2, 2] - R @ ctr
+            Ts[i] = np.hstack([R, t[:, None]]); last = Ts[i].copy()
+    # smooth (angle, log scale, tx, ty) over time; a loop wraps
+    P = np.array([[np.arctan2(Ts[i][1, 0], Ts[i][0, 0]), np.log(np.hypot(Ts[i][0, 0], Ts[i][1, 0])), Ts[i][0, 2], Ts[i][1, 2]] for i in idx])
+    if consecutive and len(idx) > 4:
+        import scipy.ndimage as nd
+        P = nd.gaussian_filter1d(P, 1.0, axis=0, mode="wrap")
+    out = {}
+    for j, i in enumerate(idx):
+        an, ls, tx, ty = P[j]; sc = np.exp(ls)
+        out[i] = np.float32([[sc * np.cos(an), -sc * np.sin(an), tx], [sc * np.sin(an), sc * np.cos(an), ty]])
+    return out, (kt, max(0, hx0 - 200), min(W, hx1 + 200))
+
+
+def crown_cap(A, K, T, info, M1p, E, IWp, IHp):
+    """The top of the head the clip's frame cut off (owner, 27 Nov 2026: the Queen's crown, flat-cut on every frame of
+    every loop: Flow's frame ends at her crown when she lifts her head). The key painting has the whole crown with sky
+    above it; its head band is carried onto the frame by the tracked similarity T. Returns (alpha, colour) in the
+    padded view over the whole head band, above AND inside the frame: the caller lays it above the frame's top row and
+    melts its colour into the frame's first rows, so the crown's rim runs on across the join."""
+    kt, x0, x1 = info
+    H, W = A.shape[:2]
+    band = np.zeros((H, W), np.float32)
+    band[:kt + 160, x0:x1] = 1.0
+    a = cv2.GaussianBlur((K > 0).astype(np.float32), (0, 0), 0.7) * band
+    Te = np.vstack([T, [0, 0, 1]]).astype(np.float64)
+    Te[1, 2] += E                                       # the frame's row 0 sits E rows down the extended canvas
+    He = H + E
+    ca = cv2.warpAffine(a, Te[:2].astype(np.float32), (W, He), flags=cv2.INTER_LINEAR)
+    cc = cv2.warpAffine(A.astype(np.float32), Te[:2].astype(np.float32), (W, He), flags=cv2.INTER_LANCZOS4, borderMode=cv2.BORDER_REPLICATE)
+    Mx = np.vstack([M1p, [0, 0, 1]]).astype(np.float64) @ np.float64([[1, 0, 0], [0, 1, -E], [0, 0, 1]])
+    aw = np.clip(cv2.warpAffine(ca, Mx[:2].astype(np.float32), (IWp, IHp), flags=cv2.INTER_LINEAR), 0, 1)
+    cw = cv2.warpAffine(cc, Mx[:2].astype(np.float32), (IWp, IHp), flags=cv2.INTER_LANCZOS4)
+    return aw, cw
+
+
+def _run_at(row, near_x):
+    """The run of True in `row` that contains near_x, or else the nearest one: (x0, x1) inclusive, or None."""
+    d = np.diff(np.concatenate([[0], row.astype(np.int8), [0]]))
+    st, en = np.nonzero(d == 1)[0], np.nonzero(d == -1)[0] - 1
+    if not len(st):
+        return None
+    k = int(np.argmin([0 if a_ <= near_x <= b_ else min(abs(a_ - near_x), abs(b_ - near_x)) for a_, b_ in zip(st, en)]))
+    return int(st[k]), int(en[k])
+
+
+def cap_fit(ca, cc, aw, raw_top):
+    """The painting's crown, fitted to the frame's at the cut (27 Nov 2026). Flow drew her crown a little wider and
+    differently tilted than the key painting, and the tracked pose can sit the painting's crown 10-30 px too low or
+    high, so the cap is placed by the frame itself: at the frame's first clean row (raw_top + 3) its crown run has a
+    width; the painting's crown (tracked pose: tilt and scale) is slid up or down until its own width at that row is
+    the same (the dome widens steadily from its top, so the width says how deep the cut fell), then stretched across x
+    so both its edges land on the frame's. Where the frame's crown does not reach the cut (her head lowered and whole)
+    there is no cap at all."""
+    r0 = int(raw_top) + 4                              # under the rows stabilisation may have filled by reflection
+    H_, W_ = ca.shape
+    cols = np.nonzero((ca > 0.5).any(0))[0]
+    if not len(cols):
+        return ca * 0, cc
+    mid = 0.5 * (cols.min() + cols.max())
+    fr_ = _run_at(aw[r0] > 0.5, mid)
+    if fr_ is None or fr_[1] - fr_[0] < 20 or abs(0.5 * (fr_[0] + fr_[1]) - mid) > 120:      # a chord under 20 px: < 1 px of dome lost
+        return ca * 0, cc
+    wf = fr_[1] - fr_[0] + 1
+    # the painting crown's width row by row (its top first)
+    rows = np.nonzero((ca > 0.5).any(1))[0]
+    top = int(rows.min())
+    r_star = None
+    for r in range(top, min(H_, top + 260)):
+        k = _run_at(ca[r] > 0.5, 0.5 * (fr_[0] + fr_[1]))
+        if k is not None and k[1] - k[0] + 1 >= wf:
+            r_star = r
+            break
+    if r_star is None:
+        return ca * 0, cc
+    dy = r0 - r_star                                       # slide the painting's crown so its width-wf row sits at r0
+    if abs(dy) > 90:
+        return ca * 0, cc
+    M = np.float32([[1, 0, 0], [0, 1, dy]])
+    ca = cv2.warpAffine(ca, M, (W_, H_), flags=cv2.INTER_LINEAR)
+    cc = cv2.warpAffine(cc, M, (W_, H_), flags=cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE)
+    kr = _run_at(ca[r0] > 0.5, 0.5 * (fr_[0] + fr_[1]))
+    if kr is None or kr[1] - kr[0] < 4:
+        return ca * 0, cc
+    (fx0, fx1), (kx0, kx1) = fr_, kr
+    sx = (fx1 - fx0 + 1) / float(kx1 - kx0 + 1)
+    if not 0.6 < sx < 1.6:
+        return ca * 0, cc
+    band = r0 + 12
+    mx = np.tile(np.arange(W_, dtype=np.float32), (band, 1))
+    mx = (kx0 - 0.5) + (mx - (fx0 - 0.5)) / sx             # output x -> cap x
+    my = np.tile(np.arange(band, dtype=np.float32)[:, None], (1, W_))
+    ca2, cc2 = ca.copy(), cc.copy()
+    ca2[:band] = cv2.remap(ca[:band], mx, my, cv2.INTER_LINEAR, borderMode=cv2.BORDER_CONSTANT)
+    cc2[:band] = cv2.remap(cc[:band], mx, my, cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE)
+    ca2[band:] = 0
+    return ca2, cc2
+
+
 def video(name, clips, scale=0.94):
     """Flow loops -> the clip's OWN 24 fps frames, matted and occluded, as a packed video (owner, 24-25 Nov 2026:
     "the original video's quality and motion as it is, nothing manipulated"; "crisp 1080p"): colour (straight, edges
     bled) over alpha (sRGB-encoded grey), H.264, one file per loop in StreamingAssets/giants, plus the rest pose (the
     loops' shared first frame) as a sprite in the key convention. At `scale` 0.94 the frames carry the far plane's own
-    density (219 px/m), so a 1080p or 1440p screen never upsamples them. The depth rule is aqueduct_parts()."""
+    density (219 px/m), so a 1080p or 1440p screen never upsamples them. The depth rule is aqueduct_parts().
+
+    27 Nov 2026 (owner: "fix the root cause so no video can ever clip a limb"): processed in a headroom canvas (PADT,
+    PADS); the box is the whole reach plus BOX_MARGIN; the King's and Queen's robes fill the game's arch openings (arch_remap), poured water stays in front
+    of the stone it falls down, the rail's pennants are never theirs (pennant_dupes) and stay in front of them, slivers
+    of sky at the clip's top row are dropped (top_slivers), and a head the clip's frame cuts is completed from the key
+    painting (crown_cap). The run prints, per loop, the alpha found on the box border and on the clip's own top row.
+    GIANT_DRY="i,j,..." renders those frames to ArtDirection/giants/dry/ and writes nothing else."""
+    import os
     sys.path.insert(0, str(Path(__file__).resolve().parent))
     import subprocess
     import tempfile
     import flipbook as fb
     import hero_frame_grade as hg
     import ink_soften
+    dry = [int(x) for x in os.environ.get("GIANT_DRY", "").split(",") if x.strip()]
     titan = name == "T"
     G = _dir(name)
     pj = json.loads((G / f"{name}_pair.json").read_text())
@@ -1007,57 +1474,95 @@ def video(name, clips, scale=0.94):
     H, W = A.shape[:2]
     M1 = np.float32(pj["to_input"]["M"]); T = np.float32(pj["colour"])
     IW, IH = pj["size"]
-    Bw = cv2.warpAffine(Bc, M1, (IW, IH), flags=cv2.INTER_LINEAR, borderMode=cv2.BORDER_REFLECT)
+    IWp, IHp = IW + 2 * PADS, IH + PADT
+    M1p = M1.copy(); M1p[0, 2] += PADS; M1p[1, 2] += PADT
+    padI = lambda m: np.pad(m, ((PADT, 0), (PADS, PADS)))
+    Bw0 = cv2.warpAffine(Bc, M1, (IW, IH), flags=cv2.INTER_LINEAR, borderMode=cv2.BORDER_REFLECT)
+    Bw = np.pad(Bw0, ((PADT, 0), (PADS, PADS), (0, 0)))
     if titan:
-        always = band = np.zeros((IH, IW), np.float32); twin_struct = None
+        always = band = np.zeros((IHp, IWp), np.float32); twin_struct = None; inp = None
     else:
         # the game's far view as it ships now (the planes after every repaint); the registration is unchanged
         view = G / f"{name}_view_now.png"
         inp = np.asarray(Image.open(view if view.exists() else G / f"{name}_input.png").convert("RGB"))
         always, band = aqueduct_depth(inp, f"{name}_game")
-        tw_a, tw_b = aqueduct_depth(Bw, f"{name}_twin")
-        twin_struct = ((tw_a + tw_b) > 0.5).astype(np.uint8)
+        tw_a, tw_b = aqueduct_depth(Bw0, f"{name}_twin")
+        always, band = padI(always), padI(band)
+        twin_struct = padI(((tw_a + tw_b) > 0.5).astype(np.uint8))
     region = cv2.dilate(K, np.ones((241, 241), np.uint8)).astype(bool)
-    if titan:
+    if titan:     # (the old Titan; Orom-Bael, the live one, is tools/art/orom_titan.py)
         kyb = np.nonzero(K.any(1))[0].max(); region[kyb + 15:] = False
     else:   # (25 Nov 2026) a round reach of 180 px: a square one cut the Queen's ewer and fan along straight lines
         region = cv2.dilate(K, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (361, 361))).astype(bool)
     static = ~region
-    Kw = cv2.warpAffine(K.astype(np.float32), M1, (IW, IH)) > 0.5
+    Kw = cv2.warpAffine(K.astype(np.float32), M1p, (IWp, IHp)) > 0.5
     ys, xs = np.nonzero(Kw)
     top = ys.min(); hgt = ys.max() - top
     by, bx = np.nonzero(Kw[top:top + max(8, hgt // 6)])
     neck = (float(bx.mean()), float(top + hgt * 0.28))
     deck_rows = np.nonzero((always + band > 0.5).any(1))[0] if not titan else np.array([], int)
     deck_y = float(deck_rows.min()) if len(deck_rows) else float(ys.max())
-    fade = np.ones((IH, IW), np.float32); hull = None
-    # one box for every loop: the giant's whole reach (the matte never leaves `region`), in the game's view
-    Rw = cv2.warpAffine(region.astype(np.uint8), M1, (IW, IH), flags=cv2.INTER_NEAREST) > 0
+    fade = np.ones((IHp, IWp), np.float32); hull = None
+    Rw = cv2.warpAffine(region.astype(np.uint8), M1p, (IWp, IHp), flags=cv2.INTER_NEAREST) > 0
     yy, xx = np.nonzero(Rw)
-    x0, y0, x1, y1 = max(0, xx.min()), max(0, yy.min()), min(IW, xx.max() + 1), min(IH, yy.max() + 1)
-    gate = None   # the Titan (25 Nov 2026): his silhouette gate, hull and mist-bank fade, made from his resting matte
-    guard = box_guard(IH, IW, (x0, y0, x1, y1)) if not titan else None
+    x0, y0 = max(0, xx.min() - BOX_MARGIN), max(0, yy.min() - BOX_MARGIN)
+    if name == "G2":     # the crown cap rises above Flow's frame by up to 40 px: room for it plus the 20 px of air
+        y0 = max(0, y0 - CAP_ROOM)
+    x1, y1 = min(IWp, xx.max() + 1 + BOX_MARGIN), min(IHp, yy.max() + 1 + (BOX_MARGIN if titan else 0))
+    if not titan:
+        y1 = min(IHp, yy.max() + 1)      # their feet are always behind the lower deck: the box ends at the view's foot
+    raw_top = int(round(PADT + M1[1, 2]))                  # the clip's own top row in the padded view
+    gate = None
+    guard = box_guard(IHp, IWp, (x0, y0, x1, y1)) if not titan else None
     w_, h_ = int(round((x1 - x0) * scale)), int(round((y1 - y0) * scale))
     wp, hp = -(-w_ // 16) * 16, -(-h_ // 16) * 16
     sa = ROOT / "unity/Ochrebound/Assets/StreamingAssets/giants"; sa.mkdir(parents=True, exist_ok=True)
     out_dir = ROOT / "unity/Ochrebound/Assets/Ochrebound/Art/HeroFrame/flipbooks" / f"giant_{name}"
     out_dir.mkdir(parents=True, exist_ok=True)
+    dry_dir = G / "dry"
+    if dry:
+        dry_dir.mkdir(exist_ok=True)
     hw, hh = W // 2, H // 2
     Bs = cv2.resize(Bc, (hw, hh), interpolation=cv2.INTER_AREA)
     Rs = cv2.resize(region.astype(np.uint8), (hw, hh), interpolation=cv2.INTER_NEAREST).astype(bool)
     Kcore = cv2.erode(cv2.resize(K, (hw, hh), interpolation=cv2.INTER_NEAREST), np.ones((9, 9), np.uint8))
     srgb = lambda x: np.where(x <= 0.0031308, x * 12.92, 1.055 * np.power(np.clip(x, 0, 1), 1 / 2.4) - 0.055)
+    ox, oy = PADS, PADT                                   # padded -> json (unpadded view) coordinates
     res = {"version": 4, "kind": "titan" if titan else "giant", "fps": 24, "scale": scale,
            "plane": "titan" if titan else "L2", "name": {"G1": "the King", "G2": "the Queen", "T": "the Titan"}.get(name, name),
-           "size_px": [IW, IH], "canvas_x0": pj["canvas_x0"], "canvas_y0": pj["canvas_y0"], "neck_px": neck, "deck_y_px": deck_y,
-           "box": [int(x0), int(y0), int(x1 - x0), int(y1 - y0)], "tex": [wp, hp, w_, h_], "loops": []}
+           "size_px": [IW, IH], "canvas_x0": pj["canvas_x0"], "canvas_y0": pj["canvas_y0"],
+           "neck_px": (neck[0] - ox, neck[1] - oy), "deck_y_px": deck_y - oy,
+           "box": [int(x0 - ox), int(y0 - oy), int(x1 - x0), int(y1 - y0)], "tex": [wp, hp, w_, h_], "loops": []}
     if titan:
         half_w = TITAN["half_h"] * TITAN["view_w"] / TITAN["view_h"]
         ppm_v = TITAN["view_w"] / (2 * half_w)
-        res["local_m"] = [TITAN["cam"] - half_w + x0 / ppm_v - TITAN["factor"] * (TITAN["cam"] - TITAN["ref"]), 2 * TITAN["half_h"] - y0 / ppm_v]
+        res["local_m"] = [TITAN["cam"] - half_w + (x0 - ox) / ppm_v - TITAN["factor"] * (TITAN["cam"] - TITAN["ref"]), 2 * TITAN["half_h"] - (y0 - oy) / ppm_v]
         res.update({"layer_factor": TITAN["factor"], "ppm_tex": ppm_v * scale})
+    # the game's own pennants on the rail stay in front of the King and Queen (they are on the aqueduct, nearer)
+    if not titan:
+        gp = padI(flag_red(inp).astype(np.float32))
+        rows_p = np.arange(IHp)[:, None]
+        gp *= ((rows_p > deck_y - 90) & (rows_p < deck_y + 12))
+        always = np.maximum(always, cv2.GaussianBlur(cv2.dilate(gp, np.ones((3, 3), np.uint8)), (0, 0), 0.8))
+        alw_b = always > 0.5
+        lowtop = lower_deck_top(alw_b)
+        gxs = np.nonzero(Kw.any(0))[0]
+        gx_lo, gx_hi = max(0, int(gxs.min()) - 200), min(IWp, int(gxs.max()) + 200)
+        # the arcade: from below the parapet's deck down to the lower tier
+        arc_from = deck_y + 25
+        arc_to = float(np.median(lowtop[gx_lo:gx_hi]))
     rest_done = False
-    hem_ref = {}                  # extend_hem's carried robe on the rest pose (the first loop's first frame)
+    hem_ref = {}
+    # the painted lower robe (tools/art/giant_robes.py, 27 Nov 2026): one still painting behind the game's own arches,
+    # in the game's palette; the clip's own (hazed, streaked) robe in the arch openings is cleared
+    robe_a = None
+    if not titan and (G / f"{name}_robe.png").exists() and (G / f"{name}_robe_open.npy").exists():
+        Rb = np.asarray(Image.open(G / f"{name}_robe.png").convert("RGBA")).astype(np.float32) / 255
+        robe_a = padI(Rb[..., 3]); robe_c = np.pad(Rb[..., :3], ((PADT, 0), (PADS, PADS), (0, 0)))
+        robe_open = cv2.GaussianBlur(padI(np.load(G / f"{name}_robe_open.npy").astype(np.float32)), (0, 0), 0.7)
+        robe_area = cv2.dilate(padI(np.load(G / f"{name}_robe_mask.npy").astype(np.uint8)), np.ones((25, 25), np.uint8)) > 0
+        print(f"{name}: painted lower robe {int((robe_a > 0.5).sum())} px; arcade openings cleared {int((robe_open > 0.5).sum())} px", flush=True)
+    print(f"{name}: box (padded) {x0},{y0}-{x1},{y1}  json box {res['box']}  tex {res['tex']}  raw top row {raw_top}", flush=True)
     for k, clip in clips.items():
         cap = cv2.VideoCapture(str(clip)); src_fps = cap.get(cv2.CAP_PROP_FPS) or 24.0
         raw = []
@@ -1071,63 +1576,151 @@ def video(name, clips, scale=0.94):
         raw = raw[:TRIM.get((name, k), len(raw))]
         fr = [cv2.resize(f, (W, H), interpolation=cv2.INTER_AREA) for f in raw]; del raw
         fr = fb.colour_lock(fb.stabilise_to(fr, A, static), A, static)
-        al = []
-        for f in fr:
+        n = len(fr)
+        todo = sorted(set([0] + [i for i in dry if i < n])) if dry else list(range(n))
+        crowns = None; hm = {}
+        al = {}
+        for i in todo:
+            f = fr[i]
             fs = cv2.resize(f, (hw, hh), interpolation=cv2.INTER_AREA)
             m, d = matte_pair(fs, Bs, Rs, keep_frac=0.004, reach=150 if titan else 100)
             if not titan:
                 m = giant_tidy(m, Kcore, Rs)
+                m = pennant_dupes(m, fs, Bs, (deck_y - PADT - M1[1, 2]) * hh / IH)
+                if name == "G2":
+                    hm[i] = m.copy()                   # her head's matte: crown_tracks fits the painting's head to it
+                else:
+                    m = top_slivers(sky_tabs(m, fs))
             if titan:
                 m = body_only(decloud(m, fs), Kcore)
                 if gate is None:
                     gate, shoulders = titan_gate(m, K)
                 m = titan_tidy((m.astype(np.float32) * gate > 0.5).astype(np.uint8), shoulders, cloud_px(fs))
                 if hull is None:
-                    # solid past his chin and hands, then an uneven bank of valley mist, never a straight line; the
-                    # hull spans his resting matte and the key matte, so no vertical step is left at either end
-                    m0w = cv2.warpAffine(cv2.resize(m.astype(np.float32), (W, H), interpolation=cv2.INTER_LINEAR), M1, (IW, IH)) > 0.5
+                    m0w = cv2.warpAffine(cv2.resize(m.astype(np.float32), (W, H), interpolation=cv2.INTER_LINEAR), M1p, (IWp, IHp)) > 0.5
                     mouth = float(np.nonzero(Kw.any(1))[0].min() + 0.6 * np.ptp(np.nonzero(Kw.any(1))[0]))
-                    hull, fade = titan_body(Kw | m0w, float(y1), roof_top=near_roofs(Bw, mouth, y1))
+                    hull, fade = titan_body(Kw | m0w, float(y1 - BOX_MARGIN), roof_top=near_roofs(Bw, mouth, y1 - BOX_MARGIN))
             soft = np.clip((cv2.GaussianBlur(d, (0, 0), 0.6) - 7.0) / 9.0, 0, 1)
             a = np.where(cv2.erode(m, np.ones((3, 3), np.uint8)) > 0, 1.0, soft * cv2.dilate(m, np.ones((3, 3), np.uint8))).astype(np.float32)
             seen = (d < 10).astype(np.uint8)
-            al.append((a, seen))
-        n = len(fr)
+            al[i] = (a, seen)
+        if name == "G2":
+            crowns = crown_tracks({i: fr[i] for i in todo}, A, K, hm, consecutive=not dry)
         tmp = Path(tempfile.mkdtemp(prefix=f"giant_{name}_{k}_", dir="/tmp/claude-1000"))
-        covered = []
-        for i in range(n):
-            a = np.median(np.stack([al[(i - 1) % n][0], al[i][0], al[(i + 1) % n][0]]), 0)
+        covered = []; edge_max = 0; rawtop_max = 0; edge_frames = 0; fw0 = None; aw0 = None; robe_hue = (128.0, 128.0); robe_zone = None; robe_edge = None
+        for i in todo:
+            if dry:
+                a = al[i][0]
+            else:
+                a = np.median(np.stack([al[(i - 1) % n][0], al[i][0], al[(i + 1) % n][0]]), 0)
             a = cv2.resize(a, (W, H), interpolation=cv2.INTER_LINEAR)
-            fw = cv2.warpAffine(fr[i].astype(np.float32), M1, (IW, IH), flags=cv2.INTER_LANCZOS4)
-            aw = np.clip(cv2.warpAffine(a, M1, (IW, IH), flags=cv2.INTER_LINEAR), 0, 1)
+            fw = cv2.warpAffine(fr[i].astype(np.float32), M1p, (IWp, IHp), flags=cv2.INTER_LANCZOS4)
+            aw = np.clip(cv2.warpAffine(a, M1p, (IWp, IHp), flags=cv2.INTER_LINEAR), 0, 1)
+            if crowns is not None:
+                ca, cc = crown_cap(A, K, crowns[0][i], crowns[1], M1p, 200, IWp, IHp)
+                ca, cc = cap_fit(ca, cc, aw, raw_top)
+                rows_p = np.arange(IHp)[:, None].astype(np.float32)
+                above = (rows_p < raw_top + 4).astype(np.float32)        # the frame's own top rows may be reflected
+                take = ca * above
+                # colour: the painting's crown above the frame, melting into the frame's own over its first 8 rows
+                melt = np.clip((raw_top + 12 - rows_p) / 8.0, 0, 1) * np.clip(ca * 1.5, 0, 1) * (aw > 0.5)
+                wcol = np.maximum(np.clip(take * 4, 0, 1), melt)
+                fw = fw * (1 - wcol[..., None]) + cc * wcol[..., None]
+                aw = np.maximum(aw * (1 - above * (ca > 0.02)), take)
+                if (take > 0.5).any():          # the frame's own first rows over the crown's columns: the cap's alone
+                    tc = np.nonzero((take > 0.5).any(0))[0]
+                    c0, c1 = max(0, int(tc.min()) - 15), min(IWp, int(tc.max()) + 16)
+                    aw[:int(raw_top) + 4, c0:c1] = take[:int(raw_top) + 4, c0:c1]
             if hull is not None:
-                # the hull fills his lower body only under the frame's own outline (25 Nov 2026, the live audit D-01:
-                # where a clip's shoulder sat lower than the resting one, the hull's straight side stood above it as an
-                # opaque wedge of the clip's sky)
                 fm = aw > 0.5
-                topc = np.where(fm.any(0), fm.argmax(0), IH)
-                under = cv2.GaussianBlur((np.arange(IH)[:, None] >= topc[None, :]).astype(np.float32), (0, 0), 1.0)
+                topc = np.where(fm.any(0), fm.argmax(0), IHp)
+                under = cv2.GaussianBlur((np.arange(IHp)[:, None] >= topc[None, :]).astype(np.float32), (0, 0), 1.0)
                 aw = np.maximum(aw, hull * under)
             aw = aw * fade
             if guard is not None:
                 aw = aw * guard
+            wat_a = None
             if not titan:
-                aw, fw = extend_hem(aw, fw, always, deck_y, y1 - 12, ref=hem_ref)
-            if not titan:
-                sw = cv2.warpAffine(cv2.resize(al[i][1], (W, H), interpolation=cv2.INTER_NEAREST), M1, (IW, IH), flags=cv2.INTER_NEAREST)
+                rows_p = np.arange(IHp)[:, None]
+                if robe_a is not None:
+                    if fw0 is None:
+                        fw0 = cv2.warpAffine(fr[0].astype(np.float32), M1p, (IWp, IHp), flags=cv2.INTER_LANCZOS4)
+                        aw0 = np.clip(cv2.warpAffine(cv2.resize(al[0][0], (W, H), interpolation=cv2.INTER_LINEAR), M1p, (IWp, IHp)), 0, 1)
+                        lab0 = cv2.cvtColor(np.clip(fw0, 0, 255).astype(np.uint8), cv2.COLOR_RGB2LAB).astype(np.float32)
+                        rsel = robe_area & (robe_open > 0.5) & (aw0 > 0.5)
+                        robe_hue = (float(np.median(lab0[..., 1][rsel])), float(np.median(lab0[..., 2][rsel]))) if rsel.any() else (128.0, 128.0)
+                        # where the clip's own (hazed) robe is: its rest frame's matte in the openings, widened 10 px
+                        # (the Queen's bell skirt flares past the painted gown; its swaying edge is robe, not a prop)
+                        r0m = ((aw0 > 0.5) & (robe_open > 0.5)).astype(np.uint8)
+                        robe_zone = robe_area | (cv2.dilate(r0m, np.ones((21, 21), np.uint8)) > 0)
+                        robe_edge = (cv2.dilate(r0m, np.ones((13, 13), np.uint8)) > 0) & ~(cv2.erode(r0m, np.ones((13, 13), np.uint8)) > 0)
+                    if "water" in k:          # the pour, from the frame as drawn (never remapped): in front of the arcade
+                        # (27 Nov 2026) found within reach of the giant, not only inside its matte: the Queen pours
+                        # a hand's length from her gown, where her matte ends, and kept only slivers of her stream
+                        reach = cv2.dilate((aw > 0.3).astype(np.uint8), cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (241, 241))).astype(np.float32)
+                        reach[:, :x0] = 0; reach[:, x1:] = 0
+                        wat_a = pour_px(fw, fw0, reach, rows_p > deck_y + 15, robe_zone) * (rows_p > deck_y + 15)
+                        fw_w = fw.copy()
+                    props = arcade_props(fw, fw0, aw, robe_open > 0.5, robe_zone, robe_hue, robe_edge)
+                    if dry and os.environ.get("GIANT_DEBUG"):     # the two masks the arcade keeps, for a dry run's eyes
+                        dbg = np.dstack([props * robe_open, wat_a if wat_a is not None else np.zeros_like(props), np.zeros_like(props)])
+                        Image.fromarray((np.clip(dbg[y0:y1, x0:x1], 0, 1) * 255).astype(np.uint8)).save(dry_dir / f"{name}_{k}_{i:03d}_masks.png")
+                    aw = aw * (1 - robe_open * (1 - props))      # in the openings only what is not the hazed robe
+                else:
+                    aw, fw = arch_remap(aw, fw, alw_b | (band > 0.5), twin_struct > 0, arc_from, arc_to, gx_lo, gx_hi)
+                    aw, fw = extend_hem(aw, fw, always, deck_y, y1 - 12, ref=hem_ref)
+                sw = cv2.warpAffine(cv2.resize(al[i][1], (W, H), interpolation=cv2.INTER_NEAREST), M1p, (IWp, IHp), flags=cv2.INTER_NEAREST)
                 occ = np.clip(always + band * cv2.dilate(sw & twin_struct, np.ones((19, 19), np.uint8)), 0, 1)
+                if "water" in k and robe_a is None:                               # the pour falls in front of the arcade
+                    wat = water_px(fw, aw, rows_p > deck_y + 15)
+                    occ = occ * (1 - wat * (rows_p < lowtop[None, :] - 2))
                 covered.append(float((aw * always > 0.5).sum()))
                 aw = aw * (1 - occ)
             col = np.clip(fw * T[:, 0] + T[:, 1], 0, 255) / 255
-            cc, ac = col[y0:y1, x0:x1], aw[y0:y1, x0:x1]
-            cs = cv2.resize(cc * ac[..., None], (w_, h_), interpolation=cv2.INTER_AREA)
+            if robe_a is not None:
+                na = aw + robe_a * (1 - aw)                                       # the robe behind what is left of him
+                col = (col * aw[..., None] + robe_c * (robe_a * (1 - aw))[..., None]) / np.maximum(na[..., None], 1e-4)
+                aw = na
+                if wat_a is not None:                                             # the pour in front of robe and stone
+                    wcol = np.clip(fw_w * T[:, 0] + T[:, 1], 0, 255) / 255
+                    na = wat_a + aw * (1 - wat_a)
+                    col = (wcol * wat_a[..., None] + col * (aw * (1 - wat_a))[..., None]) / np.maximum(na[..., None], 1e-4)
+                    aw = na
+            if not titan and crowns is None:   # (27 Nov 2026) where his drawing meets Flow's own frame top (the King's
+                touch = (aw[raw_top:raw_top + 3] > 0.3).any(0).astype(np.float32)    # plume at the top of his lean)
+                if touch.any():                  # the tip rolls off over 10 px, as a feather ends, not on Flow's line
+                    colm = np.clip(cv2.GaussianBlur(cv2.dilate(touch[None, :], np.ones((1, 7), np.float32)), (0, 0), 3.0)[0], 0, 1)
+                    tt = np.clip((np.arange(IHp, dtype=np.float32) - raw_top) / 10.0, 0, 1)[:, None]
+                    aw = aw * (1 - colm[None, :] * (1 - tt * tt * (3 - 2 * tt)))
+            if not titan:        # the box ends at the far view's foot: what falls that far (the pour's splash, dropped
+                rr = np.arange(IHp, dtype=np.float32)[:, None]      # fruit) thins out before it; after robe + pour
+                tf = np.clip((y1 - 1 - rr - FOOT_AIR) / (FOOT_FADE - FOOT_AIR), 0, 1); aw = aw * (tf * tf * (3 - 2 * tf))
+                if "water" in k:   # and, in a pour, the box's sides below the deck by the same rule: a splash spreads
+                    # wider than anything else there (the King's reached his box's side, 27 Nov); props stay as drawn
+                    # (the Queen's fan hand dips 38 px from her side in laugh, a real prop)
+                    cx_ = np.arange(IWp, dtype=np.float32)[None, :]
+                    ts = np.clip((np.minimum(cx_ - x0, x1 - 1 - cx_) - FOOT_AIR) / (FOOT_FADE - FOOT_AIR), 0, 1)
+                    aw = aw * np.where(rr > deck_y + 15, ts * ts * (3 - 2 * ts), 1.0)
+            cc_, ac = col[y0:y1, x0:x1], aw[y0:y1, x0:x1]
+            e = max(int((ac[0] > 0.06).sum()), int((ac[:, 0] > 0.06).sum()), int((ac[:, -1] > 0.06).sum()), int((ac[-1] > 0.06).sum()))
+            edge_max = max(edge_max, e); edge_frames += e > 0
+            rt = aw[raw_top:raw_top + 2].max(0) if crowns is None else np.zeros(1)
+            rawtop_max = max(rawtop_max, int((rt > 0.5).sum()))
+            cs = cv2.resize(cc_ * ac[..., None], (w_, h_), interpolation=cv2.INTER_AREA)
             as_ = np.clip(cv2.resize(ac, (w_, h_), interpolation=cv2.INTER_AREA), 0, 1)
             straight = cs / np.maximum(as_[..., None], 1e-4)
-            # restrained outlines (owner, 24-25 Nov 2026: only Kai and Ishia keep their hero ink)
             straight = ink_soften.soften(np.dstack([np.clip(straight, 0, 1), as_]).astype(np.float32), ink_soften.STRENGTH["giant"])[..., :3]
-            # the Titan's edge pixels take his own colour, not the clip's sky (25 Nov 2026, the live audit D-01: a
-            # blue-grey band around his crest and shoulders, darker than the game's sky)
             straight = _bleed(np.clip(straight, 0, 1), as_, 0.92)
+            if dry:
+                view = None
+                if inp is not None:
+                    vp = np.pad(inp, ((PADT, 0), (PADS, PADS), (0, 0))).astype(np.float32) / 255
+                    view = cv2.resize(vp[y0:y1, x0:x1], (w_, h_), interpolation=cv2.INTER_AREA)
+                else:
+                    view = np.ones((h_, w_, 3), np.float32) * np.float32([0.62, 0.75, 0.9])
+                comp = straight * as_[..., None] + view * (1 - as_[..., None])
+                Image.fromarray((np.clip(comp, 0, 1) * 255).astype(np.uint8)).save(dry_dir / f"{name}_{k}_{i:03d}.png")
+                continue
             pc_ = np.zeros((hp, wp, 3), np.float32); pa_ = np.zeros((hp, wp), np.float32)
             pc_[hp - h_:, :w_] = straight; pa_[hp - h_:, :w_] = as_
             pc_[:hp - h_] = pc_[hp - h_:hp - h_ + 1]; pc_[:, w_:] = pc_[:, w_ - 1:w_]
@@ -1140,6 +1733,10 @@ def video(name, clips, scale=0.94):
                 hg.edge_premultiply(rp)
                 rest_done = True
         del fr, al
+        print(f"{name} {k}: box-border alpha px max {edge_max} on {edge_frames} frames; clip-top-row solid px max {rawtop_max}", flush=True)
+        if dry:
+            tmp.rmdir()
+            continue
         dst = sa / f"{name}_{k}.mp4"
         cmd = ["ffmpeg", "-v", "error", "-y", "-framerate", "24", "-i", str(tmp / "%04d.png"),
                "-vf", "scale=out_color_matrix=bt709:out_range=tv,format=yuv420p",
@@ -1151,10 +1748,11 @@ def video(name, clips, scale=0.94):
             p_.unlink()
         tmp.rmdir()
         res["loops"].append({"key": k, "laugh": k.startswith("laugh"), "file": f"giants/{dst.name}", "frames": n,
-                             "src": [src_w, src_h], "bytes": dst.stat().st_size})
+                             "src": [src_w, src_h], "bytes": dst.stat().st_size, "border_px": edge_max})
         print(f"{name} {k}: {n} frames from {src_w}x{src_h} -> {wp}x{hp} (x2 packed), {dst.stat().st_size // 1024} KB; "
               f"pier-covering px removed per frame max {max(covered) if covered else 0:.0f}", flush=True)
-    # a run over some of the loops keeps the others (25 Nov 2026: a one-loop repack had left only that loop listed)
+    if dry:
+        return res
     jp = out_dir / f"giant_{name}_video.json"
     if jp.exists():
         old = json.loads(jp.read_text())
