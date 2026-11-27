@@ -68,9 +68,25 @@ GitHub pushed; native exe built and smoke-run (Player.log 0 errors); WebGL deplo
   and the track restarted at 0:00 (page 38.7 s, game offset 0.000). `WebMusic.cs` now decodes it during the golden
   breath and resumes at the page's position (production: page 36.4 s, game 36.43 s). This is the one change to an audio
   script; the track and its import settings are untouched. Verified by measuring the WebAudio start/stop offsets inside
-  the page; it has not been listened to by ear.
+  the page, then listened to with earshot on a reconstruction from the shipped files at those measured timings (page
+  fades from 36.309 s over 0.35 s; the game's copy starts 0.080 s later at 36.429 s): heard as the same sound as the
+  track running on uninterrupted (CLAP cosine 0.99, no measurable difference in level, brightness, envelope or noise),
+  the same 118 BPM grid through the hand-over, no gap, no restart; the game's copy runs 40 ms ahead and the two overlap
+  for the fade (one faint accent, +2.9 dB over the bed). The old behaviour, rebuilt the same way, is clearly different
+  (the intro starting over). Not heard through speakers: recording the system's audio was not allowed.
 - **The children's walk (owner, 27 Nov):** both walked with steps longer than their legs (Ishia 1.04, Kai 0.98 of leg
   length) on a 2 cm crouch, so the rig dropped them ~8 cm at every double support. From the measured human walk (Bandai
   `walk_normal`: steps 0.805 of the leg): at the same 1.5 m/s, Ishia 180 steps/min with 0.50 m steps, Kai 168 with
   0.535 m; heel strike 20 deg, no crouch, loose arms. All walking clips re-rendered for both; sprites regenerated from
   the new atlases (`CharacterArtImporter.ImportAll`).
+
+## Final end-to-end playtest (production, the owner's Chrome, build `a479f79c` / Workers `5892b12b`)
+
+Title (OCHREBOUND + Play) -> the film with the lo-fi track -> the golden breath -> the game on the bridge -> one hold up
+and over the Door stairs (Kai a step behind, no lag) -> the smith, carpenter, porter, bakery, scribe, the well (passed
+behind), the dyer, the great stair, the kiln and binder -> the walled-up arch at the east end -> all the way back west to
+the start. Both children whole and walking with the natural gait the whole way; the King and the Queen solid behind
+their arches, Orom-Bael whole; no stuck point, no seam, no flicker seen. Production proofs of the same build: 0 console
+errors, 0 failed requests, 36/36 assets and 19/19 giant videos HTTP 200, 144 Hz with 0 frames over 50 ms.
+
+Owner sign-off: pending (this document is the evidence; the verdict is the owner's).
