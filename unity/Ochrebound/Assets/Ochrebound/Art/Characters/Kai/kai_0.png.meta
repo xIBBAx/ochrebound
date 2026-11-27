@@ -118,7 +118,7 @@ TextureImporter:
       name: kai_idle_000
       rect:
         serializedVersion: 2
-        x: 3000
+        x: 3320
         y: 3429
         width: 137
         height: 322
@@ -140,7 +140,7 @@ TextureImporter:
       name: kai_idle_002
       rect:
         serializedVersion: 2
-        x: 3145
+        x: 3465
         y: 3429
         width: 137
         height: 322
@@ -162,7 +162,7 @@ TextureImporter:
       name: kai_idle_004
       rect:
         serializedVersion: 2
-        x: 3290
+        x: 3610
         y: 3429
         width: 137
         height: 322
@@ -184,7 +184,7 @@ TextureImporter:
       name: kai_idle_006
       rect:
         serializedVersion: 2
-        x: 3435
+        x: 3755
         y: 3429
         width: 137
         height: 322
@@ -206,7 +206,7 @@ TextureImporter:
       name: kai_idle_008
       rect:
         serializedVersion: 2
-        x: 3580
+        x: 3900
         y: 3429
         width: 137
         height: 322
@@ -228,8 +228,8 @@ TextureImporter:
       name: kai_idle_010
       rect:
         serializedVersion: 2
-        x: 3725
-        y: 3429
+        x: 4
+        y: 3098
         width: 137
         height: 322
       alignment: 9
@@ -250,8 +250,8 @@ TextureImporter:
       name: kai_idle_012
       rect:
         serializedVersion: 2
-        x: 3870
-        y: 3429
+        x: 149
+        y: 3098
         width: 137
         height: 322
       alignment: 9
@@ -272,7 +272,7 @@ TextureImporter:
       name: kai_idle_014
       rect:
         serializedVersion: 2
-        x: 4
+        x: 294
         y: 3098
         width: 137
         height: 322
@@ -294,7 +294,7 @@ TextureImporter:
       name: kai_idle_016
       rect:
         serializedVersion: 2
-        x: 149
+        x: 439
         y: 3098
         width: 137
         height: 322
@@ -316,7 +316,7 @@ TextureImporter:
       name: kai_idle_018
       rect:
         serializedVersion: 2
-        x: 294
+        x: 584
         y: 3098
         width: 137
         height: 322
@@ -338,7 +338,7 @@ TextureImporter:
       name: kai_idle_020
       rect:
         serializedVersion: 2
-        x: 439
+        x: 729
         y: 3098
         width: 136
         height: 322
@@ -360,7 +360,7 @@ TextureImporter:
       name: kai_idle_022
       rect:
         serializedVersion: 2
-        x: 583
+        x: 873
         y: 3098
         width: 137
         height: 322
@@ -382,7 +382,7 @@ TextureImporter:
       name: kai_idle_024
       rect:
         serializedVersion: 2
-        x: 728
+        x: 1018
         y: 3098
         width: 136
         height: 322
@@ -404,7 +404,7 @@ TextureImporter:
       name: kai_idle_026
       rect:
         serializedVersion: 2
-        x: 872
+        x: 1162
         y: 3098
         width: 136
         height: 322
@@ -426,7 +426,7 @@ TextureImporter:
       name: kai_idle_028
       rect:
         serializedVersion: 2
-        x: 1016
+        x: 1306
         y: 3098
         width: 136
         height: 322
@@ -448,7 +448,7 @@ TextureImporter:
       name: kai_idle_030
       rect:
         serializedVersion: 2
-        x: 1160
+        x: 1450
         y: 3098
         width: 137
         height: 322
@@ -470,7 +470,7 @@ TextureImporter:
       name: kai_idle_032
       rect:
         serializedVersion: 2
-        x: 1305
+        x: 1595
         y: 3098
         width: 136
         height: 322
@@ -492,7 +492,7 @@ TextureImporter:
       name: kai_idle_034
       rect:
         serializedVersion: 2
-        x: 1449
+        x: 1739
         y: 3098
         width: 137
         height: 322
@@ -514,7 +514,7 @@ TextureImporter:
       name: kai_idle_036
       rect:
         serializedVersion: 2
-        x: 1594
+        x: 1884
         y: 3098
         width: 137
         height: 322
@@ -536,7 +536,7 @@ TextureImporter:
       name: kai_idle_038
       rect:
         serializedVersion: 2
-        x: 1739
+        x: 2029
         y: 3098
         width: 137
         height: 322
@@ -558,7 +558,7 @@ TextureImporter:
       name: kai_idle_040
       rect:
         serializedVersion: 2
-        x: 1884
+        x: 2174
         y: 3098
         width: 137
         height: 322
@@ -580,7 +580,7 @@ TextureImporter:
       name: kai_idle_042
       rect:
         serializedVersion: 2
-        x: 2029
+        x: 2319
         y: 3098
         width: 137
         height: 322
@@ -602,7 +602,7 @@ TextureImporter:
       name: kai_idle_044
       rect:
         serializedVersion: 2
-        x: 2174
+        x: 2464
         y: 3098
         width: 137
         height: 322
@@ -624,7 +624,7 @@ TextureImporter:
       name: kai_idle_046
       rect:
         serializedVersion: 2
-        x: 2319
+        x: 2609
         y: 3098
         width: 137
         height: 322
@@ -646,7 +646,7 @@ TextureImporter:
       name: kai_land_000
       rect:
         serializedVersion: 2
-        x: 2600
+        x: 2875
         y: 3769
         width: 140
         height: 323
@@ -668,7 +668,7 @@ TextureImporter:
       name: kai_land_004
       rect:
         serializedVersion: 2
-        x: 584
+        x: 874
         y: 1778
         width: 141
         height: 322
@@ -690,7 +690,7 @@ TextureImporter:
       name: kai_land_006
       rect:
         serializedVersion: 2
-        x: 733
+        x: 1023
         y: 1778
         width: 140
         height: 322
@@ -712,7 +712,7 @@ TextureImporter:
       name: kai_land_008
       rect:
         serializedVersion: 2
-        x: 881
+        x: 1171
         y: 1778
         width: 138
         height: 322
@@ -734,7 +734,7 @@ TextureImporter:
       name: kai_land_010
       rect:
         serializedVersion: 2
-        x: 1027
+        x: 1317
         y: 1778
         width: 138
         height: 322
@@ -756,7 +756,7 @@ TextureImporter:
       name: kai_land_012
       rect:
         serializedVersion: 2
-        x: 1173
+        x: 1463
         y: 1778
         width: 137
         height: 322
@@ -778,12 +778,12 @@ TextureImporter:
       name: kai_walk_006
       rect:
         serializedVersion: 2
-        x: 2938
+        x: 3224
         y: 128
         width: 126
         height: 322
       alignment: 9
-      pivot: {x: 0.68254, y: 0.01863}
+      pivot: {x: 0.6746, y: 0.01863}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -866,7 +866,7 @@ TextureImporter:
       name: kai_jump_stand_008
       rect:
         serializedVersion: 2
-        x: 3044
+        x: 3334
         y: 3098
         width: 153
         height: 322
@@ -910,12 +910,12 @@ TextureImporter:
       name: kai_walk_005
       rect:
         serializedVersion: 2
-        x: 2799
+        x: 3089
         y: 128
-        width: 131
+        width: 127
         height: 322
       alignment: 9
-      pivot: {x: 0.64885, y: 0.01863}
+      pivot: {x: 0.66142, y: 0.01553}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -932,12 +932,12 @@ TextureImporter:
       name: kai_walk_007
       rect:
         serializedVersion: 2
-        x: 3072
+        x: 3358
         y: 128
-        width: 135
+        width: 134
         height: 322
       alignment: 9
-      pivot: {x: 0.65185, y: 0.01863}
+      pivot: {x: 0.64925, y: 0.01863}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -954,7 +954,7 @@ TextureImporter:
       name: kai_idle_048
       rect:
         serializedVersion: 2
-        x: 2464
+        x: 2754
         y: 3098
         width: 137
         height: 322
@@ -976,7 +976,7 @@ TextureImporter:
       name: kai_idle_050
       rect:
         serializedVersion: 2
-        x: 2609
+        x: 2899
         y: 3098
         width: 137
         height: 322
@@ -998,7 +998,7 @@ TextureImporter:
       name: kai_idle_052
       rect:
         serializedVersion: 2
-        x: 2754
+        x: 3044
         y: 3098
         width: 137
         height: 322
@@ -1020,7 +1020,7 @@ TextureImporter:
       name: kai_idle_054
       rect:
         serializedVersion: 2
-        x: 2899
+        x: 3189
         y: 3098
         width: 137
         height: 322
@@ -1042,7 +1042,7 @@ TextureImporter:
       name: kai_k_back_000
       rect:
         serializedVersion: 2
-        x: 3205
+        x: 3495
         y: 3098
         width: 137
         height: 322
@@ -1064,7 +1064,7 @@ TextureImporter:
       name: kai_k_back_002
       rect:
         serializedVersion: 2
-        x: 3350
+        x: 3640
         y: 3098
         width: 137
         height: 322
@@ -1086,7 +1086,7 @@ TextureImporter:
       name: kai_k_back_004
       rect:
         serializedVersion: 2
-        x: 3495
+        x: 3785
         y: 3098
         width: 137
         height: 322
@@ -1108,7 +1108,7 @@ TextureImporter:
       name: kai_k_back_006
       rect:
         serializedVersion: 2
-        x: 3640
+        x: 3930
         y: 3098
         width: 137
         height: 322
@@ -1130,8 +1130,8 @@ TextureImporter:
       name: kai_k_back_008
       rect:
         serializedVersion: 2
-        x: 3785
-        y: 3098
+        x: 4
+        y: 2768
         width: 138
         height: 322
       alignment: 9
@@ -1152,8 +1152,8 @@ TextureImporter:
       name: kai_k_back_010
       rect:
         serializedVersion: 2
-        x: 3931
-        y: 3098
+        x: 150
+        y: 2768
         width: 138
         height: 322
       alignment: 9
@@ -1174,7 +1174,7 @@ TextureImporter:
       name: kai_k_back_012
       rect:
         serializedVersion: 2
-        x: 4
+        x: 296
         y: 2768
         width: 138
         height: 322
@@ -1196,7 +1196,7 @@ TextureImporter:
       name: kai_k_back_014
       rect:
         serializedVersion: 2
-        x: 150
+        x: 442
         y: 2768
         width: 138
         height: 322
@@ -1218,7 +1218,7 @@ TextureImporter:
       name: kai_k_back_016
       rect:
         serializedVersion: 2
-        x: 296
+        x: 588
         y: 2768
         width: 138
         height: 322
@@ -1240,7 +1240,7 @@ TextureImporter:
       name: kai_k_back_018
       rect:
         serializedVersion: 2
-        x: 442
+        x: 734
         y: 2768
         width: 139
         height: 322
@@ -1262,7 +1262,7 @@ TextureImporter:
       name: kai_k_back_020
       rect:
         serializedVersion: 2
-        x: 589
+        x: 881
         y: 2768
         width: 139
         height: 322
@@ -1284,7 +1284,7 @@ TextureImporter:
       name: kai_k_back_022
       rect:
         serializedVersion: 2
-        x: 736
+        x: 1028
         y: 2768
         width: 139
         height: 322
@@ -1306,7 +1306,7 @@ TextureImporter:
       name: kai_k_back_024
       rect:
         serializedVersion: 2
-        x: 883
+        x: 1175
         y: 2768
         width: 139
         height: 322
@@ -1328,7 +1328,7 @@ TextureImporter:
       name: kai_k_back_026
       rect:
         serializedVersion: 2
-        x: 1030
+        x: 1322
         y: 2768
         width: 139
         height: 322
@@ -1350,7 +1350,7 @@ TextureImporter:
       name: kai_k_back_028
       rect:
         serializedVersion: 2
-        x: 1177
+        x: 1469
         y: 2768
         width: 139
         height: 322
@@ -1372,7 +1372,7 @@ TextureImporter:
       name: kai_k_back_030
       rect:
         serializedVersion: 2
-        x: 1324
+        x: 1616
         y: 2768
         width: 139
         height: 322
@@ -1394,7 +1394,7 @@ TextureImporter:
       name: kai_k_back_032
       rect:
         serializedVersion: 2
-        x: 1471
+        x: 1763
         y: 2768
         width: 139
         height: 322
@@ -1416,7 +1416,7 @@ TextureImporter:
       name: kai_k_back_034
       rect:
         serializedVersion: 2
-        x: 1618
+        x: 1910
         y: 2768
         width: 139
         height: 322
@@ -1438,7 +1438,7 @@ TextureImporter:
       name: kai_k_back_036
       rect:
         serializedVersion: 2
-        x: 1765
+        x: 2057
         y: 2768
         width: 139
         height: 322
@@ -1460,7 +1460,7 @@ TextureImporter:
       name: kai_k_back_038
       rect:
         serializedVersion: 2
-        x: 1912
+        x: 2204
         y: 2768
         width: 139
         height: 322
@@ -1482,7 +1482,7 @@ TextureImporter:
       name: kai_k_back_040
       rect:
         serializedVersion: 2
-        x: 2059
+        x: 2351
         y: 2768
         width: 139
         height: 322
@@ -1504,7 +1504,7 @@ TextureImporter:
       name: kai_k_back_042
       rect:
         serializedVersion: 2
-        x: 2206
+        x: 2498
         y: 2768
         width: 139
         height: 322
@@ -1526,7 +1526,7 @@ TextureImporter:
       name: kai_k_back_044
       rect:
         serializedVersion: 2
-        x: 2353
+        x: 2645
         y: 2768
         width: 139
         height: 322
@@ -1548,7 +1548,7 @@ TextureImporter:
       name: kai_k_back_046
       rect:
         serializedVersion: 2
-        x: 2500
+        x: 2792
         y: 2768
         width: 139
         height: 322
@@ -1570,7 +1570,7 @@ TextureImporter:
       name: kai_k_back_048
       rect:
         serializedVersion: 2
-        x: 2647
+        x: 2939
         y: 2768
         width: 139
         height: 322
@@ -1592,7 +1592,7 @@ TextureImporter:
       name: kai_k_back_050
       rect:
         serializedVersion: 2
-        x: 2794
+        x: 3086
         y: 2768
         width: 139
         height: 322
@@ -1614,7 +1614,7 @@ TextureImporter:
       name: kai_k_back_052
       rect:
         serializedVersion: 2
-        x: 2941
+        x: 3233
         y: 2768
         width: 139
         height: 322
@@ -1636,7 +1636,7 @@ TextureImporter:
       name: kai_k_back_054
       rect:
         serializedVersion: 2
-        x: 3088
+        x: 3380
         y: 2768
         width: 139
         height: 322
@@ -1658,7 +1658,7 @@ TextureImporter:
       name: kai_k_back_056
       rect:
         serializedVersion: 2
-        x: 3235
+        x: 3527
         y: 2768
         width: 139
         height: 322
@@ -1680,7 +1680,7 @@ TextureImporter:
       name: kai_k_back_058
       rect:
         serializedVersion: 2
-        x: 3382
+        x: 3674
         y: 2768
         width: 138
         height: 322
@@ -1702,7 +1702,7 @@ TextureImporter:
       name: kai_k_back_060
       rect:
         serializedVersion: 2
-        x: 3528
+        x: 3820
         y: 2768
         width: 138
         height: 322
@@ -1724,8 +1724,8 @@ TextureImporter:
       name: kai_k_back_062
       rect:
         serializedVersion: 2
-        x: 3674
-        y: 2768
+        x: 4
+        y: 2438
         width: 138
         height: 322
       alignment: 9
@@ -1746,8 +1746,8 @@ TextureImporter:
       name: kai_k_back_064
       rect:
         serializedVersion: 2
-        x: 3820
-        y: 2768
+        x: 150
+        y: 2438
         width: 138
         height: 322
       alignment: 9
@@ -1768,7 +1768,7 @@ TextureImporter:
       name: kai_k_back_066
       rect:
         serializedVersion: 2
-        x: 4
+        x: 296
         y: 2438
         width: 137
         height: 322
@@ -1790,7 +1790,7 @@ TextureImporter:
       name: kai_k_back_068
       rect:
         serializedVersion: 2
-        x: 149
+        x: 441
         y: 2438
         width: 137
         height: 322
@@ -1812,7 +1812,7 @@ TextureImporter:
       name: kai_k_back_070
       rect:
         serializedVersion: 2
-        x: 294
+        x: 586
         y: 2438
         width: 137
         height: 322
@@ -1834,7 +1834,7 @@ TextureImporter:
       name: kai_k_nudge_000
       rect:
         serializedVersion: 2
-        x: 439
+        x: 731
         y: 2438
         width: 137
         height: 322
@@ -1856,7 +1856,7 @@ TextureImporter:
       name: kai_k_nudge_014
       rect:
         serializedVersion: 2
-        x: 1877
+        x: 2152
         y: 3769
         width: 136
         height: 323
@@ -2032,7 +2032,7 @@ TextureImporter:
       name: kai_k_nudge_038
       rect:
         serializedVersion: 2
-        x: 2021
+        x: 2296
         y: 3769
         width: 136
         height: 323
@@ -2054,7 +2054,7 @@ TextureImporter:
       name: kai_k_pin_000
       rect:
         serializedVersion: 2
-        x: 584
+        x: 876
         y: 2438
         width: 137
         height: 322
@@ -2076,7 +2076,7 @@ TextureImporter:
       name: kai_k_pin_002
       rect:
         serializedVersion: 2
-        x: 729
+        x: 1021
         y: 2438
         width: 137
         height: 322
@@ -2098,7 +2098,7 @@ TextureImporter:
       name: kai_k_pin_004
       rect:
         serializedVersion: 2
-        x: 874
+        x: 1166
         y: 2438
         width: 137
         height: 322
@@ -2120,7 +2120,7 @@ TextureImporter:
       name: kai_k_pin_006
       rect:
         serializedVersion: 2
-        x: 1019
+        x: 1311
         y: 2438
         width: 137
         height: 322
@@ -2142,7 +2142,7 @@ TextureImporter:
       name: kai_k_pin_008
       rect:
         serializedVersion: 2
-        x: 1164
+        x: 1456
         y: 2438
         width: 137
         height: 322
@@ -2164,7 +2164,7 @@ TextureImporter:
       name: kai_k_pin_010
       rect:
         serializedVersion: 2
-        x: 1309
+        x: 1601
         y: 2438
         width: 137
         height: 322
@@ -2186,7 +2186,7 @@ TextureImporter:
       name: kai_k_pin_044
       rect:
         serializedVersion: 2
-        x: 1454
+        x: 1746
         y: 2438
         width: 137
         height: 322
@@ -2208,7 +2208,7 @@ TextureImporter:
       name: kai_k_pin_046
       rect:
         serializedVersion: 2
-        x: 1599
+        x: 1891
         y: 2438
         width: 137
         height: 322
@@ -2230,7 +2230,7 @@ TextureImporter:
       name: kai_k_pin_048
       rect:
         serializedVersion: 2
-        x: 1744
+        x: 2036
         y: 2438
         width: 137
         height: 322
@@ -2252,7 +2252,7 @@ TextureImporter:
       name: kai_k_pin_050
       rect:
         serializedVersion: 2
-        x: 1889
+        x: 2181
         y: 2438
         width: 137
         height: 322
@@ -2274,7 +2274,7 @@ TextureImporter:
       name: kai_k_pin_056
       rect:
         serializedVersion: 2
-        x: 2034
+        x: 2326
         y: 2438
         width: 137
         height: 322
@@ -2296,7 +2296,7 @@ TextureImporter:
       name: kai_k_pin_058
       rect:
         serializedVersion: 2
-        x: 2179
+        x: 2471
         y: 2438
         width: 137
         height: 322
@@ -2318,7 +2318,7 @@ TextureImporter:
       name: kai_k_pin_060
       rect:
         serializedVersion: 2
-        x: 2324
+        x: 2616
         y: 2438
         width: 137
         height: 322
@@ -2340,7 +2340,7 @@ TextureImporter:
       name: kai_k_pin_062
       rect:
         serializedVersion: 2
-        x: 2469
+        x: 2761
         y: 2438
         width: 137
         height: 322
@@ -2362,7 +2362,7 @@ TextureImporter:
       name: kai_k_pin_064
       rect:
         serializedVersion: 2
-        x: 2614
+        x: 2906
         y: 2438
         width: 137
         height: 322
@@ -2384,7 +2384,7 @@ TextureImporter:
       name: kai_k_pin_066
       rect:
         serializedVersion: 2
-        x: 2759
+        x: 3051
         y: 2438
         width: 137
         height: 322
@@ -2406,7 +2406,7 @@ TextureImporter:
       name: kai_k_pin_068
       rect:
         serializedVersion: 2
-        x: 2904
+        x: 3196
         y: 2438
         width: 137
         height: 322
@@ -2428,7 +2428,7 @@ TextureImporter:
       name: kai_k_pin_070
       rect:
         serializedVersion: 2
-        x: 3049
+        x: 3341
         y: 2438
         width: 137
         height: 322
@@ -2450,7 +2450,7 @@ TextureImporter:
       name: kai_k_roll_000
       rect:
         serializedVersion: 2
-        x: 3194
+        x: 3486
         y: 2438
         width: 137
         height: 322
@@ -2472,7 +2472,7 @@ TextureImporter:
       name: kai_k_roll_002
       rect:
         serializedVersion: 2
-        x: 3339
+        x: 3631
         y: 2438
         width: 137
         height: 322
@@ -2494,7 +2494,7 @@ TextureImporter:
       name: kai_k_roll_004
       rect:
         serializedVersion: 2
-        x: 3484
+        x: 3776
         y: 2438
         width: 137
         height: 322
@@ -2516,7 +2516,7 @@ TextureImporter:
       name: kai_k_roll_016
       rect:
         serializedVersion: 2
-        x: 3629
+        x: 3921
         y: 2438
         width: 137
         height: 322
@@ -2538,8 +2538,8 @@ TextureImporter:
       name: kai_k_roll_018
       rect:
         serializedVersion: 2
-        x: 3774
-        y: 2438
+        x: 4
+        y: 2108
         width: 137
         height: 322
       alignment: 9
@@ -2560,8 +2560,8 @@ TextureImporter:
       name: kai_k_roll_020
       rect:
         serializedVersion: 2
-        x: 3919
-        y: 2438
+        x: 149
+        y: 2108
         width: 137
         height: 322
       alignment: 9
@@ -2582,7 +2582,7 @@ TextureImporter:
       name: kai_k_roll_022
       rect:
         serializedVersion: 2
-        x: 4
+        x: 294
         y: 2108
         width: 137
         height: 322
@@ -2604,7 +2604,7 @@ TextureImporter:
       name: kai_k_roll_024
       rect:
         serializedVersion: 2
-        x: 149
+        x: 439
         y: 2108
         width: 137
         height: 322
@@ -2626,7 +2626,7 @@ TextureImporter:
       name: kai_k_roll_026
       rect:
         serializedVersion: 2
-        x: 2165
+        x: 2440
         y: 3769
         width: 137
         height: 323
@@ -2648,7 +2648,7 @@ TextureImporter:
       name: kai_k_roll_028
       rect:
         serializedVersion: 2
-        x: 2310
+        x: 2585
         y: 3769
         width: 137
         height: 323
@@ -2670,7 +2670,7 @@ TextureImporter:
       name: kai_k_roll_030
       rect:
         serializedVersion: 2
-        x: 2455
+        x: 2730
         y: 3769
         width: 137
         height: 323
@@ -2692,7 +2692,7 @@ TextureImporter:
       name: kai_k_roll_032
       rect:
         serializedVersion: 2
-        x: 294
+        x: 584
         y: 2108
         width: 137
         height: 322
@@ -2714,7 +2714,7 @@ TextureImporter:
       name: kai_k_roll_034
       rect:
         serializedVersion: 2
-        x: 439
+        x: 729
         y: 2108
         width: 137
         height: 322
@@ -2736,7 +2736,7 @@ TextureImporter:
       name: kai_k_roll_036
       rect:
         serializedVersion: 2
-        x: 584
+        x: 874
         y: 2108
         width: 137
         height: 322
@@ -2758,7 +2758,7 @@ TextureImporter:
       name: kai_k_roll_038
       rect:
         serializedVersion: 2
-        x: 729
+        x: 1019
         y: 2108
         width: 137
         height: 322
@@ -2780,7 +2780,7 @@ TextureImporter:
       name: kai_k_roll_040
       rect:
         serializedVersion: 2
-        x: 874
+        x: 1164
         y: 2108
         width: 137
         height: 322
@@ -2802,7 +2802,7 @@ TextureImporter:
       name: kai_k_roll_042
       rect:
         serializedVersion: 2
-        x: 1019
+        x: 1309
         y: 2108
         width: 137
         height: 322
@@ -2824,7 +2824,7 @@ TextureImporter:
       name: kai_k_roll_044
       rect:
         serializedVersion: 2
-        x: 1164
+        x: 1454
         y: 2108
         width: 137
         height: 322
@@ -2846,7 +2846,7 @@ TextureImporter:
       name: kai_k_roll_046
       rect:
         serializedVersion: 2
-        x: 1309
+        x: 1599
         y: 2108
         width: 137
         height: 322
@@ -2868,7 +2868,7 @@ TextureImporter:
       name: kai_k_roll_048
       rect:
         serializedVersion: 2
-        x: 1454
+        x: 1744
         y: 2108
         width: 137
         height: 322
@@ -2890,7 +2890,7 @@ TextureImporter:
       name: kai_k_roll_050
       rect:
         serializedVersion: 2
-        x: 1599
+        x: 1889
         y: 2108
         width: 137
         height: 322
@@ -2912,7 +2912,7 @@ TextureImporter:
       name: kai_k_roll_052
       rect:
         serializedVersion: 2
-        x: 1744
+        x: 2034
         y: 2108
         width: 137
         height: 322
@@ -2934,7 +2934,7 @@ TextureImporter:
       name: kai_k_roll_054
       rect:
         serializedVersion: 2
-        x: 1889
+        x: 2179
         y: 2108
         width: 137
         height: 322
@@ -2956,7 +2956,7 @@ TextureImporter:
       name: kai_k_roll_056
       rect:
         serializedVersion: 2
-        x: 2034
+        x: 2324
         y: 2108
         width: 137
         height: 322
@@ -2978,7 +2978,7 @@ TextureImporter:
       name: kai_k_roll_058
       rect:
         serializedVersion: 2
-        x: 2179
+        x: 2469
         y: 2108
         width: 137
         height: 322
@@ -3000,7 +3000,7 @@ TextureImporter:
       name: kai_k_scan_000
       rect:
         serializedVersion: 2
-        x: 2324
+        x: 2614
         y: 2108
         width: 137
         height: 322
@@ -3022,7 +3022,7 @@ TextureImporter:
       name: kai_k_scan_002
       rect:
         serializedVersion: 2
-        x: 2469
+        x: 2759
         y: 2108
         width: 137
         height: 322
@@ -3044,7 +3044,7 @@ TextureImporter:
       name: kai_k_scan_004
       rect:
         serializedVersion: 2
-        x: 2614
+        x: 2904
         y: 2108
         width: 137
         height: 322
@@ -3066,7 +3066,7 @@ TextureImporter:
       name: kai_k_scan_006
       rect:
         serializedVersion: 2
-        x: 2759
+        x: 3049
         y: 2108
         width: 137
         height: 322
@@ -3088,7 +3088,7 @@ TextureImporter:
       name: kai_k_scan_008
       rect:
         serializedVersion: 2
-        x: 2904
+        x: 3194
         y: 2108
         width: 137
         height: 322
@@ -3110,7 +3110,7 @@ TextureImporter:
       name: kai_k_scan_010
       rect:
         serializedVersion: 2
-        x: 3049
+        x: 3339
         y: 2108
         width: 137
         height: 322
@@ -3132,7 +3132,7 @@ TextureImporter:
       name: kai_k_scan_012
       rect:
         serializedVersion: 2
-        x: 3194
+        x: 3484
         y: 2108
         width: 137
         height: 322
@@ -3154,7 +3154,7 @@ TextureImporter:
       name: kai_k_scan_014
       rect:
         serializedVersion: 2
-        x: 3339
+        x: 3629
         y: 2108
         width: 137
         height: 322
@@ -3176,7 +3176,7 @@ TextureImporter:
       name: kai_k_scan_016
       rect:
         serializedVersion: 2
-        x: 3484
+        x: 3774
         y: 2108
         width: 137
         height: 322
@@ -3198,7 +3198,7 @@ TextureImporter:
       name: kai_k_scan_018
       rect:
         serializedVersion: 2
-        x: 3629
+        x: 3919
         y: 2108
         width: 137
         height: 322
@@ -3220,8 +3220,8 @@ TextureImporter:
       name: kai_k_scan_072
       rect:
         serializedVersion: 2
-        x: 3774
-        y: 2108
+        x: 4
+        y: 1778
         width: 137
         height: 322
       alignment: 9
@@ -3242,8 +3242,8 @@ TextureImporter:
       name: kai_k_scan_074
       rect:
         serializedVersion: 2
-        x: 3919
-        y: 2108
+        x: 149
+        y: 1778
         width: 137
         height: 322
       alignment: 9
@@ -3264,7 +3264,7 @@ TextureImporter:
       name: kai_k_scan_076
       rect:
         serializedVersion: 2
-        x: 4
+        x: 294
         y: 1778
         width: 137
         height: 322
@@ -3286,7 +3286,7 @@ TextureImporter:
       name: kai_k_scan_078
       rect:
         serializedVersion: 2
-        x: 149
+        x: 439
         y: 1778
         width: 137
         height: 322
@@ -3308,7 +3308,7 @@ TextureImporter:
       name: kai_k_scan_080
       rect:
         serializedVersion: 2
-        x: 294
+        x: 584
         y: 1778
         width: 137
         height: 322
@@ -3330,7 +3330,7 @@ TextureImporter:
       name: kai_k_scan_082
       rect:
         serializedVersion: 2
-        x: 439
+        x: 729
         y: 1778
         width: 137
         height: 322
@@ -3352,7 +3352,7 @@ TextureImporter:
       name: kai_p_follow_000
       rect:
         serializedVersion: 2
-        x: 1318
+        x: 1608
         y: 1778
         width: 137
         height: 322
@@ -3374,7 +3374,7 @@ TextureImporter:
       name: kai_p_follow_002
       rect:
         serializedVersion: 2
-        x: 1463
+        x: 1753
         y: 1778
         width: 136
         height: 322
@@ -3396,7 +3396,7 @@ TextureImporter:
       name: kai_p_follow_004
       rect:
         serializedVersion: 2
-        x: 1607
+        x: 1897
         y: 1778
         width: 136
         height: 322
@@ -3418,7 +3418,7 @@ TextureImporter:
       name: kai_p_follow_006
       rect:
         serializedVersion: 2
-        x: 1751
+        x: 2041
         y: 1778
         width: 136
         height: 322
@@ -3440,7 +3440,7 @@ TextureImporter:
       name: kai_p_follow_008
       rect:
         serializedVersion: 2
-        x: 1895
+        x: 2185
         y: 1778
         width: 136
         height: 322
@@ -3462,7 +3462,7 @@ TextureImporter:
       name: kai_p_follow_010
       rect:
         serializedVersion: 2
-        x: 2039
+        x: 2329
         y: 1778
         width: 135
         height: 322
@@ -3484,7 +3484,7 @@ TextureImporter:
       name: kai_p_follow_012
       rect:
         serializedVersion: 2
-        x: 2182
+        x: 2472
         y: 1778
         width: 135
         height: 322
@@ -3506,7 +3506,7 @@ TextureImporter:
       name: kai_p_follow_014
       rect:
         serializedVersion: 2
-        x: 2325
+        x: 2615
         y: 1778
         width: 135
         height: 322
@@ -3528,7 +3528,7 @@ TextureImporter:
       name: kai_p_follow_016
       rect:
         serializedVersion: 2
-        x: 2468
+        x: 2758
         y: 1778
         width: 135
         height: 322
@@ -3550,7 +3550,7 @@ TextureImporter:
       name: kai_p_follow_018
       rect:
         serializedVersion: 2
-        x: 2611
+        x: 2901
         y: 1778
         width: 134
         height: 322
@@ -3572,7 +3572,7 @@ TextureImporter:
       name: kai_p_follow_020
       rect:
         serializedVersion: 2
-        x: 2753
+        x: 3043
         y: 1778
         width: 134
         height: 322
@@ -3594,7 +3594,7 @@ TextureImporter:
       name: kai_p_follow_030
       rect:
         serializedVersion: 2
-        x: 2895
+        x: 3185
         y: 1778
         width: 133
         height: 322
@@ -3616,7 +3616,7 @@ TextureImporter:
       name: kai_p_follow_032
       rect:
         serializedVersion: 2
-        x: 3036
+        x: 3326
         y: 1778
         width: 133
         height: 322
@@ -3638,7 +3638,7 @@ TextureImporter:
       name: kai_p_follow_034
       rect:
         serializedVersion: 2
-        x: 3177
+        x: 3467
         y: 1778
         width: 133
         height: 322
@@ -3660,7 +3660,7 @@ TextureImporter:
       name: kai_p_follow_036
       rect:
         serializedVersion: 2
-        x: 3318
+        x: 3608
         y: 1778
         width: 133
         height: 322
@@ -3682,7 +3682,7 @@ TextureImporter:
       name: kai_p_follow_038
       rect:
         serializedVersion: 2
-        x: 3459
+        x: 3749
         y: 1778
         width: 133
         height: 322
@@ -3704,7 +3704,7 @@ TextureImporter:
       name: kai_p_follow_040
       rect:
         serializedVersion: 2
-        x: 3600
+        x: 3890
         y: 1778
         width: 133
         height: 322
@@ -3726,8 +3726,8 @@ TextureImporter:
       name: kai_p_follow_042
       rect:
         serializedVersion: 2
-        x: 3741
-        y: 1778
+        x: 4
+        y: 1448
         width: 133
         height: 322
       alignment: 9
@@ -3748,8 +3748,8 @@ TextureImporter:
       name: kai_p_follow_044
       rect:
         serializedVersion: 2
-        x: 3882
-        y: 1778
+        x: 145
+        y: 1448
         width: 133
         height: 322
       alignment: 9
@@ -3770,7 +3770,7 @@ TextureImporter:
       name: kai_p_follow_046
       rect:
         serializedVersion: 2
-        x: 4
+        x: 286
         y: 1448
         width: 134
         height: 322
@@ -3792,7 +3792,7 @@ TextureImporter:
       name: kai_p_follow_048
       rect:
         serializedVersion: 2
-        x: 146
+        x: 428
         y: 1448
         width: 134
         height: 322
@@ -3814,7 +3814,7 @@ TextureImporter:
       name: kai_p_follow_050
       rect:
         serializedVersion: 2
-        x: 288
+        x: 570
         y: 1448
         width: 135
         height: 322
@@ -3836,7 +3836,7 @@ TextureImporter:
       name: kai_p_follow_052
       rect:
         serializedVersion: 2
-        x: 431
+        x: 713
         y: 1448
         width: 135
         height: 322
@@ -3858,7 +3858,7 @@ TextureImporter:
       name: kai_p_follow_054
       rect:
         serializedVersion: 2
-        x: 574
+        x: 856
         y: 1448
         width: 136
         height: 322
@@ -3880,7 +3880,7 @@ TextureImporter:
       name: kai_p_follow_056
       rect:
         serializedVersion: 2
-        x: 718
+        x: 1000
         y: 1448
         width: 136
         height: 322
@@ -3902,7 +3902,7 @@ TextureImporter:
       name: kai_p_follow_058
       rect:
         serializedVersion: 2
-        x: 862
+        x: 1144
         y: 1448
         width: 136
         height: 322
@@ -3924,7 +3924,7 @@ TextureImporter:
       name: kai_p_listen_000
       rect:
         serializedVersion: 2
-        x: 1006
+        x: 1288
         y: 1448
         width: 137
         height: 322
@@ -3946,7 +3946,7 @@ TextureImporter:
       name: kai_p_listen_002
       rect:
         serializedVersion: 2
-        x: 1151
+        x: 1433
         y: 1448
         width: 137
         height: 322
@@ -3968,7 +3968,7 @@ TextureImporter:
       name: kai_p_listen_004
       rect:
         serializedVersion: 2
-        x: 1296
+        x: 1578
         y: 1448
         width: 137
         height: 322
@@ -3990,7 +3990,7 @@ TextureImporter:
       name: kai_p_listen_006
       rect:
         serializedVersion: 2
-        x: 1441
+        x: 1723
         y: 1448
         width: 137
         height: 322
@@ -4012,7 +4012,7 @@ TextureImporter:
       name: kai_p_listen_008
       rect:
         serializedVersion: 2
-        x: 1586
+        x: 1868
         y: 1448
         width: 137
         height: 322
@@ -4034,7 +4034,7 @@ TextureImporter:
       name: kai_p_listen_012
       rect:
         serializedVersion: 2
-        x: 1731
+        x: 2013
         y: 1448
         width: 137
         height: 322
@@ -4056,7 +4056,7 @@ TextureImporter:
       name: kai_p_listen_014
       rect:
         serializedVersion: 2
-        x: 1876
+        x: 2158
         y: 1448
         width: 137
         height: 322
@@ -4078,7 +4078,7 @@ TextureImporter:
       name: kai_p_listen_016
       rect:
         serializedVersion: 2
-        x: 2021
+        x: 2303
         y: 1448
         width: 137
         height: 322
@@ -4100,7 +4100,7 @@ TextureImporter:
       name: kai_p_listen_018
       rect:
         serializedVersion: 2
-        x: 2166
+        x: 2448
         y: 1448
         width: 137
         height: 322
@@ -4122,7 +4122,7 @@ TextureImporter:
       name: kai_p_listen_034
       rect:
         serializedVersion: 2
-        x: 2311
+        x: 2593
         y: 1448
         width: 137
         height: 322
@@ -4144,7 +4144,7 @@ TextureImporter:
       name: kai_p_listen_036
       rect:
         serializedVersion: 2
-        x: 2456
+        x: 2738
         y: 1448
         width: 137
         height: 322
@@ -4166,7 +4166,7 @@ TextureImporter:
       name: kai_p_listen_038
       rect:
         serializedVersion: 2
-        x: 2601
+        x: 2883
         y: 1448
         width: 137
         height: 322
@@ -4188,7 +4188,7 @@ TextureImporter:
       name: kai_p_listen_040
       rect:
         serializedVersion: 2
-        x: 2746
+        x: 3028
         y: 1448
         width: 137
         height: 322
@@ -4210,7 +4210,7 @@ TextureImporter:
       name: kai_p_listen_042
       rect:
         serializedVersion: 2
-        x: 2891
+        x: 3173
         y: 1448
         width: 137
         height: 322
@@ -4232,7 +4232,7 @@ TextureImporter:
       name: kai_p_listen_044
       rect:
         serializedVersion: 2
-        x: 3036
+        x: 3318
         y: 1448
         width: 137
         height: 322
@@ -4254,7 +4254,7 @@ TextureImporter:
       name: kai_p_listen_046
       rect:
         serializedVersion: 2
-        x: 3181
+        x: 3463
         y: 1448
         width: 137
         height: 322
@@ -4276,7 +4276,7 @@ TextureImporter:
       name: kai_p_listen_048
       rect:
         serializedVersion: 2
-        x: 3326
+        x: 3608
         y: 1448
         width: 137
         height: 322
@@ -4298,7 +4298,7 @@ TextureImporter:
       name: kai_p_listen_050
       rect:
         serializedVersion: 2
-        x: 3471
+        x: 3753
         y: 1448
         width: 137
         height: 322
@@ -4320,7 +4320,7 @@ TextureImporter:
       name: kai_p_listen_052
       rect:
         serializedVersion: 2
-        x: 3616
+        x: 3898
         y: 1448
         width: 137
         height: 322
@@ -4342,7 +4342,7 @@ TextureImporter:
       name: kai_p_listen_054
       rect:
         serializedVersion: 2
-        x: 2748
+        x: 3023
         y: 3769
         width: 150
         height: 323
@@ -4364,7 +4364,7 @@ TextureImporter:
       name: kai_p_listen_056
       rect:
         serializedVersion: 2
-        x: 2906
+        x: 3181
         y: 3769
         width: 153
         height: 323
@@ -4386,7 +4386,7 @@ TextureImporter:
       name: kai_p_listen_058
       rect:
         serializedVersion: 2
-        x: 3067
+        x: 3342
         y: 3769
         width: 152
         height: 323
@@ -4408,7 +4408,7 @@ TextureImporter:
       name: kai_p_listen_060
       rect:
         serializedVersion: 2
-        x: 3227
+        x: 3502
         y: 3769
         width: 152
         height: 323
@@ -4430,7 +4430,7 @@ TextureImporter:
       name: kai_p_listen_062
       rect:
         serializedVersion: 2
-        x: 3387
+        x: 3662
         y: 3769
         width: 151
         height: 323
@@ -4452,7 +4452,7 @@ TextureImporter:
       name: kai_p_listen_064
       rect:
         serializedVersion: 2
-        x: 3546
+        x: 3821
         y: 3769
         width: 151
         height: 323
@@ -4474,8 +4474,8 @@ TextureImporter:
       name: kai_p_listen_066
       rect:
         serializedVersion: 2
-        x: 3705
-        y: 3769
+        x: 4
+        y: 3428
         width: 151
         height: 323
       alignment: 9
@@ -4496,8 +4496,8 @@ TextureImporter:
       name: kai_p_listen_068
       rect:
         serializedVersion: 2
-        x: 3864
-        y: 3769
+        x: 163
+        y: 3428
         width: 152
         height: 323
       alignment: 9
@@ -4518,7 +4518,7 @@ TextureImporter:
       name: kai_p_listen_070
       rect:
         serializedVersion: 2
-        x: 4
+        x: 323
         y: 3428
         width: 147
         height: 323
@@ -4540,7 +4540,7 @@ TextureImporter:
       name: kai_p_listen_072
       rect:
         serializedVersion: 2
-        x: 159
+        x: 478
         y: 3428
         width: 137
         height: 323
@@ -4562,7 +4562,7 @@ TextureImporter:
       name: kai_p_listen_074
       rect:
         serializedVersion: 2
-        x: 304
+        x: 623
         y: 3428
         width: 137
         height: 323
@@ -4584,7 +4584,7 @@ TextureImporter:
       name: kai_p_listen_076
       rect:
         serializedVersion: 2
-        x: 449
+        x: 768
         y: 3428
         width: 137
         height: 323
@@ -4606,7 +4606,7 @@ TextureImporter:
       name: kai_p_listen_078
       rect:
         serializedVersion: 2
-        x: 594
+        x: 913
         y: 3428
         width: 137
         height: 323
@@ -4628,7 +4628,7 @@ TextureImporter:
       name: kai_p_listen_080
       rect:
         serializedVersion: 2
-        x: 739
+        x: 1058
         y: 3428
         width: 137
         height: 323
@@ -4650,8 +4650,8 @@ TextureImporter:
       name: kai_p_listen_082
       rect:
         serializedVersion: 2
-        x: 3761
-        y: 1448
+        x: 4
+        y: 1118
         width: 137
         height: 322
       alignment: 9
@@ -4672,8 +4672,8 @@ TextureImporter:
       name: kai_p_nod_000
       rect:
         serializedVersion: 2
-        x: 3906
-        y: 1448
+        x: 149
+        y: 1118
         width: 137
         height: 322
       alignment: 9
@@ -4694,7 +4694,7 @@ TextureImporter:
       name: kai_p_nod_002
       rect:
         serializedVersion: 2
-        x: 4
+        x: 294
         y: 1118
         width: 137
         height: 322
@@ -4716,7 +4716,7 @@ TextureImporter:
       name: kai_p_nod_004
       rect:
         serializedVersion: 2
-        x: 149
+        x: 439
         y: 1118
         width: 137
         height: 322
@@ -4738,7 +4738,7 @@ TextureImporter:
       name: kai_p_nod_006
       rect:
         serializedVersion: 2
-        x: 294
+        x: 584
         y: 1118
         width: 137
         height: 322
@@ -4760,7 +4760,7 @@ TextureImporter:
       name: kai_p_nod_008
       rect:
         serializedVersion: 2
-        x: 439
+        x: 729
         y: 1118
         width: 137
         height: 322
@@ -4782,7 +4782,7 @@ TextureImporter:
       name: kai_p_nod_010
       rect:
         serializedVersion: 2
-        x: 584
+        x: 874
         y: 1118
         width: 137
         height: 322
@@ -4804,7 +4804,7 @@ TextureImporter:
       name: kai_p_nod_012
       rect:
         serializedVersion: 2
-        x: 729
+        x: 1019
         y: 1118
         width: 137
         height: 322
@@ -4826,7 +4826,7 @@ TextureImporter:
       name: kai_p_nod_014
       rect:
         serializedVersion: 2
-        x: 874
+        x: 1164
         y: 1118
         width: 137
         height: 322
@@ -4848,7 +4848,7 @@ TextureImporter:
       name: kai_p_nod_016
       rect:
         serializedVersion: 2
-        x: 1019
+        x: 1309
         y: 1118
         width: 137
         height: 322
@@ -4870,7 +4870,7 @@ TextureImporter:
       name: kai_p_nod_018
       rect:
         serializedVersion: 2
-        x: 1164
+        x: 1454
         y: 1118
         width: 137
         height: 322
@@ -4892,7 +4892,7 @@ TextureImporter:
       name: kai_p_nod_020
       rect:
         serializedVersion: 2
-        x: 1309
+        x: 1599
         y: 1118
         width: 137
         height: 322
@@ -4914,7 +4914,7 @@ TextureImporter:
       name: kai_p_nod_022
       rect:
         serializedVersion: 2
-        x: 1454
+        x: 1744
         y: 1118
         width: 137
         height: 322
@@ -4936,7 +4936,7 @@ TextureImporter:
       name: kai_p_nod_024
       rect:
         serializedVersion: 2
-        x: 1599
+        x: 1889
         y: 1118
         width: 137
         height: 322
@@ -4958,7 +4958,7 @@ TextureImporter:
       name: kai_p_nod_026
       rect:
         serializedVersion: 2
-        x: 1744
+        x: 2034
         y: 1118
         width: 137
         height: 322
@@ -4980,7 +4980,7 @@ TextureImporter:
       name: kai_p_nod_028
       rect:
         serializedVersion: 2
-        x: 1889
+        x: 2179
         y: 1118
         width: 137
         height: 322
@@ -5002,7 +5002,7 @@ TextureImporter:
       name: kai_p_nod_030
       rect:
         serializedVersion: 2
-        x: 2034
+        x: 2324
         y: 1118
         width: 137
         height: 322
@@ -5024,7 +5024,7 @@ TextureImporter:
       name: kai_p_nod_032
       rect:
         serializedVersion: 2
-        x: 2179
+        x: 2469
         y: 1118
         width: 137
         height: 322
@@ -5046,7 +5046,7 @@ TextureImporter:
       name: kai_p_nod_034
       rect:
         serializedVersion: 2
-        x: 2324
+        x: 2614
         y: 1118
         width: 137
         height: 322
@@ -5068,7 +5068,7 @@ TextureImporter:
       name: kai_p_nod_036
       rect:
         serializedVersion: 2
-        x: 2469
+        x: 2759
         y: 1118
         width: 137
         height: 322
@@ -5090,7 +5090,7 @@ TextureImporter:
       name: kai_p_nod_038
       rect:
         serializedVersion: 2
-        x: 2614
+        x: 2904
         y: 1118
         width: 137
         height: 322
@@ -5112,7 +5112,7 @@ TextureImporter:
       name: kai_p_nod_040
       rect:
         serializedVersion: 2
-        x: 2759
+        x: 3049
         y: 1118
         width: 137
         height: 322
@@ -5134,7 +5134,7 @@ TextureImporter:
       name: kai_p_nod_042
       rect:
         serializedVersion: 2
-        x: 2904
+        x: 3194
         y: 1118
         width: 137
         height: 322
@@ -5156,7 +5156,7 @@ TextureImporter:
       name: kai_p_nod_044
       rect:
         serializedVersion: 2
-        x: 3049
+        x: 3339
         y: 1118
         width: 137
         height: 322
@@ -5178,7 +5178,7 @@ TextureImporter:
       name: kai_p_nod_046
       rect:
         serializedVersion: 2
-        x: 3194
+        x: 3484
         y: 1118
         width: 137
         height: 322
@@ -5200,7 +5200,7 @@ TextureImporter:
       name: kai_p_nod_048
       rect:
         serializedVersion: 2
-        x: 3339
+        x: 3629
         y: 1118
         width: 137
         height: 322
@@ -5222,7 +5222,7 @@ TextureImporter:
       name: kai_p_nod_050
       rect:
         serializedVersion: 2
-        x: 3484
+        x: 3774
         y: 1118
         width: 137
         height: 322
@@ -5244,7 +5244,7 @@ TextureImporter:
       name: kai_p_nod_052
       rect:
         serializedVersion: 2
-        x: 3629
+        x: 3919
         y: 1118
         width: 137
         height: 322
@@ -5266,8 +5266,8 @@ TextureImporter:
       name: kai_p_nod_054
       rect:
         serializedVersion: 2
-        x: 3774
-        y: 1118
+        x: 4
+        y: 788
         width: 137
         height: 322
       alignment: 9
@@ -5288,8 +5288,8 @@ TextureImporter:
       name: kai_p_nod_056
       rect:
         serializedVersion: 2
-        x: 3919
-        y: 1118
+        x: 149
+        y: 788
         width: 137
         height: 322
       alignment: 9
@@ -5310,7 +5310,7 @@ TextureImporter:
       name: kai_p_nod_058
       rect:
         serializedVersion: 2
-        x: 4
+        x: 294
         y: 788
         width: 137
         height: 322
@@ -5332,7 +5332,7 @@ TextureImporter:
       name: kai_p_point_000
       rect:
         serializedVersion: 2
-        x: 149
+        x: 439
         y: 788
         width: 137
         height: 322
@@ -5354,7 +5354,7 @@ TextureImporter:
       name: kai_p_point_002
       rect:
         serializedVersion: 2
-        x: 294
+        x: 584
         y: 788
         width: 137
         height: 322
@@ -5376,7 +5376,7 @@ TextureImporter:
       name: kai_p_point_004
       rect:
         serializedVersion: 2
-        x: 439
+        x: 729
         y: 788
         width: 137
         height: 322
@@ -5398,7 +5398,7 @@ TextureImporter:
       name: kai_p_point_006
       rect:
         serializedVersion: 2
-        x: 584
+        x: 874
         y: 788
         width: 137
         height: 322
@@ -5420,7 +5420,7 @@ TextureImporter:
       name: kai_p_point_008
       rect:
         serializedVersion: 2
-        x: 729
+        x: 1019
         y: 788
         width: 137
         height: 322
@@ -5442,7 +5442,7 @@ TextureImporter:
       name: kai_p_point_010
       rect:
         serializedVersion: 2
-        x: 874
+        x: 1164
         y: 788
         width: 137
         height: 322
@@ -5464,7 +5464,7 @@ TextureImporter:
       name: kai_p_point_012
       rect:
         serializedVersion: 2
-        x: 1019
+        x: 1309
         y: 788
         width: 137
         height: 322
@@ -5486,7 +5486,7 @@ TextureImporter:
       name: kai_p_point_014
       rect:
         serializedVersion: 2
-        x: 1164
+        x: 1454
         y: 788
         width: 137
         height: 322
@@ -5508,7 +5508,7 @@ TextureImporter:
       name: kai_p_point_050
       rect:
         serializedVersion: 2
-        x: 1309
+        x: 1599
         y: 788
         width: 137
         height: 322
@@ -5530,7 +5530,7 @@ TextureImporter:
       name: kai_p_point_052
       rect:
         serializedVersion: 2
-        x: 1454
+        x: 1744
         y: 788
         width: 137
         height: 322
@@ -5552,7 +5552,7 @@ TextureImporter:
       name: kai_p_point_054
       rect:
         serializedVersion: 2
-        x: 1599
+        x: 1889
         y: 788
         width: 137
         height: 322
@@ -5574,7 +5574,7 @@ TextureImporter:
       name: kai_p_point_056
       rect:
         serializedVersion: 2
-        x: 1744
+        x: 2034
         y: 788
         width: 137
         height: 322
@@ -5596,7 +5596,7 @@ TextureImporter:
       name: kai_p_point_058
       rect:
         serializedVersion: 2
-        x: 1889
+        x: 2179
         y: 788
         width: 137
         height: 322
@@ -5618,7 +5618,7 @@ TextureImporter:
       name: kai_p_point_060
       rect:
         serializedVersion: 2
-        x: 2034
+        x: 2324
         y: 788
         width: 137
         height: 322
@@ -5640,7 +5640,7 @@ TextureImporter:
       name: kai_p_point_062
       rect:
         serializedVersion: 2
-        x: 2179
+        x: 2469
         y: 788
         width: 137
         height: 322
@@ -5662,7 +5662,7 @@ TextureImporter:
       name: kai_p_point_064
       rect:
         serializedVersion: 2
-        x: 2324
+        x: 2614
         y: 788
         width: 137
         height: 322
@@ -5684,7 +5684,7 @@ TextureImporter:
       name: kai_p_tap_000
       rect:
         serializedVersion: 2
-        x: 2469
+        x: 2759
         y: 788
         width: 137
         height: 322
@@ -5706,7 +5706,7 @@ TextureImporter:
       name: kai_p_tap_002
       rect:
         serializedVersion: 2
-        x: 2614
+        x: 2904
         y: 788
         width: 136
         height: 322
@@ -5728,7 +5728,7 @@ TextureImporter:
       name: kai_p_tap_004
       rect:
         serializedVersion: 2
-        x: 884
+        x: 1203
         y: 3428
         width: 136
         height: 323
@@ -5750,7 +5750,7 @@ TextureImporter:
       name: kai_p_tap_006
       rect:
         serializedVersion: 2
-        x: 1028
+        x: 1347
         y: 3428
         width: 135
         height: 323
@@ -5772,7 +5772,7 @@ TextureImporter:
       name: kai_p_tap_008
       rect:
         serializedVersion: 2
-        x: 1171
+        x: 1490
         y: 3428
         width: 134
         height: 323
@@ -5794,7 +5794,7 @@ TextureImporter:
       name: kai_p_tap_010
       rect:
         serializedVersion: 2
-        x: 1313
+        x: 1632
         y: 3428
         width: 134
         height: 323
@@ -5816,7 +5816,7 @@ TextureImporter:
       name: kai_p_tap_012
       rect:
         serializedVersion: 2
-        x: 1455
+        x: 1774
         y: 3428
         width: 133
         height: 323
@@ -5838,7 +5838,7 @@ TextureImporter:
       name: kai_p_tap_014
       rect:
         serializedVersion: 2
-        x: 2758
+        x: 3048
         y: 788
         width: 132
         height: 322
@@ -5860,7 +5860,7 @@ TextureImporter:
       name: kai_p_tap_016
       rect:
         serializedVersion: 2
-        x: 2898
+        x: 3188
         y: 788
         width: 138
         height: 322
@@ -5882,7 +5882,7 @@ TextureImporter:
       name: kai_p_tap_018
       rect:
         serializedVersion: 2
-        x: 3044
+        x: 3334
         y: 788
         width: 138
         height: 322
@@ -5904,7 +5904,7 @@ TextureImporter:
       name: kai_p_tap_020
       rect:
         serializedVersion: 2
-        x: 3190
+        x: 3480
         y: 788
         width: 137
         height: 322
@@ -5926,7 +5926,7 @@ TextureImporter:
       name: kai_p_tap_022
       rect:
         serializedVersion: 2
-        x: 3335
+        x: 3625
         y: 788
         width: 137
         height: 322
@@ -5948,7 +5948,7 @@ TextureImporter:
       name: kai_p_tap_024
       rect:
         serializedVersion: 2
-        x: 3480
+        x: 3770
         y: 788
         width: 132
         height: 322
@@ -5970,7 +5970,7 @@ TextureImporter:
       name: kai_p_tap_026
       rect:
         serializedVersion: 2
-        x: 1596
+        x: 1915
         y: 3428
         width: 133
         height: 323
@@ -5992,7 +5992,7 @@ TextureImporter:
       name: kai_p_tap_028
       rect:
         serializedVersion: 2
-        x: 1737
+        x: 2056
         y: 3428
         width: 134
         height: 323
@@ -6014,7 +6014,7 @@ TextureImporter:
       name: kai_p_tap_030
       rect:
         serializedVersion: 2
-        x: 1879
+        x: 2198
         y: 3428
         width: 134
         height: 323
@@ -6036,7 +6036,7 @@ TextureImporter:
       name: kai_p_tap_032
       rect:
         serializedVersion: 2
-        x: 2021
+        x: 2340
         y: 3428
         width: 135
         height: 323
@@ -6058,7 +6058,7 @@ TextureImporter:
       name: kai_p_tap_034
       rect:
         serializedVersion: 2
-        x: 3620
+        x: 3910
         y: 788
         width: 135
         height: 322
@@ -6080,8 +6080,8 @@ TextureImporter:
       name: kai_p_tap_054
       rect:
         serializedVersion: 2
-        x: 3763
-        y: 788
+        x: 4
+        y: 458
         width: 137
         height: 322
       alignment: 9
@@ -6102,8 +6102,8 @@ TextureImporter:
       name: kai_p_tap_056
       rect:
         serializedVersion: 2
-        x: 3908
-        y: 788
+        x: 149
+        y: 458
         width: 137
         height: 322
       alignment: 9
@@ -6124,7 +6124,7 @@ TextureImporter:
       name: kai_p_tap_058
       rect:
         serializedVersion: 2
-        x: 4
+        x: 294
         y: 458
         width: 137
         height: 322
@@ -6146,7 +6146,7 @@ TextureImporter:
       name: kai_r_royal_000
       rect:
         serializedVersion: 2
-        x: 149
+        x: 439
         y: 458
         width: 137
         height: 322
@@ -6168,7 +6168,7 @@ TextureImporter:
       name: kai_r_royal_002
       rect:
         serializedVersion: 2
-        x: 294
+        x: 584
         y: 458
         width: 137
         height: 322
@@ -6190,7 +6190,7 @@ TextureImporter:
       name: kai_r_royal_004
       rect:
         serializedVersion: 2
-        x: 439
+        x: 729
         y: 458
         width: 137
         height: 322
@@ -6212,7 +6212,7 @@ TextureImporter:
       name: kai_r_royal_006
       rect:
         serializedVersion: 2
-        x: 584
+        x: 874
         y: 458
         width: 137
         height: 322
@@ -6234,7 +6234,7 @@ TextureImporter:
       name: kai_r_royal_008
       rect:
         serializedVersion: 2
-        x: 729
+        x: 1019
         y: 458
         width: 137
         height: 322
@@ -6256,7 +6256,7 @@ TextureImporter:
       name: kai_r_royal_010
       rect:
         serializedVersion: 2
-        x: 874
+        x: 1164
         y: 458
         width: 137
         height: 322
@@ -6278,7 +6278,7 @@ TextureImporter:
       name: kai_r_royal_012
       rect:
         serializedVersion: 2
-        x: 1019
+        x: 1309
         y: 458
         width: 136
         height: 322
@@ -6300,7 +6300,7 @@ TextureImporter:
       name: kai_r_royal_014
       rect:
         serializedVersion: 2
-        x: 1163
+        x: 1453
         y: 458
         width: 136
         height: 322
@@ -6322,7 +6322,7 @@ TextureImporter:
       name: kai_r_royal_016
       rect:
         serializedVersion: 2
-        x: 1307
+        x: 1597
         y: 458
         width: 135
         height: 322
@@ -6344,7 +6344,7 @@ TextureImporter:
       name: kai_r_royal_018
       rect:
         serializedVersion: 2
-        x: 1450
+        x: 1740
         y: 458
         width: 133
         height: 322
@@ -6366,7 +6366,7 @@ TextureImporter:
       name: kai_r_royal_020
       rect:
         serializedVersion: 2
-        x: 1591
+        x: 1881
         y: 458
         width: 133
         height: 322
@@ -6388,7 +6388,7 @@ TextureImporter:
       name: kai_r_royal_064
       rect:
         serializedVersion: 2
-        x: 1732
+        x: 2022
         y: 458
         width: 133
         height: 322
@@ -6410,7 +6410,7 @@ TextureImporter:
       name: kai_r_royal_066
       rect:
         serializedVersion: 2
-        x: 1873
+        x: 2163
         y: 458
         width: 133
         height: 322
@@ -6432,7 +6432,7 @@ TextureImporter:
       name: kai_r_royal_068
       rect:
         serializedVersion: 2
-        x: 2014
+        x: 2304
         y: 458
         width: 135
         height: 322
@@ -6454,7 +6454,7 @@ TextureImporter:
       name: kai_r_royal_070
       rect:
         serializedVersion: 2
-        x: 2157
+        x: 2447
         y: 458
         width: 136
         height: 322
@@ -6476,7 +6476,7 @@ TextureImporter:
       name: kai_r_royal_072
       rect:
         serializedVersion: 2
-        x: 2301
+        x: 2591
         y: 458
         width: 136
         height: 322
@@ -6498,7 +6498,7 @@ TextureImporter:
       name: kai_r_royal_074
       rect:
         serializedVersion: 2
-        x: 2445
+        x: 2735
         y: 458
         width: 137
         height: 322
@@ -6520,7 +6520,7 @@ TextureImporter:
       name: kai_r_royal_076
       rect:
         serializedVersion: 2
-        x: 2590
+        x: 2880
         y: 458
         width: 137
         height: 322
@@ -6542,7 +6542,7 @@ TextureImporter:
       name: kai_r_royal_078
       rect:
         serializedVersion: 2
-        x: 2735
+        x: 3025
         y: 458
         width: 137
         height: 322
@@ -6564,7 +6564,7 @@ TextureImporter:
       name: kai_r_royal_080
       rect:
         serializedVersion: 2
-        x: 2880
+        x: 3170
         y: 458
         width: 137
         height: 322
@@ -6586,7 +6586,7 @@ TextureImporter:
       name: kai_r_royal_082
       rect:
         serializedVersion: 2
-        x: 3025
+        x: 3315
         y: 458
         width: 137
         height: 322
@@ -6608,7 +6608,7 @@ TextureImporter:
       name: kai_r_titan_000
       rect:
         serializedVersion: 2
-        x: 3170
+        x: 3460
         y: 458
         width: 137
         height: 322
@@ -6630,7 +6630,7 @@ TextureImporter:
       name: kai_r_titan_002
       rect:
         serializedVersion: 2
-        x: 3315
+        x: 3605
         y: 458
         width: 137
         height: 322
@@ -6652,7 +6652,7 @@ TextureImporter:
       name: kai_r_titan_004
       rect:
         serializedVersion: 2
-        x: 3460
+        x: 3750
         y: 458
         width: 137
         height: 322
@@ -6674,7 +6674,7 @@ TextureImporter:
       name: kai_r_titan_006
       rect:
         serializedVersion: 2
-        x: 3605
+        x: 3895
         y: 458
         width: 137
         height: 322
@@ -6696,8 +6696,8 @@ TextureImporter:
       name: kai_r_titan_008
       rect:
         serializedVersion: 2
-        x: 3750
-        y: 458
+        x: 4
+        y: 128
         width: 137
         height: 322
       alignment: 9
@@ -6718,8 +6718,8 @@ TextureImporter:
       name: kai_r_titan_066
       rect:
         serializedVersion: 2
-        x: 3895
-        y: 458
+        x: 149
+        y: 128
         width: 137
         height: 322
       alignment: 9
@@ -6740,7 +6740,7 @@ TextureImporter:
       name: kai_r_titan_068
       rect:
         serializedVersion: 2
-        x: 4
+        x: 294
         y: 128
         width: 137
         height: 322
@@ -6762,7 +6762,7 @@ TextureImporter:
       name: kai_r_titan_070
       rect:
         serializedVersion: 2
-        x: 149
+        x: 439
         y: 128
         width: 137
         height: 322
@@ -6784,7 +6784,7 @@ TextureImporter:
       name: kai_r_titan_072
       rect:
         serializedVersion: 2
-        x: 294
+        x: 584
         y: 128
         width: 137
         height: 322
@@ -6806,7 +6806,7 @@ TextureImporter:
       name: kai_r_titan_074
       rect:
         serializedVersion: 2
-        x: 439
+        x: 729
         y: 128
         width: 137
         height: 322
@@ -6828,7 +6828,7 @@ TextureImporter:
       name: kai_r_titan_076
       rect:
         serializedVersion: 2
-        x: 584
+        x: 874
         y: 128
         width: 137
         height: 322
@@ -6850,7 +6850,7 @@ TextureImporter:
       name: kai_r_titan_078
       rect:
         serializedVersion: 2
-        x: 729
+        x: 1019
         y: 128
         width: 137
         height: 322
@@ -6872,7 +6872,7 @@ TextureImporter:
       name: kai_r_titan_080
       rect:
         serializedVersion: 2
-        x: 874
+        x: 1164
         y: 128
         width: 137
         height: 322
@@ -6894,7 +6894,7 @@ TextureImporter:
       name: kai_r_titan_082
       rect:
         serializedVersion: 2
-        x: 1019
+        x: 1309
         y: 128
         width: 137
         height: 322
@@ -6916,7 +6916,7 @@ TextureImporter:
       name: kai_settle_000
       rect:
         serializedVersion: 2
-        x: 2164
+        x: 2483
         y: 3428
         width: 136
         height: 323
@@ -6938,7 +6938,7 @@ TextureImporter:
       name: kai_settle_002
       rect:
         serializedVersion: 2
-        x: 1164
+        x: 1454
         y: 128
         width: 137
         height: 322
@@ -6960,7 +6960,7 @@ TextureImporter:
       name: kai_settle_004
       rect:
         serializedVersion: 2
-        x: 1309
+        x: 1599
         y: 128
         width: 137
         height: 322
@@ -6982,7 +6982,7 @@ TextureImporter:
       name: kai_settle_006
       rect:
         serializedVersion: 2
-        x: 1454
+        x: 1744
         y: 128
         width: 137
         height: 322
@@ -7004,7 +7004,7 @@ TextureImporter:
       name: kai_settle_008
       rect:
         serializedVersion: 2
-        x: 1599
+        x: 1889
         y: 128
         width: 136
         height: 322
@@ -7026,7 +7026,7 @@ TextureImporter:
       name: kai_settle_010
       rect:
         serializedVersion: 2
-        x: 1743
+        x: 2033
         y: 128
         width: 137
         height: 322
@@ -7048,7 +7048,7 @@ TextureImporter:
       name: kai_turn_000
       rect:
         serializedVersion: 2
-        x: 1888
+        x: 2178
         y: 128
         width: 137
         height: 322
@@ -7070,7 +7070,7 @@ TextureImporter:
       name: kai_turn_002
       rect:
         serializedVersion: 2
-        x: 2033
+        x: 2323
         y: 128
         width: 143
         height: 322
@@ -7092,7 +7092,7 @@ TextureImporter:
       name: kai_turn_004
       rect:
         serializedVersion: 2
-        x: 2184
+        x: 2474
         y: 128
         width: 145
         height: 322
@@ -7114,7 +7114,7 @@ TextureImporter:
       name: kai_turn_006
       rect:
         serializedVersion: 2
-        x: 2337
+        x: 2627
         y: 128
         width: 146
         height: 322
@@ -7136,7 +7136,7 @@ TextureImporter:
       name: kai_turn_008
       rect:
         serializedVersion: 2
-        x: 2491
+        x: 2781
         y: 128
         width: 146
         height: 322
@@ -7158,7 +7158,7 @@ TextureImporter:
       name: kai_turn_010
       rect:
         serializedVersion: 2
-        x: 2645
+        x: 2935
         y: 128
         width: 146
         height: 322
@@ -7180,12 +7180,12 @@ TextureImporter:
       name: kai_walk_016
       rect:
         serializedVersion: 2
-        x: 3215
+        x: 3500
         y: 128
-        width: 159
+        width: 154
         height: 322
       alignment: 9
-      pivot: {x: 0.68553, y: 0.01863}
+      pivot: {x: 0.67532, y: 0.01553}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -7202,12 +7202,12 @@ TextureImporter:
       name: kai_walk_017
       rect:
         serializedVersion: 2
-        x: 2308
-        y: 3428
-        width: 135
-        height: 323
+        x: 1735
+        y: 3768
+        width: 133
+        height: 324
       alignment: 9
-      pivot: {x: 0.68889, y: 0.01858}
+      pivot: {x: 0.68421, y: 0.01852}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -7224,12 +7224,12 @@ TextureImporter:
       name: kai_walk_018
       rect:
         serializedVersion: 2
-        x: 2451
-        y: 3428
-        width: 125
-        height: 323
+        x: 1876
+        y: 3768
+        width: 126
+        height: 324
       alignment: 9
-      pivot: {x: 0.696, y: 0.01858}
+      pivot: {x: 0.69048, y: 0.01852}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -7246,12 +7246,12 @@ TextureImporter:
       name: kai_walk_019
       rect:
         serializedVersion: 2
-        x: 3382
-        y: 128
-        width: 120
-        height: 322
+        x: 2627
+        y: 3428
+        width: 121
+        height: 323
       alignment: 9
-      pivot: {x: 0.70833, y: 0.01863}
+      pivot: {x: 0.70248, y: 0.01858}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -7268,12 +7268,12 @@ TextureImporter:
       name: kai_walk_look_004
       rect:
         serializedVersion: 2
-        x: 3510
+        x: 3787
         y: 128
-        width: 126
+        width: 127
         height: 322
       alignment: 9
-      pivot: {x: 0.68254, y: 0.01863}
+      pivot: {x: 0.67717, y: 0.01863}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -7287,59 +7287,15 @@ TextureImporter:
       edges: []
       weights: []
     - serializedVersion: 2
-      name: kai_walk_look_012
-      rect:
-        serializedVersion: 2
-        x: 3644
-        y: 128
-        width: 125
-        height: 322
-      alignment: 9
-      pivot: {x: 0.696, y: 0.01863}
-      border: {x: 0, y: 0, z: 0, w: 0}
-      customData: 
-      outline: []
-      physicsShape: []
-      tessellationDetail: 0
-      bones: []
-      spriteID: fdfb9581da6dec44cb4649db8d6455ea
-      internalID: 1731201482
-      vertices: []
-      indices: 
-      edges: []
-      weights: []
-    - serializedVersion: 2
-      name: kai_walk_look_h_002
-      rect:
-        serializedVersion: 2
-        x: 3777
-        y: 128
-        width: 128
-        height: 322
-      alignment: 9
-      pivot: {x: 0.6875, y: 0.01863}
-      border: {x: 0, y: 0, z: 0, w: 0}
-      customData: 
-      outline: []
-      physicsShape: []
-      tessellationDetail: 0
-      bones: []
-      spriteID: 6b5ba7f45ccec5443a58edf61983245e
-      internalID: 5769853
-      vertices: []
-      indices: 
-      edges: []
-      weights: []
-    - serializedVersion: 2
       name: kai_walk_look_h_006
       rect:
         serializedVersion: 2
-        x: 2584
+        x: 2756
         y: 3428
         width: 127
         height: 323
       alignment: 9
-      pivot: {x: 0.70079, y: 0.01858}
+      pivot: {x: 0.69291, y: 0.01858}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -7353,32 +7309,10 @@ TextureImporter:
       edges: []
       weights: []
     - serializedVersion: 2
-      name: kai_walk_start_000
-      rect:
-        serializedVersion: 2
-        x: 3913
-        y: 128
-        width: 137
-        height: 322
-      alignment: 9
-      pivot: {x: 0.62774, y: 0.01863}
-      border: {x: 0, y: 0, z: 0, w: 0}
-      customData: 
-      outline: []
-      physicsShape: []
-      tessellationDetail: 0
-      bones: []
-      spriteID: b519039019403904794b1ef2a1c2a562
-      internalID: -1877857353
-      vertices: []
-      indices: 
-      edges: []
-      weights: []
-    - serializedVersion: 2
       name: kai_walk_start_001
       rect:
         serializedVersion: 2
-        x: 1735
+        x: 2010
         y: 3768
         width: 134
         height: 324
@@ -7400,12 +7334,12 @@ TextureImporter:
       name: kai_walk_start_002
       rect:
         serializedVersion: 2
-        x: 2719
+        x: 2891
         y: 3428
-        width: 135
+        width: 136
         height: 323
       alignment: 9
-      pivot: {x: 0.65185, y: 0.01858}
+      pivot: {x: 0.64706, y: 0.01858}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -7422,7 +7356,7 @@ TextureImporter:
       name: kai_walk_stop_r_006
       rect:
         serializedVersion: 2
-        x: 2862
+        x: 3182
         y: 3428
         width: 130
         height: 323
@@ -7436,6 +7370,72 @@ TextureImporter:
       bones: []
       spriteID: 1631e9d7e82bc824aa5b982e4b307fb6
       internalID: -706414083
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: kai_walk_020
+      rect:
+        serializedVersion: 2
+        x: 3662
+        y: 128
+        width: 117
+        height: 322
+      alignment: 9
+      pivot: {x: 0.71795, y: 0.01863}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: acb3851884151ea4eac576459e2d8b2c
+      internalID: -1878470955
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: kai_walk_look_011
+      rect:
+        serializedVersion: 2
+        x: 3922
+        y: 128
+        width: 143
+        height: 322
+      alignment: 9
+      pivot: {x: 0.67832, y: 0.01863}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: b2061cf33d3ca844783f52326936952a
+      internalID: 273310553
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: kai_walk_start_003
+      rect:
+        serializedVersion: 2
+        x: 3035
+        y: 3428
+        width: 139
+        height: 323
+      alignment: 9
+      pivot: {x: 0.64029, y: 0.01858}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 0db56881974b1eb4c939373fd8cc7d59
+      internalID: -1673789384
       vertices: []
       indices: 
       edges: []
@@ -7783,13 +7783,13 @@ TextureImporter:
       kai_walk_017: -536605338
       kai_walk_018: -409297802
       kai_walk_019: -1392710475
+      kai_walk_020: -1878470955
       kai_walk_look_004: -891950627
-      kai_walk_look_012: 1731201482
-      kai_walk_look_h_002: 5769853
+      kai_walk_look_011: 273310553
       kai_walk_look_h_006: -661028411
-      kai_walk_start_000: -1877857353
       kai_walk_start_001: 1541135221
       kai_walk_start_002: 632907713
+      kai_walk_start_003: -1673789384
       kai_walk_stop_r_006: -706414083
   mipmapLimitGroupName: 
   pSDRemoveMatte: 0
