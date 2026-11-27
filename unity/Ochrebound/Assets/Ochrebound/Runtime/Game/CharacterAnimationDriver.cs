@@ -203,7 +203,7 @@ namespace Ochrebound.Game
             var v = Anim.transform.position;
             Anim.transform.position = new Vector3(v.x + offset, v.y, v.z);
             // a turn in the air: narrow, flip at the middle, open (on the ground the turn drawings do it)
-            if (baseScaleX == 0f) baseScaleX = Sprite.transform.localScale.x;
+            if (baseScaleX == 0f) { baseScaleX = Sprite.transform.localScale.x; baseScaleY = Sprite.transform.localScale.y; }
             bool air = Body.Model.Phase != MovePhase.Grounded;
             if (shownFacing == 0) shownFacing = VisualFacing;
             if (VisualFacing != shownFacing && air && AirTurnTime > 0f && airTurn < 0f) airTurn = 0f;
@@ -217,10 +217,19 @@ namespace Ochrebound.Game
             }
             else shownFacing = VisualFacing;
             var ls = Sprite.transform.localScale;
-            Sprite.transform.localScale = new Vector3(baseScaleX * squeeze, ls.y, ls.z);
+            // walking up the paving and back (World.StreetDepthLane, round the well): a touch smaller further back; while the
+            // lane bends the body turns a little toward where it is going (its silhouette narrows, at most 3.5 %) and leans
+            // into the bend (at most 1.5 deg about the feet). All rigid: the drawing itself never stretches or tears
+            float ds = Body != null ? Body.DepthScale : 1f;
+            float steer = Body != null && Body.Model != null ? Body.DepthSlope * Body.Model.Velocity.X : 0f;   // m/s up or down the paving
+            float k = 1f - Mathf.Exp(-dt * 9f);
+            turnNow += (Mathf.Clamp01(Mathf.Abs(steer) / 0.6f) * 0.035f - turnNow) * k;
+            leanNow += (-Mathf.Sign(Body != null && Body.Model != null ? Body.Model.Velocity.X : 0f) * Mathf.Clamp01(Mathf.Abs(steer) / 0.6f) * 1.5f - leanNow) * k;
+            Sprite.transform.localScale = new Vector3(baseScaleX * squeeze * ds * (1f - turnNow), (baseScaleY == 0f ? ls.y : baseScaleY) * ds, ls.z);
+            Sprite.transform.localRotation = Quaternion.Euler(0f, 0f, leanNow);
             Sprite.flipX = shownFacing < 0;
         }
-        float baseScaleX, airTurn = -1f; int shownFacing;
+        float baseScaleX, baseScaleY, airTurn = -1f, turnNow, leanNow; int shownFacing;
 
         // ------------------------------------------------------------------------------------------------ walking
         void Travel(MovementModel m, float speed, float dx, bool stick, ref bool locomotion)

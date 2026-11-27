@@ -1,0 +1,19 @@
+{
+ "well": {
+  "file": "O_well.png",
+  "rect_tex": [
+   1196,
+   992,
+   1712,
+   1428
+  ],
+  "tex_size": [
+   4096,
+   2048
+  ],
+  "order": 15,
+  "raise": [
+   "Plate bucket (panel 3)"
+  ]
+ }
+}

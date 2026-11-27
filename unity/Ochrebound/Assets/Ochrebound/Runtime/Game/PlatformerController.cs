@@ -46,6 +46,11 @@ namespace Ochrebound.Game
         public float KeepClear = 0.85f;
         /// <summary>Steps this body was held by KeepClear (diagnostics: ~0 while the rules ahead of it work).</summary>
         public int ClearHolds { get; private set; }
+        /// <summary>How far up the walkway's paving the drawn body walks here (m; World.StreetDepthLane: behind the well),
+        /// its size there, and how fast the lane bends (d depth / d x). The drawing only: physics stays on the lane.</summary>
+        public float DepthY { get; private set; }
+        public float DepthScale { get; private set; } = 1f;
+        public float DepthSlope { get; private set; }
         /// <summary>Set by the drawings (CharacterAnimationDriver): with the stick released, arrive at a stand in exactly
         /// this many metres, so the stopping step ends on a footfall. Negative: none.</summary>
         public float BrakeTo { get; set; } = -1f;
@@ -123,8 +128,12 @@ namespace Ochrebound.Game
             float a = Mathf.Clamp01((Time.time - Time.fixedTime) / Time.fixedDeltaTime);
             RenderPosition = Vector2.Lerp(prevPos, Position, a);
             stepVisual = Mathf.MoveTowards(stepVisual, 0f, Time.deltaTime * 3.6f);      // ~0.12 s for a 0.4 m step
+            var lane = World.StreetDepthLane.Instance;
+            if (lane != null && KeepClearOf != null)                                     // the street's children only
+            { var d = lane.Sample(RenderPosition.x); DepthSlope = d.x; DepthY = d.y; DepthScale = d.z; }
+            else { DepthSlope = 0f; DepthY = 0f; DepthScale = 1f; }
             if (Visual == null) return;
-            Visual.position = new Vector3(RenderPosition.x, RenderPosition.y + stepVisual, Visual.position.z);
+            Visual.position = new Vector3(RenderPosition.x, RenderPosition.y + stepVisual + DepthY, Visual.position.z);
         }
 
         Vector2 Centre(Vector2 feet) => feet + new Vector2(0f, CurrentBox.y * 0.5f);

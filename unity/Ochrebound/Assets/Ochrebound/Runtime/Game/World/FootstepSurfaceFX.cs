@@ -68,20 +68,20 @@ namespace Ochrebound.Game.World
             if (m.JumpCount != seenJumps)
             {
                 seenJumps = m.JumpCount;
-                if (SurfaceAt(Body.Position.x, out var su, out float gy)) Fx.Burst(new Vector2(Body.Position.x, gy), 0.45f, Driver.VisualFacing, su, true);
+                if (SurfaceAt(Body.Position.x, out var su, out float gy)) Fx.Burst(new Vector2(Body.Position.x, gy + Body.DepthY), 0.45f, Driver.VisualFacing, su, true);
             }
             if (m.LandCount != seenLands)
             {
                 seenLands = m.LandCount;
                 float impact = Mathf.Clamp01(m.LandingImpact / 12f);
                 if (impact > 0.15f && SurfaceAt(Body.Position.x, out var su, out float gy))
-                    Fx.Burst(new Vector2(Body.Position.x, gy), Mathf.Lerp(0.5f, 1f, impact), Driver.VisualFacing, su, true);
+                    Fx.Burst(new Vector2(Body.Position.x, gy + Body.DepthY), Mathf.Lerp(0.5f, 1f, impact), Driver.VisualFacing, su, true);
             }
         }
 
         void Plant(float x, float strength)
         {
-            if (SurfaceAt(x, out var s, out float gy)) Fx.Burst(new Vector2(x, gy), strength, Driver.VisualFacing, s, false);
+            if (SurfaceAt(x, out var s, out float gy)) Fx.Burst(new Vector2(x, gy + Body.DepthY), strength, Driver.VisualFacing, s, false);
         }
     }
 }
