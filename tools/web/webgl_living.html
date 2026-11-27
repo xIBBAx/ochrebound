@@ -178,13 +178,17 @@
   // the lo-fi track: the page plays it from the Play click (under the film); at the crossfade the game takes it over at
   // the very same moment (Unity: "Lo-fi music".Begin(seconds)), so it is one continuous piece of music, never two
   const music = MUSIC ? Object.assign(new Audio(MUSIC), { loop: true, preload: "auto", volume: 0.7 }) : null;
+  // (27 Nov 2026) the game starts its copy silent, lines it up with this one (a seek in the browser lands an engine frame
+  // late, so it measures and corrects), and only then the two cross: this copy holds full for 400 ms, then fades over
+  // 350 ms while the game's rises over the same 350 ms (WebMusic.Hold / Cross). A fixed 0.12 s lead and an immediate
+  // fade had left the copies ~40 ms apart, heard doubled during the fade.
   function handMusic() {
     if (!music || !unity) return;
-    const t = music.paused ? 0 : music.currentTime + 0.12;
+    const t = music.paused ? 0 : music.currentTime;
     try { unity.SendMessage("Lo-fi music", "Begin", t.toFixed(3)); } catch (e) { return; }   // no game: the page keeps playing
     if (music.paused) return;
     const v0 = music.volume, t0 = performance.now();
-    const fade = () => { const k = Math.min(1, (performance.now() - t0) / 350); music.volume = v0 * (1 - k); if (k < 1) requestAnimationFrame(fade); else music.pause(); };
+    const fade = () => { const k = Math.min(1, Math.max(0, (performance.now() - t0 - 400) / 350)); music.volume = v0 * (1 - k); if (k < 1) requestAnimationFrame(fade); else music.pause(); };
     requestAnimationFrame(fade);
   }
 

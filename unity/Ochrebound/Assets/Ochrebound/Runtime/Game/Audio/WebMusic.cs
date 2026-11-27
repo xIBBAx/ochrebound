@@ -14,10 +14,12 @@ namespace Ochrebound.Game.Audio
     public sealed class WebMusic : MonoBehaviour
     {
         public float WebFallbackSeconds = 45f;   // a page that never calls (an old template): start on our own
+        [Tooltip("Seconds the page's copy holds at full volume after the hand-over while this one is lined up silently")] public float Hold = 0.40f;
+        [Tooltip("Seconds of the crossfade: the page's copy fades out as this one rises (webgl_living.html uses the same)")] public float Cross = 0.35f;
         AudioSource src;
-        float started;
+        float started, level = -1f;
 
-        void Awake() { src = GetComponent<AudioSource>(); src.playOnAwake = false; }
+        void Awake() { src = GetComponent<AudioSource>(); src.playOnAwake = false; level = src.volume; }
 
         void Start()
         {
@@ -55,15 +57,43 @@ namespace Ochrebound.Game.Audio
         IEnumerator CarryOn(float t, float asked)
         {
             var clip = src.clip;
+            if (level < 0f) level = src.volume;
             if (clip.loadState == AudioDataLoadState.Unloaded) clip.LoadAudioData();
             while ((clip.loadState == AudioDataLoadState.Loading || clip.loadState == AudioDataLoadState.Unloaded)
                    && Time.realtimeSinceStartup - asked < 10f)
                 yield return null;
-            float waited = Time.realtimeSinceStartup - asked, at = t + waited;
+            bool ok = clip.loadState == AudioDataLoadState.Loaded && clip.length > 0f;
+            float len = ok ? clip.length : 1f;
+            // where the page's copy is now: it plays on in real time from t
+            float Page() => Mathf.Repeat(t + (Time.realtimeSinceStartup - asked), len);
+            float waited = Time.realtimeSinceStartup - asked;
+            src.volume = 0f;                                   // silent until it is lined up; the page's copy still sounds
             if (!src.isPlaying) src.Play();
-            if (clip.loadState == AudioDataLoadState.Loaded && clip.length > 0f)
-                src.time = Mathf.Repeat(at, clip.length);
-            Debug.Log($"Ochrebound music: carried on at {at:0.0} s (page {t:0.0} s, data ready after {waited:0.00} s, {clip.loadState})");
+            // a seek in the browser restarts the source ~10 ms later (measured in Chrome, 27 Nov 2026: a frame's delta
+            // overshot by 60-70 ms): aim that far ahead, then measure and correct (at most four times) while the page's
+            // copy still holds
+            const float seekLag = 0.010f;
+            if (ok) src.time = Mathf.Repeat(Page() + seekLag, len);
+            int fixes = 0; float err = 0f;
+            while (Time.realtimeSinceStartup - asked < Hold)
+            {
+                yield return null;
+                if (!ok || !src.isPlaying) continue;
+                err = Mathf.DeltaAngle(0f, (src.time - Page()) / len * 360f) / 360f * len;   // wrap-safe difference
+                if (Mathf.Abs(err) > 0.005f && fixes < 4 && Time.realtimeSinceStartup - asked < Hold - 0.05f)
+                {
+                    src.time = Mathf.Repeat(Page() + seekLag, len); fixes++;
+                }
+            }
+            // the cross: this copy rises as the page's fades, over the same time
+            float c0 = Time.realtimeSinceStartup;
+            for (float k = 0f; k < 1f; )
+            {
+                k = Mathf.Clamp01((Time.realtimeSinceStartup - c0) / Mathf.Max(0.01f, Cross));
+                src.volume = level * k;
+                if (k < 1f) yield return null;
+            }
+            Debug.Log($"Ochrebound music: carried on from {t:0.00} s (data ready after {waited:0.00} s, {clip.loadState}), lined up within {err * 1000f:0} ms after {fixes} correction(s)");
         }
     }
 }
