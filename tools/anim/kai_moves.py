@@ -128,7 +128,9 @@ KAI3 = {
 _IN = _A(KAI3, chest=[-1.5, 0, 0], spine=[-0.5, 0, 0], hips={"loc": [0, 0, 0.003]})
 _SWAY = _A(KAI3, hips={"loc": [0.003, 0, -0.002], "rot": [0.5, 0.4, 0.8]}, head=[0, 0.5, -1.5])
 _PRE = _A(KAI3, hips={"loc": [0, -0.012, 0.004], "rot": [2.5, 0, 0]}, upper_arm_L=[-7, 0, 0], forearm_L=[-5, 0, 0])
-G3 = _act.gait(BODY, "kai", 0.82, -0.25)
+# (27 Nov 2026) the natural gait, as Ishia's: his 0.82 s cycle made 0.615 m steps on 0.63 m legs (0.98 of the leg);
+# people keep 0.8-0.9. 168 steps a minute at the same 1.5 m/s: 0.535 m steps (0.85 of his leg), heel first.
+G3 = _act.gait(BODY, "kai", 0.713, -0.22)
 ANIMS["idle"] = _act.loop_idle(KAI3, _IN, _SWAY, length=56)
 ANIMS["stand"] = {"length": 1, "keys": [{"t": 0, "pose": KAI3}], "exposures": [[0, 1]]}
 ANIMS["walk"] = _act.stroll(BODY, "kai", G3, 24)
