@@ -66,6 +66,8 @@ namespace Ochrebound.Game
             if (sr != null && !sr.enabled) sr.enabled = true;
             // never above the drawn feet: on a riser the body has already stepped onto the next tread while the drawing is
             // still easing up to it, and the shadow stays under the drawing
+            // (walking up the paving behind a prop, World.StreetDepthLane: the floor under the drawn feet is that far up too)
+            ground += Body.DepthY;
             float y = Mathf.Min(ground, feet.y);
             float h = Mathf.Max(0f, feet.y - y);
             Height = h; GroundY = y;

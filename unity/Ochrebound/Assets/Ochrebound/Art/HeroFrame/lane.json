@@ -1,0 +1,15 @@
+{
+ "_notes": "27 Nov 2026: where the walkway's back opens, the children's lane arcs up the paving behind a prop (World.StreetDepthLane). x in the panel's own canvas px (as its planes and occluders.json), depth in canvas px up from the lane, ramp in canvas px.",
+ "features": [
+  {
+   "name": "well",
+   "panel": 3,
+   "x0_px": 1265,
+   "x1_px": 1850,
+   "ramp_px": 120,
+   "depth_px": 63,
+   "scale": 0.965,
+   "glance": true
+  }
+ ]
+}

@@ -70,7 +70,7 @@ namespace Ochrebound.Game.World
                 if (down != 0 && speed > 0.6f && GroundAt(out var tint, out float s))
                 {
                     float run = Mathf.Clamp01((speed - 1.2f) / Mathf.Max(0.1f, m.T.RunSpeed - 1.2f));
-                    Dust.Emit(Body.Position, Mathf.Lerp(WalkStrength, 0.38f, run) * s, Driver.VisualFacing, tint);
+                    Dust.Emit(Body.Position + new Vector2(0f, Body.DepthY), Mathf.Lerp(WalkStrength, 0.38f, run) * s, Driver.VisualFacing, tint);
                 }
             }
             lastPlanted = planted;
@@ -78,7 +78,7 @@ namespace Ochrebound.Game.World
             {
                 seenLands = m.LandCount;
                 float impact = Mathf.Clamp01(m.LandingImpact / 14f);
-                if (impact > 0.2f && GroundAt(out var tint, out float s)) Dust.Emit(Body.Position, impact * s, Driver.VisualFacing, tint);
+                if (impact > 0.2f && GroundAt(out var tint, out float s)) Dust.Emit(Body.Position + new Vector2(0f, Body.DepthY), impact * s, Driver.VisualFacing, tint);
             }
         }
     }

@@ -1235,6 +1235,89 @@ namespace Ochrebound.EditorTools
             var sd = new GameObject("Sibling director").AddComponent<SiblingDirector>();
             sd.Ishia = ishia; sd.Kai = kai; sd.IshiaEyes = ie; sd.KaiEyes = ke;
             Debug.Log($"Ochrebound: siblings wired ({pts.Count} places worth a glance)");
+            AddOccluders();
+            AddStreetDepth(ie, ke);
+        }
+
+        [Serializable] class OccJ { public string file; public int[] rect_tex, tex_size; public int order; public string[] raise; }
+        [Serializable] class LaneF { public string name; public int panel; public float x0_px, x1_px, ramp_px, depth_px, scale; public bool glance; }
+        [Serializable] class OriginJ { public float[] origin_px; }
+        [Serializable] class LaneJ { public LaneF[] features; }
+
+        static SpriteRenderer FindRenderer(string name, string parent = null)
+        {
+            foreach (var r in UnityEngine.Object.FindObjectsByType<SpriteRenderer>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+                if (r.name == name && (parent == null || (r.transform.parent != null && r.transform.parent.name == parent))) return r;
+            return null;
+        }
+
+        /// <summary>Props the children pass behind (27 Nov 2026; tools/art/occluders.py): each one cut out of its panel's
+        /// shipped street plane, pixel for pixel (its colour, normals, sun mask, material and filtering are the plane's), and
+        /// laid over the plane at the texels it came from, drawn above the children: invisible while nobody is behind it.
+        /// Sprites that belong in front of it (the well's bucket) are raised over it.</summary>
+        static void AddOccluders()
+        {
+            string maskR = Dir + "/mask_r.png";
+            var lit = Mat("HeroFrame_Plate", "Ochrebound/WorldLit");
+            float ppu = ppm * PlaneScale();
+            for (int pn = 1; pn <= 9; pn++)
+            {
+                string pdir = pn == 1 ? Dir : $"{Dir}/Panel{pn}", jp = $"{pdir}/occluders.json";
+                if (!File.Exists(jp)) continue;
+                var plane = FindRenderer(pn == 1 ? "L4" : $"L4 (panel {pn})", "Plane L4");
+                if (plane == null) { Debug.LogError($"Ochrebound: panel {pn} has occluders but no street plane"); continue; }
+                string text = File.ReadAllText(jp);
+                foreach (var name in Keys(text))
+                {
+                    var oj = JsonUtility.FromJson<OccJ>(Obj(text, name));
+                    string path = $"{pdir}/{oj.file}";
+                    var sp = WorldPainterly.Import(path, ppu, Vector2.zero, 2048, true, maskR, 2048);
+                    // sampled as the plane is (ParallaxLayer gives the big planes trilinear, bias -0.5)
+                    if (AssetImporter.GetAtPath(path) is TextureImporter ti && (ti.filterMode != FilterMode.Trilinear || ti.mipMapBias != -0.5f))
+                    { ti.filterMode = FilterMode.Trilinear; ti.mipMapBias = -0.5f; ti.SaveAndReimport(); }
+                    var go = new GameObject($"Occluder {name} (panel {pn})"); go.transform.SetParent(plane.transform, false);
+                    go.transform.localPosition = new Vector3(oj.rect_tex[0] / ppu, (oj.tex_size[1] - oj.rect_tex[3]) / ppu, 0f);
+                    var sr = go.AddComponent<SpriteRenderer>(); sr.sprite = sp; sr.sharedMaterial = lit; sr.sortingOrder = oj.order;
+                    if (oj.raise != null)
+                        foreach (var rn in oj.raise)
+                        {
+                            var r = FindRenderer(rn);
+                            if (r != null) r.sortingOrder = oj.order + 1; else Debug.LogError($"Ochrebound: occluder {name}: no '{rn}' to raise");
+                        }
+                    Debug.Log($"Ochrebound: occluder {name} (panel {pn}) at texel {oj.rect_tex[0]},{oj.rect_tex[1]}, order {oj.order}");
+                }
+            }
+        }
+
+        /// <summary>The children's lane up the paving behind those props (World.StreetDepthLane; Art/HeroFrame/lane.json in
+        /// the painting's plate px).</summary>
+        static void AddStreetDepth(CharacterAwareness ie, CharacterAwareness ke)
+        {
+            string lp = Dir + "/lane.json";
+            if (!File.Exists(lp)) return;
+            var lj = JsonUtility.FromJson<LaneJ>(File.ReadAllText(lp));
+            if (lj.features == null || lj.features.Length == 0) return;
+            var lane = new GameObject("Street depth lane").AddComponent<StreetDepthLane>();
+            lane.Features = new StreetDepthLane.Feature[lj.features.Length];
+            for (int i = 0; i < lj.features.Length; i++)
+            {
+                var f = lj.features[i];
+                // the panel's canvas px -> metres, as its planes are placed (origin - pad, at ppm)
+                float o = 0f;
+                if (f.panel > 1)
+                {
+                    var oj = JsonUtility.FromJson<OriginJ>(File.ReadAllText($"{Dir}/Panel{f.panel}/panel{f.panel}.json"));
+                    o = oj.origin_px != null && oj.origin_px.Length > 0 ? oj.origin_px[0] : 0f;
+                }
+                float x0 = (o - pad + f.x0_px) / ppm, x1 = (o - pad + f.x1_px) / ppm;
+                lane.Features[i] = new StreetDepthLane.Feature
+                {
+                    Name = f.name, X0 = x0, X1 = x1, Ramp = f.ramp_px / ppm, Depth = f.depth_px / ppm,
+                    Scale = f.scale > 0f ? f.scale : 1f, Glance = f.glance,
+                };
+            }
+            lane.Lookers = new[] { ie, ke };
+            Debug.Log($"Ochrebound: street depth lane, {lj.features.Length} arc(s)");
         }
 
         static void Grade(Camera cam)
