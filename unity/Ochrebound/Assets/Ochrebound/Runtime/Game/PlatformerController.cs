@@ -142,12 +142,19 @@ namespace Ochrebound.Game
         {
             var size = CurrentBox - new Vector2(Skin * 2f, Skin * 2f);
             var c = Centre(feet);
+            bool grounded = Model.Velocity.Y <= 0.01f && Cast(c, size, Vector2.down, Skin * 3f);
+            bool wallL = Cast(c, size, Vector2.left, Skin * 3f), wallR = Cast(c, size, Vector2.right, Skin * 3f);
+            // a stair's riser the body can step straight up is no wall to walk into (27 Nov 2026): reported as one, the
+            // model stopped the body against it and every stair began again from a stand (0.1 m/s at each riser in Play
+            // mode), so the climb stuttered and Kai, braking for her and then stalling the same way, fell 3.2 m behind
+            if (grounded && wallR && TryStep(feet, new Vector2(0.001f, 0f), out _)) wallR = false;
+            if (grounded && wallL && TryStep(feet, new Vector2(-0.001f, 0f), out _)) wallL = false;
             return new Contacts
             {
-                Grounded = Model.Velocity.Y <= 0.01f && Cast(c, size, Vector2.down, Skin * 3f),
+                Grounded = grounded,
                 Ceiling = Cast(c, size, Vector2.up, Skin * 3f),
-                WallLeft = Cast(c, size, Vector2.left, Skin * 3f),
-                WallRight = Cast(c, size, Vector2.right, Skin * 3f),
+                WallLeft = wallL,
+                WallRight = wallR,
                 Headroom = StandingRoom(feet),
             };
         }
