@@ -120,6 +120,8 @@ PATCHES = {
     "p3_wellwall": {"plane": "Panel3/L4.png", "box": [1560, 960, 2120, 1380], "rule": "magfill"},
     # 27 Nov 2026: pigeon c's niche on Panel 3, its painted-out bird's smear repainted (mag_patch.py p3_niche)
     "p3_niche": {"plane": "Panel3/L4.png", "box": [963, 785, 1323, 1055], "rule": "magfill"},
+    # 27 Nov 2026: the wall above pigeon d's parapet, its painted-out bird's smear repainted (mag_patch.py p3_pigeon_d)
+    "p3_pigeon_d": {"plane": "Panel3/L4.png", "box": [2440, 590, 2760, 830], "rule": "magfill"},
 }
 
 

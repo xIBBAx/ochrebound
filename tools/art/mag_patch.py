@@ -65,6 +65,14 @@ SPECS = {
                          "out): repaint the niche as a clean, simple dark arched opening with crisp edges and a little shadowed "
                          "depth, and the stone sill and the warm plaster-and-stone wall round it clean and continuous, the same "
                          "painted stone, wear and light as the rest of the wall; no bird, nothing new in it")},
+    # Panel 3: the wall above pigeon d's parapet (27 Nov 2026): where the painting's pigeon was taken out the plaster
+    # became a soft, textureless cream smear (the half-size Flow bird no longer covers it; whole once it flies). The
+    # painting's own warm pale light on that wall stays; only the smear's rect is laid
+    "p3_pigeon_d": {"plane": "Panel3/L4.png", "box": [2440, 590, 2760, 830], "grey": [], "melt": 18, "only": [2505, 635, 2705, 762],
+                    "ask": ("just above the stone parapet in the middle, the wall has a soft, blurred, textureless cream smear (where a "
+                            "bird was painted out): repaint that area as the same weathered plaster-and-stone wall as all around it, "
+                            "continuing the painted stone shapes, cracks and plaster texture, keeping the warm pale sunlight the wall has "
+                            "there; the parapet's top stays empty; no bird, nothing new")},
     "p3_wellwall": {"plane": "Panel3/L4.png", "box": [1560, 960, 2120, 1380], "grey": "holes", "limit": [1660, 1020, 1960, 1440], "melt": 20,
                     "ask": ("the flat grey area is a hole in the house wall: fill it with the house's own stone-and-plaster "
                             "wall continuing naturally (the same courses, the same light), the well's wooden post and the "

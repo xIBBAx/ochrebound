@@ -1,0 +1,11 @@
+{
+ "plane": "Panel3/L4.png",
+ "box": [
+  2440,
+  590,
+  2760,
+  830
+ ],
+ "painting": "ArtDirection/fill/mag_p3_pigeon_d_chatgpt.png",
+ "registration": "SIFT 80/88"
+}
