@@ -22,6 +22,14 @@ namespace Ochrebound.Game.World
         public float VerticalFactor = -1f;   // -1: same as Factor
         public float Scale = 1f;
         public Vector2 Offset;
+        /// <summary>How much of a Giant's ground tremor this plane carries (SeismicEmpowerment sets it at run time on the
+        /// human-scale town only: the street and the near planes 1, the mid-town less; the sky, the far planes, the King,
+        /// the Queen and both Titans keep 0 and never move by a pixel). Never serialised.</summary>
+        [System.NonSerialized] public float TremorWeight;
+        /// <summary>The High Parapet's reveal (VistaOverlookZone): the plane is drawn VistaScale times its size about the
+        /// point (camera x, VistaPivotY) and lowered by VistaDrop metres. 1 / 0 / 0 in the street. Never serialised.</summary>
+        [System.NonSerialized] public float VistaScale = 1f, VistaPivotY, VistaDrop;
+        float shownScale = -1f;
         Transform cam;
 
         void Start()
@@ -72,7 +80,11 @@ namespace Ochrebound.Game.World
         {
             if (cam == null) return;
             float fy = VerticalFactor < 0 ? Factor : VerticalFactor;
-            transform.position = new Vector3(cam.position.x * Factor + Offset.x, cam.position.y * fy + Offset.y, transform.position.z);
+            var shake = TremorWeight > 0f ? SeismicEmpowerment.Tremor * TremorWeight : Vector2.zero;
+            float px = cam.position.x * Factor + Offset.x + shake.x, py = cam.position.y * fy + Offset.y + shake.y;
+            if (VistaScale != 1f) { px = cam.position.x + (px - cam.position.x) * VistaScale; py = VistaPivotY + (py - VistaPivotY) * VistaScale; }
+            transform.position = new Vector3(px, py - VistaDrop, transform.position.z);
+            if (shownScale != VistaScale) { shownScale = VistaScale; transform.localScale = new Vector3(Scale * VistaScale, Scale * VistaScale, 1f); }
         }
 
         /// <summary>Scale and offset for a layer whose art spans [artX0, artX1] and whose reference height artY should

@@ -71,14 +71,25 @@ namespace Ochrebound.EditorTools
             string dir = System.Environment.GetEnvironmentVariable("OCHRE_PLAYTEST_DIR");
             if (string.IsNullOrEmpty(dir)) dir = @"D:\ochrebound-playtest";
             System.IO.Directory.CreateDirectory(dir);
+            // the title page first (28 Nov 2026): the Boot scene shows it at once and loads the street behind it
+            MenuAssets.Ensure();
             var r = BuildPipeline.BuildPlayer(new BuildPlayerOptions
             {
-                scenes = new[] { HeroFrameBuilder.ScenePath },
+                scenes = new[] { MenuAssets.BootScenePath, HeroFrameBuilder.ScenePath },
                 locationPathName = System.IO.Path.Combine(dir, "Ochrebound.exe"),
                 target = BuildTarget.StandaloneWindows64,
                 options = BuildOptions.None,
             });
-            string line = $"{r.summary.result} {r.summary.totalSize / (1024 * 1024)} MB {r.summary.totalTime} errors {r.summary.totalErrors} at {System.DateTime.UtcNow:u}";
+            // WANDER's opening teaser (the website's, the same file) beside the player, not in the repository twice nor in the
+            // web build (the page plays its own copy)
+            string film = System.IO.Path.GetFullPath(System.IO.Path.Combine(Application.dataPath, "../../../web_cinematic/opening_cinematic.mp4"));
+            string filmTo = System.IO.Path.Combine(dir, "Ochrebound_Data", "StreamingAssets", "film", "opening.mp4");
+            if (r.summary.result == BuildResult.Succeeded)
+            {
+                if (System.IO.File.Exists(film)) { System.IO.Directory.CreateDirectory(System.IO.Path.GetDirectoryName(filmTo)); System.IO.File.Copy(film, filmTo, true); }
+                else Debug.LogError("Ochrebound Windows playtest build: the opening film is missing at " + film + " (WANDER would go straight to the street)");
+            }
+            string line = $"{r.summary.result} {r.summary.totalSize / (1024 * 1024)} MB {r.summary.totalTime} errors {r.summary.totalErrors} film {(System.IO.File.Exists(filmTo) ? "yes" : "NO")} at {System.DateTime.UtcNow:u}";
             System.IO.File.WriteAllText(System.IO.Path.Combine(dir, "build_result.txt"), line + "\n");
             Debug.Log("Ochrebound Windows playtest build: " + line);
         }

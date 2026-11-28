@@ -26,7 +26,7 @@ Shader "Ochrebound/GodRay"
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
             TEXTURE2D(_MainTex); SAMPLER(sampler_MainTex);
             CBUFFER_START(UnityPerMaterial) half4 _Color; float _Scroll, _Stripes; float4 _SkyFade; CBUFFER_END
-            float _OchreWindTime;   // the living world's clock (GlobalWindField / LiveClock): stills and sequences match play
+            float _OchreWindTime; float _OchreWorldTime;   // the living world's clock (GlobalWindField / LiveClock): stills and sequences match play
             struct A { float3 p : POSITION; half4 c : COLOR; float2 uv : TEXCOORD0; };
             struct V { float4 p : SV_POSITION; half4 c : COLOR; float2 uv : TEXCOORD0; float wx : TEXCOORD1; float wy : TEXCOORD2; };
             V vert(A v) { V o; o.p = TransformObjectToHClip(v.p); o.c = v.c; o.uv = v.uv; float3 w = TransformObjectToWorld(v.p); o.wx = w.x; o.wy = w.y; return o; }
@@ -35,7 +35,7 @@ Shader "Ochrebound/GodRay"
             half4 frag(V i) : SV_Target
             {
                 half mask = SAMPLE_TEXTURE2D(_MainTex, sampler_MainTex, i.uv).a;
-                float t = (_OchreWindTime > 0 ? _OchreWindTime : _Time.y) * _Scroll;
+                float t = _OchreWorldTime * _Scroll;                 // the world's clock: stops with the pause (WorldPauseClock)
                 // stripes across the beam drifting slowly, and dust breathing along it
                 float st = noise1(i.uv.x * _Stripes + i.wx * 0.7 + t * 3.0) * 0.65 + noise1(i.uv.x * _Stripes * 2.3 - t * 2.0 + 11.0) * 0.35;
                 float along = 0.75 + 0.25 * noise1(i.uv.y * 6.0 - t * 4.0 + i.wx);

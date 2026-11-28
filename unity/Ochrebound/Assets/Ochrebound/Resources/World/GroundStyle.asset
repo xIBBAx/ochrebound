@@ -1,0 +1,23 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 7c7b0d3901a01c842900ccc155a6a75c, type: 3}
+  m_Name: GroundStyle
+  m_EditorClassIdentifier: Ochrebound.Game::Ochrebound.Game.World.GroundStyle
+  Tufts:
+  - {fileID: 21300000, guid: 0716a2868e2ea8144b366f8356b9856b, type: 3}
+  - {fileID: 21300000, guid: f5ada6f8a5f1aa24d97008b9e7694f27, type: 3}
+  - {fileID: 21300000, guid: a279eebef2651854fa35de6fee3c65d0, type: 3}
+  - {fileID: 21300000, guid: f17d89c4de2981146a35d5277c296aa7, type: 3}
+  - {fileID: 21300000, guid: 760fa25e31e230c409f27322308ff167, type: 3}
+  - {fileID: 21300000, guid: 0062394e1bbe49e479d41573549d4444, type: 3}
+  GrassMaterial: {fileID: 2100000, guid: 65496c4a2c851a74c9ace38d2ec6c535, type: 2}
+  Leaf: {fileID: 21300000, guid: be180bdd4fb2a9f41936579d5c9056ef, type: 3}

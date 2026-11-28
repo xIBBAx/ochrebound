@@ -38,7 +38,7 @@
     1920,
     1080
    ],
-   "bytes": 3680898,
+   "bytes": 3729178,
    "border_px": 0
   },
   {
@@ -50,7 +50,7 @@
     1920,
     1080
    ],
-   "bytes": 2550194,
+   "bytes": 2625207,
    "border_px": 0
   },
   {
@@ -62,7 +62,7 @@
     1920,
     1080
    ],
-   "bytes": 3782029,
+   "bytes": 3823967,
    "border_px": 42
   },
   {
@@ -74,7 +74,7 @@
     1920,
     1080
    ],
-   "bytes": 1691440,
+   "bytes": 1730826,
    "border_px": 0
   },
   {
@@ -86,7 +86,7 @@
     1920,
     1080
    ],
-   "bytes": 2671919,
+   "bytes": 3017054,
    "border_px": 0
   },
   {
@@ -98,7 +98,7 @@
     1920,
     1080
    ],
-   "bytes": 3029609,
+   "bytes": 3103015,
    "border_px": 0
   },
   {
@@ -110,7 +110,7 @@
     1920,
     1080
    ],
-   "bytes": 3316173,
+   "bytes": 3333252,
    "border_px": 0
   }
  ],
@@ -129,6 +129,135 @@
    ],
    "soft_top_row": 44,
    "date": "2026-11-27"
+  },
+  {
+   "dupes": {
+    "help_bread": {
+     "frames": 190,
+     "frames_with_copies": 155,
+     "copies": 210,
+     "inpainted_px": 51413,
+     "notch_px": 5068,
+     "air_px": 80213
+    },
+    "help_shade": {
+     "frames": 190,
+     "frames_with_copies": 190,
+     "copies": 305,
+     "inpainted_px": 43010,
+     "notch_px": 5740,
+     "air_px": 172911
+    },
+    "help_water": {
+     "frames": 190,
+     "frames_with_copies": 190,
+     "copies": 292,
+     "inpainted_px": 41499,
+     "notch_px": 604,
+     "air_px": 184154
+    },
+    "idle": {
+     "frames": 143,
+     "frames_with_copies": 143,
+     "copies": 143,
+     "inpainted_px": 1055,
+     "notch_px": 6913,
+     "air_px": 92261
+    },
+    "laugh": {
+     "frames": 190,
+     "frames_with_copies": 190,
+     "copies": 221,
+     "inpainted_px": 21426,
+     "notch_px": 2825,
+     "air_px": 149729
+    },
+    "laugh_ear": {
+     "frames": 190,
+     "frames_with_copies": 190,
+     "copies": 334,
+     "inpainted_px": 149597,
+     "notch_px": 7393,
+     "air_px": 176325
+    },
+    "laugh_lean": {
+     "frames": 190,
+     "frames_with_copies": 188,
+     "copies": 328,
+     "inpainted_px": 75123,
+     "notch_px": 10844,
+     "air_px": 124392
+    }
+   },
+   "date": "2026-11-28"
+  },
+  {
+   "dupes": {
+    "help_bread": {
+     "frames": 190,
+     "frames_with_copies": 105,
+     "copies": 12,
+     "inpainted_px": 4187,
+     "notch_px": 9260,
+     "air_px": 288,
+     "pinhole_px": 8602
+    },
+    "help_shade": {
+     "frames": 190,
+     "frames_with_copies": 58,
+     "copies": 13,
+     "inpainted_px": 3273,
+     "notch_px": 1214,
+     "air_px": 1430,
+     "pinhole_px": 1212
+    },
+    "help_water": {
+     "frames": 190,
+     "frames_with_copies": 89,
+     "copies": 8,
+     "inpainted_px": 1702,
+     "notch_px": 6081,
+     "air_px": 1599,
+     "pinhole_px": 5818
+    },
+    "idle": {
+     "frames": 143,
+     "frames_with_copies": 85,
+     "copies": 0,
+     "inpainted_px": 0,
+     "notch_px": 1994,
+     "air_px": 0,
+     "pinhole_px": 1994
+    },
+    "laugh": {
+     "frames": 190,
+     "frames_with_copies": 54,
+     "copies": 2,
+     "inpainted_px": 391,
+     "notch_px": 678,
+     "air_px": 469,
+     "pinhole_px": 670
+    },
+    "laugh_ear": {
+     "frames": 190,
+     "frames_with_copies": 118,
+     "copies": 26,
+     "inpainted_px": 11132,
+     "notch_px": 3307,
+     "air_px": 3573,
+     "pinhole_px": 2426
+    },
+    "laugh_lean": {
+     "frames": 190,
+     "frames_with_copies": 131,
+     "copies": 26,
+     "inpainted_px": 7507,
+     "notch_px": 4456,
+     "air_px": 2270,
+     "pinhole_px": 4245
+    }
+   },
+   "date": "2026-11-28"
   }
  ]
 }

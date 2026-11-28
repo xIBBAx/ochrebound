@@ -1,0 +1,346 @@
+fileFormatVersion: 2
+guid: 0299025513254334f9eba647f763edbb
+TextureImporter:
+  internalIDToNameTable:
+  - first:
+      213: 7459463444381295497
+    second: kai_2_0
+  externalObjects: {}
+  serializedVersion: 13
+  mipmaps:
+    mipMapMode: 0
+    enableMipMap: 1
+    sRGBTexture: 1
+    linearTexture: 0
+    fadeOut: 0
+    borderMipMap: 0
+    mipMapsPreserveCoverage: 0
+    alphaTestReferenceValue: 0.5
+    mipMapFadeDistanceStart: 1
+    mipMapFadeDistanceEnd: 3
+  bumpmap:
+    convertToNormalMap: 0
+    externalNormalMap: 0
+    heightScale: 0.25
+    normalMapFilter: 0
+    flipGreenChannel: 0
+  isReadable: 0
+  streamingMipmaps: 0
+  streamingMipmapsPriority: 0
+  vTOnly: 0
+  ignoreMipmapLimit: 0
+  grayScaleToAlpha: 0
+  generateCubemap: 6
+  cubemapConvolution: 0
+  seamlessCubemap: 0
+  textureFormat: 1
+  maxTextureSize: 2048
+  textureSettings:
+    serializedVersion: 2
+    filterMode: 2
+    aniso: 1
+    mipBias: 0
+    wrapU: 1
+    wrapV: 1
+    wrapW: 1
+  nPOTScale: 0
+  lightmap: 0
+  compressionQuality: 50
+  spriteMode: 2
+  spriteExtrude: 1
+  spriteMeshType: 1
+  alignment: 0
+  spritePivot: {x: 0.5, y: 0.5}
+  spritePixelsToUnits: 192
+  spriteBorder: {x: 0, y: 0, z: 0, w: 0}
+  spriteGenerateFallbackPhysicsShape: 0
+  alphaUsage: 1
+  alphaIsTransparency: 1
+  spriteTessellationMethod: 0
+  spriteTessellationDetail: -1
+  spriteGeometrySubdivision: -1
+  textureType: 8
+  textureShape: 1
+  singleChannelComponent: 0
+  flipbookRows: 1
+  flipbookColumns: 1
+  maxTextureSizeSet: 0
+  compressionQualitySet: 0
+  textureFormatSet: 0
+  ignorePngGamma: 0
+  applyGammaDecoding: 0
+  swizzle: 50462976
+  cookieLightType: 0
+  platformSettings:
+  - serializedVersion: 4
+    buildTarget: DefaultTexturePlatform
+    maxTextureSize: 4096
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 2
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: Standalone
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: WebGL
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  spriteSheet:
+    serializedVersion: 2
+    sprites:
+    - serializedVersion: 2
+      name: kai_jump_stand_004
+      rect:
+        serializedVersion: 2
+        x: 474
+        y: 202
+        width: 175
+        height: 306
+      alignment: 9
+      pivot: {x: 0.49714, y: -0.06863}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: a2805bcc510b7d246967b548f184d42f
+      internalID: 102734502
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: kai_jump_stand_005
+      rect:
+        serializedVersion: 2
+        x: 1316
+        y: 209
+        width: 170
+        height: 299
+      alignment: 9
+      pivot: {x: 0.51176, y: -0.09699}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 6f32be7039fb2b149a61224b474460cc
+      internalID: 637750740
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: kai_jump_stand_006
+      rect:
+        serializedVersion: 2
+        x: 657
+        y: 202
+        width: 166
+        height: 306
+      alignment: 9
+      pivot: {x: 0.5241, y: -0.0719}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 677d57dba3cee144587c3273b679cfca
+      internalID: 1151407446
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: kai_wall_bump_001
+      rect:
+        serializedVersion: 2
+        x: 991
+        y: 206
+        width: 152
+        height: 302
+      alignment: 9
+      pivot: {x: 0.5, y: 0.01987}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 05f0080acebcdc244b3303a533db1b57
+      internalID: 1587806763
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: kai_wall_bump_002
+      rect:
+        serializedVersion: 2
+        x: 1151
+        y: 206
+        width: 157
+        height: 302
+      alignment: 9
+      pivot: {x: 0.50318, y: 0.02318}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: ddefe791e05b0ae42adb831448c235ef
+      internalID: 358303569
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: kai_wall_bump_003
+      rect:
+        serializedVersion: 2
+        x: 831
+        y: 203
+        width: 152
+        height: 305
+      alignment: 9
+      pivot: {x: 0.51974, y: 0.01967}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 75e8654c50a9f0d439853ee236e4c62a
+      internalID: -785520862
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: kai_climb_up_004
+      rect:
+        serializedVersion: 2
+        x: 316
+        y: 202
+        width: 150
+        height: 306
+      alignment: 9
+      pivot: {x: 0.56, y: -0.03595}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: df5a767fe86c4304d9a5c98be466a140
+      internalID: 1251621168
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: kai_wall_push_004
+      rect:
+        serializedVersion: 2
+        x: 4
+        y: 201
+        width: 148
+        height: 307
+      alignment: 9
+      pivot: {x: 0.50676, y: 0.01954}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: f54032c1c660c7449b9a0d013d4bc960
+      internalID: -381788591
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: kai_wall_push_028
+      rect:
+        serializedVersion: 2
+        x: 160
+        y: 201
+        width: 148
+        height: 307
+      alignment: 9
+      pivot: {x: 0.50676, y: 0.01954}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 5cbd6e5f8dbe79647a0ce921b2e07ce9
+      internalID: 1187560977
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    outline: []
+    customData: 
+    physicsShape: []
+    bones: []
+    spriteID: 9e17f7e46700f224a846cd0d74cda3d3
+    internalID: 0
+    vertices: []
+    indices: 
+    edges: []
+    weights: []
+    secondaryTextures:
+    - texture: {fileID: 2800000, guid: 924fac2ecf385af418727923d59ae52b, type: 3}
+      name: _NormalMap
+    - texture: {fileID: 2800000, guid: 690451f39fdb69f4aa192bfe071730e4, type: 3}
+      name: _ClassTex
+    spriteCustomMetadata:
+      entries: []
+    nameFileIdTable:
+      kai_climb_up_004: 1251621168
+      kai_jump_stand_004: 102734502
+      kai_jump_stand_005: 637750740
+      kai_jump_stand_006: 1151407446
+      kai_wall_bump_001: 1587806763
+      kai_wall_bump_002: 358303569
+      kai_wall_bump_003: -785520862
+      kai_wall_push_004: -381788591
+      kai_wall_push_028: 1187560977
+  mipmapLimitGroupName: 
+  pSDRemoveMatte: 0
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 

@@ -56,7 +56,7 @@ namespace Ochrebound.Game
         public static void Flush()
         {
             if (file == null || log.Length == 0) return;
-            try { System.IO.File.AppendAllText(file, log.ToString()); } catch { }
+            try { System.IO.File.AppendAllText(file, log.ToString()); } catch (System.Exception e) { Ochrebound.Core.Diag.Fallback("input trace write", e); }
             log.Clear();
         }
     }

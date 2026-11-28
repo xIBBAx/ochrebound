@@ -40,6 +40,35 @@ SPECS = {
         "amphora": {"box": [1690, 1350, 1815, 1505], "points": [[1750, 1420]]},
         "pot": {"box": [1650, 1435, 1722, 1505], "points": [[1688, 1475]]},
     }},
+    # Panel 4, the dye-makers' stair (28 Nov 2026, owner: the secret W climb "physically behind the stonework"): the left
+    # stepped balustrade with its carved sphere finial, the terracotta pot of jasmine on its block at the stair's foot, and
+    # the ivy down the bakery wall on the right. "climb": drawn only while a child is on the stair (DepthClimbPath); in
+    # the street the children walk in front of the stair's foot, so these stay off there.
+    # fill_base: the upper block's right face is soft paint that SAM takes as vertical drips (a child behind it would show
+    # through the gaps as torn slivers); from that occluder column on, each column is filled solid down to the median
+    # (over 15 columns) of its deepest solid texel, a clean base line that follows the painted stone
+    "stair_balustrade": {"panel": 4, "region": [180, 800, 520, 1500], "order": 15, "climb": True, "fill_base": [205, 15], "parts": {
+        "finial": {"box": [350, 825, 408, 895], "points": [[378, 852], [378, 886]]},
+        "upper": {"box": [328, 878, 505, 1000], "points": [[400, 940], [470, 960], [378, 890]]},
+        "rail": {"box": [200, 935, 415, 1135], "points": [[260, 1060], [330, 1000], [230, 1100]]},
+    }},
+    "stair_pot": {"panel": 4, "region": [160, 1110, 420, 1500], "order": 16, "climb": True, "parts": {
+        "flowers": {"box": [175, 1125, 405, 1275], "points": [[240, 1200], [330, 1180]]},
+        "pot": {"box": [240, 1250, 345, 1350], "points": [[290, 1300]]},
+        "block": {"box": [190, 1345, 365, 1495], "points": [[270, 1420], [330, 1440]]},
+    }},
+    # the High Parapet's perch: the stair's landing, its top treads, the upper balustrade block and finial and the right
+    # wall, cut as one piece drawn just over the plane (under the children). When the street falls away for the vista
+    # (VistaOverlookZone) the perch stays with the children; it is cut ~0.9 m below the landing so its lower edge always
+    # sits below the frame while it is drawn on its own
+    "stair_perch": {"panel": 4, "region": [300, 770, 830, 1110], "order": -29, "climb": True, "parts": {
+        "landing": {"box": [440, 778, 790, 1105], "points": [[600, 800], [600, 860], [520, 930], [680, 950], [600, 1060]]},
+        "upper": {"box": [328, 820, 505, 1000], "points": [[378, 852], [400, 940], [470, 960]]},
+        "rightwall": {"box": [690, 785, 800, 1105], "points": [[735, 850], [745, 980]]},
+    }},
+    "stair_ivy": {"panel": 4, "region": [720, 960, 880, 1500], "order": 15, "climb": True, "parts": {
+        "ivy": {"box": [728, 985, 865, 1470], "points": [[790, 1100], [770, 1250], [800, 1380]]},
+    }},
 }
 
 
@@ -81,13 +110,28 @@ def make(name):
     x1, y1 = -(-(xs.max() + 5) // 4) * 4, -(-(ys.max() + 5) // 4) * 4
     occ = ship[y0:y1, x0:x1].copy()
     occ[..., 3] = (occ[..., 3].astype(np.float32) * ms[y0:y1, x0:x1] + 0.5).astype(np.uint8)
+    if "fill_base" in sp:
+        from scipy.ndimage import median_filter
+        fx0, med = sp["fill_base"]
+        a = occ[..., 3].astype(np.float32) / 255
+        Hh, Ww = a.shape
+        deep = np.array([(np.nonzero(a[:, x] > 0.5)[0].max() if (a[:, x] > 0.5).any() else -1) for x in range(Ww)], np.float32)
+        base = deep.copy(); base[fx0:] = median_filter(deep[fx0:], size=med, mode="nearest")
+        for x in range(fx0, Ww):
+            ys = np.nonzero(a[:, x] > 0.5)[0]
+            if len(ys) == 0 or base[x] < 0: continue
+            b = int(round(base[x]))
+            a[ys[0]:b + 1, x] = 1.0; a[b + 1:, x] = 0.0
+            if b + 1 < Hh: a[b + 1, x] = 0.55
+            if b + 2 < Hh: a[b + 2, x] = 0.2
+        occ[..., 3] = (np.clip(a, 0, 1) * 255 + 0.5).astype(np.uint8)
     out = ART / sub / f"O_{name}.png"
     Image.fromarray(occ, "RGBA").save(out)
     Image.fromarray(np.ascontiguousarray(shipn[y0:y1, x0:x1]), "RGBA").save(ART / sub / f"O_{name}_n.png")
     jp = ART / sub / "occluders.json"
     j = json.loads(jp.read_text()) if jp.exists() else {}
     j[name] = {**j.get(name, {}), "file": out.name, "rect_tex": [int(x0), int(y0), int(x1), int(y1)], "tex_size": [int(ship.shape[1]), int(ship.shape[0])],
-               "order": sp["order"]}
+               "order": sp["order"], "climb": bool(sp.get("climb", False))}
     jp.write_text(json.dumps(j, indent=1))
     CHECK.mkdir(parents=True, exist_ok=True)
     c = occ.astype(np.float32) / 255

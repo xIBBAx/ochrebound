@@ -8,6 +8,7 @@
         "Unity.RenderPipelines.Universal.2D.Runtime",
         "Unity.RenderPipelines.Core.Runtime",
         "Unity.TextMeshPro",
+        "UnityEngine.UI",
         "Unity.Cinemachine",
         "Unity.Timeline"
     ],

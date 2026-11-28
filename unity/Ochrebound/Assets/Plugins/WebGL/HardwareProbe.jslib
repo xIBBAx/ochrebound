@@ -1,0 +1,60 @@
+// The page side of HardwareProfiler and PerformanceGovernor (owner, 28 Nov 2026: low-end PCs and laptops run cool and
+// never hang). The page (tools/web/webgl_living.html) probes the machine before the engine boots and leaves the result in
+// window.ochreHardware; a page that did not (a bare build page) gets a quick probe here. The frame cap rides the
+// browser's own refresh (requestAnimationFrame every n-th frame), never Unity's setTimeout timing, so pacing stays even.
+mergeInto(LibraryManager.library, {
+  OchreHardwareJson: function () {
+    var h = window.ochreHardware;
+    if (!h) {
+      h = { cores: navigator.hardwareConcurrency || 0, memory: navigator.deviceMemory || 0, dpr: window.devicePixelRatio || 1,
+            gpu: "", vendor: "", tier: -1, hz: 60, w: (window.screen && screen.width) || 0, h: (window.screen && screen.height) || 0 };
+      try {
+        var c = document.createElement("canvas"), gl = c.getContext("webgl2") || c.getContext("webgl");
+        if (gl) {
+          var ext = gl.getExtension("WEBGL_debug_renderer_info");
+          h.gpu = String(ext ? gl.getParameter(ext.UNMASKED_RENDERER_WEBGL) : gl.getParameter(gl.RENDERER));
+          h.vendor = String(ext ? gl.getParameter(ext.UNMASKED_VENDOR_WEBGL) : gl.getParameter(gl.VENDOR));
+        }
+      } catch (e) { console.warn("Ochrebound: the graphics card's name is not available (masked): " + e); }
+    }
+    var s = JSON.stringify(h), n = lengthBytesUTF8(s) + 1, b = _malloc(n);
+    stringToUTF8(s, b, n);
+    return b;
+  },
+  // render on every n-th display refresh (1 = every refresh)
+  OchreSetFrameInterval__deps: ["emscripten_set_main_loop_timing"],
+  OchreSetFrameInterval: function (n) {
+    n = Math.max(1, Math.min(30, n | 0));
+    _emscripten_set_main_loop_timing(1, n);
+    window.ochreFrameInterval = n;
+  },
+  // the canvas's backing-store scale: the screen's own pixel ratio, never above the tier's limit (a 4K or Retina laptop
+  // would otherwise render up to four times the pixels)
+  OchreSetMaxDpr: function (x) {
+    var d = Math.max(0.5, Math.min(window.devicePixelRatio || 1, x));
+    Module.devicePixelRatio = d;
+    window.ochreCanvasDpr = d;
+  },
+  // 1 while the page is visible and its window has the focus (alt-tab, minimise or another tab -> 0)
+  OchrePageActive: function () { return (!document.hidden && document.hasFocus()) ? 1 : 0; },
+  // the Options, kept by the page in localStorage ("ochre.options", JSON); "" when none or unavailable
+  OchrePageOptionsGet: function () {
+    var s = "";
+    try { s = window.localStorage.getItem("ochre.options") || ""; } catch (e) { console.warn("Ochrebound: page options unreadable: " + e); }
+    var n = lengthBytesUTF8(s) + 1, b = _malloc(n); stringToUTF8(s, b, n); return b;
+  },
+  OchrePageOptionsSet: function (ptr) {
+    var s = UTF8ToString(ptr);
+    try { window.localStorage.setItem("ochre.options", s); } catch (e) { console.warn("Ochrebound: page options not kept: " + e); }
+    if (typeof window.ochreOptionsChanged === "function") window.ochreOptionsChanged(s);
+  },
+  // how many chronicle notes have been read (the page offers CONTINUE STORY when there are some)
+  OchreStoryProgress: function (n) {
+    try { window.localStorage.setItem("ochre.story.notes", String(n | 0)); } catch (e) { console.warn("Ochrebound: story progress not kept for the page: " + e); }
+  },
+  // the page's own main menu over the paused game ("Return to main menu" on the web)
+  OchreShowMenu: function () {
+    if (typeof window.ochreShowMenu === "function") window.ochreShowMenu();
+    else console.warn("Ochrebound: this page has no main menu to return to");
+  }
+});

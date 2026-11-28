@@ -1091,6 +1091,16 @@ def flags():
             open_air = ((lum > 170) & (hsv[..., 1] < 90)) | (al < 100) | (al_air < 100)
             if ring.sum() == 0 or (open_air & ring).sum() / ring.sum() < 0.7:
                 continue
+            # (28 Nov 2026, owner: "the stray detached red flag/block fragment") the shipped plane must be open air round
+            # it too: where the far backdrop has since made it solid wall, a flown pennant hangs on bare stone with no
+            # pole (Panel 1's flag_p1_L2_0, a red block over a cypress at cam ~5): such a flag is painted out, not flown
+            now_air = ((lum > 170) & (hsv[..., 1] < 90)) | (al < 100)
+            if (now_air & ring).sum() / ring.sum() < 0.5:
+                m = cv2.dilate((lab == i).astype(np.uint8), np.ones((5, 5), np.uint8))
+                a[..., :3] = cv2.inpaint(np.ascontiguousarray(a[..., :3]), m, 5, cv2.INPAINT_TELEA)
+                changed = True
+                print(f"flags: panel {panel} {k} pennant at {x},{y} sits on solid paint: painted out, not flown", flush=True)
+                continue
             m = cv2.dilate((lab == i).astype(np.uint8), np.ones((3, 3), np.uint8))
             x0, y0, x1, y1 = max(0, x - 6), max(0, y - 6), x + w + 6, y + hh + 6
             if panel == 2 and x1 + ox < 3948 - 4:          # also on Panel 1's canvas (the far strip overlaps there)
@@ -1184,6 +1194,7 @@ def main():
     print("petals", len(meta["petals"]), "flags", len(meta["flags"]), "walkers", len(meta["walkers"]))
     pad4.apply()                                                     # GPU-compressible sizes
     import far_clean; far_clean.clean()                              # loose debris in the range's haze (shipped planes)
+    import vista_scraps; vista_scraps.apply()                        # ghost outlines the High Parapet's view shows (L2)
     import wall_foot; wall_foot.fill()                               # Panel 3's well wall carried down to the ground
     import sky_east; sky_east.apply()                                # the sky behind the old fig canopy (ChatGPT repaint)
     import seam_seal; seam_seal.main()                               # last: panel joins that nothing can show through

@@ -13,11 +13,30 @@ namespace Ochrebound.Game.World
     ///  * the stairs to the Door: fine pale mortar flecks sliding off the tread's edge;
     ///  * a jump's take-off and landing: the same, wider and lower, sized by the impact (the shadow is GroundShadow's).
     /// Visual only; nothing here touches sound. The surface is the collider under the planted foot (its name).
+    /// 28 Nov 2026 (owner: "damp cobbles near the well ... fallen fig leaves under the fig tree"): two street zones by x
+    /// add to the ground's own motes: Damp round the well (micro droplets and a damp fleck) and Leaves under the Door's
+    /// fig (now and then a dry leaf stirs off the boot). Every plant is also published (Planted), so the Door's grass
+    /// (GrassField) parts under the exact boot.
     /// </summary>
     [DefaultExecutionOrder(-34)]
     public sealed class FootstepSurfaceFX : MonoBehaviour
     {
         public enum Surface { Stone, Grass, Stairs }
+        [Flags] public enum Extra { None = 0, Damp = 1, Leaves = 2 }
+
+        [Serializable] public struct Zone { public float X0, X1; public Extra Adds; }
+
+        /// <summary>A boot came down (or a jump left or landed): the body, where, the surface, how hard (0..1), the body's
+        /// horizontal speed (m/s).</summary>
+        public static event Action<PlatformerController, Vector2, Surface, float, float> Planted;
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)] static void ResetStatics() { Planted = null; }
+
+        [Tooltip("Street zones by x: round the well (x 33.9) damp, under the Door's fig (x 12.6-15.8) fallen leaves")]
+        public Zone[] Zones =
+        {
+            new Zone { X0 = 32.8f, X1 = 35.0f, Adds = Extra.Damp },
+            new Zone { X0 = 12.6f, X1 = 15.8f, Adds = Extra.Leaves },
+        };
 
         public GroundFX Fx;
         public PlatformerController Body;
@@ -68,20 +87,36 @@ namespace Ochrebound.Game.World
             if (m.JumpCount != seenJumps)
             {
                 seenJumps = m.JumpCount;
-                if (SurfaceAt(Body.Position.x, out var su, out float gy)) Fx.Burst(new Vector2(Body.Position.x, gy + Body.DepthY), 0.45f, Driver.VisualFacing, su, true);
+                if (SurfaceAt(Body.Position.x, out var su, out float gy)) Emit(new Vector2(Body.Position.x, gy + Body.DepthY), 0.45f, su, true);
             }
             if (m.LandCount != seenLands)
             {
                 seenLands = m.LandCount;
                 float impact = Mathf.Clamp01(m.LandingImpact / 12f);
                 if (impact > 0.15f && SurfaceAt(Body.Position.x, out var su, out float gy))
-                    Fx.Burst(new Vector2(Body.Position.x, gy + Body.DepthY), Mathf.Lerp(0.5f, 1f, impact), Driver.VisualFacing, su, true);
+                    Emit(new Vector2(Body.Position.x, gy + Body.DepthY), Mathf.Lerp(0.5f, 1f, impact), su, true);
             }
         }
 
         void Plant(float x, float strength)
         {
-            if (SurfaceAt(x, out var s, out float gy)) Fx.Burst(new Vector2(x, gy + Body.DepthY), strength, Driver.VisualFacing, s, false);
+            if (SurfaceAt(x, out var s, out float gy)) Emit(new Vector2(x, gy + Body.DepthY), strength, s, false);
+        }
+
+        public Extra ExtrasAt(float x)
+        {
+            var e = Extra.None;
+            if (Zones != null) foreach (var z in Zones) if (x >= z.X0 && x <= z.X1) e |= z.Adds;
+            return e;
+        }
+
+        void Emit(Vector2 at, float strength, Surface s, bool wide)
+        {
+            Fx.Burst(at, strength, Driver.VisualFacing, s, wide);
+            var e = ExtrasAt(at.x);
+            if ((e & Extra.Damp) != 0) Fx.Damp(at, strength, Driver.VisualFacing, wide);
+            if ((e & Extra.Leaves) != 0) Fx.Leaves(at, strength, Driver.VisualFacing, wide);
+            Planted?.Invoke(Body, at, s, strength, Body.Model != null ? Body.Model.Velocity.X : 0f);
         }
     }
 }

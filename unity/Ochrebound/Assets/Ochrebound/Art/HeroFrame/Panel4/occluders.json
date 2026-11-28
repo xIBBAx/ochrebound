@@ -1,0 +1,62 @@
+{
+ "stair_balustrade": {
+  "file": "O_stair_balustrade.png",
+  "rect_tex": [
+   184,
+   776,
+   484,
+   1076
+  ],
+  "tex_size": [
+   8192,
+   2048
+  ],
+  "order": 15,
+  "climb": true
+ },
+ "stair_pot": {
+  "file": "O_stair_pot.png",
+  "rect_tex": [
+   160,
+   1056,
+   384,
+   1412
+  ],
+  "tex_size": [
+   8192,
+   2048
+  ],
+  "order": 16,
+  "climb": true
+ },
+ "stair_ivy": {
+  "file": "O_stair_ivy.png",
+  "rect_tex": [
+   676,
+   936,
+   812,
+   1328
+  ],
+  "tex_size": [
+   8192,
+   2048
+  ],
+  "order": 15,
+  "climb": true
+ },
+ "stair_perch": {
+  "file": "O_stair_perch.png",
+  "rect_tex": [
+   304,
+   728,
+   772,
+   1056
+  ],
+  "tex_size": [
+   8192,
+   2048
+  ],
+  "order": -29,
+  "climb": true
+ }
+}

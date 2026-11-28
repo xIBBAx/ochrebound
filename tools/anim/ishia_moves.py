@@ -686,11 +686,15 @@ ANIMS["walk_up"] = _act.stroll(BODY, "ishia", G3, 16, "up")
 ANIMS["walk_up_h"] = _act.stroll(BODY, "ishia", G3, 8, "up", 0.5)
 ANIMS["walk_look"] = _act.stroll(BODY, "ishia", G3, 16, "look")
 ANIMS["walk_look_h"] = _act.stroll(BODY, "ishia", G3, 8, "look", 0.5)
+ANIMS["climb_up"] = _act.climb(BODY, "ishia", 16)   # the dye-makers' stair, three-quarters away (DepthClimbPath)
+ANIMS["climb_down"] = _act.climb_down(BODY, "ishia", 16)   # and back down, facing the street
 ANIMS["walk_start"] = _act.start_clip(BODY, "ishia", G3, IDLE3)
 ANIMS["walk_stop_r"] = _act.stop_clip(BODY, "ishia", G3, IDLE3, _PRE, "R")
 ANIMS["walk_stop_l"] = _act.stop_clip(BODY, "ishia", G3, IDLE3, _PRE, "L")
 ANIMS["settle"] = _act.settle_clip(IDLE3, _PRE)
 ANIMS["turn"] = _act.turn_clip(IDLE3)
+ANIMS["turn_away"] = _act.turn_away(IDLE3, "ishia")   # the High Parapet: side-on -> her back to us
+ANIMS["back_idle"] = _act.back_idle(IDLE3, _IN, _SWAY, "ishia")   # and at rest, looking out over the basin
 
 # ---- her own idles (2.5-3.5 s, on twos; each starts and ends on IDLE3)
 _UP = lambda k=1.0: {b: [v * k for v in d] for b, d in _act.GAZE["up"].items()}

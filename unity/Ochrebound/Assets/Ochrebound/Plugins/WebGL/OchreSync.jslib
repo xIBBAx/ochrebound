@@ -17,7 +17,7 @@ mergeInto(LibraryManager.library, {
     window.addEventListener("blur", lost, true);
     document.addEventListener("visibilitychange", function () { o.hidden = document.hidden ? 1 : 0; if (document.hidden) lost(); });
     // the last chance to keep progress when the tab closes or reloads mid-flush
-    window.addEventListener("pagehide", function () { try { if (typeof FS !== "undefined" && FS.syncfs) FS.syncfs(false, function () {}); } catch (e) {} });
+    window.addEventListener("pagehide", function () { try { if (typeof FS !== "undefined" && FS.syncfs) FS.syncfs(false, function () {}); } catch (e) { console.warn("Ochrebound: last save flush on page hide failed: " + e); } });
   },
   OchreBrowserKeys: function () { return window.__ochre ? window.__ochre.keys : -1; },
   OchreFocusLostCount: function () { return window.__ochre ? window.__ochre.focusLost : 0; },
@@ -44,8 +44,8 @@ mergeInto(LibraryManager.library, {
     return o.lastOk === false ? 2 : 0;
   },
   OchreSyncCounts: function () { var o = window.__ochre; return o ? (o.done * 1000 + Math.min(999, o.failed)) : 0; },
-  OchreFirstFrame: function () { try { if (typeof window.ochreFirstFrame === "function") window.ochreFirstFrame(); } catch (e) {} },
-  OchreRequestFullscreen: function () { try { if (typeof window.ochreFullscreen === "function") window.ochreFullscreen(); } catch (e) {} },
+  OchreFirstFrame: function () { try { if (typeof window.ochreFirstFrame === "function") window.ochreFirstFrame(); } catch (e) { console.warn("Ochrebound: first-frame callback failed: " + e); } },
+  OchreRequestFullscreen: function () { try { if (typeof window.ochreFullscreen === "function") window.ochreFullscreen(); } catch (e) { console.warn("Ochrebound: fullscreen request failed: " + e); } },
   OchreIsFullscreen: function () { return document.fullscreenElement ? 1 : 0; },
   OchreLog: function (ptr) { console.log(UTF8ToString(ptr)); },
   // the page's in-memory copy of a giant's clip (a blob URL it fetched during the opening film), or "" (25 Nov 2026:

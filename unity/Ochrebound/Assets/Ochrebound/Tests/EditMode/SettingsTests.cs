@@ -36,5 +36,57 @@ namespace Ochrebound.Tests
             Assert.That(GameSettings.Step(GameSettings.CaptionScales, 2f, 1), Is.EqualTo(2f));
             Assert.That(GameSettings.Step(GameSettings.CaptionScales, 1.24f, 1), Is.EqualTo(1.5f));
         }
+    
+        [Test]
+        public void SoundtrackAndGpuSurviveARoundTripAndClamp()
+        {
+            var s = new GameSettings { Soundtrack = GameSettings.SoundtrackLoFi, Gpu = "NVIDIA GeForce GTX 1660 Ti" };
+            var back = GameSettings.Parse(s.Serialize());
+            Assert.That(back.Soundtrack, Is.EqualTo(GameSettings.SoundtrackLoFi));
+            Assert.That(back.Gpu, Is.EqualTo("NVIDIA GeForce GTX 1660 Ti"));
+            Assert.That(GameSettings.Parse("soundtrack=7").Soundtrack, Is.EqualTo(GameSettings.SoundtrackOriginal), "unknown soundtrack -> Original Score");
+            Assert.That(GameSettings.Parse("soundtrack=2").Soundtrack, Is.EqualTo(GameSettings.SoundtrackOff));
+            StringAssert.StartsWith("schema_version=2\n", s.Serialize(), "the version line comes first");
+        }
+
+        [Test]
+        public void LoadFreshUnreadableAndNewerVersionsGiveTheDefaults()
+        {
+            var a = GameSettings.Load(null, "GPU A", out var oa);
+            Assert.That(oa, Is.EqualTo(GameSettings.LoadOutcome.Fresh)); Assert.That(a.Gpu, Is.EqualTo("GPU A"));
+            var b = GameSettings.Load("\u0000\u0001garbage%%%\n===\nnot a setting", "GPU A", out var ob);
+            Assert.That(ob, Is.EqualTo(GameSettings.LoadOutcome.ResetUnreadable));
+            Assert.That(b.Serialize(), Is.EqualTo(new GameSettings { Gpu = "GPU A" }.Serialize()));
+            var c = GameSettings.Load("schema_version=99\nquality=0\nmaster=0.1", "GPU A", out var oc);
+            Assert.That(oc, Is.EqualTo(GameSettings.LoadOutcome.ResetNewerVersion));
+            Assert.That(c.Quality, Is.EqualTo(-1)); Assert.That(c.Master, Is.EqualTo(1f));
+            GameSettings.Load("schema_version=banana\nquality=0", "GPU A", out var od);
+            Assert.That(od, Is.EqualTo(GameSettings.LoadOutcome.ResetUnreadable));
+        }
+
+        [Test]
+        public void LoadMigratesTheOldLayoutKeepingItsValues()
+        {
+            var s = GameSettings.Load("quality=1\nfps_cap=30\nmaster=0.4\nui_scale=1.15", "GPU A", out var o);
+            Assert.That(o, Is.EqualTo(GameSettings.LoadOutcome.Migrated));
+            Assert.That(s.Quality, Is.EqualTo(1)); Assert.That(s.FpsCap, Is.EqualTo(30)); Assert.That(s.Master, Is.EqualTo(0.4f).Within(1e-6));
+            Assert.That(s.Soundtrack, Is.EqualTo(GameSettings.SoundtrackOriginal)); Assert.That(s.Gpu, Is.EqualTo("GPU A"));
+        }
+
+        [Test]
+        public void ANewGraphicsCardResetsOnlyThePerformanceChoices()
+        {
+            var old = new GameSettings { Gpu = "Intel(R) UHD Graphics 620", Quality = 0, FpsCap = 30, RenderScale = 0.6f, Print = 2, Motion = 0, CoolLaptop = true,
+                                         Master = 0.3f, UiScale = 1.3f, Soundtrack = GameSettings.SoundtrackOff, ReducedMotion = true };
+            var s = GameSettings.Load(old.Serialize(), "NVIDIA GeForce RTX 4080", out var o);
+            Assert.That(o, Is.EqualTo(GameSettings.LoadOutcome.ResetPerformanceNewGpu));
+            Assert.That(s.Quality, Is.EqualTo(-1)); Assert.That(s.FpsCap, Is.EqualTo(-1)); Assert.That(s.RenderScale, Is.EqualTo(0f));
+            Assert.That(s.Print, Is.EqualTo(-1)); Assert.That(s.Motion, Is.EqualTo(-1)); Assert.That(s.CoolLaptop, Is.False);
+            Assert.That(s.Master, Is.EqualTo(0.3f).Within(1e-6)); Assert.That(s.UiScale, Is.EqualTo(1.3f).Within(1e-6));
+            Assert.That(s.Soundtrack, Is.EqualTo(GameSettings.SoundtrackOff)); Assert.That(s.ReducedMotion, Is.True);
+            Assert.That(s.Gpu, Is.EqualTo("NVIDIA GeForce RTX 4080"));
+            var same = GameSettings.Load(old.Serialize(), "Intel(R) UHD Graphics 620", out var o2);
+            Assert.That(o2, Is.EqualTo(GameSettings.LoadOutcome.Loaded)); Assert.That(same.Quality, Is.EqualTo(0));
+        }
     }
 }

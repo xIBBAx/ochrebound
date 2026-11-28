@@ -6,33 +6,78 @@ using UnityEngine;
 namespace Ochrebound.Game
 {
     /// <summary>
-    /// Loads, applies and saves the player's settings (Core.Settings.GameSettings). Applying sets the audio buses and the
+    /// Loads, applies and saves the player's settings (Core.Settings.GameSettings) in their own versioned file
+    /// (persistentDataPath/settings.cfg, 28 Nov 2026; read once from the older PlayerPrefs key). Applying sets the audio buses and the
     /// listener volume, the window mode and resolution (not on the web), and the key bindings; the older preference keys
     /// (ochre.reduced_motion, ochre.sound_captions) stay mirrored, so the opening, the title and the place cards read them.
     /// </summary>
     public static class SettingsService
     {
-        const string Key = "ochre.settings";
-        static GameSettings current;
+        const string LegacyKey = "ochre.settings";
+        const string FileName = "settings.cfg";
+        static GameSettings current, saved;
         public static GameSettings Current { get { if (current == null) Load(); return current; } }
         public static event Action Changed;
+        /// <summary>The settings were written (Options' SAVE, or a caller outside Options): the web page keeps this copy.</summary>
+        public static event Action Saved;
+        /// <summary>Options shows its changes at once, but keeps them only when the player saves (owner, 28 Nov 2026:
+        /// "when someone changes some settings give them save option"): true while what plays differs from what is saved.</summary>
+        public static bool Dirty { get { var c = Current; return saved != null && c.Serialize() != saved.Serialize(); } }
+        /// <summary>What the last load found (QA and the tests read it).</summary>
+        public static GameSettings.LoadOutcome LastOutcome { get; private set; }
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
         static void Boot() { Load(); Apply(); CrashLog.Install(); }
 
+        /// <summary>The settings' own file (28 Nov 2026), apart from the story's progress: a damaged, unreadable or newer
+        /// file, or a different graphics card, can never take the story with it (and the story never touches these).</summary>
+        public static string FilePath => System.IO.Path.Combine(Application.persistentDataPath, FileName);
+
         public static void Load()
         {
-            if (PlayerPrefs.HasKey(Key)) current = GameSettings.Parse(PlayerPrefs.GetString(Key));
-            else current = new GameSettings { ReducedMotion = PlayerPrefs.GetInt("ochre.reduced_motion", 0) == 1, SoundCaptions = PlayerPrefs.GetInt("ochre.sound_captions", 0) == 1 };
+            string text = null, source = "none";
+            try { if (System.IO.File.Exists(FilePath)) { text = System.IO.File.ReadAllText(FilePath); source = FilePath; } }
+            catch (Exception e) { Ochrebound.Core.Diag.Fallback("settings file read (" + FilePath + ")", e); text = "\u0000unreadable"; source = FilePath; }
+            if (text == null && PlayerPrefs.HasKey(LegacyKey)) { text = PlayerPrefs.GetString(LegacyKey); source = "PlayerPrefs " + LegacyKey; }
+            string gpu = Ochrebound.Game.Performance.HardwareProfiler.Profile.GpuName ?? "";
+            current = GameSettings.Load(text, gpu, out var outcome);
+            saved = current.Clamped();
+            LastOutcome = outcome;
+            if (outcome == GameSettings.LoadOutcome.Fresh)
+            {   // the oldest preference keys (before the settings file) still carry these two choices
+                current.ReducedMotion = PlayerPrefs.GetInt("ochre.reduced_motion", 0) == 1;
+                current.SoundCaptions = PlayerPrefs.GetInt("ochre.sound_captions", 0) == 1;
+            }
+            switch (outcome)
+            {
+                case GameSettings.LoadOutcome.ResetUnreadable:
+                    Debug.LogWarning($"[Ochrebound] settings in {source} could not be read: the recommended defaults are used and saved"); Save(); break;
+                case GameSettings.LoadOutcome.ResetNewerVersion:
+                    Debug.LogWarning($"[Ochrebound] settings in {source} come from a newer version of the game: the recommended defaults are used and saved"); Save(); break;
+                case GameSettings.LoadOutcome.ResetPerformanceNewGpu:
+                    Debug.LogWarning($"[Ochrebound] the graphics device changed (now \"{gpu}\"): performance choices are back to Auto (recommended); everything else is kept"); Save(); break;
+                case GameSettings.LoadOutcome.Migrated:
+                    Debug.Log($"[Ochrebound] settings from {source} moved to {FilePath} (schema {GameSettings.SchemaVersion})"); Save(); break;
+            }
         }
 
         public static void Save()
         {
-            PlayerPrefs.SetString(Key, current.Serialize());
+            string text = current.Serialize();
+            saved = current.Clamped();
+            try
+            {   // written whole beside the file, then swapped in: a crash mid-write leaves the old file, never half of one
+                string tmp = FilePath + ".tmp";
+                System.IO.File.WriteAllText(tmp, text);
+                if (System.IO.File.Exists(FilePath)) System.IO.File.Replace(tmp, FilePath, null);
+                else System.IO.File.Move(tmp, FilePath);
+            }
+            catch (Exception e) { Ochrebound.Core.Diag.Fallback("settings file write (" + FilePath + ")", e); }
             PlayerPrefs.SetInt("ochre.reduced_motion", current.ReducedMotion ? 1 : 0);
             PlayerPrefs.SetInt("ochre.sound_captions", current.SoundCaptions ? 1 : 0);
             PlayerPrefs.Save();
             WebSync.Sync();
+            Saved?.Invoke();
         }
 
         public static void Apply()
@@ -50,12 +95,32 @@ namespace Ochrebound.Game
             Changed?.Invoke();
         }
 
-        /// <summary>Change, clamp, save and apply in one step.</summary>
+        /// <summary>Change, clamp, save and apply in one step (callers outside Options).</summary>
         public static void Set(Action<GameSettings> edit)
         {
             edit(Current);
             current = current.Clamped();
             Save(); Apply();
+        }
+
+        /// <summary>Options: change and apply at once, without saving (Save keeps it, Discard returns to the saved).</summary>
+        public static void Preview(Action<GameSettings> edit)
+        {
+            edit(Current);
+            current = current.Clamped();
+            Apply();
+        }
+
+        /// <summary>Options' Save: what plays now is written to the settings file.</summary>
+        public static void Commit() { if (current == null) Load(); Save(); Apply(); }
+
+        /// <summary>Options' Discard: back to the saved settings, applied at once.</summary>
+        public static void Revert()
+        {
+            if (current == null) Load();
+            if (saved == null) return;
+            current = saved.Clamped();
+            Apply();
         }
     }
 }

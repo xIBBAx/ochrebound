@@ -18,6 +18,9 @@ namespace Ochrebound.Core.Cloth
         public readonly ClothMaterial M;
         public readonly Vec2[] P, Prev;
         public Vec2 Gravity = new Vec2(0f, -9.81f);
+        /// <summary>The drawing's scale (a child drawn smaller up the dye-makers' stair or deeper in the street wears a
+        /// scarf of the same proportion): every rest length is the material's times this.</summary>
+        public float Scale = 1f;
         readonly float seg;
 
         public VerletRope(ClothMaterial m, Vec2 root, Vec2 hangDir)
@@ -31,7 +34,7 @@ namespace Ochrebound.Core.Cloth
             for (int i = 0; i < n; i++) { P[i] = root + d * (seg * i); Prev[i] = P[i]; }
         }
 
-        public float SegmentLength => seg;
+        public float SegmentLength => seg * Scale;
 
         /// <summary>Advance one fixed step. windAt returns the air velocity at a point.</summary>
         double clock;   // flutter phase only; the simulation stays deterministic
@@ -66,12 +69,13 @@ namespace Ochrebound.Core.Cloth
                 Prev[i] = P[i];
                 P[i] = next;
             }
+            float s = seg * Scale;
             for (int it = 0; it < M.Iterations; it++)
             {
                 P[0] = root;
-                for (int i = 0; i < n - 1; i++) Satisfy(i, i + 1, seg, i == 0 ? 0f : 0.5f);
+                for (int i = 0; i < n - 1; i++) Satisfy(i, i + 1, s, i == 0 ? 0f : 0.5f);
                 if (M.BendStiffness > 0f)
-                    for (int i = 0; i < n - 2; i++) Satisfy(i, i + 2, seg * 2f * (1f - 0.12f * (1f - M.BendStiffness)), i == 0 ? 0f : 0.5f, M.BendStiffness * 0.5f);
+                    for (int i = 0; i < n - 2; i++) Satisfy(i, i + 2, s * 2f * (1f - 0.12f * (1f - M.BendStiffness)), i == 0 ? 0f : 0.5f, M.BendStiffness * 0.5f);
                 for (int b = 0; b < bodyCount; b++)
                 {
                     var c = body[b];
@@ -90,7 +94,7 @@ namespace Ochrebound.Core.Cloth
             Vec2 d = P[b] - P[a];
             float l = d.Length;
             if (l < 1e-7f) return;
-            if (rest < seg * 2f * 0.999f && b - a == 2 && l > rest) return; // bend only resists folding
+            if (rest < seg * Scale * 2f * 0.999f && b - a == 2 && l > rest) return; // bend only resists folding
             float diff = (l - rest) / l * k;
             if (wa <= 0f) P[b] = P[b] - d * diff;
             else { P[a] = P[a] + d * (diff * wa); P[b] = P[b] - d * (diff * (1f - wa)); }
@@ -99,7 +103,7 @@ namespace Ochrebound.Core.Cloth
         public float MaxStretchRatio()
         {
             float worst = 0f;
-            for (int i = 0; i < P.Length - 1; i++) worst = MathF.Max(worst, (P[i + 1] - P[i]).Length / seg);
+            for (int i = 0; i < P.Length - 1; i++) worst = MathF.Max(worst, (P[i + 1] - P[i]).Length / (seg * Scale));
             return worst;
         }
     }

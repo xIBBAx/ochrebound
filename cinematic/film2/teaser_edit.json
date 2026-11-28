@@ -1,0 +1,179 @@
+{
+ "frames": 1441,
+ "seconds": 60.042,
+ "door_start_frame": 935,
+ "burst_frame": 1393,
+ "music_end_s": 60.03,
+ "door_crane_frames": [
+  0,
+  336,
+  351
+ ],
+ "burst_light_frames": 48,
+ "bytes": 25373843,
+ "video_kbps": 3193,
+ "low_res_shots": [],
+ "edit": [
+  {
+   "shot": "t01_ink",
+   "in": 0.0,
+   "frames": 53,
+   "at_frame": 0,
+   "src": "cinematic/film2/clips/1080/t01_ink.mp4"
+  },
+  {
+   "shot": "n01_colossus_fog",
+   "in": 0.5,
+   "frames": 47,
+   "at_frame": 53,
+   "src": "cinematic/film2/clips/1080/n01_colossus_fog.mp4"
+  },
+  {
+   "shot": "n02_kiln_arch_shadow",
+   "in": 1.45,
+   "frames": 46,
+   "at_frame": 100,
+   "src": "cinematic/film2/clips/1080/n02_kiln_arch_shadow.mp4"
+  },
+  {
+   "shot": "n03_indigo_vat",
+   "in": 0.55,
+   "frames": 35,
+   "at_frame": 146,
+   "src": "cinematic/film2/clips/1080/n03_indigo_vat.mp4"
+  },
+  {
+   "shot": "k01_rain_alley",
+   "in": 0.4,
+   "frames": 35,
+   "at_frame": 181,
+   "src": "cinematic/film2/clips/1080/k01_rain_alley.mp4"
+  },
+  {
+   "shot": "n04_rod_street",
+   "in": 1.2,
+   "frames": 35,
+   "at_frame": 216,
+   "src": "cinematic/film2/clips/1080/n04_rod_street.mp4"
+  },
+  {
+   "shot": "t07_alley_v2",
+   "in": 0.6,
+   "frames": 35,
+   "at_frame": 251,
+   "src": "cinematic/film2/clips/1080/t07_alley_v2.mp4"
+  },
+  {
+   "shot": "n06_canyon_hand",
+   "in": 1.3,
+   "frames": 34,
+   "at_frame": 286,
+   "src": "cinematic/film2/clips/1080/n06_canyon_hand.mp4"
+  },
+  {
+   "shot": "t06_chimney",
+   "in": 0.8,
+   "frames": 24,
+   "at_frame": 320,
+   "src": "cinematic/film2/clips/1080/t06_chimney.mp4"
+  },
+  {
+   "shot": "n05_skyship_dawn",
+   "in": 0.5,
+   "frames": 34,
+   "at_frame": 344,
+   "src": "cinematic/film2/clips/1080/n05_skyship_dawn.mp4"
+  },
+  {
+   "shot": "t03_giants",
+   "in": 2.6,
+   "frames": 47,
+   "at_frame": 378,
+   "src": "cinematic/film2/clips/1080/t03_giants.mp4"
+  },
+  {
+   "shot": "t02_orom_eye",
+   "in": 3.9,
+   "frames": 34,
+   "at_frame": 425,
+   "src": "cinematic/film2/clips/1080/t02_orom_eye.mp4"
+  },
+  {
+   "shot": "t19_orom_shoulder",
+   "in": 2.3,
+   "frames": 24,
+   "at_frame": 459,
+   "src": "cinematic/film2/clips/1080/t19_orom_shoulder.mp4"
+  },
+  {
+   "shot": "t14_ashkar_canyon",
+   "in": 2.9,
+   "frames": 46,
+   "at_frame": 483,
+   "src": "cinematic/film2/clips/1080/t14_ashkar_canyon.mp4"
+  },
+  {
+   "shot": "k02_moon_rooftops",
+   "in": 0.2,
+   "frames": 35,
+   "at_frame": 529,
+   "src": "cinematic/film2/clips/1080/k02_moon_rooftops.mp4"
+  },
+  {
+   "shot": "k03_portcullis",
+   "in": 2.42,
+   "frames": 35,
+   "at_frame": 564,
+   "src": "cinematic/film2/clips/1080/k03_portcullis.mp4"
+  },
+  {
+   "shot": "t05_rooftops",
+   "in": 4.1,
+   "frames": 47,
+   "at_frame": 599,
+   "src": "cinematic/film2/clips/1080/t05_rooftops.mp4"
+  },
+  {
+   "shot": "k04_hand_slam",
+   "in": 1.6,
+   "frames": 46,
+   "at_frame": 646,
+   "src": "cinematic/film2/clips/1080/k04_hand_slam.mp4"
+  },
+  {
+   "shot": "t11_bridge_v2",
+   "in": 3.55,
+   "frames": 46,
+   "at_frame": 692,
+   "src": "cinematic/film2/clips/1080/t11_bridge_v2.mp4"
+  },
+  {
+   "shot": "t13_sluice",
+   "in": 3.25,
+   "frames": 47,
+   "at_frame": 738,
+   "src": "cinematic/film2/clips/1080/t13_sluice.mp4"
+  },
+  {
+   "shot": "t16_korvath",
+   "in": 1.85,
+   "frames": 46,
+   "at_frame": 785,
+   "src": "cinematic/film2/clips/1080/t16_korvath.mp4"
+  },
+  {
+   "shot": "t18_fight_v2",
+   "in": 3.85,
+   "frames": 47,
+   "at_frame": 831,
+   "src": "cinematic/film2/clips/1080/t18_fight_v2.mp4"
+  },
+  {
+   "shot": "t09_arch_v2",
+   "in": 4.8,
+   "frames": 57,
+   "at_frame": 878,
+   "src": "cinematic/film2/clips/1080/t09_arch_v2.mp4"
+  }
+ ]
+}

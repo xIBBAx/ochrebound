@@ -51,6 +51,12 @@ namespace Ochrebound.Game.World
         void OnEnable() { if (Body == null) Body = GetComponent<SpriteRenderer>(); }
         void Update() { if (Application.isPlaying) LiveStep(LiveClock.Time, Time.deltaTime); }
 
+        /// <summary>A Giant is about to act (SeismicEmpowerment's first beat): the flock lifts at its next loop boundary,
+        /// before the town feels anything (never a jump in pose).</summary>
+        public void Startle() { if (state == State.Perched) scared = true; }
+        /// <summary>QA: the flock sits on its cornice (not lifting off, not away).</summary>
+        public bool Perched => state == State.Perched && !scared;
+
         public void LiveReset()
         {
             state = State.Perched; stateAt = 0f; nextGo = -1f; lastT = -1f; cycle = 0; scared = false; haveLast = false;

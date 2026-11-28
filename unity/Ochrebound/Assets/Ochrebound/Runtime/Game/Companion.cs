@@ -28,6 +28,11 @@ namespace Ochrebound.Game
                + "or a late start cost him, inside the owner's 1.5-1.85 m/s walk (26 Nov)")]
         public float CatchUpSpeed = 1.75f;
         bool paced;
+        // stranded (owner, 28 Nov 2026: "stranded by companion pathing for > 0.6 s"): his place far off, no headway
+        [Tooltip("No headway towards a place this far off for this long: stranded (owner: 0.6 s)")] public float StrandedAfter = 0.6f;
+        float strandedFor, strandX; bool hopped;
+        /// <summary>Times Kai found himself stranded (a hop, then a rejoin), for tests and the trace.</summary>
+        public int Strandings { get; private set; }
         bool moving; int seenJumps = -1; float jumpAt = -1f, holdUntil = -1f; int side = -1, awaySince = -1;
         CharacterAnimationDriver drawings;
 
@@ -77,7 +82,7 @@ namespace Ochrebound.Game
             if (Body.BrakeTo > 0f) return Body.BrakeTo;
             if (Application.isPlaying && drawings != null && drawings.isActiveAndEnabled)
             {
-                try { return drawings.PredictStopDistance(); } catch (System.Exception) { }
+                try { return drawings.PredictStopDistance(); } catch (System.Exception e) { Ochrebound.Core.Diag.Fallback("Kai's stop prediction", e); }
             }
             return v * v / (2f * Mathf.Max(0.1f, Body.Model.T.GroundDecel));
         }
@@ -169,7 +174,7 @@ namespace Ochrebound.Game
                 float settleIn = StopDistance;
                 if (Application.isPlaying && drawings != null && drawings.isActiveAndEnabled && Mathf.Abs(Body.Model.Velocity.X) > 0.05f)
                 {
-                    try { settleIn = drawings.PredictStopDistance(); } catch (System.Exception) { settleIn = StopDistance; }
+                    try { settleIn = drawings.PredictStopDistance(); } catch (System.Exception e) { Ochrebound.Core.Diag.Fallback("Kai's settle prediction", e); settleIn = StopDistance; }
                 }
                 // her stick held AND her body free to go: pushed against a street end (a wall she cannot step up) she is
                 // standing as far as his place goes. With her stick held there he crept on to his place until his own stick
@@ -197,6 +202,28 @@ namespace Ochrebound.Game
             else moving = false;
             if (lm.JumpCount != seenJumps) { seenJumps = lm.JumpCount; jumpAt = now + JumpDelay; }
             bool press = false;
+            // stranded: she stands somewhere, his place is over a metre off, and he has made no headway for StrandedAfter
+            // (a lip he could not step, a wall his stick gave up on). First a hop, as a person would; if that does not free
+            // him, he is set down at his place beside her, his drawing easing there (never a visible jump across)
+            // (d: the way to his place, already brought short of a street end she is walking into)
+            float far = Mathf.Abs(d) + Mathf.Abs(Leader.Position.y - Body.Position.y);
+            bool stuckHere = far > 1.0f && Leader.Contacts.Grounded && Body.Contacts.Grounded && Body.DrawOverride == null
+                             && Mathf.Abs(Body.Position.x - strandX) < 0.02f;
+            if (!stuckHere) { strandX = Body.Position.x; strandedFor = 0f; if (far < 0.6f) hopped = false; }
+            else strandedFor += Time.fixedDeltaTime;
+            if (strandedFor > StrandedAfter)
+            {
+                strandedFor = 0f; Strandings++;
+                if (!hopped) { hopped = true; press = true; holdUntil = now + 0.28f; Debug.Log($"[Ochrebound] footing: Kai stranded at {Body.Position}, a hop"); }
+                else
+                {
+                    hopped = false;
+                    var place = new Vector2(Leader.Position.x + side * Gap, Leader.Position.y);
+                    if (Body.FindFreeFooting(place, 0.6f, 0.8f, -side, out var to))
+                        Body.RecoverTo(to, "stranded, rejoins his place", Mathf.Clamp(0.08f + 0.06f * Vector2.Distance(Body.Position, to), 0.08f, 0.3f));
+                    else Debug.LogWarning($"[Ochrebound] footing: Kai stranded at {Body.Position} and no footing at his place {place}");
+                }
+            }
             if (jumpAt > 0f && now >= jumpAt) { press = true; jumpAt = -1f; holdUntil = now + 0.28f; }
             return new MoveInput { X = x, JumpPressed = press, JumpHeld = press || now < holdUntil };
         }

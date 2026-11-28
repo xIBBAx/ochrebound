@@ -1,0 +1,20 @@
+{
+ "king_seam": {
+  "fill": "ArtDirection/fill/cleanup/l2_kingseam_hole_chatgpt.png",
+  "inliers": 95,
+  "hole_px": 21980,
+  "ring_px": 6594,
+  "texture_px_changed": 22401,
+  "before": "1620f5d7da3abd171b82f1292f539d66525a853de2182ff0295de623cfa0b22a",
+  "after": "c8f2016e428856c60642515453983944372c129b41c3d170e7b607e0398c5cc7"
+ },
+ "awning_beam": {
+  "texel": [
+   1565,
+   777
+  ],
+  "beam_px": 2090,
+  "l3_after": "a2a9f5fe21f7c1485889720da7e40a145f9aefaeec128ef7b967c90cb9460d6d",
+  "l4_after": "4e77ec736dfc10f138b4b71419e058316cb3d0acbb087e4bcf95cf594aac2849"
+ }
+}

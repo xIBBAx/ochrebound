@@ -6,7 +6,7 @@ namespace Ochrebound.Game.World
     /// characters, giants and titans jitter when they move"): a 24 fps drawing at 144 Hz should hold exactly 6 display
     /// frames, but the raw frame time wobbles across the drawing's boundary and the holds came out 5 or 7 (+-7 ms of 41.7,
     /// a visible stutter on slow movements). The clock advances by the frames' average length and is pulled gently towards
-    /// the real time (no drift); after a pause or a hitch it snaps.</summary>
+    /// the real time (no drift); after a hitch it snaps; a pause holds it (WorldPauseClock).</summary>
     public static class LiveClock
     {
         public static float Override = -1f;
@@ -25,8 +25,12 @@ namespace Ochrebound.Game.World
             if (f == frame) return (float)clock;
             frame = f;
             double raw = UnityEngine.Time.timeAsDouble, dt = UnityEngine.Time.deltaTime;
+            // paused (time scale 0): the world holds exactly where it was. Snapping to the raw time here sent the whole world
+            // back by the smoothing's lead (measured live 28 Nov 2026: 29.0475 -> 28.9384 s, a 0.11 s jump back on Esc right
+            // after a hitch); held, play carries on from the same instant and the smoothing eases the lead out, never back
+            if (clock >= 0.0 && dt <= 0.0) return (float)clock;
             if (clock < 0.0 || dt <= 0.0 || System.Math.Abs(raw - clock) > 0.12)
-            {   // the first frame, paused game time, or a hitch: the real time as it is
+            {   // the first frame or a hitch: the real time as it is
                 clock = raw; avgDt = dt > 0.0 ? dt : avgDt;
                 return (float)clock;
             }

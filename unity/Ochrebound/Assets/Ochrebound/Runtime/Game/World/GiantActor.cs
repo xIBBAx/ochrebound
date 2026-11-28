@@ -55,6 +55,8 @@ namespace Ochrebound.Game.World
         [Tooltip("The Titan's waist of mist, in its texture's uv height (from, to); (0, 0): none (Orom-Bael's bank is in his clips' alpha)")] public Vector2 MistWaist = new Vector2(0.0f, 0.17f);
         [Tooltip("The Titan: how far round his neck the look turns the drawing (uv, aspect-corrected)")] public float LookRadius = 0.45f;
         [Tooltip("The Titan: share of the look angle (Orom-Bael rests his head on his forearms: a small turn)")] public float LookScale = 1f;   // below the chin: the laughing mouth stays clear
+        [Tooltip("Strict viewport culling (the revived Titan of the east, 28 Nov 2026): no video player exists until he first comes within half a view of the screen, and while he is entirely out of view no clip starts and a playing clip waits on its frame (nothing decodes), resuming where it stood when he is back")]
+        public bool StrictCull;
 
         [NonSerialized] public Phase State = Phase.Help;
         [NonSerialized] public int Current, LastHelp = -1, LastLaugh = -1;
@@ -75,10 +77,36 @@ namespace Ochrebound.Game.World
         // ever on screen before his first loop starts.
         sealed class Player
         {
-            public VideoPlayer Vp; public RenderTexture Rt;
-            public bool Prepared, Playing, Finished, Failed;
+            public VideoPlayer Vp; public RenderTexture Rt; public bool WorldPaused;
+            public bool Prepared, Playing, Finished, Failed, CulledPaused;
             public float StartedAt;
+            // where the decoder stands: AtStart once rewound (or freshly prepared) until it has shown frame 1; SeekFrame the
+            // frame a rewind was last asked for. Windows Media Foundation refuses a seek while one is still pending
+            // (WindowsVideoMedia 0xc00d36e5 "the operation on the current offset is not permitted", seen 28 Nov on the
+            // High Parapet crane, where a clip coming back into view was resumed, paused and rewound twice in one frame).
+            public bool AtStart = true; public int SeekFrame = -1;
         }
+
+        /// <summary>Back to frame 0, at most once per frame and never when the decoder already stands there.</summary>
+        static void Rewind(Player P)
+        {
+            if (P.Vp == null || P.AtStart || P.SeekFrame == Time.frameCount) { P.AtStart = true; return; }
+            P.Vp.frame = 0; P.AtStart = true; P.SeekFrame = Time.frameCount;
+        }
+        bool culledNow;
+
+        /// <summary>Strict culling: is any of him within the camera's view, widened by this share of the view's width.</summary>
+        bool InView(float widen)
+        {
+            if (cullCam == null) cullCam = Camera.main;
+            if (cullCam == null || sr == null) return true;
+            var b = sr.bounds; float h = cullCam.orthographicSize, w = h * cullCam.aspect; var c = cullCam.transform.position;
+            float m = 2f * w * widen;
+            return b.max.x > c.x - w - m && b.min.x < c.x + w + m && b.max.y > c.y - h - m && b.min.y < c.y + h + m;
+        }
+
+        /// <summary>Strict culling: true while he is out of view and nothing of his decodes (QA reads it).</summary>
+        public bool Culled => StrictCull && (players == null || culledNow);
         Player[] players;
         int shown = -1, runLoop = -1; float runStart = float.NaN, mix, lastShowT = -1f;
         static readonly int VideoTexId = Shader.PropertyToID("_VideoTex"), VideoMixId = Shader.PropertyToID("_VideoMix"), VideoTexelId = Shader.PropertyToID("_VideoTexel");
@@ -117,7 +145,7 @@ namespace Ochrebound.Game.World
         static string UrlFor(string file)
         {
 #if UNITY_WEBGL && !UNITY_EDITOR
-            try { var blob = OchreGiantUrl(file); if (!string.IsNullOrEmpty(blob)) return blob; } catch (Exception) { }
+            try { var blob = OchreGiantUrl(file); if (!string.IsNullOrEmpty(blob)) return blob; } catch (Exception e) { Ochrebound.Core.Diag.Fallback("the page's copy of " + file, e); }
 #endif
             string root = Application.streamingAssetsPath;
             return root.Contains("://") ? root + "/" + file : Path.Combine(root, file);
@@ -162,29 +190,80 @@ namespace Ochrebound.Game.World
             return t >= LoopStart + dur + 4f;                                          // never prepared: the next one
         }
 
+        bool worldHeld;
+
+        /// <summary>The pause (WorldPauseClock): every clip that is playing waits on its frame; on Resume exactly those clips
+        /// play on from there. Nothing is stopped, rewound or requested again.</summary>
+        bool HoldForPause()
+        {
+            bool paused = WorldPauseClock.Paused;
+            if (paused == worldHeld) return paused;
+            worldHeld = paused;
+            if (players == null) return paused;
+            foreach (var P in players)
+            {
+                if (P.Vp == null) continue;
+                if (paused) { if (P.Vp.isPlaying) { P.Vp.Pause(); P.WorldPaused = true; } }
+                else if (P.WorldPaused) { P.WorldPaused = false; P.Vp.Play(); }
+            }
+            return paused;
+        }
+
+        /// <summary>QA: the playing clip's frame now (-1 when none), for the pause continuity test.</summary>
+        public long ClipFrame { get { if (players == null) return -1; foreach (var P in players) if (P.Vp != null && (P.Vp.isPlaying || P.WorldPaused)) return P.Vp.frame; return -1; } }
+
         void StepVideo(float t)
         {
+            if (HoldForPause()) return;                          // frozen in amber: nothing moves while the world is paused
             if (ParityQA) { StepParity(t); return; }
-            EnsurePlayers();
             float dt = lastShowT < 0f ? 0f : Mathf.Clamp(t - lastShowT, 0f, 0.1f); lastShowT = t;
+            if (StrictCull)
+            {
+                bool inView = InView(0.02f);
+                if (players == null && !InView(0.5f)) { mix = 0f; return; }     // never near yet: only the rest drawing, no decoder at all
+                EnsurePlayers();
+                if (!inView)
+                {   // out of view: the playing clip waits on its frame and its clock waits with it (so it is never judged stalled)
+                    for (int i = 0; i < players.Length; i++)
+                    {
+                        var Q = players[i];
+                        if (Q.Playing && !Q.Finished && Q.Vp != null && Q.Vp.isPlaying) { Q.Vp.Pause(); Q.CulledPaused = true; }
+                        if (Q.CulledPaused) Q.StartedAt += dt;
+                    }
+                }
+                else
+                {
+                    for (int i = 0; i < players.Length; i++)
+                    {
+                        var Q = players[i];
+                        bool restart = i == Mathf.Clamp(Current, 0, players.Length - 1) && (runLoop != Current || runStart != LoopStart);
+                        if (Q.CulledPaused) { Q.CulledPaused = false; if (Q.Playing && !Q.Finished && Q.Vp != null && !restart) Q.Vp.Play(); }
+                    }
+                }
+                if (!inView) { culledNow = true; return; }
+                culledNow = false;
+            }
+            EnsurePlayers();
             int cur = Mathf.Clamp(Current, 0, players.Length - 1);
             var P = players[cur];
             if (runLoop != Current || runStart != LoopStart)
             {   // a new run of a loop: rewound to its first frame (it played before, or is still holding its last one)
                 runLoop = Current; runStart = LoopStart;
-                if (P.Playing && shown != cur) { P.Vp.Pause(); P.Vp.frame = 0; }
-                P.Playing = false; P.Finished = false;
+                if (P.Playing && shown != cur) { P.Vp.Pause(); Rewind(P); }
+                P.Playing = false; P.Finished = false; P.CulledPaused = false;
             }
-            if (t >= LoopStart && P.Prepared && !P.Playing && !P.Failed && shown != cur)
-            { P.Vp.frame = 0; P.Vp.Play(); P.Playing = true; P.StartedAt = t; }
-            else if (t >= LoopStart && P.Prepared && !P.Playing && !P.Failed && shown == cur)
+            bool held = FarOffScreen();     // off-screen culling (quality tier): no new clip starts; he holds the rest pose every loop ends on
+            if (t >= LoopStart && P.Prepared && !P.Playing && !P.Failed && shown != cur && !held)
+            { Rewind(P); P.Vp.Play(); P.Playing = true; P.StartedAt = t; }
+            else if (t >= LoopStart && P.Prepared && !P.Playing && !P.Failed && shown == cur && !held)
             {   // the same loop again right after itself (a one-loop giant): rewind in place
-                P.Vp.frame = 0; P.Vp.Play(); P.Playing = true; P.StartedAt = t;
+                Rewind(P); P.Vp.Play(); P.Playing = true; P.StartedAt = t;
             }
             bool live = P.Playing && !P.Failed && P.Vp.frame >= 1;
+            if (live) P.AtStart = false;
             if (live && shown != cur)
             {   // a hard cut at the shared pose from the clip that just ended (holding its last frame) to this one
-                if (shown >= 0 && players[shown].Vp != null) { players[shown].Vp.Pause(); players[shown].Vp.frame = 0; players[shown].Playing = false; players[shown].Finished = false; }
+                if (shown >= 0 && players[shown].Vp != null) { players[shown].Vp.Pause(); Rewind(players[shown]); players[shown].Playing = false; players[shown].Finished = false; }
                 shown = cur;
             }
             // the rest drawing shows only before his first loop is live (or if a clip ever fails); never between loops
@@ -223,6 +302,21 @@ namespace Ochrebound.Game.World
             return transform.TransformPoint(new Vector3(b.min.x + l.NeckUV.x * b.size.x, b.min.y + l.NeckUV.y * b.size.y, 0f));
         }
 
+        /// <summary>Set by PerformanceGovernor (Eco, Laptop Cool, Balanced, Cool Laptop mode): a giant more than a whole view
+        /// width beyond the screen's edge starts no new clip, so his decoder rests; a clip already playing plays out (loops
+        /// begin and end on the same rest drawing, so nothing jumps when he comes back and the next one starts).</summary>
+        public static bool CullOffscreen;
+        static Camera cullCam;
+
+        bool FarOffScreen()
+        {
+            if (!CullOffscreen) return false;
+            if (cullCam == null) cullCam = Camera.main;
+            if (cullCam == null || sr == null) return false;
+            var b = sr.bounds; float h = cullCam.orthographicSize, w = h * cullCam.aspect; var c = cullCam.transform.position;
+            return b.max.x < c.x - 3f * w || b.min.x > c.x + 3f * w;    // beyond one more view width past either edge
+        }
+
         public bool OnScreen(Camera cam)
         {
             if (sr == null) OnEnable();
@@ -236,7 +330,7 @@ namespace Ochrebound.Game.World
             State = Phase.Help; Current = 0; LastHelp = 0; LastLaugh = -1; LoopStart = 0f; NoticeAt = 0f; LaughAt = -999f; ShiftAt = -999f; Target = null;
             Look = LookVel = Lean = LeanVel = 0f; Visible = 0f;
             QueuedLaugh = PendingHelp = -1;
-            if (players != null) foreach (var P in players) { if (P.Vp != null && P.Playing) { P.Vp.Pause(); P.Vp.frame = 0; } P.Playing = P.Finished = false; }
+            if (players != null) foreach (var P in players) { if (P.Vp != null && P.Playing) { P.Vp.Pause(); Rewind(P); } P.Playing = P.Finished = false; P.CulledPaused = false; }
             mix = 0f; shown = -1; runLoop = -1; runStart = float.NaN; lastShowT = -1f;
             Show(0f);
         }

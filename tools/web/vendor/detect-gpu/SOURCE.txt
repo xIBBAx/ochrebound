@@ -1,0 +1,2 @@
+@pmndrs/detect-gpu 6.0.32 (MIT, https://github.com/pmndrs/detect-gpu), unmodified dist/index.mjs + dist/benchmarks.
+Served from the site itself (benchmarksURL = vendor/detect-gpu/benchmarks): no third-party request is ever made.

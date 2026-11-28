@@ -105,3 +105,26 @@ where its high contrast is a pleasure instead of a problem.
   (presentation-form shaping would join the letters but lose most of the calligraphy: measured glyph overlap 0.01-0.6
   against HarfBuzz). The town's names are therefore typeset offline by HarfBuzz with Amiri (`tools/art/arabic_plates.py`,
   language `ar` or `fa`) and drawn as mipmapped plates; the gate checks they are current, legible and in contrast.
+
+## The two Titans (28 Nov 2026)
+
+- **Orom-Bael, the Watching Ridge** (giant_T, northern ridge): noble and serene, smooth-browed, a knowing smile in his
+  cold sleep, the Giants' aqueduct running along his spine. Calm loops; his laugh is warm recognition.
+- **Ashkar-Dun, the Witness of the Scar** (giant_TA, the east, cams ~42-56): the first Titan painted for the game,
+  revived. Weathered and scarred, pitted face, heavy brow, gap-toothed mouth, two stone hands gripping the rim. He rises
+  out of solid stone: his ridge (`flipbooks/giant_TA/ridge.png`, `tools/art/east_ridge.py`) is painted from the far
+  range's own gouache (Art/HeroFrame/L1.png), regraded in Lab to his lower body so ridge and Titan are one rock in one
+  air; a cool cleft under him is the Scar; the foot dissolves into the valley haze and the ends taper into the air (no
+  border texel, no hard edge, no dark fringe: colour bled under the soft edge). Parented to him: his plane, his parallax,
+  sorted just in front of his base, behind his echo's dust and birds. Strict culling: no decoder until he is near the view.
+- Rule: the two never mirror each other. One sleeps cold and smiles; one is awake and remembers.
+- Neither Titan nor Giant ever shakes: when they act, only the human-scale town trembles (SeismicEmpowerment).
+
+## Type (28 Nov 2026: zero stock or system faces)
+
+- Cormorant Garamond SemiBold and SemiBold Italic only, self-hosted on the web (WOFF2 subsets, `tools/web/brand.py`),
+  TMP SDF in Unity. Real punctuation: em dash, interpunct, curly apostrophes.
+- The OCHREBOUND wordmark is drawn, not typed: the font's capitals hand-spaced pair by pair, a calligraphic swell, an
+  engraved inline through the stems, an ink edge that bleeds a little into the paper (`menu/wordmark.svg`; raster copies
+  by `tools/web/brand_raster.mjs`). Inks: iron-gall #2A1B12, walnut #583F30, rubric #9A3B22, vellum #F3E9DC.
+- At most three sizes per page; no pills, boxes, glows or drop shadows around words.

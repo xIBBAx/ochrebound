@@ -1,0 +1,20 @@
+{
+ "version": 1,
+ "file": "ridge.png",
+ "ppm": 135.44129235618595,
+ "local_top_left_m": [
+  -2.6,
+  -0.5
+ ],
+ "size_m": [
+  10.2,
+  2.8
+ ],
+ "order_offset": 1,
+ "source": "Art/HeroFrame/L1.png box (430, 190, 1150, 640), regraded to giant_TA rest.png (tools/art/east_ridge.py)",
+ "saddle_m": [
+  1.05,
+  3.75,
+  -1.09
+ ]
+}

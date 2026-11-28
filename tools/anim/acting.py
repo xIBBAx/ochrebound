@@ -291,3 +291,128 @@ def loop_idle(idle, breathe_in, sway, length=48):
 
 
 FACING = math.radians(65.0)
+
+
+# ------------------------------------------------------------------------------------------------ the stair, climbed
+# The dye-makers' stair (28 Nov 2026; owner: "when Kai and Ishia go up the stairs their body position should change,
+# showing going up"): a three-quarter-back step-up, climbed in place (the game raises the drawing at a steady rate, one
+# tread per step: World.DepthClimbPath), so a planted foot stays on its tread while the body rises over it.
+CLIMB_RISE = 0.16    # m: one riser, in the body's own scale (a domestic stair's 15-18 cm)
+CLIMB_GO = 0.24      # m: the going (the next tread's nosing ahead of this one)
+CLIMB_YAW = 75.0     # deg past the side view, away from the camera: 140 deg from the camera axis, back and right side
+
+
+class ClimbGait:
+    """Right foot plants on the next tread at t = 0 (one rise up, one going ahead of the hips) and, planted, falls down and
+    back under the rising body until it pushes off at t_off; it then swings up over the nosing (toe lifted, knee bent no
+    further than the garments allow) to the tread above. Left foot half a cycle later."""
+    def __init__(self, body, rise=CLIMB_RISE, go=CLIMB_GO, t_off=6.8):
+        self.b, self.rise, self.go, self.t_off = body, rise, go, t_off
+        ahead, behind = -0.5 * go, 0.5 * go                      # negative y: ahead of the hips
+        self.ahead, self.behind = ahead, behind
+        # swing keys (t, y, z, foot pitch): toe-off, up past the nosing, over, down onto the tread
+        self.swing = [(t_off, behind, 0.0, 18.0), (t_off + 1.4, behind * 0.4, rise * 0.55, 22.0),
+                      (t_off + 2.8, ahead * 0.35, rise + 0.07, 6.0), (L.LENGTH - 0.9, ahead, rise + 0.02, -4.0),
+                      (L.LENGTH, ahead, rise, 0.0)]
+
+    def right(self, t):
+        t = t % L.LENGTH
+        if t <= self.t_off:
+            u = t / self.t_off
+            y = self.ahead + (self.behind - self.ahead) * u        # back under the body
+            z = self.rise * (1.0 - u)                               # down as the body rises over it
+            heel = 14.0 * max(0.0, (u - 0.7) / 0.3) ** 1.5          # the heel lifts into the push-off
+            return {"loc": [0.0, y, z], "rot": [heel, 0.0, 0.0]}, -heel * 0.8, "R"
+        S = self.swing
+        i = max(j for j in range(len(S) - 1) if S[j][0] <= t)
+        a, b = S[i], S[min(i + 1, len(S) - 1)]
+        u = (t - a[0]) / max(1e-6, b[0] - a[0]); u = u * u * (3 - 2 * u)
+        y, z, rot = (a[1] + (b[1] - a[1]) * u, a[2] + (b[2] - a[2]) * u, a[3] + (b[3] - a[3]) * u)
+        return {"loc": [0.0, y, z], "rot": [rot, 0.0, 0.0]}, -max(0.0, 12.0 - (t - self.t_off) * 8.0), None
+
+    def feet(self, t):
+        fr, toer, pr = self.right(t)
+        fl, toel, pl = self.right(t + L.LENGTH / 2)
+        spec = {"foot_R": fr, "foot_L": fl, "toe_R": [toer, 0, 0], "toe_L": [toel, 0, 0]}
+        planted = [p for p in (pr, pl.replace("R", "L") if pl else None) if p]
+        return spec, planted
+
+
+def climb_pose(t, who, back=True):
+    """The body climbing: the walk's arms and counter-rotation, quieter; the trunk leaning a little into the stair; the
+    hips riding lowest as each foot takes the weight. Turned three-quarters away (yaw)."""
+    p = stroll_pose(t, who)
+    ph = t / L.LENGTH * 2 * math.pi
+    p = add(p, hips={"loc": [0, 0, -0.012 - 0.008 * math.cos(2 * ph)], "rot": [5.0, 0, 0]}, spine=[3, 0, 0], chest=[2, 0, 0],
+            neck=[-3, 0, 0], head=[-2, 0, 0])
+    for side in ("L", "R"):
+        if f"upper_arm_{side}" in p and not (who == "kai" and side == "R"):
+            ua = p[f"upper_arm_{side}"]; p[f"upper_arm_{side}"] = [ua[0] * 0.7, ua[1], ua[2]]
+    if who == "kai" and back:
+        # seen from behind, a far hand swinging at his side shows only as fingertips past the coat (ink slivers floating
+        # beside it, 28 Nov 2026): on the stair he holds the scroll tube's strap at his chest instead, wholly behind him
+        p["upper_arm_L"] = [-38.0 + 2.0 * math.cos(ph), 18, 12]
+        p["forearm_L"] = [-112, 0, 0]
+        p["hand_L"] = [-8, 0, 0]
+        p["fingers_L"] = 0.6
+        p["thumb_L"] = 0.45
+    return setp(p, yaw=CLIMB_YAW)
+
+
+# ------------------------------------------------------------------------------------------------ the High Parapet
+# Owner, 28 Nov 2026: on the terrace "Ishia and Kai should face backwards": at rest they stand with their backs to us,
+# looking out over the basin (three-quarters away, the climb's own angle, so the stair's last drawing and the terrace
+# agree); only walking left or right turns them side-on (VistaOverlookZone plays turn_away there and back).
+BACK_YAW = CLIMB_YAW
+
+
+def _back(pose, who, k=1.0):
+    """pose turned k of the way to the back view; Kai's far hand goes to the scroll tube's strap at his chest as it turns
+    (seen from behind, a hand at his side shows only as fingertips past the coat: the climb's own fix)."""
+    p = add(pose, head=[0, 0, 6.0 * k])
+    if who == "kai":
+        strap = {"upper_arm_L": [-38.0, 18, 12], "forearm_L": [-112, 0, 0], "hand_L": [-8, 0, 0]}
+        for ch, v in strap.items():
+            b = p.get(ch, [0, 0, 0]) if isinstance(p.get(ch), list) else [0, 0, 0]
+            p[ch] = [b[i] + (v[i] - b[i]) * k for i in range(3)]
+        for ch, v in (("fingers_L", 0.6), ("thumb_L", 0.45)):
+            b = p.get(ch, 0.0) if isinstance(p.get(ch), (int, float)) else 0.0
+            p[ch] = b + (v - b) * k
+    return setp(p, yaw=BACK_YAW * k)
+
+
+def turn_away(idle, who):
+    """Turning from side-on to face away (the basin): six drawings, feet still, the body pivoting away from the camera."""
+    keys = []
+    for f, k in ((0, 0.0), (2, 0.14), (4, 0.35), (6, 0.59), (8, 0.81), (10, 1.0)):
+        p = add(idle, hips={"loc": [0, 0, -0.006 * math.sin(math.pi * f / 10)]})
+        keys.append({"t": f, "pose": _back(p, who, k), "ease": "linear"})
+    return {"length": 12, "keys": keys, "exposures": "twos", "pony_lift": 2.0, "satchel_lean": 0.0}
+
+
+def back_idle(idle, breathe_in, sway, who, length=48):
+    """Standing with the back to the camera, looking out over the basin, breathing: turn_away's last drawing, alive."""
+    out = loop_idle(_back(idle, who), _back(breathe_in, who), _back(sway, who), length)
+    out["pony_lift"] = 2.0
+    return out
+
+
+def climb(body, who, drawings=16):
+    g = ClimbGait(body)
+    keys = [{"t": float(i), "pose": climb_pose(float(i), who)} for i in range(12)]
+    return {"length": 12, "loop": True, "keys": keys, "drawings": drawings, "foot_fn": g.feet, "speed": 0.0,
+            "stride_m": 2 * CLIMB_GO, "cycle_s": 0.56, "index": "time", "pony_lift": 2.0, "satchel_lean": 2.0}
+
+
+def climb_down(body, who, drawings=16):
+    """Coming down the same stair facing the street, three-quarters toward the camera: the climb's gait played backwards
+    (each foot reaches down to the tread below, takes the weight, the body settles over it)."""
+    g = ClimbGait(body)
+    feet = lambda t: g.feet(L.LENGTH - t)
+    keys = []
+    for i in range(12):
+        p = climb_pose(float(i), who, back=False)
+        p = add(p, hips={"rot": [-8.0, 0, 0]}, spine=[-3, 0, 0], chest=[-2, 0, 0], neck=[4, 0, 0], head=[5, 0, 0])   # upright, eyes down the steps
+        keys.append({"t": float(i), "pose": setp(p, yaw=-60.0)})
+    return {"length": 12, "loop": True, "keys": keys, "drawings": drawings, "foot_fn": feet, "speed": 0.0,
+            "stride_m": 2 * CLIMB_GO, "cycle_s": 0.56, "index": "time", "pony_lift": 2.0, "satchel_lean": 2.0}

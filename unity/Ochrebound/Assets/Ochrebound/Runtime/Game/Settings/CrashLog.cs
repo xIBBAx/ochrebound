@@ -15,7 +15,7 @@ namespace Ochrebound.Game
         {
             if (installed) return;
             installed = true;
-            try { path = System.IO.Path.Combine(Application.persistentDataPath, "ochrebound.log"); } catch { return; }
+            try { path = System.IO.Path.Combine(Application.persistentDataPath, "ochrebound.log"); } catch (System.Exception e) { Debug.LogWarning("Ochrebound: no crash log (no writable data folder): " + e.Message); return; }
             Application.logMessageReceivedThreaded += OnLog;
         }
 

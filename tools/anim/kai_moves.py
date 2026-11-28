@@ -134,6 +134,8 @@ G3 = _act.gait(BODY, "kai", 0.713, -0.22)
 ANIMS["idle"] = _act.loop_idle(KAI3, _IN, _SWAY, length=56)
 ANIMS["stand"] = {"length": 1, "keys": [{"t": 0, "pose": KAI3}], "exposures": [[0, 1]]}
 ANIMS["walk"] = _act.stroll(BODY, "kai", G3, 24)
+ANIMS["climb_up"] = _act.climb(BODY, "kai", 16)   # the dye-makers' stair, three-quarters away (DepthClimbPath)
+ANIMS["climb_down"] = _act.climb_down(BODY, "kai", 16)   # and back down, facing the street
 ANIMS["walk_up"] = _act.stroll(BODY, "kai", G3, 16, "up")
 ANIMS["walk_up_h"] = _act.stroll(BODY, "kai", G3, 8, "up", 0.5)
 ANIMS["walk_look"] = _act.stroll(BODY, "kai", G3, 16, "look")
@@ -143,6 +145,8 @@ ANIMS["walk_stop_r"] = _act.stop_clip(BODY, "kai", G3, KAI3, _PRE, "R")
 ANIMS["walk_stop_l"] = _act.stop_clip(BODY, "kai", G3, KAI3, _PRE, "L")
 ANIMS["settle"] = _act.settle_clip(KAI3, _PRE)
 ANIMS["turn"] = _act.turn_clip(KAI3)
+ANIMS["turn_away"] = _act.turn_away(KAI3, "kai")   # the High Parapet: side-on -> his back to us
+ANIMS["back_idle"] = _act.back_idle(KAI3, _IN, _SWAY, "kai", length=56)   # and at rest, looking out over the basin
 
 _OUT_HAND = dict(upper_arm_R=[-6, 9, 3], forearm_R=[16, 0, -10], hand_R=[12, 0, 4], fingers_R=-0.2)   # pocket -> hanging free
 _POINT = dict(upper_arm_R=[-122, 30, 2], forearm_R=[70, 0, -70], hand_R=[20, 0, 4], grip_R="point")

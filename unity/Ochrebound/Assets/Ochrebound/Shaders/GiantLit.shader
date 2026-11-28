@@ -138,6 +138,7 @@ Shader "Ochrebound/GiantLit"
             // the world's slow sky (GlobalWindField): _OchreCloud = (scale per metre, drift x, drift y, clock);
             // _OchreCloudTex is a soft tileable noise (two octaves sampled here make the dapple)
             float4 _OchreCloud;
+            float _OchreWorldTime;                // the world's clock (WorldPauseClock): stops with the pause
             TEXTURE2D(_OchreCloudTex); SAMPLER(sampler_OchreCloudTex);
             TEXTURE2D(_NextTex); SAMPLER(sampler_NextTex);
             TEXTURE2D(_FlowTex); SAMPLER(sampler_FlowTex);
@@ -191,7 +192,7 @@ Shader "Ochrebound/GiantLit"
                 half dep = 0;
                 if (_Relief > 0.0)
                 {
-                    uv.y -= sin(_Time.y * 0.6283) * _Breath * uv.y;
+                    uv.y -= sin(_OchreWorldTime * 0.6283) * _Breath * uv.y;
                     dep = SAMPLE_TEXTURE2D(_ReliefTex, sampler_ReliefTex, uv).r;
                     // the relief is the REST drawing's depth: over a clip's frame (another pose) it would bend the wrong
                     // places, so it gives way as the video comes in (25 Nov 2026, the live audit D-01)
@@ -225,12 +226,12 @@ Shader "Ochrebound/GiantLit"
                 {
                     // the Titan in the valley's mist: its waist dissolves along cloud noise (never a straight fade), and
                     // while it is hidden the mist is closed over it; laughing, the mist parts from its thinnest places
-                    float2 nuv = uv * float2(2.4, 1.2) + float2(_Time.y * 0.004, 0.0);
+                    float2 nuv = uv * float2(2.4, 1.2) + float2(_OchreWorldTime * 0.004, 0.0);
                     half n = SAMPLE_TEXTURE2D(_OchreCloudTex, sampler_OchreCloudTex, nuv).r * 0.7
                            + SAMPLE_TEXTURE2D(_OchreCloudTex, sampler_OchreCloudTex, nuv * 2.7 + 0.31).r * 0.3;
                     // the mist's big shapes (25 Nov 2026): one low octave, so the air parts in soft banks, never in a
                     // fine camouflage dapple, and the drawing's box never shows (its matte is the massif it is painted into)
-                    half nb = SAMPLE_TEXTURE2D(_OchreCloudTex, sampler_OchreCloudTex, uv * float2(1.1, 0.55) + float2(0.17 + _Time.y * 0.003, 0.61)).r;
+                    half nb = SAMPLE_TEXTURE2D(_OchreCloudTex, sampler_OchreCloudTex, uv * float2(1.1, 0.55) + float2(0.17 + _OchreWorldTime * 0.003, 0.61)).r;
                     // the sides: every jitter only pulls the edge INWARD, so coverage is exactly 0 on the box's own
                     // border columns (25 Nov: a +-jitter let 10-40 % through at the very edge, a straight line in the sky).
                     // No top margin: the box's top is the screen's top edge, and a fade there only hazed his crown.
