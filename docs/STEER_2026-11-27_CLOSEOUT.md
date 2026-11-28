@@ -109,3 +109,22 @@ their arches, Orom-Bael whole; no stuck point, no seam, no flicker seen. Product
 errors, 0 failed requests, 36/36 assets and 19/19 giant videos HTTP 200, 144 Hz with 0 frames over 50 ms.
 
 Owner sign-off: pending (this document is the evidence; the verdict is the owner's).
+
+## The print, shipped (28 Nov 2026: commits `c9471eaa` + `864582eb`, Workers `009251b5`, exe stamped `864582e`)
+
+- **Native exe** (`D:\ochrebound-playtest`, built twice, 0 errors, Player.log 0 errors): walked from the bridge past the
+  Door stairs to the smith, carpenter, porter and baker, all in their own shops. The print is in the player: forced laugh
+  weight 0 matches the editor's print at rest (luma +1, contrast +3.3), weight 1 matches the full laugh, and a plain
+  70 s run shows Orom-Bael's laugh land and lift by itself (frame luma 157 -> 139 at ~13-22 s -> 157) and a royal laugh
+  at ~50-57 s (-> 147).
+- **Web, before deploy** (the same build served locally, real Windows Chrome on the GPU, scripted walk right and back):
+  with the print 9,205 frames at 144 Hz, p99 7.2 ms, 0 over 50 ms; with `?ochre-noprint` p99 7.2 ms, 0 over 50 ms (the
+  print costs no frame time); 0 skipped giant-video frames, 0 console errors in either. Every web part <= 24.00 MiB.
+- **Production** (`web_proof flow`): title -> the whole film -> the game at 51 s -> the whole street right and back:
+  17,377 frames at 144 Hz, max 34.6 ms, 0 over 50 ms, 0 console errors, 0 failed requests, 19/19 giant videos HTTP 200,
+  36/36 site files HTTP 200.
+- **Played live in the owner's Chrome**: title (OCHREBOUND + Play) -> the film with its music -> the game on the bridge
+  -> up and over the Door stairs (Kai a step behind) -> the smith, carpenter, porter, bakery, scribe, behind the well,
+  potter, the great stair, the binder, the reader -> the walled-up arch -> all the way back west -> a jump. No stuck
+  point, no seam, both children whole with the natural walk; the Queen's and Orom-Bael's laughs passed over the street
+  as the print's shadow and lifted again.
