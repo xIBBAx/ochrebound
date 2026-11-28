@@ -108,7 +108,7 @@ the start. Both children whole and walking with the natural gait the whole way; 
 their arches, Orom-Bael whole; no stuck point, no seam, no flicker seen. Production proofs of the same build: 0 console
 errors, 0 failed requests, 36/36 assets and 19/19 giant videos HTTP 200, 144 Hz with 0 frames over 50 ms.
 
-Owner sign-off: pending (this document is the evidence; the verdict is the owner's).
+Owner sign-off: see the end of this document.
 
 ## The print, shipped (28 Nov 2026: commits `c9471eaa` + `864582eb`, Workers `009251b5`, exe stamped `864582e`)
 
@@ -130,5 +130,10 @@ Owner sign-off: pending (this document is the evidence; the verdict is the owner
   as the print's shadow and lifted again.
 - **Music hand-over on this build** (`music_handoff.js`, production, two runs; WebAudio start/stop offsets, nothing
   recorded): the game's copy carried on from the page's position and lined up within 5 ms and 10 ms (last starts 5.9 ms
-  and 0.6 ms from the page's clock) before it rose, the same as the previous ship (3-16 ms). Still owed by the owner:
-  listening through speakers, and the sign-off below.
+  and 0.6 ms from the page's clock) before it rose, the same as the previous ship (3-16 ms). The owner then listened
+  through his speakers (below).
+
+## Owner sign-off
+
+28 Nov 2026, Ibrahim Sultan, on the live build (Workers `009251b5`): the film-to-game music hand-over heard through
+speakers, "sounds smooth" (no jump, restart or doubled note); the close-out above signed off as done.
