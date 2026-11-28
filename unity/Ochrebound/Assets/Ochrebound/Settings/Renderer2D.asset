@@ -24,9 +24,9 @@ MonoBehaviour:
     probeSamplingDebugMesh: {fileID: 0}
     probeSamplingDebugTexture: {fileID: 0}
     probeVolumeBlendStatesCS: {fileID: 0}
-  m_RendererFeatures: []
-  m_RendererFeatureMap: 
-  m_UseNativeRenderPass: 0
+  m_RendererFeatures:
+  - {fileID: 478872139845166626}
+  m_RendererFeatureMap: 22664d8cac4ba506l
   m_LayerMask:
     serializedVersion: 2
     m_Bits: 4294967295
@@ -56,3 +56,17 @@ MonoBehaviour:
   m_PostProcessData: {fileID: 0}
   m_DefaultMaterialType: 0
   m_DefaultCustomMaterial: {fileID: 2100000, guid: a97c105638bdf8b4a8650670310a4cd3, type: 2}
+--- !u!114 &478872139845166626
+MonoBehaviour:
+  m_ObjectHideFlags: 1
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c975d83a3ea463542960090d54ddd706, type: 3}
+  m_Name: Cinema Print
+  m_EditorClassIdentifier: Ochrebound.Game::Ochrebound.Game.Rendering.CinemaPrintFeature
+  m_Active: 1
+  PrintShader: {fileID: 4800000, guid: 9133f0bfaae383345be2eaddf0d77a98, type: 3}

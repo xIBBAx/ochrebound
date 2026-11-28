@@ -85,6 +85,18 @@ GitHub pushed; native exe built and smoke-run (Player.log 0 errors); WebGL deplo
   0.535 m; heel strike 20 deg, no crouch, loose arms. All walking clips re-rendered for both; sprites regenerated from
   the new atlases (`CharacterArtImporter.ImportAll`).
 
+- **A cinematic print (owner, 27 Nov 21:08: "what kind of cinematic filter shows its raw power realism ... you
+  decide"):** one film print over the whole game frame, after the hero grade (rules in `ART_DIRECTION.md`). At rest:
+  narrow halation round the real light (the Door, the forge, the sun), a print density curve (+6-7 % luma contrast on
+  every street position checked), fine 24 fps grain. Measured A/B in the editor at six street positions (7.6 to
+  52.5 m): newly clipped whites 0.000-0.001 % of the frame (white clipping identical with and without the print),
+  crushed blacks 0, no pixel below 250 driven to 255. When a giant laughs the frame feels it: Play-mode record of a
+  real King laugh at Kai: weight eased 0 -> 0.60 over 1.2 s, held, back to 0 over 2.4 s after he settled, largest
+  change in one frame 0.006 (no pop); 0 console errors in play. It cannot fall out of a build: EditMode
+  `CinemaPrintTests` (5 new, 91/91 total) check the ramp, a stuck laugh lifting by itself, the grain tile, and that
+  the feature is on the renderer every quality level (and so the web build) uses, with a script Unity resolves and a
+  shader without errors. PlayMode tests were not run: all of them load the dropped `SunlitMargin` game.
+
 ## Final end-to-end playtest (production, the owner's Chrome, build `a479f79c` / Workers `5892b12b`; the music change after it, `963fb41b` / Workers `28c521b0`, touches only the hand-over and was re-proved on production: 0 errors, 0 failed requests, 19/19 videos, 144 Hz)
 
 Title (OCHREBOUND + Play) -> the film with the lo-fi track -> the golden breath -> the game on the bridge -> one hold up
