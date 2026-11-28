@@ -120,7 +120,7 @@
   // it buffers from the moment the page opens, and the build follows at low priority once the film can play through
   const vid = $("vid");
   if (FILM) { if (POSTER) vid.poster = POSTER; vid.src = FILM; vid.load(); }
-  // the giants' clips (~47 MB) are held in memory as blob URLs before the engine starts (25 Nov 2026, the live audit
+  // the giants' clips (~64 MB) are held in memory as blob URLs before the engine starts (25 Nov 2026, the live audit
   // D-10): players pointed at the network re-fetched with ranged requests, aborted (net::ERR_ABORTED) on every swap and
   // stalled the giants; GiantActor asks for these through OchreGiantUrl and falls back to StreamingAssets without them
   window.ochreGiantUrls = window.ochreGiantUrls || {};
