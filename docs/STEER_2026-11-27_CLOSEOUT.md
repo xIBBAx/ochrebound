@@ -128,3 +128,7 @@ Owner sign-off: pending (this document is the evidence; the verdict is the owner
   potter, the great stair, the binder, the reader -> the walled-up arch -> all the way back west -> a jump. No stuck
   point, no seam, both children whole with the natural walk; the Queen's and Orom-Bael's laughs passed over the street
   as the print's shadow and lifted again.
+- **Music hand-over on this build** (`music_handoff.js`, production, two runs; WebAudio start/stop offsets, nothing
+  recorded): the game's copy carried on from the page's position and lined up within 5 ms and 10 ms (last starts 5.9 ms
+  and 0.6 ms from the page's clock) before it rose, the same as the previous ship (3-16 ms). Still owed by the owner:
+  listening through speakers, and the sign-off below.
