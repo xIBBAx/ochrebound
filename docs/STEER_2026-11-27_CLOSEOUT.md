@@ -90,7 +90,9 @@ GitHub pushed; native exe built and smoke-run (Player.log 0 errors); WebGL deplo
   narrow halation round the real light (the Door, the forge, the sun), a print density curve (+6-7 % luma contrast on
   every street position checked), fine 24 fps grain. Measured A/B in the editor at six street positions (7.6 to
   52.5 m): newly clipped whites 0.000-0.001 % of the frame (white clipping identical with and without the print),
-  crushed blacks 0, no pixel below 250 driven to 255. When a giant laughs the frame feels it: Play-mode record of a
+  crushed blacks 0, no pixel below 250 driven to 255. When a giant laughs a shadow passes over the street (first tuned as a colour drain, which read as a grey
+  wash at the Titan's full weight; now the light dips 9 %, contrast deepens, 12 % of the colour drains, the corners
+  close in): Play-mode record of a
   real King laugh at Kai: weight eased 0 -> 0.60 over 1.2 s, held, back to 0 over 2.4 s after he settled, largest
   change in one frame 0.006 (no pop); 0 console errors in play. It cannot fall out of a build: EditMode
   `CinemaPrintTests` (5 new, 91/91 total) check the ramp, a stuck laugh lifting by itself, the grain tile, and that
