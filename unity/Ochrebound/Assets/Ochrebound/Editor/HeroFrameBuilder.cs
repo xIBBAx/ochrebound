@@ -1370,6 +1370,7 @@ namespace Ochrebound.EditorTools
             var vg = C<Vignette>(); vg.intensity.Override(0.2f); vg.smoothness.Override(0.42f); vg.color.Override(new Color(0.14f, 0.1f, 0.08f));
             EditorUtility.SetDirty(profile); foreach (var c in profile.components) EditorUtility.SetDirty(c); AssetDatabase.SaveAssets();
             var v = new GameObject("Hero grade").AddComponent<Volume>(); v.isGlobal = true; v.sharedProfile = profile;
+            Debug.Log("Ochrebound: " + CinemaPrintSetup.Ensure());       // the film print over the grade (renderer feature)
         }
     }
 }

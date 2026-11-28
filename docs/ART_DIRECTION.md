@@ -15,6 +15,15 @@ warm sunlit and candlelit light. 3D exists only as a maquette for drawing; the p
   Every pose must read as a silhouette at that size: hands visible and shaped, face in three-quarter view.
 - **Restraint.** No bloom, no lens flares, no particle spam, no glow UI, no comic panels or speech bubbles.
   Motion has a reason; stillness is allowed.
+- **One print over everything (27 Nov 2026).** The painting, Ishia and Kai, and the giants' video are three media;
+  the last pass on every game frame (`CinemaPrint.shader`, `CinemaPrintFeature` on the 2D renderer) prints them as one
+  photographed place: a narrow film halation that only spills onto what is darker than the light beside it (no bloom:
+  nothing pale is lifted, no white newly clips), a print density curve with its ends pinned, and fine print grain at
+  24 changes a second that fades out in the highlights (still and at half strength with Reduced motion). The paper
+  grain stays the world-anchored one above; this is the print's, not the paper's. The story's pressure is in it: when
+  a giant laughs at the children the frame feels it (colour drains, shadows cool, the corners close in): Orom-Bael's
+  laugh at full weight, the King's and the Queen's at 0.6, in over 1.2 s and out over 2.4 s. `-ochre-noprint`
+  (`?ochre-noprint` on the web) turns it off for A/B checks.
 
 ## Characters
 
