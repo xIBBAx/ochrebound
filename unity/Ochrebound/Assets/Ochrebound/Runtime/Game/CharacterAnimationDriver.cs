@@ -40,6 +40,13 @@ namespace Ochrebound.Game
         [NonSerialized] public string Gaze = "";
         public string Gesture => gesture;
         public bool Gesturing => gesture != null;
+        /// <summary>A scripted path drives the drawing (DepthClimbPath): this clip at this frame, facing this way, instead of
+        /// the walk/stand logic (the depth scale and the facing are still applied as always). Null: the normal logic.</summary>
+        [System.NonSerialized] public string ForceClip;
+        [System.NonSerialized] public float ForceFrame;
+        [System.NonSerialized] public int ForceFacing;
+        /// <summary>The clip's length in 24 fps frames (0 when it is not in the art).</summary>
+        public float ClipLength(string clip) { var c = Anim != null && Anim.Art != null ? Anim.Art.Get(clip) : null; return c != null ? c.Length : 0f; }
         /// <summary>Standing still on the ground in the idle loop: a gesture may begin.</summary>
         public bool CanGesture => gesture == null && Mode == "idle" && Body != null && Body.Model != null
                                   && Body.Model.Phase == MovePhase.Grounded && Mathf.Abs(Body.Model.Velocity.X) < 0.01f;
@@ -51,7 +58,7 @@ namespace Ochrebound.Game
         float stopAt = -1f, stopTravel; string stopClip;          // stopping: distance to the footfall, travel since it
         bool settling, landing;
         float exitClock;
-        int seenJumps, seenLands;
+        int seenJumps, seenLands, seenRecoveries;
         string gazeKind = ""; float gazeLevel;
         string gesture; float gestureT; bool unwinding;
         readonly WallContactModel wall = new WallContactModel();
@@ -112,6 +119,16 @@ namespace Ochrebound.Game
             bool locomotion = false;
             bool stick = Mathf.Abs(Body.RawInput.X) > 0.1f;
             StepGaze(dt);
+            if (ForceClip != null && Has(ForceClip))
+            {   // a scripted path (the stair): its clip at its frame; a gesture in progress is dropped (it would hold the body)
+                if (gesture != null) { gesture = null; unwinding = false; Body.HoldMove = false; }
+                Anim.Play(ForceClip, true, ForceFrame);
+                Mode = ForceClip;
+                if (ForceFacing != 0) VisualFacing = ForceFacing;
+                offset = 0f;
+                Finish(true, dt);
+                return;
+            }
 
             // a gesture holds the standing body; the stick or a jump unwinds it first (the body waits at most ~0.2 s)
             if (gesture != null)
@@ -143,6 +160,8 @@ namespace Ochrebound.Game
             else
             {
                 jumpedFromGround = false;
+                // a body that has just freed itself from stone or a lip settles like a small landing (PlatformerController.Footing)
+                if (Body.Recoveries != seenRecoveries) { seenRecoveries = Body.Recoveries; if (speed < 0.3f && Has("land")) landed = true; }
                 if (landed)
                 {
                     if (speed > 0.3f) { phase = 0f; startTravel = -1f; }      // land straight into the stride
@@ -464,7 +483,10 @@ namespace Ochrebound.Game
         {
             var d = Anim.CurrentDrawing;
             if (d == null) return Sprite.transform.position;
-            var a = d.ScarfKnot;
+            // the knot is measured on the drawing at full size: a drawing shown smaller (the street's depth lane, the
+            // dye-makers' stair, the High Parapet) carries its knot at the same place on her, not above her head
+            // (28 Nov 2026: at 0.62 the scarf rooted 0.45 m over her hair and stood up like a red rod)
+            var a = d.ScarfKnot * (Body != null ? Body.DepthScale : 1f);
             if (Sprite.flipX) a.x = -a.x;
             return (Vector2)Sprite.transform.position + a;
         }

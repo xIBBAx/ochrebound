@@ -19,8 +19,28 @@ namespace Ochrebound.Core.Settings
         public bool Fullscreen = true;
         public int Width, Height;                // 0 = the display's own resolution
         public string Bindings = "";             // Input System binding overrides (JSON)
+        // Performance & Display (owner, 28 Nov 2026: the Options ledger). -1 = "as the quality tier says".
+        public int Quality = -1;                 // QualityPreset: -1 Auto, 0 Eco, 1 Laptop Cool, 2 Balanced, 3 Painterly High
+        public int FpsCap = -1;                  // -1 tier, 30 / 45 / 60, 0 = VSync (never uncapped)
+        public float RenderScale;                // 0 = tier, else 0.60 / 0.75 / 0.85 / 1.00
+        public int Print = -1;                   // -1 tier, 0 Full, 1 Still grain, 2 Off
+        public int Motion = -1;                  // -1 tier, 0 Minimal, 1 Standard, 2 Full
+        public bool CoolLaptop;                  // thermal guard: <= 45 fps, no MSAA, the print off, video culling
+        public float UiScale = 1f;               // 0.9 .. 1.3
+        // the music (owner, 28 Nov 2026): 0 Original Score (the title theme, the film's own score, the street theme),
+        // 1 Lo-Fi Ambient (the street's original lo-fi track everywhere), 2 Off
+        public int Soundtrack;
+        /// <summary>The graphics device these settings were chosen on (a different card resets the performance choices).</summary>
+        public string Gpu = "";
+
+        /// <summary>The settings file's layout: 1 = before 28 Nov 2026 (no version line), 2 = Soundtrack, Gpu, the line itself.</summary>
+        public const int SchemaVersion = 2;
+        public const int SoundtrackOriginal = 0, SoundtrackLoFi = 1, SoundtrackOff = 2;
 
         public static readonly float[] CaptionScales = { 1f, 1.25f, 1.5f, 1.75f, 2f };
+        public static readonly int[] FpsCaps = { -1, 30, 45, 60, 0 };
+        public static readonly float[] RenderScales = { 0f, 0.6f, 0.75f, 0.85f, 1f };
+        public static readonly float[] UiScales = { 0.9f, 1f, 1.15f, 1.3f };
 
         static float Clamp01(float v) => float.IsNaN(v) ? 1f : Math.Max(0f, Math.Min(1f, v));
 
@@ -32,6 +52,14 @@ namespace Ochrebound.Core.Settings
             c.Width = Math.Max(0, Math.Min(16384, Width)); c.Height = Math.Max(0, Math.Min(16384, Height));
             if (c.Width == 0 || c.Height == 0) { c.Width = 0; c.Height = 0; }
             c.Bindings = Bindings ?? "";
+            c.Quality = Quality < -1 || Quality > 3 ? -1 : Quality;
+            c.FpsCap = Array.IndexOf(FpsCaps, FpsCap) < 0 ? -1 : FpsCap;
+            c.RenderScale = float.IsNaN(RenderScale) || RenderScale <= 0f ? 0f : Math.Max(0.5f, Math.Min(1f, RenderScale));
+            c.Print = Print < -1 || Print > 2 ? -1 : Print;
+            c.Motion = Motion < -1 || Motion > 2 ? -1 : Motion;
+            c.UiScale = float.IsNaN(UiScale) ? 1f : Math.Max(0.9f, Math.Min(1.3f, UiScale));
+            c.Soundtrack = Soundtrack < 0 || Soundtrack > 2 ? SoundtrackOriginal : Soundtrack;
+            c.Gpu = Gpu ?? "";
             return c;
         }
 
@@ -39,6 +67,7 @@ namespace Ochrebound.Core.Settings
         {
             var ci = CultureInfo.InvariantCulture;
             var sb = new StringBuilder();
+            sb.Append("schema_version=").Append(SchemaVersion.ToString(ci)).Append('\n');
             sb.Append("reduced_motion=").Append(ReducedMotion ? 1 : 0).Append('\n');
             sb.Append("sound_captions=").Append(SoundCaptions ? 1 : 0).Append('\n');
             sb.Append("caption_scale=").Append(CaptionScale.ToString("0.###", ci)).Append('\n');
@@ -49,6 +78,15 @@ namespace Ochrebound.Core.Settings
             sb.Append("fullscreen=").Append(Fullscreen ? 1 : 0).Append('\n');
             sb.Append("resolution=").Append(Width).Append('x').Append(Height).Append('\n');
             sb.Append("bindings=").Append(Convert.ToBase64String(Encoding.UTF8.GetBytes(Bindings ?? ""))).Append('\n');
+            sb.Append("quality=").Append(Quality.ToString(ci)).Append('\n');
+            sb.Append("fps_cap=").Append(FpsCap.ToString(ci)).Append('\n');
+            sb.Append("render_scale=").Append(RenderScale.ToString("0.###", ci)).Append('\n');
+            sb.Append("print=").Append(Print.ToString(ci)).Append('\n');
+            sb.Append("motion=").Append(Motion.ToString(ci)).Append('\n');
+            sb.Append("cool_laptop=").Append(CoolLaptop ? 1 : 0).Append('\n');
+            sb.Append("ui_scale=").Append(UiScale.ToString("0.###", ci)).Append('\n');
+            sb.Append("soundtrack=").Append(Soundtrack.ToString(ci)).Append('\n');
+            sb.Append("gpu=").Append(Convert.ToBase64String(Encoding.UTF8.GetBytes(Gpu ?? ""))).Append('\n');
             return sb.ToString();
         }
 
@@ -64,6 +102,7 @@ namespace Ochrebound.Core.Settings
                 string k = raw.Substring(0, eq).Trim(), v = raw.Substring(eq + 1).Trim();
                 bool B(bool d) => v == "1" ? true : v == "0" ? false : d;
                 float F(float d) => float.TryParse(v, NumberStyles.Float, ci, out var f) ? f : d;
+                int I(int d) => int.TryParse(v, NumberStyles.Integer, ci, out var n) ? n : d;
                 switch (k)
                 {
                     case "reduced_motion": s.ReducedMotion = B(s.ReducedMotion); break;
@@ -78,13 +117,74 @@ namespace Ochrebound.Core.Settings
                         var p = v.Split('x');
                         if (p.Length == 2 && int.TryParse(p[0], NumberStyles.None, ci, out int w) && int.TryParse(p[1], NumberStyles.None, ci, out int h)) { s.Width = w; s.Height = h; }
                         break;
+                    case "quality": s.Quality = I(s.Quality); break;
+                    case "fps_cap": s.FpsCap = I(s.FpsCap); break;
+                    case "render_scale": s.RenderScale = F(s.RenderScale); break;
+                    case "print": s.Print = I(s.Print); break;
+                    case "motion": s.Motion = I(s.Motion); break;
+                    case "cool_laptop": s.CoolLaptop = B(s.CoolLaptop); break;
+                    case "ui_scale": s.UiScale = F(s.UiScale); break;
+                    case "soundtrack": s.Soundtrack = I(s.Soundtrack); break;
+                    case "gpu":
+                        try { s.Gpu = Encoding.UTF8.GetString(Convert.FromBase64String(v)); } catch (FormatException e) { Diag.Fallback("settings: the saved graphics card name (re-detected)", e); s.Gpu = ""; }
+                        break;
                     case "bindings":
-                        try { s.Bindings = Encoding.UTF8.GetString(Convert.FromBase64String(v)); } catch (FormatException) { s.Bindings = ""; }
+                        try { s.Bindings = Encoding.UTF8.GetString(Convert.FromBase64String(v)); } catch (FormatException e) { Diag.Fallback("settings: the saved key bindings (defaults used)", e); s.Bindings = ""; }
                         break;
                 }
             }
             return s.Clamped();
         }
+
+        /// <summary>What <see cref="Load"/> did with a stored settings text.</summary>
+        public enum LoadOutcome { Fresh, Loaded, Migrated, ResetUnreadable, ResetNewerVersion, ResetPerformanceNewGpu }
+
+        /// <summary>
+        /// Reads a stored settings text for this machine (28 Nov 2026: crash-proof, versioned): nothing stored -> the defaults;
+        /// a text with no recognisable line, or a schema newer than this build knows -> the defaults (the caller logs it);
+        /// version 1 (no version line) -> its values kept and lifted to this version; a different graphics device than the
+        /// one the choices were made on -> the performance choices go back to Auto (recommended), everything else is kept.
+        /// Never throws.
+        /// </summary>
+        public static GameSettings Load(string text, string currentGpu, out LoadOutcome outcome)
+        {
+            currentGpu = currentGpu ?? "";
+            if (string.IsNullOrWhiteSpace(text)) { outcome = LoadOutcome.Fresh; return new GameSettings { Gpu = currentGpu }; }
+            int version = 1; bool anyKnown = false;
+            foreach (var raw in text.Split('\n'))
+            {
+                int eq = raw.IndexOf('=');
+                if (eq <= 0) continue;
+                string k = raw.Substring(0, eq).Trim();
+                if (k == "schema_version")
+                {
+                    if (!int.TryParse(raw.Substring(eq + 1).Trim(), NumberStyles.Integer, CultureInfo.InvariantCulture, out version) || version < 1)
+                    { outcome = LoadOutcome.ResetUnreadable; return new GameSettings { Gpu = currentGpu }; }
+                    anyKnown = true;
+                }
+                else if (Known.Contains(k)) anyKnown = true;
+            }
+            if (!anyKnown) { outcome = LoadOutcome.ResetUnreadable; return new GameSettings { Gpu = currentGpu }; }
+            if (version > SchemaVersion) { outcome = LoadOutcome.ResetNewerVersion; return new GameSettings { Gpu = currentGpu }; }
+            var s = Parse(text);
+            outcome = version < SchemaVersion ? LoadOutcome.Migrated : LoadOutcome.Loaded;
+            if (!string.IsNullOrEmpty(s.Gpu) && !string.IsNullOrEmpty(currentGpu) && !string.Equals(s.Gpu, currentGpu, StringComparison.Ordinal))
+            {
+                s.ResetPerformance();
+                outcome = LoadOutcome.ResetPerformanceNewGpu;
+            }
+            s.Gpu = currentGpu;
+            return s;
+        }
+
+        static readonly HashSet<string> Known = new HashSet<string>(StringComparer.Ordinal)
+        {
+            "reduced_motion", "sound_captions", "caption_scale", "master", "ambience", "world", "interface", "fullscreen", "resolution",
+            "bindings", "quality", "fps_cap", "render_scale", "print", "motion", "cool_laptop", "ui_scale", "soundtrack", "gpu",
+        };
+
+        /// <summary>The performance choices back to Auto (recommended): the tier picks them for this machine.</summary>
+        public void ResetPerformance() { Quality = -1; FpsCap = -1; RenderScale = 0f; Print = -1; Motion = -1; CoolLaptop = false; }
 
         /// <summary>The next value in a cycle (for left/right in the menu).</summary>
         public static float Step(float[] values, float current, int dir)

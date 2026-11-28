@@ -16,6 +16,10 @@ namespace Ochrebound.Game
         public PlatformerController Body;
         public float FocusHeight = 1.05f;    // m above the anchor: roughly her chest, so the frame sits on her
         public readonly CameraFocusModel Model = new CameraFocusModel();
+        /// <summary>A scripted x for the frame (the High Parapet's glide across the basin, the stair's way back down); null:
+        /// follow the body. The height is still the body's platform.</summary>
+        public static float? XOverride;
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)] static void ResetStatics() { XOverride = null; }
 
         void Start()
         {
@@ -30,7 +34,7 @@ namespace Ochrebound.Game
         {
             var p = Body.RenderPosition;
             float anchor = Model.Step(p.y, Body.Model.Phase == MovePhase.Grounded);
-            transform.position = new Vector3(p.x, anchor + FocusHeight, 0f);
+            transform.position = new Vector3(XOverride ?? p.x, anchor + FocusHeight, 0f);
         }
 
         /// <summary>After a respawn or teleport: forget the old ground and settle on the new one.</summary>

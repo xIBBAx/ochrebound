@@ -28,6 +28,11 @@ namespace Ochrebound.Game.World
         public float CloudScale = 0.045f;               // noise tiles per metre
         public Vector2 CloudDrift = new Vector2(0.022f, -0.009f);   // tiles per second: the clouds' shadows cross diagonally
         [Range(0f, 1f)] public float Calm = 1f;         // accessibility: scales every background motion that reads the wind
+        /// <summary>The air's strength at the children's height above the town (VistaOverlookZone: the High Parapet's stronger
+        /// breeze, 1 in the street). Multiplies with Calm, so Reduced Motion still quiets it.</summary>
+        public static float Altitude = 1f;
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        static void ResetStatics() { Altitude = 1f; shockT0 = -999f; shockStrength = 0f; shockNow = 0f; }
 
         const int N = 256;
         Texture2D tex;
@@ -84,13 +89,15 @@ namespace Ochrebound.Game.World
             // the street's wind: gust bands travelling left to right, sampled along the walkway's height (no wakes:
             // the shaders add the children's push themselves, locally)
             float baseS = Mathf.Max(0.1f, field.S.BaseStrength), y = 4f;
-            var keep = field.StrengthScale; field.StrengthScale = keep * Calm;
+            var keep = field.StrengthScale; field.StrengthScale = keep * Calm * Altitude;
             for (int i = 0; i < N; i++)
             {
                 float x = WorldX0 + WorldWidth * i / (N - 1f);
                 Vec2 v = SampleNoWake(field, new Vec2(x, y), simT);
-                row[i] = new Color(Vector2.Dot(new Vector2(v.X, v.Y), Dir(field)) / baseS, v.Y / baseS, 0f, 1f);
+                var air = new Vector2(v.X, v.Y) + Shock(x, t) * baseS;          // a Giant's pressure front rolling outward
+                row[i] = new Color(Vector2.Dot(air, Dir(field)) / baseS, air.y / baseS, 0f, 1f);
             }
+            shockNow = t;
             field.StrengthScale = keep;
             tex.SetPixels(row); tex.Apply(false, false);
 
@@ -100,6 +107,7 @@ namespace Ochrebound.Game.World
             Shader.SetGlobalTexture(TexId, tex);
             Shader.SetGlobalVector(WorldId, new Vector4(WorldX0, 1f / WorldWidth, 1f, 0f));
             Shader.SetGlobalFloat(TimeId, t);
+            WorldPauseClock.Push(t);                                  // the world's shader clock: stops with the pause
             Shader.SetGlobalFloat(GustId, gustHere);
             var d = Dir(field);
             Shader.SetGlobalVector(DirId, new Vector4(d.x, d.y, 0f, 0f));
@@ -121,6 +129,21 @@ namespace Ochrebound.Game.World
             return f.SampleAir(p, t);
         }
 
+        // ---- a Giant's pressure front (SeismicEmpowerment): one wave at a time, rolling out from where the Giant acts ----
+        static float shockX, shockT0 = -999f, shockStrength, shockNow;
+        public const float ShockSpeed = 22f, ShockWidth = 2.6f, ShockLife = 1.6f;
+        /// <summary>Send a pressure front outward from world x, starting at world time t0 (seconds of LiveClock).</summary>
+        public static void Shockwave(float originX, float t0, float strength) { shockX = originX; shockT0 = t0; shockStrength = strength; }
+        /// <summary>The front's push at x and world time t (multiples of the base breeze; outward from the origin).</summary>
+        public static Vector2 Shock(float x, float t)
+        {
+            float age = t - shockT0;
+            if (age < 0f || age > ShockLife || shockStrength <= 0f) return Vector2.zero;
+            float d = x - shockX, front = ShockSpeed * age;
+            float k = Mathf.Exp(-Mathf.Pow((Mathf.Abs(d) - front) / ShockWidth, 2f)) * Mathf.Exp(-age * 2.2f);
+            return new Vector2(Mathf.Sign(d) * k * shockStrength * 2.4f, k * shockStrength * 0.35f);
+        }
+
         /// <summary>The calm breeze the painting was made in (base strength along the wind's direction).</summary>
         public static Vector2 BaseAir
         {
@@ -138,8 +161,8 @@ namespace Ochrebound.Game.World
             var ws = WindService.Instance;
             if (ws == null || ws.Field == null) return new Vector2(1f, 0f);
             var v = ws.Field.Sample(new Vec2(p.x, p.y), ws.SimTime);
-            float calm = Instance != null ? Instance.Calm : 1f;
-            return new Vector2(v.X, v.Y) * calm;
+            float calm = (Instance != null ? Instance.Calm : 1f) * Altitude;
+            return (new Vector2(v.X, v.Y) + Shock(p.x, shockNow) * ws.Field.S.BaseStrength) * calm;
         }
 
         static void Spring(ref Vector2 x, ref Vector2 v, Vector2 target, float dt)

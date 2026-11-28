@@ -1,0 +1,80 @@
+{
+  "act": "Act I",
+  "title": "The Ochre Basin",
+  "line": "Under the aqueducts of Kharuvethal, the old quarter keeps its ledgers open.",
+  "source": "docs/lore/OCHREBOUND_Master_Narrative.txt (sections 2, 3.1, 3.4 and the Titan; the Shared Bridge, the Kiln-Tablets, the Dry Hand; the Second Titan, 28 Nov 2026)",
+  "beats": [
+    {
+      "id": "bridge",
+      "trigger": "x",
+      "x": 3.0,
+      "name": "The Bridge",
+      "text": "Old people call it the Shared Bridge, from a time when Giants and townsfolk traded across it. Nobody living remembers that time.",
+      "cinematic": ""
+    },
+    {
+      "id": "kharuvethal",
+      "trigger": "royal_laugh",
+      "x": 0,
+      "name": "Kharuvethal",
+      "text": "The Giants above the basin hold the water, the mills and the licences. When they laugh, the street goes quiet.",
+      "cinematic": ""
+    },
+    {
+      "id": "palimpsest",
+      "trigger": "x",
+      "x": 13.0,
+      "name": "The Palimpsest Arch",
+      "text": "Older lines show through the newer stone, like a scraped page that keeps its first words. Their parents studied arches like this one.",
+      "cinematic": ""
+    },
+    {
+      "id": "lane",
+      "trigger": "x",
+      "x": 17.5,
+      "name": "Artisans' Lane",
+      "text": "Every guild stamps its methods onto clay tablets on the walls. Keeping a useful method to yourself is called the Dry Hand.",
+      "cinematic": ""
+    },
+    {
+      "id": "well",
+      "trigger": "x",
+      "x": 32.6,
+      "name": "The Well",
+      "text": "What reaches the basin is the water Kharuvethal lets fall: warm, heavy with iron, and never quite enough.",
+      "cinematic": ""
+    },
+    {
+      "id": "kiln",
+      "trigger": "x",
+      "x": 44.5,
+      "name": "Old Kiln Square",
+      "text": "The basin's ochre clay becomes brick, pipe and ink here. Kiln-swifts nest in the warm flues.",
+      "cinematic": ""
+    },
+    {
+      "id": "ashkar_dun",
+      "trigger": "x",
+      "x": 47.5,
+      "name": "Ashkar-Dun, the Witness of the Scar",
+      "text": "East, the range breaks open, and a second Titan lies in the break. Ashkar-Dun has been awake since the mountain fell; his hands hold the ridge down like a scribe holding a page flat in the wind.",
+      "cinematic": ""
+    },
+    {
+      "id": "walled",
+      "trigger": "x",
+      "x": 57.5,
+      "name": "The Walled-Up Arch",
+      "text": "Someone bricked this arch shut. No one on the lane can say when, or what it used to open onto.",
+      "cinematic": ""
+    },
+    {
+      "id": "orom_bael",
+      "trigger": "titan_laugh",
+      "x": 0,
+      "name": "Orom-Bael, the Watching Ridge",
+      "text": "The songs call the Titan lazy. Kharuvethal's meltwater runs over his back, keeping him cold and half asleep.",
+      "cinematic": ""
+    }
+  ]
+}

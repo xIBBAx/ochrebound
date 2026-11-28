@@ -22,14 +22,22 @@ namespace Ochrebound.Game
             if (locks.Remove(owner) && quarantine > 0f) quarantineUntil = Mathf.Max(quarantineUntil, Time.time + quarantine);
         }
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)] static void ResetStatics() { locks.Clear(); quarantineUntil = -1f; }
-        bool jumpLatched;
+        bool jumpLatched, jumpHeld;
+        float moveX;
         int step;
 
         void OnEnable() { GameControls.Ensure(); }
 
         void Update()
         {
-            if (Script == null && (GameControls.Jump.WasPressedThisFrame() || TouchInput.JumpPressed)) jumpLatched = true;
+            if (Script != null) return;
+            if (GameControls.Jump.WasPressedThisFrame() || TouchInput.JumpPressed) jumpLatched = true;
+            // the stick and the held jump are sampled here, once a frame, right after the Input System's own update; the
+            // fixed steps read this sample. Reading the actions inside FixedUpdate read the state between the Input
+            // System's updates (its read-value cache flags exactly that: "cached unprocessed value unexpectedly became
+            // outdated", found by LiveStreetTests 28 Nov 2026). The latency is the same: its update runs after FixedUpdate.
+            moveX = GameControls.Move.ReadValue<float>();
+            jumpHeld = GameControls.Jump.IsPressed();
         }
 
         /// <summary>Called once per fixed step by the controller.</summary>
@@ -40,10 +48,10 @@ namespace Ochrebound.Game
             else if (Blocked) { m = default; jumpLatched = false; }
             else
             {
-                float x = GameControls.Move.ReadValue<float>();
+                float x = moveX;
                 if (TouchInput.Active && Mathf.Abs(TouchInput.X) > 0.01f) x = TouchInput.X;
                 if (Mathf.Abs(x) < 0.2f) x = 0f; // dead zone
-                m = new MoveInput { X = x, JumpPressed = jumpLatched || GameControls.Jump.WasPressedThisFrame(), JumpHeld = GameControls.Jump.IsPressed() || TouchInput.JumpHeld };
+                m = new MoveInput { X = x, JumpPressed = jumpLatched, JumpHeld = jumpHeld || TouchInput.JumpHeld };
                 jumpLatched = false;
             }
             step++;

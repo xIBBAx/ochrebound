@@ -12,8 +12,12 @@ namespace Ochrebound.Game.Rendering
     /// </summary>
     public static class CinemaPrint
     {
-        /// <summary>Off with -ochre-noprint (?ochre-noprint on the web): A/B for timing and colour checks.</summary>
-        public static bool Active => !LaunchArgs.Has("ochre-noprint");
+        /// <summary>Off with -ochre-noprint (?ochre-noprint on the web): A/B for timing and colour checks; and off when the
+        /// player's quality tier or Options say so (Mode, set by PerformanceGovernor: the four passes are skipped).</summary>
+        public static bool Active => !LaunchArgs.Has("ochre-noprint") && Mode != Ochrebound.Core.Performance.PrintMode.Off;
+
+        /// <summary>Full (24 Hz grain), StillGrain (one still grain frame: reduced motion and a lighter laptop load) or Off.</summary>
+        public static Ochrebound.Core.Performance.PrintMode Mode = Ochrebound.Core.Performance.PrintMode.Full;
 
         public const float HalationStrength = 0.55f, HalationFrom = 0.80f, HalationTo = 0.98f;
         public static readonly Color HalationTint = new Color(1f, 0.55f, 0.30f);

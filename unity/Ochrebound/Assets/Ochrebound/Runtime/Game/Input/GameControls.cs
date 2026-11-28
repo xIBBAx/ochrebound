@@ -12,7 +12,7 @@ namespace Ochrebound.Game
     public static class GameControls
     {
         public static InputActionMap Map { get; private set; }
-        public static InputAction Move, Jump, Interact;
+        public static InputAction Move, Jump, Interact, Climb, Descend;
 
         static GameControls() { Build(); }
 
@@ -25,12 +25,19 @@ namespace Ochrebound.Game
             Move.AddBinding("<Gamepad>/leftStick/x");
             Move.AddBinding("<Gamepad>/dpad/x");
             Jump = Map.AddAction("Jump", InputActionType.Button);
-            Jump.AddBinding("<Keyboard>/space"); Jump.AddBinding("<Keyboard>/w"); Jump.AddBinding("<Keyboard>/upArrow"); Jump.AddBinding("<Gamepad>/buttonSouth");
+            // owner, 28 Nov 2026: Space (pad South) jumps, and nothing else does; W / Up are the depth keys now
+            Jump.AddBinding("<Keyboard>/space"); Jump.AddBinding("<Gamepad>/buttonSouth");
+            // W / Up / d-pad up: climb into the depth where a path invites it (DepthClimbPath); S / Down / d-pad down: back
+            Climb = Map.AddAction("Climb", InputActionType.Button);
+            Climb.AddBinding("<Keyboard>/w"); Climb.AddBinding("<Keyboard>/upArrow"); Climb.AddBinding("<Gamepad>/dpad/up");
+            Descend = Map.AddAction("Descend", InputActionType.Button);
+            Descend.AddBinding("<Keyboard>/s"); Descend.AddBinding("<Keyboard>/downArrow"); Descend.AddBinding("<Gamepad>/dpad/down");
             // no ducking (owner, 26 Nov 2026: "walk only - no running, no sprinting, no ducking"): the old Crouch action is gone
             Interact = Map.AddAction("Interact", InputActionType.Button);
-            // one key, one meaning (audit OB-22): W and Up only ever jump; looking and using is E (West or North on a pad)
+            // one key, one meaning (audit OB-22): looking and using (the chronicle) is E, West (X) on a pad; North (Y) keeps
+            // a postcard (MenuRoot)
             Interact.AddBinding("<Keyboard>/e");
-            Interact.AddBinding("<Gamepad>/buttonWest"); Interact.AddBinding("<Gamepad>/buttonNorth");
+            Interact.AddBinding("<Gamepad>/buttonWest");
             Map.Enable();
         }
 
@@ -42,6 +49,8 @@ namespace Ochrebound.Game
             new Row { Label = "Walk left", Action = Move, Binding = 1 },          // first 1DAxis composite: negative part
             new Row { Label = "Walk right", Action = Move, Binding = 2 },
             new Row { Label = "Jump", Action = Jump, Binding = 0 },
+            new Row { Label = "Climb", Action = Climb, Binding = 0 },
+            new Row { Label = "Come down", Action = Descend, Binding = 0 },
             new Row { Label = "Look, use", Action = Interact, Binding = 0 },
         };
 
@@ -66,7 +75,7 @@ namespace Ochrebound.Game
             string overrides = Map.SaveBindingOverridesAsJson();
             Map.Disable(); Map.Dispose();
             Build();
-            if (!string.IsNullOrEmpty(overrides)) { try { Map.LoadBindingOverridesFromJson(overrides); } catch (Exception) { } }
+            if (!string.IsNullOrEmpty(overrides)) { try { Map.LoadBindingOverridesFromJson(overrides); } catch (Exception e) { Ochrebound.Core.Diag.Fallback("restoring key bindings after a device change", e); } }
         }
 
         public static string SaveOverrides() => Map.SaveBindingOverridesAsJson();

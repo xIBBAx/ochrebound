@@ -96,7 +96,7 @@ namespace Ochrebound.Game.Rendering
                 var qa = rg.CreateTexture(q); q.name = "_PrintHaloB"; var qb = rg.CreateTexture(q);
                 var qs = new Vector2Int(q.width, q.height);
 
-                bool still = SettingsService.Current != null && SettingsService.Current.ReducedMotion;
+                bool still = (SettingsService.Current != null && SettingsService.Current.ReducedMotion) || CinemaPrint.Mode == Ochrebound.Core.Performance.PrintMode.StillGrain;
                 float t = Application.isPlaying ? Time.unscaledTime : 0f;
                 int step = still ? 0 : Mathf.FloorToInt(t * CinemaPrint.GrainRate);
                 uint h = (uint)step * 747796405u + 2891336453u; h ^= h >> 13; h *= 1274126177u; h ^= h >> 16;

@@ -11,7 +11,7 @@
      thigh pushes through the coat panel at the stride's extremes, take the coat round them.
 Edits art/build/<id>/frames/<clip>/NNN.png, NNN_n.png, NNN_m.png in place (back them up first), packed clips only.
 
-    ~/.venvs/ochrebound/bin/python -I tools/art/kid_cleanup.py kai [--check] [--sheet OUT.png]
+    ~/.venvs/ochrebound/bin/python -I tools/art/kid_cleanup.py kai [--check] [--sheet OUT.png] [--clips a,b]
 """
 from __future__ import annotations
 
@@ -130,10 +130,12 @@ def coat_pokes(mat):
     return out
 
 
-def run(kid, check=False, sheet=None):
+def run(kid, check=False, sheet=None, only=None):
     K = kid.capitalize()
     atlas = json.loads((ROOT / f"unity/Ochrebound/Assets/Ochrebound/Art/Characters/{K}/{kid}_atlas.json").read_text())
     clips = [c["name"] for c in atlas["clips"]]
+    if only:
+        clips = [c for c in clips if c in only]                 # --clips a,b: just these (a newly packed clip)
     tot = {"frag": 0, "hole": 0, "notch": 0, "poke": 0}; shown = []
     for clip in clips:
         d = ROOT / f"art/build/{kid}/frames/{clip}"
@@ -194,4 +196,5 @@ def run(kid, check=False, sheet=None):
 
 if __name__ == "__main__":
     sh = sys.argv[sys.argv.index("--sheet") + 1] if "--sheet" in sys.argv else None
-    run(sys.argv[1], "--check" in sys.argv, sh)
+    only = set(sys.argv[sys.argv.index("--clips") + 1].split(",")) if "--clips" in sys.argv else None
+    run(sys.argv[1], "--check" in sys.argv, sh, only)

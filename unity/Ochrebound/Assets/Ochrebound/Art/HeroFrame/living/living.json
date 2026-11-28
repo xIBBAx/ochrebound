@@ -6,18 +6,6 @@
  ],
  "flags": [
   {
-   "file": "flags/flag_p1_L2_0.png",
-   "panel": 1,
-   "plane": "L2",
-   "rect_px": [
-    1464,
-    842,
-    1540,
-    873
-   ],
-   "origin_x": 0
-  },
-  {
    "file": "flags/flag_p2_L2_1.png",
    "panel": 2,
    "plane": "L2",

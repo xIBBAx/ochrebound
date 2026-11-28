@@ -45,11 +45,15 @@ namespace Ochrebound.Game
         {
             float dt = Time.fixedDeltaTime;
             Vector2 root = Driver.ScarfAnchorWorld();
-            Vector2 feet = Body.Position;
+            // the scarf hangs from the drawing, wherever and however large it is drawn (on the street the drawing is the
+            // body; up the dye-makers' stair and on the High Parapet it is drawn away from the body and smaller)
+            float s = Body.DepthScale;
+            Vector2 feet = Body.Visual != null ? (Vector2)Body.Visual.position : Body.Position;
+            a.Scale = b.Scale = s;
             int f = Driver.VisualFacing;
-            circles[0] = new BodyCircle { Centre = V(feet + new Vector2(0.01f * f, 1.02f)), Radius = 0.15f };
-            circles[1] = new BodyCircle { Centre = V(feet + new Vector2(0.03f * f, 1.36f)), Radius = 0.15f };
-            circles[2] = new BodyCircle { Centre = V(feet + new Vector2(-0.01f * f, 0.78f)), Radius = 0.15f };
+            circles[0] = new BodyCircle { Centre = V(feet + new Vector2(0.01f * f, 1.02f) * s), Radius = 0.15f * s };
+            circles[1] = new BodyCircle { Centre = V(feet + new Vector2(0.03f * f, 1.36f) * s), Radius = 0.15f * s };
+            circles[2] = new BodyCircle { Centre = V(feet + new Vector2(-0.01f * f, 0.78f) * s), Radius = 0.15f * s };
 
             var vel = Body.Model.Velocity;
             var wind = WindService.Instance != null ? WindService.Instance.Field : null;
@@ -58,7 +62,7 @@ namespace Ochrebound.Game
             if (wind != null) wind.ClearWakes();
             System.Func<Vec2, Vec2> air = p => wind != null ? wind.Sample(p, WindService.Instance.SimTime) : Vec2.Zero;
             a.Step(V(root), dt, air, circles, 3);
-            b.Step(V(root + new Vector2(SecondTailOffset.x * f, SecondTailOffset.y)), dt, air, circles, 3);
+            b.Step(V(root + new Vector2(SecondTailOffset.x * f, SecondTailOffset.y) * s), dt, air, circles, 3);
             if (wind != null)
                 wind.AddWake(new Ochrebound.Core.Wind.WakeEmitter { Position = V(feet + new Vector2(0, 1f)), Velocity = vel, Radius = 0.6f });
         }
@@ -91,7 +95,7 @@ namespace Ochrebound.Game
                 dir = dir.sqrMagnitude > 1e-8f ? dir.normalized : Vector2.down;
                 Vector2 side = new Vector2(-dir.y, dir.x);
                 float u = (float)i / (n - 1);
-                float w = Width * Mathf.Lerp(1.0f, 0.82f, u);
+                float w = Width * (Body != null ? Body.DepthScale : 1f) * Mathf.Lerp(1.0f, 0.82f, u);
                 verts[vi] = (Vector3)(p + side * (w * 0.5f)) - origin;
                 verts[vi + 1] = (Vector3)(p - side * (w * 0.5f)) - origin;
                 uvs[vi] = new Vector2(u, vOffset + 0.5f);

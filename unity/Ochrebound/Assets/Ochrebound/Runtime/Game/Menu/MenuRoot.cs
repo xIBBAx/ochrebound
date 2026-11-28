@@ -1,0 +1,802 @@
+using System;
+using System.Collections;
+using System.IO;
+using System.Runtime.InteropServices;
+using Ochrebound.Game.Audio;
+using Ochrebound.Game.Performance;
+using Ochrebound.Game.World;
+using TMPro;
+using UnityEngine;
+using UnityEngine.EventSystems;
+using UnityEngine.InputSystem;
+using UnityEngine.InputSystem.UI;
+using UnityEngine.SceneManagement;
+using UnityEngine.UI;
+using UnityEngine.Video;
+
+namespace Ochrebound.Game.Menu
+{
+    /// <summary>
+    /// The Ochrebound title page, options, pause and the way into the street (owner, 28 Nov 2026), one manuscript for the
+    /// desktop player and the web:
+    ///   * Desktop: the player boots into a tiny Boot scene; this page appears at once: the Folio, a sepia ink-and-wash study
+    ///     of the basin on parchment (tools/art/menu_folio.py; the owner's ink-sketch direction, strictly unlike the painted
+    ///     game; Gemini's spec for type, life and the way in): a hand's breath of camera, paper fibres in the window light,
+    ///     a slow shade crossing the drawing, sepia ink birds; the street loads behind it (a quiet line at the foot).
+    ///     STORY, WANDER, OPTIONS, QUIT (owner, 28 Nov 2026). STORY shows only its Coming Soon leaf (Back / Esc / B): Act I
+    ///     gets its own storyline later. WANDER plays the opening teaser (VideoPlayer, StreamingAssets/film/opening.mp4, its
+    ///     own score cut dead on the Door's burst), skippable with Esc, Space, Enter or a click on SKIP, then the street in
+    ///     Wander, where the street's music rises after it.
+    ///   * Web: the page is the title (tools/web/webgl_living.html: the same painting, the same words, its film and its
+    ///     measured music hand-over, untouched); it tells the game the mode (SendMessage "Ochrebound Menu" PageMode) and
+    ///     "Main menu" here hands back to it (HardwareProbe.jslib OchreShowMenu).
+    ///   * Esc in the street: Resume, Keep a Postcard, Options (kept on Save), Main menu, Quit (desktop only).
+    /// The world pauses (time scale 0, the children's controls held) under every page but the film; the music plays on.
+    /// Automation routes (LaunchArgs.Automated) get no pages at all; a -ochre-spawn start goes straight into the street.
+    /// </summary>
+    [DefaultExecutionOrder(-250)]
+    public sealed class MenuRoot : MonoBehaviour
+    {
+        public static MenuRoot Instance { get; private set; }
+        public const string StreetScene = "HeroFrame_OldQuarter", BootScene = "Boot";
+
+        enum Page { None, Title, Options, Pause, Film, PageMenu, Story }
+        Page page = Page.None, optionsFrom = Page.None;
+        public static bool Blocking => Instance != null && (Instance.page != Page.None || Instance.busy);
+        public static bool Busy => Instance != null && Instance.busy;
+        /// <summary>The opening teaser is on screen (WANDER's way in).</summary>
+        public static bool InFilm => Instance != null && Instance.page == Page.Film;
+
+        MenuStyle style;
+        RectTransform canvasRt;
+        CanvasScaler scaler;
+        CanvasGroup titleGroup, pauseGroup, filmGroup;
+        RawImage veil;
+        WordList titleWords, pauseWords;
+        OptionsLedger options;
+        TextMeshProUGUI loadLine, skipLine;
+        RawImage loadRule;
+        RectTransform plate;
+        RectTransform[] birds; Image[] birdImgs; float[] birdT0; Vector2[] birdFrom, birdTo; float birdNext;
+        StoryChronicle chronicle;
+        VideoPlayer film; RenderTexture filmRt; RawImage filmImage; bool filmDone;
+        AsyncOperation loadOp; float loadProgress; bool loaded;
+        bool busy, frozen, menuOverWorld;
+        AudioSource menuMusic, filmAudio; const float MusicLevel = 0.7f;
+        // Contextual Drift (MenuUi.Drift): the title's words, the Story leaf and the pause each come and go element by element
+        readonly Drift titleDrift = new Drift(), storyDrift = new Drift(), pauseDrift = new Drift();
+        CanvasGroup storyGroup; WordList storyWords;
+        TextMeshProUGUI placesLine, keptLine; float keptT = -99f;
+        RectTransform titleRt, creedRt, ruleRt;
+        float veilTarget, t;
+        bool padStick;
+
+#if UNITY_WEBGL && !UNITY_EDITOR
+        [DllImport("__Internal")] static extern void OchreShowMenu();
+#endif
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        static void ResetStatics() { Instance = null; }
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
+        static void Boot()
+        {
+            if (Instance != null || LaunchArgs.Automated) return;
+            string s = SceneManager.GetActiveScene().name;
+            if (s != StreetScene && s != BootScene) return;                  // only the live game (never the dropped scenes)
+            var go = new GameObject("Ochrebound Menu");                       // the page's SendMessage target on the web
+            DontDestroyOnLoad(go);
+            go.AddComponent<MenuRoot>();
+        }
+
+        void Awake()
+        {
+            Instance = this;
+            style = MenuStyle.Load();
+            if (style == null) Debug.LogWarning("[Ochrebound] Resources/Menu/MenuStyle is missing: the pages draw with the default font and no painting");
+            BuildCanvas();
+            BuildTitle();
+            BuildPause();
+            options = new OptionsLedger(canvasRt, style);
+            options.Closed = CloseOptions;
+            BuildStory();
+            BuildFilm();
+            veil = MenuUi.Raw(canvasRt, "Gold", Ink.GoldVeil(), new Color(1, 1, 1, 0));
+            MenuUi.Stretch((RectTransform)veil.transform);
+            if (!LaunchArgs.Web)
+            {   // the title's own theme (audio/ost: "The Colossus Rests", approved 28 Nov 2026); on the web the page plays it
+                var clip = Resources.Load<AudioClip>("Audio/menu_theme");
+                if (clip != null)
+                {
+                    menuMusic = gameObject.AddComponent<AudioSource>();
+                    menuMusic.clip = clip; menuMusic.loop = true; menuMusic.playOnAwake = false; menuMusic.volume = 0f; menuMusic.spatialBlend = 0f;
+                }
+                else Debug.LogWarning("[Ochrebound] Resources/Audio/menu_theme is missing: the title is silent");
+            }
+            chronicle = gameObject.AddComponent<StoryChronicle>();
+            chronicle.Init(canvasRt, style);
+            SceneManager.sceneLoaded += OnScene;
+            SettingsService.Changed += ApplyUiScale;
+            ApplyUiScale();
+        }
+
+        void OnDestroy()
+        {
+            SceneManager.sceneLoaded -= OnScene;
+            SettingsService.Changed -= ApplyUiScale;
+            if (frozen) Freeze(false);
+            // torn down mid-film (a scene change, the editor leaving Play, a test's tear-down): the film's hold on the
+            // player's controls goes with it, or the street would wake with the children locked (PlayerInput2D's locks
+            // are static and outlive this object)
+            if (film != null) { film.Stop(); PlayerInput2D.Unlock(film); }
+            if (filmRt != null) { filmRt.Release(); Destroy(filmRt); }
+            if (Instance == this) Instance = null;
+        }
+
+        void Start()
+        {
+            string s = SceneManager.GetActiveScene().name;
+            if (s == StreetScene) NoteStart();
+            if (LaunchArgs.Web) { Session.Set(PlayMode.Wander); return; }      // the page tells the mode (PageMode)
+            if (LaunchArgs.SkipMenu) { Session.Set(PlayMode.Wander); StreetMusic.FilmLead = false; StreetMusic.Known = true; return; }
+            if (s == BootScene) { ShowTitle(true); StartCoroutine(LoadStreet()); }
+            else { Freeze(true); ShowTitle(true); }                          // the street already here (editor Play): the title over it
+        }
+
+        void OnScene(Scene s, LoadSceneMode m) { if (s.name == StreetScene) NoteStart(); }
+
+        static void NoteStart()
+        {
+            if (!float.IsNaN(Session.StartX)) return;
+            var lead = Session.Lead();
+            if (lead != null) Session.StartX = lead.transform.position.x;
+        }
+
+        // ---------------------------------------------------------------- building
+
+        void BuildCanvas()
+        {
+            var c = gameObject.AddComponent<Canvas>();
+            c.renderMode = RenderMode.ScreenSpaceOverlay; c.sortingOrder = 1000;
+            scaler = gameObject.AddComponent<CanvasScaler>();
+            scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
+            scaler.screenMatchMode = CanvasScaler.ScreenMatchMode.MatchWidthOrHeight; scaler.matchWidthOrHeight = 1f;
+            gameObject.AddComponent<GraphicRaycaster>();
+            canvasRt = (RectTransform)transform;
+            if (EventSystem.current == null && FindAnyObjectByType<EventSystem>() == null)
+            {
+                var es = new GameObject("Ochrebound Menu Events", typeof(EventSystem), typeof(InputSystemUIInputModule));
+                DontDestroyOnLoad(es);
+            }
+        }
+
+        void ApplyUiScale()
+        {
+            float k = Mathf.Clamp(SettingsService.Current.UiScale, 0.9f, 1.3f);
+            scaler.referenceResolution = new Vector2(1920f / k, 1080f / k);
+        }
+
+        TMP_FontAsset Serif => style != null ? style.Serif : null;
+        TMP_FontAsset Italic => style != null ? style.SerifItalic : null;
+
+        // the Folio's inks (Gemini's spec, 28 Nov 2026): iron-gall for the title and the chosen word, walnut for the rest
+        static readonly Color IronGall = new Color32(0x2A, 0x1B, 0x12, 0xFF), Walnut = new Color32(0x58, 0x3F, 0x30, 0xFF);
+        static readonly Color PaperTone = new Color32(0xF3, 0xE9, 0xDC, 0xFF);
+        RectTransform block, shadowPass; RawImage bleedImg; Material bleedMat; CanvasGroup blockGroup;
+        RectTransform[] fibres; float[] fibreSeed;
+
+        void BuildTitle()
+        {
+            var root = MenuUi.Stretch(MenuUi.Rect("Title page", canvasRt));
+            titleGroup = MenuUi.Group(root);
+            MenuUi.Stretch((RectTransform)MenuUi.Raw(root, "Paper", Texture2D.whiteTexture, PaperTone).transform);
+            plate = MenuUi.Stretch(MenuUi.Rect("Folio", root));
+            var fitter = plate.gameObject.AddComponent<AspectRatioFitter>(); fitter.aspectMode = AspectRatioFitter.AspectMode.EnvelopeParent;
+            fitter.aspectRatio = 3344f / 1880f;
+            if (style != null && style.PlateBase != null)
+            {
+                MenuUi.Stretch((RectTransform)MenuUi.Raw(plate, "Ink study", style.PlateBase, Color.white).transform);
+                // a slow shadow passing over the drawing, as afternoon light through a window moves across a sketchbook
+                shadowPass = (RectTransform)MenuUi.Raw(plate, "Window light", Ink.Radial(), Ink.A(IronGall, 0f)).transform;
+                shadowPass.anchorMin = shadowPass.anchorMax = new Vector2(0.75f, 0.55f); shadowPass.sizeDelta = new Vector2(1500f, 1100f);
+                // the watercolour twin, held back until the way into the game (Shaders/UI/InkBleed)
+                if (style.PlateColour != null && style.BleedMaterial != null)
+                {
+                    bleedImg = MenuUi.Raw(plate, "Colour bleeding in", style.PlateColour, Color.white);
+                    MenuUi.Stretch((RectTransform)bleedImg.transform);
+                    bleedMat = new Material(style.BleedMaterial) { name = "Ink bleed (live)" };
+                    if (style.Bleed != null) bleedMat.SetTexture("_Bleed", style.Bleed);
+                    bleedMat.SetFloat("_T", 0f);
+                    bleedImg.material = bleedMat; bleedImg.enabled = false;
+                }
+                // ink birds, far off, now and then (sepia, never black)
+                birds = new RectTransform[2]; birdImgs = new Image[2]; birdT0 = new float[2]; birdFrom = new Vector2[2]; birdTo = new Vector2[2];
+                for (int i = 0; i < birds.Length; i++)
+                {
+                    var r = MenuUi.Rect("Bird " + i, plate); var img = r.gameObject.AddComponent<Image>(); img.raycastTarget = false; img.preserveAspect = true;
+                    img.color = Ink.A(Walnut, 0f);
+                    r.anchorMin = r.anchorMax = new Vector2(0.5f, 0.5f); r.sizeDelta = new Vector2(22f, 14f);
+                    birds[i] = r; birdImgs[i] = img; birdT0[i] = -999f;
+                }
+                birdNext = 7f;
+            }
+            // paper fibres drifting in the light (a dozen specks; ink-brown, faint)
+            fibres = new RectTransform[12]; fibreSeed = new float[fibres.Length];
+            for (int i = 0; i < fibres.Length; i++)
+            {
+                var r = (RectTransform)MenuUi.Raw(root, "Fibre " + i, Ink.Radial(), Ink.A(Walnut, 0f)).transform;
+                r.anchorMin = r.anchorMax = new Vector2(0f, 0f); float sz = 3f + (i % 3) * 1.5f; r.sizeDelta = new Vector2(sz, sz);
+                fibres[i] = r; fibreSeed[i] = i * 0.618f;
+            }
+            // the words, anchored 11.5 % in from the left (Gemini: a fixed inset, so 16:9 and 21:9 both keep the paper's margin)
+            block = MenuUi.Rect("Words block", root);
+            block.anchorMin = block.anchorMax = new Vector2(0.115f, 1f); block.pivot = new Vector2(0f, 1f); block.anchoredPosition = Vector2.zero; block.sizeDelta = new Vector2(900f, 1080f);
+            blockGroup = block.gameObject.AddComponent<CanvasGroup>();
+            // everything above the drawing's aqueduct (its left end sits ~58 % down, ~22 % in): measured on the live page
+            if (style != null && style.Wordmark != null)
+            {   // the engraved logotype (owner, 28 Nov 2026: a master letterer's mark, never typed in a text box)
+                var mark = MenuUi.Raw(block, "OCHREBOUND (engraved)", style.Wordmark, Color.white);
+                float h = 1100f * style.Wordmark.height / style.Wordmark.width;
+                MenuUi.At((RectTransform)mark.transform, new Vector2(0, 1), new Vector2(0f, -118f - (104f - h) * 0.5f), new Vector2(1100f, h));
+                titleRt = (RectTransform)mark.transform;
+            }
+            else
+            {
+                Debug.LogWarning("[Ochrebound] Resources/Menu/wordmark.png is missing: the title is set in type");
+                var title = MenuUi.Text(block, "OCHREBOUND", Serif, 86f, IronGall, TextAlignmentOptions.TopLeft);
+                title.text = "OCHREBOUND"; title.characterSpacing = 15f;
+                MenuUi.At((RectTransform)title.transform, new Vector2(0, 1), new Vector2(0f, -118f), new Vector2(1100f, 104f));
+                titleRt = (RectTransform)title.transform;
+            }
+            var creed = MenuUi.Text(block, "Creed", Italic, 27f, Walnut, TextAlignmentOptions.TopLeft);
+            creed.text = "To the world, for the world."; creed.characterSpacing = 8f;
+            MenuUi.At((RectTransform)creed.transform, new Vector2(0, 1), new Vector2(4f, -218f), new Vector2(900f, 40f));
+            creedRt = (RectTransform)creed.transform;
+            var rule = MenuUi.Raw(block, "Rubric rule", Ink.Hairline(), Ink.A(Ink.Rubric, 0.7f));
+            MenuUi.At((RectTransform)rule.transform, new Vector2(0, 1), new Vector2(4f, -264f), new Vector2(118f, 7f));
+            ruleRt = (RectTransform)rule.transform;
+            titleWords = new WordList(block, style, 28f, 48f) { Rest = Ink.A(Walnut, 0.95f), Chosen = IronGall, Spacing = 12f };
+            titleWords.Note = MenuUi.Text(block, "Note", Italic, 23f, Ink.A(Walnut, 0.9f), TextAlignmentOptions.TopLeft);
+            // owner, 28 Nov 2026: STORY shows only its Coming Soon leaf; WANDER is the way in, through the opening teaser.
+            // The chronicle's code stays for Act I's launch (StoryChronicle, Choose(PlayMode.Story ...)).
+            titleWords.Add("Story", "Act I is still being inked", OpenStory);
+            titleWords.Add("Wander", "Walk the sunlit quarter at your own pace", () => Choose(PlayMode.Wander, false, false, true));
+            titleWords.Add("Options", "Picture, sound and controls", () => OpenOptions(Page.Title));
+#if !UNITY_WEBGL
+            titleWords.Add("Quit", "Close Ochrebound", Quit);
+#endif
+            // the drift's order (Gemini's spec): the note, the unchosen words, the chosen word, the rubric and creed, the title
+            titleDrift.Add((RectTransform)titleWords.Note.transform, () => 0f);
+            for (int i = 0; i < titleWords.Items.Count; i++) { int k = i; titleDrift.Add(titleWords.Items[i].Row, () => 1f + (titleWords.Sel == k ? 0.5f : 0f) + k * 0.01f); }
+            titleDrift.Add(ruleRt, () => 3f).Add(creedRt, () => 3.5f).Add(titleRt, () => 4f);
+            loadLine = MenuUi.Text(block, "Loading", Italic, 20f, Ink.A(Walnut, 0f), TextAlignmentOptions.BottomLeft);
+            loadLine.rectTransform.anchorMin = loadLine.rectTransform.anchorMax = loadLine.rectTransform.pivot = new Vector2(0, 0);
+            loadLine.rectTransform.anchoredPosition = new Vector2(4f, 64f); loadLine.rectTransform.sizeDelta = new Vector2(700f, 30f);
+            loadRule = MenuUi.Raw(block, "Loading rule", Ink.Hairline(), Ink.A(Ink.Rubric, 0f));
+            var lr = (RectTransform)loadRule.transform; lr.anchorMin = lr.anchorMax = lr.pivot = new Vector2(0, 0); lr.anchoredPosition = new Vector2(4f, 52f); lr.sizeDelta = new Vector2(0f, 7f);
+        }
+
+        void BuildPause()
+        {
+            var root = MenuUi.Stretch(MenuUi.Rect("Pause", canvasRt));
+            pauseGroup = MenuUi.Group(root);
+            var wash = (RectTransform)MenuUi.Raw(root, "Paper", Ink.WashLeft(), Ink.A(PaperTone, 0.9f)).transform;
+            wash.anchorMin = Vector2.zero; wash.anchorMax = new Vector2(0.55f, 1f); wash.offsetMin = wash.offsetMax = Vector2.zero;
+            var pb = MenuUi.Rect("Words block", root);
+            pb.anchorMin = pb.anchorMax = new Vector2(0.115f, 1f); pb.pivot = new Vector2(0f, 1f); pb.anchoredPosition = Vector2.zero; pb.sizeDelta = new Vector2(900f, 1080f);
+            var head = MenuUi.Text(pb, "Paused", Italic, 46f, IronGall, TextAlignmentOptions.TopLeft);
+            head.text = "Paused";
+            MenuUi.At((RectTransform)head.transform, new Vector2(0, 1), new Vector2(0f, -224f), new Vector2(600f, 60f));
+            var rule = MenuUi.Raw(pb, "Rubric rule", Ink.Hairline(), Ink.A(Ink.Rubric, 0.7f));
+            MenuUi.At((RectTransform)rule.transform, new Vector2(0, 1), new Vector2(2f, -300f), new Vector2(110f, 7f));
+            pauseWords = new WordList(pb, style, 28f, 54f) { Rest = Ink.A(Walnut, 0.95f), Chosen = IronGall, Spacing = 12f };
+            pauseWords.Note = MenuUi.Text(pb, "Note", Italic, 23f, Ink.A(Walnut, 0.9f), TextAlignmentOptions.TopLeft);
+            pauseWords.Add("Resume", "Back to the street", Resume);
+            pauseWords.Add("Keep a Postcard", "A clean picture of this view, saved for you (P)", KeepPostcard);
+            pauseWords.Add("Options", "Picture, sound and controls", () => OpenOptions(Page.Pause));
+            pauseWords.Add("Main menu", "Back to the title page", ToTitle);
+#if !UNITY_WEBGL
+            pauseWords.Add("Quit", "Close Ochrebound", Quit);
+#endif
+            // a small tally of the places the children have walked into (PlaceLedger), never a checklist
+            placesLine = MenuUi.Text(pb, "Places walked", Italic, 21f, Ink.A(Walnut, 0.85f), TextAlignmentOptions.TopLeft);
+            MenuUi.At((RectTransform)placesLine.transform, new Vector2(0, 1), new Vector2(4f, -318f), new Vector2(700f, 30f));
+            keptLine = MenuUi.Text(pb, "Postcard kept", Italic, 20f, Ink.A(Walnut, 0f), TextAlignmentOptions.TopLeft);
+            keptLine.textWrappingMode = TextWrappingModes.Normal;
+            MenuUi.At((RectTransform)keptLine.transform, new Vector2(0, 1), new Vector2(4f, -770f), new Vector2(760f, 60f));
+            pauseDrift.Add((RectTransform)pauseWords.Note.transform, () => 0f);
+            for (int i = 0; i < pauseWords.Items.Count; i++) { int k = i; pauseDrift.Add(pauseWords.Items[i].Row, () => 1f + (pauseWords.Sel == k ? 0.5f : 0f) + k * 0.01f); }
+            pauseDrift.Add((RectTransform)placesLine.transform, () => 2.5f).Add((RectTransform)rule.transform, () => 3f).Add((RectTransform)head.transform, () => 4f);
+            pauseDrift.Snap(false);
+        }
+
+        /// <summary>STORY (owner, 28 Nov 2026): a quiet manuscript leaf over the title's drawing that says only that Act I is
+        /// coming, with one way back (Back, Esc, B). No other choice lives here: Story gets its own storyline later.</summary>
+        void BuildStory()
+        {
+            var root = MenuUi.Stretch(MenuUi.Rect("Story leaf", canvasRt));
+            storyGroup = MenuUi.Group(root);
+            storyGroup.alpha = 1f;                       // the drift draws it; the group only gates the clicks
+            var sb = MenuUi.Rect("Words block", root);
+            sb.anchorMin = sb.anchorMax = new Vector2(0.115f, 1f); sb.pivot = new Vector2(0f, 1f); sb.anchoredPosition = Vector2.zero; sb.sizeDelta = new Vector2(900f, 1080f);
+            var head = MenuUi.Text(sb, "Heading", Serif, 40f, IronGall, TextAlignmentOptions.TopLeft);
+            head.text = "STORY \u2014 COMING SOON"; head.characterSpacing = 12f;
+            MenuUi.At((RectTransform)head.transform, new Vector2(0, 1), new Vector2(0f, -150f), new Vector2(1000f, 56f));
+            var rule = MenuUi.Raw(sb, "Rubric rule", Ink.Hairline(), Ink.A(Ink.Rubric, 0.7f));
+            MenuUi.At((RectTransform)rule.transform, new Vector2(0, 1), new Vector2(4f, -216f), new Vector2(118f, 7f));
+            var body = MenuUi.Text(sb, "Act I", Italic, 26f, Walnut, TextAlignmentOptions.TopLeft);
+            body.text = "Act I: The Ochre Basin is still being inked.";
+            body.textWrappingMode = TextWrappingModes.Normal; body.lineSpacing = 6f;
+            MenuUi.At((RectTransform)body.transform, new Vector2(0, 1), new Vector2(4f, -240f), new Vector2(760f, 46f));
+            storyWords = new WordList(sb, style, 28f, 54f) { Rest = Ink.A(Walnut, 0.95f), Chosen = IronGall, Spacing = 12f };
+            storyWords.Note = MenuUi.Text(sb, "Note", Italic, 23f, Ink.A(Walnut, 0.9f), TextAlignmentOptions.TopLeft);
+            storyWords.Add("Back", "Return to the title page (Esc)", CloseStory);
+            storyWords.Layout(4f, -336f);
+            storyDrift.Add((RectTransform)storyWords.Note.transform, () => 0f);
+            for (int i = 0; i < storyWords.Items.Count; i++) { int k = i; storyDrift.Add(storyWords.Items[i].Row, () => 1f + (storyWords.Sel == k ? 0.5f : 0f) + k * 0.01f); }
+            storyDrift.Add((RectTransform)body.transform, () => 2.5f).Add((RectTransform)rule.transform, () => 3f).Add((RectTransform)head.transform, () => 4f);
+            storyDrift.Snap(false);
+        }
+
+        void OpenStory()
+        {
+            if (busy) return;
+            page = Page.Story; storyWords.Sel = 0;
+            titleDrift.Set(false); storyDrift.Set(true, 0.14f);
+            MenuUi.Show(storyGroup, true);
+        }
+
+        void CloseStory()
+        {
+            if (page != Page.Story) return;
+            page = Page.Title;
+            storyDrift.Set(false); titleDrift.Set(true, 0.12f);
+            MenuUi.Show(storyGroup, false);
+            titleWords.Layout(4f, -300f);
+        }
+
+        void BuildFilm()
+        {
+            var root = MenuUi.Stretch(MenuUi.Rect("Film", canvasRt));
+            filmGroup = MenuUi.Group(root);
+            MenuUi.Stretch((RectTransform)MenuUi.Raw(root, "Black", Texture2D.whiteTexture, Color.black).transform);
+            filmImage = MenuUi.Raw(root, "Picture", null, Color.white);
+            var fr = MenuUi.Stretch((RectTransform)filmImage.transform);
+            var f = fr.gameObject.AddComponent<AspectRatioFitter>(); f.aspectMode = AspectRatioFitter.AspectMode.FitInParent; f.aspectRatio = 16f / 9f;   // letterboxed, never cropped
+            skipLine = MenuUi.Text(root, "Skip", Serif, 17f, Ink.A(Ink.Vellum, 0f), TextAlignmentOptions.BottomRight);
+            skipLine.text = "ESC  \u00B7  SKIP"; skipLine.characterSpacing = 18f;
+            MenuUi.At((RectTransform)skipLine.transform, new Vector2(1, 0), new Vector2(-40f, 30f), new Vector2(400f, 30f));
+        }
+
+        // ---------------------------------------------------------------- flow
+
+        void Freeze(bool on)
+        {
+            if (on == frozen) return;
+            frozen = on;
+            Time.timeScale = on ? 0f : 1f;
+            if (on) PlayerInput2D.Lock(this); else PlayerInput2D.Unlock(this, 0.25f);
+        }
+
+        void ShowTitle(bool overWorld)
+        {
+            menuOverWorld = overWorld;
+            if (overWorld && StreetMusic.Instance != null) StreetMusic.Instance.Hold(true);
+            page = Page.Title;
+            titleWords.Layout(4f, -300f);
+            titleWords.Sel = 1;                                               // WANDER, the way in (STORY is coming soon)
+            titleWords.Layout(4f, -300f);
+            titleDrift.Set(true, 0.05f);
+        }
+
+        IEnumerator LoadStreet()
+        {
+            loadOp = SceneManager.LoadSceneAsync(StreetScene);
+            if (loadOp == null) { Debug.LogError("[Ochrebound] the street scene is not in the build"); yield break; }
+            loadOp.allowSceneActivation = false;
+            while (loadOp.progress < 0.9f) { loadProgress = loadOp.progress / 0.9f; yield return null; }
+            loadProgress = 1f; loaded = true;
+        }
+
+        void Choose(PlayMode mode, bool newStory, bool resume, bool teaser = false)
+        {
+            if (busy) return;
+            StartCoroutine(Enter(mode, newStory, resume, teaser));
+        }
+
+        IEnumerator Veil(float to, float seconds)
+        {
+            float from = veil.color.a;
+            for (float k = 0f; k < 1f; k += Time.unscaledDeltaTime / Mathf.Max(0.01f, seconds))
+            { veil.color = new Color(1, 1, 1, Mathf.Lerp(from, to, MenuUi.Ease(k))); yield return null; }
+            veil.color = new Color(1, 1, 1, to);
+        }
+
+        IEnumerator Enter(PlayMode mode, bool newStory, bool resume, bool teaser = false)
+        {
+            busy = true;
+            teaser |= mode == PlayMode.Story && newStory;                   // Act I's new story opens with the same film
+            // Gemini's way in (28 Nov 2026): the words drift from the page, pigment bleeds into the drawing's lines, then the
+            // golden breath, then the street (skipped under Reduced Motion: straight to the gold). With the teaser: the film
+            // first, its score cut dead on the Door's burst; its white becomes the gold, and the street's music rises after it.
+            titleDrift.Set(false);
+            for (float k = 0f; k < 1f; k += Time.unscaledDeltaTime / 0.45f) { if (blockGroup != null) blockGroup.alpha = 1f - MenuUi.Ease(k); yield return null; }
+            if (blockGroup != null) blockGroup.alpha = 0f;
+            bool filmed = teaser && !LaunchArgs.Web;
+            if (filmed) yield return PlayFilm();
+            if (!filmed && bleedImg != null && titleGroup.alpha > 0.5f && !SettingsService.Current.ReducedMotion)
+            {
+                bleedImg.enabled = true;
+                for (float k = 0f; k < 1f; k += Time.unscaledDeltaTime / 1.8f) { bleedMat.SetFloat("_T", MenuUi.Ease(k)); yield return null; }
+                bleedMat.SetFloat("_T", 1f);
+            }
+            yield return Veil(1f, 0.9f);
+            ClearFrozen();
+            if (blockGroup != null) blockGroup.alpha = 1f;
+            if (bleedImg != null) { bleedImg.enabled = false; bleedMat.SetFloat("_T", 0f); }
+            page = Page.None;
+            // the mode and the music are decided before the street starts
+            if (newStory) Session.NewStory();
+            Session.Set(mode);
+            StreetMusic.FilmLead = filmed; StreetMusic.Known = true;
+            if (loadOp != null)
+            {   // desktop boot: the street has loaded behind the title; now it comes in under the gold
+                while (!loaded) yield return null;
+                loadOp.allowSceneActivation = true;
+                while (!loadOp.isDone) yield return null;
+                loadOp = null;
+                yield return null; yield return null;
+            }
+            Freeze(false);
+            if (StreetMusic.Instance != null) StreetMusic.Instance.Restart(filmed);   // the street's music enters after the film, cleanly
+            if (mode == PlayMode.Story)
+            {
+                if (newStory && menuOverWorld && !float.IsNaN(Session.StartX)) Session.Place(Session.StartX);
+                else if (resume && !float.IsNaN(Session.LastX)) Session.Place(Session.LastX);
+            }
+            chronicle.Restart(mode == PlayMode.Story && newStory);
+            // the camera settles on the children under the gold (a placement can move them far)
+            for (float k = 0f; k < 0.6f; k += Time.unscaledDeltaTime) yield return null;
+            menuOverWorld = true;
+            busy = false;
+            yield return Veil(0f, 1.6f);
+            if (mode == PlayMode.Story) chronicle.Opening(newStory);
+        }
+
+        IEnumerator PlayFilm()
+        {
+            string path = Path.Combine(Application.streamingAssetsPath, "film", "opening.mp4");
+#if UNITY_EDITOR
+            // the editor plays the film's source: the player build copies this very file in (OchreboundBuild)
+            if (!File.Exists(path)) path = Path.GetFullPath(Path.Combine(Application.dataPath, "../../../web_cinematic/opening_cinematic.mp4"));
+#endif
+            if (!File.Exists(path)) { Debug.LogWarning("[Ochrebound] the opening film is not in this build: " + path); yield break; }
+            if (film == null)
+            {
+                film = gameObject.AddComponent<VideoPlayer>();
+                film.playOnAwake = false; film.isLooping = false; film.skipOnDrop = true; film.waitForFirstFrame = true;
+                // the teaser carries its own score (cut dead on the Door's burst): played through an AudioSource so the
+                // game's volume applies; Soundtrack Off mutes it like any music
+                filmAudio = gameObject.AddComponent<AudioSource>();
+                filmAudio.playOnAwake = false; filmAudio.spatialBlend = 0f; filmAudio.loop = false;
+                film.audioOutputMode = VideoAudioOutputMode.AudioSource;
+                film.controlledAudioTrackCount = 1; film.EnableAudioTrack(0, true); film.SetTargetAudioSource(0, filmAudio);
+                film.renderMode = VideoRenderMode.RenderTexture; film.timeReference = VideoTimeReference.Freerun;
+                filmRt = new RenderTexture(1920, 1080, 0, RenderTextureFormat.ARGB32) { name = "Opening film" };
+                film.targetTexture = filmRt; filmImage.texture = filmRt;
+                film.loopPointReached += _ => filmDone = true;
+                film.errorReceived += (_, m) => { Debug.LogWarning("[Ochrebound] the opening film could not play: " + m); filmDone = true; };
+            }
+            film.url = path; filmDone = false;
+            filmAudio.volume = SettingsService.Current.Soundtrack == Ochrebound.Core.Settings.GameSettings.SoundtrackOff ? 0f : MusicLevel;
+            PlayerInput2D.Lock(film);
+            film.Prepare();
+            for (float k = 0f; !film.isPrepared && !filmDone && k < 8f; k += Time.unscaledDeltaTime) yield return null;
+            page = Page.Film; filmGroup.alpha = 1f; MenuUi.Show(filmGroup, true);
+            film.Play();
+            for (int i = 0; i < 3 && !film.isPlaying && !filmDone; i++) yield return null;
+            // the veil lifts off the film inside the loop, so the film can be skipped from the start (owner: "skippable
+            // anytime"); only the first 0.4 s ignore a press (the Enter that chose WANDER must not also skip it)
+            float shown = 0f, veilFrom = veil.color.a;
+            while (!filmDone)
+            {
+                shown += Time.unscaledDeltaTime;
+                if (veil.color.a > 0f) veil.color = new Color(1, 1, 1, shown >= 0.7f ? 0f : Mathf.Lerp(veilFrom, 0f, MenuUi.Ease(shown / 0.7f)));
+                skipLine.color = Ink.A(Ink.Vellum, Mathf.Clamp01((shown - 1.2f) / 0.6f) * 0.6f);
+                var k = Keyboard.current; var pad = Gamepad.current;
+                var mouse = Mouse.current;
+                bool skip = (k != null && (k.escapeKey.wasPressedThisFrame || k.spaceKey.wasPressedThisFrame || k.enterKey.wasPressedThisFrame))
+                            || (pad != null && (pad.buttonEast.wasPressedThisFrame || pad.startButton.wasPressedThisFrame || pad.buttonSouth.wasPressedThisFrame))
+                            || (mouse != null && mouse.leftButton.wasPressedThisFrame && skipLine.color.a > 0.05f
+                                && RectTransformUtility.RectangleContainsScreenPoint(skipLine.rectTransform, mouse.position.ReadValue(), null));
+                if (shown > 0.4f && skip) break;
+                yield return null;
+            }
+            yield return Veil(1f, 0.9f);
+            film.Stop();
+            filmGroup.alpha = 0f; MenuUi.Show(filmGroup, false);
+            page = Page.None;
+            PlayerInput2D.Unlock(film, 0.3f);
+        }
+
+        RawImage frozenImg; Material sketchMat; Texture2D frozenTex; float sketch;
+
+        /// <summary>Esc in the street: the frame freezes and is drawn into the manuscript (Shaders/UI/SepiaSketch: its values
+        /// to iron-gall and parchment, its edges inked; Gemini's spec), the pause page over it.</summary>
+        IEnumerator PauseIn()
+        {
+            busy = true;
+            yield return new WaitForEndOfFrame();
+            if (frozenTex != null) Destroy(frozenTex);
+            frozenTex = ScreenCapture.CaptureScreenshotAsTexture();
+            if (frozenImg == null && style != null && style.SketchMaterial != null)
+            {
+                frozenImg = MenuUi.Raw(canvasRt, "Frozen frame", null, Color.white);
+                MenuUi.Stretch((RectTransform)frozenImg.transform);
+                frozenImg.transform.SetSiblingIndex(0);
+                sketchMat = new Material(style.SketchMaterial) { name = "Sepia sketch (live)" };
+                frozenImg.material = sketchMat;
+            }
+            if (frozenImg != null) { frozenImg.texture = frozenTex; frozenImg.enabled = true; sketch = 0f; }
+            page = Page.Pause; Freeze(true);
+            if (StreetMusic.Instance != null) StreetMusic.Instance.Muffle(true);    // the same music, muffled under the sketch
+            pauseWords.Layout(4f, -372f); pauseWords.Sel = 0;
+            placesLine.text = PlaceLedger.Tally;
+            keptLine.color = Ink.A(Walnut, 0f); keptT = -99f;
+            pauseDrift.Set(true, 0.08f);
+            busy = false;
+        }
+
+        void Resume()
+        {
+            page = Page.None;
+            pauseDrift.Set(false);
+            if (StreetMusic.Instance != null) StreetMusic.Instance.Muffle(false);
+            Freeze(false);
+            ClearFrozen();
+        }
+
+        /// <summary>Keep a Postcard (Pause, or P in the street): the view without any page over it, saved for the player.</summary>
+        void KeepPostcard()
+        {
+            string where = Postcard.Keep();
+            keptT = t;
+            keptLine.text = where != null ? "Postcard kept  \u00B7  " + where : "The postcard could not be kept on this machine.";
+        }
+
+        void ClearFrozen()
+        {
+            if (frozenImg != null) frozenImg.enabled = false;
+            if (frozenTex != null) { Destroy(frozenTex); frozenTex = null; }
+        }
+
+        void SwitchMode(PlayMode m)
+        {
+            Session.Set(m);
+            chronicle.Restart(false);
+            Resume();
+            if (m == PlayMode.Story) chronicle.Opening(false);
+        }
+
+        void ToTitle()
+        {
+            pauseDrift.Set(false);
+            if (StreetMusic.Instance != null) StreetMusic.Instance.Muffle(false);
+            if (LaunchArgs.Web)
+            {   // the page's own title over the paused street; it answers with PageMode
+                page = Page.PageMenu;
+                if (StreetMusic.Instance != null) StreetMusic.Instance.Hold(true);     // the page plays the title's theme
+#if UNITY_WEBGL && !UNITY_EDITOR
+                try { OchreShowMenu(); } catch (Exception e) { Ochrebound.Core.Diag.Fallback("page main menu", e); page = Page.Pause; }
+#endif
+                return;
+            }
+            ShowTitle(true);
+        }
+
+        void OpenOptions(Page from)
+        {
+            optionsFrom = from; page = Page.Options;
+            if (from == Page.Title) titleDrift.Set(false); else pauseDrift.Set(false);
+            options.Show(true);
+        }
+
+        void CloseOptions()
+        {
+            options.Show(false);
+            page = optionsFrom;
+            if (page == Page.Title) { titleWords.Layout(4f, -300f); titleDrift.Set(true, 0.1f); }
+            else pauseDrift.Set(true, 0.1f);
+        }
+
+        void Quit()
+        {
+#if UNITY_EDITOR
+            UnityEditor.EditorApplication.isPlaying = false;
+#else
+            Application.Quit();
+#endif
+        }
+
+        /// <summary>Web: the page's title chose (story-new, story, continue, wander). The street resumes in that mode.</summary>
+        public void PageMode(string m)
+        {
+            m = (m ?? "").Trim().ToLowerInvariant();
+            bool returning = page == Page.PageMenu;
+            page = Page.None;
+            Freeze(false);
+            ClearFrozen();
+            bool newStory = m == "story-new";
+            if (newStory) Session.NewStory();
+            var mode = m.StartsWith("story", StringComparison.Ordinal) || m == "continue" ? PlayMode.Story : PlayMode.Wander;
+            if (returning && newStory && !float.IsNaN(Session.StartX)) Session.Place(Session.StartX);
+            else if (m == "continue" && !float.IsNaN(Session.LastX)) Session.Place(Session.LastX);
+            Session.Set(mode);
+            // the page played the film (and its lo-fi) for a story; WANDER / CONTINUE go straight to the street theme
+            if (StreetMusic.Instance != null) StreetMusic.Instance.Restart(m == "story-new" || m == "story");
+            else { StreetMusic.FilmLead = m == "story-new" || m == "story"; StreetMusic.Known = true; }
+            chronicle.Restart(newStory);
+            if (mode == PlayMode.Story) chronicle.Opening(newStory, 2.2f);
+            Debug.Log($"[Ochrebound] page mode: {m} -> {mode}");
+        }
+
+        /// <summary>Web: what the page knows about a saved story (CONTINUE STORY), asked when its title opens.</summary>
+        public bool HasSavedStory => Session.HasStory && Session.BeatsSeen > 0;
+
+        // ---------------------------------------------------------------- per frame
+
+        void Update()
+        {
+            float dt = Mathf.Min(Time.unscaledDeltaTime, 0.1f);
+            t += dt;
+            var k = Keyboard.current;
+            int nav = 0, change = 0, leaf = 0; bool confirm = false, back = false, postcard = false;
+            if (k != null)
+            {
+                if (k.upArrowKey.wasPressedThisFrame || k.wKey.wasPressedThisFrame) nav = -1;
+                if (k.downArrowKey.wasPressedThisFrame || k.sKey.wasPressedThisFrame) nav = 1;
+                if (k.leftArrowKey.wasPressedThisFrame || k.aKey.wasPressedThisFrame) change = -1;
+                if (k.rightArrowKey.wasPressedThisFrame || k.dKey.wasPressedThisFrame) change = 1;
+                confirm = k.enterKey.wasPressedThisFrame || k.numpadEnterKey.wasPressedThisFrame || k.spaceKey.wasPressedThisFrame;
+                back = k.escapeKey.wasPressedThisFrame;
+                if (k.tabKey.wasPressedThisFrame || k.eKey.wasPressedThisFrame) leaf = 1;
+                if (k.qKey.wasPressedThisFrame) leaf = -1;
+                postcard = k.pKey.wasPressedThisFrame;
+            }
+            var pad = Gamepad.current;                                        // the same pages with a controller
+            if (pad != null)
+            {
+                Vector2 st = pad.leftStick.ReadValue();
+                bool stickUp = st.y > 0.6f, stickDown = st.y < -0.6f, stickLeft = st.x < -0.6f, stickRight = st.x > 0.6f;
+                if (pad.dpad.up.wasPressedThisFrame || (stickUp && !padStick)) nav = -1;
+                if (pad.dpad.down.wasPressedThisFrame || (stickDown && !padStick)) nav = 1;
+                if (pad.dpad.left.wasPressedThisFrame || (stickLeft && !padStick)) change = -1;
+                if (pad.dpad.right.wasPressedThisFrame || (stickRight && !padStick)) change = 1;
+                padStick = stickUp || stickDown || stickLeft || stickRight;
+                confirm |= pad.buttonSouth.wasPressedThisFrame;
+                back |= pad.buttonEast.wasPressedThisFrame || (page != Page.None && pad.startButton.wasPressedThisFrame);
+                if (pad.rightShoulder.wasPressedThisFrame) leaf = 1;
+                if (pad.leftShoulder.wasPressedThisFrame) leaf = -1;
+                postcard |= pad.buttonNorth.wasPressedThisFrame;
+                if (page == Page.None && pad.startButton.wasPressedThisFrame && !busy && SceneManager.GetActiveScene().name == StreetScene) StartCoroutine(PauseIn());
+            }
+            if (!busy)
+            {
+                switch (page)
+                {
+                    case Page.Title:
+                        if (nav != 0) titleWords.Move(nav);
+                        if (confirm) titleWords.Confirm();
+                        break;
+                    case Page.Story:
+                        if (nav != 0) storyWords.Move(nav);
+                        if (confirm) storyWords.Confirm();
+                        else if (back || (k != null && k.bKey.wasPressedThisFrame)) CloseStory();
+                        break;
+                    case Page.Pause:
+                        if (nav != 0) pauseWords.Move(nav);
+                        if (confirm) pauseWords.Confirm();
+                        else if (back) Resume();
+                        else if (postcard) KeepPostcard();
+                        break;
+                    case Page.Options:
+                        if (nav != 0 || change != 0 || confirm || back || leaf != 0) options.Keys(nav, change, confirm, back, leaf);
+                        break;
+                    case Page.None:
+                        if (back && SceneManager.GetActiveScene().name == StreetScene) StartCoroutine(PauseIn());
+                        else if (postcard && SceneManager.GetActiveScene().name == StreetScene && !PlayerInput2D.Blocked) Postcard.KeepQuietly();
+                        break;
+                }
+            }
+            // fades
+            bool titleOn = page == Page.Title || page == Page.Story || (page == Page.Options && optionsFrom == Page.Title) || (busy && titleGroup.alpha > 0f && veil.color.a < 0.99f);
+            titleGroup.alpha = Mathf.MoveTowards(titleGroup.alpha, titleOn ? 1f : 0f, dt * (titleOn ? 2.5f : 6f));
+            if (busy && veil.color.a >= 0.99f) titleGroup.alpha = 0f;
+            MenuUi.Show(titleGroup, (page == Page.Title || page == Page.Story) && !busy);
+            titleDrift.Tick(dt); storyDrift.Tick(dt); pauseDrift.Tick(dt);
+            if (keptT > -90f) keptLine.color = Ink.A(Walnut, 0.85f * Mathf.Clamp01(1f - (t - keptT - 3.5f) / 0.8f) * Mathf.Clamp01((t - keptT) / 0.25f));
+            bool pauseOn = page == Page.Pause || (page == Page.Options && optionsFrom == Page.Pause);
+            pauseGroup.alpha = Mathf.MoveTowards(pauseGroup.alpha, pauseOn ? 1f : 0f, dt * 6f);
+            MenuUi.Show(pauseGroup, page == Page.Pause);
+            options.Tick(dt, page == Page.Options ? 1f : 0f);
+            if (menuMusic != null)
+            {   // the title's theme: rises with the title, falls as the colour bleeds in (or the game resumes)
+                bool want = (page == Page.Title || page == Page.Story || (page == Page.Options && optionsFrom == Page.Title)) && !busy
+                            && SettingsService.Current.Soundtrack != Ochrebound.Core.Settings.GameSettings.SoundtrackOff;
+                if (want && !menuMusic.isPlaying) { menuMusic.time = 0f; menuMusic.Play(); }
+                // falls away quickly before the teaser (its own score must not meet the title's theme)
+                float fall = page == Page.Film || busy ? 0.35f : 1.4f;
+                menuMusic.volume = Mathf.MoveTowards(menuMusic.volume, want ? MusicLevel : 0f, dt * MusicLevel / (want ? 1.5f : fall));
+                if (!want && menuMusic.volume <= 0f && menuMusic.isPlaying) menuMusic.Stop();
+            }
+            if (titleGroup.alpha > 0f) { titleWords.Tick(dt); if (page == Page.Story || storyWords.Items[0].Lit > 0f) storyWords.Tick(dt); TickPainting(dt); TickLoading(dt); }
+            if (pauseGroup.alpha > 0f) pauseWords.Tick(dt);
+            if (frozenImg != null && frozenImg.enabled)
+            {
+                sketch = Mathf.MoveTowards(sketch, pauseOn ? 1f : 0f, dt / 0.55f);
+                sketchMat.SetFloat("_Amount", MenuUi.Ease(sketch) * (SettingsService.Current.ReducedMotion ? 0.85f : 1f));
+            }
+        }
+
+        void TickLoading(float dt)
+        {
+            bool show = loadOp != null && !loaded;
+            float a = Mathf.MoveTowards(loadLine.color.a, show ? 0.85f : 0f, dt * 1.5f);
+            loadLine.color = Ink.A(Ink.Brown, a); loadRule.color = Ink.A(Ink.Rubric, a * 0.8f);
+            loadLine.text = $"Preparing the basin  ·  {Mathf.RoundToInt(loadProgress * 100f)} %";
+            ((RectTransform)loadRule.transform).sizeDelta = new Vector2(220f * loadProgress, 7f);
+        }
+
+        void TickPainting(float dt)
+        {
+            if (plate == null) return;
+            bool still = SettingsService.Current.ReducedMotion;
+            // a hand holding a camera over the sketch: the slightest breath of scale, drift and roll (Gemini: "Handmade Breathe")
+            float s = still ? 1.012f : 1.014f + 0.004f * Mathf.Sin(t * Mathf.PI * 2f / 83f);
+            plate.localScale = new Vector3(s, s, 1f);
+            plate.anchoredPosition = still ? Vector2.zero : new Vector2(5f * Mathf.Sin(t * Mathf.PI * 2f / 97f), 3f * Mathf.Sin(t * Mathf.PI * 2f / 71f));
+            plate.localRotation = still ? Quaternion.identity : Quaternion.Euler(0f, 0f, 0.08f * Mathf.Sin(t * Mathf.PI * 2f / 113f));
+            if (shadowPass != null)
+            {   // every ~70 s a soft shade crosses the drawing from left to right over ~30 s, then light again
+                float cyc = Mathf.Repeat(t + 20f, 70f) / 30f;
+                float a = still || cyc > 1f ? 0f : Mathf.Sin(cyc * Mathf.PI) * 0.07f;
+                shadowPass.anchorMin = shadowPass.anchorMax = new Vector2(Mathf.Lerp(0.35f, 1.15f, Mathf.Clamp01(cyc)), 0.55f);
+                shadowPass.GetComponent<RawImage>().color = Ink.A(IronGall, a);
+            }
+            if (fibres != null && canvasRt != null)
+            {
+                var size = canvasRt.rect.size;
+                for (int i = 0; i < fibres.Length; i++)
+                {   // fibres drifting very slowly on a warm breeze through the window light, fading in and out
+                    float ph = fibreSeed[i], u = Mathf.Repeat(t * (0.006f + 0.002f * (i % 4)) + ph, 1f);
+                    float x = Mathf.Lerp(0.2f, 1.05f, u) * size.x, y = (0.25f + 0.55f * Mathf.Repeat(ph * 1.7f, 1f)) * size.y + 22f * Mathf.Sin(t * 0.21f + ph * 6f);
+                    fibres[i].anchoredPosition = new Vector2(x, y);
+                    float a = still ? 0f : 0.22f * Mathf.Sin(u * Mathf.PI) * (0.6f + 0.4f * Mathf.Sin(t * 0.7f + ph * 9f));
+                    fibres[i].GetComponent<RawImage>().color = Ink.A(Walnut, Mathf.Max(0f, a));
+                }
+            }
+            if (birds == null || style == null || style.Birds == null || style.Birds.Length == 0 || still) return;
+            if (t > birdNext)
+            {   // two birds cross the open sky together, a little apart, then nothing for a while
+                birdNext = t + UnityEngine.Random.Range(28f, 46f);
+                float y = UnityEngine.Random.Range(0.74f, 0.88f); bool ltr = UnityEngine.Random.value < 0.6f;
+                for (int i = 0; i < birds.Length; i++)
+                {
+                    birdT0[i] = t + i * 0.7f;
+                    birdFrom[i] = new Vector2(ltr ? 0.42f : 1.03f, y + 0.015f * i);
+                    birdTo[i] = new Vector2(ltr ? 1.03f : 0.42f, y + 0.05f + 0.01f * i);
+                    birds[i].localScale = new Vector3(ltr ? 1f : -1f, 1f, 1f);
+                }
+            }
+            for (int i = 0; i < birds.Length; i++)
+            {
+                float u = (t - birdT0[i]) / 22f;
+                if (u < 0f || u > 1f) { birdImgs[i].color = Ink.A(Walnut, 0f); continue; }
+                var p = Vector2.Lerp(birdFrom[i], birdTo[i], u); p.y += 0.008f * Mathf.Sin(u * 9f + i);
+                birds[i].anchorMin = birds[i].anchorMax = p;
+                birdImgs[i].sprite = style.Birds[(int)((t - birdT0[i]) * 9f) % style.Birds.Length];
+                birdImgs[i].color = Ink.A(Walnut, 0.5f * Mathf.Min(Mathf.Clamp01(u / 0.08f), Mathf.Clamp01((1f - u) / 0.08f)));
+            }
+        }
+    }
+}

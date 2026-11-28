@@ -1,0 +1,358 @@
+using System;
+using System.Collections.Generic;
+using Ochrebound.Core.Performance;
+using Ochrebound.Core.Settings;
+using Ochrebound.Game.Performance;
+using TMPro;
+using UnityEngine;
+using UnityEngine.UI;
+
+namespace Ochrebound.Game.Menu
+{
+    /// <summary>
+    /// OPTIONS (owner, 28 Nov 2026): a warm manuscript ledger over the world, three leaves:
+    ///   Performance (the default): this machine and the tier it was given; Quality, Frame Cap, Resolution, Film Print,
+    ///   World Life, Cool Laptop.
+    ///   Display &amp; Sound: Window, UI Size, Volume, Soundtrack (Original Score / Lo-Fi Ambient / Off), Reduced Motion.
+    ///   Controls: the play keys and the gamepad as they are bound.
+    /// Every change is shown at once (no reload) and kept only on SAVE (owner: "give them save option"); DISCARD returns
+    /// to what was saved. Leaving with unsaved changes asks once: Save and close, Discard, Keep editing.
+    /// The copy is plain and adult: one line per setting, what it does, nothing more.
+    /// Keyboard / gamepad: Up/Down choose a line, Left/Right change it, Enter (A) steps it on, Tab, Q/E or the shoulder
+    /// buttons turn the leaf, Esc (B) closes. Mouse: hover, click the value (or its arrow), the wheel.
+    /// Rows and leaves come and go with the Contextual Drift (MenuUi.Drift).
+    /// </summary>
+    public sealed class OptionsLedger
+    {
+        sealed class Row
+        {
+            public string Label, Note; public Func<string> Value; public Action<int> Change; public bool Static;
+            public RectTransform Rt; public TextMeshProUGUI L, V, Right; public RawImage Rule; public float Lit;
+        }
+
+        public readonly CanvasGroup Group;
+        public Action Closed;
+        readonly MenuStyle style;
+        readonly RectTransform panel, body;
+        readonly TextMeshProUGUI[] tabs = new TextMeshProUGUI[3];
+        readonly RawImage tabRule;
+        readonly TextMeshProUGUI note, status, card, cardHead, head;
+        readonly TextMeshProUGUI[] actions = new TextMeshProUGUI[3];
+        readonly RawImage[] actionRules = new RawImage[3];
+        readonly float[] actionLit = new float[3];
+        readonly List<Row> rows = new List<Row>();
+        public readonly Drift Frame = new Drift(), Leaf = new Drift();
+        int tab, sel;            // sel -1 = the leaf names; rows.Count.. = the footer's words
+        bool asking;             // Esc with unsaved changes: the footer asks
+        static readonly string[] TabNames = { "Performance", "Display & Sound", "Controls" };
+        const float PanelW = 1180f, PanelH = 820f, RowH = 50f;
+        float rowsTop;
+
+        public bool Open => Group.alpha > 0.01f && Group.blocksRaycasts;
+        public bool Asking => asking;
+        public int Tab => tab;
+
+        public OptionsLedger(RectTransform canvas, MenuStyle style)
+        {
+            this.style = style;
+            var root = MenuUi.Stretch(MenuUi.Rect("Options", canvas));
+            Group = MenuUi.Group(root);
+            // the world stays softly visible behind a warm dimming
+            MenuUi.Stretch((RectTransform)MenuUi.Raw(root, "Dim", Texture2D.whiteTexture, Ink.A(Ink.Night, 0.38f)).transform);
+            panel = MenuUi.At(MenuUi.Rect("Ledger", root), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(PanelW, PanelH));
+            var paper = MenuUi.Stretch((RectTransform)MenuUi.Raw(panel, "Parchment", Ink.Paper(), Ink.A(Ink.Parchment, 0.96f)).transform);
+            paper.GetComponent<RawImage>().uvRect = new Rect(0, 0, PanelW / 256f, PanelH / 256f);
+            FrameLines(panel, 14f, 1.6f, 0.55f); FrameLines(panel, 20f, 0.8f, 0.35f);
+            head = MenuUi.Text(panel, "Heading", style.Serif, 26f, Ink.A(Ink.Black, 0.85f), TextAlignmentOptions.Center);
+            head.text = "OPTIONS"; head.characterSpacing = 30f;
+            MenuUi.At((RectTransform)head.transform, new Vector2(0.5f, 1f), new Vector2(0, -42f), new Vector2(600f, 40f));
+            for (int i = 0; i < 3; i++)
+            {
+                var t = MenuUi.Text(panel, "Leaf " + TabNames[i], style.Serif, 21f, Ink.A(Ink.Brown, 0.8f), TextAlignmentOptions.Center);
+                t.text = TabNames[i].ToUpperInvariant(); t.characterSpacing = 14f; tabs[i] = t;
+                var rt = MenuUi.At((RectTransform)t.transform, new Vector2(0.5f, 1f), new Vector2(-300f + 300f * i, -96f), new Vector2(290f, 36f));
+                int k = i;
+                MenuUi.HitArea(rt, () => { }, () => { SetTab(k); sel = -1; });
+            }
+            tabRule = MenuUi.Raw(panel, "Leaf rule", Ink.Hairline(), Ink.A(Ink.Rubric, 0.85f));
+            var sep = MenuUi.Raw(panel, "Rule under the leaves", Texture2D.whiteTexture, Ink.A(Ink.Black, 0.18f));
+            MenuUi.At((RectTransform)sep.transform, new Vector2(0.5f, 1f), new Vector2(0, -132f), new Vector2(PanelW - 120f, 1f));
+            body = MenuUi.Stretch(MenuUi.Rect("Leaf", panel));
+            cardHead = MenuUi.Text(panel, "This machine (head)", style.Serif, 17f, Ink.Rubric, TextAlignmentOptions.TopLeft);
+            cardHead.text = "THIS MACHINE"; cardHead.characterSpacing = 22f;
+            MenuUi.At((RectTransform)cardHead.transform, new Vector2(0, 1), new Vector2(80f, -150f), new Vector2(600f, 24f));
+            card = MenuUi.Text(panel, "This machine", style.SerifItalic, 21f, Ink.A(Ink.Brown, 0.95f), TextAlignmentOptions.TopLeft);
+            card.textWrappingMode = TextWrappingModes.Normal; card.lineSpacing = -8f;
+            MenuUi.At((RectTransform)card.transform, new Vector2(0, 1), new Vector2(80f, -176f), new Vector2(PanelW - 160f, 100f));
+            note = MenuUi.Text(panel, "Note", style.SerifItalic, 22f, Ink.A(Ink.Brown, 0.92f), TextAlignmentOptions.TopLeft);
+            note.textWrappingMode = TextWrappingModes.Normal;
+            MenuUi.At((RectTransform)note.transform, new Vector2(0, 0), new Vector2(80f, 112f), new Vector2(PanelW - 160f, 40f));
+            // the footer: SAVE · DISCARD (· KEEP EDITING when asking), with the state beside it
+            string[] words = { "Save", "Discard", "Keep editing" };
+            for (int i = 0; i < 3; i++)
+            {
+                var a = MenuUi.Text(panel, "Footer " + words[i], style.Serif, 21f, Ink.A(Ink.Brown, 0.8f), TextAlignmentOptions.Left);
+                a.text = words[i].ToUpperInvariant(); a.characterSpacing = 16f; actions[i] = a;
+                var ar = MenuUi.At((RectTransform)a.transform, new Vector2(0, 0), new Vector2(80f + 190f * i, 50f), new Vector2(180f, 34f));
+                ar.pivot = new Vector2(0f, 0.5f);
+                actionRules[i] = MenuUi.Raw(ar, "Rule", Ink.Hairline(), Ink.A(Ink.Rubric, 0.85f));
+                var rr = (RectTransform)actionRules[i].transform; rr.anchorMin = rr.anchorMax = new Vector2(0, 0); rr.pivot = new Vector2(0, 0.5f); rr.anchoredPosition = new Vector2(-2f, 2f);
+                int k = i;
+                MenuUi.HitArea(ar, () => { if (Visible(k)) sel = rows.Count + k; }, () => Act(k));
+            }
+            status = MenuUi.Text(panel, "Now", style.Serif, 16f, Ink.A(Ink.Brown, 0.75f), TextAlignmentOptions.BottomRight);
+            status.characterSpacing = 8f;
+            MenuUi.At((RectTransform)status.transform, new Vector2(1, 0), new Vector2(-80f, 40f), new Vector2(PanelW - 640f, 26f));
+            // the frame's drift: heading, leaves, the machine, the note and the footer (the rows have their own)
+            Frame.Add((RectTransform)head.transform, () => 6f);
+            for (int i = 0; i < 3; i++) { int k = i; Frame.Add((RectTransform)tabs[i].transform, () => 5f + k * 0.1f); }
+            Frame.Add((RectTransform)tabRule.transform, () => 5.5f);
+            Frame.Add((RectTransform)cardHead.transform, () => 4f).Add((RectTransform)card.transform, () => 4.1f);
+            Frame.Add((RectTransform)note.transform, () => 1f);
+            for (int i = 0; i < 3; i++) { int k = i; Frame.Add((RectTransform)actions[i].transform, () => 2f + k * 0.1f); }
+            Frame.Add((RectTransform)status.transform, () => 2.5f);
+            Frame.Snap(false);
+            SetTab(0);
+            PerformanceGovernor.Changed += Refresh;
+            SettingsService.Changed += Refresh;
+        }
+
+        static void FrameLines(RectTransform p, float inset, float w, float a)
+        {
+            var c = Ink.A(Ink.Black, a);
+            void Line(string n, Vector2 amin, Vector2 amax, Vector2 omin, Vector2 omax)
+            {
+                var r = (RectTransform)MenuUi.Raw(p, n, Texture2D.whiteTexture, c).transform;
+                r.anchorMin = amin; r.anchorMax = amax; r.offsetMin = omin; r.offsetMax = omax;
+            }
+            Line("Frame top", new Vector2(0, 1), new Vector2(1, 1), new Vector2(inset, -inset - w), new Vector2(-inset, -inset));
+            Line("Frame bottom", new Vector2(0, 0), new Vector2(1, 0), new Vector2(inset, inset), new Vector2(-inset, inset + w));
+            Line("Frame left", new Vector2(0, 0), new Vector2(0, 1), new Vector2(inset, inset), new Vector2(inset + w, -inset));
+            Line("Frame right", new Vector2(1, 0), new Vector2(1, 1), new Vector2(-inset - w, inset), new Vector2(-inset, -inset));
+        }
+
+        static string Pct(float v) => Mathf.RoundToInt(v * 100f) + " %";
+        static GameSettings S => SettingsService.Current;
+
+        static string TierName(int q) => q < 0 ? $"Auto · {HardwareClassifier.Label(HardwareProfiler.Detected)}" : HardwareClassifier.Label((QualityTier)q);
+        static string PrintName(PrintMode p) => p == PrintMode.Full ? "Full" : p == PrintMode.StillGrain ? "Still grain" : "Off";
+        static string LifeName(MotionDensity m) => m == MotionDensity.Minimal ? "Quiet" : m == MotionDensity.Standard ? "Lively" : "Bustling";
+        static string TrackName(int t) => t == GameSettings.SoundtrackLoFi ? "Lo-Fi Ambient" : t == GameSettings.SoundtrackOff ? "Off" : "Original Score";
+        static TierSettings TierDefaults => HardwareClassifier.Settings(PerformanceGovernor.ActiveTier);
+
+        static int Cycle(int[] vals, int cur, int d) { int i = Array.IndexOf(vals, cur); if (i < 0) i = 0; return vals[(i + d + vals.Length) % vals.Length]; }
+        static float Cycle(float[] vals, float cur, int d)
+        {
+            int i = 0; float best = float.MaxValue;
+            for (int k = 0; k < vals.Length; k++) { float dd = Mathf.Abs(vals[k] - cur); if (dd < best) { best = dd; i = k; } }
+            return vals[(i + d + vals.Length) % vals.Length];
+        }
+
+        static void Edit(Action<GameSettings> e) => SettingsService.Preview(e);
+
+        void SetTab(int t)
+        {
+            tab = (t + 3) % 3;
+            Leaf.Clear();
+            foreach (Transform c in body) UnityEngine.Object.Destroy(c.gameObject);
+            rows.Clear();
+            card.gameObject.SetActive(tab == 0); cardHead.gameObject.SetActive(tab == 0);
+            rowsTop = tab == 0 ? -282f : -170f;
+            if (tab == 0)
+            {
+                Add("Quality", "Auto fits this machine and steps down quietly if the frame rate struggles.",
+                    () => TierName(S.Quality), d => Edit(s => s.Quality = Cycle(new[] { -1, 0, 1, 2, 3 }, s.Quality, d)));
+                Add("Frame Cap", LaunchArgs.Web
+                        ? $"The highest frame rate. The browser draws on whole refreshes of this {HardwareProfiler.DisplayHz:0} Hz display."
+                        : "The highest frame rate. Lower runs cooler and quieter.",
+                    () => S.FpsCap < 0 ? $"Auto · {TierDefaults.FpsCap} fps" : S.FpsCap == 0 ? "Display rate (VSync)" : S.FpsCap + " fps",
+                    d => Edit(s => s.FpsCap = Cycle(GameSettings.FpsCaps, s.FpsCap, d)));
+                Add("Resolution", "How sharply each frame is drawn before it fills the window. Lower runs cooler.",
+                    () => S.RenderScale <= 0f ? $"Auto · {Pct(TierDefaults.RenderScale)}" : Pct(S.RenderScale),
+                    d => Edit(s => s.RenderScale = Cycle(GameSettings.RenderScales, s.RenderScale, d)));
+                Add("Film Print", "The grain and warmth of a film print over the picture.",
+                    () => S.Print < 0 ? $"Auto · {PrintName(TierDefaults.Print)}" : PrintName((PrintMode)S.Print),
+                    d => Edit(s => s.Print = Cycle(new[] { -1, 0, 1, 2 }, s.Print, d)));
+                Add("World Life", "How many townsfolk, birds and drifting motes are at work around you.",
+                    () => S.Motion < 0 ? $"Auto · {LifeName(TierDefaults.Motion)}" : LifeName((MotionDensity)S.Motion),
+                    d => Edit(s => s.Motion = Cycle(new[] { -1, 0, 1, 2 }, s.Motion, d)));
+                Add("Cool Laptop", "Holds 45 fps, lightens the effects and rests when the window is in the background.",
+                    () => S.CoolLaptop ? "On" : "Off", d => Edit(s => s.CoolLaptop = !s.CoolLaptop));
+            }
+            else if (tab == 1)
+            {
+                Add("Window", LaunchArgs.Web ? "Full screen in the browser. Esc returns to the page." : "Full screen, or a window you can resize.",
+                    () => (LaunchArgs.Web ? WebSync.Fullscreen : S.Fullscreen) ? "Full screen" : "Windowed",
+                    d => { if (LaunchArgs.Web) Screen.fullScreen = !WebSync.Fullscreen; else Edit(s => s.Fullscreen = !s.Fullscreen); });
+                Add("UI Size", "The size of the menus and the words on screen.",
+                    () => Pct(S.UiScale), d => Edit(s => s.UiScale = Cycle(GameSettings.UiScales, s.UiScale, d)));
+                Add("Volume", "The overall loudness of the game.", () => Pct(S.Master), d => Edit(s => s.Master = GameSettings.StepVolume(s.Master, d)));
+                Add("Soundtrack", "The original score, the calm lo-fi track, or no music.",
+                    () => TrackName(S.Soundtrack), d => Edit(s => s.Soundtrack = Cycle(new[] { GameSettings.SoundtrackOriginal, GameSettings.SoundtrackLoFi, GameSettings.SoundtrackOff }, s.Soundtrack, d)));
+                Add("Reduced Motion", "Calmer menus and camera: no drifting, swaying or shaking.",
+                    () => S.ReducedMotion ? "On" : "Off", d => Edit(s => s.ReducedMotion = !s.ReducedMotion));
+                AddStatic("Framing", "Composed for 16:9 to 21:9. Other shapes get clean bars, never a cropped view.", "16:9 to 21:9");
+            }
+            else
+            {
+                AddStatic("Walk", "Walking only. Kai keeps close to Ishia.", "A / D   ·   ← / →   ·   Stick");
+                AddStatic("Jump", "A short hop over a step or a gap.", "Space   ·   A");
+                AddStatic("Climb", "Up a stair or path into the distance, where one invites you.", "W   ·   ↑   ·   D-pad up");
+                AddStatic("Come down", "Back down to the street.", "S   ·   ↓   ·   D-pad down");
+                AddStatic("Keep a Postcard", "A clean picture of the view, saved for you.", "P   ·   Y");
+                AddStatic("Pause", "Pause the world and open this ledger.", "Esc   ·   Start");
+            }
+            for (int i = 0; i < 3; i++) tabs[i].color = i == tab ? Ink.Rubric : Ink.A(Ink.Brown, 0.75f);
+            tabs[tab].ForceMeshUpdate();
+            var tr = (RectTransform)tabRule.transform; float tw = tabs[tab].preferredWidth;
+            tr.anchorMin = tr.anchorMax = new Vector2(0.5f, 1f); tr.pivot = new Vector2(0f, 0.5f);
+            tr.sizeDelta = new Vector2(tw, 8f); tr.anchoredPosition = new Vector2(-300f + 300f * tab - tw * 0.5f, -136f);
+            sel = Mathf.Clamp(sel, -1, rows.Count - 1);
+            // the new leaf's rows sweep in, one after another (a new leaf starts hidden and drifts in)
+            for (int i = 0; i < rows.Count; i++) { int k = i; Leaf.Add(rows[i].Rt, () => k); }
+            Leaf.Snap(false);
+            Leaf.Set(Frame.Shown, Frame.Shown ? 0.02f : 0f);
+            Refresh();
+        }
+
+        void Add(string label, string noteText, Func<string> value, Action<int> change) => rows.Add(MakeRow(label, noteText, value, change, false));
+        void AddStatic(string label, string noteText, string value) => rows.Add(MakeRow(label, noteText, () => value, null, true));
+
+        Row MakeRow(string label, string noteText, Func<string> value, Action<int> change, bool isStatic)
+        {
+            var r = new Row { Label = label, Note = noteText, Value = value, Change = change, Static = isStatic };
+            int index = rows.Count;
+            r.Rt = MenuUi.At(MenuUi.Rect(label, body), new Vector2(0.5f, 1f), new Vector2(0f, rowsTop - index * RowH), new Vector2(PanelW - 160f, RowH));
+            r.L = MenuUi.Text(r.Rt, "Label", style.Serif, 25f, Ink.A(Ink.Black, 0.85f), TextAlignmentOptions.Left); r.L.text = label;
+            MenuUi.Stretch((RectTransform)r.L.transform);
+            r.V = MenuUi.Text(r.Rt, "Value", isStatic ? style.Serif : style.SerifItalic, 25f, Ink.A(Ink.Brown, 0.95f), TextAlignmentOptions.Right);
+            var vr = MenuUi.Stretch((RectTransform)r.V.transform); vr.offsetMax = new Vector2(isStatic ? 0f : -34f, 0f);
+            if (!isStatic)
+            {
+                r.Right = MenuUi.Text(r.Rt, "More", style.Serif, 20f, Ink.A(Ink.Brown, 0f), TextAlignmentOptions.Right); r.Right.text = "→";
+                MenuUi.At((RectTransform)r.Right.transform, new Vector2(1, 0.5f), new Vector2(0, 0), new Vector2(26f, RowH));
+                MenuUi.HitArea((RectTransform)r.Right.transform, () => Focus(index), () => { Focus(index); r.Change?.Invoke(1); Refresh(); });
+            }
+            r.Rule = MenuUi.Raw(r.Rt, "Rule", Ink.Hairline(), Ink.A(Ink.Rubric, 0.8f));
+            var rr = (RectTransform)r.Rule.transform; rr.anchorMin = rr.anchorMax = new Vector2(0, 0); rr.pivot = new Vector2(0, 0.5f); rr.anchoredPosition = new Vector2(-2f, 6f);
+            MenuUi.HitArea(r.Rt, () => Focus(index), () => { Focus(index); if (!r.Static) { r.Change?.Invoke(1); Refresh(); } }, d => { Focus(index); if (!r.Static) { r.Change?.Invoke(d); Refresh(); } });
+            return r;
+        }
+
+        void Focus(int i) { if (!asking) sel = i; }
+
+        bool Visible(int action) => action < 2 || asking;
+
+        public void Refresh()
+        {
+            foreach (var r in rows) r.V.text = r.Value();
+            if (tab == 0)
+            {
+                var p = HardwareProfiler.Profile;
+                string mem = p.SystemMemoryMB > 0 ? (LaunchArgs.Web ? $"about {Mathf.RoundToInt(p.SystemMemoryMB / 1024f)} GB (as the browser reports it)" : $"{Mathf.RoundToInt(p.SystemMemoryMB / 1024f)} GB") : "not reported";
+                string gpu = string.IsNullOrEmpty(p.GpuName) ? "not reported by the browser" : p.GpuName;
+                string active = PerformanceGovernor.ActiveTier != HardwareProfiler.Detected && (QualityPreset)S.Quality == QualityPreset.Auto && PerformanceGovernor.WatchdogSteps > 0
+                    ? $"   ·   now <color=#9A3B22>{HardwareClassifier.Label(PerformanceGovernor.ActiveTier)}</color> to hold the frame rate" : "";
+                card.text = $"Graphics: {gpu}\nProcessor: {HardwareProfiler.Cpu}   ·   Memory: {mem}" + (p.BatteryKnown ? (p.OnBattery ? "   ·   on battery" : "   ·   plugged in") : "") +
+                            $"\nSuggested: <color=#9A3B22>{HardwareClassifier.Label(HardwareProfiler.Detected)}</color> ({HardwareProfiler.Reason}){active}";
+            }
+            var c = PerformanceGovernor.Current;
+            bool dirty = SettingsService.Dirty;
+            status.text = PerformanceGovernor.StoodDown ? "AUTOMATION RUN: THE GAME RUNS AS AUTHORED"
+                : (dirty ? "<color=#9A3B22>UNSAVED CHANGES</color>  ·  " : "SAVED  ·  ") +
+                  $"{HardwareClassifier.Label(PerformanceGovernor.ActiveTier).ToUpperInvariant()}  ·  {(c.FpsCap == 0 ? "VSYNC" : c.FpsCap + " FPS")}  ·  {Pct(c.RenderScale)}";
+        }
+
+        public void Show(bool on)
+        {
+            MenuUi.Show(Group, on);
+            asking = false;
+            if (on) { sel = Mathf.Min(sel, rows.Count - 1); if (sel < 0 && rows.Count > 0) sel = 0; Refresh(); }
+            Frame.Set(on, on ? 0.12f : 0f);         // after the page under it has begun to leave
+            Leaf.Set(on, on ? 0.16f : 0f);
+        }
+
+        void Act(int k)
+        {
+            switch (k)
+            {
+                case 0: SettingsService.Commit(); Debug.Log("[Ochrebound] options saved"); if (asking) { asking = false; Closed?.Invoke(); } break;
+                case 1: SettingsService.Revert(); Debug.Log("[Ochrebound] options discarded: back to the saved settings"); if (asking) { asking = false; Closed?.Invoke(); } else SetTab(tab); break;
+                case 2: asking = false; sel = Mathf.Clamp(sel, 0, rows.Count - 1); break;
+            }
+            Refresh();
+        }
+
+        /// <summary>Close (Esc / B): straight away when nothing is unsaved, otherwise ask once.</summary>
+        public void RequestClose()
+        {
+            if (asking) { Act(2); return; }                  // Esc while asking = keep editing
+            if (!SettingsService.Dirty) { Closed?.Invoke(); return; }
+            asking = true; sel = rows.Count;                 // the footer asks; SAVE is chosen
+        }
+
+        /// <summary>Keys while open. leaf: -1 / +1 turns the leaf.</summary>
+        public void Keys(int nav, int change, bool confirm, bool back, int leaf)
+        {
+            if (back) { RequestClose(); return; }
+            int footer = rows.Count, last = footer + (asking ? 2 : 1);
+            if (asking)
+            {   // only the footer answers while asking
+                if (change != 0 || nav != 0) sel = Mathf.Clamp(sel + (change != 0 ? change : nav), footer, last);
+                if (confirm) Act(sel - footer);
+                return;
+            }
+            if (leaf != 0) { SetTab(tab + leaf); return; }
+            if (nav != 0) sel = Mathf.Clamp(sel + nav, -1, last);
+            if (sel < 0) { if (change != 0) SetTab(tab + change); if (confirm) SetTab(tab + 1); return; }
+            if (sel >= footer)
+            {
+                if (change != 0) sel = Mathf.Clamp(sel + change, footer, last);
+                if (confirm) Act(sel - footer);
+                return;
+            }
+            var r = rows[sel];
+            if (r.Static) return;
+            if (change != 0) { r.Change?.Invoke(change); Refresh(); }
+            else if (confirm) { r.Change?.Invoke(1); Refresh(); }
+        }
+
+        public void Tick(float dt, float alphaTarget)
+        {
+            Group.alpha = Mathf.MoveTowards(Group.alpha, alphaTarget, dt * (alphaTarget > Group.alpha ? 5f : 3.5f));
+            Frame.Tick(dt); Leaf.Tick(dt);
+            for (int i = 0; i < rows.Count; i++)
+            {
+                var r = rows[i];
+                r.Lit = Mathf.MoveTowards(r.Lit, i == sel ? 1f : 0f, dt * 5f);
+                float e = MenuUi.Ease(r.Lit);
+                r.L.color = Color.Lerp(Ink.A(Ink.Black, 0.85f), Ink.Rubric, r.Static ? 0f : e);
+                r.L.ForceMeshUpdate();
+                ((RectTransform)r.Rule.transform).sizeDelta = new Vector2(r.L.preferredWidth * e, 8f);
+                r.Rule.uvRect = new Rect(0, 0, Mathf.Max(0.001f, e), 1);
+                if (r.Right != null) r.Right.color = Ink.A(Ink.Rubric, 0.85f * e);
+            }
+            bool dirty = SettingsService.Dirty;
+            for (int i = 0; i < 3; i++)
+            {
+                bool vis = Visible(i);
+                actions[i].gameObject.SetActive(vis);
+                if (!vis) continue;
+                bool chosen = sel == rows.Count + i;
+                actionLit[i] = Mathf.MoveTowards(actionLit[i], chosen ? 1f : 0f, dt * 5f);
+                float e = MenuUi.Ease(actionLit[i]);
+                float rest = i < 2 ? (dirty ? 0.85f : 0.35f) : 0.85f;            // SAVE and DISCARD stay faint when there is nothing to keep
+                actions[i].color = Color.Lerp(Ink.A(Ink.Brown, rest), Ink.Rubric, e);
+                actions[i].ForceMeshUpdate();
+                ((RectTransform)actionRules[i].transform).sizeDelta = new Vector2(actions[i].preferredWidth * e, 8f);
+                actionRules[i].uvRect = new Rect(0, 0, Mathf.Max(0.001f, e), 1);
+            }
+            for (int i = 0; i < 3; i++) tabs[i].color = i == tab ? (sel < 0 ? Ink.Rubric : Ink.A(Ink.Rubric, 0.8f)) : Ink.A(Ink.Brown, 0.75f);
+            note.text = asking ? "Keep the changes you made?"
+                : sel >= 0 && sel < rows.Count ? rows[sel].Note
+                : sel == rows.Count ? (dirty ? "Keep these settings." : "Nothing to save.")
+                : sel == rows.Count + 1 ? (dirty ? "Return to the settings you saved." : "Nothing to discard.")
+                : "Turn the leaf with Tab, Q / E or the shoulder buttons.";
+        }
+    }
+}

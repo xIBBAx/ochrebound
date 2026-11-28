@@ -794,8 +794,9 @@ namespace Ochrebound.EditorTools
 
         [Serializable] class GL3 { public string key, relief; public bool laugh; public string[] files, flows; public int[] box, tex; public float[] local_m; }
         [Serializable] class GL4 { public string key, file; public bool laugh; public int frames; }
-        [Serializable] class GJ4 { public int version; public float fps, scale, deck_y_px, layer_factor, ppm_tex, look_radius, look_scale; public float[] mist_waist; public int[] size_px, box, tex;
-                                   public int canvas_x0, canvas_y0; public float[] neck_px, local_m; public string plane, name, kind, relief; public GL4[] loops; }
+        // box as floats: the revived second Titan's box starts a fractional view row above the old one (tools/art/titan_east.py)
+        [Serializable] class GJ4 { public int version; public float fps, scale, deck_y_px, layer_factor, ppm_tex, look_radius, look_scale; public float[] mist_waist, box; public int[] size_px, tex;
+                                   public int canvas_x0, canvas_y0; public float[] neck_px, local_m; public string plane, name, kind, relief, cull; public GL4[] loops; }
         [Serializable] class GJ3 { public int version; public float fps, scale, flow_max_px, deck_y_px, layer_factor, ppm_tex; public int[] size_px;
                                    public int canvas_x0, canvas_y0; public float[] neck_px; public string plane, name; public GL3[] loops; }
 
@@ -918,9 +919,13 @@ namespace Ochrebound.EditorTools
             var ti = (TextureImporter)AssetImporter.GetAtPath(rp);
             var tw = ti.GetPlatformTextureSettings("WebGL");
             if (tw.overridden) { tw.overridden = false; ti.SetPlatformTextureSettings(tw); ti.SaveAndReimport(); }   // never crunched: he is this drawing whenever he is still
-            var go = new GameObject(titan ? "The Titan" : $"Giant ({gj.name ?? key})"); go.transform.SetParent(host, false);
+            // Orom-Bael keeps the name every tool knows; the revived Titan of the east is named by its own (28 Nov 2026)
+            string goName = !titan ? $"Giant ({gj.name ?? key})" : key == "giant_T" ? "The Titan" : $"The Titan ({gj.name ?? key})";
+            if (titan && key != "giant_T") host.name = $"Plane Titan ({gj.name ?? key})";
+            var go = new GameObject(goName); go.transform.SetParent(host, false);
             var sr = go.AddComponent<SpriteRenderer>(); sr.sharedMaterial = mat; sr.sortingOrder = ord; sr.sprite = rest;
             var ga = go.AddComponent<GiantActor>(); ga.Titan = titan; ga.DisplayName = gj.name ?? key; ga.KeyFps = 24f;
+            ga.StrictCull = gj.cull == "strict";         // decodes nothing while he is out of the view (GiantActor)
             ga.Rest = rest; ga.VideoSize = new Vector2Int(wp, 2 * hp);
             Vector3 lpos;
             if (titan) lpos = new Vector3(gj.local_m[0], gj.local_m[1], 0f);
@@ -944,8 +949,43 @@ namespace Ochrebound.EditorTools
                 if (gj.look_scale > 0f) ga.LookScale = gj.look_scale;
                 if (gj.mist_waist != null && gj.mist_waist.Length == 2) ga.MistWaist = new Vector2(gj.mist_waist[0], gj.mist_waist[1]);
                 AddPalaceFront(root, key, host, ord + 1);
+                AddRidge(root, key, go.transform, ord + 1);
                 AddTitanEcho(ga, host, planeOrder, unusedMat);
             }
+        }
+
+        /// <summary>Adds (or rebuilds) one video giant in the OPEN Hero Frame scene without rebuilding the street (28 Nov
+        /// 2026: the revived second Titan, flipbooks/giant_TA), then points the giant director at every giant and Titan echo
+        /// and saves the scene. A full Build() makes the same objects (it walks every flipbooks/giant_* folder).
+        ///     Ochrebound.EditorTools.HeroFrameBuilder.AddVideoGiant("giant_TA")</summary>
+        public static string AddVideoGiant(string key)
+        {
+            var scene = UnityEngine.SceneManagement.SceneManager.GetActiveScene();
+            if (scene.path != ScenePath) return "REFUSED: open " + ScenePath + " first (active: " + scene.path + ")";
+            if (EditorApplication.isPlayingOrWillChangePlaymode) return "REFUSED: leave Play mode first";
+            var meta = JsonUtility.FromJson<MetaJ>(File.ReadAllText(Dir + "/hero_frame.json"));
+            ppm = meta.ppm; pad = meta.pad_px; plateW = meta.plate_px[0]; plateH = meta.plate_px[1];
+            Vector2 refCam = new Vector2(plateW / ppm / 2f, plateH / ppm / 2f);
+            var planeOrder = new System.Collections.Generic.Dictionary<string, int> { { "L0", -100 }, { "L1", -90 }, { "L2", -80 }, { "L3", -60 }, { "L4", -30 }, { "L5", 40 } };
+            var gj = JsonUtility.FromJson<GJ4>(File.ReadAllText($"{Dir}/flipbooks/{key}/{key}_video.json"));
+            string name = gj.name ?? key;
+            int removed = 0;
+            foreach (var t in UnityEngine.Object.FindObjectsByType<Transform>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+                if (t != null && t.parent == null && (t.name == $"Plane Titan ({name})")) { UnityEngine.Object.DestroyImmediate(t.gameObject); removed++; }
+            foreach (var ga in UnityEngine.Object.FindObjectsByType<GiantActor>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+                if (ga != null && ga.DisplayName == name) { UnityEngine.Object.DestroyImmediate(ga.gameObject); removed++; }
+            var mat = Mat("HeroFrame_Giant", "Ochrebound/GiantLit");
+            Transform l2 = null;
+            foreach (var pl in UnityEngine.Object.FindObjectsByType<ParallaxLayer>(FindObjectsSortMode.None)) if (pl.name.Contains("L2")) { l2 = pl.transform; break; }
+            AddGiantVideo($"{Dir}/flipbooks", key, l2, planeOrder["L2"] + 1, planeOrder, refCam, mat, ProjectSetup.SpriteUnlit);
+            var dir = UnityEngine.Object.FindAnyObjectByType<GiantDirector>();
+            var giants = UnityEngine.Object.FindObjectsByType<GiantActor>(FindObjectsSortMode.None);
+            System.Array.Sort(giants, (a, b) => string.CompareOrdinal(a.name, b.name));
+            if (dir != null) { dir.Giants = giants; dir.Echoes = UnityEngine.Object.FindObjectsByType<TitanEcho>(FindObjectsSortMode.None); EditorUtility.SetDirty(dir); }
+            EditorSceneManager.MarkSceneDirty(scene);
+            EditorSceneManager.SaveScene(scene);
+            var names = new System.Text.StringBuilder(); foreach (var g in giants) names.Append(g.name).Append(" | ");
+            return $"{key} ({name}) added; {removed} old object(s) replaced; director: {(dir != null ? dir.Giants.Length + " giants, " + dir.Echoes.Length + " echoes" : "MISSING")}; {names}";
         }
 
         [Serializable] class PalaceJ { public int[] canvas_px, size; }
@@ -966,6 +1006,28 @@ namespace Ochrebound.EditorTools
             var sr = go.AddComponent<SpriteRenderer>(); sr.sprite = sp; sr.sortingOrder = order;
             sr.sharedMaterial = m != null ? m : Mat("HeroFrame_Sprite", "Ochrebound/WorldLit");
             var w = W(pj.canvas_px[0], pj.canvas_px[1]); go.transform.localPosition = new Vector3(w.x, w.y, 0f);
+        }
+
+        [Serializable] class RidgeJ { public string file; public float ppm; public float[] local_top_left_m; }
+
+        /// <summary>The stone a Titan rises from (28 Nov 2026, Ashkar-Dun's eastern ridge, tools/art/east_ridge.py): painted
+        /// from the far range's own brushwork, parented to the Titan (his plane, his parallax), drawn in front of his base
+        /// with the L1 plane's material, a hair behind his echo's dust and birds on the same order.</summary>
+        static void AddRidge(string root, string key, Transform titan, int order)
+        {
+            string jp = $"{root}/{key}/ridge.json";
+            if (!File.Exists(jp)) return;
+            var rj = JsonUtility.FromJson<RidgeJ>(File.ReadAllText(jp));
+            string png = $"{root}/{key}/{rj.file}";
+            if (!File.Exists(png)) { Debug.LogWarning($"[builder] {key}: {png} is missing: the Titan has no ridge"); return; }
+            var sp = WorldPainterly.Import(png, rj.ppm, new Vector2(0f, 1f), 2048, false, null, 512, true);
+            Material m = null;
+            foreach (var pl in UnityEngine.Object.FindObjectsByType<ParallaxLayer>(FindObjectsSortMode.None))
+                if (pl.name == "Plane L1") { var r = pl.GetComponentInChildren<SpriteRenderer>(); if (r != null) { m = r.sharedMaterial; break; } }
+            var go = new GameObject("Eastern ridge (the Scar)"); go.transform.SetParent(titan, false);
+            var sr = go.AddComponent<SpriteRenderer>(); sr.sprite = sp; sr.sortingOrder = order;
+            sr.sharedMaterial = m != null ? m : Mat("HeroFrame_Sprite", "Ochrebound/WorldLit");
+            go.transform.localPosition = new Vector3(rj.local_top_left_m[0], rj.local_top_left_m[1], 0.01f);
         }
 
         /// <summary>The Titan's laugh felt at its size: the painting's ink birds burst off the range around its face and
@@ -1259,9 +1321,251 @@ namespace Ochrebound.EditorTools
             Debug.Log($"Ochrebound: siblings wired ({pts.Count} places worth a glance)");
             AddOccluders();
             AddStreetDepth(ie, ke);
+            Debug.Log("Ochrebound: " + ClimbParts());
+            Debug.Log("Ochrebound: " + SkyBackstopParts());
         }
 
-        [Serializable] class OccJ { public string file; public int[] rect_tex, tex_size; public int order; public string[] raise; }
+        /// <summary>The sky has no holes at any aspect (28 Nov 2026: at 21:9 a camera between x 42 and 53 saw the clear colour
+        /// through a sliver at the top right, where one sky panel ends and the next one's feathered edge is still clear).
+        /// Behind every sky panel a mirror of that panel is laid against its right edge (and one against the first panel's
+        /// left edge): continuous at the seam (a mirror), the same paint and grain, never in front of anything.</summary>
+        public static string AddSkyBackstop()
+        {
+            var scene = UnityEngine.SceneManagement.SceneManager.GetActiveScene();
+            if (scene.path != ScenePath) return "REFUSED: open " + ScenePath + " first (active: " + scene.path + ")";
+            if (EditorApplication.isPlayingOrWillChangePlaymode) return "REFUSED: leave Play mode first";
+            string r = SkyBackstopParts();
+            EditorSceneManager.MarkSceneDirty(scene);
+            EditorSceneManager.SaveScene(scene);
+            return r;
+        }
+
+        static string SkyBackstopParts()
+        {
+            var l0 = GameObject.Find("Plane L0");
+            if (l0 == null) return "sky backstop: no Plane L0";
+            int removed = 0;
+            foreach (var t in l0.GetComponentsInChildren<Transform>(true))
+                if (t != null && t.name.StartsWith("Sky backstop")) { UnityEngine.Object.DestroyImmediate(t.gameObject); removed++; }
+            var panels = new System.Collections.Generic.List<SpriteRenderer>();
+            foreach (Transform c in l0.transform)
+                if ((c.name == "L0" || c.name.StartsWith("L0 (panel")) && c.GetComponent<SpriteRenderer>() is SpriteRenderer sr && sr.sprite != null) panels.Add(sr);
+            panels.Sort((a, b) => a.transform.localPosition.x.CompareTo(b.transform.localPosition.x));
+            int made = 0;
+            for (int i = 0; i < panels.Count; i++)
+            {
+                var src = panels[i]; float w = src.sprite.rect.width / src.sprite.pixelsPerUnit;
+                foreach (int side in i == 0 ? new[] { -1, 1 } : new[] { 1 })
+                {
+                    var go = new GameObject($"Sky backstop ({src.name}, {(side > 0 ? "right" : "left")})"); go.transform.SetParent(l0.transform, false);
+                    var lp = src.transform.localPosition;
+                    // flipX mirrors about the sprite's pivot (its left edge): set at +2w it spans [w, 2w] right of the panel
+                    go.transform.localPosition = new Vector3(lp.x + (side > 0 ? 2f * w : 0f), lp.y, lp.z);
+                    go.transform.localScale = src.transform.localScale;
+                    var b = go.AddComponent<SpriteRenderer>(); b.sprite = src.sprite; b.sharedMaterial = src.sharedMaterial; b.flipX = true;
+                    b.sortingOrder = -110;
+                    made++;
+                }
+            }
+            return $"sky backstop: {made} mirrored panels behind {panels.Count} sky panels ({removed} old replaced)";
+        }
+
+        /// <summary>The dye-makers' stair and THE HIGH PARAPET into the open street scene (28 Nov 2026), without rebuilding the
+        /// rest: Build runs the same ClimbParts.</summary>
+        public static string AddClimb()
+        {
+            var scene = UnityEngine.SceneManagement.SceneManager.GetActiveScene();
+            if (scene.path != ScenePath) return "REFUSED: open " + ScenePath + " first (active: " + scene.path + ")";
+            if (EditorApplication.isPlayingOrWillChangePlaymode) return "REFUSED: leave Play mode first";
+            var meta = JsonUtility.FromJson<MetaJ>(File.ReadAllText(Dir + "/hero_frame.json"));
+            ppm = meta.ppm; pad = meta.pad_px; plateW = meta.plate_px[0]; plateH = meta.plate_px[1];
+            string r = ClimbParts() + "; " + FigCrownTop();
+            EditorSceneManager.MarkSceneDirty(scene);
+            EditorSceneManager.SaveScene(scene);
+            return r;
+        }
+
+        /// <summary>The stair's occluders (the balustrade and finial, the pot of jasmine, the ivy: off until a child climbs),
+        /// the landing cut out as the High Parapet's perch (its own object at the place it was cut from, off until the
+        /// vista), the climb and the vista, the inked W at the stair's foot and sunlit motes drifting up the steps
+        /// (tools/art/occluders.py stair_*; World.DepthClimbPath, World.VistaOverlookZone).</summary>
+        [Serializable] class CrownJ { public string file; public int tex_left_px, tex_bottom_row, tex_h, order; }
+
+        /// <summary>The fig over the dye-makers' stair, whole (owner, 28 Nov 2026: "show everything completely, nothing should
+        /// be cut in half"): the street's painting ends in a straight line through the fig's crown, which the crane to the
+        /// High Parapet lowers into view; tools/art/fig_crown_top.py paints the rest of the crown (one sprite, joined to the
+        /// plate along a minimum-difference seam), placed here on panel 4's plate with that plate's own material.</summary>
+        static string FigCrownTop()
+        {
+            foreach (var t in UnityEngine.Object.FindObjectsByType<Transform>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+                if (t != null && t.name == "Fig crown (top)") UnityEngine.Object.DestroyImmediate(t.gameObject);
+            string pdir = Dir + "/Panel4", jp = pdir + "/crown_top.json";
+            if (!File.Exists(jp)) { Debug.LogError("Ochrebound: no Panel4/crown_top.json (tools/art/fig_crown_top.py)"); return "crown: MISSING"; }
+            var cj = JsonUtility.FromJson<CrownJ>(File.ReadAllText(jp));
+            var plane = FindRenderer("L4 (panel 4)", "Plane L4");
+            if (plane == null) { Debug.LogError("Ochrebound: fig crown: no street plane for panel 4"); return "crown: no plane"; }
+            float ppu = ppm * PlaneScale();
+            var sp = WorldPainterly.Import($"{pdir}/{cj.file}", ppu, Vector2.zero, 4096, true, Dir + "/mask_r.png", 2048);
+            var go = new GameObject("Fig crown (top)");
+            go.transform.SetParent(plane.transform, false);
+            go.transform.localPosition = new Vector3(cj.tex_left_px / ppu, (cj.tex_h - cj.tex_bottom_row) / ppu, 0f);
+            var sr = go.AddComponent<SpriteRenderer>(); sr.sprite = sp; sr.sharedMaterial = plane.sharedMaterial; sr.sortingOrder = cj.order;
+            return $"crown: {sp.texture.width}x{sp.texture.height} at {go.transform.position}";
+        }
+
+        static string ClimbParts()
+        {
+            int removed = 0;
+            foreach (var t in UnityEngine.Object.FindObjectsByType<Transform>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+                if (t != null && (t.name == "Dye-makers' Steps (W climb)" || t.name == "The High Parapet (vista)" || t.name == "High Parapet perch"
+                    || t.name == "Sunlit motes up the dye-makers' steps" || t.name.StartsWith("Occluder stair_")))
+                { UnityEngine.Object.DestroyImmediate(t.gameObject); removed++; }
+            string pdir = Dir + "/Panel4", jp = pdir + "/occluders.json";
+            if (!File.Exists(jp)) return "climb: no Panel4/occluders.json";
+            var plane = FindRenderer("L4 (panel 4)", "Plane L4");
+            if (plane == null) return "climb: no street plane for panel 4";
+            string maskR = Dir + "/mask_r.png";
+            var lit = Mat("HeroFrame_Plate", "Ochrebound/WorldLit");
+            float ppu = ppm * PlaneScale();
+            var occ = new System.Collections.Generic.List<SpriteRenderer>();
+            string text = File.ReadAllText(jp);
+            foreach (var name in Keys(text))
+            {
+                var oj = JsonUtility.FromJson<OccJ>(Obj(text, name));
+                if (!oj.climb) continue;
+                string path = $"{pdir}/{oj.file}";
+                var sp = WorldPainterly.Import(path, ppu, Vector2.zero, 2048, true, maskR, 2048);
+                if (AssetImporter.GetAtPath(path) is TextureImporter ti && (ti.filterMode != FilterMode.Trilinear || ti.mipMapBias != -0.5f))
+                { ti.filterMode = FilterMode.Trilinear; ti.mipMapBias = -0.5f; ti.SaveAndReimport(); }
+                // the landing's cut-out was the 28 Nov first vista's perch; the parapet now has its own painting (AddVista)
+                if (name == "stair_perch") continue;
+                var go = new GameObject($"Occluder {name} (panel 4)");
+                go.transform.SetParent(plane.transform, false);
+                go.transform.localPosition = new Vector3(oj.rect_tex[0] / ppu, (oj.tex_size[1] - oj.rect_tex[3]) / ppu, 0f);
+                var sr = go.AddComponent<SpriteRenderer>(); sr.sprite = sp; sr.sharedMaterial = lit; sr.sortingOrder = oj.order; sr.enabled = false;
+                occ.Add(sr);
+            }
+            var ishia = GameObject.Find("Player")?.GetComponent<PlatformerController>();
+            var kai = GameObject.Find("Kai")?.GetComponent<PlatformerController>();
+            if (ishia == null || kai == null) return "climb: the children are missing";
+            var climb = new GameObject("Dye-makers' Steps (W climb)").AddComponent<DepthClimbPath>();
+            climb.Ishia = ishia; climb.Kai = kai;
+            climb.IshiaAnim = ishia.GetComponent<CharacterAnimationDriver>(); climb.KaiAnim = kai.GetComponent<CharacterAnimationDriver>();
+            climb.Occluders = occ.ToArray(); climb.Fx = UnityEngine.Object.FindAnyObjectByType<GroundFX>();
+            var vista = new GameObject("The High Parapet (vista)").AddComponent<VistaOverlookZone>();
+            climb.Vista = vista;
+            string vparts = VistaParts(vista);
+            // the cue: one inked W in the book's own serif, breathing just above the bottom step (DepthClimbPath fades it)
+            var style = Ochrebound.Game.Menu.MenuStyle.Load();
+            var gGo = new GameObject("W glyph"); gGo.transform.SetParent(climb.transform, false);
+            gGo.transform.position = new Vector3(climb.FootX, 2.24f, 0f);
+            var tmp = gGo.AddComponent<TMPro.TextMeshPro>();
+            if (style != null && style.Serif != null) tmp.font = style.Serif; else Debug.LogError("Ochrebound: climb: MenuStyle serif missing (the W would fall back to a default font)");
+            tmp.text = "W"; tmp.fontSize = 2f; tmp.alignment = TMPro.TextAlignmentOptions.Center; tmp.textWrappingMode = TMPro.TextWrappingModes.NoWrap;
+            tmp.color = new Color(0.165f, 0.106f, 0.071f, 0f); tmp.sortingOrder = 8;
+            tmp.ForceMeshUpdate();
+            float h = tmp.textBounds.size.y; if (h > 1e-4f) gGo.transform.localScale = Vector3.one * (0.17f / h);
+            tmp.enabled = false; climb.Glyph = tmp;
+            // sunlit motes drifting up the steps (the Door's own motes, given the stair's shape)
+            string motes = "none";
+            var src = GameObject.Find("Sunlit motes at the Door");
+            if (src != null)
+            {
+                var m = UnityEngine.Object.Instantiate(src); m.name = "Sunlit motes up the dye-makers' steps";
+                m.transform.position = new Vector3(43.35f, 3.45f, src.transform.position.z);
+                var ps = m.GetComponent<ParticleSystem>();
+                var sh = ps.shape; sh.enabled = true; sh.shapeType = ParticleSystemShapeType.Box; sh.scale = new Vector3(1.3f, 2.6f, 0.05f);
+                var vel = ps.velocityOverLifetime; vel.enabled = true; vel.space = ParticleSystemSimulationSpace.World;
+                vel.x = new ParticleSystem.MinMaxCurve(-0.01f, 0.02f); vel.y = new ParticleSystem.MinMaxCurve(0.03f, 0.08f); vel.z = new ParticleSystem.MinMaxCurve(0f, 0f);
+                motes = "up the steps";
+            }
+            else Debug.LogError("Ochrebound: climb: 'Sunlit motes at the Door' not found, no motes on the stair");
+            return $"climb: {occ.Count} occluders, glyph h {h:0.000}, motes {motes}, {removed} old object(s) replaced; {vparts}";
+        }
+
+        [Serializable] class VistaJ { public float[] box_m; public float px_per_m; }
+
+        /// <summary>The High Parapet's own planes (28 Nov 2026 v3): the painted terrace and town below
+        /// (tools/art/vista_parapet.py: vista/parapet.png + parapet.json, its box in metres from the far view's camera centre)
+        /// and the fig's nearest leaves the camera rises through (tools/art/vista_leaves.py: vista/leaves.png). Both off
+        /// until the crane; VistaOverlookZone places and moves them.</summary>
+        static string VistaParts(VistaOverlookZone vista)
+        {
+            foreach (var t in UnityEngine.Object.FindObjectsByType<Transform>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+                if (t != null && (t.name == "Plane Vista parapet" || t.name == "Plane Vista leaves")) UnityEngine.Object.DestroyImmediate(t.gameObject);
+            string vdir = Dir + "/vista", pj = vdir + "/parapet.json";
+            if (!File.Exists(pj) || !File.Exists(vdir + "/parapet.png")) return "vista: NO parapet painting (tools/art/vista_parapet.py)";
+            var meta = JsonUtility.FromJson<VistaJ>(File.ReadAllText(pj));
+            var lit = Mat("HeroFrame_Plate", "Ochrebound/WorldLit");
+            var sp = WorldPainterly.Import(vdir + "/parapet.png", meta.px_per_m, Vector2.zero, 8192, true);
+            if (AssetImporter.GetAtPath(vdir + "/parapet.png") is TextureImporter ti && (ti.filterMode != FilterMode.Trilinear || ti.mipMapBias != -0.5f))
+            { ti.filterMode = FilterMode.Trilinear; ti.mipMapBias = -0.5f; ti.SaveAndReimport(); }
+            var pGo = new GameObject("Plane Vista parapet"); var pl = pGo.AddComponent<ParallaxLayer>();
+            var child = new GameObject("The High Parapet (painted)"); child.transform.SetParent(pGo.transform, false);
+            // the box's left edge is measured from the far view's camera x, its bottom from its camera centre: the plane's
+            // origin is put at that centre by VistaOverlookZone (Offset), so the sprite sits at the box's own corner
+            child.transform.localPosition = new Vector3(meta.box_m[0], meta.box_m[1], 0f);
+            var sr = child.AddComponent<SpriteRenderer>(); sr.sprite = sp; sr.sharedMaterial = lit; sr.sortingOrder = -40; sr.enabled = false;
+            vista.Parapet = pl;
+            string leaves = "no leaves";
+            if (File.Exists(vdir + "/leaves.png"))
+            {
+                // the leaves span the widest frame (21:9, 17.8 m) with room either side: 21.4 m across
+                const float w = 21.4f;
+                var leavesSp = WorldPainterly.Import(vdir + "/leaves.png", 1f, new Vector2(0.5f, 0f), 4096, true);
+                leavesSp = WorldPainterly.Import(vdir + "/leaves.png", leavesSp.rect.width / w, new Vector2(0.5f, 0f), 4096, true);
+                var fGo = new GameObject("Plane Vista leaves"); var fl = fGo.AddComponent<ParallaxLayer>();
+                var lc = new GameObject("The fig's nearest leaves"); lc.transform.SetParent(fGo.transform, false);
+                var lsr = lc.AddComponent<SpriteRenderer>(); lsr.sprite = leavesSp; lsr.sharedMaterial = lit; lsr.sortingOrder = 70; lsr.enabled = false;
+                vista.Foliage = fl;
+                leaves = $"leaves {w:0.0} m wide";
+            }
+            return $"vista: parapet {sp.rect.width}x{sp.rect.height} at {meta.px_per_m:0.0} px/m, {leaves}; {VistaMends()}";
+        }
+
+        [Serializable] class MendRender { public float rise, tilt, camera_x, camera_y, ortho; public int[] px; }
+        [Serializable] class MendPatch { public string name, file, plane, plate; public int order; public int[] box_render_px; }
+        [Serializable] class MendJ { public MendRender render; public float px_per_m; public MendPatch[] patches; }
+
+        /// <summary>The far planes' mends (tools/art/vista_far_mend.py): each painted patch is a child of the plane its object
+        /// lives on, placed so that at the High Parapet's finished crane (the render it was painted over) it lies exactly on
+        /// the pixels it mends; it moves with that plane everywhere else.</summary>
+        static string VistaMends()
+        {
+            int removed = 0;
+            foreach (var t in UnityEngine.Object.FindObjectsByType<Transform>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+                if (t != null && t.name.StartsWith("Mend (")) { UnityEngine.Object.DestroyImmediate(t.gameObject); removed++; }
+            string vdir = Dir + "/vista", mj = vdir + "/mend.json";
+            if (!File.Exists(mj)) return "mends: none (tools/art/vista_far_mend.py)";
+            var meta = JsonUtility.FromJson<MendJ>(File.ReadAllText(mj));
+            var lit = Mat("HeroFrame_Plate", "Ochrebound/WorldLit");
+            var r = meta.render; float ppmR = r.px[1] / (2f * r.ortho);
+            var made = new System.Collections.Generic.List<string>();
+            foreach (var pm in meta.patches)
+            {
+                var go = GameObject.Find(pm.plane);
+                var pl = go != null ? go.GetComponent<ParallaxLayer>() : null;
+                if (pl == null) { Debug.LogError($"Ochrebound: mend {pm.name}: no plane '{pm.plane}'"); continue; }
+                float fy = pl.VerticalFactor < 0f ? pl.Factor : pl.VerticalFactor;
+                float drop = (1f - fy) * r.rise - r.tilt;
+                var origin = new Vector2(r.camera_x * pl.Factor + pl.Offset.x, r.camera_y * fy + pl.Offset.y - drop);
+                var b = pm.box_render_px;
+                var bl = new Vector2(r.camera_x + (b[0] - r.px[0] * 0.5f) / ppmR, r.camera_y + (r.px[1] * 0.5f - b[3]) / ppmR);
+                string path = $"{vdir}/{pm.file}";
+                var sp = WorldPainterly.Import(path, meta.px_per_m * pl.Scale, Vector2.zero, 4096, true);
+                var c = new GameObject($"Mend ({pm.name})"); c.transform.SetParent(go.transform, false);
+                c.transform.localPosition = new Vector3((bl.x - origin.x) / pl.Scale, (bl.y - origin.y) / pl.Scale, 0f);
+                // the plate's own material: the same lights, sun and cloud-shadow depth as the land the patch mends
+                // (its colours were taken back through that plate's measured render, tools/art/vista_far_mend.py)
+                var plate = string.IsNullOrEmpty(pm.plate) ? null : FindRenderer(pm.plate, "Plane " + pm.plate);
+                if (!string.IsNullOrEmpty(pm.plate) && plate == null) Debug.LogError($"Ochrebound: mend {pm.name}: no plate '{pm.plate}' under 'Plane {pm.plate}'");
+                var sr = c.AddComponent<SpriteRenderer>(); sr.sprite = sp; sr.sharedMaterial = plate != null ? plate.sharedMaterial : lit; sr.sortingOrder = pm.order;
+                made.Add(pm.name);
+            }
+            return $"mends: {string.Join(", ", made)} ({removed} old replaced)";
+        }
+
+        [Serializable] class OccJ { public string file; public int[] rect_tex, tex_size; public int order; public string[] raise; public bool climb; }
         [Serializable] class LaneF { public string name; public int panel; public float x0_px, x1_px, ramp_px, depth_px, scale; public bool glance; }
         [Serializable] class OriginJ { public float[] origin_px; }
         [Serializable] class LaneJ { public LaneF[] features; }
@@ -1292,6 +1596,7 @@ namespace Ochrebound.EditorTools
                 foreach (var name in Keys(text))
                 {
                     var oj = JsonUtility.FromJson<OccJ>(Obj(text, name));
+                    if (oj.climb) continue;                                    // the stair's: placed by ClimbParts, off in the street
                     string path = $"{pdir}/{oj.file}";
                     var sp = WorldPainterly.Import(path, ppu, Vector2.zero, 2048, true, maskR, 2048);
                     // sampled as the plane is (ParallaxLayer gives the big planes trilinear, bias -0.5)

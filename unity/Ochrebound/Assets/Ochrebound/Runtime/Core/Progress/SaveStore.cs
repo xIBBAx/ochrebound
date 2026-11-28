@@ -152,8 +152,8 @@ namespace Ochrebound.Core.Progress
             return Directory.Exists(dir) ? Directory.GetFiles(dir, System.IO.Path.GetFileName(Path) + ".corrupt-*") : Array.Empty<string>();
         }
 
-        static string SafeRead(string p) { try { return File.ReadAllText(p, new UTF8Encoding(false, false)); } catch { return null; } }
-        static void TryDelete(string p) { try { if (File.Exists(p)) File.Delete(p); } catch { } }
+        static string SafeRead(string p) { try { return File.ReadAllText(p, new UTF8Encoding(false, false)); } catch (Exception e) { Diag.Fallback("save read " + System.IO.Path.GetFileName(p), e); return null; } }
+        static void TryDelete(string p) { try { if (File.Exists(p)) File.Delete(p); } catch (Exception e) { Diag.Fallback("save delete " + System.IO.Path.GetFileName(p), e); } }
 
         static bool Extends(List<LedgerEvent> older, List<LedgerEvent> newer)
         {

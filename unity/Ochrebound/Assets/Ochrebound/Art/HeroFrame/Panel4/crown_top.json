@@ -1,0 +1,16 @@
+{
+ "file": "crown_top.png",
+ "px_per_m": 219.27194860813705,
+ "world_bottom_left": [
+  40.4894,
+  5.3013
+ ],
+ "tex_left_px": -101,
+ "tex_bottom_row": 697,
+ "tex_h": 2048,
+ "plane": "Plane L4",
+ "order": -29,
+ "plate": "L4 (panel 4)",
+ "seam_cols": 1619,
+ "rise_above_cut_m": 2.052
+}

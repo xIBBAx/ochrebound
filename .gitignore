@@ -45,6 +45,7 @@ captures/**/f*.png
 cinematic/seedance/UPLOAD_NOW/**/*.png
 cinematic/edit/out/*.mp4
 cinematic/edit/work/
+cinematic/film2/work/
 
 # Unity build by-products and local evidence
 unity/Ochrebound/Assets/packages-merged-link/

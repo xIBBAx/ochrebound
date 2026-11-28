@@ -103,5 +103,22 @@ namespace Ochrebound.Tests
                     Assert.That((r.P[k] - body[0].Centre).Length, Is.GreaterThanOrEqualTo(body[0].Radius - 0.02f));
             }
         }
+
+        /// <summary>A child drawn at 0.62 (the High Parapet) wears a scarf 0.62 as long, hanging from her own knot: the
+        /// rope shrinks to the drawing's scale smoothly and settles hanging down, never standing up.</summary>
+        [Test]
+        public void ScarfFollowsTheDrawingsScale()
+        {
+            var m = ClothMaterial.Wool();
+            var r = new VerletRope(m, new Vec2(0, 1.2f), new Vec2(0, -1));
+            var root = new Vec2(0, 1.2f);
+            for (int i = 0; i < 240; i++) r.Step(root, 1f / 120f, null, null, 0);
+            r.Scale = 0.62f;
+            for (int i = 0; i < 480; i++) r.Step(root, 1f / 120f, null, null, 0);
+            var tip = r.P[r.P.Length - 1];
+            Assert.That(root.Y - tip.Y, Is.EqualTo(m.Length * 0.62f).Within(0.03f), "hangs its scaled length below the knot");
+            Assert.That(r.MaxStretchRatio(), Is.LessThan(1.03f), "no stretch against the scaled rest length");
+            for (int k = 1; k < r.P.Length; k++) Assert.That(r.P[k].Y, Is.LessThan(root.Y), "every point hangs below the knot");
+        }
     }
 }

@@ -169,7 +169,7 @@ namespace Ochrebound.Tests
     {
         string dir;
         [SetUp] public void Setup() { dir = Path.Combine(Path.GetTempPath(), "ochre_save_" + Guid.NewGuid().ToString("N")); Directory.CreateDirectory(dir); }
-        [TearDown] public void Teardown() { try { Directory.Delete(dir, true); } catch { } }
+        [TearDown] public void Teardown() { try { Directory.Delete(dir, true); } catch (System.Exception e) { UnityEngine.Debug.LogWarning("ProgressionTests: temp folder not removed: " + e.Message); } }
 
         static List<LedgerEvent> Sample()
         {

@@ -1,0 +1,92 @@
+{
+ "render": {
+  "rise": 4.0,
+  "tilt": 0.726,
+  "camera_x": 43.44,
+  "camera_y": 3.806867,
+  "ortho": 3.806867,
+  "px": [
+   3840,
+   1218
+  ]
+ },
+ "px_per_m": 319.948135829279,
+ "source": "chatgpt_far_mend_noships_v1.png",
+ "patches": [
+  {
+   "name": "ashkar_ridge",
+   "file": "mend_ashkar_ridge.png",
+   "plane": "Plane Titan (Ashkar-Dun)",
+   "order": -87,
+   "plate": "L1",
+   "box_render_px": [
+    2033,
+    55,
+    3590,
+    504
+   ],
+   "cover_px": 387717,
+   "repainted_px": 744132
+  },
+  {
+   "name": "hills_under_orom",
+   "file": "mend_hills_under_orom.png",
+   "plane": "Plane Titan",
+   "order": -90,
+   "plate": "L1",
+   "box_render_px": [
+    236,
+    96,
+    1904,
+    444
+   ],
+   "cover_px": 191336,
+   "repainted_px": 585700
+  },
+  {
+   "name": "king_deck",
+   "file": "mend_king_deck.png",
+   "plane": "Plane L2",
+   "order": -78,
+   "plate": "L2",
+   "box_render_px": [
+    1115,
+    242,
+    1825,
+    358
+   ],
+   "cover_px": 33357,
+   "repainted_px": 0
+  },
+  {
+   "name": "arch_scraps",
+   "file": "mend_arch_scraps.png",
+   "plane": "Plane L1",
+   "order": -92,
+   "plate": "L1",
+   "box_render_px": [
+    1516,
+    301,
+    1763,
+    390
+   ],
+   "cover_px": 6435,
+   "repainted_px": 0
+  },
+  {
+   "name": "ashkar_behind",
+   "file": "mend_ashkar_behind.png",
+   "plane": "Plane Titan (Ashkar-Dun)",
+   "order": -90,
+   "plate": "L1",
+   "box_render_px": [
+    2594,
+    21,
+    3046,
+    168
+   ],
+   "cover_px": 35001,
+   "repainted_px": 0
+  }
+ ]
+}

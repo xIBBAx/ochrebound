@@ -19,7 +19,7 @@ namespace Ochrebound.Tests
         string dir;
         Catalog c;
         [SetUp] public void Make() { dir = Path.Combine(Path.GetTempPath(), "ochre_save_" + Guid.NewGuid().ToString("N")); Directory.CreateDirectory(dir); c = Catalog.Milestone1(); }
-        [TearDown] public void Clean() { try { Directory.Delete(dir, true); } catch { } }
+        [TearDown] public void Clean() { try { Directory.Delete(dir, true); } catch (System.Exception e) { UnityEngine.Debug.LogWarning("SaveHardeningTests: temp folder not removed: " + e.Message); } }
 
         SaveStore Store() => new SaveStore(Path.Combine(dir, "progress.ochre"));
         static List<LedgerEvent> Claims(int n) => Enumerable.Range(0, n).Select(i => new LedgerEvent(EventKind.InkmarkClaimed, $"margin_token_{i}")).ToList();

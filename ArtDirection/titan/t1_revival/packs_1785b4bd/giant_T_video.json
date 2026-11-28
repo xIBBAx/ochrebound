@@ -1,0 +1,106 @@
+{
+ "version": 4,
+ "kind": "titan",
+ "fps": 24,
+ "scale": 0.94,
+ "plane": "titan",
+ "name": "the Titan",
+ "size_px": [
+  1600,
+  900
+ ],
+ "canvas_x0": 0,
+ "canvas_y0": 0,
+ "neck_px": [
+  795.8281984334203,
+  44.760000000000005
+ ],
+ "deck_y_px": 147.0,
+ "box": [
+  488,
+  0,
+  703,
+  162
+ ],
+ "tex": [
+  672,
+  160,
+  661,
+  152
+ ],
+ "loops": [
+  {
+   "key": "help_hum",
+   "laugh": false,
+   "file": "giants/T_help_hum.mp4",
+   "frames": 169,
+   "src": [
+    1920,
+    1080
+   ],
+   "bytes": 619403
+  },
+  {
+   "key": "help_listen",
+   "laugh": false,
+   "file": "giants/T_help_listen.mp4",
+   "frames": 177,
+   "src": [
+    1920,
+    1080
+   ],
+   "bytes": 625526
+  },
+  {
+   "key": "help_shelter",
+   "laugh": false,
+   "file": "giants/T_help_shelter.mp4",
+   "frames": 169,
+   "src": [
+    1920,
+    1080
+   ],
+   "bytes": 634579
+  },
+  {
+   "key": "help_watch",
+   "laugh": false,
+   "file": "giants/T_help_watch.mp4",
+   "frames": 167,
+   "src": [
+    1920,
+    1080
+   ],
+   "bytes": 608464
+  },
+  {
+   "key": "laugh_grin",
+   "laugh": true,
+   "file": "giants/T_laugh_grin.mp4",
+   "frames": 169,
+   "src": [
+    1920,
+    1080
+   ],
+   "bytes": 607898
+  },
+  {
+   "key": "laugh_roar",
+   "laugh": true,
+   "file": "giants/T_laugh_roar.mp4",
+   "frames": 171,
+   "src": [
+    1920,
+    1080
+   ],
+   "bytes": 675885
+  }
+ ],
+ "local_m": [
+  6.700565836909869,
+  7.614
+ ],
+ "layer_factor": 0.88,
+ "ppm_tex": 111.1111111111111,
+ "relief": "rest_relief.png"
+}

@@ -1,0 +1,72 @@
+using System;
+using System.Runtime.InteropServices;
+using UnityEngine;
+
+namespace Ochrebound.Game
+{
+    /// <summary>
+    /// One set of Options on the web (28 Nov 2026). The page's title has its own Options ledger (it must know the quality
+    /// before the engine starts, to size the canvas) and keeps the choices in localStorage ("ochre.options"); the game
+    /// reads them once it is up and writes every change back, so the page's ledger and the pause ledger never disagree.
+    /// The story's progress (chronicle notes read) is told to the page too, for its CONTINUE STORY. Desktop: nothing.
+    /// </summary>
+    public static class WebOptions
+    {
+        [Serializable]
+        sealed class Opt
+        {
+            public int schema_version = Ochrebound.Core.Settings.GameSettings.SchemaVersion;
+            public int quality = -1, fps_cap = -1, print = -1, motion = -1, cool_laptop, soundtrack, reduced_motion;
+            public float render_scale, ui_scale = 1f, master = 1f;
+            public string gpu = "";
+        }
+
+#if UNITY_WEBGL && !UNITY_EDITOR
+        [DllImport("__Internal")] static extern string OchrePageOptionsGet();
+        [DllImport("__Internal")] static extern void OchrePageOptionsSet(string json);
+        [DllImport("__Internal")] static extern void OchreStoryProgress(int notes);
+        static bool applying;
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
+        static void Boot()
+        {
+            string json = null;
+            try { json = OchrePageOptionsGet(); } catch (Exception e) { Ochrebound.Core.Diag.Fallback("page options read", e); }
+            if (!string.IsNullOrEmpty(json)) FromPage(json);
+            SettingsService.Saved -= Push; SettingsService.Saved += Push;     // the page keeps what is saved, never a preview
+        }
+
+        /// <summary>The page's choices (its ledger, or at boot) into the game's settings.</summary>
+        public static void FromPage(string json, bool preview = false)
+        {
+            Opt o = null;
+            try { o = JsonUtility.FromJson<Opt>(json); } catch (Exception e) { Ochrebound.Core.Diag.Fallback("page options parse", e); }
+            if (o == null) return;
+            applying = true;
+            Action<Action<Ochrebound.Core.Settings.GameSettings>> apply = preview ? SettingsService.Preview : SettingsService.Set;
+            apply(s =>
+            {
+                s.Quality = o.quality; s.FpsCap = o.fps_cap; s.RenderScale = o.render_scale; s.Print = o.print; s.Motion = o.motion;
+                s.CoolLaptop = o.cool_laptop != 0; s.UiScale = o.ui_scale; s.Master = o.master;
+                s.Soundtrack = o.soundtrack; s.ReducedMotion = o.reduced_motion != 0;
+            });
+            applying = false;
+        }
+
+        static void Push()
+        {
+            if (applying) return;
+            var s = SettingsService.Current;
+            var o = new Opt { quality = s.Quality, fps_cap = s.FpsCap, render_scale = s.RenderScale, print = s.Print, motion = s.Motion,
+                              cool_laptop = s.CoolLaptop ? 1 : 0, ui_scale = s.UiScale, master = s.Master,
+                              soundtrack = s.Soundtrack, reduced_motion = s.ReducedMotion ? 1 : 0, gpu = s.Gpu };
+            try { OchrePageOptionsSet(JsonUtility.ToJson(o)); } catch (Exception e) { Ochrebound.Core.Diag.Fallback("page options write", e); }
+        }
+
+        public static void StoryProgress(int notes) { try { OchreStoryProgress(notes); } catch (Exception e) { Ochrebound.Core.Diag.Fallback("page story progress", e); } }
+#else
+        public static void FromPage(string json, bool preview = false) { }
+        public static void StoryProgress(int notes) { }
+#endif
+    }
+}

@@ -1,0 +1,31 @@
+{
+ "source": "ArtDirection/vista/chatgpt_parapet_v2.png (+ x4 realesrgan-x4plus)",
+ "far_view": {
+  "file": "ArtDirection/vista/far_ref_R1.6.png",
+  "R": 1.6,
+  "camera_x": 43.44,
+  "ortho": 3.806867,
+  "px": [
+   3840,
+   1218
+  ],
+  "px_per_m": 159.9740679146395
+ },
+ "box_far_px": [
+  0,
+  640,
+  3840,
+  1503
+ ],
+ "box_m": [
+  -12.0019,
+  -5.5884,
+  12.0019,
+  -0.1938
+ ],
+ "px": [
+  7923,
+  1781
+ ],
+ "px_per_m": 330.087
+}

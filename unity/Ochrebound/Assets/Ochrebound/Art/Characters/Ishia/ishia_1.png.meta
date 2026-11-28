@@ -118,8 +118,8 @@ TextureImporter:
       name: ishia_jump_stand_004
       rect:
         serializedVersion: 2
-        x: 2629
-        y: 1467
+        x: 1894
+        y: 874
         width: 127
         height: 281
       alignment: 9
@@ -140,8 +140,8 @@ TextureImporter:
       name: ishia_jump_stand_005
       rect:
         serializedVersion: 2
-        x: 2675
-        y: 1181
+        x: 2356
+        y: 590
         width: 124
         height: 274
       alignment: 9
@@ -162,8 +162,8 @@ TextureImporter:
       name: ishia_jump_stand_006
       rect:
         serializedVersion: 2
-        x: 2764
-        y: 1467
+        x: 2029
+        y: 874
         width: 120
         height: 281
       alignment: 9
@@ -184,8 +184,8 @@ TextureImporter:
       name: ishia_jump_stand_007
       rect:
         serializedVersion: 2
-        x: 2457
-        y: 1758
+        x: 4
+        y: 1163
         width: 117
         height: 286
       alignment: 9
@@ -206,8 +206,8 @@ TextureImporter:
       name: ishia_land_001
       rect:
         serializedVersion: 2
-        x: 174
-        y: 899
+        x: 3802
+        y: 596
         width: 104
         height: 268
       alignment: 9
@@ -228,8 +228,8 @@ TextureImporter:
       name: ishia_p_point_040
       rect:
         serializedVersion: 2
-        x: 858
-        y: 1756
+        x: 2156
+        y: 1458
         width: 114
         height: 288
       alignment: 9
@@ -250,8 +250,8 @@ TextureImporter:
       name: ishia_p_point_042
       rect:
         serializedVersion: 2
-        x: 980
-        y: 1756
+        x: 2278
+        y: 1458
         width: 114
         height: 288
       alignment: 9
@@ -272,8 +272,8 @@ TextureImporter:
       name: ishia_p_point_044
       rect:
         serializedVersion: 2
-        x: 1102
-        y: 1756
+        x: 2400
+        y: 1458
         width: 114
         height: 288
       alignment: 9
@@ -294,8 +294,8 @@ TextureImporter:
       name: ishia_p_point_046
       rect:
         serializedVersion: 2
-        x: 1224
-        y: 1756
+        x: 2522
+        y: 1458
         width: 113
         height: 288
       alignment: 9
@@ -316,8 +316,8 @@ TextureImporter:
       name: ishia_pro_read_000
       rect:
         serializedVersion: 2
-        x: 1345
-        y: 1756
+        x: 2643
+        y: 1458
         width: 113
         height: 288
       alignment: 9
@@ -338,8 +338,8 @@ TextureImporter:
       name: ishia_r_titan_010
       rect:
         serializedVersion: 2
-        x: 1466
-        y: 1756
+        x: 2764
+        y: 1458
         width: 116
         height: 288
       alignment: 9
@@ -360,8 +360,8 @@ TextureImporter:
       name: ishia_r_titan_012
       rect:
         serializedVersion: 2
-        x: 1590
-        y: 1756
+        x: 2888
+        y: 1458
         width: 115
         height: 288
       alignment: 9
@@ -382,8 +382,8 @@ TextureImporter:
       name: ishia_walk_000
       rect:
         serializedVersion: 2
-        x: 3495
-        y: 1468
+        x: 3154
+        y: 875
         width: 135
         height: 280
       alignment: 9
@@ -404,8 +404,8 @@ TextureImporter:
       name: ishia_walk_001
       rect:
         serializedVersion: 2
-        x: 1104
-        y: 1178
+        x: 785
+        y: 587
         width: 144
         height: 277
       alignment: 9
@@ -426,8 +426,8 @@ TextureImporter:
       name: ishia_walk_002
       rect:
         serializedVersion: 2
-        x: 3637
-        y: 1184
+        x: 3318
+        y: 593
         width: 151
         height: 271
       alignment: 9
@@ -448,8 +448,8 @@ TextureImporter:
       name: ishia_walk_003
       rect:
         serializedVersion: 2
-        x: 1256
-        y: 1178
+        x: 937
+        y: 587
         width: 147
         height: 277
       alignment: 9
@@ -470,8 +470,8 @@ TextureImporter:
       name: ishia_walk_009
       rect:
         serializedVersion: 2
-        x: 1713
-        y: 1756
+        x: 3011
+        y: 1458
         width: 134
         height: 288
       alignment: 9
@@ -492,8 +492,8 @@ TextureImporter:
       name: ishia_walk_010
       rect:
         serializedVersion: 2
-        x: 2582
-        y: 1758
+        x: 129
+        y: 1163
         width: 146
         height: 286
       alignment: 9
@@ -514,8 +514,8 @@ TextureImporter:
       name: ishia_walk_011
       rect:
         serializedVersion: 2
-        x: 416
-        y: 1464
+        x: 2920
+        y: 1165
         width: 161
         height: 284
       alignment: 9
@@ -536,8 +536,8 @@ TextureImporter:
       name: ishia_walk_012
       rect:
         serializedVersion: 2
-        x: 2195
-        y: 1466
+        x: 1323
+        y: 873
         width: 168
         height: 282
       alignment: 9
@@ -558,8 +558,8 @@ TextureImporter:
       name: ishia_walk_013
       rect:
         serializedVersion: 2
-        x: 468
-        y: 1177
+        x: 149
+        y: 586
         width: 168
         height: 278
       alignment: 9
@@ -580,8 +580,8 @@ TextureImporter:
       name: ishia_walk_014
       rect:
         serializedVersion: 2
-        x: 2807
-        y: 1181
+        x: 2488
+        y: 590
         width: 170
         height: 274
       alignment: 9
@@ -602,8 +602,8 @@ TextureImporter:
       name: ishia_walk_015
       rect:
         serializedVersion: 2
-        x: 644
-        y: 1177
+        x: 325
+        y: 586
         width: 162
         height: 278
       alignment: 9
@@ -624,8 +624,8 @@ TextureImporter:
       name: ishia_walk_021
       rect:
         serializedVersion: 2
-        x: 1855
-        y: 1756
+        x: 3153
+        y: 1458
         width: 97
         height: 288
       alignment: 9
@@ -646,8 +646,8 @@ TextureImporter:
       name: ishia_walk_022
       rect:
         serializedVersion: 2
-        x: 3554
-        y: 1759
+        x: 1492
+        y: 1164
         width: 112
         height: 285
       alignment: 9
@@ -668,8 +668,8 @@ TextureImporter:
       name: ishia_walk_023
       rect:
         serializedVersion: 2
-        x: 2371
-        y: 1466
+        x: 1499
+        y: 873
         width: 125
         height: 282
       alignment: 9
@@ -690,8 +690,8 @@ TextureImporter:
       name: ishia_walk_look_000
       rect:
         serializedVersion: 2
-        x: 180
-        y: 1176
+        x: 3904
+        y: 876
         width: 135
         height: 279
       alignment: 9
@@ -712,8 +712,8 @@ TextureImporter:
       name: ishia_walk_look_001
       rect:
         serializedVersion: 2
-        x: 3337
-        y: 1182
+        x: 3018
+        y: 591
         width: 147
         height: 273
       alignment: 9
@@ -734,8 +734,8 @@ TextureImporter:
       name: ishia_walk_look_002
       rect:
         serializedVersion: 2
-        x: 1898
-        y: 1179
+        x: 1579
+        y: 588
         width: 146
         height: 276
       alignment: 9
@@ -756,8 +756,8 @@ TextureImporter:
       name: ishia_walk_look_006
       rect:
         serializedVersion: 2
-        x: 2210
-        y: 1757
+        x: 3759
+        y: 1459
         width: 134
         height: 287
       alignment: 9
@@ -778,8 +778,8 @@ TextureImporter:
       name: ishia_walk_look_007
       rect:
         serializedVersion: 2
-        x: 1289
-        y: 1465
+        x: 4
+        y: 872
         width: 155
         height: 283
       alignment: 9
@@ -800,8 +800,8 @@ TextureImporter:
       name: ishia_walk_look_008
       rect:
         serializedVersion: 2
-        x: 3638
-        y: 1468
+        x: 3297
+        y: 875
         width: 168
         height: 280
       alignment: 9
@@ -822,8 +822,8 @@ TextureImporter:
       name: ishia_walk_look_009
       rect:
         serializedVersion: 2
-        x: 2985
-        y: 1181
+        x: 2666
+        y: 590
         width: 168
         height: 274
       alignment: 9
@@ -844,8 +844,8 @@ TextureImporter:
       name: ishia_walk_look_010
       rect:
         serializedVersion: 2
-        x: 2052
-        y: 1179
+        x: 1733
+        y: 588
         width: 162
         height: 276
       alignment: 9
@@ -866,8 +866,8 @@ TextureImporter:
       name: ishia_walk_look_014
       rect:
         serializedVersion: 2
-        x: 2736
-        y: 1758
+        x: 283
+        y: 1163
         width: 96
         height: 286
       alignment: 9
@@ -888,8 +888,8 @@ TextureImporter:
       name: ishia_walk_look_015
       rect:
         serializedVersion: 2
-        x: 2504
-        y: 1466
+        x: 1632
+        y: 873
         width: 117
         height: 282
       alignment: 9
@@ -910,8 +910,8 @@ TextureImporter:
       name: ishia_walk_look_h_000
       rect:
         serializedVersion: 2
-        x: 3814
-        y: 1468
+        x: 3473
+        y: 875
         width: 135
         height: 280
       alignment: 9
@@ -932,8 +932,8 @@ TextureImporter:
       name: ishia_walk_look_h_001
       rect:
         serializedVersion: 2
-        x: 1411
-        y: 1178
+        x: 1092
+        y: 587
         width: 146
         height: 277
       alignment: 9
@@ -954,8 +954,8 @@ TextureImporter:
       name: ishia_walk_look_h_003
       rect:
         serializedVersion: 2
-        x: 1960
-        y: 1756
+        x: 3258
+        y: 1458
         width: 134
         height: 288
       alignment: 9
@@ -976,8 +976,8 @@ TextureImporter:
       name: ishia_walk_look_h_004
       rect:
         serializedVersion: 2
-        x: 2892
-        y: 1467
+        x: 2157
+        y: 874
         width: 168
         height: 281
       alignment: 9
@@ -998,8 +998,8 @@ TextureImporter:
       name: ishia_walk_look_h_005
       rect:
         serializedVersion: 2
-        x: 1565
-        y: 1178
+        x: 1246
+        y: 587
         width: 162
         height: 277
       alignment: 9
@@ -1020,8 +1020,8 @@ TextureImporter:
       name: ishia_walk_look_h_007
       rect:
         serializedVersion: 2
-        x: 2352
-        y: 1757
+        x: 3901
+        y: 1459
         width: 97
         height: 287
       alignment: 9
@@ -1042,8 +1042,8 @@ TextureImporter:
       name: ishia_walk_start_007
       rect:
         serializedVersion: 2
-        x: 3674
-        y: 1759
+        x: 1612
+        y: 1164
         width: 158
         height: 285
       alignment: 9
@@ -1064,8 +1064,8 @@ TextureImporter:
       name: ishia_walk_stop_l_000
       rect:
         serializedVersion: 2
-        x: 1452
-        y: 1465
+        x: 167
+        y: 872
         width: 168
         height: 283
       alignment: 9
@@ -1086,8 +1086,8 @@ TextureImporter:
       name: ishia_walk_stop_l_001
       rect:
         serializedVersion: 2
-        x: 2840
-        y: 1758
+        x: 387
+        y: 1163
         width: 168
         height: 286
       alignment: 9
@@ -1108,8 +1108,8 @@ TextureImporter:
       name: ishia_walk_stop_r_000
       rect:
         serializedVersion: 2
-        x: 3068
-        y: 1467
+        x: 2333
+        y: 874
         width: 135
         height: 281
       alignment: 9
@@ -1130,8 +1130,8 @@ TextureImporter:
       name: ishia_walk_stop_r_001
       rect:
         serializedVersion: 2
-        x: 585
-        y: 1464
+        x: 3089
+        y: 1165
         width: 138
         height: 284
       alignment: 9
@@ -1152,8 +1152,8 @@ TextureImporter:
       name: ishia_walk_stop_r_002
       rect:
         serializedVersion: 2
-        x: 3016
-        y: 1758
+        x: 563
+        y: 1163
         width: 135
         height: 286
       alignment: 9
@@ -1174,8 +1174,8 @@ TextureImporter:
       name: ishia_walk_up_000
       rect:
         serializedVersion: 2
-        x: 3492
-        y: 1182
+        x: 3173
+        y: 591
         width: 137
         height: 273
       alignment: 9
@@ -1196,8 +1196,8 @@ TextureImporter:
       name: ishia_walk_up_001
       rect:
         serializedVersion: 2
-        x: 462
-        y: 900
+        x: 4
+        y: 310
         width: 149
         height: 267
       alignment: 9
@@ -1218,8 +1218,8 @@ TextureImporter:
       name: ishia_walk_up_002
       rect:
         serializedVersion: 2
-        x: 3796
-        y: 1184
+        x: 3477
+        y: 593
         width: 147
         height: 271
       alignment: 9
@@ -1240,8 +1240,8 @@ TextureImporter:
       name: ishia_walk_up_005
       rect:
         serializedVersion: 2
-        x: 3159
-        y: 1758
+        x: 706
+        y: 1163
         width: 112
         height: 286
       alignment: 9
@@ -1262,8 +1262,8 @@ TextureImporter:
       name: ishia_walk_up_006
       rect:
         serializedVersion: 2
-        x: 3211
-        y: 1467
+        x: 2476
+        y: 874
         width: 134
         height: 281
       alignment: 9
@@ -1284,8 +1284,8 @@ TextureImporter:
       name: ishia_walk_up_007
       rect:
         serializedVersion: 2
-        x: 1735
-        y: 1178
+        x: 1416
+        y: 587
         width: 155
         height: 277
       alignment: 9
@@ -1306,8 +1306,8 @@ TextureImporter:
       name: ishia_walk_up_008
       rect:
         serializedVersion: 2
-        x: 3161
-        y: 1181
+        x: 2842
+        y: 590
         width: 168
         height: 274
       alignment: 9
@@ -1328,8 +1328,8 @@ TextureImporter:
       name: ishia_walk_up_009
       rect:
         serializedVersion: 2
-        x: 286
-        y: 899
+        x: 3914
+        y: 596
         width: 168
         height: 268
       alignment: 9
@@ -1350,8 +1350,8 @@ TextureImporter:
       name: ishia_walk_up_010
       rect:
         serializedVersion: 2
-        x: 4
-        y: 897
+        x: 3632
+        y: 594
         width: 162
         height: 270
       alignment: 9
@@ -1372,8 +1372,8 @@ TextureImporter:
       name: ishia_walk_up_012
       rect:
         serializedVersion: 2
-        x: 2102
-        y: 1756
+        x: 3400
+        y: 1458
         width: 100
         height: 288
       alignment: 9
@@ -1394,8 +1394,8 @@ TextureImporter:
       name: ishia_walk_up_013
       rect:
         serializedVersion: 2
-        x: 3840
-        y: 1759
+        x: 1778
+        y: 1164
         width: 95
         height: 285
       alignment: 9
@@ -1416,8 +1416,8 @@ TextureImporter:
       name: ishia_walk_up_014
       rect:
         serializedVersion: 2
-        x: 3957
-        y: 1468
+        x: 3616
+        y: 875
         width: 104
         height: 280
       alignment: 9
@@ -1438,8 +1438,8 @@ TextureImporter:
       name: ishia_walk_up_015
       rect:
         serializedVersion: 2
-        x: 2222
-        y: 1179
+        x: 1903
+        y: 588
         width: 120
         height: 276
       alignment: 9
@@ -1460,8 +1460,8 @@ TextureImporter:
       name: ishia_walk_up_h_000
       rect:
         serializedVersion: 2
-        x: 814
-        y: 1177
+        x: 495
+        y: 586
         width: 136
         height: 278
       alignment: 9
@@ -1482,8 +1482,8 @@ TextureImporter:
       name: ishia_walk_up_h_001
       rect:
         serializedVersion: 2
-        x: 2520
-        y: 1180
+        x: 2201
+        y: 589
         width: 147
         height: 275
       alignment: 9
@@ -1504,8 +1504,8 @@ TextureImporter:
       name: ishia_walk_up_h_003
       rect:
         serializedVersion: 2
-        x: 3279
-        y: 1758
+        x: 826
+        y: 1163
         width: 134
         height: 286
       alignment: 9
@@ -1526,8 +1526,8 @@ TextureImporter:
       name: ishia_walk_up_h_004
       rect:
         serializedVersion: 2
-        x: 4
-        y: 1175
+        x: 3728
+        y: 875
         width: 168
         height: 280
       alignment: 9
@@ -1548,8 +1548,8 @@ TextureImporter:
       name: ishia_walk_up_h_005
       rect:
         serializedVersion: 2
-        x: 2350
-        y: 1179
+        x: 2031
+        y: 588
         width: 162
         height: 276
       alignment: 9
@@ -1570,8 +1570,8 @@ TextureImporter:
       name: ishia_walk_up_h_007
       rect:
         serializedVersion: 2
-        x: 3943
-        y: 1759
+        x: 1881
+        y: 1164
         width: 98
         height: 285
       alignment: 9
@@ -1592,8 +1592,8 @@ TextureImporter:
       name: ishia_wall_bump_001
       rect:
         serializedVersion: 2
-        x: 323
-        y: 1176
+        x: 4
+        y: 585
         width: 137
         height: 279
       alignment: 9
@@ -1614,8 +1614,8 @@ TextureImporter:
       name: ishia_wall_bump_002
       rect:
         serializedVersion: 2
-        x: 958
-        y: 1177
+        x: 639
+        y: 586
         width: 138
         height: 278
       alignment: 9
@@ -1636,8 +1636,8 @@ TextureImporter:
       name: ishia_wall_bump_003
       rect:
         serializedVersion: 2
-        x: 3353
-        y: 1467
+        x: 2618
+        y: 874
         width: 134
         height: 281
       alignment: 9
@@ -1658,8 +1658,8 @@ TextureImporter:
       name: ishia_wall_bump_004
       rect:
         serializedVersion: 2
-        x: 1628
-        y: 1465
+        x: 343
+        y: 872
         width: 132
         height: 283
       alignment: 9
@@ -1680,8 +1680,8 @@ TextureImporter:
       name: ishia_wall_bump_006
       rect:
         serializedVersion: 2
-        x: 731
-        y: 1464
+        x: 3235
+        y: 1165
         width: 131
         height: 284
       alignment: 9
@@ -1702,8 +1702,8 @@ TextureImporter:
       name: ishia_wall_push_000
       rect:
         serializedVersion: 2
-        x: 1768
-        y: 1465
+        x: 483
+        y: 872
         width: 135
         height: 283
       alignment: 9
@@ -1724,8 +1724,8 @@ TextureImporter:
       name: ishia_wall_push_004
       rect:
         serializedVersion: 2
-        x: 1911
-        y: 1465
+        x: 626
+        y: 872
         width: 134
         height: 283
       alignment: 9
@@ -1746,8 +1746,8 @@ TextureImporter:
       name: ishia_wall_push_008
       rect:
         serializedVersion: 2
-        x: 870
-        y: 1464
+        x: 3374
+        y: 1165
         width: 132
         height: 284
       alignment: 9
@@ -1768,8 +1768,8 @@ TextureImporter:
       name: ishia_wall_push_012
       rect:
         serializedVersion: 2
-        x: 4
-        y: 1463
+        x: 1987
+        y: 1164
         width: 130
         height: 285
       alignment: 9
@@ -1790,8 +1790,8 @@ TextureImporter:
       name: ishia_wall_push_016
       rect:
         serializedVersion: 2
-        x: 142
-        y: 1463
+        x: 2125
+        y: 1164
         width: 128
         height: 285
       alignment: 9
@@ -1812,8 +1812,8 @@ TextureImporter:
       name: ishia_wall_push_020
       rect:
         serializedVersion: 2
-        x: 278
-        y: 1463
+        x: 2261
+        y: 1164
         width: 130
         height: 285
       alignment: 9
@@ -1834,8 +1834,8 @@ TextureImporter:
       name: ishia_wall_push_024
       rect:
         serializedVersion: 2
-        x: 1010
-        y: 1464
+        x: 3514
+        y: 1165
         width: 132
         height: 284
       alignment: 9
@@ -1856,8 +1856,8 @@ TextureImporter:
       name: ishia_wall_push_028
       rect:
         serializedVersion: 2
-        x: 2053
-        y: 1465
+        x: 768
+        y: 872
         width: 134
         height: 283
       alignment: 9
@@ -1878,8 +1878,8 @@ TextureImporter:
       name: ishia_wall_release_000
       rect:
         serializedVersion: 2
-        x: 1150
-        y: 1464
+        x: 3654
+        y: 1165
         width: 131
         height: 284
       alignment: 9
@@ -1900,8 +1900,8 @@ TextureImporter:
       name: ishia_wall_release_001
       rect:
         serializedVersion: 2
-        x: 3421
-        y: 1758
+        x: 968
+        y: 1163
         width: 125
         height: 286
       alignment: 9
@@ -1922,8 +1922,8 @@ TextureImporter:
       name: ishia_p_point_026
       rect:
         serializedVersion: 2
-        x: 4
-        y: 1756
+        x: 1302
+        y: 1458
         width: 114
         height: 288
       alignment: 9
@@ -1944,8 +1944,8 @@ TextureImporter:
       name: ishia_p_point_028
       rect:
         serializedVersion: 2
-        x: 126
-        y: 1756
+        x: 1424
+        y: 1458
         width: 114
         height: 288
       alignment: 9
@@ -1966,8 +1966,8 @@ TextureImporter:
       name: ishia_p_point_030
       rect:
         serializedVersion: 2
-        x: 248
-        y: 1756
+        x: 1546
+        y: 1458
         width: 114
         height: 288
       alignment: 9
@@ -1988,8 +1988,8 @@ TextureImporter:
       name: ishia_p_point_032
       rect:
         serializedVersion: 2
-        x: 370
-        y: 1756
+        x: 1668
+        y: 1458
         width: 114
         height: 288
       alignment: 9
@@ -2010,8 +2010,8 @@ TextureImporter:
       name: ishia_p_point_034
       rect:
         serializedVersion: 2
-        x: 492
-        y: 1756
+        x: 1790
+        y: 1458
         width: 114
         height: 288
       alignment: 9
@@ -2032,8 +2032,8 @@ TextureImporter:
       name: ishia_p_point_036
       rect:
         serializedVersion: 2
-        x: 614
-        y: 1756
+        x: 1912
+        y: 1458
         width: 114
         height: 288
       alignment: 9
@@ -2054,8 +2054,8 @@ TextureImporter:
       name: ishia_p_point_038
       rect:
         serializedVersion: 2
-        x: 736
-        y: 1756
+        x: 2034
+        y: 1458
         width: 114
         height: 288
       alignment: 9
@@ -2068,6 +2068,1326 @@ TextureImporter:
       bones: []
       spriteID: 224f6a5f7064f4343bf2949dcbb6ac65
       internalID: -1599533026
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: ishia_climb_down_001
+      rect:
+        serializedVersion: 2
+        x: 2399
+        y: 1165
+        width: 124
+        height: 284
+      alignment: 9
+      pivot: {x: 0.5, y: -0.00352}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: ee46d849ee1d8e94691b35233745e00a
+      internalID: -1891183931
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: ishia_climb_down_002
+      rect:
+        serializedVersion: 2
+        x: 910
+        y: 873
+        width: 127
+        height: 282
+      alignment: 9
+      pivot: {x: 0.49606, y: -0.01773}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: d368fb1540aecc144bc78c6e5d66a773
+      internalID: 2085384252
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: ishia_climb_down_003
+      rect:
+        serializedVersion: 2
+        x: 1045
+        y: 873
+        width: 129
+        height: 282
+      alignment: 9
+      pivot: {x: 0.49612, y: -0.02837}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: d2dabaee939377e40939438dde2b30aa
+      internalID: -1460205875
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: ishia_climb_down_004
+      rect:
+        serializedVersion: 2
+        x: 2760
+        y: 875
+        width: 128
+        height: 280
+      alignment: 9
+      pivot: {x: 0.47656, y: -0.04286}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: a83b2a479288f0045900e8e4e4f0a838
+      internalID: -1963200580
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: ishia_climb_down_009
+      rect:
+        serializedVersion: 2
+        x: 1101
+        y: 1164
+        width: 131
+        height: 285
+      alignment: 9
+      pivot: {x: 0.44275, y: -0.00351}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 1791e0b6605f21e449de16bdfe0e1f34
+      internalID: 1132481920
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: ishia_climb_down_010
+      rect:
+        serializedVersion: 2
+        x: 3793
+        y: 1166
+        width: 131
+        height: 283
+      alignment: 9
+      pivot: {x: 0.44275, y: -0.01767}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 69966560ac89d2849a6408d533d4ce46
+      internalID: -518120006
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: ishia_climb_down_011
+      rect:
+        serializedVersion: 2
+        x: 1182
+        y: 873
+        width: 133
+        height: 282
+      alignment: 9
+      pivot: {x: 0.44361, y: -0.02837}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: f302108a61f0d4e48ad18cf3ceec45e0
+      internalID: -1059571751
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: ishia_climb_down_012
+      rect:
+        serializedVersion: 2
+        x: 1757
+        y: 874
+        width: 129
+        height: 281
+      alignment: 9
+      pivot: {x: 0.45736, y: -0.03915}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: c3b06e9033915e9488fe99f85f03612e
+      internalID: 1840432266
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: ishia_climb_up_000
+      rect:
+        serializedVersion: 2
+        x: 682
+        y: 1458
+        width: 138
+        height: 288
+      alignment: 9
+      pivot: {x: 0.49275, y: 0.01389}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 2170176a8aa6209499b7b05922380424
+      internalID: 815284293
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: ishia_climb_up_003
+      rect:
+        serializedVersion: 2
+        x: 3508
+        y: 1459
+        width: 128
+        height: 287
+      alignment: 9
+      pivot: {x: 0.53906, y: -0.00697}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 2790870a85dcc2d4fb5efa9787afca8f
+      internalID: -897730775
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: ishia_climb_up_004
+      rect:
+        serializedVersion: 2
+        x: 2896
+        y: 875
+        width: 123
+        height: 280
+      alignment: 9
+      pivot: {x: 0.56098, y: -0.03929}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: f7e30d0813cb5954cba6635fbecea8d5
+      internalID: 422712005
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: ishia_climb_up_005
+      rect:
+        serializedVersion: 2
+        x: 3932
+        y: 1166
+        width: 109
+        height: 283
+      alignment: 9
+      pivot: {x: 0.53211, y: -0.02827}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 638e858788342fc4991392f1a982f4ec
+      internalID: -823277855
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: ishia_climb_up_006
+      rect:
+        serializedVersion: 2
+        x: 2531
+        y: 1165
+        width: 104
+        height: 284
+      alignment: 9
+      pivot: {x: 0.52885, y: -0.01761}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: e4ac2112af60f674c904495dcd0edd53
+      internalID: 1553639132
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: ishia_climb_up_007
+      rect:
+        serializedVersion: 2
+        x: 1240
+        y: 1164
+        width: 98
+        height: 285
+      alignment: 9
+      pivot: {x: 0.53061, y: -0.00351}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: c50eaba64029a0b47aec72cf948e235c
+      internalID: -1450793302
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: ishia_climb_up_008
+      rect:
+        serializedVersion: 2
+        x: 828
+        y: 1458
+        width: 101
+        height: 288
+      alignment: 9
+      pivot: {x: 0.51485, y: 0.01389}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: e1ce52d55c528974598912d306d26d00
+      internalID: 1413683114
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: ishia_climb_up_011
+      rect:
+        serializedVersion: 2
+        x: 3644
+        y: 1459
+        width: 107
+        height: 287
+      alignment: 9
+      pivot: {x: 0.50467, y: -0.00697}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 1618a9eb82df7094db133475bd58c2d0
+      internalID: -142236073
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: ishia_climb_up_012
+      rect:
+        serializedVersion: 2
+        x: 3027
+        y: 875
+        width: 119
+        height: 280
+      alignment: 9
+      pivot: {x: 0.46218, y: -0.04286}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 571a8a6a75421864d95e4e4ae68f90d1
+      internalID: -195525831
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: ishia_climb_up_013
+      rect:
+        serializedVersion: 2
+        x: 2643
+        y: 1165
+        width: 124
+        height: 284
+      alignment: 9
+      pivot: {x: 0.44355, y: -0.02817}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: c7bf8c1e47057894e81158ed01331208
+      internalID: -1459077554
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: ishia_climb_up_014
+      rect:
+        serializedVersion: 2
+        x: 2775
+        y: 1165
+        width: 137
+        height: 284
+      alignment: 9
+      pivot: {x: 0.48905, y: -0.01761}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 2ed566e5fae470e438e7c54e73397c17
+      internalID: -1597812323
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: ishia_climb_up_015
+      rect:
+        serializedVersion: 2
+        x: 1346
+        y: 1164
+        width: 138
+        height: 285
+      alignment: 9
+      pivot: {x: 0.49275, y: -0.00351}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 6a7899c2d35b56d4e978c3f963169d32
+      internalID: 1109067939
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: ishia_p_point_020
+      rect:
+        serializedVersion: 2
+        x: 937
+        y: 1458
+        width: 113
+        height: 288
+      alignment: 9
+      pivot: {x: 0.60177, y: 0.01736}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 84abd4cc75e542946abdda95639b8dd0
+      internalID: 547902055
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: ishia_p_point_022
+      rect:
+        serializedVersion: 2
+        x: 1058
+        y: 1458
+        width: 114
+        height: 288
+      alignment: 9
+      pivot: {x: 0.60526, y: 0.01736}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 9392ec44d7f03a54d981eb67e8340b61
+      internalID: -1910761105
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: ishia_p_point_024
+      rect:
+        serializedVersion: 2
+        x: 1180
+        y: 1458
+        width: 114
+        height: 288
+      alignment: 9
+      pivot: {x: 0.60526, y: 0.01736}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 2feb1e7393100b64c99aee10270aa82e
+      internalID: 2041488829
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: ishia_r_titan_014
+      rect:
+        serializedVersion: 2
+        x: 3307
+        y: 1755
+        width: 115
+        height: 289
+      alignment: 9
+      pivot: {x: 0.6087, y: 0.0173}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: f30cd59bf7f219e4899a82ba675dcf42
+      internalID: 550148994
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: ishia_r_titan_016
+      rect:
+        serializedVersion: 2
+        x: 3430
+        y: 1755
+        width: 114
+        height: 289
+      alignment: 9
+      pivot: {x: 0.60526, y: 0.0173}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: e6dae97bcea8bc546b9430b9dd2d90da
+      internalID: -1047221911
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: ishia_r_titan_018
+      rect:
+        serializedVersion: 2
+        x: 3552
+        y: 1755
+        width: 114
+        height: 289
+      alignment: 9
+      pivot: {x: 0.60526, y: 0.0173}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: aa4900ee7cee0fa4d9802efd1e2bf03b
+      internalID: 1415068909
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: ishia_r_titan_020
+      rect:
+        serializedVersion: 2
+        x: 3674
+        y: 1755
+        width: 114
+        height: 289
+      alignment: 9
+      pivot: {x: 0.60526, y: 0.0173}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: b2d53b9b3767c45408b75373e72034c4
+      internalID: 1195821506
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: ishia_walk_start_006
+      rect:
+        serializedVersion: 2
+        x: 3796
+        y: 1755
+        width: 147
+        height: 289
+      alignment: 9
+      pivot: {x: 0.57823, y: 0.02076}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: d1c19ebb692ecfa4095b856fc7bdc351
+      internalID: 846782443
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: ishia_walk_stop_l_002
+      rect:
+        serializedVersion: 2
+        x: 4
+        y: 1457
+        width: 162
+        height: 289
+      alignment: 9
+      pivot: {x: 0.60494, y: 0.02076}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: ce6063331a4066b4f9b8a9e859b9848a
+      internalID: -456379653
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: ishia_walk_up_003
+      rect:
+        serializedVersion: 2
+        x: 174
+        y: 1457
+        width: 123
+        height: 289
+      alignment: 9
+      pivot: {x: 0.5935, y: 0.0173}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: de85464412d7f9f4bb89f3764a465b4d
+      internalID: 1333928371
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: ishia_walk_up_004
+      rect:
+        serializedVersion: 2
+        x: 305
+        y: 1457
+        width: 100
+        height: 289
+      alignment: 9
+      pivot: {x: 0.59, y: 0.0173}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: c37fdf9ef6e9d384b9a5e2d982e4cd57
+      internalID: -802629052
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: ishia_walk_up_011
+      rect:
+        serializedVersion: 2
+        x: 413
+        y: 1457
+        width: 126
+        height: 289
+      alignment: 9
+      pivot: {x: 0.70635, y: 0.0173}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: b0abb2ccb220bd64d9398e223332495b
+      internalID: -1296695546
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: ishia_wall_bump_000
+      rect:
+        serializedVersion: 2
+        x: 547
+        y: 1457
+        width: 127
+        height: 289
+      alignment: 9
+      pivot: {x: 0.45669, y: 0.02076}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 8eac2d5a00f047044b620e9170b88d5d
+      internalID: 2064384235
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: ishia_climb_down_000
+      rect:
+        serializedVersion: 2
+        x: 3042
+        y: 1755
+        width: 120
+        height: 289
+      alignment: 9
+      pivot: {x: 0.51667, y: 0.01384}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 319734e1f9f8ca747b53b0dd81c9e51e
+      internalID: 1503295979
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: ishia_jump_stand_003
+      rect:
+        serializedVersion: 2
+        x: 3170
+        y: 1755
+        width: 129
+        height: 289
+      alignment: 9
+      pivot: {x: 0.35659, y: -0.03806}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 823672f94f40bb44b969d74e55378c63
+      internalID: 293467326
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: ishia_r_royal_020
+      rect:
+        serializedVersion: 2
+        x: 460
+        y: 1754
+        width: 114
+        height: 290
+      alignment: 9
+      pivot: {x: 0.60526, y: 0.01724}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: c0c3579cd8e762240865ce3e65843147
+      internalID: 2096061167
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: ishia_r_titan_008
+      rect:
+        serializedVersion: 2
+        x: 582
+        y: 1754
+        width: 115
+        height: 290
+      alignment: 9
+      pivot: {x: 0.6087, y: 0.01724}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 1fda420fb9d0e4d4c9bab64cd508f048
+      internalID: 1262183063
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: ishia_r_titan_022
+      rect:
+        serializedVersion: 2
+        x: 705
+        y: 1754
+        width: 114
+        height: 290
+      alignment: 9
+      pivot: {x: 0.60526, y: 0.01724}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 03de9709fa0ec1345820606c6d7543c6
+      internalID: 2002983048
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: ishia_r_titan_024
+      rect:
+        serializedVersion: 2
+        x: 827
+        y: 1754
+        width: 114
+        height: 290
+      alignment: 9
+      pivot: {x: 0.60526, y: 0.01724}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: a40e1d391e9c2674d9afbc5d8d9e7708
+      internalID: 659102922
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: ishia_r_titan_026
+      rect:
+        serializedVersion: 2
+        x: 949
+        y: 1754
+        width: 114
+        height: 290
+      alignment: 9
+      pivot: {x: 0.60526, y: 0.01724}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: dc506d7169521b0439c56d9fd3053844
+      internalID: 1479808989
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: ishia_r_titan_028
+      rect:
+        serializedVersion: 2
+        x: 1071
+        y: 1754
+        width: 114
+        height: 290
+      alignment: 9
+      pivot: {x: 0.60526, y: 0.01724}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: e344971f8e4ac5d43b888e123c1293cf
+      internalID: -1725313726
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: ishia_r_titan_030
+      rect:
+        serializedVersion: 2
+        x: 1193
+        y: 1754
+        width: 114
+        height: 290
+      alignment: 9
+      pivot: {x: 0.60526, y: 0.01724}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: cd409468468454c42aa17106e2de621c
+      internalID: 1304072364
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: ishia_r_titan_032
+      rect:
+        serializedVersion: 2
+        x: 1315
+        y: 1754
+        width: 114
+        height: 290
+      alignment: 9
+      pivot: {x: 0.60526, y: 0.01724}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 0fc37969ff659164c99df8f4db437450
+      internalID: -413585362
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: ishia_r_titan_034
+      rect:
+        serializedVersion: 2
+        x: 1437
+        y: 1754
+        width: 114
+        height: 290
+      alignment: 9
+      pivot: {x: 0.60526, y: 0.01724}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 9cbf0f1980fc4a7428a44a23a7fd0164
+      internalID: -1138036955
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: ishia_r_titan_036
+      rect:
+        serializedVersion: 2
+        x: 1559
+        y: 1754
+        width: 114
+        height: 290
+      alignment: 9
+      pivot: {x: 0.60526, y: 0.01724}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: a72faebfefcd6e34f8346eb99aad2e19
+      internalID: 81274270
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: ishia_r_titan_038
+      rect:
+        serializedVersion: 2
+        x: 1681
+        y: 1754
+        width: 114
+        height: 290
+      alignment: 9
+      pivot: {x: 0.60526, y: 0.01724}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 52bf73f6618b5cb4fbe85d57c847ffc6
+      internalID: -1628653016
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: ishia_r_titan_040
+      rect:
+        serializedVersion: 2
+        x: 1803
+        y: 1754
+        width: 114
+        height: 290
+      alignment: 9
+      pivot: {x: 0.60526, y: 0.01724}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: f9008616847075c4595aaaf352688373
+      internalID: 1635796647
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: ishia_r_titan_042
+      rect:
+        serializedVersion: 2
+        x: 1925
+        y: 1754
+        width: 114
+        height: 290
+      alignment: 9
+      pivot: {x: 0.60526, y: 0.01724}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 9da680accd5f46c46bfaa4cca84dbca2
+      internalID: -154254563
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: ishia_r_titan_044
+      rect:
+        serializedVersion: 2
+        x: 2047
+        y: 1754
+        width: 114
+        height: 290
+      alignment: 9
+      pivot: {x: 0.60526, y: 0.01724}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 1630c33e5ced20440a7d5ea80a8244bc
+      internalID: -928365912
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: ishia_r_titan_046
+      rect:
+        serializedVersion: 2
+        x: 2169
+        y: 1754
+        width: 114
+        height: 290
+      alignment: 9
+      pivot: {x: 0.60526, y: 0.01724}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 06a93d4e4c0ab6348ad50bedd9bab8eb
+      internalID: 736777169
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: ishia_r_titan_048
+      rect:
+        serializedVersion: 2
+        x: 2291
+        y: 1754
+        width: 114
+        height: 290
+      alignment: 9
+      pivot: {x: 0.60526, y: 0.01724}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: f45001560717f7e4795d1508eeacf550
+      internalID: -1832465234
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: ishia_r_titan_050
+      rect:
+        serializedVersion: 2
+        x: 2413
+        y: 1754
+        width: 114
+        height: 290
+      alignment: 9
+      pivot: {x: 0.60526, y: 0.01724}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 703132d6639ec68458aba089a66d1feb
+      internalID: -1092227594
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: ishia_r_titan_052
+      rect:
+        serializedVersion: 2
+        x: 2535
+        y: 1754
+        width: 114
+        height: 290
+      alignment: 9
+      pivot: {x: 0.60526, y: 0.01724}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 5581d511b1da6c2449c029c2f0fac57f
+      internalID: -1667250735
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: ishia_r_titan_054
+      rect:
+        serializedVersion: 2
+        x: 2657
+        y: 1754
+        width: 113
+        height: 290
+      alignment: 9
+      pivot: {x: 0.60177, y: 0.01724}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: d5345c80afc0ddc45b17dbb97870faa4
+      internalID: -191482323
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: ishia_r_titan_056
+      rect:
+        serializedVersion: 2
+        x: 2778
+        y: 1754
+        width: 112
+        height: 290
+      alignment: 9
+      pivot: {x: 0.59821, y: 0.01724}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 570f24f5a7de5414890a3edbb99cfd7c
+      internalID: 766944944
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: ishia_walk_start_005
+      rect:
+        serializedVersion: 2
+        x: 2898
+        y: 1754
+        width: 136
+        height: 290
+      alignment: 9
+      pivot: {x: 0.56618, y: 0.01724}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 06ae0be10859ee74e8614755b681bb2c
+      internalID: 935807997
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: ishia_p_follow_034
+      rect:
+        serializedVersion: 2
+        x: 4
+        y: 1754
+        width: 100
+        height: 290
+      alignment: 9
+      pivot: {x: 0.55, y: 0.01724}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: c4cc1a6776080c942bc478c4dd7e74d1
+      internalID: -1094965580
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: ishia_p_follow_036
+      rect:
+        serializedVersion: 2
+        x: 112
+        y: 1754
+        width: 100
+        height: 290
+      alignment: 9
+      pivot: {x: 0.55, y: 0.01724}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 1cd88f1c329437d42b62fd04c2b6be4a
+      internalID: 1499304952
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: ishia_p_point_018
+      rect:
+        serializedVersion: 2
+        x: 220
+        y: 1754
+        width: 112
+        height: 290
+      alignment: 9
+      pivot: {x: 0.59821, y: 0.01724}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 620c7afda8024c54a816b9b715dd4316
+      internalID: 954633303
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: ishia_p_point_048
+      rect:
+        serializedVersion: 2
+        x: 340
+        y: 1754
+        width: 112
+        height: 290
+      alignment: 9
+      pivot: {x: 0.59821, y: 0.01724}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: f4636bcd98182b5448009d0fa65a3c93
+      internalID: 267831332
       vertices: []
       indices: 
       edges: []
@@ -2090,11 +3410,39 @@ TextureImporter:
     spriteCustomMetadata:
       entries: []
     nameFileIdTable:
+      ishia_climb_down_000: 1503295979
+      ishia_climb_down_001: -1891183931
+      ishia_climb_down_002: 2085384252
+      ishia_climb_down_003: -1460205875
+      ishia_climb_down_004: -1963200580
+      ishia_climb_down_009: 1132481920
+      ishia_climb_down_010: -518120006
+      ishia_climb_down_011: -1059571751
+      ishia_climb_down_012: 1840432266
+      ishia_climb_up_000: 815284293
+      ishia_climb_up_003: -897730775
+      ishia_climb_up_004: 422712005
+      ishia_climb_up_005: -823277855
+      ishia_climb_up_006: 1553639132
+      ishia_climb_up_007: -1450793302
+      ishia_climb_up_008: 1413683114
+      ishia_climb_up_011: -142236073
+      ishia_climb_up_012: -195525831
+      ishia_climb_up_013: -1459077554
+      ishia_climb_up_014: -1597812323
+      ishia_climb_up_015: 1109067939
+      ishia_jump_stand_003: 293467326
       ishia_jump_stand_004: -834305329
       ishia_jump_stand_005: -823602003
       ishia_jump_stand_006: -1943713602
       ishia_jump_stand_007: -815867436
       ishia_land_001: -517224144
+      ishia_p_follow_034: -1094965580
+      ishia_p_follow_036: 1499304952
+      ishia_p_point_018: 954633303
+      ishia_p_point_020: 547902055
+      ishia_p_point_022: -1910761105
+      ishia_p_point_024: 2041488829
       ishia_p_point_026: 1773198086
       ishia_p_point_028: -1208097688
       ishia_p_point_030: -891447887
@@ -2106,9 +3454,34 @@ TextureImporter:
       ishia_p_point_042: 1743522849
       ishia_p_point_044: 457700322
       ishia_p_point_046: 1157157965
+      ishia_p_point_048: 267831332
       ishia_pro_read_000: 1506133504
+      ishia_r_royal_020: 2096061167
+      ishia_r_titan_008: 1262183063
       ishia_r_titan_010: 1119363936
       ishia_r_titan_012: 1277572180
+      ishia_r_titan_014: 550148994
+      ishia_r_titan_016: -1047221911
+      ishia_r_titan_018: 1415068909
+      ishia_r_titan_020: 1195821506
+      ishia_r_titan_022: 2002983048
+      ishia_r_titan_024: 659102922
+      ishia_r_titan_026: 1479808989
+      ishia_r_titan_028: -1725313726
+      ishia_r_titan_030: 1304072364
+      ishia_r_titan_032: -413585362
+      ishia_r_titan_034: -1138036955
+      ishia_r_titan_036: 81274270
+      ishia_r_titan_038: -1628653016
+      ishia_r_titan_040: 1635796647
+      ishia_r_titan_042: -154254563
+      ishia_r_titan_044: -928365912
+      ishia_r_titan_046: 736777169
+      ishia_r_titan_048: -1832465234
+      ishia_r_titan_050: -1092227594
+      ishia_r_titan_052: -1667250735
+      ishia_r_titan_054: -191482323
+      ishia_r_titan_056: 766944944
       ishia_walk_000: -569916486
       ishia_walk_001: 2142000710
       ishia_walk_002: -341831754
@@ -2139,21 +3512,27 @@ TextureImporter:
       ishia_walk_look_h_004: 248365621
       ishia_walk_look_h_005: -1543967429
       ishia_walk_look_h_007: -1005815950
+      ishia_walk_start_005: 935807997
+      ishia_walk_start_006: 846782443
       ishia_walk_start_007: 390932403
       ishia_walk_stop_l_000: -2028936822
       ishia_walk_stop_l_001: -1736594374
+      ishia_walk_stop_l_002: -456379653
       ishia_walk_stop_r_000: -284825628
       ishia_walk_stop_r_001: -1017644429
       ishia_walk_stop_r_002: 1446162895
       ishia_walk_up_000: 1459877251
       ishia_walk_up_001: -1823795199
       ishia_walk_up_002: 315962755
+      ishia_walk_up_003: 1333928371
+      ishia_walk_up_004: -802629052
       ishia_walk_up_005: -1908438165
       ishia_walk_up_006: 1029409094
       ishia_walk_up_007: 111835720
       ishia_walk_up_008: 1415011349
       ishia_walk_up_009: -574056682
       ishia_walk_up_010: -170104225
+      ishia_walk_up_011: -1296695546
       ishia_walk_up_012: -1371271384
       ishia_walk_up_013: -1055075287
       ishia_walk_up_014: -516320647
@@ -2164,6 +3543,7 @@ TextureImporter:
       ishia_walk_up_h_004: 1110914477
       ishia_walk_up_h_005: 480303371
       ishia_walk_up_h_007: -330597571
+      ishia_wall_bump_000: 2064384235
       ishia_wall_bump_001: 553760227
       ishia_wall_bump_002: 837370500
       ishia_wall_bump_003: -1689991042

@@ -1,0 +1,164 @@
+{
+ "version": 4,
+ "kind": "titan",
+ "fps": 24,
+ "scale": 0.94,
+ "plane": "titan",
+ "name": "Ashkar-Dun",
+ "size_px": [
+  1600,
+  900
+ ],
+ "canvas_x0": 0,
+ "canvas_y0": 0,
+ "neck_px": [
+  795.8281984334203,
+  44.760000000000005
+ ],
+ "deck_y_px": 147.0,
+ "box": [
+  488,
+  -42.5531914893617,
+  703,
+  204.5531914893617
+ ],
+ "tex": [
+  672,
+  192,
+  661,
+  192
+ ],
+ "loops": [
+  {
+   "key": "help_hum",
+   "laugh": false,
+   "file": "giants/TA_help_hum.mp4",
+   "frames": 169,
+   "src": [
+    1920,
+    1080
+   ],
+   "bytes": 650506
+  },
+  {
+   "key": "help_listen",
+   "laugh": false,
+   "file": "giants/TA_help_listen.mp4",
+   "frames": 177,
+   "src": [
+    1920,
+    1080
+   ],
+   "bytes": 657220
+  },
+  {
+   "key": "help_shelter",
+   "laugh": false,
+   "file": "giants/TA_help_shelter.mp4",
+   "frames": 169,
+   "src": [
+    1920,
+    1080
+   ],
+   "bytes": 659168
+  },
+  {
+   "key": "help_watch",
+   "laugh": false,
+   "file": "giants/TA_help_watch.mp4",
+   "frames": 167,
+   "src": [
+    1920,
+    1080
+   ],
+   "bytes": 632500
+  },
+  {
+   "key": "laugh_grin",
+   "laugh": true,
+   "file": "giants/TA_laugh_grin.mp4",
+   "frames": 169,
+   "src": [
+    1920,
+    1080
+   ],
+   "bytes": 635504
+  },
+  {
+   "key": "laugh_roar",
+   "laugh": true,
+   "file": "giants/TA_laugh_roar.mp4",
+   "frames": 171,
+   "src": [
+    1920,
+    1080
+   ],
+   "bytes": 693712
+  }
+ ],
+ "local_m": [
+  15.009776018728054,
+  7.49979
+ ],
+ "layer_factor": 0.88,
+ "ppm_tex": 135.44129235618595,
+ "relief": "rest_relief.png",
+ "look_radius": 0.375,
+ "mist_waist": [
+  0.0,
+  0.1416666666666667
+ ],
+ "cull": "strict",
+ "placement": {
+  "cam": 48.0,
+  "left": 0.72,
+  "top": 0.015,
+  "width": 0.27,
+  "figure_px": [
+   58,
+   552
+  ]
+ },
+ "source": "commit 1785b4bd (25 Nov 2026) giant_T, revived by tools/art/titan_east.py on 28 Nov 2026",
+ "cleanup": {
+  "rest_sky_tab_texels": 153,
+  "loops": {
+   "help_hum": {
+    "frames": 169,
+    "sky_tab_texels": 39485,
+    "border_texels_max": 0,
+    "bytes": 650506
+   },
+   "help_listen": {
+    "frames": 177,
+    "sky_tab_texels": 39870,
+    "border_texels_max": 0,
+    "bytes": 657220
+   },
+   "help_shelter": {
+    "frames": 169,
+    "sky_tab_texels": 37592,
+    "border_texels_max": 0,
+    "bytes": 659168
+   },
+   "help_watch": {
+    "frames": 167,
+    "sky_tab_texels": 41368,
+    "border_texels_max": 0,
+    "bytes": 632500
+   },
+   "laugh_grin": {
+    "frames": 169,
+    "sky_tab_texels": 32985,
+    "border_texels_max": 0,
+    "bytes": 635504
+   },
+   "laugh_roar": {
+    "frames": 171,
+    "sky_tab_texels": 39871,
+    "border_texels_max": 0,
+    "bytes": 693712
+   }
+  }
+ }
+}

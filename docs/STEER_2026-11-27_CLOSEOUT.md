@@ -137,3 +137,36 @@ Owner sign-off: see the end of this document.
 
 28 Nov 2026, Ibrahim Sultan, on the live build (Workers `009251b5`): the film-to-game music hand-over heard through
 speakers, "sounds smooth" (no jump, restart or doubled note); the close-out above signed off as done.
+
+## Stage A of the 28 Nov milestone: the title, the teaser, the High Parapet, the self-freeing children
+
+Built across sessions 9f7c6c3c -> c8bfdb49 -> 86cc1e87 -> f6e941f3 -> 11923179 -> 28303cda -> 8a912b85 -> ecc6de66
+(handoff notes: `D:\ochrebound-handoff\PROGRESS_*.md`), committed together here.
+
+- **Title and menu**: the ink Folio title (Cormorant Garamond SemiBold + SemiBoldItalic, self-hosted WOFF2 on the web,
+  engraved OCHREBOUND wordmark, OG/Twitter card 1200x630). WANDER is the default word and opens with the teaser, which
+  hands over into the street; STORY is a single "STORY — COMING SOON" leaf ("Act I: The Ochre Basin is still being
+  inked.", Back = Esc / B / pad B). Options in leaves (Performance / Display & Sound / Controls) with live preview and an
+  explicit SAVE / DISCARD (asked on leaving unsaved), Soundtrack (Original / Lo-Fi Ambient / Off), Reduced Motion, a
+  versioned settings file with a graphics-card-change reset, the same rules in C# and `tools/web/menu/tiers.js`
+  (`tier_check.mjs`). Places introduce themselves only on arrival (PlaceLedger, 8 places); Keep a Postcard (P).
+- **Teaser v4** (`web_cinematic/opening_cinematic.mp4`): 23 shots in the owner's act order, every generated clip used
+  in its clean window, cut to the measured beat grid (0.48390 s, 124 BPM); the approved score ("Beyond the Cloud
+  Citadel", mastered -16.5 LUFS, -4.7 dBTP, measured only) plays whole to 60.030 s; the Door bursts on the final hit
+  (frame 1393, 58.042 s) and the film shuts at 60.042 s. 1441 frames, 24 fps, H.264 High yuv420p, faststart, 24.20 MiB.
+  The same file plays in the Windows build (`StreamingAssets/film/opening.mp4`) and on the web (`film/opening.mp4`).
+- **The world**: Ashkar-Dun (the scarred Titan, revived) rises from a painted eastern ridge; SeismicEmpowerment (three
+  beats; the town shudders, Giants, Titans, sky and ridges move 0 px); WorldPauseClock (`_OchreWorldTime`: Esc freezes
+  every world clock, video and effect exactly, resume continues from the same instant); muffled pause music (Windows
+  low-pass, web biquad); the W climb up the dye-makers' stair through the fig's crown to the High Parapet (vista mends v3,
+  the fig crown made whole, the children stand with their backs to us looking out, side-on only while walking).
+- **Children free themselves** (PlatformerController.Footing): embedded -> the nearest free footing at once; wedged on a
+  lip -> over it; perched half off a lip -> a small step back onto the stone; floating -> down onto the stone; Kai
+  stranded -> a hop, then he rejoins his place. Their drawings ease to the freed body; nothing pops.
+  Two root causes found by the new PlayMode suite and fixed: the stick was read inside FixedUpdate between Input System
+  updates (now sampled once a frame in Update); and the perch step-back never fired anywhere because `Clear()`'s overlap
+  test reads the stone a resting body stands on as "in the way" (Physics2D's contact offset, 0.01 per shape); the step
+  back is now asked like a walk (a horizontal box cast, `WayAlong`).
+- **Gates (28 Nov, 21:00 UTC)**: EditMode 109/109; LiveStreetTests (new, the live street only) 7/7; `node
+  tools/web/tier_check.mjs` all passed. Not run for this stage: the 11 legacy SunlitMargin PlayMode tests (legacy-only,
+  the dropped game; owner decision 28 Nov), `border_clip_audit.py` and `cut_audit.py` (Stage B gate).
