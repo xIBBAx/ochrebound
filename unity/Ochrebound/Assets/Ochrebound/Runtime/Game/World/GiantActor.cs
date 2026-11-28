@@ -80,18 +80,21 @@ namespace Ochrebound.Game.World
             public VideoPlayer Vp; public RenderTexture Rt; public bool WorldPaused;
             public bool Prepared, Playing, Finished, Failed, CulledPaused;
             public float StartedAt;
-            // where the decoder stands: AtStart once rewound (or freshly prepared) until it has shown frame 1; SeekFrame the
-            // frame a rewind was last asked for. Windows Media Foundation refuses a seek while one is still pending
-            // (WindowsVideoMedia 0xc00d36e5 "the operation on the current offset is not permitted", seen 28 Nov on the
-            // High Parapet crane, where a clip coming back into view was resumed, paused and rewound twice in one frame).
-            public bool AtStart = true; public int SeekFrame = -1;
+            // SeekFrame: the frame a rewind was last asked for. Windows Media Foundation refuses a seek while one is still
+            // pending (WindowsVideoMedia 0xc00d36e5 "the operation on the current offset is not permitted", seen 28 Nov on
+            // the High Parapet crane, where a clip coming back into view was resumed, paused and rewound twice in one frame).
+            public int SeekFrame = -1;
         }
 
-        /// <summary>Back to frame 0, at most once per frame and never when the decoder already stands there.</summary>
+        /// <summary>Back to frame 0, at most once per frame. Every Play() of a new run is preceded by this in the same frame,
+        /// even when the clip was already rewound as it was cut away: on the web the engine's video clock is reset only by a
+        /// seek made with the play (a clip rewound while paused, then played seconds later, kept its clock at the end of the
+        /// last run, and the engine fast-forwarded the HTML video at 4x to catch up: up to 154 skipped frames a clip, found by
+        /// pace_proof 28 Nov 2026, session ecc6de66). The live build of 28 Nov sought with every play and skipped none.</summary>
         static void Rewind(Player P)
         {
-            if (P.Vp == null || P.AtStart || P.SeekFrame == Time.frameCount) { P.AtStart = true; return; }
-            P.Vp.frame = 0; P.AtStart = true; P.SeekFrame = Time.frameCount;
+            if (P.Vp == null || P.SeekFrame == Time.frameCount) return;
+            P.Vp.frame = 0; P.SeekFrame = Time.frameCount;
         }
         bool culledNow;
 
@@ -260,7 +263,6 @@ namespace Ochrebound.Game.World
                 Rewind(P); P.Vp.Play(); P.Playing = true; P.StartedAt = t;
             }
             bool live = P.Playing && !P.Failed && P.Vp.frame >= 1;
-            if (live) P.AtStart = false;
             if (live && shown != cur)
             {   // a hard cut at the shared pose from the clip that just ended (holding its last frame) to this one
                 if (shown >= 0 && players[shown].Vp != null) { players[shown].Vp.Pause(); Rewind(players[shown]); players[shown].Playing = false; players[shown].Finished = false; }
