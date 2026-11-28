@@ -70,7 +70,7 @@ Shader "Hidden/Ochrebound/CinemaPrint"
             // the print, in display values
             float3 d = LinearToSRGB(saturate(lin));
             float L = Luma(d);
-            float s = _PrintParams.y + 0.10 * dread;
+            float s = _PrintParams.y + 0.20 * dread;
             float Ln = L + s * L * (1 - L) * (2 * L - 1);
             // a highlight may only move half its way to white: the curve lifts pale stone, it never burns it to paper
             float m0 = max(d.r, max(d.g, d.b));
@@ -78,14 +78,15 @@ Shader "Hidden/Ochrebound/CinemaPrint"
             float k = min(Ln / max(L, 1e-4), max(1, lim / max(m0, 1e-4)));
             d *= k;
 
-            // a giant laughs: the colour drains, the light dips, the shadows cool, the frame's corners close in
-            d = lerp(Luma(d).xxx, d, 1 - 0.18 * dread);
-            d *= 1 - 0.05 * dread;
+            // a giant laughs: a shadow passes over the street (the light dips, the contrast deepens, some colour drains,
+            // the shadows cool, the frame's corners close in); heavier, not greyer
+            d = lerp(Luma(d).xxx, d, 1 - 0.12 * dread);
+            d *= 1 - 0.09 * dread;
             float Lc = saturate(Luma(d));
-            d += float3(-0.012, 0, 0.022) * (dread * (1 - Lc) * (1 - Lc));
+            d += float3(-0.016, 0, 0.026) * (dread * (1 - Lc) * (1 - Lc));
             float2 p = (uv - 0.5) * 2; p.x *= _PrintScreen.w;
             float r = length(p) / sqrt(_PrintScreen.w * _PrintScreen.w + 1);
-            d *= 1 - 0.22 * dread * smoothstep(0.45, 1.0, r);
+            d *= 1 - 0.26 * dread * smoothstep(0.45, 1.0, r);
 
             // grain: screen pixels -> grain texels (the grain keeps its size against the frame's height)
             float2 gp = uv * _PrintScreen.xy * _PrintScreen.z + _PrintGrainOffset.xy;
