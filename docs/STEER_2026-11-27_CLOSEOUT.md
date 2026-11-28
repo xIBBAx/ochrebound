@@ -170,3 +170,29 @@ Built across sessions 9f7c6c3c -> c8bfdb49 -> 86cc1e87 -> f6e941f3 -> 11923179 -
 - **Gates (28 Nov, 21:00 UTC)**: EditMode 109/109; LiveStreetTests (new, the live street only) 7/7; `node
   tools/web/tier_check.mjs` all passed. Not run for this stage: the 11 legacy SunlitMargin PlayMode tests (legacy-only,
   the dropped game; owner decision 28 Nov), `border_clip_audit.py` and `cut_audit.py` (Stage B gate).
+
+### Stage A, shipped (28 Nov 2026, 22:11 UTC: commits `8cad7d10` + `f51538a3`, Workers `4aa13637`, exe stamped `f51538a`)
+
+- **A regression caught before it went live**: the first Stage A web build (`8cad7d10`) played the giants' clips
+  fast-forwarded: a clip rewound as it was cut away, then played seconds later, kept the engine's web video clock at
+  the end of its last run, and the engine set the HTML video to 4x to catch up (pace proof: 1169-1418 skipped frames
+  over 18 clips; the live build re-measured the same evening: 0). Found by bisecting with proof-only hooks (frame cap,
+  Ashkar-Dun blocked, Balanced tier, settings: none of them), then a per-clip trace of what the engine asked of each
+  `<video>` (playbackRate 4 / 1.125 right after play). Fixed in `f51538a3`: every play of a new run seeks to its first
+  frame in the same frame again, keeping the once-per-frame guard against Windows' seek-while-pending refusal.
+- **Gates on `f51538a3`**: EditMode 109/109; LiveStreetTests 7/7; `tier_check.mjs` all passed. Legacy SunlitMargin
+  PlayMode tests: legacy-only, not run (owner decision 28 Nov).
+- **Windows** (`D:\ochrebound-playtest\Ochrebound.exe`, 1393 MB, 0 build errors, film copied): played with real keys:
+  title -> STORY (only "STORY — COMING SOON") -> WANDER -> the whole teaser -> the street -> walk, jump, pause; and a second
+  run up the dye-makers' stair with W, the crane through the fig to the High Parapet (the children with their backs to
+  us), along the parapet, S back down. Player.log 0 errors, no 0xc00d36e5 (only D3D12's usual startup note; a shutdown
+  note "Unreleased evictable resource 6,553,600 B" is logged for Stage B).
+- **Production** (every deployed file < 25 MiB; 80/81 HTTP 200, `/index.html` 307 -> `/` by the host; the live teaser is
+  byte-identical to `web_cinematic/opening_cinematic.mp4`): `web_proof flow` (title -> WANDER -> the whole teaser ->
+  the street right and back): 0 console errors, 0 failed requests, 19/19 giant clips HTTP 200, 17,698 frames at 144 Hz,
+  p99 7.1 ms, 0 over 50 ms. Pace: every clip presents at 41.7 ms; 3 single-frame skips over 19 clips. Empty-cache cold
+  start: 1.56 MB before any click (9 files), WANDER visible at 1.66 s, first paint 1.80 s. Played live in the owner's
+  Chrome: STORY = Coming Soon only, WANDER -> the whole teaser -> the street, walk, jump, pause.
+- **Open for Stage B (measured, not hidden)**: frame cost is up on the new street (render p99 13.9 ms vs 7.2 at 144 Hz,
+  ~1 % of frames take two refreshes) with 3-7 single-frame giant skips per ~70 s vs 0-1 before; first paint 1.8 s; the
+  teaser's stream is aborted by SKIP (one `net::ERR_ABORTED`); Unity's deprecation warning on the manual save sync.
