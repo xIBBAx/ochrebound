@@ -428,10 +428,10 @@ namespace Ochrebound.EditorTools
             // the street's ends stop the kids a little inside the painting (the camera stops at the painting's edge, so a
             // wall right at the edge let a child walk half out of the picture)
             const float EndMargin = 0.7f;
-            // the west end is the print shop's own front (25 Nov 2026, the live audit D-06: the children walked in among
-            // the press, its post and the printer); its counter's street edge is at ~5.2 m
-            const float PrintShopFront = 5.3f;
-            Solid("wall west", -2f, Mathf.Max(EndMargin, PrintShopFront), -2f, Hm + 2f);
+            // the west end (owner, 29 Nov 2026: "they cannot go to the absolute left") is the painting's own edge, past the
+            // print shop's front (the 25 Nov audit D-06 had stopped them at 5.3 m, the shop's counter); WestEnd() does the
+            // same to an open scene
+            Solid("wall west", -2f, EndMargin, -2f, Hm + 2f);
             Solid("wall east", WmAll - EndMargin, WmAll + 2f, -2f, Hm + 2f);
 
             // Ishia, playable, where the painted girl walked; Kai standing a step behind her, as the painting set them
@@ -1323,6 +1323,8 @@ namespace Ochrebound.EditorTools
             AddStreetDepth(ie, ke);
             Debug.Log("Ochrebound: " + ClimbParts());
             Debug.Log("Ochrebound: " + SkyBackstopParts());
+            Debug.Log("Ochrebound: " + HomeArchParts());
+            Debug.Log("Ochrebound: " + ChimneySmokeParts());
         }
 
         /// <summary>The sky has no holes at any aspect (28 Nov 2026: at 21:9 a camera between x 42 and 53 saw the clear colour
@@ -1481,6 +1483,132 @@ namespace Ochrebound.EditorTools
             }
             else Debug.LogError("Ochrebound: climb: 'Sunlit motes at the Door' not found, no motes on the stair");
             return $"climb: {occ.Count} occluders, glyph h {h:0.000}, motes {motes}, {removed} old object(s) replaced; {vparts}";
+        }
+
+        // ------------------------------------------------------------------------------------------------ 29 Nov 2026
+        /// <summary>The owner's 29 Nov 2026 round into the OPEN street scene without rebuilding the rest (Build runs the same
+        /// parts): the street's west end at the painting's edge, the children's home behind the laundry arch (W in, S out),
+        /// and smoke from every working chimney.
+        ///     Ochrebound.EditorTools.HeroFrameBuilder.AddHomeAndSmoke()</summary>
+        public static string AddHomeAndSmoke()
+        {
+            var scene = UnityEngine.SceneManagement.SceneManager.GetActiveScene();
+            if (scene.path != ScenePath) return "REFUSED: open " + ScenePath + " first (active: " + scene.path + ")";
+            if (EditorApplication.isPlayingOrWillChangePlaymode) return "REFUSED: leave Play mode first";
+            var meta = JsonUtility.FromJson<MetaJ>(File.ReadAllText(Dir + "/hero_frame.json"));
+            ppm = meta.ppm; pad = meta.pad_px; plateW = meta.plate_px[0]; plateH = meta.plate_px[1];
+            string r = WestEnd() + "; " + HomeArchParts() + "; " + ChimneySmokeParts();
+            EditorSceneManager.MarkSceneDirty(scene);
+            EditorSceneManager.SaveScene(scene);
+            return r;
+        }
+
+        /// <summary>The west wall moved to the painting's edge margin (Build makes it there).</summary>
+        static string WestEnd()
+        {
+            var w = GameObject.Find("wall west");
+            var bc = w != null ? w.GetComponent<BoxCollider2D>() : null;
+            if (bc == null) return "west end: no 'wall west' collider";
+            const float EndMargin = 0.7f, x0 = -2f;
+            var p = w.transform.position;
+            w.transform.position = new Vector3((x0 + EndMargin) * 0.5f, p.y, p.z);
+            bc.size = new Vector2(EndMargin - x0, bc.size.y); bc.offset = Vector2.zero;
+            return $"west end: wall to x {EndMargin} m (its centre was at {p.x:0.00} m)";
+        }
+
+        [Serializable] class HomeJ { public string file; public int[] rect_tex, tex_size; public int order; public float centre_x_m, sill_y_m, stair_foot_y_m, stair_far_y_m; }
+
+        /// <summary>The children's home behind the laundry arch on Panel 2 (owner, 29 Nov 2026): the arch's stone ring, its
+        /// oil jar and the leaning sticks cut from the shipped street plane (tools/art/home_arch.py), laid over the plane at the
+        /// place they were cut from (off until a child walks in), World.HomeArch with the measured walk, and the inked W and
+        /// S on its sill in the book's own serif.</summary>
+        static string HomeArchParts()
+        {
+            int removed = 0;
+            foreach (var t in UnityEngine.Object.FindObjectsByType<Transform>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+                if (t != null && (t.name == "Home arch (W in, S out)" || t.name == "Occluder home arch (panel 2)"))
+                { UnityEngine.Object.DestroyImmediate(t.gameObject); removed++; }
+            string pdir = Dir + "/Panel2", jp = pdir + "/home_arch.json";
+            if (!File.Exists(jp)) { Debug.LogError("Ochrebound: home: no Panel2/home_arch.json (tools/art/home_arch.py)"); return "home: MISSING json"; }
+            var hj = JsonUtility.FromJson<HomeJ>(File.ReadAllText(jp));
+            var plane = FindRenderer("L4 (panel 2)", "Plane L4");
+            if (plane == null) { Debug.LogError("Ochrebound: home: no street plane for panel 2"); return "home: no plane"; }
+            var lit = Mat("HeroFrame_Plate", "Ochrebound/WorldLit");
+            float ppu = ppm * PlaneScale();
+            string path = $"{pdir}/{hj.file}";
+            var sp = WorldPainterly.Import(path, ppu, Vector2.zero, 2048, true, Dir + "/mask_r.png", 2048);
+            if (AssetImporter.GetAtPath(path) is TextureImporter ti && (ti.filterMode != FilterMode.Trilinear || ti.mipMapBias != -0.5f))
+            { ti.filterMode = FilterMode.Trilinear; ti.mipMapBias = -0.5f; ti.SaveAndReimport(); }
+            var og = new GameObject("Occluder home arch (panel 2)");
+            og.transform.SetParent(plane.transform, false);
+            og.transform.localPosition = new Vector3(hj.rect_tex[0] / ppu, (hj.tex_size[1] - hj.rect_tex[3]) / ppu, 0f);
+            var osr = og.AddComponent<SpriteRenderer>(); osr.sprite = sp; osr.sharedMaterial = lit; osr.sortingOrder = hj.order; osr.enabled = false;
+            var ishia = GameObject.Find("Player")?.GetComponent<PlatformerController>();
+            var kai = GameObject.Find("Kai")?.GetComponent<PlatformerController>();
+            if (ishia == null || kai == null) return "home: the children are missing";
+            var home = new GameObject("Home arch (W in, S out)").AddComponent<HomeArch>();
+            home.Ishia = ishia; home.Kai = kai;
+            home.IshiaAnim = ishia.GetComponent<CharacterAnimationDriver>(); home.KaiAnim = kai.GetComponent<CharacterAnimationDriver>();
+            home.Occluder = osr; home.Fx = UnityEngine.Object.FindAnyObjectByType<GroundFX>();
+            home.CentreX = hj.centre_x_m; home.SillY = hj.sill_y_m; home.StairFootY = hj.stair_foot_y_m; home.StairFarY = hj.stair_far_y_m;
+            var style = Ochrebound.Game.Menu.MenuStyle.Load();
+            float gh = 0f;
+            TMPro.TextMeshPro Cue(string letter)
+            {
+                var gGo = new GameObject($"{letter} glyph"); gGo.transform.SetParent(home.transform, false);
+                gGo.transform.position = new Vector3(home.CentreX, home.SillY + 0.16f, 0f);
+                var tmp = gGo.AddComponent<TMPro.TextMeshPro>();
+                if (style != null && style.Serif != null) tmp.font = style.Serif; else Debug.LogError("Ochrebound: home: MenuStyle serif missing (the cue would fall back to a default font)");
+                tmp.text = letter; tmp.fontSize = 2f; tmp.alignment = TMPro.TextAlignmentOptions.Center; tmp.textWrappingMode = TMPro.TextWrappingModes.NoWrap;
+                tmp.color = new Color(0.165f, 0.106f, 0.071f, 0f); tmp.sortingOrder = 12;
+                tmp.ForceMeshUpdate();
+                float h = tmp.textBounds.size.y; if (h > 1e-4f) { gGo.transform.localScale = Vector3.one * (0.17f / h); gh = h; }
+                tmp.enabled = false;
+                return tmp;
+            }
+            home.GlyphW = Cue("W"); home.GlyphS = Cue("S");
+            return $"home: arch at x {hj.centre_x_m:0.00} m, sill {hj.sill_y_m:0.00} m, occluder {sp.texture.width}x{sp.texture.height} order {hj.order}, glyph h {gh:0.000}, {removed} old object(s) replaced";
+        }
+
+        /// <summary>Smoke from every working chimney (owner, 29 Nov 2026), World.ChimneySmoke, at the mouths measured on the
+        /// shipped planes (texels -> world m): the terrace house on Panel 1's mid-town plane (its plume rides that plane's
+        /// parallax and is drawn at its distance), the smithy's forge on Panel 2, the kiln-bakery's two brick stacks on
+        /// Panel 4 (which had none) and Old Kiln Square's bakery, from behind its ridge. The two faint additive puffs that stood for the first two are switched off (kept in
+        /// the scene; NatureFX still finds the forge's for its embers).</summary>
+        static string ChimneySmokeParts()
+        {
+            int removed = 0, off = 0;
+            foreach (var t in UnityEngine.Object.FindObjectsByType<Transform>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+            {
+                if (t == null) continue;
+                if (t.name.StartsWith("Chimney smoke \u00b7")) { UnityEngine.Object.DestroyImmediate(t.gameObject); removed++; continue; }
+                if ((t.name == "Chimney smoke" || t.name == "Forge chimney smoke") && t.gameObject.activeSelf) { t.gameObject.SetActive(false); off++; }
+            }
+            var sites = new (string name, string host, float x, float y, float mouth, float strength, float size, float scale, int order)[]
+            {
+                ("the terrace house", "Plane L3", 4.992f, 5.69f, 0.2f, 0.85f, 0.34f, 0.62f, -58),     // mid-town: drawn at its distance
+                ("the forge", "Plane L4", 19.378f, 5.981f, 0.36f, 1.0f, 0.34f, 1f, -28),
+                ("the kiln, west stack", "Plane L4", 46.893f, 6.428f, 0.42f, 1.25f, 0.38f, 1f, -28),
+                ("the kiln, east stack", "Plane L4", 48.089f, 6.346f, 0.4f, 1.2f, 0.38f, 1f, -28),
+                // Old Kiln Square's bakery: its oven burns below and the painter drew its smoke rising from behind the roof's
+                // ridge (no stack in view): the plume rises from behind the ridge, under the street plane's paint
+                ("the bakery, behind its ridge", "Plane L4", 30.607f, 6.18f, 0.5f, 0.7f, 0.3f, 1f, -34),
+            };
+            int made = 0;
+            foreach (var s in sites)
+            {
+                var host = GameObject.Find(s.host);
+                if (host == null) { Debug.LogError($"Ochrebound: chimney smoke: no '{s.host}' for {s.name}"); continue; }
+                var go = new GameObject($"Chimney smoke \u00b7 {s.name}");
+                go.transform.SetParent(host.transform, false);
+                go.transform.localPosition = new Vector3(s.x, s.y, 0f);
+                go.transform.localScale = Vector3.one * s.scale;
+                var pps = go.AddComponent<ParticleSystem>(); var pm = pps.main; pm.playOnAwake = false;   // ChimneySmoke sets it up
+                var cs = go.AddComponent<ChimneySmoke>();
+                cs.Mouth = new Vector2(s.mouth / s.scale, 0.06f); cs.Strength = s.strength; cs.Size = s.size; cs.Order = s.order;
+                made++;
+            }
+            return $"chimney smoke: {made} plumes ({removed} old replaced), {off} authored puff(s) switched off";
         }
 
         [Serializable] class VistaJ { public float[] box_m; public float px_per_m; }

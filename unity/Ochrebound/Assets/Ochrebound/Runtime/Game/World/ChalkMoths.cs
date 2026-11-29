@@ -90,7 +90,8 @@ namespace Ochrebound.Game.World
                 var k = kids[i];
                 if (k == null || !k.isActiveAndEnabled) { if (kidStill != null && i < kidStill.Length) kidStill[i] = 0f; continue; }
                 Vector2 p = k.Position;
-                bool moved = (p - kidAnchor[i]).sqrMagnitude > MoveTolerance * MoveTolerance || !k.Contacts.Grounded;
+                // a drawing walked away from its body (the stair, the way home) has no boots here to settle on
+                bool moved = (p - kidAnchor[i]).sqrMagnitude > MoveTolerance * MoveTolerance || !k.Contacts.Grounded || k.DrawOverride != null;
                 if (moved)
                 {
                     if (wasDown && kidStill[i] > StillAfter && Mathf.Abs(p.x - Centre.x) < Reach + 1f) startled = true;

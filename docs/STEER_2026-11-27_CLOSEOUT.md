@@ -349,3 +349,31 @@ below: `D:\ochrebound-tools\perf_81d43279\web` (local) and `...\web\prod` (produ
     starts: the gold veil waits for ever, with no error shown (Stage A and Stage B alike). A real https embed works.
   - At 1920x1080 the STORY leaf's heading and "Act I" line, and at 1600x900 the title's WANDER note, sat over the
     aqueduct's line work (Stage A's layout): fixed on desktop web by the alignment pass above.
+
+## The owner's six screenshots (29 Nov 2026, session b07f3840)
+
+From his gameplay video (C:\Users\ibrah\Downloads\OCHREBOUND.mp4; each screenshot located in it by template matching):
+
+- **The hanging cloth "almost vanished"** (25 s, the terrace on Panel 1): the depth split had given the red rug's body to the
+  street plane (scroll 1.0) and left its outline on the terrace's plane (0.48); one step down the street they parted and
+  the terrace showed a hollow red frame. `tools/art/rug_home.py` lays the rug on the terrace's plane (colour and normals)
+  and clears it from the street plane (also run by `living_extras`). Checked offline at three cameras (plane_view).
+- **"Broken" (Old Kiln Square, 36 s)**: behind the tower with the arched window, the King's own hazed robe had survived as
+  pale ragged shards in the arcade openings beside his two painted robe panels. Cleared for every opening within his reach
+  (props kept) in `giants.py`.
+- **The Queen's "flying something" cropped** (her open fan): the King's and Queen's mattes reached only 180 px from their
+  resting bodies; at full stretch her fan (help_shade), her ewer (help_water) and his bread basket (help_bread) were sliced
+  along that reach's near-vertical rim, inside the box where the border audit cannot see. `HOLD_REACH` 460 key px (320
+  still cut the fan); `pennant_dupes` keeps pieces enclosed by the body (her sleeve had sky holes where a rail pennant stands
+  behind her arm). All 14 King and Queen loops re-rendered; a new scan for long straight matte edges ABOVE the parapet
+  finds only drawn edges (hanging pearls, an edge-on fan, the parapet's own line).
+- **The way home** (the laundry arch next to the Door): `World.HomeArch` + `tools/art/home_arch.py` (W in, S out); see
+  ART_DIRECTION "The way home".
+- **The absolute left**: the west wall is at the painting's edge margin (0.7 m), past the print shop's front.
+- **Real smoke**: `World.ChimneySmoke` + `tools/art/smoke_puffs.py` on the terrace house, the forge, the kiln's two stacks
+  and Old Kiln Square's bakery (from behind its ridge); the two faint authored puffs are off.
+- **Tests (PlayMode, LiveStreetTests, headless editor)**: WTakesThemHomeThroughTheLaundryArchAndSBringsThemBack PASSED;
+  TheWestEndIsThePaintingsOwnEdge PASSED; EveryWorkingChimneySmokes: five plumes smoking PASSED its checks up to the
+  pause, then FAILED to pause with Esc, exactly as the existing NatureHoldsStillInThePause does in the same headless editor
+  (both pass the pause at the GUI editor's 144 Hz; not run there this session). The helper MenuThenWander now waits for
+  the hand-over by the clock (6 s), not 600 frames. EditMode and the rest of LiveStreetTests not run this session.

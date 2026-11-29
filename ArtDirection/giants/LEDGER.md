@@ -415,3 +415,22 @@ two more edges, both now rules in `giants.py` and applied to the shipped loops b
 
 Held frames: G1_laugh 55, G1_help_shade 3, G1_idle 1, repaired by `twos_fix.py` (0 left on all 14). Gates: border audit
 201 assets / 9,577 frames, 201 pass; cut_audit 0 cut frames; 1:1 peak sheets of every loop (`giant_peaks.py`) clean.
+
+## 29 Nov 2026 (session b07f3840): props sliced at arm's length, the King's pale shards
+
+The owner's screenshot from his gameplay video: the Queen's open fan ended on a straight vertical line ("the queen's flying
+something is cropped ... the videos should show them in full, nothing cropped or trimmed"). The border audit could not see
+it: the cut was inside the box. A scan of every packed clip for long straight vertical matte edges ABOVE the parapet
+(rows above the deck) found it at clip column 153 in G2_help_shade (the fan, frames ~34-37) and G2_help_water (the ewer,
+frames 84-112), and the King's bread basket's right side in G1_help_bread (col 681, frames 82-83). Root cause: the matte
+region was the key matte grown by a ROUND 180 px reach (25 Nov); what they hold at a full arm's length passes it, and the
+round rim is near-vertical over a prop's height. `HOLD_REACH` (320 key px) for the King and Queen; `giant_tidy` still
+keeps only the body and what touches it; the run prints the matte pixels on the reach's rim per loop.
+
+Second screenshot (Old Kiln Square, the tower with the arched window): the King's own hazed robe survived as pale ragged
+shards in the arcade openings BESIDE the two painted robe panels (the clip's robe is cleared only inside the painted
+robe's openings). For the King, every opening of the arcade within his reach now keeps only what is new there (bucket,
+bread, an arm), never his hazed robe. The panels' colour already matches his torso (rest drawing L* 175 vs 170).
+
+All 14 King and Queen loops re-rendered (backups of the shipped clips, jsons and rest drawings in
+D:\ochrebound-backups\giants_b07f3840).

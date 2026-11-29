@@ -1024,6 +1024,8 @@ TRIM = {("T", "laugh_stare"): 182,
 # of clear air, so nothing he does can end on a box line or on the old window's top row. json coordinates stay in the
 # unpadded view (a box may start at a negative row: it simply begins above the old window).
 PADT, PADS, BOX_MARGIN = 240, 64, 48
+HOLD_REACH = {"G1": 460, "G2": 460}   # key px: how far from the resting body the King's and Queen's mattes may reach (320 still
+                                      # cut the Queen's fan at full stretch, 29 Nov 2026)
 CAP_ROOM, FOOT_FADE, FOOT_AIR = 50, 60, 23   # box px (27 Nov 2026, tools/art/giant_repack.py did the same to the shipped
                                              # loops): crown room; the foot's fade, of which the last FOOT_AIR rows are bare
 
@@ -1050,6 +1052,12 @@ def pennant_dupes(m, fs, Bs, deck_y_h):
             continue
         c = lb == i
         if (c & near_twin & rail).sum() >= 0.5 * st[i, 4]:
+            # (29 Nov 2026) a piece of her red sleeve, cut into small pieces by its gold bands, sat near a pennant when she
+            # held her fan out over the rail and was dropped: sky-blue holes in her arm. A stray pennant has open air round
+            # it; a piece of the body is enclosed by the body: kept
+            ring = (cv2.dilate(c.astype(np.uint8), np.ones((9, 9), np.uint8)) > 0) & ~c
+            if ring.any() and (m[ring] > 0).mean() > 0.85:
+                continue
             out[cv2.dilate(c.astype(np.uint8), np.ones((5, 5), np.uint8)) > 0] = 0
     return out
 
@@ -1492,8 +1500,12 @@ def video(name, clips, scale=0.94):
     region = cv2.dilate(K, np.ones((241, 241), np.uint8)).astype(bool)
     if titan:     # (the old Titan; Orom-Bael, the live one, is tools/art/orom_titan.py)
         kyb = np.nonzero(K.any(1))[0].max(); region[kyb + 15:] = False
-    else:   # (25 Nov 2026) a round reach of 180 px: a square one cut the Queen's ewer and fan along straight lines
-        region = cv2.dilate(K, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (361, 361))).astype(bool)
+    else:   # (25 Nov 2026) a round reach of 180 px: a square one cut the Queen's ewer and fan along straight lines;
+        # (29 Nov 2026, owner: "the queen's flying something is cropped") 180 px still sliced what they hold at arm's length
+        # (her fan in help_shade, her ewer in help_water, his bread basket in help_bread) along the reach's near-vertical
+        # rim: HOLD_REACH is their whole arm's span; giant_tidy still keeps only the body and what touches it
+        r = int(os.environ.get("GIANT_REACH", HOLD_REACH.get(name, 180)))       # GIANT_REACH: a dry run's trial
+        region = cv2.dilate(K, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (2 * r + 1, 2 * r + 1))).astype(bool)
     static = ~region
     Kw = cv2.warpAffine(K.astype(np.float32), M1p, (IWp, IHp)) > 0.5
     ys, xs = np.nonzero(Kw)
@@ -1580,12 +1592,16 @@ def video(name, clips, scale=0.94):
         todo = sorted(set([0] + [i for i in dry if i < n])) if dry else list(range(n))
         crowns = None; hm = {}
         al = {}
+        rim_max = 0
+        rim_h = Rs & ~(cv2.erode(Rs.astype(np.uint8), np.ones((7, 7), np.uint8)) > 0)
         for i in todo:
             f = fr[i]
             fs = cv2.resize(f, (hw, hh), interpolation=cv2.INTER_AREA)
             m, d = matte_pair(fs, Bs, Rs, keep_frac=0.004, reach=150 if titan else 100)
             if not titan:
                 m = giant_tidy(m, Kcore, Rs)
+                rim_hit = int(((m > 0) & rim_h).sum())                 # (29 Nov 2026) the reach's rim cutting him
+                rim_max = max(rim_max, rim_hit)
                 m = pennant_dupes(m, fs, Bs, (deck_y - PADT - M1[1, 2]) * hh / IH)
                 if name == "G2":
                     hm[i] = m.copy()                   # her head's matte: crown_tracks fits the painting's head to it
@@ -1666,6 +1682,16 @@ def video(name, clips, scale=0.94):
                         dbg = np.dstack([props * robe_open, wat_a if wat_a is not None else np.zeros_like(props), np.zeros_like(props)])
                         Image.fromarray((np.clip(dbg[y0:y1, x0:x1], 0, 1) * 255).astype(np.uint8)).save(dry_dir / f"{name}_{k}_{i:03d}_masks.png")
                     aw = aw * (1 - robe_open * (1 - props))      # in the openings only what is not the hazed robe
+                    if name == "G1":
+                        # (29 Nov 2026, owner: "the second image looks broken") the King's own hazed robe also shows in
+                        # the openings BESIDE the two painted panels, as pale ragged shards against the far sky next to
+                        # Old Kiln Square's tower: every opening of the arcade within his reach keeps only what is new
+                        # there (his bucket, bread, an arm), never his hazed robe
+                        rows_a = np.arange(IHp)[:, None]
+                        side_open = (~alw_b) & (rows_a > arc_from) & (rows_a < arc_to) & (robe_open < 0.5)
+                        side_open[:, :gx_lo] = False; side_open[:, gx_hi:] = False
+                        props_s = arcade_props(fw, fw0, aw, side_open, robe_zone, robe_hue, robe_edge)
+                        aw = aw * (1 - side_open * (1 - props_s))
                 else:
                     aw, fw = arch_remap(aw, fw, alw_b | (band > 0.5), twin_struct > 0, arc_from, arc_to, gx_lo, gx_hi)
                     aw, fw = extend_hem(aw, fw, always, deck_y, y1 - 12, ref=hem_ref)
@@ -1733,7 +1759,8 @@ def video(name, clips, scale=0.94):
                 hg.edge_premultiply(rp)
                 rest_done = True
         del fr, al
-        print(f"{name} {k}: box-border alpha px max {edge_max} on {edge_frames} frames; clip-top-row solid px max {rawtop_max}", flush=True)
+        print(f"{name} {k}: box-border alpha px max {edge_max} on {edge_frames} frames; clip-top-row solid px max {rawtop_max}; "
+              f"matte px on the reach's rim max {rim_max} (half-size; the robe running on below the deck counts too)", flush=True)
         if dry:
             tmp.rmdir()
             continue

@@ -459,7 +459,9 @@ namespace Ochrebound.Game.Rendering
             }
             float lift = Mathf.Max(0f, feet - ground);
             float fade = Mathf.Lerp(1f, 0.55f, Mathf.Clamp01(lift / 1.2f));
-            byte a = (byte)Mathf.RoundToInt(255f * Mathf.Clamp01(c.Strength * fade));
+            // a child's drawing fading into the shade (World.HomeArch) takes its shadow with it
+            float own = c.From == ShadowSet.Heroes ? c.Sr.color.a : 1f;
+            byte a = (byte)Mathf.RoundToInt(255f * Mathf.Clamp01(c.Strength * fade * own));
             // the hearth that reaches this figure most (Street and up)
             int hi = -1; float hk = 0f;
             if (set >= ShadowSet.Street)
