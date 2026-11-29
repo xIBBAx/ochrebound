@@ -322,10 +322,16 @@ below: `D:\ochrebound-tools\perf_81d43279\web` (local) and `...\web\prod` (produ
 - **Intermittent, Stage B** (seen once in 5 cold starts, 0 in the other 4): six `blob:` object URLs (the page's in-memory
   copies of the giants' clips, no network) ended `net::ERR_ABORTED` while the street started. Nothing visible; cause not
   yet traced.
+- **Alignment pass, desktop web only** (owner, 29 Nov 2026; `7facc682`, Workers `0eac58e6` at ~10:25 UTC; touch-only
+  screens untouched): the STORY leaf moved up to the masthead (its heading where OCHREBOUND stands, its BACK on the exact
+  row of the STORY word just chosen, y 346 = 346 at 1920x1080), clear of the aqueduct; the title's note, which must stay
+  under the words, sits on a feathered vellum ribbon of the drawing's own paper (rgb 243 205 158) as wide as its words;
+  the loader's runner holds the centre of her line (x 960 of 1920) while it fills under her. Production: 87/87 HTTP 200
+  with exact bytes, 0 console errors on the title, the STORY leaf and the loader.
 - **Pre-existing, found by this round's new checks (identical in Stage A, not changed)**:
   - When the title theme has started (any click or arrow key on the title), WANDER pauses it and Chrome later cancels its
     media request: one `net::ERR_ABORTED` on `music/menu.m4a` some 16-18 s after WANDER (Stage A and Stage B alike).
   - In a non-secure frame (an `http://` page, or a host with an opaque origin), the build downloads but the game never
     starts: the gold veil waits for ever, with no error shown (Stage A and Stage B alike). A real https embed works.
-  - At 1920x1080 the STORY leaf's heading and "Act I" line, and at 1600x900 the title's WANDER note, sit over the
-    aqueduct's line work (Stage A's layout and drawing, unchanged).
+  - At 1920x1080 the STORY leaf's heading and "Act I" line, and at 1600x900 the title's WANDER note, sat over the
+    aqueduct's line work (Stage A's layout): fixed on desktop web by the alignment pass above.
