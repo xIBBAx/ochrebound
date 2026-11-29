@@ -70,13 +70,17 @@ def beat_frame(k: int) -> int:
 # "on the beat"); used once, so that t19 (clean for only ~1.2 s, see below) still gets a full 1.0 s.
 SHOTS = [
     # I. mystery and dread before dawn (intro, then the lift at 8.03 s)
-    ("t01_ink",               0.00,  4),  # the pen draws the city in ochre ink (cut before the sketch turns real)
+    ("t01_ink",               0.125, 4),  # the pen draws the city in ochre ink (cut before the sketch turns real; from
+                                          # 0.125 s, 29 Nov: the clip's first frames are a still hold before the stroke)
     ("n01_colossus_fog",      0.50,  8),  # a colossus over the sleeping city, fog rolling in (lantern morph after 2.5 s cut)
     ("n02_kiln_arch_shadow",  1.45, 12),  # a clawed shadow creeps over the kiln arch (the 3.67 s fire jump cut)
     ("n03_indigo_vat",        0.55, 15),  # a drip, and the indigo vat rings out in tremors (the boot in the vat cut)
     ("k01_rain_alley",        0.40, 18),  # Kai and Ishia sprint up a rain-lit alley, a wing-shadow overhead
     ("n04_rod_street",        1.20, 21),  # the Giants' listening-rod lowers its bell into the fog street (lens fill cut)
-    ("t07_alley_v2",          0.60, 24),  # they run and press flat to the wall (the upward stare cut)
+    ("t07_alley_v2",          1.25, 24),  # they swing to the wall and press flat, his hand on the stone, as the listening-
+                                          # rod comes into frame (owner, 29 Nov: from 1.25 s; from 0.60 s the cut showed a
+                                          # second run up an alley right after k01's and left before the press; the upward
+                                          # stare from ~3.4 s stays cut)
     # II. scale (the drop at 15.77 s lands on the King and the Queen)
     ("n06_canyon_hand",       1.30, 27),  # a stone hand grips the canyon cliff under the bell tower and cracks it
     ("t06_chimney",           0.80, 29),  # dawn: swifts round a smoking chimney (cut long before it turns to wire)
@@ -104,6 +108,17 @@ SHOTS = [
 ]
 
 
+# Hollywood punctuation (owner, 29 Nov 2026: "flashy cinematic Hollywood cuts"): a white flash cut, the language of the
+# Door film's own dip to white, on the score's three turns: the drop into the King and the Queen, the climax into the
+# portcullis, and the arch's golden opening into the Door. A flash only lightens frames that are already there (no new or
+# repeated frames, no movement): the outgoing shot's last frame 85 %, the cut frame white, then 60 / 30 / 10 % on the
+# incoming shot. Into the Door the flash ends on its peak: the Door film rises out of black, and a white decay laid over
+# black frames would only be grey, so it is a flash to black.
+FLASH_INTO = {"t03_giants": {-1: 0.85, 0: 1.0, 1: 0.6, 2: 0.3, 3: 0.1},
+              "k03_portcullis": {-1: 0.85, 0: 1.0, 1: 0.6, 2: 0.3, 3: 0.1},
+              "door": {-1: 0.85, 0: 1.0}}
+
+
 def edit() -> list[tuple[str, float, int]]:
     rows, at = [], 0
     for shot, tin, k, *lead in SHOTS:
@@ -129,6 +144,13 @@ def source(shot: str) -> tuple[Path, bool]:
     if lo.exists():
         return lo, False
     sys.exit(f"missing clip for {shot}: neither {hi} nor {lo}")
+
+
+def cached(dst: Path, key: str, frames: int) -> bool:
+    """A part is reused only when it was made from exactly this source, in-point, length and filter (its .key file) and
+    still has its frames; anything else is encoded again."""
+    k = dst.with_suffix(".key")
+    return dst.exists() and k.exists() and k.read_text() == key and probe_frames(dst) == frames
 
 
 def probe_frames(p: Path) -> int:
@@ -181,29 +203,42 @@ def main() -> None:
         vf = (f"{scale}delogo=x={x}:y={y}:w={w}:h={h},fps={FPS},"
               f"trim=start_frame=0:end_frame={n},setpts=PTS-STARTPTS,format=yuv420p")
         dst = work / f"{shot}.mkv"
-        run(["ffmpeg", "-v", "error", "-y", "-ss", f"{tin:.3f}", "-i", str(src), "-an", "-vf", vf,
-             "-c:v", "libx264", "-preset", "slow", "-crf", "12", str(dst)])
-        got = probe_frames(dst)
-        if got != n:
-            sys.exit(f"{shot}: expected {n} frames, got {got}")
+        key = f"{src}|{tin:.3f}|{n}|{vf}"
+        if cached(dst, key, n):
+            print(f"  {shot}: unchanged, reused")
+        else:
+            run(["ffmpeg", "-v", "error", "-y", "-ss", f"{tin:.3f}", "-i", str(src), "-an", "-vf", vf,
+                 "-c:v", "libx264", "-preset", "slow", "-crf", "12", str(dst)])
+            got = probe_frames(dst)
+            if got != n:
+                sys.exit(f"{shot}: expected {n} frames, got {got}")
+            dst.with_suffix(".key").write_text(key)
         parts.append(dst)
     # the Door film: its crane stretched, then as it is up to the burst, then the burst's light stretched to the end
     def stretch(a: int, b: int, n_out: int, dst: Path) -> None:
+        key = f"{DOOR}|stretch|{a}|{b}|{n_out}"
+        if cached(dst, key, n_out):
+            print(f"  {dst.stem}: unchanged, reused"); return
         for extra in range(0, 6):                       # minterpolate can drop a frame or two at the end: aim a hair long
             run(["ffmpeg", "-v", "error", "-y", "-i", str(DOOR), "-an", "-vf",
                  f"trim=start_frame={a}:end_frame={b},setpts=PTS-STARTPTS,setpts=PTS*{n_out + extra}/{b - a},"
                  f"minterpolate=fps={FPS}:mi_mode=mci:mc_mode=aobmc:me_mode=bidir:vsbmc=1,trim=end_frame={n_out},"
                  f"setpts=PTS-STARTPTS,format=yuv420p", "-c:v", "libx264", "-preset", "slow", "-crf", "12", str(dst)])
             if probe_frames(dst) == n_out:
-                return
+                dst.with_suffix(".key").write_text(key); return
         sys.exit(f"could not stretch the Door film's frames {a}-{b} to exactly {n_out}")
     crane, mid, burst = work / "door_crane.mkv", work / "door_mid.mkv", work / "door_burst.mkv"
     stretch(CRANE[0], CRANE[1], CRANE[2], crane)
-    run(["ffmpeg", "-v", "error", "-y", "-i", str(DOOR), "-an", "-vf",
-         f"trim=start_frame={CRANE[1]}:end_frame={BURST_IN_DOOR},setpts=PTS-STARTPTS,format=yuv420p",
-         "-c:v", "libx264", "-preset", "slow", "-crf", "12", str(mid)])
-    if probe_frames(mid) != BURST_IN_DOOR - CRANE[1]:
-        sys.exit("the Door film's middle came out the wrong length")
+    mid_key = f"{DOOR}|mid|{CRANE[1]}|{BURST_IN_DOOR}"
+    if cached(mid, mid_key, BURST_IN_DOOR - CRANE[1]):
+        print("  door_mid: unchanged, reused")
+    else:
+        run(["ffmpeg", "-v", "error", "-y", "-i", str(DOOR), "-an", "-vf",
+             f"trim=start_frame={CRANE[1]}:end_frame={BURST_IN_DOOR},setpts=PTS-STARTPTS,format=yuv420p",
+             "-c:v", "libx264", "-preset", "slow", "-crf", "12", str(mid)])
+        if probe_frames(mid) != BURST_IN_DOOR - CRANE[1]:
+            sys.exit("the Door film's middle came out the wrong length")
+        mid.with_suffix(".key").write_text(mid_key)
     stretch(BURST_IN_DOOR, DOOR_FRAMES, BURST_LEN, burst)
     parts += [crane, mid, burst]
     lst = work / "list.txt"
@@ -212,6 +247,24 @@ def main() -> None:
     run(["ffmpeg", "-v", "error", "-y", "-f", "concat", "-safe", "0", "-i", str(lst), "-c", "copy", str(picture)])
     if probe_frames(picture) != TOTAL:
         sys.exit(f"picture has {probe_frames(picture)} frames, expected {TOTAL}")
+    # the flash cuts: one blend with white, only on their frames (every other frame passes through untouched)
+    at = {s: a for s, _, _, _, _, a in rows}
+    at["door"] = DOOR_START
+    flash = {at[s] + d: w for s, ramp in FLASH_INTO.items() for d, w in ramp.items()}
+    # blend's expression counts its frames from 1 (measured 29 Nov 2026: eq(N,3) lit the third frame, index 2) while the
+    # timeline's n counts from 0: the weight names frame f as N = f + 1, and each enable window is 2 frames wider on both
+    # sides (the weight is exactly 0 there, so those frames pass through untouched whichever way either counter runs)
+    weight = "0"
+    for f, w in sorted(flash.items(), reverse=True):
+        weight = f"if(eq(N,{f + 1}),{w},{weight})"
+    lit = " + ".join(f"between(n,{at[s] + min(r) - 2},{at[s] + max(r) + 2})" for s, r in FLASH_INTO.items())
+    fx = work / "picture_fx.mkv"
+    run(["ffmpeg", "-v", "error", "-y", "-i", str(picture), "-f", "lavfi", "-i", f"color=c=white:s=1920x1080:r={FPS}:d={TOTAL / FPS + 1:.3f}",
+         "-filter_complex", f"[1:v]format=yuv420p[w];[0:v][w]blend=all_expr='A*(1-({weight}))+B*({weight})':shortest=1:enable='{lit}',format=yuv420p[v]",
+         "-map", "[v]", "-c:v", "libx264", "-preset", "slow", "-crf", "12", str(fx)])
+    if probe_frames(fx) != TOTAL:
+        sys.exit(f"the flashed picture has {probe_frames(fx)} frames, expected {TOTAL}")
+    picture = fx
 
     # the score whole, to its own last sound: the film ends just after it (a 5 ms ramp on the digital silence at the end,
     # so even a rounding sample can never click)
@@ -240,6 +293,7 @@ def main() -> None:
     shutil.copy2(tmp, OUT)
     meta = {"frames": TOTAL, "seconds": round(dur, 3), "door_start_frame": DOOR_START, "burst_frame": CUT_FRAME,
             "music_end_s": MUSIC_END_S, "door_crane_frames": list(CRANE), "burst_light_frames": BURST_LEN,
+            "flash_frames": sorted(flash),
             "bytes": size, "video_kbps": v_kbps, "low_res_shots": low,
             "edit": [{"shot": s, "in": tin, "frames": n, "at_frame": at, "src": str(src.relative_to(ROOT))}
                      for s, src, _, tin, n, at in rows]}

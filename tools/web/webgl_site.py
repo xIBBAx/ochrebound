@@ -254,10 +254,15 @@ def main():
     if a.private:
         html = html.replace('<meta charset="utf-8">', '<meta charset="utf-8">\n<meta name="robots" content="noindex, nofollow">', 1)
     (out / "index.html").write_text(html)
+    vq = lambda rel: f"{rel}?v={hashlib.sha256((out / rel).read_bytes()).hexdigest()[:10]}"
     (out / "manifest.webmanifest").write_text(json.dumps({
         "name": "Ochrebound", "short_name": "Ochrebound", "start_url": "./", "display": "fullscreen", "orientation": "landscape",
         "background_color": "#120c09", "theme_color": "#f3e9dc", "description": "Walk the sunlit quarter of the Ochre Basin beneath the Giants.",
-        "icons": [{"src": "menu/og-card.jpg", "sizes": "1200x630", "type": "image/jpeg"}]}, indent=1))
+        # Ochrebound's mark (29 Nov 2026: tools/web/menu/icon.svg and its renders), content-hashed like every /menu/ file,
+        # because /menu/* is cached for a year
+        "icons": [{"src": vq("menu/icon-192.png"), "sizes": "192x192", "type": "image/png"},
+                  {"src": vq("menu/icon-512.png"), "sizes": "512x512", "type": "image/png"},
+                  {"src": vq("menu/icon-maskable-512.png"), "sizes": "512x512", "type": "image/png", "purpose": "maskable"}]}, indent=1))
     (out / "robots.txt").write_text("User-agent: *\nDisallow: /\n" if a.private else f"User-agent: *\nAllow: /\n\nSitemap: {site}sitemap.xml\n")
     if not a.private:
         (out / "sitemap.xml").write_text(f'<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"><url><loc>{site}</loc></url></urlset>\n')
