@@ -260,3 +260,72 @@ made while the owner was away is listed for his yes/no in `D:\ochrebound-handoff
   test fixture (optimized controls + read-value caching + paranoid checks, all off in the game) logged "Cached unprocessed
   value unexpectedly became outdated" with no game code touching key state; walking is covered by six other tests.
   Legacy-only, not run: the SunlitMargin PlayMode tests (owner decision 28 Nov).
+
+### Stage B, shipped (29 Nov 2026: commits `fa3fc16e` + `96955b9c` + `bfd13f12`, Workers `fee135ac` at 09:42 UTC, exe stamped `fa3fc16`)
+
+Workers `17dc1d86` (09:21 UTC) was Stage B as built; `fee135ac` is the same build with the loader moved to the centre of
+the screen (`bfd13f12`, the owner's request during the close-out; the page's CSS only, the WebGL player is unchanged).
+Rollback: Workers `4aa13637` (Stage A, `wrangler rollback`) or `D:\ochrebound-web\dist_prev2`. Raw JSON for every number
+below: `D:\ochrebound-tools\perf_81d43279\web` (local) and `...\web\prod` (production).
+
+- **The loader, centred** (owner, 29 Nov 2026): the ink runner, her progress line and the manuscript lines wait in the
+  middle of the gold instead of near the bottom edge, on the web (`#gold`'s `--gline`) and in the Windows player's code
+  (`MenuRoot.VeilLineY`). Measured on the web: the group spans y 405-495 px of 900 (its middle at 450). Unity compiled it
+  with 0 errors. **The Windows exe was not rebuilt** (the close-out's standing order: no Unity rebuild): the exe in
+  `D:\ochrebound-playtest` is still `fa3fc16` with the loader near the bottom; the next Windows build carries the change.
+  EditMode / PlayMode tests were not re-run for it (same order).
+
+- **The site**: 87 files, 472 MB, every file under 25 MiB (largest `film/opening.mp4`, 25.4 MB); the font-coverage gate
+  passes after `96955b9c` (it had read the escaped quotes of the injected film-stream JSON as a visible backslash).
+- **Cold start, empty cache** (real Windows Chrome, GPU, local server):
+  - Slow 3G + 6x CPU: 1.78 MB in 11 files before any click, 0 render-blocking resources, first paint 2.75 s; the Frame-0
+    cover (her silhouette running on the vellum) from 3.1 s until the title's drawing (1.5 MB, the long pole) is decoded at
+    41.2 s. 0 console errors, 0 failed requests.
+  - Normal network, WANDER -> SKIP at 3.1 s -> street at 27.4 s (401.5 MB): 0 `net::ERR_ABORTED` (the teaser's stream ends
+    every read before SKIP stops asking), 0 console errors, 0 failed requests; first paint 0.62-0.66 s; two warm reloads
+    paint at 68-96 ms and never show the Frame-0 cover.
+  - Production: first paint 0.92 s (Stage A 1.80 s), WANDER visible at 0.45 s, 1.58 MB on the wire before any click.
+  - **Paint**: the probe's first count (CDP `LayerTree.layerPainted`) proved blind: a control page repainting every frame
+    counted 0 (`paint_control.js`), so its "0 runner repaints" meant nothing. Counted instead from Chrome's trace `Paint`
+    events (the same control: 868 in 3 s; a compositor-only box: 2): over the 20.2 s the gold veil waits, the runner's
+    nodes paint **0 times while it runs** and twice in the frame the veil stops waiting (its exit); the other paints are
+    the progress bar's line (18, all in the first 1.3 s), the document (23) and the game layer appearing (2).
+- **Flow** (`web_proof flow`, local and production): title -> STORY (only "STORY — COMING SOON / Act I: The Ochre Basin is
+  still being inked.", nothing of the game loaded; Back returns) -> WANDER -> the presenting leaf at 0.47 s -> the whole
+  teaser -> the street right and back -> jump -> Esc: the sepia pause -> Esc: the street. Production: 0 console errors,
+  0 failed requests, 0 save-sync deprecation warnings (Stage A logs Unity's `JS_FileSystem_Sync()` warning), 25/25 giant
+  clips HTTP 200.
+- **Pace, Stage A vs Stage B** (`pace_proof_ns`, headed Chrome, vsync 144 Hz, Painterly High, the street walked 40 s right
+  and 40 s back, runs alternated A B A B):
+
+  | | Stage A (`dist_prev2`) | Stage B |
+  |---|---|---|
+  | rAF p50 / p95 / p99 | 6.9 / 7.1-7.2 / 13.9-14.0 ms | 7.0 / 13.9 / 14.0 ms |
+  | frames in the same walk | 11,699 / 11,565 | 11,071 / 10,934 |
+  | refreshes missed (from the mean interval) | ~3-5 % | ~9-11 % |
+  | giant clip skips (of ~8,340 presented frames) | 5 / 6 | 4 / 6 |
+  | intervals over 50 ms | 1 / 1 | 1 / 0 |
+
+  Not resolved, not worse: the ~14 ms p99 and the 4-6 single-frame giant skips per run are the same in both stages.
+  Stage B's street costs more on the web: ~131 fps against Stage A's ~138 fps at 144 Hz (p95 one refresh missed).
+- **Edge cases**: Pixel 8 (412x915, touch): the welcome leaf (Listen / Copy link / Enter anyway), no horizontal overflow, 0
+  errors. WebGL context lost in the street: the "THE PICTURE STOPPED" leaf with Reload focused, nothing thrown. In an
+  iframe on another site (an https host page framing production): arrows, PageDown, End, Home, the wheel, and in the
+  street Space and the arrows never scroll the host; WANDER -> SKIP -> the street; 0 errors from the game (there SKIP
+  came before the stream had started: the page logged its own warning and went straight to the street).
+- **Live, in the owner's Chrome** (Workers `17dc1d86`): the title with IBRAHIM SULTAN / presents and the wordmark, STORY =
+  Coming Soon only, Back, WANDER -> the presenting leaf -> the teaser -> Esc -> the gold veil with the ink runner -> the
+  street, walk to the Shared Bridge card, Esc -> the sepia pause -> Esc -> the street. Again on `fee135ac`: WANDER -> Esc
+  -> the runner waiting in the centre of the gold -> the street.
+- **Production, final** (`fee135ac`): 86 files + `/` all HTTP 200 with their exact bytes (`/index.html` 307 -> `/`, the
+  host's rule); `web_proof flow`: 0 console errors, 0 failed requests, 0 aborted, 0 save-sync warnings, 25/25 giant clips.
+- **Intermittent, Stage B** (seen once in 5 cold starts, 0 in the other 4): six `blob:` object URLs (the page's in-memory
+  copies of the giants' clips, no network) ended `net::ERR_ABORTED` while the street started. Nothing visible; cause not
+  yet traced.
+- **Pre-existing, found by this round's new checks (identical in Stage A, not changed)**:
+  - When the title theme has started (any click or arrow key on the title), WANDER pauses it and Chrome later cancels its
+    media request: one `net::ERR_ABORTED` on `music/menu.m4a` some 16-18 s after WANDER (Stage A and Stage B alike).
+  - In a non-secure frame (an `http://` page, or a host with an opaque origin), the build downloads but the game never
+    starts: the gold veil waits for ever, with no error shown (Stage A and Stage B alike). A real https embed works.
+  - At 1920x1080 the STORY leaf's heading and "Act I" line, and at 1600x900 the title's WANDER note, sit over the
+    aqueduct's line work (Stage A's layout and drawing, unchanged).
