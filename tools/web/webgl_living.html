@@ -144,10 +144,12 @@
           cursor: pointer; opacity: 0; transition: opacity 500ms var(--ease), color 200ms; }
   #skip.on { opacity: 1; }
   #skip:hover, #skip:focus-visible { color: rgba(243,233,220,.95); outline: none; }
-  #gold { z-index: 6; pointer-events: none; opacity: 0; transition: opacity 900ms var(--ease);
+  /* the loader sits in the centre of the gold (owner, 29 Nov 2026): --gline is where the progress line lies; 11 px below
+     the middle centres the whole group (the runner's 56 px above the line, the manuscript line 12-34 px below it) */
+  #gold { --gline: calc(50% - 11px); z-index: 6; pointer-events: none; opacity: 0; transition: opacity 900ms var(--ease);
           background: radial-gradient(120% 120% at 50% 55%, #fff4d6 0%, #f3c77a 42%, #b9792a 100%); }
   /* the progress line is #gold's own child (> i): a bare "#gold i" also caught the runner's sprite strip and drew it as a line */
-  #gold > i { position: absolute; left: 50%; bottom: 9vh; width: min(220px, 40vw); height: 2px; transform: translateX(-50%); background: rgba(80,48,14,.18); overflow: hidden; opacity: 0; transition: opacity 400ms; }
+  #gold > i { position: absolute; left: 50%; bottom: var(--gline); width: min(220px, 40vw); height: 2px; transform: translateX(-50%); background: rgba(80,48,14,.18); overflow: hidden; opacity: 0; transition: opacity 400ms; }
   #gold > i b { display: block; height: 100%; width: 0; background: rgba(80,48,14,.55); transition: width 250ms linear; }
   #gold.wait > i { opacity: 1; }
   /* the runner (owner, 28-29 Nov 2026): a "Shadow Fight" ink silhouette sprinting, one stride in 12 drawings on ones (0.62 s),
@@ -172,7 +174,7 @@
   .runner.still i, .still .runner i { animation: none; width: 62px; background: var(--ready) 0 0 / 62px 56px no-repeat; }
   .still .run b { display: none; }
   @media (prefers-reduced-motion: reduce) { .runner i { animation: none; width: 62px; background: var(--ready) 0 0 / 62px 56px no-repeat; } .run b, .swift { display: none; } }
-  #grun { position: absolute; left: 50%; bottom: 9vh; margin-left: calc(min(220px, 40vw) / -2 - 31px); opacity: 0; transition: opacity 400ms; will-change: transform; }
+  #grun { position: absolute; left: 50%; bottom: var(--gline); margin-left: calc(min(220px, 40vw) / -2 - 31px); opacity: 0; transition: opacity 400ms; will-change: transform; }
   #gold.wait #grun { opacity: .92; }
   /* a Kiln-Swift, far off (the street's own ink-bird wingbeat, 7 drawings), gliding once across the upper margin while
      the visitor waits: whisper-faint, never in the way */
@@ -184,7 +186,7 @@
                      88% { opacity: .3; } 100% { transform: translate3d(calc(100vw + 40px), 1vh, 0); opacity: 0; } }
   .still .swift { display: none; }
   /* three manuscript lines under the line, one at a time, while the game is prepared */
-  #glines { position: absolute; left: 0; right: 0; bottom: calc(9vh - 34px); height: 22px; opacity: 0; transition: opacity 600ms; }
+  #glines { position: absolute; left: 0; right: 0; bottom: calc(var(--gline) - 34px); height: 22px; opacity: 0; transition: opacity 600ms; }
   #gold.wait #glines { opacity: 1; }
   #glines em { position: absolute; left: 0; right: 0; text-align: center; font: italic 600 15px/22px var(--serif); letter-spacing: .06em;
                color: rgba(80,48,14,.72); opacity: 0; animation: gline 7.8s infinite; }
