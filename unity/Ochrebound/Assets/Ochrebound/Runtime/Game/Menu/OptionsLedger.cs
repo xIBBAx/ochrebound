@@ -276,7 +276,9 @@ namespace Ochrebound.Game.Menu
         {
             switch (k)
             {
-                case 0: SettingsService.Commit(); Debug.Log("[Ochrebound] options saved"); if (asking) { asking = false; Closed?.Invoke(); } break;
+                case 0:   // the ink mark shows only if a save ever takes > 400 ms
+                    { int mark = InkMark.Begin(); SettingsService.Commit(); InkMark.End(mark); }
+                    Debug.Log("[Ochrebound] options saved"); if (asking) { asking = false; Closed?.Invoke(); } break;
                 case 1: SettingsService.Revert(); Debug.Log("[Ochrebound] options discarded: back to the saved settings"); if (asking) { asking = false; Closed?.Invoke(); } else SetTab(tab); break;
                 case 2: asking = false; sel = Mathf.Clamp(sel, 0, rows.Count - 1); break;
             }
@@ -320,6 +322,11 @@ namespace Ochrebound.Game.Menu
         public void Tick(float dt, float alphaTarget)
         {
             Group.alpha = Mathf.MoveTowards(Group.alpha, alphaTarget, dt * (alphaTarget > Group.alpha ? 5f : 3.5f));
+            // hidden and staying hidden (the street, the title, the pause): GroupGate has its canvas off, so nothing below is
+            // drawn. Run every frame it rebuilt ~15 text meshes and serialised the settings twice (SettingsService.Dirty), the
+            // street's largest garbage (~5.5 KB and 70 allocations a frame, measured 29 Nov 2026). The first frame the page
+            // is asked for runs it all again before anything shows.
+            if (Group.alpha <= 0f && alphaTarget <= 0f) return;
             Frame.Tick(dt); Leaf.Tick(dt);
             for (int i = 0; i < rows.Count; i++)
             {

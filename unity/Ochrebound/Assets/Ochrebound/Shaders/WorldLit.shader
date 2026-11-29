@@ -78,6 +78,7 @@ Shader "Ochrebound/WorldLit"
                 float _MistTop, _MistBottom;
                 half _CloudShadow; float _Warp; float4 _WarpRect; float4 _ParallaxF;
              float _Premul; CBUFFER_END
+            float _OchreCloudCut;   // global, not per material: the tier's share of the cloud shadows (0 = all, 1 = none; OchreShadowSystem)
 
             Varyings LitVertex(Attributes input)
             {
@@ -157,7 +158,7 @@ Shader "Ochrebound/WorldLit"
                     half n = SAMPLE_TEXTURE2D(_OchreCloudTex, sampler_OchreCloudTex, cp).r * 0.65
                            + SAMPLE_TEXTURE2D(_OchreCloudTex, sampler_OchreCloudTex, cp * 2.3 + 0.37).r * 0.35;
                     half shade = smoothstep(0.42, 0.7, n);
-                    c *= 1.0 + _CloudShadow * (1.0 - _ParallaxF.z) * (0.3 - shade);   // distance's haze softens it
+                    c *= 1.0 + _CloudShadow * (1.0 - _OchreCloudCut) * (1.0 - _ParallaxF.z) * (0.3 - shade);   // distance's haze softens it; the tier's share (OchreShadowSystem)
                 }
                 half m = _Mist * saturate((_MistTop - input.worldXY.y) / max(0.001, _MistTop - _MistBottom));
                 c = lerp(c, _MistColor.rgb, m * m * (3.0 - 2.0 * m));

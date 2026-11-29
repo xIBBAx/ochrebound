@@ -25,6 +25,7 @@ namespace Ochrebound.Game.World
         bool haveRest;
         float acc;
         const float Step = 1f / 120f;
+        System.Func<Vec2, Vec2> airAt; Transform airSpace;    // made once: a lambda per step allocated a closure + delegate (GC)
 
         void OnEnable() { if (!haveRest) { rest = transform.localRotation; restLocal = transform.localPosition; haveRest = true; } rope = null; }
 
@@ -40,6 +41,14 @@ namespace Ochrebound.Game.World
 
         Vec2 Root() => new Vec2(restLocal.x, restLocal.y);
 
+        /// <summary>The street's air at a rope point (the parent's space), at this chain's gain; lifted air is damped.</summary>
+        Vec2 AirAt(Vec2 p)
+        {
+            Vector3 w = airSpace != null ? airSpace.TransformPoint(new Vector3(p.X, p.Y, 0f)) : new Vector3(p.X, p.Y, 0f);
+            var air = GlobalWindField.AirAt(w) * WindGain;
+            return new Vec2(air.x, air.y * 0.3f);
+        }
+
         void Update() { if (Application.isPlaying) LiveStep(LiveClock.Time, Time.deltaTime); }
 
         public void LiveReset()
@@ -53,16 +62,12 @@ namespace Ochrebound.Game.World
             if (!haveRest) OnEnable();
             if (rope == null) Build();
             acc += Mathf.Clamp(dt, 0f, 0.25f);
-            var parent = transform.parent;
+            airSpace = transform.parent;
+            if (airAt == null) airAt = AirAt;
             while (acc >= Step)
             {
                 acc -= Step;
-                rope.Step(Root(), Step, p =>
-                {
-                    Vector3 w = parent != null ? parent.TransformPoint(new Vector3(p.X, p.Y, 0f)) : new Vector3(p.X, p.Y, 0f);
-                    var air = GlobalWindField.AirAt(w) * WindGain;
-                    return new Vec2(air.x, air.y * 0.3f);
-                }, null, 0);
+                rope.Step(Root(), Step, airAt, null, 0);
             }
             var d = rope.P[rope.P.Length - 1] - rope.P[0];
             float ang = Mathf.Clamp(Mathf.Atan2(d.X, -d.Y) * Mathf.Rad2Deg, -MaxAngle, MaxAngle);

@@ -241,6 +241,19 @@ def main() -> None:
     for i in range(1, n):
         if st[i, cv2.CC_STAT_AREA] >= 20000:                       # the strip itself, not haze specks
             keep[lab == i] = 1
+    # 29 Nov 2026 (Stage B, the dark straight-edged slab right of Orom-Bael's head, gone with the mends off): below_top()
+    # starts a column's "below the skyline" at its first textured row, a cloud's as well as the ridge's, so whole columns
+    # of flat pale SKY under a cloud passed as the hills' holes and the patch painted the repaint's own sky there (bluer
+    # and darker than the live sky plane). The repaint's open air (sky- or cloud-coloured, 4-connected to the top of the
+    # frame) is never the hills: it leaves the cover, and the live sky shows there as it does with the mends off.
+    airy = ((hsv[..., 2] > 185) & (hsv[..., 1] < 90) & (warp[..., 0].astype(np.int16) > warp[..., 2].astype(np.int16) + 8)) \
+        | ((hsv[..., 2] > 200) & (hsv[..., 1] < 70))
+    airy = cv2.morphologyEx(airy.astype(np.uint8), cv2.MORPH_OPEN, np.ones((5, 5), np.uint8))
+    n_a, lab_a, _, _ = cv2.connectedComponentsWithStats(airy, connectivity=4)
+    tops = np.unique(lab_a[0:3, :]); tops = tops[tops > 0]
+    open_air = np.isin(lab_a, tops)
+    keep = keep.astype(bool) & ~cv2.dilate(open_air.astype(np.uint8), np.ones((5, 5), np.uint8)).astype(bool)
+    print(f"hills: {int((open_air & (hm > 0)).sum())} render px of the repaint's open air taken out of the hills' cover")
     hills = cv2.GaussianBlur(keep.astype(np.float32), (0, 0), 3.0) * above_deck(420, 1860, 200, 400)
     PATCHES["hills_under_orom"] = (hills, "Plane Titan", -90, "L1", True)
     # Through the arches' upper halves the hills' plate still carries hard-edged scraps (ghost shapes of the aqueduct left

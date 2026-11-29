@@ -94,3 +94,15 @@ brief's references were read for technique only, and no outside code or art was 
 | Ochrebound/GiantHaze, Ochrebound/GodRay (`Shaders/`) | written for Ochrebound | ours | the colossus's vertical haze and backlit rim; crepuscular rays |
 | Colossus footfall (`Audio/giant_step/fs-191657_*.ogg`, two cuts at 10.435-12.635 s and 2.165-4.365 s) | "Big scary Footsteps" by mmaruska, https://freesound.org/people/mmaruska/sounds/191657/ (chosen by earshot: match z 3.19, p_real 0.95; a ~50 Hz sub thud) | CC0 | `GiantStride` plays it at low, distance-scaled gain |
 | Techniques consulted (no code or art copied) | Cyanilux, "Sun Beams / God Rays Shader Breakdown"; RetroStyle Games, "2D Parallax Background Art: The Complete Guide" (ArtStation); Makko, "Layered Backgrounds, Play Space, and Parallax"; Unity manual, "Add a normal map or a mask map to a sprite in URP" | — | god-ray shape, value bands and scroll ratios, mask-map lighting |
+
+## Stage B (29 Nov 2026): nature, the loader runner, the place cards
+
+| Asset | Source | Licence | Use |
+|---|---|---|---|
+| Kenney "Particle Pack" (80 sprites), cells smoke_01, smoke_02, smoke_07 | https://opengameart.org/content/particle-pack-80-sprites (kenney.nl/assets/particle-pack; zip kept in `D:\ochrebound-tools\dl\nature_c5579595`) | CC0 (License.txt in the zip) | filtered by `tools/art/nature_templates.py` into `Resources/Nature/smoke_sheet.png`: valley fog wisps, curling chimney smoke |
+| "Random Nature Assets - LeafA.png" | https://opengameart.org/content/random-nature-assets-leafapng | CC0 | repainted by `tools/art/nature_templates.py` (three gouache values from the fig crown, iron-gall edge) into `Resources/Nature/leaf.png`: wind-tumbled fig leaves |
+| Loader runner, sprint (`tools/web/menu/runner.png`, `Resources/Menu/runner.png`) | rotoscoped by `tools/art/shadow_spinner.py` from `ArtDirection/spinner/sources/flow_sprint_360p_v1.mp4`, generated for Ochrebound in Google Flow on the owner's account | ours (generated on request; ledger `ArtDirection/spinner/sources/LEDGER.md`) | the 12-drawing ink sprint on the web page's gold wait and the Windows loader |
+| Loader runner, ready crouch (`runner_ready.png`) | `ArtDirection/spinner/sources/chatgpt_ready_crouch_v2.png`, generated for Ochrebound in the owner's ChatGPT | ours (same ledger) | the stance before the first step |
+| Kiln-Swift (`tools/web/menu/swift.png`) | cut from the game's own ink birds (`B_bird_0..6`) | ours | one faint glide across the gold wait |
+| Place ribbon and sigils (`Resources/Menu/place_ribbon.png`, `place_sigils.png`) | drawn by `tools/art/place_ribbon.py`, `tools/art/place_sigils.py` | ours | the vellum strip and the eight marginal sigils of the place cards |
+| Ochrebound/ShadowCoverage, ShadowComposite, CanopyDapple, NatureParticle (`Resources/Shaders/`) | written for Ochrebound (URP 17 includes, Unity Companion License, as WorldLit) | ours | merged figure shadows, the fig's leaf light, the nature particles |

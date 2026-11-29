@@ -22,7 +22,7 @@ ROOT = Path("/mnt/d/ochrebound")
 FONTS = ROOT / "unity/Ochrebound/Assets/Ochrebound/Fonts"
 OUT = ROOT / "tools/web/menu"
 TEXT_SET = ("ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789"
-            " .,:;!?'\"()[]/&%+-=*#@_<>|~—–·’‘“”…←→› éèüöä")
+            " .,:;!?'\"()[]/&%+-=*#@_<>|~—–·’‘“”…←→↑↓› éèüöä")
 
 # hand-set spacing for O C H R E B O U N D, in font units at 1000 upm (positive opens, negative closes): rounds against
 # rounds closed up, straight stems opened a touch so the word reads with even colour

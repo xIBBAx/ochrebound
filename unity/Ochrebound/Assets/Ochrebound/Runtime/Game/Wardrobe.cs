@@ -38,8 +38,15 @@ namespace Ochrebound.Game
             foreach (var d in Dyes) if (d.Character == character && d.Slot == slot) yield return d;
         }
 
-        public static string[] Slots(string character) => character == "kai" ? new[] { "coat", "scarf" } : new[] { "scarf", "tunic" };
+        static readonly string[] kaiSlots = { "coat", "scarf" }, ishiaSlots = { "scarf", "tunic" };
+        /// <summary>The character's dye slots. Shared arrays (DyeApplier reads them every frame): read, never modify.</summary>
+        public static string[] Slots(string character) => character == "kai" ? kaiSlots : ishiaSlots;
 
-        public static Dye Find(string item) => Dyes.Find(d => d.Item == item);
+        /// <summary>The dye with this item id, or null (a plain loop: called every frame, no closure).</summary>
+        public static Dye Find(string item)
+        {
+            for (int i = 0; i < Dyes.Count; i++) if (Dyes[i].Item == item) return Dyes[i];
+            return null;
+        }
     }
 }

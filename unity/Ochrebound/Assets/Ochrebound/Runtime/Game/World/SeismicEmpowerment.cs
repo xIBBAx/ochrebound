@@ -219,7 +219,9 @@ namespace Ochrebound.Game.World
                 // untouched since last frame: take our own offset back out; rewritten by its script: that is the new base
                 var basePos = (p - expected).sqrMagnitude < 1e-12f ? p - (Vector3)added : p;
                 var now = basePos + (Vector3)Tremor;
-                tr.position = now;
+                // only a real change is written: a position set every frame dirties the whole hierarchy (the High Parapet
+                // perch carries the terrace's painting and foliage) even when nothing moved (Stage B frame-cost audit)
+                if ((now - p).sqrMagnitude >= 1e-12f) tr.position = now;
                 riders[i] = (tr, now, Tremor);
             }
         }

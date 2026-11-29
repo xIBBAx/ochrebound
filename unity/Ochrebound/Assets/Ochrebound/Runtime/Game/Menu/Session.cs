@@ -96,11 +96,26 @@ namespace Ochrebound.Game.Menu
             return true;
         }
 
-        /// <summary>Ishia (the one the player walks), or null.</summary>
+        /// <summary>Ishia (the one the player walks), or null.
+        /// The place ledger and the chronicle ask every frame, and FindObjectsByType builds a new array on each call (29 Nov
+        /// 2026, Stage B GC audit: the street's one steady per-frame allocation). The companion found is kept and its Leader
+        /// read live, so a change of leader is followed at once; the scene is searched again only when that companion is gone
+        /// (a new scene), and at most once a second while none exists.</summary>
         public static PlatformerController Lead()
         {
-            foreach (var c in UnityEngine.Object.FindObjectsByType<Companion>(FindObjectsSortMode.None)) if (c.Leader != null) return c.Leader;
-            return UnityEngine.Object.FindAnyObjectByType<PlatformerController>();
+            if (leadComp != null && leadComp.Leader != null) return leadComp.Leader;
+            if (leadSearchedAt >= 0f && Time.unscaledTime - leadSearchedAt < 1f) return leadAlone;   // searched within the second
+            leadSearchedAt = Time.unscaledTime; leadComp = null; leadAlone = null;
+            foreach (var c in UnityEngine.Object.FindObjectsByType<Companion>())
+                if (c.Leader != null) { leadComp = c; return c.Leader; }
+            leadAlone = UnityEngine.Object.FindAnyObjectByType<PlatformerController>();
+            return leadAlone;
         }
+
+        static Companion leadComp; static PlatformerController leadAlone; static float leadSearchedAt = -1f;
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        static void ResetLead() { leadComp = null; leadAlone = null; leadSearchedAt = -1f; UnityEngine.SceneManagement.SceneManager.sceneLoaded -= ForgetLead; UnityEngine.SceneManagement.SceneManager.sceneLoaded += ForgetLead; }
+        static void ForgetLead(UnityEngine.SceneManagement.Scene s, UnityEngine.SceneManagement.LoadSceneMode m) { leadComp = null; leadAlone = null; leadSearchedAt = -1f; }
     }
 }

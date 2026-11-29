@@ -95,6 +95,13 @@ namespace Ochrebound.Tests
             Assert.That(HardwareClassifier.SwapInterval(144f, 30), Is.EqualTo(4));      // 36 fps
             Assert.That(HardwareClassifier.SwapInterval(60f, 30), Is.EqualTo(2));
             Assert.That(HardwareClassifier.SwapInterval(0f, 60), Is.EqualTo(1));
+            // a real panel's reported rate sits a hair over nominal (the owner's 144 Hz laptop: 580080000/4028320 Hz)
+            const float real144 = 144.000477f;
+            Assert.That(HardwareClassifier.SwapInterval(real144, 60), Is.EqualTo(2));   // 72 fps, not 48
+            Assert.That(HardwareClassifier.SwapInterval(real144, 45), Is.EqualTo(3));   // 48 fps
+            Assert.That(HardwareClassifier.SwapInterval(real144, 30), Is.EqualTo(4));   // 36 fps on vsync, not off it
+            Assert.That(HardwareClassifier.SwapInterval(60.0024f, 60), Is.EqualTo(1));
+            Assert.That(HardwareClassifier.SwapInterval(145f, 60), Is.EqualTo(3));      // a genuinely faster panel still never runs 72.5
             for (float hz = 50f; hz <= 240f; hz += 1f)
                 foreach (int cap in new[] { 30, 45, 60 })
                     Assert.That(hz / HardwareClassifier.SwapInterval(hz, cap), Is.LessThanOrEqualTo(cap * 1.2f + 1e-3f), $"{hz} Hz at {cap}");
@@ -171,6 +178,108 @@ namespace Ochrebound.Tests
             Assert.That(HardwareClassifier.IsIntegrated(p.GpuName), Is.False);
             Assert.That(HardwareClassifier.IsKnownDedicated(p.GpuName), Is.True);
             Assert.That(HardwareClassifier.Classify(p), Is.EqualTo(QualityTier.PainterlyHigh));
+        }
+        // ---- the watchdog's hysteresis (owner, 28 Nov 2026: down on a sustained breach, long hold before any step up, no ping-pong)
+        const float B60 = 1f / 60f, B45 = 1f / 45f;
+        static WatchdogVerdict Run(FrameWatchdog w, float seconds, float dt, float budget, float upBudget, float work, out float at)
+        {
+            at = -1f; float t = 0f;
+            for (; t < seconds; t += dt) { var v = w.Step(dt, budget, upBudget, work); if (v != WatchdogVerdict.Hold) { at = t; return v; } }
+            return WatchdogVerdict.Hold;
+        }
+
+        [Test]
+        public void AStutterTheMeanHidesStillStepsDownOnItsP95()
+        {
+            // 54 fps on average, but every 10th frame takes 45 ms: the mean (18.5 ms) is fine, the 95th percentile is not
+            var w = new FrameWatchdog(); WatchdogVerdict v = WatchdogVerdict.Hold; float t = 0f;
+            for (int i = 0; i < 2000 && v == WatchdogVerdict.Hold; i++) { float dt = i % 10 == 9 ? 0.045f : 0.0155f; t += dt; v = w.Step(dt, B60, 0f, -1f); }
+            Assert.That(v, Is.EqualTo(WatchdogVerdict.StepDown), "10 % of frames over 1.5x the budget is a breach");
+            Assert.That(t, Is.GreaterThanOrEqualTo(FrameWatchdog.Settle - 0.05f), "judged only after the settle");
+            // 4 % of frames slow: under the 5 % share, never a breach
+            w = new FrameWatchdog(); v = WatchdogVerdict.Hold;
+            for (int i = 0; i < 60 * 60 && v == WatchdogVerdict.Hold; i++) v = w.Step(i % 25 == 24 ? 0.045f : B60, B60, 0f, -1f);
+            Assert.That(v, Is.EqualTo(WatchdogVerdict.Hold), "a 96th-percentile spike is not a breach");
+        }
+
+        [Test]
+        public void ItNeverStepsUpWithin25SecondsOfAChangeNorWithoutMeasuredWork()
+        {
+            var w = new FrameWatchdog();
+            Assert.That(Run(w, 24.5f, B45, B45, B60, 0.004f, out _), Is.EqualTo(WatchdogVerdict.Hold), "no step up before 25 s, however roomy");
+            w = new FrameWatchdog();
+            Assert.That(Run(w, 120f, B45, B45, B60, -1f, out _), Is.EqualTo(WatchdogVerdict.Hold), "the web gives no work time: never up");
+            w = new FrameWatchdog();
+            Assert.That(Run(w, 120f, B45, B45, B60, 0.0125f, out _), Is.EqualTo(WatchdogVerdict.Hold), "75 % of the richer budget leaves too little in hand");
+            w = new FrameWatchdog();
+            Assert.That(Run(w, 120f, B45, B45, 0f, 0.002f, out _), Is.EqualTo(WatchdogVerdict.Hold), "already at the machine's own tier: nothing above");
+            w = new FrameWatchdog();
+            var v = Run(w, 120f, B45, B45, B60, 0.006f, out float at);
+            Assert.That(v, Is.EqualTo(WatchdogVerdict.StepUp), "measured headroom for 25 s: one step back up");
+            Assert.That(at, Is.InRange(FrameWatchdog.UpHold - 0.05f, FrameWatchdog.UpHold + FrameWatchdog.Settle + 1f));
+        }
+
+        [Test]
+        public void ABorderlineLaptopNeverPingPongs()
+        {
+            // a machine that is roomy at the lower tier and slow at the richer one, for ten minutes: down, at most one up, down
+            // again within a minute, then locked; never more than three changes
+            var w = new FrameWatchdog(); bool high = true; int changes = 0, ups = 0;
+            for (float t = 0f; t < 600f; )
+            {
+                float dt = high ? 0.04f : B45;                                            // 25 fps on the rich tier; easy below
+                var v = w.Step(dt, high ? B60 : B45, high ? 0f : B60, high ? 0.03f : 0.005f);
+                t += dt;
+                if (v == WatchdogVerdict.StepDown) { high = false; changes++; }
+                else if (v == WatchdogVerdict.StepUp) { high = true; changes++; ups++; }
+            }
+            Assert.That(changes, Is.LessThanOrEqualTo(3), "down, up once, down again: then it holds");
+            Assert.That(ups, Is.LessThanOrEqualTo(1));
+            Assert.That(w.UpLocked, Is.True, "a step up that could not hold locks step-ups for the session");
+            Assert.That(high, Is.False, "it ends on the tier the machine can hold");
+        }
+
+        [Test]
+        public void ShortHitchesNeverCostATierButASustainedSlumpDoes()
+        {
+            // a giant's clip starting, a collection: six frames of 120-150 ms within a second of a smooth run (2.5 % of the window)
+            var w = new FrameWatchdog();
+            var v = Run(w, 10f, B60, B60, 0f, -1f, out _);
+            for (int i = 0; i < 6 && v == WatchdogVerdict.Hold; i++) { v = w.Step(i % 2 == 0 ? 0.12f : 0.15f, B60, 0f, -1f); if (v == WatchdogVerdict.Hold) v = Run(w, 0.05f, B60, B60, 0f, -1f, out _); }
+            if (v == WatchdogVerdict.Hold) v = Run(w, 8f, B60, B60, 0f, -1f, out _);
+            Assert.That(v, Is.EqualTo(WatchdogVerdict.Hold), "a handful of hitches is not a trend");
+            // 2.4 s at 5 fps in the window: a real slump (8 % of the frames, half the time)
+            for (int i = 0; i < 12 && v == WatchdogVerdict.Hold; i++) v = w.Step(0.2f, B60, 0f, -1f);
+            if (v == WatchdogVerdict.Hold) v = Run(w, 1.5f, B60, B60, 0f, -1f, out _);
+            Assert.That(v, Is.EqualTo(WatchdogVerdict.StepDown), "2.4 s at 5 fps steps down");
+        }
+
+        [Test]
+        public void EachTierDrawsItsOwnShadowSet()
+        {
+            // owner, 29 Nov 2026: four visibly different tiers; Eco draws the merged contact ovals only (no target at all)
+            var want = new[] { ShadowSet.Contact, ShadowSet.Heroes, ShadowSet.Street, ShadowSet.Painterly };
+            float lastCloud = -1f;
+            for (int t = 0; t < 4; t++)
+            {
+                var s = HardwareClassifier.Settings((QualityTier)t);
+                Assert.That(s.Shadows, Is.EqualTo(want[t]), HardwareClassifier.Label((QualityTier)t));
+                Assert.That(s.CloudShadow, Is.GreaterThanOrEqualTo(lastCloud), "cloud shadows never thin out as the tier rises");
+                lastCloud = s.CloudShadow;
+            }
+            Assert.That(HardwareClassifier.Settings(QualityTier.Eco).CloudShadow, Is.EqualTo(0f), "Eco: no cloud shadows");
+            Assert.That(HardwareClassifier.Settings(QualityTier.PainterlyHigh).CloudShadow, Is.EqualTo(1f));
+        }
+
+        [Test]
+        public void CoolLaptopModeKeepsTheShadowsCoolToo()
+        {
+            var c = PerfChoices.Default; c.CoolLaptop = true;
+            var s = TierResolver.Resolve(QualityTier.PainterlyHigh, c);
+            Assert.That(s.Shadows, Is.EqualTo(ShadowSet.Heroes), "no blurred full-resolution coverage on a hot laptop");
+            Assert.That(s.CloudShadow, Is.LessThanOrEqualTo(0.6f));
+            var eco = TierResolver.Resolve(QualityTier.Eco, c);
+            Assert.That(eco.Shadows, Is.EqualTo(ShadowSet.Contact), "the cap never raises a tier's set");
         }
     }
 }

@@ -2,9 +2,14 @@
 //  * which play keys the browser says are down (a key-up lost to a browser shortcut, a dialog or a focus change would
 //    otherwise leave the engine holding the key: the stuck crouch of the audit, OB-01);
 //  * focus and visibility changes (the game releases every key and pauses its sound while the tab is hidden);
-//  * the save flush to IndexedDB with an honest result the game can show (OB-02): pending, done, or failed;
+//  * the save flush to IndexedDB with an honest result the game can show (OB-02): pending, done, or failed. Since 29 Nov
+//    2026 the page starts the engine with autoSyncPersistentDataPath (Unity 6: every file written under
+//    persistentDataPath is persisted by the engine itself, batched per frame, one sync at a time; the manual
+//    JS_FileSystem_Sync/FS.syncfs path is deprecated and warned about). A flush asked for here joins that same queue
+//    (IDBFS.queuePersist), and its outcome is read from IDBFS's own syncs (observed once, below);
 //  * "the first frame is on screen" for the host page, so its loader never hides over a black canvas (OB-21).
 mergeInto(LibraryManager.library, {
+  OchreWebInit__deps: ["OchreQueuePersist"],
   OchreWebInit: function () {
     if (window.__ochre) return;
     var o = window.__ochre = { keys: 0, focusLost: 0, hidden: document.hidden ? 1 : 0, pending: 0, done: 0, failed: 0, lastError: "" };
@@ -16,31 +21,46 @@ mergeInto(LibraryManager.library, {
     var lost = function () { o.keys = 0; o.focusLost++; };
     window.addEventListener("blur", lost, true);
     document.addEventListener("visibilitychange", function () { o.hidden = document.hidden ? 1 : 0; if (document.hidden) lost(); });
+    // every persist IndexedDB runs (the engine's automatic ones and ours) is counted, so the game can say honestly
+    // whether its last write reached the browser's storage
+    if (typeof IDBFS !== "undefined" && IDBFS.syncfs && !IDBFS.__ochreWatched) {
+      var sync = IDBFS.syncfs;
+      IDBFS.syncfs = function (mount, populate, cb) {
+        if (populate) return sync.call(IDBFS, mount, populate, cb);
+        o.pending++;
+        return sync.call(IDBFS, mount, populate, function (err) {
+          o.pending = Math.max(0, o.pending - 1);
+          if (err) { o.failed++; o.lastOk = false; o.lastError = String(err && (err.message || err.name || err)); console.warn("Ochrebound: save sync failed: " + o.lastError); }
+          else { o.done++; o.lastOk = true; }
+          if (cb) cb(err);
+        });
+      };
+      IDBFS.__ochreWatched = true;
+    }
     // the last chance to keep progress when the tab closes or reloads mid-flush
-    window.addEventListener("pagehide", function () { try { if (typeof FS !== "undefined" && FS.syncfs) FS.syncfs(false, function () {}); } catch (e) { console.warn("Ochrebound: last save flush on page hide failed: " + e); } });
+    window.addEventListener("pagehide", function () { try { _OchreQueuePersist(); } catch (e) { console.warn("Ochrebound: last save flush on page hide failed: " + e); } });
+  },
+  // ask for a persist of Application.persistentDataPath: the engine's own queue when it auto-syncs (no duplicate sync in
+  // flight, no deprecation warning); the plain IDBFS sync of the whole tree otherwise
+  OchreQueuePersist: function () {
+    if (typeof Module !== "undefined" && Module.__unityIdbfsMount && typeof IDBFS !== "undefined" && IDBFS.queuePersist) { IDBFS.queuePersist(Module.__unityIdbfsMount.mount); return 1; }
+    if (typeof FS !== "undefined" && FS.syncfs) { FS.syncfs(false, function (err) { if (err) console.warn("Ochrebound: save sync failed: " + err); }); return 1; }
+    return 0;
   },
   OchreBrowserKeys: function () { return window.__ochre ? window.__ochre.keys : -1; },
   OchreFocusLostCount: function () { return window.__ochre ? window.__ochre.focusLost : 0; },
   OchrePageHidden: function () { return document.hidden ? 1 : 0; },
   // flush Application.persistentDataPath (IDBFS) to IndexedDB now, and remember how it went
+  OchreSyncFs__deps: ["OchreQueuePersist"],
   OchreSyncFs: function () {
     var o = window.__ochre; if (!o) return;
-    if (typeof FS === "undefined" || !FS.syncfs) { o.failed++; o.lastOk = false; o.lastError = "no file system"; return; }
-    if (o.pending > 0) { o.again = true; return; }          // one flush at a time; a write during it flushes once more after
-    o.pending = 1;
-    var run = function () {
-      FS.syncfs(false, function (err) {
-        if (err) { o.failed++; o.lastOk = false; o.lastError = String(err && (err.message || err.name || err)); console.warn("Ochrebound: save sync failed: " + o.lastError); }
-        else { o.done++; o.lastOk = true; }
-        if (o.again) { o.again = false; run(); } else o.pending = 0;
-      });
-    };
-    run();
+    if (!_OchreQueuePersist()) { o.failed++; o.lastOk = false; o.lastError = "no file system"; }
   },
   // 0 = nothing pending and the last flush succeeded, 1 = a flush is in flight, 2 = a flush failed (until the next success)
   OchreSyncState: function () {
     var o = window.__ochre; if (!o) return 0;
-    if (o.pending > 0) return 1;
+    var m = (typeof Module !== "undefined" && Module.__unityIdbfsMount) ? Module.__unityIdbfsMount.mount : null;
+    if (o.pending > 0 || (m && m.idbPersistState)) return 1;     // a sync running, or queued for the end of this frame
     return o.lastOk === false ? 2 : 0;
   },
   OchreSyncCounts: function () { var o = window.__ochre; return o ? (o.done * 1000 + Math.min(999, o.failed)) : 0; },

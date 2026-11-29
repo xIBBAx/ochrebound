@@ -1,0 +1,43 @@
+{
+ "frame_w": 128,
+ "frame_h": 112,
+ "frames": 12,
+ "cycle_s": 0.62,
+ "ground_row": 108.04,
+ "source": {
+  "run": "flow_sprint_360p_v1.mp4",
+  "ready": "chatgpt_ready_crouch_v1.png",
+  "period_frames": 24,
+  "start_frame": 45,
+  "seam_iou_source": 0.9337,
+  "period_scores": {
+   "20": 0.5032,
+   "21": 0.5238,
+   "22": 0.5607,
+   "23": 0.6003,
+   "24": 0.6668,
+   "25": 0.5383,
+   "26": 0.4729,
+   "27": 0.4375,
+   "28": 0.4215,
+   "29": 0.4145,
+   "30": 0.4366
+  },
+  "ready_scale": 0.1944,
+  "rule_rows": [
+   331,
+   332
+  ],
+  "lean_source_deg": 21.37,
+  "lean_deg": 28.0,
+  "shear": 0.1404
+ },
+ "loop": {
+  "step_iou_min": 0.4164,
+  "step_iou_mean": 0.5583,
+  "seam_step_iou": 0.6109
+ },
+ "png_bytes": 10541,
+ "ready_bytes": 1360,
+ "data_uri_bytes": 15872
+}

@@ -128,3 +128,25 @@ where its high contrast is a pleasure instead of a problem.
   engraved inline through the stems, an ink edge that bleeds a little into the paper (`menu/wordmark.svg`; raster copies
   by `tools/web/brand_raster.mjs`). Inks: iron-gall #2A1B12, walnut #583F30, rubric #9A3B22, vellum #F3E9DC.
 - At most three sizes per page; no pills, boxes, glows or drop shadows around words.
+
+## Stage B (29 Nov 2026): shadows, places, the loader, the air
+
+- **Shadows by tier** (OchreShadowSystem, one merged coverage, so overlaps never darken twice): Eco = the contact ovals
+  only; Laptop Cool = + the children's own drawings laid on the ground along the sun; Balanced = + the street's working
+  figures and the hearths' throws (forge, oven, the Door's warmth: thrown away from the fire, enlarged on the wall);
+  Painterly High = + the birds, a wider penumbra and the giant's laugh-shadow crossing the street. A shadow softens and
+  lightens with the height of a jump; colour is indigo-ochre in the open, burnt umber by a fire, never black.
+- **Places introduce themselves only on arrival**: a torn vellum ribbon in the open sky (upper third), the name in spaced
+  iron-gall capitals (#24160E), a terracotta rubric rule drawn out to both sides from the place's own marginal sigil
+  (door arch, anvil, well, steam, ...) with a clear gap on each side, the epithet in walnut italic beneath. In 0.55 s,
+  held 3.2 s, out 0.8 s; between places nothing of the card is drawn.
+- **The credit**: "IBRAHIM SULTAN / presents" set small above the engraved wordmark on the title, and alone on a ~1.85 s
+  opening leaf before the teaser, on a firm vellum light so the Folio's hatching never runs through the letters.
+- **The loader runner**: an ink silhouette sprinting with a red scarf streaming along the line of travel (lean ~28 deg,
+  negative-space windows between limbs, feet planted on an ink horizon), 12 drawings stepped at 0.62 s, rotoscoped from
+  a 2D sprint, never rendered from the game's rigs; a low ready crouch before the first step; one faint Kiln-Swift glide.
+  Under Reduced Motion it stands still.
+- **Air and nature** (NatureFX, all on world time, frozen by the pause, off on Eco): valley fog wisps, chimney smoke that
+  curls and leans with the street's wind, fig leaves that tumble in three dimensions and scatter on a shockwave, forge
+  embers, chalk dust drifting toward the Eastern Scar. Toward the Scar the air itself warms and dries a little (the film
+  print, mids only, never toward white). Chalk-Moths settle at a still child's boots and scatter on the first step.

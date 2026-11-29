@@ -17,6 +17,19 @@ namespace Ochrebound.Game
 
         void Awake() { sr = GetComponent<SpriteRenderer>(); mpb = new MaterialPropertyBlock(); }
 
+        // the save's "character/slot" keys, made once per character (this runs every frame: no string is built per frame)
+        string keysFor; string[] keys;
+        string[] EquipKeys(string ch, string[] slots)
+        {
+            if (keys == null || keysFor != ch || keys.Length != slots.Length)
+            {
+                keys = new string[slots.Length];
+                for (int i = 0; i < slots.Length; i++) keys[i] = ch + "/" + slots[i];
+                keysFor = ch;
+            }
+            return keys;
+        }
+
         /// <summary>Share of the painted hue variation a dyed garment keeps (0 = flat dye colour with painted values).
         /// tools/qa/dye_check.py reads this constant.</summary>
         public const float PaintKeep = 0.35f;
@@ -31,6 +44,9 @@ namespace Ochrebound.Game
             return (d - PaintKeep * c) / Mathf.Max(Luma(c), 0.002f);
         }
 
+        // the drawing whose page was read last (Sprite.texture builds a new managed wrapper on a call in a player: garbage)
+        Sprite texOf; Texture2D pageTex;
+
         void LateUpdate()
         {
             if (Animator == null || Animator.Art == null) return;
@@ -38,12 +54,16 @@ namespace Ochrebound.Game
             var state = ProgressService.Instance.State;
             var ids = Vector4.zero;
             sr.GetPropertyBlock(mpb);
-            int k = 0;
-            foreach (var slot in Wardrobe.Slots(ch))
+            var slots = Wardrobe.Slots(ch);
+            var equipKeys = EquipKeys(ch, slots);
+            var classes = Animator.Art.Classes;
+            for (int k = 0; k < slots.Length; k++)
             {
-                string item = Preview.TryGetValue(slot, out var p) ? p : (state.Equipped.TryGetValue($"{ch}/{slot}", out var e) ? e : null);
+                string slot = slots[k];
+                string item = Preview.TryGetValue(slot, out var p) ? p : (state.Equipped.TryGetValue(equipKeys[k], out var e) ? e : null);
                 var dye = item != null ? Wardrobe.Find(item) : null;
-                var pc = dye != null ? Animator.Art.Classes.Find(c => c.Name == dye.Class) : null;
+                CharacterArt.PaintClass pc = null;
+                if (dye != null) for (int c = 0; c < classes.Count; c++) if (classes[c].Name == dye.Class) { pc = classes[c]; break; }
                 Vector4 ratio = Vector4.zero;
                 if (dye != null && pc != null && !dye.Original)
                 {
@@ -52,12 +72,13 @@ namespace Ochrebound.Game
                     ids[k] = pc.Id;
                 }
                 mpb.SetVector(RatioId[k], ratio);
-                k++;
             }
             mpb.SetVector(ClassId, ids);
             var ink = Animator.Art.Ink.linear;
             mpb.SetVector(InkId, new Vector4(ink.r, ink.g, ink.b, PaintKeep));
-            var tex = sr.sprite != null ? sr.sprite.texture : null;      // the class page shares the colour page's layout
+            var drawing = sr.sprite;                                       // the class page shares the colour page's layout
+            if (drawing != texOf) { texOf = drawing; pageTex = drawing != null ? drawing.texture : null; }   // read per drawing, not per frame
+            var tex = pageTex;
             if (tex != null) mpb.SetVector(TexelId, new Vector4(1f / tex.width, 1f / tex.height, 0, 0));
             sr.SetPropertyBlock(mpb);
         }

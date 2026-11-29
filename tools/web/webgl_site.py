@@ -15,6 +15,7 @@ assets immutable for a year, the page itself always revalidated, nothing marked 
 25 MiB (Cloudflare's static-asset limit) or the build stops.
 """
 import argparse
+import base64
 import hashlib
 import json
 import re
@@ -22,6 +23,95 @@ import shutil
 from pathlib import Path
 
 PART = 24 * 1024 * 1024
+
+
+def _probe(path, stream, what="packet=pts_time", n=8):
+    import subprocess
+    r = subprocess.run(["ffprobe", "-v", "error", "-select_streams", stream, "-show_entries", what, "-read_intervals", f"%+#{n}",
+                        "-of", "csv=p=0", str(path)], check=True, capture_output=True, text=True)
+    vals = [x.split(",")[0].strip() for x in r.stdout.split()]          # side data adds trailing CSV fields
+    return [float(x) for x in vals if x not in ("", "N/A")]
+
+
+def _count(path, stream):
+    import subprocess
+    r = subprocess.run(["ffprobe", "-v", "error", "-count_packets", "-select_streams", stream, "-show_entries", "stream=nb_read_packets",
+                        "-of", "csv=p=0", str(path)], check=True, capture_output=True, text=True)
+    return int(r.stdout.strip())
+
+
+def film_streams(film_dir: Path) -> dict:
+    """The teaser for the page's own stream (29 Nov 2026, the SKIP abort fix; see feedFilm in the page). The film's video and
+    audio are remuxed, untouched (-c copy), into two fragmented MP4s for Media Source Extensions; the original stays for
+    browsers without MSE. Fragmenting drops the original's edit lists (the video's B-frame delay, the AAC priming frame), so
+    the page puts them back as two timestamp offsets measured here: a frame or a sample lands at exactly the time it has in
+    the original file. Packet counts must match, or the build stops."""
+    import subprocess, struct
+    src = film_dir / "opening.mp4"
+    tracks = {"v": ("v:0", ["-map", "0:v:0"]), "a": ("a:0", ["-map", "0:a:0"])}
+    info = {"src": "film/opening.mp4"}
+    for k, (sel, mp) in tracks.items():
+        dst = film_dir / f"opening_{k}.mp4"
+        subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", str(src), *mp, "-c", "copy",
+                        "-movflags", "+frag_keyframe+empty_moov+default_base_moof", str(dst)], check=True)
+        n0, n1 = _count(src, sel), _count(dst, sel)
+        if n0 != n1:
+            raise SystemExit(f"the teaser's {k} track lost packets in the remux ({n0} -> {n1})")
+        t0, t1 = min(_probe(src, sel)), min(_probe(dst, sel))          # earliest presentation time of the first packets
+        info[k] = f"film/opening_{k}.mp4"; info[k + "s"] = dst.stat().st_size; info[k + "off"] = round(t0 - t1, 6)
+        if dst.stat().st_size > 25 * 1024 * 1024:
+            raise SystemExit(f"{dst.name} is over 25 MiB")
+    raw = src.read_bytes()
+    i = raw.find(b"avcC")
+    if i < 0:
+        raise SystemExit("the teaser has no avcC box (not H.264?)")
+    prof, compat, level = raw[i + 5], raw[i + 6], raw[i + 7]
+    info["vtype"] = f'video/mp4; codecs="avc1.{prof:02x}{compat:02x}{level:02x}"'
+    aprof = subprocess.run(["ffprobe", "-v", "error", "-select_streams", "a:0", "-show_entries", "stream=profile", "-of", "csv=p=0", str(src)],
+                           check=True, capture_output=True, text=True).stdout.strip()
+    if aprof != "LC":
+        raise SystemExit(f"the teaser's audio is AAC {aprof}, the page declares AAC LC")
+    info["atype"] = 'audio/mp4; codecs="mp4a.40.2"'
+    info["dur"] = float(subprocess.run(["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", str(src)],
+                                       check=True, capture_output=True, text=True).stdout.strip())
+    info["voff"], info["aoff"] = info.pop("voff"), info.pop("aoff")
+    print("film streams:", json.dumps(info))
+    return info
+
+
+def check_runner_css(html: str, r: dict):
+    """The page's runner CSS is written by hand; its numbers must be runner.json's (tools/art/shadow_spinner.py)."""
+    w, h, n = r["frame_w"] // 2, r["frame_h"] // 2, r["frames"]
+    cyc = round(r["cycle_s"] * 1000)
+    need = [f".runner {{ position: relative; width: {w}px; height: {h}px;", f"width: {w * n}px; height: {h}px; background: var(--run) 0 0 / {w * n}px {h}px",
+            f"animation: run {cyc}ms steps({n}) infinite", f"translate3d(-{w * n}px, 0, 0)", f"background: var(--ready) 0 0 / {w}px {h}px"]
+    need += [f"animation-delay: {round((k + 1) / n * cyc)}ms" for k in r.get("toe_off", [])]
+    missing = [x for x in need if x not in html]
+    if r["frame_w"] % 2 or r["frame_h"] % 2:
+        missing.append("even frame size")
+    if missing:
+        raise SystemExit("the page's runner CSS does not match tools/web/menu/runner.json: " + "; ".join(missing))
+
+
+def check_font_coverage(html: str, fonts_dir: Path):
+    """Every character the page can show must be in its self-hosted Cormorant (29 Nov 2026: the Options' "W · ↑" drew its
+    arrows in the system serif because the subset lacked them). Visible text = the markup's text plus the script's string
+    literals (labels, notes); template-literal syntax (${ } and $) is code, not text."""
+    import html as htmlmod, re
+    from fontTools.ttLib import TTFont
+    body = re.sub(r"<style.*?</style>", "", html, flags=re.S)
+    scripts = " ".join(re.findall(r"<script[^>]*>(.*?)</script>", body, flags=re.S))
+    text = htmlmod.unescape(re.sub(r"<[^>]+>", " ", re.sub(r"<script.*?</script>", "", body, flags=re.S)))
+    lits = " ".join(m[1] for m in re.findall(r"([\"'`])((?:(?!\1).){1,200})\1", scripts))
+    lits = re.sub(r"\$\{[^}]*\}", " ", lits)
+    chars = {c for c in text + lits if ord(c) > 32 and not c.isspace()} - set("${}")
+    bad = []
+    for name in ("cormorant-600.woff2", "cormorant-600i.woff2"):
+        cmap = TTFont(str(fonts_dir / name)).getBestCmap()
+        bad += [f"{name}: U+{ord(c):04X} {c}" for c in sorted(chars) if ord(c) not in cmap]
+    if bad:
+        raise SystemExit("the page shows characters its own fonts lack (they would fall back to a system font): " + "; ".join(bad)
+                         + " -> add them to TEXT_SET in tools/web/brand.py and rebuild the subsets")
 
 
 def main():
@@ -91,7 +181,8 @@ def main():
     if a.film and Path(a.film).exists():
         if Path(a.film).stat().st_size > 25 * 1024 * 1024:
             raise SystemExit("the film is over 25 MiB")
-        (out / "film").mkdir(exist_ok=True); shutil.copy(a.film, out / "film" / "opening.mp4"); film = "film/opening.mp4"
+        (out / "film").mkdir(exist_ok=True); shutil.copy(a.film, out / "film" / "opening.mp4")
+        film = film_streams(out / "film")
         # its first frame as the poster: what the Play click shows at once while the film starts (25 Nov 2026)
         import subprocess
         subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", str(out / "film" / "opening.mp4"), "-frames:v", "1",
@@ -124,6 +215,20 @@ def main():
     html = (tpl.replace("/*MANIFEST*/null", json.dumps(manifest)).replace("/*FILM*/null", json.dumps(film)).replace("/*POSTER*/null", json.dumps(poster))
                .replace("/*GIANTS*/null", json.dumps(giants)).replace("/*MUSIC*/null", json.dumps(music)).replace("/*MENUMUSIC*/null", json.dumps(menu_music))
                .replace("/*SITEURL*/", site))
+    # Frame 0 (28 Nov 2026): nothing the first paint waits for may be a request. The tier rules (1.7 KB) are inlined in place
+    # of their render-blocking <script src>, and the runner's two drawings (13 KB) are data URIs in the page's own CSS
+    here = Path(__file__).resolve().parent
+    tiers_tag = '<script src="menu/tiers.js"></script>'
+    if tiers_tag not in html:
+        raise SystemExit("the page no longer loads menu/tiers.js as expected (Frame-0 inlining)")
+    html = html.replace(tiers_tag, "<script>\n" + (here / "menu/tiers.js").read_text() + "\n</script>")
+    check_runner_css(html, json.loads((here / "menu/runner.json").read_text()))
+    check_font_coverage(html, here / "menu/fonts")
+    for var, f in (("--run", "runner.png"), ("--ready", "runner_ready.png"), ("--swift", "swift.png")):
+        decl = f'{var}: url("menu/{f}")'
+        if decl not in html:
+            raise SystemExit(f"the page no longer declares {decl} (Frame-0 inlining)")
+        html = html.replace(decl, f'{var}: url("data:image/png;base64,{base64.b64encode((here / "menu" / f).read_bytes()).decode()}")')
     # every page asset gets its content hash in the query, so a year-long immutable cache is safe across deploys
     def version(m):
         rel = m.group(2)

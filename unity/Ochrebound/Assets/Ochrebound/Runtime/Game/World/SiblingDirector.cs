@@ -102,6 +102,8 @@ namespace Ochrebound.Game.World
             return null;
         }
 
+        readonly List<CharacterAnimationDriver> reactDone = new List<CharacterAnimationDriver>();
+
         void Update()
         {
             if (Ishia == null || Kai == null) return;
@@ -112,7 +114,7 @@ namespace Ochrebound.Game.World
             // reactions to a laugh wait for each child's human beat, then play (interrupting anything)
             if (pendingReact.Count > 0)
             {
-                var done = new List<CharacterAnimationDriver>();
+                var done = reactDone; done.Clear();                          // reused: this runs every frame a reaction waits
                 foreach (var kv in pendingReact)
                 {
                     if (now < kv.Value.at) continue;
