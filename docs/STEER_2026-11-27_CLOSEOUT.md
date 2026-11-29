@@ -328,9 +328,23 @@ below: `D:\ochrebound-tools\perf_81d43279\web` (local) and `...\web\prod` (produ
   under the words, sits on a feathered vellum ribbon of the drawing's own paper (rgb 243 205 158) as wide as its words;
   the loader's runner holds the centre of her line (x 960 of 1920) while it fills under her. Production: 87/87 HTTP 200
   with exact bytes, 0 console errors on the title, the STORY leaf and the loader.
+- **The menu page, desktop web** (owner, 29 Nov 2026: "right positioning and alignment in detail", references from
+  ChatGPT; `c2c41206`, Workers `cad8c440` at ~10:55 UTC; touch-only screens untouched). A ChatGPT reference image and its
+  measured spec (D:\ochrebound-handoff\menu_refs_727ab6ee) agreed with our own measurement of it: same type sizes, a
+  narrower wordmark, a tighter menu, the note above the aqueduct. Built: the column scales as one piece from a 16:9
+  design (unit = min(1vh, 0.5625vw)); wordmark 35.9 % wide (ends at 47.2 %, 38.2 % on 21:9, before the ridge); rule 4.9 %;
+  words on a 7.35 % pitch; note ending at 54.8 % (16:9), 49.3 % (16:10), 38.5 % (5:4); every line's ink on one left edge
+  (223-225 px at 1920x1080, the round O and the W overshooting by a pixel; underline and rule on the same edge); the
+  STORY leaf's BACK on the STORY row at all eight measured sizes (+-1 px). Not taken from the reference: its
+  "virtual 16:9 canvas with parchment extensions" (it would need new seamless paper art at the edges).
+- **The two items left open, fixed (desktop web)**: the title's theme is played by Web Audio from one whole fetch (the
+  media element's read had been cut after WANDER, on the stream and on an in-memory blob alike): production check 0
+  failed requests, 0 errors, one buffer start and a clean stop at WANDER; the ink mark waits in the centre (960, 540 at
+  1920x1080) and only appears once the gold has gone (ChatGPT's spec preferred bottom right; the owner chose the centre).
 - **Pre-existing, found by this round's new checks (identical in Stage A, not changed)**:
   - When the title theme has started (any click or arrow key on the title), WANDER pauses it and Chrome later cancels its
-    media request: one `net::ERR_ABORTED` on `music/menu.m4a` some 16-18 s after WANDER (Stage A and Stage B alike).
+    media request: one `net::ERR_ABORTED` on `music/menu.m4a` some 16-18 s after WANDER (Stage A and Stage B alike):
+    fixed on desktop web by the Web Audio player above (touch-only screens still stream it).
   - In a non-secure frame (an `http://` page, or a host with an opaque origin), the build downloads but the game never
     starts: the gold veil waits for ever, with no error shown (Stage A and Stage B alike). A real https embed works.
   - At 1920x1080 the STORY leaf's heading and "Act I" line, and at 1600x900 the title's WANDER note, sat over the
