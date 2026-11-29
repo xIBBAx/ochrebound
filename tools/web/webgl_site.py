@@ -102,7 +102,16 @@ def check_font_coverage(html: str, fonts_dir: Path):
     body = re.sub(r"<style.*?</style>", "", html, flags=re.S)
     scripts = " ".join(re.findall(r"<script[^>]*>(.*?)</script>", body, flags=re.S))
     text = htmlmod.unescape(re.sub(r"<[^>]+>", " ", re.sub(r"<script.*?</script>", "", body, flags=re.S)))
-    lits = " ".join(m[1] for m in re.findall(r"([\"'`])((?:(?!\1).){1,200})\1", scripts))
+    # string literals as the script means them: an escaped quote does not end a literal, and \" \\ \n \u2014 are read as
+    # the characters they stand for (29 Nov 2026: the injected film-stream JSON's codecs=\"avc1...\" read as a visible "\")
+    def unescape(t):
+        def one(m):
+            e = m.group(1)
+            if e[0] == "u" and e[1:2] == "{": return chr(int(e[2:-1], 16))
+            if e[0] in "ux": return chr(int(e[1:], 16))
+            return {"n": "\n", "t": "\t", "r": "\r", "b": "\b", "f": "\f", "v": "\v", "0": "\0"}.get(e, e)
+        return re.sub(r"\\(u\{[0-9a-fA-F]+\}|u[0-9a-fA-F]{4}|x[0-9a-fA-F]{2}|.)", one, t)
+    lits = " ".join(unescape(m[1]) for m in re.findall(r"([\"'`])((?:\\.|(?!\1)[^\\\n]){1,200})\1", scripts))
     lits = re.sub(r"\$\{[^}]*\}", " ", lits)
     chars = {c for c in text + lits if ord(c) > 32 and not c.isspace()} - set("${}")
     bad = []
