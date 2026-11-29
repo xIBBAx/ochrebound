@@ -95,8 +95,25 @@
      the words, where the aqueduct's line work passes: like the place cards, it is written on a vellum ribbon of the drawing's
      own paper, feathered at every edge and only as wide as its words. Touch-only screens (the welcome leaf) keep their
      layout. */
+  /* the column's proportions (desktop web, owner 29 Nov 2026, from the measured ChatGPT reference): designed at 16:9 and
+     scaled as one piece (its unit is the smaller of 1vh and 1/16:9 of the width), so 21:9, 16:10 and 5:4 windows keep the
+     same column instead of a wordmark sized by the width beside type sized by the height. At 16:9: the wordmark 37 % of
+     the width (it ends before the ridge), the rule 4.9 %, the three words on a 7.35 % pitch, the note ending at 55.8 %,
+     clear of the aqueduct; type sizes unchanged. */
   @media (any-pointer: fine) {
-    #story h2 { margin-top: 2.95em; }
+    .block { font-size: calc(min(1vh, .5625vw) * var(--ui)); }
+    #mark { width: calc(63.8 * min(1vh, .5625vw) * var(--ui)); max-width: none; margin-left: calc(-.37 * min(1vh, .5625vw) * var(--ui)); }
+    .block .rubric { width: 8.7em; margin-left: -.26em; }
+    /* one optical left edge (the ink measured at 1920x1080, all on x = 225): the side bearings of each first glyph are
+       corrected; the wordmark's round O and the W's diagonal overshoot by a pixel, as set type does */
+    #presents em { padding-left: .17em; }
+    #creed { padding-left: .04em; }
+    .block .word { padding-left: .04em; }
+    .block .word::after { left: .062em; }
+    #note { padding-left: .04em; }
+    #menu .word { margin-bottom: 1.23em; }
+    #note { margin-top: -.36em; }
+    #story h2 { margin-top: 2.63em; }
     #note { position: relative; isolation: isolate; width: fit-content; min-height: 0; }
     #note::before { content: ""; position: absolute; inset: -.3em -.9em; z-index: -1; pointer-events: none;
                     background: linear-gradient(90deg, rgba(243,205,158,0), rgba(243,205,158,.95) 1.1em, rgba(243,205,158,.95) calc(100% - 1.1em), rgba(243,205,158,0));
@@ -223,6 +240,9 @@
           display: grid; place-items: center; pointer-events: none; opacity: 0; will-change: opacity;
           background: radial-gradient(closest-side, rgba(243,233,220,.82), rgba(243,233,220,.55) 62%, rgba(243,233,220,0)); border-radius: 50%; }
   #busy svg { display: block; will-change: transform; animation: turn 1.3s linear infinite; }
+  /* desktop web (owner, 29 Nov 2026): the ink mark waits in the centre of the screen, like the loader's runner; it only shows
+     once the gold has gone, so the two never meet. Touch-only screens keep it bottom right. */
+  @media (any-pointer: fine) { #busy { right: auto; bottom: auto; left: 50%; top: 50%; margin: -22px 0 0 -22px; } }
   @keyframes turn { to { transform: rotate(360deg); } }
   /* while the game finishes loading, the golden light breathes: a slow warm swell, never a still frame (25 Nov 2026) */
   #gold::before { content: ""; position: absolute; inset: -12%; opacity: 0; pointer-events: none;
@@ -322,6 +342,7 @@
   const $ = (id) => document.getElementById(id);
   const T = window.OchreTiers;
   const reduced = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const fineWeb = !!(window.matchMedia && window.matchMedia("(any-pointer: fine)").matches);   // desktop web (touch-only screens: false)
   const embedded = (() => { try { return window.self !== window.top; } catch (e) { console.info("Ochrebound: the host frame refused even the identity check, so this page is embedded: " + e); return true; } })();   // identity only; nothing is read from the host page
 
   // ---- the machine (no download: the device's own numbers; the browser benchmark table comes later, when idle) ----
@@ -407,7 +428,7 @@
 
   const total = Object.values(M).reduce((a, f) => a + f.size, 0);
   let got = 0;
-  const runAlong = !(window.matchMedia && window.matchMedia("(any-pointer: fine)").matches);   // desktop: she stays in the centre
+  const runAlong = !fineWeb;                                            // desktop: she stays in the centre
   const progress = () => {
     const k = Math.min(1, got / total);
     $("bar").style.width = (k * 100).toFixed(1) + "%";
@@ -503,11 +524,54 @@
   // rises then (never when that touch is already the way into the game); Soundtrack Off keeps it silent
   let menuAudio = null, menuFade = 0;
   const menuLevel = () => 0.7 * Math.max(0, Math.min(1, opt.master == null ? 1 : opt.master));
+  // Desktop web (29 Nov 2026): the theme's file is fetched whole once and played by Web Audio from memory. A paused media
+  // element has its read cut by the browser some seconds after WANDER (net::ERR_ABORTED, measured on the stream and on an
+  // in-memory blob alike), the teaser's old fault (B2); a decoded buffer has no read to cut. The player below answers the
+  // same calls as an <audio> (volume, play, pause, paused, src), so the fades and the Options' volume work unchanged; it
+  // resumes where it stopped, and its decoded copy (~60 MB) is let go whenever it stops. Touch-only screens stream as before.
+  function bufferTheme(url) {
+    const AC = window.AudioContext || window.webkitAudioContext;
+    const ctx = new AC(), gain = ctx.createGain(); gain.gain.value = 0; gain.connect(ctx.destination);
+    let bytes = null, buf = null, node = null, src = "", paused = true, vol = 0, startedAt = 0, offset = 0;
+    const decode = () => buf ? Promise.resolve(buf) : ctx.decodeAudioData(bytes.slice(0)).then((b) => (buf = b));
+    const p = {
+      ready: fetch(url).then((r) => { if (!r.ok) throw new Error(url + " answered HTTP " + r.status); return r.arrayBuffer(); })
+                       .then((a) => { bytes = a; src = url; }),
+      get src() { return src; },
+      get paused() { return paused; },
+      get volume() { return vol; },
+      set volume(v) { vol = v; gain.gain.value = v; },
+      play() {
+        paused = false;
+        return (ctx.state === "suspended" ? ctx.resume() : Promise.resolve()).then(decode).then((b) => {
+          if (paused || node) return;
+          node = ctx.createBufferSource(); node.buffer = b; node.loop = true; node.connect(gain);
+          const at = offset % b.duration; node.start(0, at); startedAt = ctx.currentTime - at;
+        });
+      },
+      pause() {
+        paused = true;
+        if (node) { offset = ctx.currentTime - startedAt; node.stop(); node.disconnect(); node = null; }
+        buf = null;
+      },
+    };
+    return p;
+  }
+  let menuWant = false;
   function menuTheme(on) {
     if (!MENUMUSIC) return;
     if (on && opt.soundtrack === 2) on = false;
-    if (on && !menuAudio) menuAudio = Object.assign(new Audio(MENUMUSIC), { loop: true, preload: "auto", volume: 0 });
-    if (!menuAudio) return;
+    menuWant = on;
+    if (on && !menuAudio) {
+      if (!fineWeb) menuAudio = Object.assign(new Audio(MENUMUSIC), { loop: true, preload: "auto", volume: 0 });
+      else {
+        menuAudio = bufferTheme(MENUMUSIC);
+        menuAudio.ready.then(() => { menuAudio.volume = 0; if (menuWant) menuTheme(true); })
+          .catch((e) => console.warn("Ochrebound: the title's theme could not load: " + e));
+        return;
+      }
+    }
+    if (!menuAudio || !menuAudio.src) return;                           // still arriving: it rises when it lands
     cancelAnimationFrame(menuFade);
     const from = menuAudio.volume, to = on ? menuLevel() : 0, ms = on ? 1500 : 450, t0 = performance.now();
     if (on && menuAudio.paused) menuAudio.play().catch((e) => console.warn("Ochrebound: the title's theme could not start: " + e));
