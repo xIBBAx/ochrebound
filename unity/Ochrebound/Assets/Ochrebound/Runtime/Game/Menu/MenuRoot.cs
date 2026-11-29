@@ -203,6 +203,11 @@ namespace Ochrebound.Game.Menu
         CanvasGroup presenting;
         RectTransform[] fibres; float[] fibreSeed;
 
+        /// <summary>The gold's loader sits in the centre of the screen (owner, 29 Nov 2026), as the page's --gline: its progress
+        /// line lies 11 px below the middle, which centres the group (the runner's 56 px above the line, the manuscript line
+        /// 12-34 px below it).</summary>
+        const float VeilLineY = -11f;
+
         /// <summary>On the gold, while the street still loads under it (the page's #gold.wait): the progress line, the runner on
         /// it, the three manuscript lines under it, and a far Kiln-Swift across the upper margin.</summary>
         void BuildVeilWait()
@@ -210,14 +215,14 @@ namespace Ochrebound.Game.Menu
             var root = MenuUi.Stretch(MenuUi.Rect("Gold wait", canvasRt));
             veilWait = MenuUi.Group(root); veilWait.alpha = 0f;
             var line = (RectTransform)MenuUi.Raw(root, "Line", Texture2D.whiteTexture, new Color32(80, 48, 14, 46)).transform;
-            line.anchorMin = line.anchorMax = new Vector2(0.5f, 0.09f); line.pivot = new Vector2(0.5f, 0f); line.sizeDelta = new Vector2(220f, 2f); line.anchoredPosition = Vector2.zero;
+            line.anchorMin = line.anchorMax = new Vector2(0.5f, 0.5f); line.pivot = new Vector2(0.5f, 0f); line.sizeDelta = new Vector2(220f, 2f); line.anchoredPosition = new Vector2(0f, VeilLineY);
             veilBar = MenuUi.Raw(root, "Bar", Texture2D.whiteTexture, new Color32(80, 48, 14, 140));
-            var bar = (RectTransform)veilBar.transform; bar.anchorMin = bar.anchorMax = new Vector2(0.5f, 0.09f); bar.pivot = new Vector2(0f, 0f);
-            bar.anchoredPosition = new Vector2(-110f, 0f); bar.sizeDelta = new Vector2(0f, 2f);
+            var bar = (RectTransform)veilBar.transform; bar.anchorMin = bar.anchorMax = new Vector2(0.5f, 0.5f); bar.pivot = new Vector2(0f, 0f);
+            bar.anchoredPosition = new Vector2(-110f, VeilLineY); bar.sizeDelta = new Vector2(0f, 2f);
             veilRunner = LoaderRunner.Create(root, "Runner (gold)");
-            if (veilRunner != null) { var rr = veilRunner.Rt; rr.anchorMin = rr.anchorMax = new Vector2(0.5f, 0.09f); rr.pivot = new Vector2(0.5f, 0f); }
+            if (veilRunner != null) { var rr = veilRunner.Rt; rr.anchorMin = rr.anchorMax = new Vector2(0.5f, 0.5f); rr.pivot = new Vector2(0.5f, 0f); }
             veilLine = MenuUi.Text(root, "Manuscript line", Italic, 15f, new Color32(80, 48, 14, 0), TextAlignmentOptions.Center);
-            var vl = veilLine.rectTransform; vl.anchorMin = vl.anchorMax = new Vector2(0.5f, 0.09f); vl.pivot = new Vector2(0.5f, 1f); vl.anchoredPosition = new Vector2(0f, -12f); vl.sizeDelta = new Vector2(600f, 22f);
+            var vl = veilLine.rectTransform; vl.anchorMin = vl.anchorMax = new Vector2(0.5f, 0.5f); vl.pivot = new Vector2(0.5f, 1f); vl.anchoredPosition = new Vector2(0f, VeilLineY - 12f); vl.sizeDelta = new Vector2(600f, 22f);
             veilLine.characterSpacing = 6f; veilLine.text = LoadLines[0];
             if (style != null && style.Birds != null && style.Birds.Length > 0)
             {
@@ -857,7 +862,7 @@ namespace Ochrebound.Game.Menu
             if (veilWait.alpha <= 0f) { waitT = 0f; return; }
             waitT += dt;
             ((RectTransform)veilBar.transform).sizeDelta = new Vector2(220f * loadProgress, 2f);
-            if (veilRunner != null) veilRunner.Tick(dt, 0.92f, new Vector2(-110f + 220f * loadProgress, 0f));
+            if (veilRunner != null) veilRunner.Tick(dt, 0.92f, new Vector2(-110f + 220f * loadProgress, VeilLineY));
             int li = (int)(waitT / 2.6f) % LoadLines.Length; float lp = waitT % 2.6f;
             veilLine.text = LoadLines[li];
             veilLine.color = new Color32(80, 48, 14, (byte)(184f * Mathf.Clamp01(lp / 0.25f) * Mathf.Clamp01((2.6f - lp) / 0.25f)));
