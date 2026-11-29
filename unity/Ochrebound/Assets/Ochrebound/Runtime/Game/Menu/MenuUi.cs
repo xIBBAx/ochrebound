@@ -34,6 +34,7 @@ namespace Ochrebound.Game.Menu
             t.fontSize = size; t.color = c; t.alignment = align; t.raycastTarget = false;
             t.textWrappingMode = TextWrappingModes.NoWrap; t.overflowMode = TextOverflowModes.Overflow;
             t.extraPadding = true;
+            t.canvasRenderer.cullTransparentMesh = true;     // a line faded to nothing by its colour is not drawn at all
             return t;
         }
 
@@ -41,6 +42,7 @@ namespace Ochrebound.Game.Menu
         {
             var rt = Rect(name, parent);
             var r = rt.gameObject.AddComponent<RawImage>(); r.texture = tex; r.color = c; r.raycastTarget = false;
+            r.canvasRenderer.cullTransparentMesh = true;     // the gold veil, rules and marks at alpha 0 cost no fill
             return r;
         }
 
@@ -51,15 +53,44 @@ namespace Ochrebound.Game.Menu
             var host = rt.GetComponent<Graphic>() != null ? Stretch(Rect("Hit area", rt)) : rt;
             var img = host.gameObject.AddComponent<Image>();
             img.color = new Color(0, 0, 0, 0); img.raycastTarget = true;
+            img.canvasRenderer.cullTransparentMesh = true;   // hit only: it still takes the pointer, it is never drawn
             var h = host.gameObject.AddComponent<Hit>(); h.Enter = enter; h.Click = click; h.Wheel = wheel;
             return h;
         }
 
-        public static CanvasGroup Group(RectTransform rt) { var g = rt.gameObject.AddComponent<CanvasGroup>(); g.alpha = 0f; g.interactable = false; g.blocksRaycasts = false; return g; }
+        /// <summary>A page: a CanvasGroup on its own nested Canvas, which is switched off while the page is fully hidden.
+        /// A CanvasGroup at alpha 0 still sends every element under it to the GPU (Unity UI draws them, invisibly); a disabled
+        /// Canvas sends nothing (29 Nov 2026, Stage B frame-cost audit: the title, pause, options and chronicle pages sat at
+        /// alpha 0 over the street through the whole game). The nested Canvas keeps the parent's sorting and draw order; its
+        /// own GraphicRaycaster keeps the page's pointer rows working.</summary>
+        public static CanvasGroup Group(RectTransform rt)
+        {
+            var g = rt.gameObject.AddComponent<CanvasGroup>(); g.alpha = 0f; g.interactable = false; g.blocksRaycasts = false;
+            if (rt.GetComponent<Canvas>() == null && rt.parent != null)
+            {
+                var c = rt.gameObject.AddComponent<Canvas>();
+                rt.gameObject.AddComponent<GraphicRaycaster>();
+                var gate = rt.gameObject.AddComponent<GroupGate>(); gate.Group = g; gate.Canvas = c;
+                c.enabled = false;
+            }
+            return g;
+        }
 
         public static void Show(CanvasGroup g, bool on) { g.blocksRaycasts = on; g.interactable = on; }
 
         public static float Ease(float x) { x = Mathf.Clamp01(x); return x * x * (3f - 2f * x); }
+    }
+
+    /// <summary>Switches a page's nested Canvas on only while its CanvasGroup shows anything (see MenuUi.Group).</summary>
+    public sealed class GroupGate : MonoBehaviour
+    {
+        public CanvasGroup Group; public Canvas Canvas;
+        void LateUpdate()
+        {
+            if (Group == null || Canvas == null) return;
+            bool on = Group.alpha > 0f;
+            if (Canvas.enabled != on) Canvas.enabled = on;
+        }
     }
 
     /// <summary>Mouse hover / click / wheel relay for a row.</summary>
@@ -169,7 +200,7 @@ namespace Ochrebound.Game.Menu
     /// </summary>
     public sealed class Drift
     {
-        sealed class El { public RectTransform Rt; public CanvasGroup G; public Func<float> Rank; public float P = 1f, Start, Off; public Vector2 Last; }
+        sealed class El { public RectTransform Rt; public CanvasGroup G; public Func<float> Rank; public float P = 1f, Start, Off, AppliedP = -1f; public Vector2 Last; public bool AppliedQuiet; }
         readonly List<El> els = new List<El>();
         float clock;
         bool on = true;
@@ -227,6 +258,8 @@ namespace Ochrebound.Game.Menu
                 if (e.Rt == null) continue;
                 float want = on ? 1f : 0f;
                 if (clock >= e.Start) e.P = Mathf.MoveTowards(e.P, want, dt / each);
+                // at rest and untouched since the last write: nothing to write (no canvas rebuild for a still page)
+                if (e.P == e.AppliedP && e.AppliedQuiet == quiet && (e.Rt.anchoredPosition - e.Last).sqrMagnitude <= 0.0001f) continue;
                 Apply(e, quiet);
             }
         }
@@ -240,6 +273,7 @@ namespace Ochrebound.Game.Menu
             if ((e.Rt.anchoredPosition - e.Last).sqrMagnitude > 0.0001f) e.Off = 0f;   // laid out again meanwhile: that is home now
             e.Rt.anchoredPosition += new Vector2(off - e.Off, 0f);
             e.Off = off; e.Last = e.Rt.anchoredPosition;
+            e.AppliedP = e.P; e.AppliedQuiet = quiet;
         }
     }
 }

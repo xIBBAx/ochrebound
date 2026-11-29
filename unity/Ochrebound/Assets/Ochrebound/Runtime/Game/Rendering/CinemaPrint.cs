@@ -46,6 +46,12 @@ namespace Ochrebound.Game.Rendering
 
         public static float Ease(float x) { x = Mathf.Clamp01(x); return x * x * (3f - 2f * x); }
 
+        /// <summary>World x (m) where the street's air starts to dry and warm toward the Eastern Scar (47-53 m), and where it
+        /// is fully so (owner, 29 Nov 2026: "subtle east-to-west atmospheric warmth shift toward the Eastern Scar").</summary>
+        public const float AirFrom = 39f, AirTo = 51f;
+        /// <summary>The air's warmth for a camera at world x, 0..1 (eased): 0 by the Door, 1 from the Scar to the Walled-Up Arch.</summary>
+        public static float AirWarmth(float cameraX) => Ease((cameraX - AirFrom) / (AirTo - AirFrom));
+
         /// <summary>Once a frame: the laugh's ramp moves toward its target (in on DreadIn, out on DreadOut).</summary>
         public static void Tick(float dt)
         {

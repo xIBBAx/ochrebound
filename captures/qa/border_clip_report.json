@@ -67,7 +67,7 @@
    "nearest_px": {
     "top": 55,
     "bottom": 73,
-    "left": 116,
+    "left": 115,
     "right": 207
    }
   },
@@ -307,6 +307,104 @@
     "bottom": 56,
     "left": 68,
     "right": 51
+   }
+  },
+  {
+   "asset": "giant video giants/TA_help_hum.mp4",
+   "kind": "giant video",
+   "frames": 169,
+   "pass": true,
+   "exposed_hits": {},
+   "tagged": {},
+   "nearest_px": {
+    "top": 41,
+    "bottom": 29,
+    "left": 58,
+    "right": 105
+   }
+  },
+  {
+   "asset": "giant video giants/TA_help_listen.mp4",
+   "kind": "giant video",
+   "frames": 177,
+   "pass": true,
+   "exposed_hits": {},
+   "tagged": {},
+   "nearest_px": {
+    "top": 41,
+    "bottom": 29,
+    "left": 58,
+    "right": 105
+   }
+  },
+  {
+   "asset": "giant video giants/TA_help_shelter.mp4",
+   "kind": "giant video",
+   "frames": 169,
+   "pass": true,
+   "exposed_hits": {},
+   "tagged": {},
+   "nearest_px": {
+    "top": 42,
+    "bottom": 29,
+    "left": 58,
+    "right": 107
+   }
+  },
+  {
+   "asset": "giant video giants/TA_help_watch.mp4",
+   "kind": "giant video",
+   "frames": 167,
+   "pass": true,
+   "exposed_hits": {},
+   "tagged": {},
+   "nearest_px": {
+    "top": 40,
+    "bottom": 29,
+    "left": 58,
+    "right": 108
+   }
+  },
+  {
+   "asset": "giant video giants/TA_laugh_grin.mp4",
+   "kind": "giant video",
+   "frames": 169,
+   "pass": true,
+   "exposed_hits": {},
+   "tagged": {},
+   "nearest_px": {
+    "top": 41,
+    "bottom": 29,
+    "left": 58,
+    "right": 107
+   }
+  },
+  {
+   "asset": "giant video giants/TA_laugh_roar.mp4",
+   "kind": "giant video",
+   "frames": 171,
+   "pass": true,
+   "exposed_hits": {},
+   "tagged": {},
+   "nearest_px": {
+    "top": 40,
+    "bottom": 28,
+    "left": 58,
+    "right": 108
+   }
+  },
+  {
+   "asset": "giant rest giant_TA/rest.png",
+   "kind": "giant rest",
+   "frames": 1,
+   "pass": true,
+   "exposed_hits": {},
+   "tagged": {},
+   "nearest_px": {
+    "top": 42,
+    "bottom": 29,
+    "left": 58,
+    "right": 108
    }
   },
   {
@@ -1367,6 +1465,62 @@
    }
   },
   {
+   "asset": "sprite Panel4/O_stair_balustrade.png",
+   "kind": "sprite",
+   "frames": 1,
+   "pass": true,
+   "exposed_hits": {},
+   "tagged": {},
+   "nearest_px": {
+    "top": 6,
+    "bottom": 8,
+    "left": 5,
+    "right": 8
+   }
+  },
+  {
+   "asset": "sprite Panel4/O_stair_ivy.png",
+   "kind": "sprite",
+   "frames": 1,
+   "pass": true,
+   "exposed_hits": {},
+   "tagged": {},
+   "nearest_px": {
+    "top": 8,
+    "bottom": 7,
+    "left": 8,
+    "right": 6
+   }
+  },
+  {
+   "asset": "sprite Panel4/O_stair_perch.png",
+   "kind": "sprite",
+   "frames": 1,
+   "pass": true,
+   "exposed_hits": {},
+   "tagged": {},
+   "nearest_px": {
+    "top": 6,
+    "bottom": 9,
+    "left": 6,
+    "right": 6
+   }
+  },
+  {
+   "asset": "sprite Panel4/O_stair_pot.png",
+   "kind": "sprite",
+   "frames": 1,
+   "pass": true,
+   "exposed_hits": {},
+   "tagged": {},
+   "nearest_px": {
+    "top": 8,
+    "bottom": 6,
+    "left": 6,
+    "right": 6
+   }
+  },
+  {
    "asset": "sprite Panel4/S_awning_binder.png",
    "kind": "sprite",
    "frames": 1,
@@ -1749,20 +1903,6 @@
    }
   },
   {
-   "asset": "sprite living/flags/flag_p1_L2_0.png",
-   "kind": "sprite",
-   "frames": 1,
-   "pass": true,
-   "exposed_hits": {},
-   "tagged": {},
-   "nearest_px": {
-    "top": 4,
-    "bottom": 4,
-    "left": 4,
-    "right": 4
-   }
-  },
-  {
    "asset": "sprite living/flags/flag_p2_L2_1.png",
    "kind": "sprite",
    "frames": 1,
@@ -2099,6 +2239,48 @@
    }
   },
   {
+   "asset": "kid kai/back_idle",
+   "kind": "kid drawing",
+   "frames": 28,
+   "pass": true,
+   "exposed_hits": {},
+   "tagged": {},
+   "nearest_px": {
+    "top": 4,
+    "bottom": 4,
+    "left": 4,
+    "right": 4
+   }
+  },
+  {
+   "asset": "kid kai/climb_down",
+   "kind": "kid drawing",
+   "frames": 16,
+   "pass": true,
+   "exposed_hits": {},
+   "tagged": {},
+   "nearest_px": {
+    "top": 4,
+    "bottom": 4,
+    "left": 4,
+    "right": 4
+   }
+  },
+  {
+   "asset": "kid kai/climb_up",
+   "kind": "kid drawing",
+   "frames": 16,
+   "pass": true,
+   "exposed_hits": {},
+   "tagged": {},
+   "nearest_px": {
+    "top": 4,
+    "bottom": 4,
+    "left": 4,
+    "right": 4
+   }
+  },
+  {
    "asset": "kid kai/idle",
    "kind": "kid drawing",
    "frames": 28,
@@ -2351,6 +2533,20 @@
    }
   },
   {
+   "asset": "kid kai/turn_away",
+   "kind": "kid drawing",
+   "frames": 6,
+   "pass": true,
+   "exposed_hits": {},
+   "tagged": {},
+   "nearest_px": {
+    "top": 4,
+    "bottom": 4,
+    "left": 4,
+    "right": 4
+   }
+  },
+  {
    "asset": "kid kai/walk",
    "kind": "kid drawing",
    "frames": 24,
@@ -2494,6 +2690,48 @@
    "asset": "kid kai/wall_release",
    "kind": "kid drawing",
    "frames": 11,
+   "pass": true,
+   "exposed_hits": {},
+   "tagged": {},
+   "nearest_px": {
+    "top": 4,
+    "bottom": 4,
+    "left": 4,
+    "right": 4
+   }
+  },
+  {
+   "asset": "kid ishia/back_idle",
+   "kind": "kid drawing",
+   "frames": 24,
+   "pass": true,
+   "exposed_hits": {},
+   "tagged": {},
+   "nearest_px": {
+    "top": 4,
+    "bottom": 4,
+    "left": 4,
+    "right": 4
+   }
+  },
+  {
+   "asset": "kid ishia/climb_down",
+   "kind": "kid drawing",
+   "frames": 16,
+   "pass": true,
+   "exposed_hits": {},
+   "tagged": {},
+   "nearest_px": {
+    "top": 4,
+    "bottom": 4,
+    "left": 4,
+    "right": 4
+   }
+  },
+  {
+   "asset": "kid ishia/climb_up",
+   "kind": "kid drawing",
+   "frames": 16,
    "pass": true,
    "exposed_hits": {},
    "tagged": {},
@@ -2730,6 +2968,20 @@
   },
   {
    "asset": "kid ishia/turn",
+   "kind": "kid drawing",
+   "frames": 6,
+   "pass": true,
+   "exposed_hits": {},
+   "tagged": {},
+   "nearest_px": {
+    "top": 4,
+    "bottom": 4,
+    "left": 4,
+    "right": 4
+   }
+  },
+  {
+   "asset": "kid ishia/turn_away",
    "kind": "kid drawing",
    "frames": 6,
    "pass": true,

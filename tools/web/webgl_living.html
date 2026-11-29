@@ -36,6 +36,7 @@
      ink-and-wash study of the basin on parchment; iron-gall and walnut inks; one terracotta rubric; Cormorant */
   :root { --paper: #f3e9dc; --iron: #2a1b12; --walnut: #583f30; --rubric: #9a3b22; --night: #120c09; --gold: #f3c77a; --vellum: #f3e9dc;
           --ease: cubic-bezier(.22,.61,.36,1); --ui: 1; color-scheme: light; --serif: "Ochre Cormorant", serif;
+          --horizon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 6' preserveAspectRatio='none'%3E%3Cpath d='M0 3.3 C25 2.6 50 2.5 75 2.7 C88 2.8 96 3 100 3.2 L100 3.5 C90 3.8 76 3.9 55 3.9 C35 3.9 15 3.8 0 3.6 Z' fill='%231e1410'/%3E%3C/svg%3E");
           --rule: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 6' preserveAspectRatio='none'%3E%3Cpath d='M0 3.4 C20 2.4 45 2.2 70 2.6 C85 2.8 95 3 100 3.2 L100 3.6 C92 3.9 80 4.1 62 4.2 C40 4.3 18 4.1 0 3.8 Z' fill='%239a3b22'/%3E%3C/svg%3E"); }
   * { box-sizing: border-box; margin: 0; padding: 0; }
   html, body { width: 100%; height: 100%; overflow: hidden; background: var(--night); color: var(--iron); overscroll-behavior: none; }
@@ -47,6 +48,10 @@
   #title { z-index: 3; overflow: hidden; background: var(--paper); transition: opacity 900ms var(--ease); }
   #folio { position: absolute; inset: 0; transform-origin: 62% 52%; animation: breathe 83s ease-in-out infinite alternate; }
   #folio img, #wash { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+  /* Frame 0 (29 Nov 2026): the drawing (3344 x 1880) takes ~120 ms to decode on the GPU, and a first frame that shows it
+     waits for that decode (trace: first paint held to 527 ms); it stays out of the first frame and inks in once decoded */
+  #ink { visibility: hidden; opacity: 0; transition: opacity 700ms var(--ease); }
+  #ink.in { visibility: visible; opacity: 1; }
   #wash { pointer-events: none; }
   @keyframes breathe { from { transform: scale(1.01) translate3d(-0.25%, 0.1%, 0) rotate(-0.06deg); } to { transform: scale(1.018) translate3d(0.25%, -0.15%, 0) rotate(0.06deg); } }
   #shade { position: absolute; top: -10vh; left: -70vw; width: 70vw; height: 120vh; pointer-events: none; opacity: 0;
@@ -57,7 +62,13 @@
   @keyframes fibre { 0% { transform: translate3d(0,0,0); opacity: 0; } 15% { opacity: .9; } 85% { opacity: .9; } 100% { transform: translate3d(32vw, -6vh, 0); opacity: 0; } }
   .block { position: absolute; left: 11.5vw; top: 0; width: min(46vw, 900px); font-size: calc(1vh * var(--ui)); }
   /* the engraved logotype (tools/web/brand.py: the font's own capitals, hand-spaced, an engraved inline, a bleeding ink edge) */
-  #mark { margin-top: 11.4em; width: 55em; max-width: 44vw; height: auto; display: block; mix-blend-mode: multiply; }
+  /* the bookplate's credit (owner, 29 Nov 2026): IBRAHIM SULTAN in spaced small capitals, "presents" in quiet walnut italic,
+     then the engraved OCHREBOUND: a vertical classical hierarchy in the same 11.4 em above the mark as before, so the mark
+     stays where it was (clear of the aqueduct) */
+  #presents { margin-top: 6.1em; display: flex; flex-direction: column; align-items: flex-start; gap: .55em; }
+  #presents span { font: 600 1.55em/1 var(--serif); letter-spacing: .36em; text-transform: uppercase; color: rgba(42,27,18,.8); padding-left: .1em; }
+  #presents em { font: italic 600 1.9em/1 var(--serif); letter-spacing: .04em; color: rgba(88,63,48,.86); padding-left: .12em; }
+  #mark { margin-top: 1.7em; width: 55em; max-width: 44vw; height: auto; display: block; mix-blend-mode: multiply; }
   #mark img { width: 100%; height: auto; display: block; }
   #creed { margin-top: 1.4em; font-style: italic; font-size: 2.5em; letter-spacing: .08em; color: var(--walnut); }
   .rubric { display: block; width: 10.9em; height: .7em; margin: 2.1em 0 2.4em .3em; background: var(--rule) center / 100% 100% no-repeat; opacity: .75; }
@@ -112,6 +123,17 @@
   #now { text-align: right; font-size: 1.6em; letter-spacing: .1em; color: rgba(88,63,48,.75); text-transform: uppercase; }
   #now b { color: var(--rubric); font-weight: 600; }
   #privacy { margin-top: .8em; font-style: italic; font-size: 1.7em; color: var(--rubric); }
+  /* the opening leaf (owner, 29 Nov 2026): before the teaser, the bookplate alone on the Folio, ~1.85 s (0.5 in, 0.9 held,
+     0.45 out) while the film's first seconds arrive; the film itself is untouched (its score, the Door's burst at 1393) */
+  #presenting { z-index: 4; display: grid; place-items: center; pointer-events: none; opacity: 0; transition: opacity 500ms var(--ease);
+                background: radial-gradient(52% 46% at 50% 50%, rgba(243,233,220,.95), rgba(243,233,220,.82) 55%, rgba(243,233,220,0) 100%); }
+  #presenting.on { opacity: 1; }
+  #presenting.off { opacity: 0; transition-duration: 450ms; }
+  #presenting .plate { display: flex; flex-direction: column; align-items: center; gap: 1.1vh; font-size: calc(1vh * var(--ui)); }
+  #presenting span { font: 600 2.1em/1 var(--serif); letter-spacing: .42em; padding-left: .42em; text-transform: uppercase; color: rgba(42,27,18,.86); }
+  #presenting em { font: italic 600 2.5em/1 var(--serif); letter-spacing: .05em; color: rgba(88,63,48,.88); }
+  #presenting img { margin-top: 1.6vh; width: min(52em, 64vw); height: auto; mix-blend-mode: multiply; }
+  #presenting i { display: block; width: 9em; height: .7em; background: var(--rule) center / 100% 100% no-repeat; opacity: .75; }
   /* the opening teaser, then the golden breath into the game */
   #film { z-index: 5; background: #000; opacity: 0; transition: opacity 700ms var(--ease); }
   /* letterboxed, never cropped: the film is 16:9; a 16:10, 4:3 or 21:9 window gets bars, not a cut frame (owner, 24 Nov) */
@@ -124,9 +146,66 @@
   #skip:hover, #skip:focus-visible { color: rgba(243,233,220,.95); outline: none; }
   #gold { z-index: 6; pointer-events: none; opacity: 0; transition: opacity 900ms var(--ease);
           background: radial-gradient(120% 120% at 50% 55%, #fff4d6 0%, #f3c77a 42%, #b9792a 100%); }
-  #gold i { position: absolute; left: 50%; bottom: 9vh; width: min(220px, 40vw); height: 2px; transform: translateX(-50%); background: rgba(80,48,14,.18); overflow: hidden; opacity: 0; transition: opacity 400ms; }
-  #gold i b { display: block; height: 100%; width: 0; background: rgba(80,48,14,.55); transition: width 250ms linear; }
-  #gold.wait i { opacity: 1; }
+  /* the progress line is #gold's own child (> i): a bare "#gold i" also caught the runner's sprite strip and drew it as a line */
+  #gold > i { position: absolute; left: 50%; bottom: 9vh; width: min(220px, 40vw); height: 2px; transform: translateX(-50%); background: rgba(80,48,14,.18); overflow: hidden; opacity: 0; transition: opacity 400ms; }
+  #gold > i b { display: block; height: 100%; width: 0; background: rgba(80,48,14,.55); transition: width 250ms linear; }
+  #gold.wait > i { opacity: 1; }
+  /* the runner (owner, 28-29 Nov 2026): a "Shadow Fight" ink silhouette sprinting, one stride in 12 drawings on ones (0.62 s),
+     her terracotta scarf streaming; drawn from a camera-locked sprint (tools/art/shadow_spinner.py: IoU loop, SDF ink edges,
+     lean 28 deg, ArtDirection/spinner/sources/LEDGER.md). A composited transform with steps(12) inside an overflow mask,
+     so it keeps running while the engine downloads and compiles (main thread blocked); two dust flecks kick back from her
+     push-off drawings (4 and 10: runner.json toe_off) and one wind wisp trails, so she runs on ground, not a treadmill.
+     Reduced Motion and Eco show her in her low ready crouch, still. webgl_site.py checks these numbers against runner.json. */
+  :root { --run: url("menu/runner.png"); --ready: url("menu/runner_ready.png"); --swift: url("menu/swift.png"); }   /* data URIs (webgl_site.py) */
+  .run { position: relative; width: 62px; height: 56px; }
+  .runner { position: relative; width: 62px; height: 56px; overflow: hidden; contain: strict; }
+  .runner i { position: absolute; left: 0; top: 0; width: 744px; height: 56px; background: var(--run) 0 0 / 744px 56px no-repeat;
+              will-change: transform; animation: run 620ms steps(12) infinite; }
+  @keyframes run { to { transform: translate3d(-744px, 0, 0); } }
+  .run b { position: absolute; left: 13px; bottom: 2px; width: 2px; height: 2px; border-radius: 50%; background: rgba(88,63,48,.62);
+           opacity: 0; will-change: transform, opacity; animation: kick 620ms linear infinite; }
+  .run b:nth-of-type(1) { animation-delay: 258ms; }                      /* after drawing 4 (her push-off) */
+  .run b:nth-of-type(2) { animation-delay: 568ms; left: 16px; }          /* after drawing 10 */
+  .run b:nth-of-type(3) { left: 2px; bottom: 30px; width: 11px; height: 1px; border-radius: 1px; background: rgba(88,63,48,.3); animation: wisp 1240ms linear infinite 310ms; }
+  @keyframes kick { 0% { transform: translate3d(0, 0, 0); opacity: 0; } 12% { opacity: .9; } 100% { transform: translate3d(-26px, -3px, 0) scale(.6); opacity: 0; } }
+  @keyframes wisp { 0% { transform: translate3d(0, 0, 0) scaleX(.4); opacity: 0; } 25% { opacity: 1; } 100% { transform: translate3d(-30px, 1px, 0) scaleX(1.3); opacity: 0; } }
+  .runner.still i, .still .runner i { animation: none; width: 62px; background: var(--ready) 0 0 / 62px 56px no-repeat; }
+  .still .run b { display: none; }
+  @media (prefers-reduced-motion: reduce) { .runner i { animation: none; width: 62px; background: var(--ready) 0 0 / 62px 56px no-repeat; } .run b, .swift { display: none; } }
+  #grun { position: absolute; left: 50%; bottom: 9vh; margin-left: calc(min(220px, 40vw) / -2 - 31px); opacity: 0; transition: opacity 400ms; will-change: transform; }
+  #gold.wait #grun { opacity: .92; }
+  /* a Kiln-Swift, far off (the street's own ink-bird wingbeat, 7 drawings), gliding once across the upper margin while
+     the visitor waits: whisper-faint, never in the way */
+  .swift { position: absolute; left: 0; top: 17vh; width: 31px; height: 16px; overflow: hidden; contain: strict; opacity: 0; will-change: transform, opacity;
+           animation: glide 19s linear infinite 1.5s; }
+  .swift i { position: absolute; left: 0; top: 0; width: 217px; height: 16px; background: var(--swift) 0 0 / 217px 16px no-repeat; will-change: transform; animation: flap 640ms steps(7) infinite; }
+  @keyframes flap { to { transform: translate3d(-217px, 0, 0); } }
+  @keyframes glide { 0% { transform: translate3d(-40px, 0, 0); opacity: 0; } 6% { opacity: .34; } 46% { transform: translate3d(calc(50vw - 15px), -2.2vh, 0); }
+                     88% { opacity: .3; } 100% { transform: translate3d(calc(100vw + 40px), 1vh, 0); opacity: 0; } }
+  .still .swift { display: none; }
+  /* three manuscript lines under the line, one at a time, while the game is prepared */
+  #glines { position: absolute; left: 0; right: 0; bottom: calc(9vh - 34px); height: 22px; opacity: 0; transition: opacity 600ms; }
+  #gold.wait #glines { opacity: 1; }
+  #glines em { position: absolute; left: 0; right: 0; text-align: center; font: italic 600 15px/22px var(--serif); letter-spacing: .06em;
+               color: rgba(80,48,14,.72); opacity: 0; animation: gline 7.8s infinite; }
+  #glines em:nth-child(2) { animation-delay: 2.6s; } #glines em:nth-child(3) { animation-delay: 5.2s; }
+  @keyframes gline { 0% { opacity: 0; } 6% { opacity: 1; } 29% { opacity: 1; } 35% { opacity: 0; } 100% { opacity: 0; } }
+  .still #glines em { animation: none; } .still #glines em:first-child { opacity: 1; }
+  /* Frame 0: before the title's drawing and type are ready (a cold visit), her silhouette running on a fine ink horizon,
+     on the vellum; shown only after 400 ms (a warm reload never sees it), held 300 ms at least once shown (it never blinks) */
+  #f0 { position: fixed; inset: 0; z-index: 9; display: grid; place-content: center; justify-items: center; pointer-events: none;
+        background: var(--paper); opacity: 0; visibility: hidden; transition: opacity 320ms var(--ease), visibility 0s 320ms; }
+  #f0.on { opacity: 1; visibility: visible; transition: opacity 320ms var(--ease); }
+  #f0 .run::before { content: ""; position: absolute; left: -62px; right: -62px; bottom: 1px; height: 2px;
+                     background: var(--horizon) center / 100% 100% no-repeat; opacity: .7; }
+  /* the ink mark (owner, 29 Nov 2026): a 26 px tapered brush ring with a terracotta dot turning slowly, bottom right, on a
+     faint vellum halo so it reads over bright sky and dark roofs alike; it appears only when the visitor would otherwise
+     wait (a stall of the game's frames, or a utility action still running, past 400 ms) and stays 300 ms at least */
+  #busy { position: fixed; right: max(24px, env(safe-area-inset-right)); bottom: max(20px, env(safe-area-inset-bottom)); z-index: 8; width: 44px; height: 44px;
+          display: grid; place-items: center; pointer-events: none; opacity: 0; will-change: opacity;
+          background: radial-gradient(closest-side, rgba(243,233,220,.82), rgba(243,233,220,.55) 62%, rgba(243,233,220,0)); border-radius: 50%; }
+  #busy svg { display: block; will-change: transform; animation: turn 1.3s linear infinite; }
+  @keyframes turn { to { transform: rotate(360deg); } }
   /* while the game finishes loading, the golden light breathes: a slow warm swell, never a still frame (25 Nov 2026) */
   #gold::before { content: ""; position: absolute; inset: -12%; opacity: 0; pointer-events: none;
           background: radial-gradient(42% 38% at 50% 54%, rgba(255,247,224,.62) 0%, rgba(255,240,205,.25) 45%, rgba(255,236,196,0) 72%); }
@@ -153,6 +232,8 @@
 <!--CFBEACON-->
 </head>
 <body>
+<div id="f0" aria-hidden="true"><div class="swift"><i></i></div><div class="run"><div class="runner"><i></i></div><b></b><b></b><b></b></div></div>
+<script>window.__f0At = 0; window.__f0 = setTimeout(function () { if (!window.__titleReady) { document.getElementById("f0").className = "on"; window.__f0At = Date.now(); } }, 400);</script>
 <div class="layer" id="game"><canvas id="cv" tabindex="0" aria-label="Ochrebound"></canvas></div>
 <div class="layer" id="title">
   <div id="folio" aria-hidden="true">
@@ -161,6 +242,7 @@
     <div id="shade"></div>
   </div>
   <div class="block" id="words">
+    <p id="presents" class="d" style="--i:7;--o:6"><span>Ibrahim Sultan</span><em>presents</em></p>
     <h1 id="mark" class="d" style="--i:6;--o:5"><img src="menu/wordmark.svg" alt="Ochrebound" width="1100" height="96"></h1>
     <p id="creed" class="d" style="--i:5;--o:4">To the world, for the world.</p>
     <i class="rubric d" style="--i:4;--o:3"></i>
@@ -206,9 +288,11 @@
     <nav><button class="word on" id="l-reload" type="button">Reload</button></nav>
   </section>
 </div>
+<div class="layer" id="presenting" hidden aria-hidden="true"><div class="plate"><span>Ibrahim Sultan</span><em>presents</em><i></i><img src="menu/wordmark.svg" alt=""></div></div>
 <div class="layer" id="film" hidden><video id="vid" playsinline preload="none"></video></div>
 <button id="skip" type="button" hidden>ESC &middot; SKIP</button>
-<div class="layer" id="gold"><i><b id="bar"></b></i></div>
+<div class="layer" id="gold"><div class="swift"><i></i></div><div class="run" id="grun"><div class="runner"><i></i></div><b></b><b></b><b></b></div><i><b id="bar"></b></i><div id="glines" aria-hidden="true"><em>Inking the Basin…</em><em>Waking the Aqueducts…</em><em>Opening the Ledger…</em></div></div>
+<div id="busy" role="status" aria-label="Working"><svg viewBox="0 0 26 26" width="26" height="26" aria-hidden="true"><path d="M13.00 2.45 L14.15 2.54 L15.27 2.76 L16.36 3.09 L17.41 3.54 L18.40 4.10 L19.32 4.77 L20.16 5.52 L20.91 6.36 L21.56 7.28 L22.11 8.26 L22.54 9.29 L22.87 10.36 L23.07 11.45 L23.15 12.56 L23.11 13.66 L22.95 14.75 L22.68 15.82 L22.29 16.85 L21.79 17.82 L21.19 18.74 L20.50 19.58 L19.72 20.33 L18.87 21.00 L17.95 21.57 L16.98 22.03 L15.96 22.39 L14.92 22.63 L13.85 22.76 L12.79 22.77 L11.73 22.66 L10.69 22.44 L9.68 22.11 L8.72 21.68 L7.81 21.14 L6.97 20.51 L6.21 19.79 L5.53 19.00 L4.94 18.14 L4.44 17.22 L4.06 16.26 L3.78 15.26 L3.60 14.24 L3.55 13.21 L3.60 12.18 L3.76 11.16 L4.03 10.17 L4.41 9.22 L4.88 8.31 L5.18 8.49 L4.75 9.37 L4.42 10.29 L4.19 11.25 L4.07 12.22 L4.06 13.20 L4.15 14.16 L4.35 15.12 L4.65 16.04 L5.05 16.92 L5.55 17.75 L6.12 18.52 L6.78 19.22 L7.51 19.84 L8.30 20.38 L9.14 20.83 L10.02 21.18 L10.94 21.43 L11.87 21.58 L12.81 21.63 L13.75 21.57 L14.67 21.41 L15.57 21.16 L16.44 20.81 L17.25 20.36 L18.01 19.84 L18.71 19.23 L19.34 18.56 L19.88 17.82 L20.34 17.03 L20.71 16.19 L20.99 15.33 L21.17 14.44 L21.25 13.54 L21.23 12.64 L21.12 11.75 L20.91 10.88 L20.60 10.04 L20.21 9.25 L19.74 8.50 L19.19 7.81 L18.57 7.19 L17.88 6.64 L17.15 6.17 L16.37 5.78 L15.55 5.49 L14.71 5.28 L13.86 5.17 L13.00 5.15 Z" fill="#1e1410" fill-opacity=".86"/><circle cx="10.77" cy="4.07" r="1.9" fill="#9a3b22"/></svg></div>
 <script>
 (() => {
   "use strict";
@@ -225,15 +309,21 @@
   // ---- the machine (no download: the device's own numbers; the browser benchmark table comes later, when idle) ----
   const hw = { cores: navigator.hardwareConcurrency || 0, memory: navigator.deviceMemory || 0, dpr: window.devicePixelRatio || 1,
                gpu: "", vendor: "", tier: -1, hz: 60, w: (screen && screen.width) || 0, h: (screen && screen.height) || 0 };
-  try {
-    const c = document.createElement("canvas"), gl = c.getContext("webgl2") || c.getContext("webgl");
-    if (gl) {
-      const ext = gl.getExtension("WEBGL_debug_renderer_info");
-      hw.gpu = String(ext ? gl.getParameter(ext.UNMASKED_RENDERER_WEBGL) : gl.getParameter(gl.RENDERER));
-      hw.vendor = String(ext ? gl.getParameter(ext.UNMASKED_VENDOR_WEBGL) : gl.getParameter(gl.VENDOR));
-      const lose = gl.getExtension("WEBGL_lose_context"); if (lose) lose.loseContext();
-    } else hw.noGl = true;
-  } catch (e) { console.warn("Ochrebound: the graphics card's name is not available (masked): " + e); }
+  // the graphics card's name needs a WebGL context, and a cold GPU process takes 100-500 ms to give one: asked right after
+  // the first frame is painted (28 Nov 2026: Frame-0 first paint was 1.8 s with it inline), never before the paint
+  let probed = false;
+  function probeGpu() {
+    if (probed) return; probed = true;
+    try {
+      const c = document.createElement("canvas"), gl = c.getContext("webgl2") || c.getContext("webgl");
+      if (gl) {
+        const ext = gl.getExtension("WEBGL_debug_renderer_info");
+        hw.gpu = String(ext ? gl.getParameter(ext.UNMASKED_RENDERER_WEBGL) : gl.getParameter(gl.RENDERER));
+        hw.vendor = String(ext ? gl.getParameter(ext.UNMASKED_VENDOR_WEBGL) : gl.getParameter(gl.VENDOR));
+        const lose = gl.getExtension("WEBGL_lose_context"); if (lose) lose.loseContext();
+      } else hw.noGl = true;
+    } catch (e) { console.warn("Ochrebound: the graphics card's name is not available (masked): " + e); }
+  }
   window.ochreHardware = hw;
   { const ts = []; const f = (t) => { ts.push(t); if (ts.length < 41) requestAnimationFrame(f); else { const d = ts.slice(1).map((x, i) => x - ts[i]).sort((a, b) => a - b); const med = d[d.length >> 1]; if (med > 2) hw.hz = Math.round(1000 / med); } }; requestAnimationFrame(f); }
   let benchJob = null;
@@ -244,7 +334,7 @@
     return benchJob;
   }
   const idle = (fn, ms) => (window.requestIdleCallback ? requestIdleCallback(fn, { timeout: ms }) : setTimeout(fn, ms));
-  window.addEventListener("load", () => idle(bench, 2500), { once: true });
+  // (the benchmark opens a WebGL context too, so it is asked only after the first paint is on screen: see ask() below)
   const detected = () => T.classify({ cores: hw.cores, memMB: Math.round(hw.memory * 1024), gpu: hw.gpu, webTier: hw.tier });
 
   // ---- the Options: one versioned set for the page and the game (localStorage "ochre.options"; schema 2) ----
@@ -253,7 +343,7 @@
   const SCHEMA = 2;
   const OPT0 = { schema_version: SCHEMA, quality: -1, fps_cap: -1, render_scale: 0, print: -1, motion: -1, cool_laptop: 0, ui_scale: 1, master: 1, soundtrack: 0, reduced_motion: 0, gpu: "" };
   const PERF = ["quality", "fps_cap", "render_scale", "print", "motion", "cool_laptop"];
-  let storageOk = true, saved = Object.assign({}, OPT0, { gpu: hw.gpu });
+  let storageOk = true, saved = Object.assign({}, OPT0), storedGpu = "";
   try {
     const s = localStorage.getItem("ochre.options");
     if (s) {
@@ -265,31 +355,45 @@
         else {
           saved = Object.assign({}, OPT0, o, { schema_version: SCHEMA });
           if (v < SCHEMA) console.info("Ochrebound: options moved to schema " + SCHEMA);
-          if (o.gpu && hw.gpu && o.gpu !== hw.gpu) { console.warn("Ochrebound: the graphics card changed (now " + hw.gpu + "): performance choices are back to Auto"); PERF.forEach((k) => { saved[k] = OPT0[k]; }); }
-          saved.gpu = hw.gpu || saved.gpu;
+          storedGpu = String(o.gpu || "");                             // compared with this machine's once it is known (settleGpu)
         }
       }
     }
   } catch (e) { storageOk = false; console.warn("Ochrebound: this window keeps no settings (storage refused): " + e); }
   let opt = Object.assign({}, saved);
+  // after the probe: a different graphics card puts the performance choices back to Auto (the stored set and the shown one)
+  function settleGpu() {
+    if (storedGpu && hw.gpu && storedGpu !== hw.gpu) {
+      console.warn("Ochrebound: the graphics card changed (now " + hw.gpu + "): performance choices are back to Auto");
+      PERF.forEach((k) => { saved[k] = OPT0[k]; opt[k] = OPT0[k]; });
+    }
+    saved.gpu = opt.gpu = hw.gpu || storedGpu;
+  }
+  function ensureProbe() { if (!probed) { probeGpu(); settleGpu(); } }
   const dirty = () => JSON.stringify(opt) !== JSON.stringify(saved);
   function store(o) {
     try { localStorage.setItem("ochre.options", JSON.stringify(o)); storageOk = true; } catch (e) { storageOk = false; console.warn("Ochrebound: options not kept (private window?): " + e); }
   }
   function push(o, previewOnly) { if (unity) { try { unity.SendMessage("Ochrebound Governor", previewOnly ? "PagePreview" : "PageOptions", JSON.stringify(o)); } catch (e) { console.warn("Ochrebound: options not delivered to the game: " + e); } } }
   function preview() { push(opt, true); applyUi(); }
-  function saveOpt() { saved = Object.assign({}, opt); store(saved); push(saved); applyUi(); }
+  function saveOpt() { const done = busy0(); saved = Object.assign({}, opt); store(saved); push(saved); applyUi(); done(); }
   function discardOpt() { opt = Object.assign({}, saved); push(opt); applyUi(); }
   window.ochreOptionsChanged = (s) => { try { const o = Object.assign({}, OPT0, JSON.parse(s)); saved = Object.assign({}, o); opt = Object.assign({}, o); applyUi(); refreshLedger(); } catch (e) { console.warn("Ochrebound: options from the game unreadable: " + e); } };
   function applyUi() {
     document.documentElement.style.setProperty("--ui", String(opt.ui_scale || 1));
+    // Reduced Motion (the page's option or the system's) and Eco: the runner crouches, ready, still
+    document.documentElement.classList.toggle("still", !!opt.reduced_motion || (probed && activeTier() === 0));
     if (menuAudio) menuAudio.volume = menuLevel();
     $("vid").muted = opt.soundtrack === 2; $("vid").volume = Math.max(0, Math.min(1, opt.master == null ? 1 : opt.master));
   }
 
   const total = Object.values(M).reduce((a, f) => a + f.size, 0);
   let got = 0;
-  const progress = () => { $("bar").style.width = (Math.min(1, got / total) * 100).toFixed(1) + "%"; };
+  const progress = () => {
+    const k = Math.min(1, got / total);
+    $("bar").style.width = (k * 100).toFixed(1) + "%";
+    $("grun").style.transform = "translate3d(" + (k * Math.min(220, window.innerWidth * 0.4)).toFixed(1) + "px, 0, 0)";   // she runs along the line
+  };
   // after the first click, the build is fetched into the Cache API (a second visit is instant)
   const cached = new Map();
   async function fetchCached(url) {
@@ -354,6 +458,7 @@
   }
   let unity = null, gameReady = null;
   function bootGame() {
+    ensureProbe();
     if (gameReady) return gameReady;
     gameReady = (async () => {
       const { data, code, fw } = await fetchGame();
@@ -365,6 +470,9 @@
         dataUrl: data, frameworkUrl: fw, codeUrl: code, streamingAssetsUrl: "StreamingAssets",
         companyName: "Ibrahim Sultan", productName: "Ochrebound", productVersion: "living",
         devicePixelRatio: dpr,
+        // Unity 6: the engine persists Application.persistentDataPath to IndexedDB on every write (OchreSync.jslib joins
+        // that queue); without it every manual flush logs a deprecation warning (B3, 29 Nov 2026)
+        autoSyncPersistentDataPath: true,
         showBanner: (msg, type) => { console[type === "error" ? "error" : "warn"](msg); },
       });
       await Promise.race([drawn, new Promise((r) => setTimeout(r, 6000))]);
@@ -448,6 +556,7 @@
   }
   async function intoGame() {
     if (leaving) return; leaving = true;
+    if (filmFeed) filmFeed.stop();                                      // no new range is asked for; the one in flight completes
     $("skip").classList.remove("on");
     const gold = $("gold"); gold.style.opacity = 1;                     // the film ends in its own light; the gold takes it
     await new Promise((r) => setTimeout(r, 900));
@@ -459,6 +568,7 @@
     gold.classList.remove("wait");
     gold.style.transition = "opacity 1600ms cubic-bezier(.22,.61,.36,1)"; gold.style.opacity = 0;
     $("cv").focus();
+    stallWatch(true);                                                   // from now on a stalled frame of the game shows the ink mark
   }
   let pendingMode = "wander", busy = false;
 
@@ -469,9 +579,10 @@
     prefetch(); fetchGame().catch((e) => console.error(e));             // the game downloads under the film
     if (!FILM) { await leaveTitle(true); return intoGame(); }
     if (POSTER) vid.poster = POSTER;
-    vid.preload = "auto"; vid.src = FILM; vid.load();
+    filmFeed = feedFilm();
     applyUi();
     await leaveTitle(false);
+    await presenting();
     const film = $("film");
     vid.currentTime = 0;
     film.hidden = false;
@@ -480,6 +591,58 @@
     requestAnimationFrame(() => { film.style.opacity = 1; $("title").style.opacity = 0; });
     $("skip").hidden = false; setTimeout(() => $("skip").classList.add("on"), 1200);
     try { await vid.play(); } catch (e) { console.warn("Ochrebound: the teaser could not play, going straight to the street: " + e); return intoGame(); }
+  }
+  // the opening leaf: "IBRAHIM SULTAN / presents / OCHREBOUND" on the Folio for ~1.85 s while the film's first seconds arrive
+  async function presenting() {
+    const P = $("presenting"); P.hidden = false;
+    await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+    P.classList.add("on");
+    await new Promise((r) => setTimeout(r, 1400));
+    P.classList.add("off");
+    await new Promise((r) => setTimeout(r, 450));
+    P.hidden = true; P.classList.remove("on", "off");
+  }
+  // The teaser's stream (B2, 29 Nov 2026). Given the file itself, Chrome opens ONE request for all of it, reads ~19 s ahead,
+  // and when the film is skipped it idles the paused player and cancels the unread rest (net::ERR_ABORTED, measured:
+  // skip_probe.js). So the page streams it itself: Media Source Extensions fed by 1 MB HTTP range reads, each read to the
+  // end; SKIP stops asking for more, so no request is ever cut. The tracks are the film's own (webgl_site.py remuxes them
+  // into fragmented video and audio files, -c copy, nothing re-encoded); the original's edit lists are restored by the
+  // two offsets (video starts at 0, the AAC priming frame is cut by appendWindowStart), so picture and score keep the
+  // same timeline as the file the desktop plays. A browser without MSE plays the original file as before.
+  let filmFeed = null;
+  function feedFilm() {
+    const ok = FILM.v && window.MediaSource && MediaSource.isTypeSupported(FILM.vtype) && MediaSource.isTypeSupported(FILM.atype);
+    if (!ok) { console.info("Ochrebound: no Media Source Extensions for the teaser here; the browser streams the file itself"); vid.preload = "auto"; vid.src = FILM.src; vid.load(); return null; }
+    const ms = new MediaSource(); let stop = false;
+    vid.src = URL.createObjectURL(ms);
+    const append = (sb, buf) => new Promise((res, rej) => {
+      const done = () => { sb.removeEventListener("error", fail); res(); }, fail = () => { sb.removeEventListener("updateend", done); rej(new Error("the browser refused a piece of the teaser")); };
+      sb.addEventListener("updateend", done, { once: true }); sb.addEventListener("error", fail, { once: true }); sb.appendBuffer(buf);
+    });
+    const ahead = (sb) => (sb.buffered.length ? sb.buffered.end(sb.buffered.length - 1) : 0) - vid.currentTime;
+    const pump = async (sb, url, size) => {
+      for (let off = 0; off < size && !stop;) {
+        while (!stop && ahead(sb) > 14) await new Promise((r) => setTimeout(r, 250));   // ~14 s ahead, as the browser would
+        if (stop) return;
+        const end = Math.min(size, off + (1 << 20)) - 1;
+        const r = await fetch(url, { headers: { Range: "bytes=" + off + "-" + end } });
+        const buf = await r.arrayBuffer();                              // read to its end: a request is never left half-read
+        if (r.status === 200) { if (!stop) await append(sb, buf); return; }   // a host without ranges sent the whole file
+        if (r.status !== 206) throw new Error(url + " answered HTTP " + r.status);
+        if (stop) return;
+        await append(sb, buf); off = end + 1;
+      }
+    };
+    ms.addEventListener("sourceopen", () => {
+      URL.revokeObjectURL(vid.src);
+      ms.duration = FILM.dur;
+      const vb = ms.addSourceBuffer(FILM.vtype), ab = ms.addSourceBuffer(FILM.atype);
+      vb.timestampOffset = FILM.voff; ab.timestampOffset = FILM.aoff; vb.appendWindowStart = 0; ab.appendWindowStart = 0;
+      Promise.all([pump(vb, FILM.v, FILM.vs), pump(ab, FILM.a, FILM.as)])
+        .then(() => { if (!stop && ms.readyState === "open") ms.endOfStream(); })
+        .catch((e) => { if (!stop) { console.warn("Ochrebound: the teaser's stream failed (" + e + "); going to the street"); intoGame(); } });
+    }, { once: true });
+    return { stop: () => { stop = true; } };
   }
   // straight in (no film): the capillary bleed, the gold, the street (only the ?autostart test route uses it)
   async function straightIn(mode) {
@@ -641,6 +804,7 @@
   }
   document.querySelectorAll("#acts button").forEach((b) => { b.addEventListener("click", () => act(+b.dataset.act)); b.addEventListener("pointerenter", () => { rsel = rows.length + +b.dataset.act; markRows(); }); });
   function openLedger() {
+    ensureProbe();
     page = "ledger"; const L = $("ledger"); L.hidden = false; leaf = 0; rsel = 0; asking = false; refreshLedger();
     drift($("words"), false); requestAnimationFrame(() => requestAnimationFrame(() => drift(L, true)));
   }
@@ -676,12 +840,101 @@
   document.querySelectorAll("#leaves button").forEach((b) => b.addEventListener("click", () => setLeaf(+b.dataset.leaf)));
   $("ledger").addEventListener("click", (e) => { if (e.target === $("ledger")) closeLedger(false); });
 
+  // ---- the ink mark (owner, 29 Nov 2026): only when the visitor would otherwise wait, never for a hitch ----
+  // One animation drives its opacity on the compositor: 400 ms of nothing, then a 160 ms fade in. A utility action rewinds
+  // it to 0 when it starts and lets it run; an action done within 400 ms never shows it. During the game the page rewinds
+  // it every frame (a dead man's switch): a frame of the game that blocks the main thread past 400 ms cannot rewind it,
+  // and the compositor fades it in on its own, exactly while the frames are stopped. Once shown, it stays 300 ms at least
+  // and fades out over 160 ms (it never blinks).
+  const busyEl = $("busy");
+  const markAnim = busyEl.animate ? busyEl.animate([{ opacity: 0 }, { opacity: 0, offset: 400 / 560 }, { opacity: 1 }], { duration: 560, fill: "forwards" }) : null;
+  if (markAnim) { markAnim.pause(); markAnim.currentTime = 0; }
+  let utilities = 0, holdUntil = 0, fading = false, watching = false, lastFrame = 0, watchRaf = 0;
+  const markShown = () => markAnim && markAnim.currentTime > 400;
+  function markRelease(now) {                                           // shown: hold 300 ms, then fade out; hidden: rewind
+    if (!markAnim) return;
+    if (markShown() || fading) { holdUntil = Math.max(holdUntil, now + 300); }
+    else { markAnim.pause(); markAnim.currentTime = 0; }
+  }
+  function markTick(now) {
+    if (!markAnim) return;
+    if (now < holdUntil) { markAnim.pause(); markAnim.currentTime = 560; return; }
+    if (holdUntil) {                                                    // the hold is over: fade out (the last 160 ms, backwards)
+      holdUntil = 0; fading = true; markAnim.currentTime = 560; markAnim.playbackRate = -1; markAnim.play();
+      return;
+    }
+    if (fading) {                                                       // faded out: re-arm at once (a new stall must show)
+      if (markAnim.currentTime > 400) return;
+      fading = false; markAnim.playbackRate = 1; markAnim.currentTime = 0;
+      if (utilities > 0 || watching) markAnim.play(); else markAnim.pause();
+      return;
+    }
+    if (utilities > 0) { if (markAnim.playState !== "running") markAnim.play(); return; }   // counting towards its 400 ms
+    if (watching) { markAnim.currentTime = 0; if (markAnim.playState !== "running") markAnim.play(); }
+  }
+  // one frame loop, alive only while something needs it (the game's stall watch, an action, a hold, a fade)
+  let looping = false;
+  function markLoop() {
+    if (looping || !markAnim) return; looping = true; lastFrame = performance.now();
+    const f = (t) => {
+      if (watching && t - lastFrame > 400 && markShown()) markRelease(t);   // a stall just ended with the mark on screen
+      lastFrame = t; markTick(t);
+      if (watching || utilities > 0 || holdUntil || fading) watchRaf = requestAnimationFrame(f); else looping = false;
+    };
+    watchRaf = requestAnimationFrame(f);
+  }
+  // a utility action: const done = busy0(); ... done();
+  function busy0() {
+    if (utilities++ === 0 && markAnim && !markShown() && !fading) { markAnim.currentTime = 0; markAnim.play(); }
+    markLoop();
+    let ended = false;
+    return () => { if (ended) return; ended = true; if (--utilities === 0) { markRelease(performance.now()); markLoop(); } };
+  }
+  window.ochreBusy = busy0;                                             // the game asks for it too (OchreShare.jslib)
+  function stallWatch(on) {
+    watching = on;
+    if (!markAnim) return;
+    if (on) { markAnim.currentTime = 0; markAnim.play(); markLoop(); }
+  }
+  // a hidden tab draws no frames by design: the loop rests while hidden and starts clean on return
+  document.addEventListener("visibilitychange", () => {
+    if (!markAnim || !(watching || utilities > 0)) return;
+    if (document.hidden) { cancelAnimationFrame(watchRaf); looping = false; holdUntil = 0; fading = false; markAnim.playbackRate = 1; markAnim.pause(); markAnim.currentTime = 0; }
+    else { if (watching) markAnim.play(); markLoop(); }
+  });
+
   // ---- no dead screens: a narrow or touch-only screen; a graphics device lost; no WebGL at all ----
   const touchOnly = window.matchMedia && window.matchMedia("(pointer: coarse)").matches && !window.matchMedia("(any-pointer: fine)").matches;
-  if (touchOnly || Math.min(window.innerWidth, window.innerHeight * 16 / 9) < 640 || hw.noGl) {
-    $("welcome").hidden = false; drift($("words"), false);
-    if (hw.noGl) { $("w-enter").hidden = true; $("welcome").querySelector("p").textContent = "This browser has no WebGL, so the basin cannot be drawn here. Stay with the drawing and its music, or keep the link for a computer."; }
+  function welcomeCheck() {
+    if (touchOnly || Math.min(window.innerWidth, window.innerHeight * 16 / 9) < 640 || hw.noGl) {
+      $("welcome").hidden = false; drift($("words"), false);
+      if (hw.noGl) { $("w-enter").hidden = true; $("welcome").querySelector("p").textContent = "This browser has no WebGL, so the basin cannot be drawn here. Stay with the drawing and its music, or keep the link for a computer."; }
+    }
   }
+  // first the paint ON SCREEN, then the questions that cost time (the GPU probe, the welcome that depends on it). The probe
+  // opens a WebGL context, which holds the GPU process for 50-500 ms on a cold start: asked after the first frame was
+  // merely committed (rAF + timeout), it still held that frame back (trace 29 Nov 2026: 89 ms of a 527 ms first paint).
+  // So it waits for Chrome's presented "first-paint" entry, then for idle time.
+  let asked = false;
+  const ask = () => {
+    if (asked) return; asked = true;
+    const go = () => { ensureProbe(); welcomeCheck(); refreshLedger(); applyUi(); idle(bench, 2500); };
+    if (window.requestIdleCallback) requestIdleCallback(go, { timeout: 800 }); else setTimeout(go, 50);
+  };
+  try {
+    new PerformanceObserver((l, o) => { if (l.getEntries().some((e) => e.name === "first-paint" || e.name === "first-contentful-paint")) { o.disconnect(); ask(); } })
+      .observe({ type: "paint", buffered: true });
+  } catch (e) { console.info("Ochrebound: this browser has no paint timing (" + e + "); the GPU question waits two frames instead"); requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(ask, 0))); }
+  setTimeout(ask, 2500);   // a browser that accepts the observer but never reports paints (older Safari) still asks
+  // Frame 0 ends when the title's drawing is decoded and its type is loaded (the cover never blinks: 300 ms at least)
+  const inked = $("ink").decode ? $("ink").decode().catch((e) => console.warn("Ochrebound: the title drawing did not decode: " + e)) : Promise.resolve();
+  inked.then(() => $("ink").classList.add("in"));
+  Promise.all([document.fonts ? document.fonts.ready : null, inked])
+    .then(() => {
+      window.__titleReady = true; clearTimeout(window.__f0);
+      const f = $("f0"); if (f.className !== "on") return;
+      setTimeout(() => { f.className = ""; }, Math.max(0, 300 - (Date.now() - window.__f0At)));
+    });
   $("w-listen").addEventListener("click", () => { menuTheme(true); $("w-listen").textContent = "Listening"; });
   $("w-copy").addEventListener("click", async () => {
     const u = location.href.split("#")[0];

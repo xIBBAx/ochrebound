@@ -10,8 +10,8 @@ Scar"), awake and unsedated ever since, opposite the serene, sedated Orom-Bael i
 Input (never modified): ArtDirection/titan/t1_revival/packs_1785b4bd/ = the shipped packs T_<loop>.mp4, rest.png,
 rest_relief.png and giant_T_video.json as they were at 1785b4bd (restored from git LFS).
 Per frame of every loop, and the rest drawing:
-  * 32 rows of air are added above (pack canvas 160 -> 192 rows per half, content now filling the half): his crown sat on
-    the box's top border;
+  * 32 rows of air are added above and 16 below (pack canvas 160 -> 208 rows per half): his crown sat on the box's top
+    border, and his faded waist ended 12-13 rows above its bottom (inside the border audit's 20 px giant margin);
   * the sky tab Flow hung on his crown (a flat-topped 33 px strip of repainted sky reaching the box's top row, the defect
     the King's help_bread had on 27 Nov) goes: tools/art/giants.py sky_tabs, seeded in the first 3 rows of the old
     content, then top_slivers on the same band (the tab's soft side columns);
@@ -49,6 +49,9 @@ ENC = ["-vf", "scale=out_color_matrix=bt709:out_range=tv,format=yuv420p", "-c:v"
        "-tune", "animation", "-profile:v", "high", "-g", "48", "-colorspace", "bt709", "-color_primaries", "bt709",
        "-color_trc", "bt709", "-color_range", "tv", "-movflags", "+faststart", "-an"]
 AIR = 32                                         # rows of air added above the old 160-row half
+# rows of air added BELOW (29 Nov 2026, Stage B gate): his coverage fades out 12-13 rows above the half's bottom, inside
+# border_clip_audit.py's 20 px giant margin; 16 more keep every loop's content >= 28 px clear and both halves 16-row aligned
+BOT_AIR = 16
 HALF_H = 3.807                                   # the street camera's orthographic size (StreetFraming)
 VIEW_W = 2 * HALF_H * 16 / 9                     # the 16:9 view's width in metres
 REF = 3548 / 233.0 / 2                           # the plate's centre x (the parallax reference camera)
@@ -163,17 +166,17 @@ def main():
     j0 = json.loads((SRC / "giant_T_video.json").read_text())
     wp, hp, w_, h_ = j0["tex"]                                         # 672, 160, 661, 152 (content at each half's bottom)
     pad_top = hp - h_                                                  # 8
-    HP = hp + AIR                                                      # 192: the new half, the content fills it
+    HP = hp + AIR + BOT_AIR                                            # 208: the new half
     old_top = AIR + pad_top                                            # the old content's first row in the new half
 
     # the rest drawing and its relief, padded the same way
     rest = np.asarray(Image.open(SRC / "rest.png").convert("RGBA")).astype(np.float32) / 255
-    rest = np.concatenate([np.zeros((AIR, wp, 4), np.float32), rest], 0)
+    rest = np.concatenate([np.zeros((AIR, wp, 4), np.float32), rest, np.zeros((BOT_AIR, wp, 4), np.float32)], 0)
     rcol = rest[..., :3]; rcov = rest[..., 3]
     rcov, rdrop = clean(rcol, rcov, old_top)
     rest[..., 3] = rcov
     relief = np.asarray(Image.open(SRC / "rest_relief.png").convert("L"))
-    relief = np.concatenate([np.zeros((AIR, relief.shape[1]), np.uint8), relief], 0)
+    relief = np.concatenate([np.zeros((AIR, relief.shape[1]), np.uint8), relief, np.zeros((BOT_AIR, relief.shape[1]), np.uint8)], 0)
     xs = np.nonzero((rcov > 0.02).any(0))[0]
     fig_x0, fig_x1 = int(xs.min()), int(xs.max())                      # the figure's own extent in texels
     print(f"rest: {rdrop} sky-tab texels dropped; figure x {fig_x0}..{fig_x1}; border texels {edges(rcov[:, :w_])}")
@@ -190,8 +193,8 @@ def main():
             files = sorted(tmp.glob("*.png")); dropped = 0; worst = 0
             for f in files:
                 im = np.asarray(Image.open(f).convert("RGB")).astype(np.float32) / 255
-                col = np.concatenate([np.zeros((AIR, wp, 3), np.float32), im[:hp]], 0)
-                cov = np.concatenate([np.zeros((AIR, wp), np.float32), lin(im[hp:2 * hp, :, 0])], 0)
+                col = np.concatenate([np.zeros((AIR, wp, 3), np.float32), im[:hp], np.repeat(im[hp - 1:hp], BOT_AIR, 0)], 0)
+                cov = np.concatenate([np.zeros((AIR, wp), np.float32), lin(im[hp:2 * hp, :, 0]), np.zeros((BOT_AIR, wp), np.float32)], 0)
                 cov, d = clean(col, cov, old_top)
                 dropped += d
                 e = edges(cov[:, :w_]); worst = max(worst, e)
@@ -226,13 +229,13 @@ def main():
         "version": 4, "kind": "titan", "fps": 24, "scale": sc, "plane": "titan", "name": "Ashkar-Dun",
         "size_px": j0["size_px"], "canvas_x0": 0, "canvas_y0": 0,
         "neck_px": j0["neck_px"], "deck_y_px": j0["deck_y_px"],
-        "box": [j0["box"][0], j0["box"][1] - old_top / sc, j0["box"][2], j0["box"][3] + old_top / sc],
+        "box": [j0["box"][0], j0["box"][1] - old_top / sc, j0["box"][2], j0["box"][3] + (old_top + BOT_AIR) / sc],
         "tex": [wp, HP, w_, HP],
         "loops": [{"key": lp["key"], "laugh": lp["laugh"], "file": f"giants/TA_{lp['key']}.mp4", "frames": report[lp["key"]]["frames"],
                    "src": lp["src"], "bytes": report[lp["key"]].get("bytes", 0)} for lp in j0["loops"]],
         "local_m": local, "layer_factor": FACTOR, "ppm_tex": ppm_tex, "relief": "rest_relief.png",
         # the shader's bands are in uv height: the same texels as on 25 Nov on the taller canvas
-        "look_radius": 0.45 * hp / HP, "mist_waist": [0.0, 0.17 * hp / HP],
+        "look_radius": 0.45 * hp / HP, "mist_waist": [0.0, (BOT_AIR + 0.17 * hp) / HP],
         "cull": "strict",
         "placement": {"cam": a.cam, "left": a.left, "top": a.top, "width": a.width, "figure_px": [fig_x0, fig_x1]},
         "source": "commit 1785b4bd (25 Nov 2026) giant_T, revived by tools/art/titan_east.py on 28 Nov 2026",

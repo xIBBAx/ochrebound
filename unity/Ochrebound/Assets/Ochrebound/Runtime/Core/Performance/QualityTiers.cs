@@ -17,6 +17,16 @@ namespace Ochrebound.Core.Performance
     /// <summary>How much background life plays at once (artisans, birds, ground motes).</summary>
     public enum MotionDensity { Minimal = 0, Standard = 1, Full = 2 }
 
+    /// <summary>The street's shadows per tier (owner, 29 Nov 2026; OchreShadowSystem draws them, all merged into one coverage,
+    /// so overlapping shadows never darken twice):
+    ///   Contact   the children's and the porter's contact shadows only, merged in one draw (no render target);
+    ///   Heroes    + Kai's and Ishia's directional silhouettes along the afternoon sun, crisp; light cloud shadows;
+    ///   Street    + every working figure's silhouette, soft falloff, shadows cast by the forge, oven and Door lights,
+    ///             dappled light under the fig, full cloud shadows;
+    ///   Painterly + ultra-soft height-aware penumbrae at full resolution, perched birds, the giants' shadows sweeping the
+    ///             street when they loom and laugh.</summary>
+    public enum ShadowSet { Contact = 0, Heroes = 1, Street = 2, Painterly = 3 }
+
     /// <summary>What the machine is, as far as the engine (desktop) or the browser (web) can tell.</summary>
     public struct HardwareProfile
     {
@@ -44,6 +54,8 @@ namespace Ochrebound.Core.Performance
         public MotionDensity Motion;
         public float GroundFxDensity;      // 0..1 share of ground motes
         public bool CullOffscreenVideo;    // never start a giant's next clip while he is well off screen
+        public ShadowSet Shadows;          // OchreShadowSystem
+        public float CloudShadow;          // share of the painted planes' drifting cloud shadows (WorldLit _CloudShadow), 0..1
         public bool CoolLaptop;            // the thermal guard is on (Options)
     }
 
@@ -64,7 +76,7 @@ namespace Ochrebound.Core.Performance
     /// tier, lowered by any watchdog steps; a fixed preset is taken as it is (the watchdog never overrides the player).
     /// The player's own picks (frame cap, render scale, print, motion) replace the tier's; Cool Laptop mode then holds
     /// the frame rate at 45 or less, turns MSAA and the print off, keeps the render scale at 0.8 or less and the web
-    /// canvas at 1.25x or less, and culls off-screen giant clips.
+    /// canvas at 1.25x or less, culls off-screen giant clips, and keeps the shadows at the Laptop Cool set at most.
     /// </summary>
     public static class TierResolver
     {
@@ -91,6 +103,8 @@ namespace Ochrebound.Core.Performance
                 s.RenderScale = Math.Min(s.RenderScale, 0.8f);
                 s.MaxDevicePixelRatio = Math.Min(s.MaxDevicePixelRatio, 1.25f);
                 s.CullOffscreenVideo = true;
+                if (s.Shadows > ShadowSet.Heroes) s.Shadows = ShadowSet.Heroes;
+                s.CloudShadow = Math.Min(s.CloudShadow, 0.6f);
             }
             return s;
         }
@@ -181,16 +195,16 @@ namespace Ochrebound.Core.Performance
             {
                 case QualityTier.Eco:
                     return new TierSettings { Tier = t, FpsCap = 30, RenderScale = 0.65f, Msaa = 1, Print = PrintMode.Off, MaxDevicePixelRatio = 1f,
-                                              Motion = MotionDensity.Minimal, GroundFxDensity = 0.5f, CullOffscreenVideo = true };
+                                              Motion = MotionDensity.Minimal, GroundFxDensity = 0.5f, CullOffscreenVideo = true, Shadows = ShadowSet.Contact, CloudShadow = 0f };
                 case QualityTier.LaptopCool:
                     return new TierSettings { Tier = t, FpsCap = 45, RenderScale = 0.80f, Msaa = 1, Print = PrintMode.StillGrain, MaxDevicePixelRatio = 1.25f,
-                                              Motion = MotionDensity.Standard, GroundFxDensity = 0.75f, CullOffscreenVideo = true };
+                                              Motion = MotionDensity.Standard, GroundFxDensity = 0.75f, CullOffscreenVideo = true, Shadows = ShadowSet.Heroes, CloudShadow = 0.6f };
                 case QualityTier.Balanced:
                     return new TierSettings { Tier = t, FpsCap = 60, RenderScale = 0.90f, Msaa = 2, Print = PrintMode.Full, MaxDevicePixelRatio = 1.5f,
-                                              Motion = MotionDensity.Full, GroundFxDensity = 1f, CullOffscreenVideo = true };
+                                              Motion = MotionDensity.Full, GroundFxDensity = 1f, CullOffscreenVideo = true, Shadows = ShadowSet.Street, CloudShadow = 1f };
                 default:
                     return new TierSettings { Tier = QualityTier.PainterlyHigh, FpsCap = 60, RenderScale = 1f, Msaa = 4, Print = PrintMode.Full, MaxDevicePixelRatio = 2f,
-                                              Motion = MotionDensity.Full, GroundFxDensity = 1f, CullOffscreenVideo = false };
+                                              Motion = MotionDensity.Full, GroundFxDensity = 1f, CullOffscreenVideo = false, Shadows = ShadowSet.Painterly, CloudShadow = 1f };
             }
         }
 
@@ -204,35 +218,87 @@ namespace Ochrebound.Core.Performance
         public static int SwapInterval(float displayHz, int cap)
         {
             if (cap <= 0 || displayHz <= 1f) return 1;
-            for (int n = 1; n <= 8; n++) if (displayHz / n <= cap * 1.2f) return n;
+            for (int n = 1; n <= 8; n++) if (displayHz / n <= cap * 1.2f * (1f + HzSlack)) return n;
             return 8;
         }
+
+        /// <summary>How far a reported refresh may sit over its nominal rate and still count as that rate. Real panels report
+        /// a hair over: the owner's "144 Hz" laptop is 580080000/4028320 = 144.00047 Hz, which put a 60 cap on every 3rd
+        /// refresh (48 fps instead of 72) and a 30 cap off vsync altogether (29 Nov 2026, measured in the Win64 player).</summary>
+        public const float HzSlack = 1e-3f;
     }
 
+    /// <summary>What the watchdog says after a frame.</summary>
+    public enum WatchdogVerdict { Hold = 0, StepDown = 1, StepUp = 2 }
+
     /// <summary>
-    /// The silent frame-rate watchdog (Auto mode): if the rolling 4 s average stays under 24 fps (frame time over 42 ms),
-    /// step down one tier, then give the new tier 6 s before judging again. It never steps up on its own.
+    /// The silent frame-rate watchdog (Auto mode), with asymmetric hysteresis (owner, 28 Nov 2026: step down on a sustained
+    /// breach, hold long before ever stepping up, and never let a borderline laptop ping-pong):
+    ///   * down: over a whole Window (4.5 s) more than 5 % of the frames take longer than 1.5x the tier's frame budget (the
+    ///     95th percentile is over it: a stutter the mean hides counts), judged only once the tier has had Settle (6 s);
+    ///   * up: only where the real work of a frame is known (desktop: the larger of CPU and GPU time from the engine's
+    ///     frame timings; a browser gives none, so the web never steps up): after UpHold (25 s) since the last change, and
+    ///     UpHold of continuous proof that the work stays under UpHeadroom (60 %) of the richer tier's budget with no
+    ///     slow frames, i.e. the richer tier would still keep 20-30 % in hand;
+    ///   * ping-pong cap: at most MaxUps step-ups a session, and a step down within PingPongWindow (60 s) of a step up
+    ///     locks step-ups for the rest of the session.
+    /// Counting is incremental (a ring of the last frames with their flags), allocation-free after construction.
     /// </summary>
     public sealed class FrameWatchdog
     {
-        public const float Window = 4f, MinFps = 24f, Settle = 6f;
-        readonly float[] dts = new float[1024];               // 4 s at up to 250 fps
-        int start, count; float sum, sinceChange;
+        public const float Window = 4.5f, Settle = 6f, SlowFactor = 1.5f, SlowShare = 0.05f;
+        public const float UpHold = 25f, UpHeadroom = 0.6f, PingPongWindow = 60f;
+        public const int MaxUps = 2;
+        const int N = 4096;                                   // 4.5 s at up to ~900 fps
+        readonly float[] dts = new float[N];
+        readonly bool[] slow = new bool[N], roomy = new bool[N];
+        int start, count, slowCount, roomyCount; float sum, sinceChange, healthyFor, clock, lastUpAt = float.NegativeInfinity;
 
-        public void Reset() { start = count = 0; sum = 0f; sinceChange = 0f; }
+        public int Ups { get; private set; }
+        public bool UpLocked { get; private set; }
+        /// <summary>Share of the window's frames over 1.5x the budget (0..1), for diagnostics and tests.</summary>
+        public float SlowFraction => count > 0 ? (float)slowCount / count : 0f;
+        public float HealthyFor => healthyFor;
 
-        /// <summary>Feed one frame; true when the tier should step down now.</summary>
-        public bool Step(float dt)
+        /// <summary>Forget the frames (a new tier, a pause, focus back). The session's step-up count and lock stay.</summary>
+        public void Reset() { start = count = slowCount = roomyCount = 0; sum = 0f; sinceChange = 0f; healthyFor = 0f; }
+
+        /// <summary>The original single-budget form (a 60 fps tier, no work time): true when the tier should step down.</summary>
+        public bool Step(float dt) => Step(dt, 1f / 60f, 0f, -1f) == WatchdogVerdict.StepDown;
+
+        /// <summary>Feed one frame. budget: the active tier's frame budget (s); upBudget: the richer tier's budget, 0 when
+        /// there is none to go back to; work: the frame's real work (s, the larger of CPU and GPU), negative when unknown.</summary>
+        public WatchdogVerdict Step(float dt, float budget, float upBudget, float work)
         {
-            if (dt <= 0f || dt > 1f) return false;              // a hitch from loading or a paused tab is not a trend
-            sinceChange += dt;
-            int n = dts.Length;
-            if (count == n) { sum -= dts[start]; start = (start + 1) % n; count--; }
-            dts[(start + count) % n] = dt; count++; sum += dt;
-            while (count > 1 && sum - dts[start] >= Window) { sum -= dts[start]; start = (start + 1) % n; count--; }   // the last Window s
-            if (sinceChange < Settle || sum < Window * 0.95f) return false;
-            if (count / sum < MinFps) { Reset(); return true; }
-            return false;
+            if (dt <= 0f || dt > 1f || budget <= 0f) return WatchdogVerdict.Hold;   // a load hitch or a paused tab is not a trend
+            clock += dt; sinceChange += dt;
+            bool isSlow = dt > budget * SlowFactor;
+            bool isRoomy = upBudget > 0f && work >= 0f && work <= upBudget * UpHeadroom && !isSlow;
+            if (count == N) Drop();
+            int i = (start + count) % N;
+            dts[i] = dt; slow[i] = isSlow; roomy[i] = isRoomy; count++; sum += dt;
+            if (isSlow) slowCount++; if (isRoomy) roomyCount++;
+            while (count > 1 && sum - dts[start] >= Window) Drop();                   // the last Window seconds
+            bool full = sum >= Window * 0.95f;
+            if (!full || sinceChange < Settle) { healthyFor = 0f; return WatchdogVerdict.Hold; }
+            if ((float)slowCount / count > SlowShare)
+            {
+                if (clock - lastUpAt < PingPongWindow) UpLocked = true;               // it could not hold what it stepped up to
+                Reset(); return WatchdogVerdict.StepDown;
+            }
+            bool healthy = upBudget > 0f && slowCount == 0 && roomyCount == count;
+            healthyFor = healthy ? healthyFor + dt : 0f;
+            if (healthy && !UpLocked && Ups < MaxUps && sinceChange >= UpHold && healthyFor >= UpHold)
+            {
+                Ups++; lastUpAt = clock; Reset(); return WatchdogVerdict.StepUp;
+            }
+            return WatchdogVerdict.Hold;
+        }
+
+        void Drop()
+        {
+            sum -= dts[start]; if (slow[start]) slowCount--; if (roomy[start]) roomyCount--;
+            start = (start + 1) % N; count--;
         }
     }
 }

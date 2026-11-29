@@ -196,3 +196,67 @@ Built across sessions 9f7c6c3c -> c8bfdb49 -> 86cc1e87 -> f6e941f3 -> 11923179 -
 - **Open for Stage B (measured, not hidden)**: frame cost is up on the new street (render p99 13.9 ms vs 7.2 at 144 Hz,
   ~1 % of frames take two refreshes) with 3-7 single-frame giant skips per ~70 s vs 0-1 before; first paint 1.8 s; the
   teaser's stream is aborted by SKIP (one `net::ERR_ABORTED`); Unity's deprecation warning on the manual save sync.
+
+## Stage B of the 28 Nov milestone: shadows, places, the loader, the air, and the frame
+
+Built across sessions c5579595 -> d81d6364 -> 81d43279 (handoff notes `D:\ochrebound-handoff\PROGRESS_*.md`; every choice
+made while the owner was away is listed for his yes/no in `D:\ochrebound-handoff\SELF_RULES_AUDIT.md`).
+
+- **Loader**: the rig-rendered runner was dropped; the new one is a 2D ink sprint with a red scarf (rotoscoped from a
+  Flow sprint clip by `tools/art/shadow_spinner.py`: loop found by silhouette IoU, SDF edges, centre-of-mass and
+  baseline locks; 12 drawings, 0.62 s; 10.7 KB + 1.2 KB). Web: painted at frame 0 (inline, `translate3d` + `steps(12)`,
+  compositor-only), dust flecks, an ink horizon, a Kiln-Swift glide, three manuscript lines, a 26 px ink mark for any
+  stall over 400 ms. Windows: the same strip (`LoaderRunner`, `RawImage.uvRect`, unscaled time), `InkMark` for the
+  Postcard and Options' Save.
+- **Places**: PlaceLedger cards redrawn on a vellum ribbon with eight sigils (legible over any sky); the credit
+  "IBRAHIM SULTAN / presents" on the title and a ~1.85 s opening leaf before the teaser (web and Windows).
+- **Shadows**: OchreShadowSystem, one merged coverage per tier (Eco contact only -> Painterly High with birds, hearth
+  throws and the giant's laugh-shadow); `QualityTiers.ShadowSet`; WorldLit's cloud cut.
+- **Nature**: NatureFX (fog, chimney smoke, tumbling fig leaves, embers, chalk dust; two CC0 templates, see
+  ASSET_LICENSES), Chalk-Moths settling at still boots, the air warming toward the Eastern Scar in the print.
+- **Audit fixes**: SKIP no longer aborts the teaser's request (MSE playback); the save sync uses autoSync + queued
+  persist (no deprecation warning); the pause freezes into an owned RT; hidden UI draws nothing (per-page canvases gated);
+  web font subsets gained the arrows the controls page uses + a font-coverage gate; Windows "Pictures → Ochrebound";
+  the vista's dark slab and the L1 aqueduct fragment repainted; Ashkar-Dun's loops given 16 rows of air below for the
+  border audit's giant margin.
+- **The frame (session 81d43279), measured in the Windows player, focused, 2560x1440, GTX 1660 Ti, 144.000477 Hz**:
+  - Every Windows QA route (`-ochre-spawn/-perf/-capture/-script`) had hung on the Boot leaf since Stage A's Boot scene:
+    MenuRoot now loads the street for them (players never take that branch).
+  - GcProbe could only print a false "0 B/frame" in a release player (Unity has no per-frame GC counter there): it now
+    reports null + gc_valid:false, and the per-frame GC comes from a Development twin of the same code. It also records
+    draw calls, SetPass calls, heap and process memory, collections, and (opt-in) the engine's frame timings.
+  - Garbage, found with the Deep Profiler in the editor and in the player: the hidden Options page serialised the
+    settings and rebuilt ~15 text meshes every frame (~5.5 KB, 70 allocations); a capturing lambda per wind step in
+    VerletChain2D and ScarfRibbon; `Mathf.Max(a, b, c)` (params array) in PlaceLedger; clip names concatenated each frame
+    while gazing; a collider name read per footfall; `Sprite.texture` making a fresh wrapper per call in the player
+    (shadows, dyes); the porter's drawings read lazily. All rewritten without garbage, behaviour unchanged.
+  - Frame pacing: the panel reports 144.000477 Hz, a hair over nominal, so a 60 cap rendered every 3rd refresh (48 fps)
+    and a 30 cap fell off vsync. `HardwareClassifier.HzSlack` (0.1 %) fixes it: Balanced and Painterly High now hold 72 fps.
+
+| Win64 tier | Before (Stage B code, boot+probe fixes only) | After |
+|---|---|---|
+| Eco | 30 fps off vsync, dt p50/p95/p99 33.33/33.35/33.47 ms; 140/62 draw/SetPass; 12 GCs in 45 s; **9,149 B and 110 allocations every frame** (Development twin) | 36 fps on vsync, 27.78/27.78/27.79 ms; GPU p50/p99 4.80/6.41 ms; 139/62; 0 GCs; 1,584 of 1,617 frames 0 B (26.9 B/frame mean, event spikes only) |
+| Laptop Cool | 48 fps, 20.83/20.84/20.84; 148/71; 17 GCs | 48 fps, 20.83/20.84/20.84; work p50/p99 1.63/6.34 ms; 148/70; 2,126 of 2,161 frames 0 B (20.5 B/frame), 1 GC |
+| Balanced | 48 fps (cap 60), 20.83/20.84/20.84; 158/80; 17 GCs | **72 fps**, 13.89/13.89/13.89; work 2.67/3.01 ms; 158/80; 3,147 of 3,184 frames 0 B (13.9 B/frame), 0 GCs |
+| Painterly High | 48 fps (cap 60), 20.83/20.84/20.84; 161/84; 17 GCs | **72 fps**, 13.89/13.89/13.90; work 2.56/2.87 ms; 160/81; 3,194 of 3,229 frames 0 B (13.7 B/frame), 0 GCs |
+
+  Soak, Painterly High, 300 s (21,568 frames): 72 fps held (p50/p95/p99 13.89 ms), work p99 3.02 ms, 0 GCs, process
+  private memory +12.7 MB from 25 s to 296 s (flat after ~2 min), handles flat; Player.log 0 errors, 0 exceptions.
+  Not hidden: at 72 fps (13.9 ms budget) 0.1-0.3 % of frames slip to 3-5 refreshes, mostly in the first ~30 s after the
+  street goes live (the giants' first clips); at identical 48 fps pacing the after build has 0 slips, exactly like before.
+  The D3D12 shutdown note "Unreleased evictable resource 8,847,360 B" remains in every Stage B run, even one that never
+  left the Boot scene (Stage A: 6,553,600 B): not the pause RT; its source is still to be found.
+- **Visual review** (Gemini, Deeper analysis / Neon, thinking High, 9 sheets of 4K captures): tiers and nature SHIP;
+  fixed: the place cards' right rule half was mirrored onto the left (through the sigil): it now draws out to both sides
+  with a clear gap; the opening leaf's vellum is firmer (the sketch's line contrast behind the credit -19 %). Checked
+  and not changed: "clipped feet" on the runner (the soles are planted on the ground line, 4 clear rows below). Open for
+  the owner: the High Parapet vista's straight crop under Ashkar-Dun's chin and the pale strips beside the bell tower
+  (both already in Stage A's shipped vista), the Queen's matte fringe there, the ready crouch's ponytail vs the
+  runner's hair, the wordmark's D touching the sketch's ridge on the title.
+- **Gates**: EditMode 119/119; LiveStreetTests 16/16; `tier_check.mjs` all passed; `border_clip_audit.py` 219/219
+  (10,731 frames); `cut_audit.py --every 1` 0 cut frames; `kid_cleanup --check`: Kai 0, Ishia fragments 0, Ishia "hair
+  holes" 219 px and "coat pokes" 2,842 px reported as failures (the owner's 28 Nov rule; judged her design at 1:1, his
+  decision). The place-card PlayMode test arrives by placement: with D held across the Bridge card, the Input System's
+  test fixture (optimized controls + read-value caching + paranoid checks, all off in the game) logged "Cached unprocessed
+  value unexpectedly became outdated" with no game code touching key state; walking is covered by six other tests.
+  Legacy-only, not run: the SunlitMargin PlayMode tests (owner decision 28 Nov).

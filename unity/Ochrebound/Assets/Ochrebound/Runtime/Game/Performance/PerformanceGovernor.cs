@@ -21,7 +21,9 @@ namespace Ochrebound.Game.Performance
     ///   * background life (Motion: how many artisans perform at once, the ambient petals/pollen/motes/bokeh);
     ///   * ground FX density and off-screen giant clips (GiantActor.CullOffscreen);
     ///   * focus: alt-tab / minimise drops to ~8 fps at once and comes back on return (not in the editor);
-    ///   * Auto: a silent watchdog steps one tier down when the last 4 s average stays under 24 fps (Core.FrameWatchdog).
+    ///   * Auto: a silent watchdog (Core.FrameWatchdog) steps one tier down on a sustained 95th-percentile breach of the
+    ///     tier's frame budget, and back up (never above the machine's own tier) only after 25 s of measured headroom on
+    ///     desktop, at most twice a session and never again once a step up failed to hold (no ping-pong).
     /// It stands down entirely on the automation routes (performance runs, captures, scripted QA, print proofs), so they
     /// measure the game as authored.
     /// </summary>
@@ -42,8 +44,13 @@ namespace Ochrebound.Game.Performance
 
         public const int SleepFps = 8;
         readonly FrameWatchdog dog = new FrameWatchdog();
-        bool appFocused = true, pageActive = true;
-        int lastInterval = -1; float lastDpr = -1f;
+        bool appFocused = true;
+        int lastInterval = -1;
+        float budgetNow = 1f / 60f, upBudgetNow;               // the active tier's frame budget and the richer tier's (0: none)
+        static readonly FrameTiming[] timings = new FrameTiming[1];
+#if UNITY_WEBGL && !UNITY_EDITOR
+        bool pageActive = true; float lastDpr = -1f;
+#endif
 
         // what the scene had before any tier touched it (restored when the editor leaves Play mode)
         static bool captured; static float authoredScale = 1f; static int authoredMsaa = 4;
@@ -133,6 +140,9 @@ namespace Ochrebound.Game.Performance
             ApplyFrameRate();
             ApplyDpr();
             ApplyScene();
+            budgetNow = Budget(Current.FpsCap);
+            upBudgetNow = c.Preset == QualityPreset.Auto && WatchdogSteps > 0 && ActiveTier < QualityTier.PainterlyHigh
+                ? Budget(TierResolver.Resolve(ActiveTier + 1, c).FpsCap) : 0f;
             dog.Reset();
             Changed?.Invoke();
         }
@@ -149,7 +159,7 @@ namespace Ochrebound.Game.Performance
                 amb.BudgetMoving = Current.Motion == MotionDensity.Full ? authoredMoving : 1;
                 amb.BudgetStill = Current.Motion == MotionDensity.Minimal ? 1 : Current.Motion == MotionDensity.Standard ? Mathf.Max(1, authoredStill - 1) : authoredStill;
             }
-            foreach (var ps in FindObjectsByType<ParticleSystem>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+            foreach (var ps in FindObjectsByType<ParticleSystem>(FindObjectsInactive.Include))
             {
                 string n = ps.name.ToLowerInvariant();
                 if (!(n.Contains("petal") || n.Contains("pollen") || n.Contains("bokeh") || n.Contains("mote"))) continue;   // ambience only: never smoke, sparks or story light
@@ -172,7 +182,7 @@ namespace Ochrebound.Game.Performance
             if (cap <= 0) { QualitySettings.vSyncCount = 1; Application.targetFrameRate = -1; return; }
             int n = HardwareClassifier.SwapInterval(hz, cap);
             float rate = hz / n;
-            if (!Sleeping && n <= 4 && Mathf.Abs(rate - cap) <= cap * 0.2f) { QualitySettings.vSyncCount = n; Application.targetFrameRate = -1; }
+            if (!Sleeping && n <= 4 && Mathf.Abs(rate - cap) <= cap * 0.2f * (1f + HardwareClassifier.HzSlack)) { QualitySettings.vSyncCount = n; Application.targetFrameRate = -1; }
             else { QualitySettings.vSyncCount = 0; Application.targetFrameRate = cap; }
             lastInterval = n;
 #endif
@@ -183,6 +193,32 @@ namespace Ochrebound.Game.Performance
 #if UNITY_WEBGL && !UNITY_EDITOR
             float d = Current.MaxDevicePixelRatio;
             if (Mathf.Abs(d - lastDpr) > 0.001f) { lastDpr = d; try { OchreSetMaxDpr(d); } catch (Exception e) { Ochrebound.Core.Diag.Fallback("web canvas pixel ratio", e); } }
+#endif
+        }
+
+        /// <summary>A tier's frame budget (s): its cap; VSync counts as the display's rate but never asks more than 60 fps.</summary>
+        static float Budget(int cap)
+        {
+            if (cap > 0) return 1f / cap;
+            float hz = HardwareProfiler.DisplayHz;
+            return 1f / Mathf.Clamp(hz > 1f ? hz : 60f, 30f, 60f);
+        }
+
+        /// <summary>The last frame's real work (s): the larger of the main thread's work (without the wait for present), the
+        /// render thread and the GPU, from the engine's frame timings. Negative where they are not measured (the web, a
+        /// driver without GPU timings): the watchdog then never steps up.</summary>
+        static float WorkTime()
+        {
+#if UNITY_WEBGL && !UNITY_EDITOR
+            return -1f;
+#else
+            if (!FrameTimingManager.IsFeatureEnabled()) return -1f;
+            FrameTimingManager.CaptureFrameTimings();
+            if (FrameTimingManager.GetLatestTimings(1, timings) < 1) return -1f;
+            var f = timings[0];
+            double main = f.cpuMainThreadFrameTime - f.cpuMainThreadPresentWaitTime;
+            double w = Math.Max(main, Math.Max(f.cpuRenderThreadFrameTime, f.gpuFrameTime));
+            return f.gpuFrameTime > 0 && w > 0 ? (float)(w / 1000.0) : -1f;      // no GPU time: not a full measure
 #endif
         }
 
@@ -212,11 +248,19 @@ namespace Ochrebound.Game.Performance
                 dog.Reset();
             }
             if (Sleeping || Time.timeScale == 0f) { dog.Reset(); return; }
-            if ((QualityPreset)SettingsService.Current.Quality != QualityPreset.Auto || ActiveTier == QualityTier.Eco) return;
-            if (dog.Step(Time.unscaledDeltaTime))
+            if ((QualityPreset)SettingsService.Current.Quality != QualityPreset.Auto) return;
+            if (ActiveTier == QualityTier.Eco && WatchdogSteps == 0) return;      // nothing lower, nothing to give back
+            var v = dog.Step(Time.unscaledDeltaTime, budgetNow, upBudgetNow, upBudgetNow > 0f ? WorkTime() : -1f);
+            if (v == WatchdogVerdict.StepDown && ActiveTier > QualityTier.Eco)
             {
                 WatchdogSteps++;
-                Debug.Log($"[Ochrebound] frame-rate watchdog: under {FrameWatchdog.MinFps} fps for {FrameWatchdog.Window} s, stepping down from {HardwareClassifier.Label(ActiveTier)}");
+                Debug.Log($"[Ochrebound] frame-rate watchdog: over {FrameWatchdog.SlowShare:P0} of the frames slower than {budgetNow * FrameWatchdog.SlowFactor * 1000f:0} ms for {FrameWatchdog.Window} s, stepping down from {HardwareClassifier.Label(ActiveTier)}{(dog.UpLocked ? " (no more steps up this session)" : "")}");
+                Apply();
+            }
+            else if (v == WatchdogVerdict.StepUp && WatchdogSteps > 0)
+            {
+                WatchdogSteps--;
+                Debug.Log($"[Ochrebound] frame-rate watchdog: {FrameWatchdog.UpHold} s with the work under {FrameWatchdog.UpHeadroom:P0} of the richer tier's budget, stepping back up from {HardwareClassifier.Label(ActiveTier)} (step-up {dog.Ups} of {FrameWatchdog.MaxUps})");
                 Apply();
             }
         }

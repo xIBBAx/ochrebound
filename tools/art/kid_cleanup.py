@@ -11,7 +11,10 @@
      thigh pushes through the coat panel at the stride's extremes, take the coat round them.
 Edits art/build/<id>/frames/<clip>/NNN.png, NNN_n.png, NNN_m.png in place (back them up first), packed clips only.
 
-    ~/.venvs/ochrebound/bin/python -I tools/art/kid_cleanup.py kai [--check] [--sheet OUT.png] [--clips a,b]
+    ~/.venvs/ochrebound/bin/python -I tools/art/kid_cleanup.py kai [--check] [--sheet OUT.png] [--clips a,b] [--fix frag,hole,notch,poke]
+  --fix limits what is EDITED (the check still counts and reports every kind). 29 Nov 2026, Ishia: her hair "holes" are
+  the open curl loops drawn at her crown and her coat "pokes" are the cream panel her open coat shows down the front
+  (both her design, inspected at 1:1); only her stray fragments are defects: kid_cleanup.py ishia --fix frag
 """
 from __future__ import annotations
 
@@ -130,7 +133,7 @@ def coat_pokes(mat):
     return out
 
 
-def run(kid, check=False, sheet=None, only=None):
+def run(kid, check=False, sheet=None, only=None, fix=("frag", "hole", "notch", "poke")):
     K = kid.capitalize()
     atlas = json.loads((ROOT / f"unity/Ochrebound/Assets/Ochrebound/Art/Characters/{K}/{kid}_atlas.json").read_text())
     clips = [c["name"] for c in atlas["clips"]]
@@ -152,6 +155,10 @@ def run(kid, check=False, sheet=None, only=None):
                 continue
             tot["frag"] += int(fr.sum()); tot["hole"] += int(ho.sum()); tot["notch"] += int(no.sum()); tot["poke"] += int(po.sum())
             before = rgba.copy()
+            if "frag" not in fix: fr = np.zeros_like(fr)
+            if "hole" not in fix: ho = np.zeros_like(ho)
+            if "notch" not in fix: no = np.zeros_like(no)
+            if "poke" not in fix: po = np.zeros_like(po)
             if fr.any():
                 rgba[fr, 3] = 0; nrm[fr, 3] = 0; mk[fr] = 0
             if ho.any():
@@ -197,4 +204,5 @@ def run(kid, check=False, sheet=None, only=None):
 if __name__ == "__main__":
     sh = sys.argv[sys.argv.index("--sheet") + 1] if "--sheet" in sys.argv else None
     only = set(sys.argv[sys.argv.index("--clips") + 1].split(",")) if "--clips" in sys.argv else None
-    run(sys.argv[1], "--check" in sys.argv, sh, only)
+    fix = tuple(sys.argv[sys.argv.index("--fix") + 1].split(",")) if "--fix" in sys.argv else ("frag", "hole", "notch", "poke")
+    run(sys.argv[1], "--check" in sys.argv, sh, only, fix)

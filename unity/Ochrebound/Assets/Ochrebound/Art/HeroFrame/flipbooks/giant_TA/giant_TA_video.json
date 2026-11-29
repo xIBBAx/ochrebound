@@ -20,13 +20,13 @@
   488,
   -42.5531914893617,
   703,
-  204.5531914893617
+  221.5744680851064
  ],
  "tex": [
   672,
-  192,
+  208,
   661,
-  192
+  208
  ],
  "loops": [
   {
@@ -38,7 +38,7 @@
     1920,
     1080
    ],
-   "bytes": 650506
+   "bytes": 673860
   },
   {
    "key": "help_listen",
@@ -49,7 +49,7 @@
     1920,
     1080
    ],
-   "bytes": 657220
+   "bytes": 672559
   },
   {
    "key": "help_shelter",
@@ -60,7 +60,7 @@
     1920,
     1080
    ],
-   "bytes": 659168
+   "bytes": 676779
   },
   {
    "key": "help_watch",
@@ -71,7 +71,7 @@
     1920,
     1080
    ],
-   "bytes": 632500
+   "bytes": 648578
   },
   {
    "key": "laugh_grin",
@@ -82,7 +82,7 @@
     1920,
     1080
    ],
-   "bytes": 635504
+   "bytes": 645388
   },
   {
    "key": "laugh_roar",
@@ -93,7 +93,7 @@
     1920,
     1080
    ],
-   "bytes": 693712
+   "bytes": 711959
   }
  ],
  "local_m": [
@@ -103,10 +103,10 @@
  "layer_factor": 0.88,
  "ppm_tex": 135.44129235618595,
  "relief": "rest_relief.png",
- "look_radius": 0.375,
+ "look_radius": 0.34615384615384615,
  "mist_waist": [
   0.0,
-  0.1416666666666667
+  0.2076923076923077
  ],
  "cull": "strict",
  "placement": {
@@ -127,37 +127,37 @@
     "frames": 169,
     "sky_tab_texels": 39485,
     "border_texels_max": 0,
-    "bytes": 650506
+    "bytes": 673860
    },
    "help_listen": {
     "frames": 177,
     "sky_tab_texels": 39870,
     "border_texels_max": 0,
-    "bytes": 657220
+    "bytes": 672559
    },
    "help_shelter": {
     "frames": 169,
     "sky_tab_texels": 37592,
     "border_texels_max": 0,
-    "bytes": 659168
+    "bytes": 676779
    },
    "help_watch": {
     "frames": 167,
     "sky_tab_texels": 41368,
     "border_texels_max": 0,
-    "bytes": 632500
+    "bytes": 648578
    },
    "laugh_grin": {
     "frames": 169,
     "sky_tab_texels": 32985,
     "border_texels_max": 0,
-    "bytes": 635504
+    "bytes": 645388
    },
    "laugh_roar": {
     "frames": 171,
     "sky_tab_texels": 39871,
     "border_texels_max": 0,
-    "bytes": 693712
+    "bytes": 711959
    }
   }
  }

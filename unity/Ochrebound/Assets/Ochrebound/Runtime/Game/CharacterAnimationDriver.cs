@@ -419,10 +419,11 @@ namespace Ochrebound.Game
         string Bank()
         {
             if (gazeKind == "" || gazeLevel < 0.2f) return "walk";
-            string b = "walk_" + gazeKind;
-            if (gazeLevel < 0.75f && Has(b + "_h")) return b + "_h";
-            return Has(b) ? b : "walk";
+            if (gazeKind != bankKind) { bankKind = gazeKind; bankName = "walk_" + gazeKind; bankNameHalf = bankName + "_h"; }
+            if (gazeLevel < 0.75f && Has(bankNameHalf)) return bankNameHalf;
+            return Has(bankName) ? bankName : "walk";
         }
+        string bankKind, bankName, bankNameHalf;   // built once per gaze kind (concatenating them each frame was garbage)
 
         public string GazeShown => Bank();
 

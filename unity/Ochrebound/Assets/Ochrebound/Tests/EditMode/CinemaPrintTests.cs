@@ -14,6 +14,20 @@ namespace Ochrebound.Tests
         [SetUp] public void Clean() => CinemaPrint.ResetState();
         [TearDown] public void After() => CinemaPrint.ResetState();
 
+        /// <summary>The dry warm air toward the Eastern Scar (29 Nov 2026): none by the Door, all of it from the Scar on,
+        /// rising smoothly (never a step) in between.</summary>
+        [Test]
+        public void TheAirWarmsTowardTheEasternScarAndNowhereElse()
+        {
+            Assert.That(CinemaPrint.AirWarmth(13f), Is.EqualTo(0f), "the Door");
+            Assert.That(CinemaPrint.AirWarmth(CinemaPrint.AirFrom), Is.EqualTo(0f));
+            Assert.That(CinemaPrint.AirWarmth(50f), Is.GreaterThan(0.9f), "the Eastern Scar (47-53 m)");
+            Assert.That(CinemaPrint.AirWarmth(59.95f), Is.EqualTo(1f), "the Walled-Up Arch beyond it");
+            float last = 0f, maxStep = 0f;
+            for (float x = 30f; x <= 60f; x += 0.1f) { float w = CinemaPrint.AirWarmth(x); Assert.That(w, Is.GreaterThanOrEqualTo(last)); maxStep = Mathf.Max(maxStep, w - last); last = w; }
+            Assert.That(maxStep, Is.LessThan(0.02f), "no visible step over 10 cm of walking");
+        }
+
         [Test]
         public void TheTitansLaughComesInAndLiftsAgain()
         {

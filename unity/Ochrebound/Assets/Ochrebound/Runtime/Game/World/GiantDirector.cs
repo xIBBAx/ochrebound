@@ -39,6 +39,8 @@ namespace Ochrebound.Game.World
 
         System.Random rng;
         float nextNotice, lastT = -1f;
+        readonly List<GiantActor> noticeCands = new List<GiantActor>(4);
+        readonly List<float> noticeWeights = new List<float>(4);
         readonly Dictionary<GiantActor, List<int>> bags = new Dictionary<GiantActor, List<int>>();
 
         void Update() { if (Application.isPlaying) LiveStep(LiveClock.Time, Time.deltaTime); }
@@ -131,7 +133,7 @@ namespace Ochrebound.Game.World
             foreach (var g in Giants) if (g != null && g.State != GiantActor.Phase.Help) anyEngaged = true;
             if (!anyEngaged && t >= nextNotice)
             {   // one of those on screen notices someone small
-                var cands = new List<GiantActor>(); var wts = new List<float>(); float sum = 0f;
+                var cands = noticeCands; var wts = noticeWeights; cands.Clear(); wts.Clear(); float sum = 0f;   // reused lists
                 foreach (var g in Giants)
                     if (g != null && g.OnScreen(cam)) { cands.Add(g); float w = g.Titan ? TitanWeight : 1f; wts.Add(w); sum += w; }
                 if (cands.Count > 0)

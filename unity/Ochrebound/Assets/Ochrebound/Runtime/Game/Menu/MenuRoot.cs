@@ -103,6 +103,8 @@ namespace Ochrebound.Game.Menu
             BuildFilm();
             veil = MenuUi.Raw(canvasRt, "Gold", Ink.GoldVeil(), new Color(1, 1, 1, 0));
             MenuUi.Stretch((RectTransform)veil.transform);
+            BuildVeilWait();
+            BuildPresenting();
             if (!LaunchArgs.Web)
             {   // the title's own theme (audio/ost: "The Colossus Rests", approved 28 Nov 2026); on the web the page plays it
                 var clip = Resources.Load<AudioClip>("Audio/menu_theme");
@@ -130,6 +132,7 @@ namespace Ochrebound.Game.Menu
             // are static and outlive this object)
             if (film != null) { film.Stop(); PlayerInput2D.Unlock(film); }
             if (filmRt != null) { filmRt.Release(); Destroy(filmRt); }
+            if (frozenRt != null) { frozenRt.Release(); Destroy(frozenRt); frozenRt = null; }
             if (Instance == this) Instance = null;
         }
 
@@ -138,7 +141,15 @@ namespace Ochrebound.Game.Menu
             string s = SceneManager.GetActiveScene().name;
             if (s == StreetScene) NoteStart();
             if (LaunchArgs.Web) { Session.Set(PlayMode.Wander); return; }      // the page tells the mode (PageMode)
-            if (LaunchArgs.SkipMenu) { Session.Set(PlayMode.Wander); StreetMusic.FilmLead = false; StreetMusic.Known = true; return; }
+            if (LaunchArgs.SkipMenu)
+            {
+                Session.Set(PlayMode.Wander); StreetMusic.FilmLead = false; StreetMusic.Known = true;
+                // QA routes (-ochre-spawn / -perf / -capture / -script) skip the title, but the desktop player boots
+                // into the Boot scene: go straight to the street, or the run waits on the boot leaf for ever (it did,
+                // from Stage A's boot scene until 29 Nov: every Win64 QA route hung on a dark screen)
+                if (s == BootScene) SceneManager.LoadScene(StreetScene);
+                return;
+            }
             if (s == BootScene) { ShowTitle(true); StartCoroutine(LoadStreet()); }
             else { Freeze(true); ShowTitle(true); }                          // the street already here (editor Play): the title over it
         }
@@ -183,7 +194,76 @@ namespace Ochrebound.Game.Menu
         static readonly Color IronGall = new Color32(0x2A, 0x1B, 0x12, 0xFF), Walnut = new Color32(0x58, 0x3F, 0x30, 0xFF);
         static readonly Color PaperTone = new Color32(0xF3, 0xE9, 0xDC, 0xFF);
         RectTransform block, shadowPass; RawImage bleedImg; Material bleedMat; CanvasGroup blockGroup;
+        // the loading runner (the web page's .run, tools/art/shadow_spinner.py): along the title's loading rule, and on the
+        // gold while the street is still loading under it; the three manuscript lines; a far Kiln-Swift over the gold
+        LoaderRunner ruleRunner, veilRunner; CanvasGroup veilWait; RawImage veilBar; TextMeshProUGUI veilLine;
+        Image veilSwift; RectTransform veilSwiftRt; float waitT, loadA;
+        static readonly string[] LoadLines = { "Inking the Basin…", "Waking the Aqueducts…", "Opening the Ledger…" };
+        // the opening leaf (IBRAHIM SULTAN / presents / OCHREBOUND), before the teaser
+        CanvasGroup presenting;
         RectTransform[] fibres; float[] fibreSeed;
+
+        /// <summary>On the gold, while the street still loads under it (the page's #gold.wait): the progress line, the runner on
+        /// it, the three manuscript lines under it, and a far Kiln-Swift across the upper margin.</summary>
+        void BuildVeilWait()
+        {
+            var root = MenuUi.Stretch(MenuUi.Rect("Gold wait", canvasRt));
+            veilWait = MenuUi.Group(root); veilWait.alpha = 0f;
+            var line = (RectTransform)MenuUi.Raw(root, "Line", Texture2D.whiteTexture, new Color32(80, 48, 14, 46)).transform;
+            line.anchorMin = line.anchorMax = new Vector2(0.5f, 0.09f); line.pivot = new Vector2(0.5f, 0f); line.sizeDelta = new Vector2(220f, 2f); line.anchoredPosition = Vector2.zero;
+            veilBar = MenuUi.Raw(root, "Bar", Texture2D.whiteTexture, new Color32(80, 48, 14, 140));
+            var bar = (RectTransform)veilBar.transform; bar.anchorMin = bar.anchorMax = new Vector2(0.5f, 0.09f); bar.pivot = new Vector2(0f, 0f);
+            bar.anchoredPosition = new Vector2(-110f, 0f); bar.sizeDelta = new Vector2(0f, 2f);
+            veilRunner = LoaderRunner.Create(root, "Runner (gold)");
+            if (veilRunner != null) { var rr = veilRunner.Rt; rr.anchorMin = rr.anchorMax = new Vector2(0.5f, 0.09f); rr.pivot = new Vector2(0.5f, 0f); }
+            veilLine = MenuUi.Text(root, "Manuscript line", Italic, 15f, new Color32(80, 48, 14, 0), TextAlignmentOptions.Center);
+            var vl = veilLine.rectTransform; vl.anchorMin = vl.anchorMax = new Vector2(0.5f, 0.09f); vl.pivot = new Vector2(0.5f, 1f); vl.anchoredPosition = new Vector2(0f, -12f); vl.sizeDelta = new Vector2(600f, 22f);
+            veilLine.characterSpacing = 6f; veilLine.text = LoadLines[0];
+            if (style != null && style.Birds != null && style.Birds.Length > 0)
+            {
+                veilSwiftRt = MenuUi.Rect("Kiln-Swift", root);
+                veilSwift = veilSwiftRt.gameObject.AddComponent<Image>(); veilSwift.raycastTarget = false; veilSwift.preserveAspect = true;
+                veilSwift.sprite = style.Birds[0]; veilSwift.color = Ink.A(Walnut, 0f);
+                veilSwiftRt.anchorMin = veilSwiftRt.anchorMax = new Vector2(0f, 0.83f); veilSwiftRt.sizeDelta = new Vector2(31f, 16f);
+            }
+        }
+
+        /// <summary>The opening leaf (owner, 29 Nov 2026): the bookplate alone on the Folio before the teaser (the page's
+        /// #presenting): IBRAHIM SULTAN, presents, a rubric, the engraved OCHREBOUND, on a soft vellum light.</summary>
+        void BuildPresenting()
+        {
+            var root = MenuUi.Stretch(MenuUi.Rect("Presenting", canvasRt));
+            presenting = MenuUi.Group(root); presenting.alpha = 0f;
+            // a firmer vellum under the credit (Gemini's 29 Nov review: the sketch's hatching showed through the letters at ~1/3):
+            // ~81 % paper behind IBRAHIM SULTAN, near-opaque behind the mark, the Folio still breathing at the edges
+            var wash = (RectTransform)MenuUi.Raw(root, "Vellum light", Ink.Radial(), Ink.A(PaperTone, 0.96f)).transform;
+            wash.anchorMin = wash.anchorMax = new Vector2(0.5f, 0.5f); wash.sizeDelta = new Vector2(1700f, 900f);
+            var by = MenuUi.Text(root, "Ibrahim Sultan", Serif, 23f, Ink.A(IronGall, 0.86f), TextAlignmentOptions.Center);
+            by.text = "IBRAHIM SULTAN"; by.characterSpacing = 42f;
+            MenuUi.At(by.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0f, 118f), new Vector2(1200f, 32f));
+            var pr = MenuUi.Text(root, "presents", Italic, 27f, Ink.A(Walnut, 0.88f), TextAlignmentOptions.Center);
+            pr.text = "presents"; pr.characterSpacing = 5f;
+            MenuUi.At(pr.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0f, 76f), new Vector2(1200f, 36f));
+            var rule = MenuUi.Raw(root, "Rubric", Ink.Hairline(), Ink.A(Ink.Rubric, 0.75f));
+            MenuUi.At((RectTransform)rule.transform, new Vector2(0.5f, 0.5f), new Vector2(0f, 44f), new Vector2(100f, 7f));
+            if (style != null && style.Wordmark != null)
+            {
+                var mark = MenuUi.Raw(root, "OCHREBOUND (engraved)", style.Wordmark, Color.white);
+                float w = 560f, h = w * style.Wordmark.height / style.Wordmark.width;
+                MenuUi.At((RectTransform)mark.transform, new Vector2(0.5f, 0.5f), new Vector2(0f, -h * 0.5f + 8f), new Vector2(w, h));
+            }
+            else Debug.LogWarning("[Ochrebound] Resources/Menu/wordmark.png is missing: the opening leaf shows the credit without the mark");
+        }
+
+        /// <summary>The leaf: 0.5 s in, 0.9 s held, 0.45 s out (unscaled time; the film is untouched).</summary>
+        IEnumerator Presenting()
+        {
+            for (float k = 0f; k < 1f; k += Time.unscaledDeltaTime / 0.5f) { presenting.alpha = MenuUi.Ease(k); yield return null; }
+            presenting.alpha = 1f;
+            for (float k = 0f; k < 0.9f; k += Time.unscaledDeltaTime) yield return null;
+            for (float k = 0f; k < 1f; k += Time.unscaledDeltaTime / 0.45f) { presenting.alpha = 1f - MenuUi.Ease(k); yield return null; }
+            presenting.alpha = 0f;
+        }
 
         void BuildTitle()
         {
@@ -232,6 +312,14 @@ namespace Ochrebound.Game.Menu
             block = MenuUi.Rect("Words block", root);
             block.anchorMin = block.anchorMax = new Vector2(0.115f, 1f); block.pivot = new Vector2(0f, 1f); block.anchoredPosition = Vector2.zero; block.sizeDelta = new Vector2(900f, 1080f);
             blockGroup = block.gameObject.AddComponent<CanvasGroup>();
+            // the bookplate's credit (owner, 29 Nov 2026), above the engraved mark: IBRAHIM SULTAN in spaced capitals, then
+            // "presents" in walnut italic (the page's #presents); the mark itself keeps its place
+            var by = MenuUi.Text(block, "Ibrahim Sultan", Serif, 19f, Ink.A(IronGall, 0.8f), TextAlignmentOptions.TopLeft);
+            by.text = "IBRAHIM SULTAN"; by.characterSpacing = 36f;
+            MenuUi.At((RectTransform)by.transform, new Vector2(0, 1), new Vector2(2f, -44f), new Vector2(900f, 26f));
+            var presents = MenuUi.Text(block, "presents", Italic, 23f, Ink.A(Walnut, 0.86f), TextAlignmentOptions.TopLeft);
+            presents.text = "presents"; presents.characterSpacing = 4f;
+            MenuUi.At((RectTransform)presents.transform, new Vector2(0, 1), new Vector2(3f, -72f), new Vector2(900f, 30f));
             // everything above the drawing's aqueduct (its left end sits ~58 % down, ~22 % in): measured on the live page
             if (style != null && style.Wordmark != null)
             {   // the engraved logotype (owner, 28 Nov 2026: a master letterer's mark, never typed in a text box)
@@ -268,12 +356,15 @@ namespace Ochrebound.Game.Menu
             // the drift's order (Gemini's spec): the note, the unchosen words, the chosen word, the rubric and creed, the title
             titleDrift.Add((RectTransform)titleWords.Note.transform, () => 0f);
             for (int i = 0; i < titleWords.Items.Count; i++) { int k = i; titleDrift.Add(titleWords.Items[i].Row, () => 1f + (titleWords.Sel == k ? 0.5f : 0f) + k * 0.01f); }
-            titleDrift.Add(ruleRt, () => 3f).Add(creedRt, () => 3.5f).Add(titleRt, () => 4f);
+            titleDrift.Add(ruleRt, () => 3f).Add(creedRt, () => 3.5f).Add(titleRt, () => 4f)
+                      .Add((RectTransform)presents.transform, () => 4.2f).Add((RectTransform)by.transform, () => 4.4f);
             loadLine = MenuUi.Text(block, "Loading", Italic, 20f, Ink.A(Walnut, 0f), TextAlignmentOptions.BottomLeft);
             loadLine.rectTransform.anchorMin = loadLine.rectTransform.anchorMax = loadLine.rectTransform.pivot = new Vector2(0, 0);
             loadLine.rectTransform.anchoredPosition = new Vector2(4f, 64f); loadLine.rectTransform.sizeDelta = new Vector2(700f, 30f);
             loadRule = MenuUi.Raw(block, "Loading rule", Ink.Hairline(), Ink.A(Ink.Rubric, 0f));
             var lr = (RectTransform)loadRule.transform; lr.anchorMin = lr.anchorMax = lr.pivot = new Vector2(0, 0); lr.anchoredPosition = new Vector2(4f, 52f); lr.sizeDelta = new Vector2(0f, 7f);
+            ruleRunner = LoaderRunner.Create(block, "Runner (loading)");
+            if (ruleRunner != null) { var rr = ruleRunner.Rt; rr.anchorMin = rr.anchorMax = new Vector2(0, 0); rr.pivot = new Vector2(0.5f, 0f); }
         }
 
         void BuildPause()
@@ -423,7 +514,7 @@ namespace Ochrebound.Game.Menu
             for (float k = 0f; k < 1f; k += Time.unscaledDeltaTime / 0.45f) { if (blockGroup != null) blockGroup.alpha = 1f - MenuUi.Ease(k); yield return null; }
             if (blockGroup != null) blockGroup.alpha = 0f;
             bool filmed = teaser && !LaunchArgs.Web;
-            if (filmed) yield return PlayFilm();
+            if (filmed) { yield return Presenting(); yield return PlayFilm(); }
             if (!filmed && bleedImg != null && titleGroup.alpha > 0.5f && !SettingsService.Current.ReducedMotion)
             {
                 bleedImg.enabled = true;
@@ -519,16 +610,19 @@ namespace Ochrebound.Game.Menu
             PlayerInput2D.Unlock(film, 0.3f);
         }
 
-        RawImage frozenImg; Material sketchMat; Texture2D frozenTex; float sketch;
+        RawImage frozenImg; Material sketchMat; RenderTexture frozenRt; float sketch;
 
         /// <summary>Esc in the street: the frame freezes and is drawn into the manuscript (Shaders/UI/SepiaSketch: its values
-        /// to iron-gall and parchment, its edges inked; Gemini's spec), the pause page over it.</summary>
+        /// to iron-gall and parchment, its edges inked; Gemini's spec), the pause page over it.
+        /// The frozen frame is the street camera rendered once into a target this page owns (29 Nov 2026), never a screen
+        /// capture: ScreenCapture.CaptureScreenshotAsTexture read the frame back to the CPU and up again (a hitch on Esc) through
+        /// an engine read-back buffer the game cannot free (the Win64 log's "Unreleased evictable resource (6,553,600 B)"
+        /// appeared with the pause page); and the place cards and notes no longer freeze into the sketch.</summary>
         IEnumerator PauseIn()
         {
             busy = true;
             yield return new WaitForEndOfFrame();
-            if (frozenTex != null) Destroy(frozenTex);
-            frozenTex = ScreenCapture.CaptureScreenshotAsTexture();
+            FreezeFrame();
             if (frozenImg == null && style != null && style.SketchMaterial != null)
             {
                 frozenImg = MenuUi.Raw(canvasRt, "Frozen frame", null, Color.white);
@@ -537,7 +631,7 @@ namespace Ochrebound.Game.Menu
                 sketchMat = new Material(style.SketchMaterial) { name = "Sepia sketch (live)" };
                 frozenImg.material = sketchMat;
             }
-            if (frozenImg != null) { frozenImg.texture = frozenTex; frozenImg.enabled = true; sketch = 0f; }
+            if (frozenImg != null) { frozenImg.texture = frozenRt; frozenImg.enabled = frozenRt != null; sketch = 0f; }
             page = Page.Pause; Freeze(true);
             if (StreetMusic.Instance != null) StreetMusic.Instance.Muffle(true);    // the same music, muffled under the sketch
             pauseWords.Layout(4f, -372f); pauseWords.Sel = 0;
@@ -557,17 +651,33 @@ namespace Ochrebound.Game.Menu
         }
 
         /// <summary>Keep a Postcard (Pause, or P in the street): the view without any page over it, saved for the player.</summary>
-        void KeepPostcard()
+        void KeepPostcard() => Postcard.KeepAsync(PostcardKept);
+
+        void PostcardKept(string where)
         {
-            string where = Postcard.Keep();
             keptT = t;
             keptLine.text = where != null ? "Postcard kept  \u00B7  " + where : "The postcard could not be kept on this machine.";
         }
 
         void ClearFrozen()
         {
-            if (frozenImg != null) frozenImg.enabled = false;
-            if (frozenTex != null) { Destroy(frozenTex); frozenTex = null; }
+            if (frozenImg != null) { frozenImg.enabled = false; frozenImg.texture = null; }
+            if (frozenRt != null) { frozenRt.Release(); Destroy(frozenRt); frozenRt = null; }
+        }
+
+        /// <summary>The street camera's view this frame, rendered into frozenRt (made at the screen's size; a resize while
+        /// paused keeps the old frame stretched to fit, as the screenshot did).</summary>
+        void FreezeFrame()
+        {
+            var cam = Camera.main;
+            if (cam == null) { Debug.LogWarning("[Ochrebound] pause: no street camera to freeze; the pause page shows over the live view"); return; }
+            int w = Mathf.Max(64, Screen.width), h = Mathf.Max(64, Screen.height);
+            if (frozenRt != null && (frozenRt.width != w || frozenRt.height != h)) { frozenRt.Release(); Destroy(frozenRt); frozenRt = null; }
+            if (frozenRt == null) { frozenRt = new RenderTexture(w, h, 24, RenderTextureFormat.ARGB32, RenderTextureReadWrite.sRGB) { name = "Frozen frame" }; frozenRt.Create(); }
+            var prev = cam.targetTexture;
+            try { cam.targetTexture = frozenRt; cam.Render(); }
+            catch (System.Exception e) { Ochrebound.Core.Diag.Fallback("freezing the street for the pause page", e); }
+            finally { cam.targetTexture = prev; }
         }
 
         void SwitchMode(PlayMode m)
@@ -730,6 +840,7 @@ namespace Ochrebound.Game.Menu
                 if (!want && menuMusic.volume <= 0f && menuMusic.isPlaying) menuMusic.Stop();
             }
             if (titleGroup.alpha > 0f) { titleWords.Tick(dt); if (page == Page.Story || storyWords.Items[0].Lit > 0f) storyWords.Tick(dt); TickPainting(dt); TickLoading(dt); }
+            TickVeilWait(dt);
             if (pauseGroup.alpha > 0f) pauseWords.Tick(dt);
             if (frozenImg != null && frozenImg.enabled)
             {
@@ -738,13 +849,42 @@ namespace Ochrebound.Game.Menu
             }
         }
 
+        /// <summary>The gold's wait: shown only while the street is still loading under an opaque gold.</summary>
+        void TickVeilWait(float dt)
+        {
+            bool want = busy && veil.color.a >= 0.99f && loadOp != null && !loaded;
+            veilWait.alpha = Mathf.MoveTowards(veilWait.alpha, want ? 1f : 0f, dt / 0.4f);
+            if (veilWait.alpha <= 0f) { waitT = 0f; return; }
+            waitT += dt;
+            ((RectTransform)veilBar.transform).sizeDelta = new Vector2(220f * loadProgress, 2f);
+            if (veilRunner != null) veilRunner.Tick(dt, 0.92f, new Vector2(-110f + 220f * loadProgress, 0f));
+            int li = (int)(waitT / 2.6f) % LoadLines.Length; float lp = waitT % 2.6f;
+            veilLine.text = LoadLines[li];
+            veilLine.color = new Color32(80, 48, 14, (byte)(184f * Mathf.Clamp01(lp / 0.25f) * Mathf.Clamp01((2.6f - lp) / 0.25f)));
+            if (veilSwift != null)
+            {   // one glide every 19 s, whisper-faint; still under Reduced Motion and Eco (then it simply is not shown)
+                bool still = LoaderRunner.Still;
+                float g = (waitT - 1.5f) / 19f; g -= Mathf.Floor(g);
+                float w = canvasRt.rect.width;
+                veilSwiftRt.anchoredPosition = new Vector2(-40f + g * (w + 80f), -18f * Mathf.Sin(g * Mathf.PI));
+                float fa = Mathf.Clamp01(g / 0.06f) * Mathf.Clamp01((1f - g) / 0.12f) * 0.34f;
+                veilSwift.color = Ink.A(Walnut, still || waitT < 1.5f ? 0f : fa);
+                veilSwift.sprite = style.Birds[(int)(waitT / 0.64f * style.Birds.Length) % style.Birds.Length];
+            }
+        }
+
         void TickLoading(float dt)
         {
             bool show = loadOp != null && !loaded;
-            float a = Mathf.MoveTowards(loadLine.color.a, show ? 0.85f : 0f, dt * 1.5f);
-            loadLine.color = Ink.A(Ink.Brown, a); loadRule.color = Ink.A(Ink.Rubric, a * 0.8f);
-            loadLine.text = $"Preparing the basin  ·  {Mathf.RoundToInt(loadProgress * 100f)} %";
+            float a = loadA = Mathf.MoveTowards(loadA, show ? 0.85f : 0f, dt * 1.5f);   // its own state: the line's colour also carries its fade
+            loadRule.color = Ink.A(Ink.Rubric, a * 0.8f);
+            // the three manuscript lines, one at a time (2.6 s each, 0.25 s fades): the page's #glines
+            int li = (int)(t / 2.6f) % LoadLines.Length; float lp = t % 2.6f;
+            float la = Mathf.Clamp01(lp / 0.25f) * Mathf.Clamp01((2.6f - lp) / 0.25f);
+            loadLine.text = LoadLines[li];
+            loadLine.color = Ink.A(Ink.Brown, a * la);
             ((RectTransform)loadRule.transform).sizeDelta = new Vector2(220f * loadProgress, 7f);
+            if (ruleRunner != null) ruleRunner.Tick(dt, a / 0.85f, new Vector2(4f + 220f * loadProgress, 52f + 1.5f));
         }
 
         void TickPainting(float dt)

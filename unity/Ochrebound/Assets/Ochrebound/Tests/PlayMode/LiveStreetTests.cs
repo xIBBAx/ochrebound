@@ -2,9 +2,14 @@ using System.Collections;
 using System.Collections.Generic;
 using System.Reflection;
 using NUnit.Framework;
+using Ochrebound.Core.Performance;
 using Ochrebound.Game;
+using Ochrebound.Game.Audio;
 using Ochrebound.Game.Menu;
+using Ochrebound.Game.Performance;
+using Ochrebound.Game.Rendering;
 using Ochrebound.Game.World;
+using TMPro;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.SceneManagement;
@@ -22,7 +27,7 @@ namespace Ochrebound.Tests
     public class LiveStreetTests : InputTestFixture
     {
         const string StreetPath = "Assets/Ochrebound/Scenes/HeroFrame_OldQuarter.unity";
-        Keyboard kb; string savedSettings; bool hadSettings;
+        Keyboard kb; string savedSettings; bool hadSettings; string settingsFile; bool hadSettingsFile;
 
         public override void Setup()
         {
@@ -31,6 +36,9 @@ namespace Ochrebound.Tests
             GameControls.Ensure();
             Time.captureDeltaTime = 1f / 60f;
             hadSettings = PlayerPrefs.HasKey("ochre.settings"); savedSettings = PlayerPrefs.GetString("ochre.settings", "");
+            // the settings live in their own file (28 Nov 2026): a test that presses Save must leave the player's file as it was
+            hadSettingsFile = System.IO.File.Exists(SettingsService.FilePath);
+            settingsFile = hadSettingsFile ? System.IO.File.ReadAllText(SettingsService.FilePath) : null;
         }
 
         public override void TearDown()
@@ -38,6 +46,8 @@ namespace Ochrebound.Tests
             if (MenuRoot.Instance != null) Object.DestroyImmediate(MenuRoot.Instance.gameObject);
             Time.captureDeltaTime = 0f; Time.timeScale = 1f; AudioListener.pause = false;
             if (hadSettings) PlayerPrefs.SetString("ochre.settings", savedSettings); else PlayerPrefs.DeleteKey("ochre.settings");
+            if (hadSettingsFile) System.IO.File.WriteAllText(SettingsService.FilePath, settingsFile);
+            else if (System.IO.File.Exists(SettingsService.FilePath)) System.IO.File.Delete(SettingsService.FilePath);
             PlayerPrefs.Save(); SettingsService.Load(); SettingsService.Apply();
             base.TearDown();
         }
@@ -338,5 +348,348 @@ namespace Ochrebound.Tests
             Assert.That(kai.Embedded(kai.Position), Is.False);
             Object.Destroy(wall);
         }
+        // ------------------------------------------------------------------------------------------------ Stage B (29 Nov)
+        /// <summary>The menu's Esc, ten times in quick succession while she walks, jumps and the town shudders: every
+        /// pause catches the world where it was, every resume carries on from the same instant (< 0.05 s), the frozen
+        /// frame is released each time, and the music is never left muffled.</summary>
+        [UnityTest]
+        public IEnumerator TenRapidPausesMidWalkJumpAndShockwaveStayContinuous()
+        {
+            yield return Street(30f);
+            yield return MenuThenWander();
+            var se = SeismicEmpowerment.Instance;
+            Press(kb.dKey, queueEventOnly: true);
+            yield return Frames(20);
+            for (int cycle = 0; cycle < 10; cycle++)
+            {
+                if (cycle == 3 || cycle == 4) { Press(kb.spaceKey, queueEventOnly: true); yield return Frames(6); }   // mid-jump
+                if (cycle == 5) se.Feel(Titan("Orom-Bael"));                                                         // mid-shockwave
+                if (cycle == 6) yield return Frames(20);
+                float before = LiveClock.Time;
+                yield return Tap(kb.escapeKey);
+                for (int i = 0; i < 90 && Time.timeScale > 0f; i++) yield return null;
+                Assert.That(Time.timeScale, Is.EqualTo(0f), $"pause {cycle + 1} took");
+                float held = LiveClock.Time;
+                Assert.That(held - before, Is.InRange(0f, 0.08f), $"pause {cycle + 1} catches the world where it was");
+                yield return Frames(4);
+                Assert.That(LiveClock.Time, Is.EqualTo(held), $"pause {cycle + 1}: world time stands still");
+                if (cycle == 3 || cycle == 4) Release(kb.spaceKey, queueEventOnly: true);
+                yield return Tap(kb.escapeKey);
+                for (int i = 0; i < 90 && Time.timeScale < 1f; i++) yield return null;
+                Assert.That(Time.timeScale, Is.EqualTo(1f), $"resume {cycle + 1} took");
+                Assert.That(LiveClock.Time - held, Is.InRange(0f, 0.05f), $"resume {cycle + 1} carries on from the same instant");
+                int frozen = 0; foreach (var rt in Resources.FindObjectsOfTypeAll<RenderTexture>()) if (rt.name == "Frozen frame") frozen++;
+                Assert.That(frozen, Is.EqualTo(0), $"resume {cycle + 1} released the pause's frozen frame");
+                yield return Frames(3);
+            }
+            Release(kb.dKey, queueEventOnly: true);
+            for (float k = 0f; k < 0.8f; k += Time.unscaledDeltaTime) yield return null;
+            Assert.That(MenuRoot.Blocking, Is.False);
+            Assert.That(AudioListener.pause, Is.False, "audio is not left paused");
+            if (StreetMusic.Instance != null) Assert.That(StreetMusic.Instance.MuffleAmount, Is.EqualTo(0f), "the music is not left muffled");
+            var (ishia, _) = Kids();
+            Assert.That(ishia.Embedded(ishia.Position), Is.False, "she is standing, not caught in the stone");
+        }
+
+        static int CoverageTargets()
+        {
+            int n = 0; foreach (var rt in Resources.FindObjectsOfTypeAll<RenderTexture>()) if (rt != null && rt.name.StartsWith("Shadow coverage")) n++;
+            return n;
+        }
+
+        static IEnumerator Tier(QualityPreset p)
+        {
+            SettingsService.Preview(s => s.Quality = (int)p);
+            yield return null; yield return null;
+            Assert.That(PerformanceGovernor.ActiveTier, Is.EqualTo((QualityTier)(int)p), $"{p} applied");
+        }
+
+        /// <summary>Eco, Painterly High, Discard and Save, round and round: each tier draws its own shadow set and nature,
+        /// Eco keeps no shadow target, the targets never pile up (released on every change), Discard returns to the saved
+        /// tier and Save keeps the one on screen.</summary>
+        [UnityTest]
+        public IEnumerator TierSwitchingDiscardAndSaveLeaveNoTargetsBehind()
+        {
+            yield return Street(36f);
+            yield return MenuThenWander();
+            Assert.That(OchreShadowSystem.Instance, Is.Not.Null, "the merged shadows joined the street");
+            Assert.That(NatureFX.Instance, Is.Not.Null, "the nature joined the street");
+            SettingsService.Set(s => s.Quality = (int)QualityPreset.Balanced);       // the saved tier for Discard
+            yield return Frames(2);
+            for (int round = 0; round < 5; round++)
+            {
+                yield return Tier(QualityPreset.Eco);
+                yield return Frames(30);
+                Assert.That(OchreShadowSystem.Active, Is.EqualTo(ShadowSet.Contact), "Eco: contact shadows only");
+                Assert.That(OchreShadowSystem.HasTarget, Is.False, "Eco keeps no shadow target");
+                Assert.That(CoverageTargets(), Is.EqualTo(0), "Eco: every shadow target released");
+                Assert.That(NatureFX.LiveParticles, Is.EqualTo(0), "Eco: no fog, leaves, embers or chalk");
+                yield return Tier(QualityPreset.PainterlyHigh);
+                yield return Frames(30);
+                Assert.That(OchreShadowSystem.Active, Is.EqualTo(ShadowSet.Painterly));
+                Assert.That(OchreShadowSystem.HasTarget, Is.True, "Painterly High renders its coverage");
+                Assert.That(CoverageTargets(), Is.InRange(1, 2), "one coverage target (+ its blur), never a pile");
+                Assert.That(OchreShadowSystem.DrawnSilhouettes, Is.GreaterThan(0), "the children cast silhouettes");
+                SettingsService.Revert();                                             // Discard
+                yield return Frames(30);
+                Assert.That(PerformanceGovernor.ActiveTier, Is.EqualTo(QualityTier.Balanced), "Discard returns to the saved tier");
+                Assert.That(OchreShadowSystem.Active, Is.EqualTo(ShadowSet.Street));
+                Assert.That(CoverageTargets(), Is.InRange(1, 2));
+                yield return Tier(QualityPreset.LaptopCool);
+                yield return Frames(10);
+                Assert.That(OchreShadowSystem.Active, Is.EqualTo(ShadowSet.Heroes), "Laptop Cool: the children's silhouettes");
+                SettingsService.Commit();                                             // Save
+                Assert.That(SettingsService.Dirty, Is.False, "saved");
+                SettingsService.Set(s => s.Quality = (int)QualityPreset.Balanced);
+                yield return Frames(10);
+            }
+            Assert.That(CoverageTargets(), Is.InRange(1, 2), "after twenty switches: still one target (+ blur)");
+        }
+
+        /// <summary>The fog, leaves and smoke hold still in the pause, exactly (the air's particles live on scaled time).</summary>
+        [UnityTest]
+        public IEnumerator NatureHoldsStillInThePause()
+        {
+            yield return Street(13f);
+            yield return MenuThenWander();
+            yield return Tier(QualityPreset.PainterlyHigh);
+            for (int i = 0; i < 360 && NatureFX.LiveParticles < 4; i++) yield return null;
+            Assert.That(NatureFX.LiveParticles, Is.GreaterThanOrEqualTo(4), "the air is alive on Painterly High");
+            var systems = new List<ParticleSystem>();
+            foreach (var ps in NatureFX.Instance.GetComponentsInChildren<ParticleSystem>()) if (ps.particleCount > 0) systems.Add(ps);
+            foreach (var ps in Object.FindObjectsByType<ParticleSystem>()) if (ps.particleCount > 0 && ps.name.StartsWith("Leaves") && !systems.Contains(ps)) systems.Add(ps);
+            Assert.That(systems.Count, Is.GreaterThan(0));
+            yield return Tap(kb.escapeKey);
+            for (int i = 0; i < 90 && Time.timeScale > 0f; i++) yield return null;
+            Assert.That(Time.timeScale, Is.EqualTo(0f));
+            var before = new List<Vector3[]>();
+            var buf = new ParticleSystem.Particle[256];
+            foreach (var ps in systems) { int n = ps.GetParticles(buf); var p = new Vector3[n]; for (int k = 0; k < n; k++) p[k] = buf[k].position; before.Add(p); }
+            yield return Frames(90);
+            for (int s = 0; s < systems.Count; s++)
+            {
+                int n = systems[s].GetParticles(buf);
+                Assert.That(n, Is.EqualTo(before[s].Length), $"{systems[s].name}: none born or lost in the pause");
+                for (int k = 0; k < n; k++) Assert.That(buf[k].position, Is.EqualTo(before[s][k]), $"{systems[s].name}: particle {k} holds still");
+            }
+            yield return Tap(kb.escapeKey);
+            for (int i = 0; i < 90 && Time.timeScale < 1f; i++) yield return null;
+        }
+
+        /// <summary>W at the stair's foot climbs to the High Parapet, which names itself on arrival; S brings them down.</summary>
+        [UnityTest]
+        public IEnumerator WClimbsToTheHighParapetWhichNamesItself()
+        {
+            yield return Street(43.1f);
+            yield return MenuThenWander();
+            var path = DepthClimbPath.Instance;
+            Assert.That(path, Is.Not.Null, "the climb to the High Parapet is in the street");
+            var (ishia, kai) = Kids();
+            ishia.Teleport(new Vector2(path.FootX, Ground(path.FootX, ishia)));
+            kai.Teleport(new Vector2(path.FootX - 1.2f, Ground(path.FootX - 1.2f, kai)));
+            yield return Frames(30);
+            yield return Tap(kb.wKey);
+            bool named = false;
+            for (int i = 0; i < 900 && !(path.Vista != null && path.Vista.OnParapet && path.Vista.Settled); i++) { yield return null; named |= PlaceLedger.Showing == "parapet"; }
+            Assert.That(path.State, Is.EqualTo(DepthClimbPath.Stage.Top), "W climbed");
+            Assert.That(path.Vista.OnParapet && path.Vista.Settled, Is.True, "on the High Parapet, the crane settled");
+            for (int i = 0; i < 240 && !named; i++) { yield return null; named |= PlaceLedger.Showing == "parapet"; }
+            Assert.That(named, Is.True, "THE HIGH PARAPET names itself on arrival");
+            yield return Frames(60);
+            yield return Tap(kb.sKey);
+            for (int i = 0; i < 900 && path.State != DepthClimbPath.Stage.Street; i++) yield return null;
+            Assert.That(path.State, Is.EqualTo(DepthClimbPath.Stage.Street), "S brought them back down");
+            Assert.That(ishia.Embedded(ishia.Position), Is.False);
+        }
+
+        static T Field<T>(object o, string name) => (T)o.GetType().GetField(name, BindingFlags.Instance | BindingFlags.NonPublic).GetValue(o);
+
+        /// <summary>A place's card is really drawn on arrival: its canvas on, the vellum and its sigil shown, the name in
+        /// iron-gall in the brand serif, fully faded in during the hold; and nothing of it is drawn between places.</summary>
+        [UnityTest]
+        public IEnumerator ThePlaceCardIsDrawnOnArrivalAndNotBetween()
+        {
+            yield return Street(8.6f);
+            yield return MenuThenWander();
+            var ledger = PlaceLedger.Instance;
+            Assert.That(ledger, Is.Not.Null);
+            // a fresh session's ledger: the places are static (they stay walked for the whole session, so an earlier test
+            // that stood the children by the Door has already had its card, and the 90 s cooldown rightly keeps it quiet)
+            foreach (var p in PlaceLedger.Places) { p.Seen = false; p.LeftAt = -1f; p.FarFrom = -1f; }
+            var canvas = Field<Canvas>(ledger, "cardCanvas");
+            var (ishia, _) = Kids();
+            // arrival: set down by the Door (the ledger reads where the lead stands; walking in is covered by the other tests)
+            ishia.Teleport(new Vector2(12.2f, Ground(12.2f, ishia)));
+            yield return Frames(10);
+            Assert.That(ishia.Position.x, Is.InRange(11.2f, 15f), "she is by the Door");
+            bool shown = false;
+            for (int i = 0; i < 900 && !shown; i++) { yield return null; shown = PlaceLedger.Showing == "door"; }
+            Assert.That(shown, Is.True, "THE DOOR OF THE KILN introduces itself on arrival");
+            yield return Frames(60);                                               // inside the 3.2 s hold
+            Assert.That(canvas.enabled, Is.True, "the card's canvas draws");
+            var ribbon = Field<UnityEngine.UI.Image>(ledger, "ribbon");
+            var name = Field<TextMeshProUGUI>(ledger, "nameText");
+            var sigil = Field<UnityEngine.UI.RawImage>(ledger, "sigil");
+            Assert.That(ribbon.enabled && ribbon.sprite != null, Is.True, "the vellum is there");
+            Assert.That(ribbon.GetComponent<CanvasGroup>().alpha, Is.GreaterThan(0.99f), "the vellum is fully in");
+            Assert.That(name.text, Is.EqualTo("THE DOOR OF THE KILN"));
+            Assert.That(name.GetComponent<CanvasGroup>().alpha, Is.GreaterThan(0.99f), "the name is fully in");
+            Assert.That(name.color, Is.EqualTo(PlaceLedger.IronGallDeep), "iron-gall ink");
+            StringAssert.Contains("Cormorant", name.font.name);
+            Assert.That(sigil.enabled && sigil.color.a > 0.9f, Is.True, "the door's sigil is inked");
+            Assert.That(sigil.uvRect.width, Is.EqualTo(1f / 8f).Within(1e-5f), "one sigil of the eight");
+            int gap = 0;                                                            // a real gap: no card for half a second
+            for (int i = 0; i < 1500 && gap < 30; i++) { yield return null; gap = PlaceLedger.Showing == null ? gap + 1 : 0; }
+            Assert.That(gap, Is.GreaterThanOrEqualTo(30), "the cards ended");
+            Assert.That(canvas.enabled, Is.False, "between places nothing of the card is drawn");
+        }
+
+        /// <summary>P keeps a postcard: a real PNG lands on disk (written off the main thread), the ink mark is released.</summary>
+        [UnityTest]
+        public IEnumerator APostcardIsKept()
+        {
+            yield return Street(20f);
+            yield return MenuThenWander();
+            string where = null; bool done = false;
+            Postcard.KeepAsync(w => { where = w; done = true; });
+            for (int i = 0; i < 1200 && !done; i++) yield return null;
+            Assert.That(done, Is.True, "the postcard finished");
+            Assert.That(where, Is.Not.Null, "and was kept");
+            string path = Postcard.LastPath;
+            try
+            {
+                Assert.That(System.IO.File.Exists(path), Is.True, path);
+                var head = new byte[8];
+                using (var f = System.IO.File.OpenRead(path)) { Assert.That(f.Read(head, 0, 8), Is.EqualTo(8)); Assert.That(f.Length, Is.GreaterThan(10000)); }
+                Assert.That(head[1] == 'P' && head[2] == 'N' && head[3] == 'G', Is.True, "a PNG");
+            }
+            finally { if (System.IO.File.Exists(path)) System.IO.File.Delete(path); }        // the test's card, not the player's
+            yield return Frames(30);
+            Assert.That(InkMark.Pending, Is.EqualTo(0), "the ink mark is released");
+            Assert.That(Postcard.Keeping, Is.False);
+        }
+
+        /// <summary>No text in the street, the menu or its pause page is set in anything but the game's own fonts.</summary>
+        [UnityTest]
+        public IEnumerator EveryLiveTextIsSetInTheGamesOwnFonts()
+        {
+            yield return Street(36f);
+            yield return MenuThenWander();
+            yield return Tap(kb.escapeKey);
+            for (int i = 0; i < 90 && Time.timeScale > 0f; i++) yield return null;
+            yield return Frames(30);
+            int n = 0;
+            foreach (var t in Object.FindObjectsByType<TMP_Text>(FindObjectsInactive.Include))
+            {
+                n++;
+                Assert.That(t.font, Is.Not.Null, $"{t.name} has a font");
+#if UNITY_EDITOR
+                string at = UnityEditor.AssetDatabase.GetAssetPath(t.font);
+                Assert.That(at.StartsWith("Assets/Ochrebound/Fonts/"), Is.True, $"{t.name} is set in {t.font.name} ({at})");
+#endif
+                StringAssert.DoesNotContain("Liberation", t.font.name, t.name);
+            }
+            Assert.That(n, Is.GreaterThan(10), "the menu's and the street's texts were found");
+            Assert.That(Object.FindObjectsByType<UnityEngine.UI.Text>(FindObjectsInactive.Include).Length, Is.EqualTo(0), "no legacy UI.Text (system font)");
+            yield return Tap(kb.escapeKey);
+            for (int i = 0; i < 90 && Time.timeScale < 1f; i++) yield return null;
+        }
+
+        /// <summary>Chalk-Moths: a child standing still by the Door for more than four seconds draws them down to her boots;
+        /// her first step scatters them up and away. The Walled-Up Arch has its own swarm.</summary>
+        [UnityTest]
+        public IEnumerator ChalkMothsSettleAtStillBootsAndScatterOnTheFirstStep()
+        {
+            yield return Street(13.3f);
+            Assert.That(GameObject.Find("Chalk-moths (the Walled-Up Arch)"), Is.Not.Null, "the arch's own swarm");
+            ChalkMoths door = null;
+            foreach (var m in Object.FindObjectsByType<ChalkMoths>()) if (m.SpawnArchSwarm) door = m;
+            Assert.That(door, Is.Not.Null, "the Door's swarm");
+            var (ishia, _) = Kids();
+            for (int i = 0; i < 60 * 16 && door.Gathered < 0.99f; i++) yield return null;
+            Assert.That(door.Gathered, Is.GreaterThan(0.99f), "down at the boots after standing still");
+            yield return Frames(120);
+            int near = 0;
+            foreach (Transform t in door.transform)
+                if (Mathf.Abs(t.position.x - ishia.Position.x) < 1.6f && t.position.y - ishia.Position.y < 0.6f && t.position.y > ishia.Position.y - 0.1f) near++;
+            Assert.That(near, Is.GreaterThanOrEqualTo(1), "at least one moth is down by the children's boots");
+            int kidOrder = ishia.Visual.GetComponent<SpriteRenderer>().sortingOrder;
+            foreach (Transform t in door.transform)
+                Assert.That(t.GetComponent<SpriteRenderer>().sortingOrder, Is.GreaterThan(kidOrder), "down by the boots they draw in front of the children (never hidden by their boots)");
+            Press(kb.dKey, queueEventOnly: true);
+            bool scattered = false;
+            for (int i = 0; i < 40 && !scattered; i++) { yield return null; scattered = door.Scattering; }
+            Release(kb.dKey, queueEventOnly: true);
+            Assert.That(scattered, Is.True, "the first step scatters them");
+            yield return Frames(60);
+            Assert.That(door.Gathered, Is.LessThan(0.9f), "and they leave the boots");
+        }
+
+        /// <summary>What the street is doing, by kind: each entry a thing that moves and its state now.</summary>
+        static Dictionary<string, Dictionary<Object, string>> Snapshot((PlatformerController ishia, PlatformerController kai) kids)
+        {
+            var d = new Dictionary<string, Dictionary<Object, string>>();
+            Dictionary<Object, string> K(string k) { if (!d.TryGetValue(k, out var m)) d[k] = m = new Dictionary<Object, string>(); return m; }
+            string Sr(Component c) { var sb = new System.Text.StringBuilder(); foreach (var r in c.GetComponentsInChildren<SpriteRenderer>()) sb.Append(r.enabled).Append(r.sprite != null ? r.sprite.name : "-").Append(r.transform.position.ToString("R")).Append(r.color.a.ToString("R")).Append('|'); return sb.ToString(); }
+            foreach (var f in Object.FindObjectsByType<FlipbookActor>()) K("workers' flipbooks")[f] = Sr(f);
+            foreach (var ps in Object.FindObjectsByType<ParticleSystem>()) if (ps.isPlaying && ps.particleCount > 0) K("fires, sparks, smoke, motes")[ps] = ps.time.ToString("R") + "/" + ps.particleCount;
+            foreach (var c in Object.FindObjectsByType<VerletCloth2D>()) { var m = c.GetComponent<MeshFilter>().sharedMesh; var v = m != null ? m.vertices : new Vector3[0]; var sb = new System.Text.StringBuilder(); for (int i = 0; i < v.Length; i += 3) sb.Append(v[i].ToString("R")); K("cloths and vines")[c] = sb.ToString(); }
+            foreach (var v in Object.FindObjectsByType<VideoPlayer>()) if (v.isPlaying) K("giants")[v] = v.frame.ToString();
+            foreach (var b in Object.FindObjectsByType<PigeonFlock>()) K("birds and moths")[b] = Sr(b);
+            foreach (var b in Object.FindObjectsByType<KilnSwifts>()) K("birds and moths")[b] = Sr(b);
+            foreach (var b in Object.FindObjectsByType<PerchedBird>()) K("birds and moths")[b] = Sr(b);
+            foreach (var b in Object.FindObjectsByType<ChalkMoths>()) K("birds and moths")[b] = Sr(b);
+            K("the children's idle")[kids.ishia] = Sr(kids.ishia.Visual); K("the children's idle")[kids.kai] = Sr(kids.kai.Visual);
+            return d;
+        }
+
+        static Dictionary<string, int> Changed(Dictionary<string, Dictionary<Object, string>> a, Dictionary<string, Dictionary<Object, string>> b)
+        {
+            var n = new Dictionary<string, int>();
+            foreach (var kv in a)
+            {
+                int c = 0;
+                if (b.TryGetValue(kv.Key, out var m)) foreach (var e in kv.Value) if (e.Key != null && m.TryGetValue(e.Key, out var s2) && s2 != e.Value) c++;
+                n[kv.Key] = c;
+            }
+            return n;
+        }
+
+        /// <summary>Everything that should move keeps moving while the children stand still (owner, 28 Nov 2026: "nothing
+        /// frozen in idle, like the fires"), and the pause holds every bit of it exactly.</summary>
+        [UnityTest]
+        public IEnumerator TheStreetLivesInIdleAndThePauseHoldsItAll()
+        {
+            yield return Street(18.5f);
+            yield return MenuThenWander();
+            var kids = Kids();
+            yield return Frames(360);                                               // past the moths' first seconds
+            var a = Snapshot(kids);
+            yield return Frames(180);
+            var b = Snapshot(kids);
+            var idle = Changed(a, b);
+            var report = new System.Text.StringBuilder();
+            foreach (var kv in idle) report.Append($"{kv.Key}: {kv.Value} of {a[kv.Key].Count} moved; ");
+            foreach (var kind in new[] { "workers' flipbooks", "fires, sparks, smoke, motes", "birds and moths", "the children's idle" })
+            {
+                Assert.That(idle.ContainsKey(kind), Is.True, $"{kind} are in the street ({report})");
+                Assert.That(idle[kind], Is.GreaterThan(0), $"{kind} keep moving in idle ({report})");
+            }
+            Assert.That(idle["the children's idle"], Is.EqualTo(2), $"both children breathe at rest ({report})");
+            if (a.ContainsKey("cloths and vines")) Assert.That(idle["cloths and vines"], Is.GreaterThan(0), $"the cloths sway ({report})");
+            if (a.ContainsKey("giants")) Assert.That(idle["giants"], Is.GreaterThan(0), $"the giants' clips run ({report})");
+            yield return Tap(kb.escapeKey);
+            for (int i = 0; i < 90 && Time.timeScale > 0f; i++) yield return null;
+            Assert.That(Time.timeScale, Is.EqualTo(0f));
+            yield return Frames(2);
+            var p0 = Snapshot(kids);
+            yield return Frames(180);
+            var p1 = Snapshot(kids);
+            var held = Changed(p0, p1);
+            foreach (var kv in held) Assert.That(kv.Value, Is.EqualTo(0), $"the pause holds {kv.Key} still");
+            yield return Tap(kb.escapeKey);
+            for (int i = 0; i < 90 && Time.timeScale < 1f; i++) yield return null;
+        }
+
     }
 }

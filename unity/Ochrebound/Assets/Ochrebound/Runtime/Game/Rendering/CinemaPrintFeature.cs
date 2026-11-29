@@ -53,13 +53,13 @@ namespace Ochrebound.Game.Rendering
             }
 
             void Add(RenderGraph rg, string name, int passIndex, TextureHandle src, Vector2Int srcSize, TextureHandle dst,
-                     TextureHandle halo, in Vector4 screen, in Vector4 grainOffset, float dread)
+                     TextureHandle halo, in Vector4 screen, in Vector4 grainOffset, float dread, float air = 0f)
             {
                 using (var b = rg.AddRasterRenderPass<Data>(name, out var d))
                 {
                     d.Mat = Mat; d.Pass = passIndex; d.Src = src; d.Halo = halo; d.Grain = Grain;
                     d.SrcTexel = new Vector4(1f / srcSize.x, 1f / srcSize.y, srcSize.x, srcSize.y);
-                    d.Screen = screen; d.GrainOffset = grainOffset; d.Dread = new Vector4(dread, 0, 0, 0);
+                    d.Screen = screen; d.GrainOffset = grainOffset; d.Dread = new Vector4(dread, air, 0, 0);
                     d.Key = new Vector4(CinemaPrint.HalationFrom, CinemaPrint.HalationTo, 0, 0);
                     d.Params = new Vector4(CinemaPrint.HalationStrength, CinemaPrint.PrintS, grainOffset.w, CinemaPrint.GrainColour);
                     d.Tint = CinemaPrint.HalationTint;
@@ -109,7 +109,9 @@ namespace Ochrebound.Game.Rendering
 
                 var outDesc = desc; outDesc.name = "_CinemaPrint"; outDesc.clearBuffer = false;
                 var dst = rg.CreateTexture(outDesc);
-                Add(rg, "Cinema print", 3, src, new Vector2Int(W, H), dst, qa, screen, grainOffset, Application.isPlaying ? CinemaPrint.Dread : Mathf.Clamp01(CinemaPrint.StillDread));
+                var cam = frameData.Get<UniversalCameraData>().camera;
+                float air = cam != null ? CinemaPrint.AirWarmth(cam.transform.position.x) : 0f;
+                Add(rg, "Cinema print", 3, src, new Vector2Int(W, H), dst, qa, screen, grainOffset, Application.isPlaying ? CinemaPrint.Dread : Mathf.Clamp01(CinemaPrint.StillDread), air);
                 res.cameraColor = dst;
             }
         }

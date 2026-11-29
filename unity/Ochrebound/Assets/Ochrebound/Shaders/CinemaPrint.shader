@@ -25,7 +25,7 @@ Shader "Hidden/Ochrebound/CinemaPrint"
         float4 _PrintParams;        // halation strength, print S, grain amplitude, grain colour share
         float4 _PrintTint;          // halation colour (film's red layer bleeds first)
         float4 _PrintGrainOffset;   // this 24th of a second's grain offset (grain texels), floor of the grain response
-        float4 _PrintDread;         // x: weight 0..1
+        float4 _PrintDread;         // x: a giant's laugh 0..1, y: the dry warm air toward the Eastern Scar 0..1
         TEXTURE2D(_PrintHalo);
         TEXTURE2D(_PrintGrain);
 
@@ -87,6 +87,15 @@ Shader "Hidden/Ochrebound/CinemaPrint"
             float2 p = (uv - 0.5) * 2; p.x *= _PrintScreen.w;
             float r = length(p) / sqrt(_PrintScreen.w * _PrintScreen.w + 1);
             d *= 1 - 0.26 * dread * smoothstep(0.45, 1.0, r);
+
+            // the air toward the Eastern Scar: drier and warmer as the street nears the quarry wall (chalk in the air).
+            // Never brighter at the top: red rises only in the mids (0 at white), blue and a touch of green ease, a little
+            // colour dries out toward the pixel's own luminance (which never exceeds its brightest channel).
+            float air = _PrintDread.y;
+            d = lerp(Luma(d).xxx, d, 1 - 0.05 * air);
+            d.r += 0.03 * air * d.r * (1 - d.r);
+            d.g *= 1 - 0.008 * air;
+            d.b *= 1 - 0.035 * air;
 
             // grain: screen pixels -> grain texels (the grain keeps its size against the frame's height)
             float2 gp = uv * _PrintScreen.xy * _PrintScreen.z + _PrintGrainOffset.xy;

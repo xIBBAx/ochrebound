@@ -59,11 +59,17 @@ namespace Ochrebound.Game.World
             var hit = Physics2D.Raycast(new Vector2(x, Body.Position.y + 0.12f), Vector2.down, 0.4f, Body.WorldMask);
             if (hit.collider == null) return false;
             groundY = hit.point.y;
-            string n = hit.collider.name;
-            foreach (var g in StairNames) if (!string.IsNullOrEmpty(g) && n.Contains(g)) { s = Surface.Stairs; return true; }
-            foreach (var g in GrassNames) if (!string.IsNullOrEmpty(g) && n.Contains(g)) { s = Surface.Grass; return true; }
+            if (!surfaceOf.TryGetValue(hit.collider, out s))
+            {   // read each collider's name once: Object.name builds a new string on every call (garbage on every footfall)
+                string n = hit.collider.name;
+                s = Surface.Stone;
+                foreach (var g in StairNames) if (!string.IsNullOrEmpty(g) && n.Contains(g)) { s = Surface.Stairs; break; }
+                if (s == Surface.Stone) foreach (var g in GrassNames) if (!string.IsNullOrEmpty(g) && n.Contains(g)) { s = Surface.Grass; break; }
+                surfaceOf[hit.collider] = s;
+            }
             return true;
         }
+        readonly System.Collections.Generic.Dictionary<Collider2D, Surface> surfaceOf = new System.Collections.Generic.Dictionary<Collider2D, Surface>(32);
 
         void LateUpdate()
         {

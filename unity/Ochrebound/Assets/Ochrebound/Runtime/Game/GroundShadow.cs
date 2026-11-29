@@ -22,6 +22,9 @@ namespace Ochrebound.Game
         [Range(0f, 1f)] public float MinAlpha = 0.6f;
         /// <summary>How far down a surface is looked for (m); with nothing below, the shadow is not drawn.</summary>
         public float Reach = 12f;
+        /// <summary>False while OchreShadowSystem draws this shadow (merged with every other one, 29 Nov 2026): the oval is
+        /// still placed, sized and faded here every frame, only its own sprite is not drawn.</summary>
+        public bool Draw = true;
 
         SpriteRenderer sr;
         Vector3 baseScale;
@@ -33,6 +36,8 @@ namespace Ochrebound.Game
         public float Height { get; private set; }
         /// <summary>The ground's height under the body on the last frame (world y).</summary>
         public float GroundY { get; private set; }
+        /// <summary>A surface was found below on the last frame (else the shadow is not shown).</summary>
+        public bool Grounded { get; private set; }
 
         void Awake()
         {
@@ -61,9 +66,11 @@ namespace Ochrebound.Game
             if (float.IsNegativeInfinity(ground))
             {
                 if (sr != null) sr.enabled = false;
+                Grounded = false;
                 return;
             }
-            if (sr != null && !sr.enabled) sr.enabled = true;
+            Grounded = true;
+            if (sr != null && sr.enabled != Draw) sr.enabled = Draw;
             // never above the drawn feet: on a riser the body has already stepped onto the next tread while the drawing is
             // still easing up to it, and the shadow stays under the drawing
             // (walking up the paving behind a prop, World.StreetDepthLane: the floor under the drawn feet is that far up too)

@@ -60,14 +60,19 @@ namespace Ochrebound.Game
             // The scarf feels the still air her running cuts through. Her wake (air dragged along with her)
             // is added only after the scarf has stepped, for the plants and banners she passes.
             if (wind != null) wind.ClearWakes();
-            System.Func<Vec2, Vec2> air = p => wind != null ? wind.Sample(p, WindService.Instance.SimTime) : Vec2.Zero;
-            a.Step(V(root), dt, air, circles, 3);
-            b.Step(V(root + new Vector2(SecondTailOffset.x * f, SecondTailOffset.y) * s), dt, air, circles, 3);
+            airField = wind;
+            if (airAt == null) airAt = AirAt;
+            a.Step(V(root), dt, airAt, circles, 3);
+            b.Step(V(root + new Vector2(SecondTailOffset.x * f, SecondTailOffset.y) * s), dt, airAt, circles, 3);
             if (wind != null)
                 wind.AddWake(new Ochrebound.Core.Wind.WakeEmitter { Position = V(feet + new Vector2(0, 1f)), Velocity = vel, Radius = 0.6f });
         }
 
         static Vec2 V(Vector2 v) => new Vec2(v.x, v.y);
+
+        // the still air her running cuts through; made once (a lambda per fixed step allocated a closure + delegate: GC)
+        System.Func<Vec2, Vec2> airAt; Ochrebound.Core.Wind.WindField airField;
+        Vec2 AirAt(Vec2 p) => airField != null ? airField.Sample(p, WindService.Instance.SimTime) : Vec2.Zero;
 
         void LateUpdate()
         {
