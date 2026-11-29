@@ -115,7 +115,9 @@ namespace Ochrebound.Tests
             yield return Tap(kb.escapeKey);                                  // Esc skips it
             for (float k = 0f; k < 3f && MenuRoot.InFilm; k += Time.unscaledDeltaTime) yield return null;   // a 0.9 s veil
             Assert.That(MenuRoot.InFilm, Is.False, "Esc skips the teaser");
-            for (int i = 0; i < 600 && MenuRoot.Blocking; i++) yield return null;
+            // by the clock, not by frames (29 Nov 2026): the hand-over takes ~3.8 s of unscaled time (fades, the gold, the
+            // camera settling); 600 frames were 4.2 s at the GUI editor's 144 Hz but under 3 s in an uncapped headless editor
+            for (float k = 0f; k < 6f && MenuRoot.Blocking; k += Time.unscaledDeltaTime) yield return null;
             Assert.That(MenuRoot.Blocking, Is.False, "WANDER leads into the street");
             Assert.That(Time.timeScale, Is.EqualTo(1f));
             yield return Frames(60);
@@ -500,6 +502,97 @@ namespace Ochrebound.Tests
             for (int i = 0; i < 900 && path.State != DepthClimbPath.Stage.Street; i++) yield return null;
             Assert.That(path.State, Is.EqualTo(DepthClimbPath.Stage.Street), "S brought them back down");
             Assert.That(ishia.Embedded(ishia.Position), Is.False);
+        }
+
+        /// <summary>(29 Nov 2026) W under the laundry arch takes both children home: they go in over the sill, are drawn
+        /// behind the arch's stone, and are gone (drawings, scarf and shadows), nobody laughing at the empty street; S
+        /// brings them back out, drawn in front of the street again, standing apart, the input theirs again.</summary>
+        [UnityTest]
+        public IEnumerator WTakesThemHomeThroughTheLaundryArchAndSBringsThemBack()
+        {
+            yield return Street(16.8f);
+            yield return MenuThenWander();
+            var home = HomeArch.Instance;
+            Assert.That(home, Is.Not.Null, "the laundry arch leads home");
+            var (ishia, kai) = Kids();
+            ishia.Teleport(new Vector2(home.CentreX, Ground(home.CentreX, ishia)));
+            kai.Teleport(new Vector2(home.CentreX - 1.2f, Ground(home.CentreX - 1.2f, kai)));
+            yield return Frames(40);
+            var iSr = home.IshiaAnim.Sprite; var kSr = home.KaiAnim.Sprite;
+            int iOrder = iSr.sortingOrder, kOrder = kSr.sortingOrder;
+            Assert.That(home.Occluder.enabled, Is.False, "the arch's stone is drawn once, by the plane, while they are on the street");
+            Assert.That(home.GlyphW.enabled, Is.True, "the inked W breathes on the sill");
+            yield return Tap(kb.wKey);
+            bool behind = false;
+            for (int i = 0; i < 900 && home.State != HomeArch.Stage.Inside; i++)
+            { yield return null; behind |= home.Occluder.enabled && iSr.sortingOrder < home.Occluder.sortingOrder; }
+            Assert.That(home.State, Is.EqualTo(HomeArch.Stage.Inside), "W took them home");
+            Assert.That(behind, Is.True, "over the sill her drawing is behind the arch's stone");
+            Assert.That(iSr.enabled || kSr.enabled, Is.False, "both are gone inside");
+            Assert.That(HomeArch.KidsAway && PlayerInput2D.Blocked, Is.True, "away: the street's input is held");
+            Assert.That(ishia.GetComponentInChildren<GroundShadow>().Fade, Is.EqualTo(0f), "her shadow went in with her");
+            for (int i = 0; i < 300 && !home.GlyphS.enabled; i++) yield return null;
+            Assert.That(home.GlyphS.enabled, Is.True, "after a couple of seconds the inked S offers the way out");
+            yield return Tap(kb.sKey);
+            for (int i = 0; i < 900 && home.State != HomeArch.Stage.Street; i++) yield return null;
+            Assert.That(home.State, Is.EqualTo(HomeArch.Stage.Street), "S brought them back to the street");
+            Assert.That(iSr.enabled && kSr.enabled && iSr.color.a > 0.99f && kSr.color.a > 0.99f, Is.True, "both drawn whole again");
+            Assert.That(iSr.sortingOrder == iOrder && kSr.sortingOrder == kOrder, Is.True, "in front of the street again");
+            Assert.That(home.Occluder.enabled || ishia.DrawOverride != null || kai.DrawOverride != null, Is.False, "nothing left over");
+            Assert.That(Mathf.Abs(kai.Position.x - ishia.Position.x), Is.GreaterThanOrEqualTo(0.85f), "they stand apart");
+            Assert.That(ishia.Embedded(ishia.Position) || kai.Embedded(kai.Position), Is.False);
+            yield return Frames(30);
+            Assert.That(PlayerInput2D.Blocked, Is.False, "the input is hers again");
+        }
+
+        /// <summary>(29 Nov 2026, owner: "they cannot go to the absolute left") the street's west end is the painting's own
+        /// edge, past the print shop's front.</summary>
+        [UnityTest]
+        public IEnumerator TheWestEndIsThePaintingsOwnEdge()
+        {
+            yield return Street(6.5f);
+            yield return MenuThenWander();
+            var (ishia, kai) = Kids();
+            Press(kb.aKey, queueEventOnly: true);
+            // by the clock: 5.3 m at the walk's 1.5 m/s is ~3.5 s; Kai (a step to her left) reaches the wall first and she
+            // keeps her 0.85 m from him there
+            for (float k = 0f; k < 8f && Mathf.Min(ishia.Position.x, kai.Position.x) > 1.2f; k += Time.deltaTime) yield return null;
+            for (float k = 0f; k < 1.5f; k += Time.deltaTime) yield return null;
+            Release(kb.aKey, queueEventOnly: true);
+            float west = Mathf.Min(ishia.Position.x, kai.Position.x);
+            Assert.That(west, Is.LessThan(1.2f), "they walk on past the print shop to the painting's edge");
+            Assert.That(west, Is.GreaterThan(0.6f), "and stop there, inside the picture");
+            Assert.That(ishia.Position.x, Is.LessThan(5.3f - 2f), "she is well past the print shop's front (the old end)");
+        }
+
+        /// <summary>(29 Nov 2026) every working chimney smokes (the terrace house, the forge, the kiln's two stacks, the bakery), and the
+        /// pause holds the smoke where it is.</summary>
+        [UnityTest]
+        public IEnumerator EveryWorkingChimneySmokes()
+        {
+            yield return Street(20f);
+            yield return MenuThenWander();
+            var plumes = Object.FindObjectsByType<ChimneySmoke>(FindObjectsInactive.Exclude, FindObjectsSortMode.None);
+            Assert.That(plumes.Length, Is.EqualTo(5), "the four working chimneys and the bakery behind its ridge");
+            yield return Frames(30);
+            foreach (var p in plumes) Assert.That(p.GetComponent<ParticleSystem>().particleCount, Is.GreaterThan(10), $"{p.name} smokes");
+            // Esc: the sepia pause holds every billow where it is (none born, none lost, none moved); the street's first
+            // moments ignore input (the hand-over's quarantine), so it settles first
+            for (float k = 0f; k < 2f; k += Time.unscaledDeltaTime) yield return null;
+            yield return Tap(kb.escapeKey);
+            for (float k = 0f; k < 3f && Time.timeScale > 0f; k += Time.unscaledDeltaTime) yield return null;
+            Assert.That(Time.timeScale, Is.EqualTo(0f));
+            var buf = new ParticleSystem.Particle[512]; var before = new List<Vector3[]>();
+            foreach (var p in plumes) { int n = p.GetComponent<ParticleSystem>().GetParticles(buf); var at = new Vector3[n]; for (int k = 0; k < n; k++) at[k] = buf[k].position; before.Add(at); }
+            yield return Frames(90);
+            for (int s = 0; s < plumes.Length; s++)
+            {
+                int n = plumes[s].GetComponent<ParticleSystem>().GetParticles(buf);
+                Assert.That(n, Is.EqualTo(before[s].Length), $"{plumes[s].name}: none born or lost in the pause");
+                for (int k = 0; k < n; k++) Assert.That(buf[k].position, Is.EqualTo(before[s][k]), $"{plumes[s].name}: billow {k} holds still");
+            }
+            yield return Tap(kb.escapeKey);
+            for (float k = 0f; k < 3f && Time.timeScale < 1f; k += Time.unscaledDeltaTime) yield return null;
         }
 
         static T Field<T>(object o, string name) => (T)o.GetType().GetField(name, BindingFlags.Instance | BindingFlags.NonPublic).GetValue(o);

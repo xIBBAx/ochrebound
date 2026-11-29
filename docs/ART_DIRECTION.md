@@ -150,3 +150,25 @@ where its high contrast is a pleasure instead of a problem.
   curls and leans with the street's wind, fig leaves that tumble in three dimensions and scatter on a shockwave, forge
   embers, chalk dust drifting toward the Eastern Scar. Toward the Scar the air itself warms and dries a little (the film
   print, mids only, never toward white). Chalk-Moths settle at a still child's boots and scatter on the first step.
+
+## 29 Nov 2026: the way home, the chimneys, the edges
+
+- **The way home** (the laundry arch next to the Door, Panel 2): the children live up the alley behind it. Nothing marks it
+  but a small inked W breathing on the sill while Ishia stands under the arch. W: each walks to the threshold, turns away
+  from us (the turn_away drawings), steps over the sill and climbs the alley's stair (climb_up), drawn smaller tread by
+  tread (to 0.55), and the shade under the houses takes them: their colour cools toward the alley's shadow and they fade
+  out over the second half of the stair; never a pop. From the moment their feet cross the sill the arch's stone ring, the
+  oil jar and the sticks against the jamb are drawn over them; on the street they are always in front of it. An inked S
+  breathes on the sill once they have been home a couple of seconds; S brings them back down, Kai first, who steps aside
+  so the two stand apart. Their shadows and Ishia's scarf go and come with them.
+- **Chimney smoke**: every working chimney smokes (the terrace house, the forge, the kiln-bakery's two brick stacks). Wood
+  smoke as it behaves: dark and sooty at the mouth, paling as it cools; quick while hot and slowing as it rises; each
+  billow widening about four times; curling more the higher it gets; all plumes lean together with the street's wind and
+  tear sideways for a moment on a giant's shockwave. Alpha-blended gouache, never additive glow. A far plume (the mid-town
+  plane) is drawn at its distance, smaller and slower, and keeps to its chimney through the parallax.
+- **Nothing a giant holds is ever cut**: the King's and Queen's mattes reach a full arm's length from the resting body
+  (460 key px), so a fan, an ewer or a basket held out over the rail is whole; their hazed robes never survive beside the
+  painted robe in the arcade's openings.
+- **Things that hang belong to what they hang from**: the terrace's red rug is on the terrace's plane (it had slid away
+  with the street plane, leaving a hollow frame).
+- **The street's ends are the painting's own edges** (0.7 m inside them): the west end is past the print shop's front.

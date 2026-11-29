@@ -106,3 +106,10 @@ brief's references were read for technique only, and no outside code or art was 
 | Kiln-Swift (`tools/web/menu/swift.png`) | cut from the game's own ink birds (`B_bird_0..6`) | ours | one faint glide across the gold wait |
 | Place ribbon and sigils (`Resources/Menu/place_ribbon.png`, `place_sigils.png`) | drawn by `tools/art/place_ribbon.py`, `tools/art/place_sigils.py` | ours | the vellum strip and the eight marginal sigils of the place cards |
 | Ochrebound/ShadowCoverage, ShadowComposite, CanopyDapple, NatureParticle (`Resources/Shaders/`) | written for Ochrebound (URP 17 includes, Unity Companion License, as WorldLit) | ours | merged figure shadows, the fig's leaf light, the nature particles |
+
+## 29 Nov 2026: smoke, the way home
+
+| Asset | Source | Licence | Use |
+|---|---|---|---|
+| Chimney smoke billows (`Resources/Nature/smoke_billows.png`) | made by `tools/art/smoke_puffs.py` (domain-warped value noise in soft sphere clusters, lit as a volume from the sun's side) | ours | World.ChimneySmoke, the four working chimneys |
+| The laundry arch's stone ring, oil jar and sticks (`Art/HeroFrame/Panel2/O_home_arch*.png`) | cut from the shipped Panel 2 street plane by `tools/art/home_arch.py` (opening traced by hand; jar and sticks masked by SAM 2.1 tiny, Meta, Apache-2.0, onnx-community export, run by `tools/art/plate_layers.py` as for the well and stair occluders) | ours | World.HomeArch: drawn over the children once they cross the sill |

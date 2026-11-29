@@ -25,6 +25,8 @@ namespace Ochrebound.Game
         /// <summary>False while OchreShadowSystem draws this shadow (merged with every other one, 29 Nov 2026): the oval is
         /// still placed, sized and faded here every frame, only its own sprite is not drawn.</summary>
         public bool Draw = true;
+        /// <summary>Opacity from a scripted path (World.HomeArch: the shadow goes with a drawing walking into the shade).</summary>
+        [System.NonSerialized] public float Fade = 1f;
 
         SpriteRenderer sr;
         Vector3 baseScale;
@@ -83,10 +85,12 @@ namespace Ochrebound.Game
             float s = Mathf.Lerp(1f, MinScale, k);
             transform.position = new Vector3(feet.x + Offset.x, y + Offset.y, transform.position.z);
             // the parent never scales (the kids' roots are unit scale); the shadow's own scale is set in world terms
-            transform.localScale = new Vector3(baseScale.x * s, baseScale.y * Mathf.Lerp(1f, MinScale * 0.9f, k), baseScale.z);
+            // a drawing walked away from the body (the stair, the parapet, the way home) is drawn smaller: so is its shadow
+            float ds = Body.DrawOverride != null ? Body.DepthScale : 1f;
+            transform.localScale = new Vector3(baseScale.x * s * ds, baseScale.y * Mathf.Lerp(1f, MinScale * 0.9f, k) * ds, baseScale.z);
             if (sr != null)
             {
-                var c = baseColor; c.a = baseColor.a * Mathf.Lerp(1f, MinAlpha, k);
+                var c = baseColor; c.a = baseColor.a * Mathf.Lerp(1f, MinAlpha, k) * Mathf.Clamp01(Fade);
                 sr.color = c;
             }
         }

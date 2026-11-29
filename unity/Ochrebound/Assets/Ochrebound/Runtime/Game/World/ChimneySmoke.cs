@@ -1,0 +1,147 @@
+using Ochrebound.Core.Performance;
+using Ochrebound.Game.Performance;
+using UnityEngine;
+
+namespace Ochrebound.Game.World
+{
+    /// <summary>
+    /// Smoke from a working chimney (owner, 29 Nov 2026: "real smoke should come from the chimneys in this city, wherever the
+    /// chimneys work; absolute perfect"): the terrace house's hearth, the smithy's forge and the kiln-bakery's two brick
+    /// stacks in Old Kiln Square. One plume per chimney mouth, built the way wood smoke behaves:
+    ///   * it leaves the mouth dark and sooty and pales into the air as it cools and thins;
+    ///   * it rises fast while hot and slows as it cools (buoyancy decays), widening the whole way (each billow grows
+    ///     several times over its life);
+    ///   * it curls (turbulence that grows with height) and leans with the street's own wind (WindService), so every plume
+    ///     in the city bends the same way at the same moment, harder in a gust;
+    ///   * it is alpha-blended gouache, not light: it shades what is behind it as much as it brightens it.
+    /// The billows are Resources/Nature/smoke_billows.png (tools/art/smoke_puffs.py: eight self-shadowed billows lit from
+    /// the afternoon sun's side). Simulated in the host plane's own space, so a plume on the mid-town plane keeps to its
+    /// chimney as the plane drifts by in parallax. Scaled time: the pause holds every billow where it is.
+    /// Tiers: always on (it is the city's life, not an extra); Eco thins it, Painterly High fills it out.
+    /// </summary>
+    [DefaultExecutionOrder(810)]
+    public sealed class ChimneySmoke : MonoBehaviour
+    {
+        [Tooltip("The chimney mouth the smoke leaves from (m, in the host plane): width and depth of the emission box")]
+        public Vector2 Mouth = new Vector2(0.3f, 0.06f);
+        [Tooltip("How much this hearth breathes (a kiln more than a house fire)")]
+        public float Strength = 1f;
+        [Tooltip("Billow size at the mouth (m)")]
+        public float Size = 0.36f;
+        public int Order = -28;
+
+        static Material shared;
+        ParticleSystem ps;
+        QualityTier applied = (QualityTier)(-1);
+        float gustUntil = -1f; int lastFronts;
+
+        /// <summary>QA: live billows over every plume.</summary>
+        public static int LiveParticles
+        {
+            get { int n = 0; foreach (var s in FindObjectsByType<ChimneySmoke>(FindObjectsInactive.Exclude)) if (s.ps != null) n += s.ps.particleCount; return n; }
+        }
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        static void ResetStatics() { shared = null; }
+
+        void Awake()
+        {
+            if (shared == null)
+            {
+                var sh = Resources.Load<Shader>("Shaders/OchreNatureParticle");
+                var tex = Resources.Load<Texture2D>("Nature/smoke_billows");
+                if (sh == null || tex == null) { Debug.LogError("[Ochrebound] chimney smoke: Shaders/OchreNatureParticle or Nature/smoke_billows is missing"); enabled = false; return; }
+                shared = new Material(sh) { name = "Chimney smoke (live)", mainTexture = tex, hideFlags = HideFlags.HideAndDontSave };
+            }
+            ps = GetComponent<ParticleSystem>();
+            if (ps == null) ps = gameObject.AddComponent<ParticleSystem>();
+            ps.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
+            var r = GetComponent<ParticleSystemRenderer>();
+            r.sharedMaterial = shared; r.sortingOrder = Order; r.renderMode = ParticleSystemRenderMode.Billboard;
+            r.sortMode = ParticleSystemSortMode.YoungestInFront;          // the dense breath at the mouth over the paler air above
+            r.maxParticleSize = 4f;
+
+            var mm = ps.main;
+            mm.loop = true; mm.playOnAwake = false; mm.prewarm = true; mm.duration = 10f;
+            mm.simulationSpace = ParticleSystemSimulationSpace.Local; mm.scalingMode = ParticleSystemScalingMode.Hierarchy;
+            mm.useUnscaledTime = false; mm.startSpeed = 0f; mm.gravityModifier = 0f;
+            mm.startLifetime = new ParticleSystem.MinMaxCurve(8f, 11f);
+            mm.startSize = new ParticleSystem.MinMaxCurve(Size * 0.85f, Size * 1.2f);
+            mm.startRotation = new ParticleSystem.MinMaxCurve(0f, 2f * Mathf.PI);
+            float a = Mathf.Clamp01(0.62f + 0.18f * (Strength - 1f));
+            mm.startColor = new ParticleSystem.MinMaxGradient(new Color(1f, 1f, 1f, a), new Color(0.94f, 0.93f, 0.92f, a * 0.82f));
+            mm.maxParticles = 110;
+
+            var shp = ps.shape; shp.enabled = true; shp.shapeType = ParticleSystemShapeType.Box; shp.scale = new Vector3(Mouth.x, Mouth.y, 0.01f);
+
+            // hot and quick at the mouth, slowing as it cools; a little lateral spread of its own
+            var v = ps.velocityOverLifetime; v.enabled = true; v.space = ParticleSystemSimulationSpace.Local;
+            var up0 = new AnimationCurve(new Keyframe(0f, 1f), new Keyframe(0.25f, 0.62f), new Keyframe(1f, 0.28f));
+            var up1 = new AnimationCurve(new Keyframe(0f, 1f), new Keyframe(0.25f, 0.7f), new Keyframe(1f, 0.36f));
+            v.y = new ParticleSystem.MinMaxCurve(0.62f * Strength, up0, up1);
+            // Unity wants all three axes in the same mode (two curves here): the spread and the depth as flat curves
+            v.x = new ParticleSystem.MinMaxCurve(1f, AnimationCurve.Constant(0f, 1f, -0.03f), AnimationCurve.Constant(0f, 1f, 0.05f));
+            v.z = new ParticleSystem.MinMaxCurve(1f, AnimationCurve.Constant(0f, 1f, 0f), AnimationCurve.Constant(0f, 1f, 0f));
+
+            // the wind's lean (set every frame from WindService)
+            var f = ps.forceOverLifetime; f.enabled = true; f.space = ParticleSystemSimulationSpace.Local;   // scaled with a far plume
+            f.x = new ParticleSystem.MinMaxCurve(0.04f, 0.09f); f.y = new ParticleSystem.MinMaxCurve(0f, 0f); f.z = new ParticleSystem.MinMaxCurve(0f, 0f);
+
+            // it curls more the higher (and older) it gets
+            var nz = ps.noise; nz.enabled = true; nz.separateAxes = false; nz.frequency = 0.36f; nz.scrollSpeed = 0.12f;
+            nz.strength = new ParticleSystem.MinMaxCurve(0.3f, new AnimationCurve(new Keyframe(0f, 0.15f), new Keyframe(0.4f, 0.75f), new Keyframe(1f, 1f)));
+            nz.octaveCount = 2; nz.quality = ParticleSystemNoiseQuality.Medium; nz.damping = true;
+
+            var sz = ps.sizeOverLifetime; sz.enabled = true;
+            sz.size = new ParticleSystem.MinMaxCurve(1f, new AnimationCurve(new Keyframe(0f, 0.55f), new Keyframe(0.15f, 1.05f), new Keyframe(0.6f, 2.9f), new Keyframe(1f, 4.2f)));
+
+            var ro = ps.rotationOverLifetime; ro.enabled = true; ro.z = new ParticleSystem.MinMaxCurve(-0.3f, 0.3f);
+
+            // soot at the mouth, pale air above; it thickens in its first moment and thins away to nothing
+            var col = ps.colorOverLifetime; col.enabled = true;
+            var g = new Gradient();
+            g.SetKeys(new[] { new GradientColorKey(new Color(0.5f, 0.47f, 0.45f), 0f), new GradientColorKey(new Color(0.7f, 0.68f, 0.66f), 0.16f),
+                              new GradientColorKey(new Color(0.88f, 0.87f, 0.86f), 0.5f), new GradientColorKey(new Color(0.95f, 0.95f, 0.96f), 1f) },
+                      new[] { new GradientAlphaKey(0f, 0f), new GradientAlphaKey(0.85f, 0.05f), new GradientAlphaKey(0.62f, 0.25f),
+                              new GradientAlphaKey(0.3f, 0.62f), new GradientAlphaKey(0f, 1f) });
+            col.color = g;
+
+            // one of the eight billows per particle, kept for its life
+            var ts = ps.textureSheetAnimation; ts.enabled = true; ts.mode = ParticleSystemAnimationMode.Grid; ts.numTilesX = 4; ts.numTilesY = 2;
+            ts.animation = ParticleSystemAnimationType.WholeSheet;
+            ts.frameOverTime = new ParticleSystem.MinMaxCurve(0f, 7.99f / 8f);   // a random constant: one cell for its whole life
+
+            lastFronts = SeismicEmpowerment.Fronts;
+            PerformanceGovernor.Changed += Apply;
+            Apply();
+            ps.Play(true);
+        }
+
+        void OnDestroy() { PerformanceGovernor.Changed -= Apply; }
+
+        void Apply()
+        {
+            if (ps == null) return;
+            var tier = PerformanceGovernor.ActiveTier;
+            if (tier == applied) return;
+            applied = tier;
+            float k = tier == QualityTier.Eco ? 0.55f : tier == QualityTier.LaptopCool ? 0.8f : tier == QualityTier.PainterlyHigh ? 1.15f : 1f;
+            var em = ps.emission; em.enabled = true; em.rateOverTime = 5.5f * Strength * k;
+            var mm = ps.main; mm.maxParticles = Mathf.RoundToInt(110 * Strength * k) + 10;
+            var nz = ps.noise; nz.octaveCount = tier >= QualityTier.Balanced ? 2 : 1;
+        }
+
+        void LateUpdate()
+        {
+            if (ps == null || Time.timeScale == 0f) return;                      // the pause: the air holds still
+            // a giant's shockwave: the plumes are torn sideways for a moment
+            int fronts = SeismicEmpowerment.Fronts;
+            if (fronts != lastFronts) { lastFronts = fronts; gustUntil = Time.time + 1.6f; }
+            float gust = Time.time < gustUntil ? 1f + 1.8f * Mathf.Sin((gustUntil - Time.time) / 1.6f * Mathf.PI) : 1f;
+            Vector2 w = WindService.At(transform.position);
+            float lean = (0.05f + 0.16f * w.x) * gust;
+            var f = ps.forceOverLifetime;
+            f.x = new ParticleSystem.MinMaxCurve(lean * 0.7f, lean * 1.3f);
+        }
+    }
+}

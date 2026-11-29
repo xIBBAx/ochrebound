@@ -113,7 +113,8 @@ namespace Ochrebound.Game.World
                     if (w != null && w.gameObject.activeInHierarchy && cam != null && Mathf.Abs(w.position.x - cam.transform.position.x) < cam.orthographicSize * cam.aspect)
                         on.Add(w);
             if (on.Count > 0) return on[rng.Next(on.Count)];
-            if (Kids != null) foreach (var k in Kids) if (k != null && k.gameObject.activeInHierarchy) on.Add(k);
+            // the children at home behind the laundry arch are nobody's to laugh at (HomeArch: their bodies wait on the street)
+            if (Kids != null && !HomeArch.KidsAway) foreach (var k in Kids) if (k != null && k.gameObject.activeInHierarchy) on.Add(k);
             return on.Count > 0 ? on[rng.Next(on.Count)] : null;
         }
 

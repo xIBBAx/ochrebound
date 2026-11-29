@@ -1197,6 +1197,7 @@ def main():
     import vista_scraps; vista_scraps.apply()                        # ghost outlines the High Parapet's view shows (L2)
     import wall_foot; wall_foot.fill()                               # Panel 3's well wall carried down to the ground
     import sky_east; sky_east.apply()                                # the sky behind the old fig canopy (ChatGPT repaint)
+    import rug_home; rug_home.apply()                                # the terrace's red rug on the terrace's plane (29 Nov)
     import seam_seal; seam_seal.main()                               # last: panel joins that nothing can show through
 
 
