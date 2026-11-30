@@ -263,6 +263,8 @@
   .leaf nav { display: flex; flex-wrap: wrap; gap: 1.2em 3.2em; margin-top: 2.4em; }
   .leaf nav .word { margin: 0; font-size: 2.2em; }
   @media (max-width: 760px), (max-height: 520px) { .leaf, #ledger { font-size: calc(1.55vmin * var(--ui)); } .leaf section { padding: 3em 2.4em 2.6em; } }
+  /* a phone reads the note at a phone's reading size (its italic at 16 px, not 14) */
+  @media (max-width: 760px), (max-height: 520px) { .leaf { font-size: max(7px, calc(1.8vmin * var(--ui))); } }
   [hidden] { display: none !important; }
   @media (prefers-reduced-motion: reduce) {
     #folio, #shade, .fibre { animation: none; } #gold.breathe::before { animation: none; }
@@ -317,8 +319,8 @@
 <div class="layer leaf" id="welcome" hidden>
   <section role="dialog" aria-label="Welcome">
     <h2>OCHREBOUND</h2>
-    <p>The basin is walked with a keyboard or a controller, on a computer screen. Here you can stay with the drawing and its music, or keep the link for later.</p>
-    <nav><button class="word" id="w-listen" type="button">Listen</button><button class="word" id="w-copy" type="button">Copy link</button><button class="word" id="w-enter" type="button">Enter anyway</button></nav>
+    <p id="w-say">Ochrebound is played on a computer, with a keyboard or a controller. Open this page on a desktop or a laptop, full screen or in a window of at least 1280&nbsp;by&nbsp;720.</p>
+    <nav><button class="word" id="w-copy" type="button">Copy link</button><button class="word" id="w-listen" type="button" hidden>Listen</button><button class="word" id="w-enter" type="button" hidden>Enter anyway</button></nav>
   </section>
 </div>
 <div class="layer leaf" id="lost" hidden>
@@ -990,12 +992,32 @@
 
   // ---- no dead screens: a narrow or touch-only screen; a graphics device lost; no WebGL at all ----
   const touchOnly = window.matchMedia && window.matchMedia("(pointer: coarse)").matches && !window.matchMedia("(any-pointer: fine)").matches;
+  // A phone, or a tablet with no keyboard, is told where the basin is played, and only that: on a computer, at the size it
+  // is drawn for; nothing of the game is offered there. A computer window too small for the drawing is told that size and
+  // may still enter; the note leaves by itself once the window is made large enough. (30 Nov 2026, the owner: "if someone
+  // tries to open it in mobile then it should say to play it in desktop or ideal sizes".)
+  const SAY = {
+    touch: "Ochrebound is played on a computer, with a keyboard or a controller. Open this page on a desktop or a laptop, full screen or in a window of at least 1280\u00a0by\u00a0720.",
+    small: "The basin is drawn for a larger window. Make this one bigger or go full screen: 1280\u00a0by\u00a0720 or more is best.",
+    noGl: "This browser has no WebGL, so the basin cannot be drawn here. Stay with the drawing and its music, or keep the link for a computer.",
+  };
+  let waived = false;   // the visitor chose to enter at this window's size
+  const cramped = () => Math.min(window.innerWidth, window.innerHeight * 16 / 9) < 960;
   function welcomeCheck() {
-    if (touchOnly || Math.min(window.innerWidth, window.innerHeight * 16 / 9) < 640 || hw.noGl) {
-      $("welcome").hidden = false; drift($("words"), false);
-      if (hw.noGl) { $("w-enter").hidden = true; $("welcome").querySelector("p").textContent = "This browser has no WebGL, so the basin cannot be drawn here. Stay with the drawing and its music, or keep the link for a computer."; }
-    }
+    const why = touchOnly ? "touch" : hw.noGl ? "noGl" : cramped() && !waived ? "small" : null;
+    const leaf = $("welcome");
+    if (!why) { if (!leaf.hidden) { leaf.hidden = true; drift($("words"), true); } return; }
+    $("w-say").textContent = SAY[why];
+    $("w-enter").hidden = why !== "small";
+    $("w-listen").hidden = why !== "noGl";
+    if (leaf.hidden) { leaf.hidden = false; drift($("words"), false); }
   }
+  // a phone is answered at once, before its menu could be touched; a computer after its first paint (below)
+  if (touchOnly) welcomeCheck();
+  // the window made larger or smaller while the title page is up
+  window.addEventListener("resize", () => {
+    if (asked && !touchOnly && !hw.noGl && !busy && !$("title").hidden && $("ledger").hidden) welcomeCheck();
+  }, { passive: true });
   // first the paint ON SCREEN, then the questions that cost time (the GPU probe, the welcome that depends on it). The probe
   // opens a WebGL context, which holds the GPU process for 50-500 ms on a cold start: asked after the first frame was
   // merely committed (rAF + timeout), it still held that frame back (trace 29 Nov 2026: 89 ms of a 527 ms first paint).
@@ -1026,7 +1048,7 @@
     try { await navigator.clipboard.writeText(u); $("w-copy").textContent = "Link copied"; }
     catch (e) { console.warn("Ochrebound: the clipboard refused the link: " + e); $("w-copy").textContent = u.replace(/^https?:\/\//, ""); }
   });
-  $("w-enter").addEventListener("click", () => { $("welcome").hidden = true; drift($("words"), true); });
+  $("w-enter").addEventListener("click", () => { waived = true; $("welcome").hidden = true; drift($("words"), true); });
   $("cv").addEventListener("webglcontextlost", (e) => { e.preventDefault(); console.warn("Ochrebound: the graphics device was lost"); $("lost").hidden = false; $("l-reload").focus(); }, false);
   $("l-reload").addEventListener("click", () => location.reload());
   // a tab or frame coming back: the title's theme resumes where it was (the game resumes its own audio)
@@ -1037,7 +1059,8 @@
       s.style.setProperty("--x", (22 + (i * 37) % 60) + "vw"); s.style.setProperty("--y", (25 + (i * 53) % 55) + "vh");
       s.style.setProperty("--d", (110 + (i % 4) * 25) + "s"); s.style.setProperty("--w", (-i * 9) + "s"); f.appendChild(s); } }
   applyUi();
-  if (/[?&]autostart(=|&|$)/.test(location.search)) straightIn("wander");
+  // never on a phone, even by a shared ?autostart link: the basin is played on a computer
+  if (/[?&]autostart(=|&|$)/.test(location.search) && !touchOnly) straightIn("wander");
   if (/[?&]teaser(=|&|$)/.test(location.search)) teaser();
 })();
 </script>
