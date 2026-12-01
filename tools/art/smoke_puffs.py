@@ -65,11 +65,50 @@ def billow(seed):
     return np.dstack([np.clip(rgb, 0, 1), a])
 
 
+def wisp(seed):
+    """(1 Dec 2026, the live audit: the old billows - small clusters of modelled spheres, a third of their cell - read as
+    cotton balls up close and as dark flecks far up a plume) one billow of wood smoke as a gouache painter lays it: a
+    rounded cauliflower mass that fills most of its cell, its rim built from many small lobes and torn by fine noise,
+    its body thin and thick in turn (light passes through), two broad value bands (warm lit cream toward the sun, cool
+    grey-violet in the shade) rather than modelled balls, never solid, 0 on every cell border."""
+    rng = np.random.default_rng(seed)
+    yy, xx = np.mgrid[0:N, 0:N].astype(np.float32) / N
+    wx = value_noise(rng, N, 3) - 0.5; wy = value_noise(rng, N, 3) - 0.5
+    u = np.clip(xx + 0.08 * wx, 0, 0.999); v = np.clip(yy + 0.08 * wy, 0, 0.999)
+    def warped(cells):
+        f = value_noise(rng, N, cells)
+        return cv2.remap(f, (u * N).astype(np.float32), (v * N).astype(np.float32), cv2.INTER_LINEAR, borderMode=cv2.BORDER_REFLECT)
+    n_lo = warped(3); n_mid = warped(7); n_hi = warped(17)
+    # the mass: a core and a ring of lobes reaching toward the cell's edge (cauliflower), each lobe soft
+    dens = np.exp(-((xx - 0.5) ** 2 + (yy - 0.52) ** 2) / (2 * 0.17 ** 2))
+    k = int(rng.integers(7, 11))
+    for i in range(k):
+        th = 2 * np.pi * i / k + rng.uniform(-0.3, 0.3)
+        rr = rng.uniform(0.17, 0.25); r = rng.uniform(0.09, 0.14)
+        cx, cy = 0.5 + rr * np.cos(th), 0.52 + rr * np.sin(th) * 0.92
+        dens = np.maximum(dens, np.exp(-((xx - cx) ** 2 + (yy - cy) ** 2) / (2 * r * r)))
+    dens = dens * (0.72 + 0.28 * n_lo) + 0.16 * (n_mid - 0.5) + 0.07 * (n_hi - 0.5)
+    rad = np.sqrt((xx - 0.5) ** 2 + (yy - 0.5) ** 2)
+    dens = (dens * np.clip((0.495 - rad) / 0.1, 0, 1)).astype(np.float32)
+    edge = np.clip((dens - 0.34) / 0.3, 0, 1)
+    edge = edge * edge * (3 - 2 * edge)
+    a = edge * (0.42 + 0.36 * np.clip((n_mid - 0.25) / 0.6, 0, 1))            # thick and thin in turn: light comes through
+    a = cv2.GaussianBlur(a.astype(np.float32), (0, 0), 1.4) * 0.92
+    h = cv2.GaussianBlur(dens, (0, 0), 9.0)
+    gx = cv2.Sobel(h, cv2.CV_32F, 1, 0, ksize=5); gy = cv2.Sobel(h, cv2.CV_32F, 0, 1, ksize=5)
+    lit = -(gx * -0.62 + gy * -0.78); lit = lit / (np.percentile(np.abs(lit), 98) + 1e-6)
+    t = np.clip(0.6 + 0.5 * lit + 0.15 * (n_mid - 0.5), 0, 1)
+    t = cv2.GaussianBlur(np.round(t * 3) / 3, (0, 0), 2.5) * 0.65 + t * 0.35     # broad soft bands, a painter's planes
+    warm = np.array([1.0, 0.97, 0.925]); cool = np.array([0.76, 0.765, 0.83])
+    rgb = cool * (1 - t[..., None]) + warm * t[..., None]
+    return np.dstack([np.clip(rgb, 0, 1), a])
+
+
 def main(preview=None):
     sheet = np.zeros((ROWS * N, COLS * N, 4), np.float32)
     for i in range(COLS * ROWS):
         r, c = divmod(i, COLS)
-        sheet[r * N:(r + 1) * N, c * N:(c + 1) * N] = billow(1129 + 37 * i)
+        sheet[r * N:(r + 1) * N, c * N:(c + 1) * N] = wisp(1201 + 41 * i)
     # colour under zero coverage bled from the drawing (no dark fringe when the GPU filters the edge)
     a = sheet[..., 3:4]
     col = sheet[..., :3]

@@ -20,6 +20,9 @@ if [ -z "$ARGS" ] || [[ " $ARGS " == *" workers "* ]]; then
   done
   $P tools/art/flipbook.py v2 smith cinematic/opening/flip_smith.mp4
   $P tools/art/ink_soften.py book $B/smith 0.6
+  # Comma, the cat (1 Dec 2026): asleep on the press's fresh sheets; her loops: asleep, and waking to look (tools/art/comma.py)
+  $P tools/art/flipbook.py v2 comma cinematic/actors/clip_comma_1.mp4 cinematic/actors/clip_comma_2.mp4
+  $P tools/art/ink_soften.py book $B/comma 0.6
 fi
 if [ -z "$ARGS" ] || [[ " $ARGS " == *" pigeons "* ]]; then
   $P tools/art/pigeons.py ab cinematic/actors/clip_pigeons_ab_idle.mp4 cinematic/actors/clip_pigeons_ab_takeoff.mp4

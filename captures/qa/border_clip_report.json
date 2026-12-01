@@ -10,9 +10,9 @@
    "tagged": {},
    "nearest_px": {
     "top": 48,
-    "bottom": 72,
-    "left": 203,
-    "right": 60
+    "bottom": 162,
+    "left": 456,
+    "right": 151
    }
   },
   {
@@ -24,9 +24,9 @@
    "tagged": {},
    "nearest_px": {
     "top": 61,
-    "bottom": 73,
-    "left": 115,
-    "right": 68
+    "bottom": 33,
+    "left": 285,
+    "right": 151
    }
   },
   {
@@ -40,7 +40,7 @@
     "top": 66,
     "bottom": 27,
     "left": 27,
-    "right": 27
+    "right": 124
    }
   },
   {
@@ -52,9 +52,9 @@
    "tagged": {},
    "nearest_px": {
     "top": 48,
-    "bottom": 73,
-    "left": 141,
-    "right": 207
+    "bottom": 163,
+    "left": 393,
+    "right": 459
    }
   },
   {
@@ -66,9 +66,9 @@
    "tagged": {},
    "nearest_px": {
     "top": 55,
-    "bottom": 73,
-    "left": 115,
-    "right": 207
+    "bottom": 163,
+    "left": 367,
+    "right": 458
    }
   },
   {
@@ -80,9 +80,9 @@
    "tagged": {},
    "nearest_px": {
     "top": 54,
-    "bottom": 73,
-    "left": 198,
-    "right": 84
+    "bottom": 163,
+    "left": 456,
+    "right": 196
    }
   },
   {
@@ -94,9 +94,9 @@
    "tagged": {},
    "nearest_px": {
     "top": 46,
-    "bottom": 73,
-    "left": 200,
-    "right": 96
+    "bottom": 163,
+    "left": 456,
+    "right": 196
    }
   },
   {
@@ -108,9 +108,9 @@
    "tagged": {},
    "nearest_px": {
     "top": 87,
-    "bottom": 73,
-    "left": 205,
-    "right": 210
+    "bottom": 163,
+    "left": 481,
+    "right": 477
    }
   },
   {
@@ -121,10 +121,10 @@
    "exposed_hits": {},
    "tagged": {},
    "nearest_px": {
-    "top": 65,
-    "bottom": 63,
-    "left": 164,
-    "right": 271
+    "top": 67,
+    "bottom": 191,
+    "left": 416,
+    "right": 397
    }
   },
   {
@@ -135,10 +135,10 @@
    "exposed_hits": {},
    "tagged": {},
    "nearest_px": {
-    "top": 57,
-    "bottom": 63,
-    "left": 178,
-    "right": 175
+    "top": 56,
+    "bottom": 67,
+    "left": 381,
+    "right": 301
    }
   },
   {
@@ -150,9 +150,9 @@
    "tagged": {},
    "nearest_px": {
     "top": 55,
-    "bottom": 63,
-    "left": 244,
-    "right": 136
+    "bottom": 184,
+    "left": 496,
+    "right": 267
    }
   },
   {
@@ -164,9 +164,9 @@
    "tagged": {},
    "nearest_px": {
     "top": 65,
-    "bottom": 60,
-    "left": 59,
-    "right": 64
+    "bottom": 78,
+    "left": 148,
+    "right": 149
    }
   },
   {
@@ -177,10 +177,10 @@
    "exposed_hits": {},
    "tagged": {},
    "nearest_px": {
-    "top": 64,
-    "bottom": 27,
-    "left": 27,
-    "right": 156
+    "top": 65,
+    "bottom": 75,
+    "left": 264,
+    "right": 282
    }
   },
   {
@@ -192,9 +192,9 @@
    "tagged": {},
    "nearest_px": {
     "top": 51,
-    "bottom": 63,
-    "left": 38,
-    "right": 270
+    "bottom": 191,
+    "left": 270,
+    "right": 396
    }
   },
   {
@@ -206,9 +206,9 @@
    "tagged": {},
    "nearest_px": {
     "top": 62,
-    "bottom": 63,
-    "left": 281,
-    "right": 144
+    "bottom": 191,
+    "left": 533,
+    "right": 270
    }
   },
   {
@@ -220,9 +220,9 @@
    "tagged": {},
    "nearest_px": {
     "top": 90,
-    "bottom": 63,
-    "left": 291,
-    "right": 275
+    "bottom": 191,
+    "left": 543,
+    "right": 400
    }
   },
   {
@@ -578,6 +578,48 @@
     "bottom": 0,
     "left": 320,
     "right": 102
+   }
+  },
+  {
+   "asset": "flipbook comma/a",
+   "kind": "flipbook (in place)",
+   "frames": 188,
+   "pass": true,
+   "exposed_hits": {},
+   "tagged": {},
+   "nearest_px": {
+    "top": 3,
+    "bottom": 3,
+    "left": 3,
+    "right": 3
+   }
+  },
+  {
+   "asset": "flipbook comma/b",
+   "kind": "flipbook (in place)",
+   "frames": 188,
+   "pass": true,
+   "exposed_hits": {},
+   "tagged": {},
+   "nearest_px": {
+    "top": 3,
+    "bottom": 3,
+    "left": 3,
+    "right": 3
+   }
+  },
+  {
+   "asset": "flipbook comma/base.png",
+   "kind": "flipbook base",
+   "frames": 1,
+   "pass": true,
+   "exposed_hits": {},
+   "tagged": {},
+   "nearest_px": {
+    "top": 28,
+    "bottom": 97,
+    "left": 71,
+    "right": 158
    }
   },
   {
@@ -1154,6 +1196,20 @@
     "bottom": 6,
     "left": 6,
     "right": 6
+   }
+  },
+  {
+   "asset": "sprite Panel2/O_home_arch.png",
+   "kind": "sprite",
+   "frames": 1,
+   "pass": true,
+   "exposed_hits": {},
+   "tagged": {},
+   "nearest_px": {
+    "top": 116,
+    "bottom": 15,
+    "left": 39,
+    "right": 127
    }
   },
   {

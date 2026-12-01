@@ -954,6 +954,78 @@ namespace Ochrebound.EditorTools
             }
         }
 
+        /// <summary>Comma, the cat (1 Dec 2026; docs/STORY.md), asleep on the press's stack of fresh sheets beside the woman
+        /// reading them, in the opening view: her painted book (tools/art/comma.py, two Google Flow loops, flipbook.py v2
+        /// comma) played by CommaCat, which wakes her when a child stops beside her. Adds (or rebuilds) her in the OPEN Hero
+        /// Frame scene, adds her to the children's places worth a glance, and saves the scene; a full Build() makes her too.
+        ///     Ochrebound.EditorTools.HeroFrameBuilder.AddComma()</summary>
+        public static string AddComma()
+        {
+            var scene = UnityEngine.SceneManagement.SceneManager.GetActiveScene();
+            if (scene.path != ScenePath) return "REFUSED: open " + ScenePath + " first (active: " + scene.path + ")";
+            if (EditorApplication.isPlayingOrWillChangePlaymode) return "REFUSED: leave Play mode first";
+            var meta = JsonUtility.FromJson<MetaJ>(File.ReadAllText(Dir + "/hero_frame.json"));
+            ppm = meta.ppm; pad = meta.pad_px; plateW = meta.plate_px[0]; plateH = meta.plate_px[1];
+            string r = CommaParts();
+            var cat = UnityEngine.Object.FindAnyObjectByType<CommaCat>();
+            int eyes = 0;
+            if (cat != null)
+                foreach (var e in UnityEngine.Object.FindObjectsByType<CharacterAwareness>(FindObjectsSortMode.None))
+                {
+                    var pts = new System.Collections.Generic.List<Transform>(); var kinds = new System.Collections.Generic.List<int>();
+                    for (int i = 0; e.Points != null && i < e.Points.Length; i++)
+                        if (e.Points[i] != null) { pts.Add(e.Points[i]); kinds.Add(e.Kinds != null && i < e.Kinds.Length ? e.Kinds[i] : 0); }
+                    if (!pts.Contains(cat.transform)) { pts.Add(cat.transform); kinds.Add(0); }
+                    e.Points = pts.ToArray(); e.Kinds = kinds.ToArray(); EditorUtility.SetDirty(e); eyes++;
+                }
+            EditorSceneManager.MarkSceneDirty(scene);
+            EditorSceneManager.SaveScene(scene);
+            return r + $"; in {eyes} child(ren)'s places worth a glance";
+        }
+
+        [Serializable] class CommaFrameJ { public int[] box_plate_px; public float[] cat_box_plate_px; }
+
+        static string CommaParts()
+        {
+            const string key = "comma";
+            string dir = $"{Dir}/flipbooks/{key}", jp = $"{dir}/{key}.json";
+            int removed = 0;
+            foreach (var t in UnityEngine.Object.FindObjectsByType<Transform>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+                if (t != null && t.name == $"Plate {key} (flipbook)") { UnityEngine.Object.DestroyImmediate(t.gameObject); removed++; }
+            if (!File.Exists(jp)) { Debug.LogWarning("Ochrebound: comma: no book at " + jp + " (tools/art/comma.py, then flipbook.py v2 comma)"); return "comma: no book"; }
+            var host = GameObject.Find("Plane L4");
+            if (host == null) { Debug.LogError("Ochrebound: comma: no 'Plane L4'"); return "comma: no street plane"; }
+            // over the print shop's own book (its frames at L4 + 5): she lies on the stack in front of the woman's corner;
+            // under the children (9, 10), who walk the street in front of the shop
+            var litS = Mat("HeroFrame_Sprite", "Ochrebound/WorldLit");     // the cut-outs' material, premultiplied as Build() sets it
+            litS.SetFloat("_Premul", 1f); litS.SetFloat("_SrcBlend", (float)BlendMode.One);
+            var fa = Flip2(key, dir, jp, host.transform, -30 + 8, litS);
+            if (fa == null) { Debug.LogError("Ochrebound: comma: the book at " + jp + " is not a v2 book"); return "comma: unreadable book"; }
+            var go = fa.gameObject;
+            var cc = go.AddComponent<CommaCat>();
+            cc.Frames = fa.Frames; cc.LoopStarts = fa.LoopStarts; cc.LoopLengths = fa.LoopLengths; cc.Fps = fa.Fps;
+            UnityEngine.Object.DestroyImmediate(fa);              // her own player decides when she wakes
+            // her resting drawings in the sleep loop: the ones the book stores no change for (her pose exactly)
+            var fj = JsonUtility.FromJson<FJ2>(File.ReadAllText(jp));
+            var rest = new System.Collections.Generic.List<int>();
+            var sz = fj.loops[0].sizes;
+            for (int i = 0; i < fj.loops[0].files.Length; i++) if (sz[4 * i + 2] * sz[4 * i + 3] <= 16) rest.Add(i);
+            cc.SleepRestFrames = rest.ToArray();
+            // her middle along the street: tools/art/comma.py records her own box beside the frame's (plate px)
+            const string framePath = "../../cinematic/actors/comma_frame.json";
+            var cf = File.Exists(framePath) ? JsonUtility.FromJson<CommaFrameJ>(File.ReadAllText(framePath)) : null;
+            if (cf != null && cf.cat_box_plate_px != null && cf.cat_box_plate_px.Length == 4)
+                cc.CentreOffset = ((cf.cat_box_plate_px[0] + cf.cat_box_plate_px[2]) / 2f - fj.plate_box_px[0]) / ppm;
+            else
+            {
+                cc.CentreOffset = (fj.plate_box_px[2] - fj.plate_box_px[0]) / 2f / ppm;
+                Debug.LogWarning("Ochrebound: comma: no cat box in " + framePath + "; the children are measured from the frame's middle");
+            }
+            cc.LiveReset();
+            return $"comma: asleep on the press's fresh sheets at x {cc.CentreX:0.00} m, {cc.Frames.Length} drawings in {cc.LoopStarts.Length} loops, "
+                 + $"{rest.Count} resting drawings to wake from ({removed} old replaced)";
+        }
+
         /// <summary>Adds (or rebuilds) one video giant in the OPEN Hero Frame scene without rebuilding the street (28 Nov
         /// 2026: the revived second Titan, flipbooks/giant_TA), then points the giant director at every giant and Titan echo
         /// and saves the scene. A full Build() makes the same objects (it walks every flipbooks/giant_* folder).
@@ -1299,8 +1371,10 @@ namespace Ochrebound.EditorTools
             foreach (var d in UnityEngine.Object.FindObjectsByType<CharacterAnimationDriver>(FindObjectsSortMode.None))
                 if (d.GetComponent<Companion>() != null) kai = d; else ishia = d;
             if (ishia == null || kai == null) return;
+            Debug.Log("Ochrebound: " + CommaParts());
             var pts = new System.Collections.Generic.List<Transform>(); var kinds = new System.Collections.Generic.List<int>();
             foreach (var fa in UnityEngine.Object.FindObjectsByType<FlipbookActor>(FindObjectsSortMode.None)) { pts.Add(fa.transform); kinds.Add(0); }
+            foreach (var cc in UnityEngine.Object.FindObjectsByType<CommaCat>(FindObjectsSortMode.None)) { pts.Add(cc.transform); kinds.Add(0); }
             foreach (var pr in UnityEngine.Object.FindObjectsByType<PorterRoutine>(FindObjectsSortMode.None)) { pts.Add(pr.transform); kinds.Add(0); }
             foreach (var t in UnityEngine.Object.FindObjectsByType<Transform>(FindObjectsSortMode.None))
             {
