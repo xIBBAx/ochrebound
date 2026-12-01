@@ -30,8 +30,8 @@ ROCK_ROWS = 120                        # only the rock just under the crest (no 
 # the ridge in Ashkar-Dun's local metres (pivot = his drawing's top-left, y down negative); his drawing is 4.96 x 1.42 m
 X0, X1 = -2.6, 7.6                     # 10.2 m wide: a range, not a mound
 TOP, BOTTOM = -0.50, -3.30             # down past the far aqueduct's arches (world ~4.2 m)
-SADDLE_Y, SADDLE_X = -1.16, (1.05, 3.75)   # broken basalt saddle under his chin; his hands (1.0-1.4 m and 2.8-3.5 m) grip its rises
-SHOULDER_Y, SHOULDER_X = -0.66, (0.15, 4.75)
+SADDLE_Y, SADDLE_X = -0.98, (1.05, 3.75)   # broken basalt saddle under his chin (above TA video bottom edge); his hands grip its rises
+SHOULDER_Y, SHOULDER_X = -0.62, (0.15, 4.75)
 END_Y = -1.95
 
 
@@ -69,9 +69,9 @@ def main():
         # 1 Dec 2026: sculpted broken basalt saddle instead of a flat straight bar between (1.05,-1.09) and (3.75,-1.09):
         # two rocky knolls where his hands grip (1.15 and 3.30), dipping into an uneven scar cleft beneath his jaw (2.35),
         # so no ruler-straight horizontal line ever cuts across his chin or wrists
-        pts = [(X0, END_Y), (SHOULDER_X[0] - 1.6, -1.15), (SHOULDER_X[0], SHOULDER_Y),
-               (0.75, -0.94), (1.22, -1.06), (1.78, -1.18), (2.35, -1.24), (2.92, -1.17), (3.42, -1.05), (4.05, -0.90),
-               (SHOULDER_X[1], SHOULDER_Y), (SHOULDER_X[1] + 1.7, -1.2), (X1, END_Y)]
+        pts = [(X0, END_Y), (SHOULDER_X[0] - 1.6, -1.12), (SHOULDER_X[0], SHOULDER_Y),
+               (0.75, -0.82), (1.22, -0.92), (1.78, -1.01), (2.35, -1.04), (2.92, -0.99), (3.42, -0.91), (4.05, -0.80),
+               (SHOULDER_X[1], SHOULDER_Y), (SHOULDER_X[1] + 1.7, -1.15), (X1, END_Y)]
         px, py = zip(*pts)
         # Smooth cubic-like pass over the control profile before adding real mountain rock crags
         raw = np.interp(x, px, py)
