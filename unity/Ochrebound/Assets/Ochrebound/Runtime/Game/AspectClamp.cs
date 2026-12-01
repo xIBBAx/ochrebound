@@ -1,5 +1,6 @@
 using UnityEngine;
 using UnityEngine.Rendering.Universal;
+using UnityEngine.SceneManagement;
 
 namespace Ochrebound.Game
 {
@@ -26,13 +27,26 @@ namespace Ochrebound.Game
             go.AddComponent<AspectClamp>();
         }
 
+        void OnEnable()
+        {
+            SceneManager.sceneLoaded += OnSceneLoaded;
+            Apply(true);
+        }
+
+        void OnDisable() => SceneManager.sceneLoaded -= OnSceneLoaded;
+        void OnSceneLoaded(Scene s, LoadSceneMode m) => Apply(true);
+        void Update() => Apply(false);
         void LateUpdate() => Apply(false);
-        void OnEnable() => Apply(true);
 
         void Apply(bool force)
         {
             var main = Camera.main;
-            if (main == null) return;
+            if (main == null)
+            {
+                if (bars != null) bars.enabled = false;
+                lastMain = null;
+                return;
+            }
             if (!force && Screen.width == lastW && Screen.height == lastH && main == lastMain) return;
             lastW = Screen.width; lastH = Screen.height; lastMain = main;
             float a = Screen.width / (float)Mathf.Max(1, Screen.height);
@@ -50,7 +64,11 @@ namespace Ochrebound.Game
                 var data = go.AddComponent<UniversalAdditionalCameraData>();
                 data.renderPostProcessing = false; data.renderShadows = false; data.antialiasing = AntialiasingMode.None;
             }
-            if (bars != null) bars.enabled = clamp;
+            if (bars != null)
+            {
+                bars.depth = main.depth - 10f;
+                bars.enabled = clamp;
+            }
         }
     }
 }

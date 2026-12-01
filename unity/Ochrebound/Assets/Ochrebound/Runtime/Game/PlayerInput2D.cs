@@ -14,23 +14,51 @@ namespace Ochrebound.Game
         // while any lock is held, and for a short quarantine after the last one is released, so a key held through a
         // cinematic does not throw the character the moment play resumes.
         static readonly System.Collections.Generic.HashSet<object> locks = new System.Collections.Generic.HashSet<object>();
+        static readonly System.Collections.Generic.List<PlayerInput2D> active = new System.Collections.Generic.List<PlayerInput2D>();
         static float quarantineUntil = -1f;
-        public static bool Blocked => locks.Count > 0 || Time.time < quarantineUntil;
-        public static void Lock(object owner) => locks.Add(owner);
+        public static bool Blocked
+        {
+            get
+            {
+                if (locks.Count > 0)
+                {
+                    locks.RemoveWhere(o => o == null || (o is UnityEngine.Object uo && uo == null));
+                    if (locks.Count > 0) return true;
+                }
+                return Time.time < quarantineUntil;
+            }
+        }
+        public static void Lock(object owner) { if (owner != null) locks.Add(owner); }
         public static void Unlock(object owner, float quarantine = 0f)
         {
             if (locks.Remove(owner) && quarantine > 0f) quarantineUntil = Mathf.Max(quarantineUntil, Time.time + quarantine);
         }
-        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)] static void ResetStatics() { locks.Clear(); quarantineUntil = -1f; }
+        public static void ClearAll()
+        {
+            for (int i = active.Count - 1; i >= 0; i--)
+            {
+                var p = active[i];
+                if (p == null) { active.RemoveAt(i); continue; }
+                p.ClearLocal();
+            }
+        }
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        static void ResetStatics() { locks.Clear(); active.Clear(); quarantineUntil = -1f; }
         bool jumpLatched, jumpHeld;
         float moveX;
         int step;
 
-        void OnEnable() { GameControls.Ensure(); }
+        void ClearLocal() { moveX = 0f; jumpHeld = false; jumpLatched = false; }
+
+        void OnEnable() { GameControls.Ensure(); if (!active.Contains(this)) active.Add(this); }
+        void OnDisable() { active.Remove(this); ClearLocal(); }
+        void OnApplicationFocus(bool focus) { if (!focus) ClearLocal(); }
+        void OnApplicationPause(bool paused) { if (paused) ClearLocal(); }
 
         void Update()
         {
             if (Script != null) return;
+            if (Blocked || Time.timeScale <= 0f) { ClearLocal(); return; }
             if (GameControls.Jump.WasPressedThisFrame() || TouchInput.JumpPressed) jumpLatched = true;
             // the stick and the held jump are sampled here, once a frame, right after the Input System's own update; the
             // fixed steps read this sample. Reading the actions inside FixedUpdate read the state between the Input

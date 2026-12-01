@@ -10,7 +10,7 @@ namespace Ochrebound.Game
     /// does. Standing or walking it sits exactly where it always sat (under the drawn feet, which ease up a stair's riser a
     /// little after the body has stepped).
     /// </summary>
-    [DefaultExecutionOrder(-40)]   // after PlatformerController's LateUpdate (-50) has placed the drawn body for this frame
+    [DefaultExecutionOrder(-35)]   // after PlatformerController (-50) and CharacterAnimationDriver (-40) have placed & foot-locked the drawn body
     public sealed class GroundShadow : MonoBehaviour
     {
         public PlatformerController Body;

@@ -112,7 +112,8 @@ namespace Ochrebound.Game.World
                     kidAnchor[i] = p; kidStill[i] = 0f;
                 }
                 else kidStill[i] += dt;
-                if (kidStill[i] > StillAfter && Mathf.Abs(p.x - Centre.x) < Reach && bootCount < boots.Length) boots[bootCount++] = p;
+                float need = StreetExpression.Resting ? StillAfter * 0.45f : StillAfter;
+                if (kidStill[i] > need && Mathf.Abs(p.x - Centre.x) < Reach && bootCount < boots.Length) boots[bootCount++] = p;
             }
             if (startled)
             {   // the first step: every moth lifts off, up and away from the boots, then wanders home

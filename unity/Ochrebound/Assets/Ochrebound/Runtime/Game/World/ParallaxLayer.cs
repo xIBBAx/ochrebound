@@ -36,11 +36,60 @@ namespace Ochrebound.Game.World
         {
             cam = Camera.main != null ? Camera.main.transform : null;
             transform.localScale = new Vector3(Scale, Scale, 1f);
+            EnsureUltrawideLeftBackstop();
             BindPlaneMaterials();
         }
 
         static readonly Dictionary<(Material, float, float), Material> variants = new Dictionary<(Material, float, float), Material>();
         static readonly int ParallaxFId = Shader.PropertyToID("_ParallaxF");
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        static void ResetStatics()
+        {
+            ClearVariants();
+            Application.quitting -= ClearVariants;
+            Application.quitting += ClearVariants;
+        }
+
+        static void ClearVariants()
+        {
+            foreach (var v in variants.Values) if (v != null) Destroy(v);
+            variants.Clear();
+        }
+
+        /// <summary>Ultrawide (up to 21:9) left-edge seam guard: Plane L1 (Factor 0.88) and Plane L2 (Factor 0.76) stop 26 cm
+        /// and 11 cm inside the left viewport edge at 21:9, exposing L0 sky. Mirror the leftmost panel sprite once to the
+        /// west (matching SkyBackstopParts on L0) so no vertical edge ever appears at any composed aspect ratio.</summary>
+        void EnsureUltrawideLeftBackstop()
+        {
+            if (!Application.isPlaying || Factor < 0.70f || Factor > 0.92f) return;
+            if (name != "Plane L1" && name != "Plane L2") return;
+            if (transform.Find(name + " (left backstop)") != null) return;
+            SpriteRenderer leftmost = null;
+            float minX = float.PositiveInfinity;
+            for (int i = 0; i < transform.childCount; i++)
+            {
+                var sr = transform.GetChild(i).GetComponent<SpriteRenderer>();
+                if (sr == null || sr.sprite == null) continue;
+                if (sr.sprite.bounds.size.x < 4f) continue;
+                float lx = sr.transform.localPosition.x + sr.sprite.bounds.min.x * sr.transform.localScale.x;
+                if (lx < minX) { minX = lx; leftmost = sr; }
+            }
+            if (leftmost == null) return;
+            var go = new GameObject(name + " (left backstop)");
+            go.transform.SetParent(transform, false);
+            float w = leftmost.sprite.bounds.size.x * Mathf.Abs(leftmost.transform.localScale.x);
+            var lp = leftmost.transform.localPosition;
+            go.transform.localPosition = new Vector3(lp.x - w + 0.02f, lp.y, lp.z);
+            go.transform.localScale = leftmost.transform.localScale;
+            var bsr = go.AddComponent<SpriteRenderer>();
+            bsr.sprite = leftmost.sprite;
+            bsr.sharedMaterial = leftmost.sharedMaterial;
+            bsr.color = leftmost.color;
+            bsr.flipX = !leftmost.flipX;
+            bsr.sortingLayerID = leftmost.sortingLayerID;
+            bsr.sortingOrder = leftmost.sortingOrder - 1;
+        }
 
         /// <summary>
         /// What is painted ON this plane must travel with it. A cloud's shadow worked out in world space stood still
@@ -78,7 +127,7 @@ namespace Ochrebound.Game.World
 
         void LateUpdate()
         {
-            if (cam == null) return;
+            if (cam == null) { var m = Camera.main; if (m == null) return; cam = m.transform; }
             float fy = VerticalFactor < 0 ? Factor : VerticalFactor;
             var shake = TremorWeight > 0f ? SeismicEmpowerment.Tremor * TremorWeight : Vector2.zero;
             float px = cam.position.x * Factor + Offset.x + shake.x, py = cam.position.y * fy + Offset.y + shake.y;

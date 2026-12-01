@@ -30,6 +30,7 @@ namespace Ochrebound.Game
         /// relative to the calm base, its direction, and the clock, as one global vector every frame.</summary>
         void Update()
         {
+            if (Ochrebound.Game.World.GlobalWindField.Instance != null) return;   // GlobalWindField publishes the unified wind
             var cam = Camera.main;
             var at = cam != null ? (Vector2)cam.transform.position : Vector2.zero;
             var v = Field.Sample(new Vec2(at.x, at.y), SimTime);
@@ -39,6 +40,7 @@ namespace Ochrebound.Game
 
         public static Vector2 At(Vector2 p)
         {
+            if (Ochrebound.Game.World.GlobalWindField.Instance != null) return Ochrebound.Game.World.GlobalWindField.AirAt(p);
             if (Instance == null) return Vector2.zero;
             var v = Instance.Field.Sample(new Vec2(p.x, p.y), Instance.SimTime);
             return new Vector2(v.X, v.Y);

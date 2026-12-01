@@ -123,24 +123,28 @@
   }
   /* ---- the Options ledger: a hand-bound notebook leaf over the softly dimmed page ---- */
   #ledger { z-index: 4; display: grid; place-items: center; background: rgba(18,12,9,.38); font-size: calc(1vh * var(--ui)); transition: opacity 220ms var(--ease); }
+  @media (any-pointer: fine) { #ledger { font-size: calc(min(1vh, .5625vw) * var(--ui)); } }
   #ledger.gone { opacity: 0; }
-  #ledger .sheet { position: relative; width: min(109.3em, 94vw); max-height: 92vh; overflow: auto; padding: 4em 7.4em 3em;
+  #ledger .sheet { position: relative; width: min(109.3em, 94vw); max-height: 92vh; max-height: 92dvh; display: flex; flex-direction: column; overflow: hidden;
                    background: rgba(241,230,208,.96); box-shadow: inset 0 0 0 1.3em rgba(241,230,208,0), inset 0 0 0 calc(1.3em + 1.6px) rgba(42,27,18,.5); }
-  #ledger .sheet::after { content: ""; position: absolute; inset: 1.85em; border: 1px solid rgba(42,27,18,.3); pointer-events: none; }
+  #ledger .sheet::after { content: ""; position: absolute; inset: 1.85em; border: 1px solid rgba(42,27,18,.3); pointer-events: none; z-index: 2; }
+  #ledger .sheet-scroll { position: relative; z-index: 1; overflow-y: auto; overflow-x: hidden; padding: 3.6em 7.4em 2.8em; scrollbar-width: thin; scrollbar-color: rgba(88,63,48,.35) transparent; }
+  #ledger .sheet-scroll::-webkit-scrollbar { width: 6px; }
+  #ledger .sheet-scroll::-webkit-scrollbar-thumb { background: rgba(88,63,48,.35); border-radius: 3px; }
   #ledger h2 { text-align: center; font-weight: 600; font-size: 2.4em; letter-spacing: .3em; color: rgba(42,27,18,.85); }
-  #leaves { display: flex; justify-content: center; gap: 5em; margin: 2em 0 1.5em; padding-bottom: 1.2em; border-bottom: 1px solid rgba(42,27,18,.18); }
+  #leaves { display: flex; justify-content: center; gap: 5em; margin: 1.7em 0 1.2em; padding-bottom: 1em; border-bottom: 1px solid rgba(42,27,18,.18); }
   #leaves button { position: relative; font: 600 2.05em var(--serif); letter-spacing: .16em; text-transform: uppercase; color: rgba(88,63,48,.75); background: none; border: 0; cursor: pointer; }
   #leaves button.on { color: var(--rubric); }
   #leaves button.on::after { content: ""; position: absolute; left: 0; right: 0; bottom: -.35em; height: .35em; background: var(--rule) center / 100% 100% no-repeat; }
-  #machine { margin: .6em 0 1.6em; font-style: italic; font-size: 1.95em; line-height: 1.35; color: rgba(88,63,48,.95); }
+  #machine { margin: .5em 0 1.2em; font-style: italic; font-size: 1.9em; line-height: 1.32; color: rgba(88,63,48,.95); }
   #machine b { display: block; font-style: normal; font-weight: 600; font-size: .8em; letter-spacing: .22em; color: var(--rubric); margin-bottom: .2em; }
   #machine em { color: var(--rubric); font-style: italic; }
-  .row { display: flex; align-items: baseline; justify-content: space-between; gap: 2em; padding: .55em 0; cursor: pointer; }
-  .row .l { position: relative; font-size: 2.35em; color: rgba(42,27,18,.85); }
+  .row { display: flex; align-items: baseline; justify-content: space-between; gap: 2em; padding: .42em 0; cursor: pointer; }
+  .row .l { position: relative; font-size: 2.2em; color: rgba(42,27,18,.85); }
   .row .l::after { content: ""; position: absolute; left: 0; right: 0; bottom: -.15em; height: .3em; background: var(--rule) center / 100% 100% no-repeat; transform: scaleX(0); transform-origin: left; transition: transform 320ms var(--ease); }
   .row.on .l { color: var(--rubric); }
   .row.on .l::after { transform: scaleX(1); }
-  .row .v { font-style: italic; font-size: 2.35em; color: rgba(88,63,48,.95); white-space: nowrap; }
+  .row .v { font-style: italic; font-size: 2.2em; color: rgba(88,63,48,.95); white-space: nowrap; }
   .row .v button { font: 600 .85em var(--serif); color: rgba(154,59,34,0); background: none; border: 0; cursor: pointer; padding: 0 .35em; transition: color 220ms; }
   .row.on .v button { color: rgba(154,59,34,.85); }
   .row.static { cursor: default; }
@@ -307,13 +311,15 @@
 </div>
 <div class="layer gone" id="ledger" hidden>
   <section class="sheet" role="dialog" aria-label="Options">
-    <h2 class="d" style="--i:6;--o:6">OPTIONS</h2>
-    <nav id="leaves" class="d" style="--i:5;--o:5"><button type="button" data-leaf="0">Performance</button><button type="button" data-leaf="1">Display &amp; Sound</button><button type="button" data-leaf="2">Controls</button></nav>
-    <div id="machine" class="d" style="--i:4;--o:4"></div>
-    <div id="rows"></div>
-    <p id="lnote" class="d" style="--i:1;--o:1"></p>
-    <div id="foot" class="d" style="--i:0;--o:0"><div id="acts"><button type="button" data-act="0">Save</button><button type="button" data-act="1">Discard</button><button type="button" data-act="2" hidden>Keep editing</button></div><p id="now"></p></div>
-    <p id="privacy" hidden>This window keeps no settings (private browsing or blocked storage): they last until it closes.</p>
+    <div class="sheet-scroll">
+      <h2 class="d" style="--i:6;--o:6">OPTIONS</h2>
+      <nav id="leaves" class="d" style="--i:5;--o:5"><button type="button" data-leaf="0">Performance</button><button type="button" data-leaf="1">Display &amp; Sound</button><button type="button" data-leaf="2">Controls</button></nav>
+      <div id="machine" class="d" style="--i:4;--o:4"></div>
+      <div id="rows"></div>
+      <p id="lnote" class="d" style="--i:1;--o:1"></p>
+      <div id="foot" class="d" style="--i:0;--o:0"><div id="acts"><button type="button" data-act="0">Save</button><button type="button" data-act="1">Discard</button><button type="button" data-act="2" hidden>Keep editing</button></div><p id="now"></p></div>
+      <p id="privacy" hidden>This window keeps no settings (private browsing or blocked storage): they last until it closes.</p>
+    </div>
   </section>
 </div>
 <div class="layer leaf" id="welcome" hidden>
@@ -333,7 +339,7 @@
 <div class="layer" id="presenting" hidden aria-hidden="true"><div class="plate"><span>Ibrahim Sultan</span><em>presents</em><i></i><img src="menu/wordmark.svg" alt=""></div></div>
 <div class="layer" id="film" hidden><video id="vid" playsinline preload="none"></video></div>
 <button id="skip" type="button" hidden>ESC &middot; SKIP</button>
-<div class="layer" id="gold"><div class="swift"><i></i></div><div class="run" id="grun"><div class="runner"><i></i></div><b></b><b></b><b></b></div><i><b id="bar"></b></i><div id="glines" aria-hidden="true"><em>Inking the Basin…</em><em>Waking the Aqueducts…</em><em>Opening the Ledger…</em></div></div>
+<div class="layer" id="gold" hidden><div class="swift"><i></i></div><div class="run" id="grun"><div class="runner"><i></i></div><b></b><b></b><b></b></div><i><b id="bar"></b></i><div id="glines" aria-hidden="true"><em>Inking the Basin…</em><em>Waking the Aqueducts…</em><em>Opening the Ledger…</em></div></div>
 <div id="busy" role="status" aria-label="Working"><svg viewBox="0 0 26 26" width="26" height="26" aria-hidden="true"><path d="M13.00 2.45 L14.15 2.54 L15.27 2.76 L16.36 3.09 L17.41 3.54 L18.40 4.10 L19.32 4.77 L20.16 5.52 L20.91 6.36 L21.56 7.28 L22.11 8.26 L22.54 9.29 L22.87 10.36 L23.07 11.45 L23.15 12.56 L23.11 13.66 L22.95 14.75 L22.68 15.82 L22.29 16.85 L21.79 17.82 L21.19 18.74 L20.50 19.58 L19.72 20.33 L18.87 21.00 L17.95 21.57 L16.98 22.03 L15.96 22.39 L14.92 22.63 L13.85 22.76 L12.79 22.77 L11.73 22.66 L10.69 22.44 L9.68 22.11 L8.72 21.68 L7.81 21.14 L6.97 20.51 L6.21 19.79 L5.53 19.00 L4.94 18.14 L4.44 17.22 L4.06 16.26 L3.78 15.26 L3.60 14.24 L3.55 13.21 L3.60 12.18 L3.76 11.16 L4.03 10.17 L4.41 9.22 L4.88 8.31 L5.18 8.49 L4.75 9.37 L4.42 10.29 L4.19 11.25 L4.07 12.22 L4.06 13.20 L4.15 14.16 L4.35 15.12 L4.65 16.04 L5.05 16.92 L5.55 17.75 L6.12 18.52 L6.78 19.22 L7.51 19.84 L8.30 20.38 L9.14 20.83 L10.02 21.18 L10.94 21.43 L11.87 21.58 L12.81 21.63 L13.75 21.57 L14.67 21.41 L15.57 21.16 L16.44 20.81 L17.25 20.36 L18.01 19.84 L18.71 19.23 L19.34 18.56 L19.88 17.82 L20.34 17.03 L20.71 16.19 L20.99 15.33 L21.17 14.44 L21.25 13.54 L21.23 12.64 L21.12 11.75 L20.91 10.88 L20.60 10.04 L20.21 9.25 L19.74 8.50 L19.19 7.81 L18.57 7.19 L17.88 6.64 L17.15 6.17 L16.37 5.78 L15.55 5.49 L14.71 5.28 L13.86 5.17 L13.00 5.15 Z" fill="#1e1410" fill-opacity=".86"/><circle cx="10.77" cy="4.07" r="1.9" fill="#9a3b22"/></svg></div>
 <script>
 (() => {
@@ -384,7 +390,7 @@
   // shown at once, kept only on SAVE (owner, 28 Nov 2026); a different graphics card puts the performance choices back to
   // Auto; unreadable or newer -> the defaults, said in the console; storage refused (a private window) -> kept in memory
   const SCHEMA = 2;
-  const OPT0 = { schema_version: SCHEMA, quality: -1, fps_cap: -1, render_scale: 0, print: -1, motion: -1, cool_laptop: 0, ui_scale: 1, master: 1, soundtrack: 0, reduced_motion: 0, gpu: "" };
+  const OPT0 = { schema_version: SCHEMA, quality: -1, fps_cap: -1, render_scale: 0, print: -1, motion: -1, cool_laptop: 0, ui_scale: 1, master: 1, soundtrack: 0, reduced_motion: 0, sun_hour: 0, wind_mood: 1, gpu: "" };
   const PERF = ["quality", "fps_cap", "render_scale", "print", "motion", "cool_laptop"];
   let storageOk = true, saved = Object.assign({}, OPT0), storedGpu = "";
   try {
@@ -445,13 +451,29 @@
     const job = (async () => {
       let cache = null;
       try { cache = await caches.open("ochrebound-build"); const hit = await cache.match(url); if (hit) { const b = await hit.blob(); got += b.size; progress(); return b; } } catch (e) { console.warn("Ochrebound: build cache unavailable, fetching " + url + ": " + e); cache = null; }
-      const res = await fetch(url, { priority: "low" });
-      if (!res.ok) throw new Error(url + ": " + res.status);
-      const reader = res.body.getReader(), chunks = [];
-      for (;;) { const { done, value } = await reader.read(); if (done) break; chunks.push(value); got += value.length; progress(); }
-      const blob = new Blob(chunks);
-      if (cache) { try { await cache.put(url, new Response(blob)); } catch (e) { console.warn("Ochrebound: storage refused " + url + " (it will download again next visit): " + e); } }
-      return blob;
+      let lastErr = null;
+      for (let attempt = 0; attempt < 3; attempt++) {
+        let partGot = 0;
+        try {
+          const res = await fetch(url, { priority: "low" });
+          if (!res.ok) {
+            const err = new Error(url + ": " + res.status);
+            if (res.status >= 500 && attempt < 2) { lastErr = err; await new Promise((r) => setTimeout(r, 300 * (attempt + 1) * (attempt + 1))); continue; }
+            throw err;
+          }
+          const reader = res.body.getReader(), chunks = [];
+          for (;;) { const { done, value } = await reader.read(); if (done) break; chunks.push(value); partGot += value.length; got += value.length; progress(); }
+          const blob = new Blob(chunks);
+          if (cache) { try { await cache.put(url, new Response(blob)); } catch (e) { console.warn("Ochrebound: storage refused " + url + " (it will download again next visit): " + e); } }
+          return blob;
+        } catch (e) {
+          got = Math.max(0, got - partGot); progress();
+          lastErr = e;
+          if (attempt < 2) { await new Promise((r) => setTimeout(r, 300 * (attempt + 1) * (attempt + 1))); continue; }
+        }
+      }
+      cached.delete(url);
+      throw lastErr || new Error(url + ": fetch failed");
     })();
     cached.set(url, job);
     return job;
@@ -510,15 +532,19 @@
       await Promise.race([bench(), new Promise((r) => setTimeout(r, 1500))]);
       const drawn = new Promise((res) => { window.ochreFirstFrame = res; });
       const dpr = Math.min(window.devicePixelRatio || 1, T.maxDpr(opt, detected().tier));
-      unity = await createUnityInstance($("cv"), {
-        dataUrl: data, frameworkUrl: fw, codeUrl: code, streamingAssetsUrl: "StreamingAssets",
-        companyName: "Ibrahim Sultan", productName: "Ochrebound", productVersion: "living",
-        devicePixelRatio: dpr,
-        // Unity 6: the engine persists Application.persistentDataPath to IndexedDB on every write (OchreSync.jslib joins
-        // that queue); without it every manual flush logs a deprecation warning (B3, 29 Nov 2026)
-        autoSyncPersistentDataPath: true,
-        showBanner: (msg, type) => { console[type === "error" ? "error" : "warn"](msg); },
-      });
+      try {
+        unity = await createUnityInstance($("cv"), {
+          dataUrl: data, frameworkUrl: fw, codeUrl: code, streamingAssetsUrl: "StreamingAssets",
+          companyName: "Ibrahim Sultan", productName: "Ochrebound", productVersion: "living",
+          devicePixelRatio: dpr,
+          // Unity 6: the engine persists Application.persistentDataPath to IndexedDB on every write (OchreSync.jslib joins
+          // that queue); without it every manual flush logs a deprecation warning (B3, 29 Nov 2026)
+          autoSyncPersistentDataPath: true,
+          showBanner: (msg, type) => { console[type === "error" ? "error" : "warn"](msg); },
+        });
+      } finally {
+        URL.revokeObjectURL(data); URL.revokeObjectURL(code); URL.revokeObjectURL(fw);
+      }
       await Promise.race([drawn, new Promise((r) => setTimeout(r, 6000))]);
     })();
     return gameReady;
@@ -606,7 +632,9 @@
     return new Promise((res) => {
       const canvas = $("wash"), ink = $("ink");
       if (reduced || !colourImg || !colourImg.complete || !colourImg.naturalWidth || !bleedData) { res(); return; }
-      const vw = canvas.clientWidth, vh = canvas.clientHeight; canvas.width = vw; canvas.height = vh;
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const vw = Math.max(1, Math.round(canvas.clientWidth * dpr)), vh = Math.max(1, Math.round(canvas.clientHeight * dpr));
+      canvas.width = vw; canvas.height = vh;
       const g = canvas.getContext("2d"), iw = ink.naturalWidth || 3344, ih = ink.naturalHeight || 1880;
       const s = Math.max(vw / iw, vh / ih), dw = iw * s, dh = ih * s, dx = (vw - dw) / 2, dy = (vh - dh) / 2;   // object-fit: cover
       const mask = document.createElement("canvas"); mask.width = bleedData.w; mask.height = bleedData.h;
@@ -631,29 +659,43 @@
   async function leaveTitle(withBleed) {
     menuTheme(false);
     drift($("words"), false); drift($("story"), false);
-    const assets = loadBleed();
+    const assets = withBleed ? loadBleed() : null;
     await new Promise((r) => setTimeout(r, 450));
     if (withBleed) { await Promise.race([assets, new Promise((r) => setTimeout(r, 1200))]); await bleed(1800); }
   }
 
-  let leaving = false;
+  let leaving = false, skipTimer = 0, goldTimer = 0;
   function sendMode(mode) {
     if (!unity) return;
     try { unity.SendMessage("Ochrebound Menu", "PageMode", mode); } catch (e) { console.warn("Ochrebound: mode not delivered to the game: " + e); }
   }
   async function intoGame() {
     if (leaving) return; leaving = true;
-    if (filmFeed) filmFeed.stop();                                      // no new range is asked for; the one in flight completes
-    $("skip").classList.remove("on");
-    const gold = $("gold"); gold.style.opacity = 1;                     // the film ends in its own light; the gold takes it
+    clearTimeout(skipTimer); skipTimer = 0;
+    clearTimeout(goldTimer); goldTimer = 0;
+    vid.removeEventListener("ended", intoGame);
+    vid.removeEventListener("error", intoGame);
+    if (filmFeed) { filmFeed.stop(); filmFeed = null; }                 // no new range is asked for; the one in flight completes
+    $("skip").classList.remove("on"); $("skip").hidden = true;
+    const gold = $("gold"); gold.hidden = false; gold.style.transition = "";
+    await new Promise((r) => requestAnimationFrame(r));
+    gold.style.opacity = 1;                                             // the film ends in its own light; the gold takes it
     await new Promise((r) => setTimeout(r, 900));
-    vid.pause(); $("film").hidden = true; $("skip").hidden = true; $("title").hidden = true;
+    vid.pause(); $("film").hidden = true; $("title").hidden = true;
+    colourImg = null; bleedData = null; bleedReady = null;              // free temporary folio bleed buffers
     gold.classList.add("wait", "breathe");
-    try { await bootGame(); } catch (e) { console.error(e); }
+    try { await bootGame(); }
+    catch (e) {
+      console.error(e);
+      gold.classList.remove("wait", "breathe"); gold.hidden = true;
+      $("lost").hidden = false; $("l-reload").focus();
+      return;
+    }
     sendMode(pendingMode);                                              // the street's music rises in the game (StreetMusic)
     await settled(2500);
     gold.classList.remove("wait");
     gold.style.transition = "opacity 1600ms cubic-bezier(.22,.61,.36,1)"; gold.style.opacity = 0;
+    goldTimer = setTimeout(() => { if (leaving) { gold.classList.remove("breathe"); gold.hidden = true; } }, 1650);
     $("cv").focus();
     stallWatch(true);                                                   // from now on a stalled frame of the game shows the ink mark
   }
@@ -676,7 +718,9 @@
     vid.addEventListener("ended", intoGame, { once: true });
     vid.addEventListener("error", intoGame, { once: true });
     requestAnimationFrame(() => { film.style.opacity = 1; $("title").style.opacity = 0; });
-    $("skip").hidden = false; setTimeout(() => $("skip").classList.add("on"), 1200);
+    $("skip").hidden = false;
+    clearTimeout(skipTimer);
+    skipTimer = setTimeout(() => { if (!leaving && !$("film").hidden) $("skip").classList.add("on"); }, 1200);
     try { await vid.play(); } catch (e) { console.warn("Ochrebound: the teaser could not play, going straight to the street: " + e); return intoGame(); }
   }
   // the opening leaf: "IBRAHIM SULTAN / presents / OCHREBOUND" on the Folio for ~1.85 s while the film's first seconds arrive
@@ -779,28 +823,36 @@
   $("cv").addEventListener("click", () => $("cv").focus());
   window.addEventListener("wheel", (e) => { if (embedded && $("ledger").hidden) e.preventDefault(); }, { passive: false });
 
-  // the gamepad on the page's own pages (the game reads it itself once it is up): stick or d-pad, A, B, shoulders
-  let padPrev = {}, padOn = false;
-  function padLoop() {
+  // the gamepad on the page's own pages (the game reads it itself once it is up): stops completely during play or hidden tabs
+  let padPrev = {}, padOn = false, padRaf = 0;
+  function padStart() {
+    if (padOn || $("title").hidden || leaving || document.hidden) return;
     const gp = (navigator.getGamepads ? Array.from(navigator.getGamepads()) : []).find((g) => g && g.connected);
-    if (!gp) { padOn = false; return; }
+    if (!gp) return;
+    padOn = true; padRaf = requestAnimationFrame(padLoop);
+  }
+  function padLoop() {
+    if ($("title").hidden || leaving || document.hidden) { padOn = false; padRaf = 0; return; }
+    const gp = (navigator.getGamepads ? Array.from(navigator.getGamepads()) : []).find((g) => g && g.connected);
+    if (!gp) { padOn = false; padRaf = 0; return; }
     const b = (i) => !!(gp.buttons[i] && gp.buttons[i].pressed), ax = gp.axes || [];
     const now = { up: b(12) || ax[1] < -0.6, down: b(13) || ax[1] > 0.6, left: b(14) || ax[0] < -0.6, right: b(15) || ax[0] > 0.6, a: b(0), b: b(1), lb: b(4), rb: b(5), start: b(9) };
     const hit = (k) => now[k] && !padPrev[k];
-    if ($("title").hidden || leaving) { padPrev = now; requestAnimationFrame(padLoop); return; }
     if (hit("up")) key("ArrowUp"); if (hit("down")) key("ArrowDown"); if (hit("left")) key("ArrowLeft"); if (hit("right")) key("ArrowRight");
     if (hit("a") || hit("start")) key("Enter"); if (hit("b")) key("Escape"); if (hit("rb")) key("Tab"); if (hit("lb")) key("Tab", true);
-    padPrev = now; requestAnimationFrame(padLoop);
+    padPrev = now; padRaf = requestAnimationFrame(padLoop);
   }
-  window.addEventListener("gamepadconnected", () => { if (!padOn) { padOn = true; requestAnimationFrame(padLoop); } });
+  window.addEventListener("gamepadconnected", padStart);
 
   // ---- the game's "Main menu": the title comes back over the paused street (the game answers to PageMode) ----
   window.ochreShowMenu = () => {
     leaving = false; busy = false; page = "title";
+    clearTimeout(goldTimer); goldTimer = 0;
+    stallWatch(false);
     const t = $("title"); t.hidden = false; t.style.opacity = 1; drift($("words"), true); drift($("story"), false);
     const w = $("wash"); w.getContext("2d").clearRect(0, 0, w.width, w.height);
-    $("gold").style.transition = ""; $("gold").style.opacity = 0;
-    choose("title", 1); menuTheme(true);
+    const g = $("gold"); g.classList.remove("wait", "breathe"); g.style.transition = ""; g.style.opacity = 0; g.hidden = true;
+    choose("title", 1); menuTheme(true); padStart();
   };
   window.ochreFullscreen = () => { const d = document.documentElement; if (!document.fullscreenElement && d.requestFullscreen) d.requestFullscreen().catch((e) => console.warn("Ochrebound: full screen refused: " + e)); };
 
@@ -829,26 +881,34 @@
     ];
     if (leaf === 1) return [
       ["Window", "Full screen in the browser. Esc returns to the page.", () => document.fullscreenElement ? "Full screen" : "In the page",
-        () => { if (document.fullscreenElement) document.exitFullscreen().catch((e) => console.warn("Ochrebound: could not leave full screen: " + e)); else window.ochreFullscreen(); setTimeout(refreshLedger, 300); }],
+        () => { if (document.fullscreenElement) document.exitFullscreen().catch((e) => console.warn("Ochrebound: could not leave full screen: " + e)); else window.ochreFullscreen(); }],
       ["UI Size", "The size of the menus and the words on screen.", () => pct(opt.ui_scale || 1), (d) => { opt.ui_scale = cycf([0.9, 1, 1.15, 1.3], opt.ui_scale || 1, d); }],
       ["Volume", "The overall loudness of the game.", () => pct(opt.master == null ? 1 : opt.master), (d) => { opt.master = Math.round(Math.max(0, Math.min(1, (opt.master == null ? 1 : opt.master) + 0.1 * d)) * 10) / 10; }],
       ["Soundtrack", "The original score, the calm lo-fi track, or no music.", () => ["Original Score", "Lo-Fi Ambient", "Off"][opt.soundtrack || 0],
         (d) => { opt.soundtrack = cyc([0, 1, 2], opt.soundtrack || 0, d); if (opt.soundtrack === 2) menuTheme(false); else if (!busy) menuTheme(true); }],
-      ["Reduced Motion", "Calmer menus and camera: no drifting, swaying or shaking.", () => opt.reduced_motion ? "On" : "Off", () => { opt.reduced_motion = opt.reduced_motion ? 0 : 1; }],
+      ["Hour of Day", "Tune the sun and valley air across the Old Quarter (H in Wander).", () => ["Golden Afternoon", "Early Morning", "Amber Dusk", "Silver Overcast"][opt.sun_hour || 0],
+        (d) => { opt.sun_hour = cyc([0, 1, 2, 3], opt.sun_hour || 0, d); }],
+      ["Basin Wind", "How briskly the air moves cloth, leaves, plumes and paper.", () => ["Still", "Gentle", "Brisk", "Mountain Gusts"][opt.wind_mood == null ? 1 : opt.wind_mood],
+        (d) => { opt.wind_mood = cyc([0, 1, 2, 3], opt.wind_mood == null ? 1 : opt.wind_mood, d); }],
+      ["Reduced Motion", "Calmer menus, wind and camera: no drifting, swaying or shaking.", () => opt.reduced_motion ? "On" : "Off", () => { opt.reduced_motion = opt.reduced_motion ? 0 : 1; }],
       ["Framing", "Composed for 16:9 to 21:9. Other shapes get clean bars, never a cropped view.", () => "16:9 to 21:9", null],
     ];
     return [
       ["Walk", "Walking only. Kai keeps close to Ishia.", () => "A / D  ·  ← / →  ·  Stick", null],
       ["Jump", "A short hop over a step or a gap.", () => "Space  ·  A", null],
-      ["Climb", "Up a stair or path into the distance, where one invites you.", () => "W  ·  ↑  ·  D-pad up", null],
-      ["Come down", "Back down to the street.", () => "S  ·  ↓  ·  D-pad down", null],
+      ["Climb / Descend", "Up a stair, through the arch, or back to the street.", () => "W / S  ·  ↑ / ↓", null],
       ["Look, read", "Inspect a quiet mark, press stack or sealed stone.", () => "E  ·  X", null],
+      ["Rest, gaze", "Turn together and watch the basin in quiet company.", () => "R", null],
+      ["Beckon", "Call out softly to Comma, the pigeons, swifts and moths.", () => "C", null],
+      ["Hour of Day", "Cycle the sunlight across Morning, Afternoon, Dusk and Overcast.", () => "H", null],
+      ["Viewfinder", "Frame, zoom and freeze a clean Postcard view.", () => "V", null],
       ["Field Ledger", "Open the street notebook of places walked and quiet notes.", () => "L  ·  Tab", null],
       ["Keep a Postcard", "A clean picture of the view, saved for you.", () => "P  ·  Y", null],
       ["Pause", "Pause the world and open this ledger.", () => "Esc  ·  Start", null],
     ];
   }
-  function refreshLedger() {
+  let builtLeaf = -1;
+  function refreshLedger(forceRebuild) {
     if ($("ledger").hidden) return;
     document.querySelectorAll("#leaves button").forEach((b) => b.classList.toggle("on", +b.dataset.leaf === leaf));
     const d = detected();
@@ -856,23 +916,33 @@
     $("machine").hidden = leaf !== 0;
     $("machine").innerHTML = `<b>THIS MACHINE</b>Graphics: ${hw.gpu ? hw.gpu.replace(/[<>&]/g, "") : "not reported by the browser"}<br>Processor: ${hw.cores || "?"} threads · Memory: ${mem}<br>Suggested: <em>${T.LABEL[d.tier]}</em> (${d.why})`;
     rows = leafRows();
-    const host = $("rows"); host.textContent = "";
-    rows.forEach((r, i) => {
-      const el = document.createElement("div"); el.className = "row d" + (r[3] ? "" : " static") + (i === rsel ? " on" : "");
-      el.style.setProperty("--i", String(i)); el.style.setProperty("--o", String(rows.length - i));
-      const l = document.createElement("span"); l.className = "l"; l.textContent = r[0];
-      const v = document.createElement("span"); v.className = "v"; v.textContent = r[2]();
-      if (r[3]) { const n = document.createElement("button"); n.type = "button"; n.textContent = "→"; n.setAttribute("aria-label", "Change " + r[0]); n.addEventListener("click", (e) => { e.stopPropagation(); rsel = i; change(1); }); v.appendChild(n); }
-      el.append(l, v);
-      el.addEventListener("pointerenter", () => { if (!asking) { rsel = i; markRows(); } });
-      el.addEventListener("click", () => { if (asking) return; rsel = i; if (r[3]) change(1); else markRows(); });
-      el.addEventListener("wheel", (e) => { if (!r[3] || asking) return; e.preventDefault(); rsel = i; change(e.deltaY < 0 ? 1 : -1); }, { passive: false });
-      host.appendChild(el);
-    });
+    const host = $("rows");
+    if (forceRebuild || builtLeaf !== leaf || host.children.length !== rows.length) {
+      builtLeaf = leaf;
+      host.textContent = "";
+      rows.forEach((r, i) => {
+        const el = document.createElement("div"); el.className = "row d" + (r[3] ? "" : " static") + (i === rsel ? " on" : "");
+        el.style.setProperty("--i", String(i)); el.style.setProperty("--o", String(rows.length - i));
+        const l = document.createElement("span"); l.className = "l"; l.textContent = r[0];
+        const v = document.createElement("span"); v.className = "v";
+        const vt = document.createElement("span"); vt.className = "vt"; vt.textContent = r[2]();
+        v.appendChild(vt);
+        if (r[3]) { const n = document.createElement("button"); n.type = "button"; n.textContent = "→"; n.setAttribute("aria-label", "Change " + r[0]); n.addEventListener("click", (e) => { e.stopPropagation(); rsel = i; change(1); }); v.appendChild(n); }
+        el.append(l, v);
+        el.addEventListener("pointerenter", () => { if (!asking) { rsel = i; markRows(); } });
+        el.addEventListener("click", () => { if (asking) return; rsel = i; if (r[3]) change(1); else markRows(); });
+        el.addEventListener("wheel", (e) => { if (!r[3] || asking) return; e.preventDefault(); rsel = i; change(e.deltaY < 0 ? 1 : -1); }, { passive: false });
+        host.appendChild(el);
+      });
+    } else {
+      rows.forEach((r, i) => {
+        const vt = host.children[i] && host.children[i].querySelector(".vt");
+        if (vt) vt.textContent = r[2]();
+      });
+    }
     markRows();
-    const a = activeTier();
-    const fps = opt.cool_laptop ? Math.min(45, opt.fps_cap > 0 ? opt.fps_cap : T.FPS[a]) : (opt.fps_cap < 0 ? T.FPS[a] : opt.fps_cap);
-    $("now").innerHTML = (dirty() ? "<b>Unsaved changes</b> · " : "Saved · ") + `${T.LABEL[a]} · ${fps === 0 ? "vsync" : fps + " fps"} · ${pct(opt.render_scale > 0 ? opt.render_scale : T.SCALE[a])}`;
+    const eff = T.resolve(opt, d.tier);
+    $("now").innerHTML = (dirty() ? "<b>Unsaved changes</b> · " : "Saved · ") + `${T.LABEL[eff.tier]} · ${eff.fps === 0 ? "vsync" : eff.fps + " fps"} · ${pct(eff.scale)}`;
     $("acts").classList.toggle("dirty", dirty());
     $("privacy").hidden = storageOk;
   }
@@ -896,16 +966,17 @@
   document.querySelectorAll("#acts button").forEach((b) => { b.addEventListener("click", () => act(+b.dataset.act)); b.addEventListener("pointerenter", () => { rsel = rows.length + +b.dataset.act; markRows(); }); });
   function openLedger() {
     ensureProbe();
-    page = "ledger"; const L = $("ledger"); L.hidden = false; leaf = 0; rsel = 0; asking = false; refreshLedger();
-    drift($("words"), false); requestAnimationFrame(() => requestAnimationFrame(() => drift(L, true)));
+    page = "ledger"; const L = $("ledger"); L.hidden = false; leaf = 0; rsel = 0; asking = false; refreshLedger(true);
+    drift($("words"), false); drift($("story"), false);
+    requestAnimationFrame(() => requestAnimationFrame(() => { if (page === "ledger") drift(L, true); }));
   }
   function closeLedger(force) {
     if (!force && dirty()) { asking = true; rsel = rows.length; markRows(); return; }   // ask once: Save and close, Discard, Keep editing
     const L = $("ledger"); drift(L, false); page = "title";
-    setTimeout(() => { if (L.classList.contains("gone")) L.hidden = true; }, 320);
-    setTimeout(() => drift($("words"), true), 120);
+    setTimeout(() => { if (page !== "ledger" && L.classList.contains("gone")) L.hidden = true; }, 320);
+    setTimeout(() => { if (page === "title" && $("welcome").hidden && !busy) drift($("words"), true); }, 120);
   }
-  function setLeaf(n) { leaf = (n + 3) % 3; rsel = 0; const host = $("rows"); host.classList.add("gone"); refreshLedger(); requestAnimationFrame(() => host.classList.remove("gone")); }
+  function setLeaf(n) { leaf = (n + 3) % 3; rsel = 0; const host = $("rows"); host.classList.add("gone"); refreshLedger(true); requestAnimationFrame(() => host.classList.remove("gone")); }
   function ledgerKey(k, shift) {
     const last = rows.length + (asking ? 2 : 1);
     if (k === "Escape" || k === "Backspace") { if (asking) act(2); else closeLedger(false); return true; }
@@ -930,6 +1001,7 @@
   }
   document.querySelectorAll("#leaves button").forEach((b) => b.addEventListener("click", () => setLeaf(+b.dataset.leaf)));
   $("ledger").addEventListener("click", (e) => { if (e.target === $("ledger")) closeLedger(false); });
+  document.addEventListener("fullscreenchange", () => refreshLedger(false));
 
   // ---- the ink mark (owner, 29 Nov 2026): only when the visitor would otherwise wait, never for a hitch ----
   // One animation drives its opacity on the compositor: 400 ms of nothing, then a 160 ms fade in. A utility action rewinds
@@ -1010,16 +1082,28 @@
   function welcomeCheck() {
     const why = touchOnly ? "touch" : hw.noGl ? "noGl" : cramped() && !waived ? "small" : null;
     const leaf = $("welcome");
-    if (!why) { if (!leaf.hidden) { leaf.hidden = true; drift($("words"), true); } return; }
+    if (!why) {
+      if (!leaf.hidden) {
+        leaf.hidden = true;
+        if (page === "story") drift($("story"), true);
+        else if (page === "title") drift($("words"), true);
+      }
+      return;
+    }
     $("w-say").textContent = SAY[why];
     $("w-enter").hidden = why !== "small";
     $("w-listen").hidden = why !== "noGl";
-    if (leaf.hidden) { leaf.hidden = false; drift($("words"), false); }
+    if (leaf.hidden) { leaf.hidden = false; drift($("words"), false); drift($("story"), false); }
   }
   // a phone is answered at once, before its menu could be touched; a computer after its first paint (below)
   if (touchOnly) welcomeCheck();
-  // the window made larger or smaller while the title page is up
+  // the window made larger or smaller while the title page is up (also keeps hw.dpr current across monitor/zoom changes)
   window.addEventListener("resize", () => {
+    const curDpr = window.devicePixelRatio || 1;
+    if (Math.abs(curDpr - hw.dpr) > 0.01) {
+      hw.dpr = curDpr;
+      if (unity) { try { unity.SendMessage("Ochrebound Governor", "PageDpr", String(curDpr)); } catch (e) { console.warn("Ochrebound: DPR update not delivered: " + e); } }
+    }
     if (asked && !touchOnly && !hw.noGl && !busy && !$("title").hidden && $("ledger").hidden) welcomeCheck();
   }, { passive: true });
   // first the paint ON SCREEN, then the questions that cost time (the GPU probe, the welcome that depends on it). The probe
@@ -1043,8 +1127,9 @@
   Promise.all([document.fonts ? document.fonts.ready : null, inked])
     .then(() => {
       window.__titleReady = true; clearTimeout(window.__f0);
-      const f = $("f0"); if (f.className !== "on") return;
-      setTimeout(() => { f.className = ""; }, Math.max(0, 300 - (Date.now() - window.__f0At)));
+      const f = $("f0");
+      if (f.className !== "on") { f.hidden = true; return; }
+      setTimeout(() => { f.className = ""; setTimeout(() => { f.hidden = true; }, 340); }, Math.max(0, 300 - (Date.now() - window.__f0At)));
     });
   $("w-listen").addEventListener("click", () => { menuTheme(true); $("w-listen").textContent = "Listening"; });
   $("w-copy").addEventListener("click", async () => {
@@ -1052,11 +1137,26 @@
     try { await navigator.clipboard.writeText(u); $("w-copy").textContent = "Link copied"; }
     catch (e) { console.warn("Ochrebound: the clipboard refused the link: " + e); $("w-copy").textContent = u.replace(/^https?:\/\//, ""); }
   });
-  $("w-enter").addEventListener("click", () => { waived = true; $("welcome").hidden = true; drift($("words"), true); });
+  $("w-enter").addEventListener("click", () => { waived = true; $("welcome").hidden = true; if (page === "story") drift($("story"), true); else if (page === "title") drift($("words"), true); });
   $("cv").addEventListener("webglcontextlost", (e) => { e.preventDefault(); console.warn("Ochrebound: the graphics device was lost"); $("lost").hidden = false; $("l-reload").focus(); }, false);
   $("l-reload").addEventListener("click", () => location.reload());
-  // a tab or frame coming back: the title's theme resumes where it was (the game resumes its own audio)
-  document.addEventListener("visibilitychange", () => { if (!document.hidden && menuAudio && !menuAudio.paused) menuAudio.play().catch((e) => console.warn("Ochrebound: the title's theme did not resume: " + e)); });
+  // blur / tab switch: never leave held keys stuck, and pause title music / teaser while hidden
+  function notifyBlur() {
+    if (unity) { try { unity.SendMessage("Ochrebound Governor", "PageBlur", ""); } catch (e) { console.warn("Ochrebound: blur notification not delivered: " + e); } }
+  }
+  window.addEventListener("blur", notifyBlur);
+  let hidMenuAudio = false, hidFilm = false;
+  document.addEventListener("visibilitychange", () => {
+    if (document.hidden) {
+      notifyBlur();
+      if (menuAudio && !menuAudio.paused) { hidMenuAudio = true; cancelAnimationFrame(menuFade); menuAudio.pause(); }
+      if (!$("film").hidden && !vid.paused) { hidFilm = true; vid.pause(); }
+    } else {
+      if (hidMenuAudio && menuWant && menuAudio) { hidMenuAudio = false; menuAudio.volume = menuLevel(); menuAudio.play().catch((e) => console.warn("Ochrebound: the title's theme did not resume: " + e)); }
+      if (hidFilm && !$("film").hidden && !leaving) { hidFilm = false; vid.play().catch((e) => console.warn("Ochrebound: teaser did not resume: " + e)); }
+      padStart();
+    }
+  });
 
   // the fibres drifting in the window light (a dozen specks, generated once)
   if (!reduced) { const f = $("folio"); for (let i = 0; i < 12; i++) { const s = document.createElement("i"); s.className = "fibre";

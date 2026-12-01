@@ -80,6 +80,7 @@ namespace Ochrebound.Game.World
             BuildChalk();
             lastFronts = SeismicEmpowerment.Fronts;
             PerformanceGovernor.Changed += Apply;
+            SettingsService.Changed += Apply;
             Apply();
             Debug.Log($"[Ochrebound] nature: fog {(fog != null)}, {smokes.Count} chimneys, {leaves.Count} leaf sites, embers {(embers != null)}, chalk {(chalk != null)}");
         }
@@ -87,6 +88,8 @@ namespace Ochrebound.Game.World
         void OnDestroy()
         {
             PerformanceGovernor.Changed -= Apply;
+            SettingsService.Changed -= Apply;
+            if (fog != null) Destroy(fog.gameObject);
             foreach (var o in smokes) Restore(o);                       // the authored smoke, exactly as it was
             foreach (var m in new[] { smokeMat, fogMat, leafMat, chalkMat }) if (m != null) Destroy(m);
             if (Instance == this) Instance = null;
@@ -156,23 +159,24 @@ namespace Ochrebound.Game.World
         // ---- valley fog behind the aqueducts, on the far city's own parallax plane ----
         void BuildFog()
         {
-            Transform l2 = null; SpriteRenderer biggest = null;
+            Transform l2 = null;
             foreach (var pl in FindObjectsByType<ParallaxLayer>(FindObjectsInactive.Exclude))
                 if (pl.name == "Plane L2") { l2 = pl.transform; break; }
             if (l2 == null) { Debug.LogWarning("[Ochrebound] nature: no 'Plane L2' in the street: no valley fog"); return; }
             int order = int.MinValue;
+            bool haveBounds = false; Bounds b = default;
             foreach (var sr in l2.GetComponentsInChildren<SpriteRenderer>(true))
             {
+                if (sr.sprite == null || sr.bounds.size.x < 4f) continue;
                 if (sr.sortingOrder > order) order = sr.sortingOrder;
-                if (biggest == null || sr.bounds.size.x * sr.bounds.size.y > biggest.bounds.size.x * biggest.bounds.size.y) biggest = sr;
+                if (!haveBounds) { b = sr.bounds; haveBounds = true; } else b.Encapsulate(sr.bounds);
             }
-            if (biggest == null) return;
-            var b = biggest.bounds;
-            // the lower third of the far city: the valley floor's haze, in front of the city, behind the near planes
+            if (!haveBounds) return;
+            // the lower third of the far city across ALL L2 panels: the valley floor's haze, in front of the city, behind the near planes
             fog = NewSystem("Valley fog wisps", l2, new Vector3(b.center.x, b.min.y + b.size.y * 0.2f, 0f), fogMat, order + 1);
             var mm = fog.main; mm.simulationSpace = ParticleSystemSimulationSpace.Local; mm.prewarm = true;
             mm.startLifetime = new ParticleSystem.MinMaxCurve(28f, 40f); mm.startSpeed = 0f; mm.startSize = new ParticleSystem.MinMaxCurve(3f, 6f);
-            mm.startColor = new Color(0.94f, 0.95f, 0.97f, 0.08f); mm.startRotation = new ParticleSystem.MinMaxCurve(-0.3f, 0.3f); mm.maxParticles = 40;
+            mm.startColor = new Color(0.94f, 0.95f, 0.97f, 0.08f); mm.startRotation = new ParticleSystem.MinMaxCurve(-0.3f, 0.3f); mm.maxParticles = 48;
             var sh = fog.shape; sh.shapeType = ParticleSystemShapeType.Box; sh.scale = new Vector3(b.size.x, b.size.y * 0.28f, 0.1f);
             var v = fog.velocityOverLifetime; v.enabled = true; v.space = ParticleSystemSimulationSpace.Local;
             v.x = new ParticleSystem.MinMaxCurve(0.06f, 0.13f); v.y = new ParticleSystem.MinMaxCurve(-0.01f, 0.02f); v.z = new ParticleSystem.MinMaxCurve(0f, 0f);
@@ -188,15 +192,18 @@ namespace Ochrebound.Game.World
             var quad = Resources.GetBuiltinResource<Mesh>("Quad.fbx");
             float ground = float.NaN;
             foreach (var gs in FindObjectsByType<GroundShadow>(FindObjectsInactive.Exclude)) { ground = gs.transform.position.y; break; }
-            var fig = GameObject.Find("Fig crown (top)");
-            if (fig != null) AddLeaves("Leaves off the fig", fig.transform.position + new Vector3(0f, -0.4f, 0f), new Vector2(2.2f, 0.8f), quad, 1f);
+            // Door fig canopy (x ~ 13.8 m, above The Door of the Kiln), not Panel 4's stair fig crown
+            float doorX = 13.8f;
+            foreach (var p in PlaceLedger.Places) if (p.Id == "door") { doorX = (p.From + p.To) * 0.5f; break; }
+            float baseG = float.IsNaN(ground) ? 1.5f : ground;
+            AddLeaves("Leaves off the fig", new Vector3(doorX, baseG + 3.4f, 0f), new Vector2(2.4f, 0.7f), quad, 1f);
             if (!float.IsNaN(ground))
             {
                 foreach (var p in PlaceLedger.Places)
                     if (p.Id == "steps") AddLeaves("Leaves by the dye-makers' stair", new Vector3((p.From + p.To) * 0.5f, ground + 2.6f, 0f), new Vector2(2.4f, 0.6f), quad, 0.6f);
             }
             var vista = FindAnyObjectByType<VistaOverlookZone>();
-            if (vista != null) AddLeaves("Leaves below the parapet", vista.transform.position + new Vector3(0f, 1.2f, 0f), new Vector2(3f, 0.6f), quad, 0.7f);
+            if (vista != null) AddLeaves("Leaves below the parapet", new Vector3(vista.RefCameraX, 5.9f, 0f), new Vector2(4.2f, 0.6f), quad, 0.7f);
         }
 
         void AddLeaves(string name, Vector3 at, Vector2 box, Mesh quad, float weight)
@@ -252,23 +259,31 @@ namespace Ochrebound.Game.World
             var col = chalk.colorOverLifetime; col.enabled = true; col.color = Fade(Color.white, 0.2f, 0.75f);
         }
 
-        // ---- tiers ----
+        int appliedMotion = -99;
+        bool appliedReduced;
+
+        // ---- tiers + World Life option ----
         void Apply()
         {
             var tier = PerformanceGovernor.ActiveTier;
-            if (tier == applied) return;
-            applied = tier;
+            var cur = SettingsService.Current;
+            int motion = cur != null ? cur.Motion : -1;
+            bool reduced = cur != null && cur.ReducedMotion;
+            if (tier == applied && motion == appliedMotion && reduced == appliedReduced) return;
+            applied = tier; appliedMotion = motion; appliedReduced = reduced;
+            float lifeScale = motion == 0 ? 0.45f : motion == 1 ? 0.78f : 1f;
+            if (reduced) lifeScale *= 0.55f;
             bool cool = tier == QualityTier.LaptopCool, lush = tier == QualityTier.PainterlyHigh, on = tier >= QualityTier.Balanced;
             foreach (var s in smokes) { if (tier == QualityTier.Eco) Restore(s); else Curl(s, lush); }
-            Set(fog, on, lush ? 1.0f : 0.6f, lush ? 40 : 26);
+            Set(fog, on, (lush ? 1.15f : 0.7f) * lifeScale, lush ? 48 : 30);
             for (int i = 0; i < leaves.Count; i++)
             {
                 var L = leaves[i];
                 bool siteOn = on || (cool && i == 0);                       // Laptop Cool: the fig at the Door only
-                Set(L.Ps, siteOn, L.Weight * (lush ? 0.8f : on ? 0.45f : 0.18f), lush ? 30 : 18);
+                Set(L.Ps, siteOn, L.Weight * (lush ? 0.8f : on ? 0.45f : 0.18f) * lifeScale, lush ? 30 : 18);
             }
-            Set(embers, on, lush ? 1.0f : 0.55f, 20);
-            Set(chalk, on, lush ? 4f : 2.5f, lush ? 60 : 36);
+            Set(embers, on, (lush ? 1.0f : 0.55f) * lifeScale, 20);
+            Set(chalk, on, (lush ? 4f : 2.5f) * lifeScale, lush ? 60 : 36);
         }
 
         static void Set(ParticleSystem ps, bool on, float rate, int max)
@@ -291,10 +306,11 @@ namespace Ochrebound.Game.World
                 foreach (var L in leaves) if (L.Ps.isPlaying) L.Ps.Emit(Mathf.RoundToInt(5f * L.Weight) + 1);
             }
             float gust = Time.time < gustUntil ? 1f + 2.2f * Mathf.Sin((gustUntil - Time.time) / 1.6f * Mathf.PI) : 1f;
+            var gwf = GlobalWindField.Instance;
             foreach (var L in leaves)
             {
                 if (!L.Ps.isPlaying) continue;
-                Vector2 w = WindService.At(L.At);
+                Vector2 w = gwf != null ? GlobalWindField.AirAt(L.At) : WindService.At(L.At);
                 var v = L.Ps.velocityOverLifetime;
                 v.x = new ParticleSystem.MinMaxCurve((0.08f + w.x * 0.35f) * gust, (0.3f + w.x * 0.6f) * gust);
             }

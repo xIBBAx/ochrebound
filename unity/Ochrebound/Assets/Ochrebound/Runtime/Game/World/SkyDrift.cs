@@ -18,7 +18,16 @@ namespace Ochrebound.Game.World
         public int Seed = 1;
         Vector3 start; Quaternion rot0; Vector3 scale0; bool have; SpriteRenderer sr; float alpha0 = 1f;
 
-        void OnEnable() { if (!have) { start = transform.localPosition; rot0 = transform.localRotation; scale0 = transform.localScale; have = true; } sr = GetComponent<SpriteRenderer>(); if (sr != null) alpha0 = sr.color.a; }
+        void OnEnable()
+        {
+            sr = GetComponent<SpriteRenderer>();
+            if (!have)
+            {
+                start = transform.localPosition; rot0 = transform.localRotation; scale0 = transform.localScale;
+                if (sr != null) alpha0 = sr.color.a;
+                have = true;
+            }
+        }
         void Update() { if (Application.isPlaying) LiveStep(LiveClock.Time, Time.deltaTime); }
         public void LiveReset() { if (have) { transform.localPosition = start; transform.localRotation = rot0; } }
 

@@ -30,12 +30,17 @@ namespace Ochrebound.Core.Settings
         // the music (owner, 28 Nov 2026): 0 Original Score (the title theme, the film's own score, the street theme),
         // 1 Lo-Fi Ambient (the street's original lo-fi track everywhere), 2 Off
         public int Soundtrack;
+        // Atmosphere (creative controls, Dec 2026): Hour of the Quarter & Basin Wind — defaults match authored painting 1:1
+        public int SunHour;                      // 0 Golden Afternoon, 1 Early Morning, 2 Amber Dusk, 3 Silver Overcast
+        public int WindMood = 1;                 // 0 Still, 1 Gentle (default), 2 Brisk, 3 Mountain Gusts
         /// <summary>The graphics device these settings were chosen on (a different card resets the performance choices).</summary>
         public string Gpu = "";
 
         /// <summary>The settings file's layout: 1 = before 28 Nov 2026 (no version line), 2 = Soundtrack, Gpu, the line itself.</summary>
         public const int SchemaVersion = 2;
         public const int SoundtrackOriginal = 0, SoundtrackLoFi = 1, SoundtrackOff = 2;
+        public const int SunAfternoon = 0, SunMorning = 1, SunDusk = 2, SunOvercast = 3;
+        public const int WindStill = 0, WindGentle = 1, WindBrisk = 2, WindGusts = 3;
 
         public static readonly float[] CaptionScales = { 1f, 1.25f, 1.5f, 1.75f, 2f };
         public static readonly int[] FpsCaps = { -1, 30, 45, 60, 0 };
@@ -59,8 +64,28 @@ namespace Ochrebound.Core.Settings
             c.Motion = Motion < -1 || Motion > 2 ? -1 : Motion;
             c.UiScale = float.IsNaN(UiScale) ? 1f : Math.Max(0.9f, Math.Min(1.3f, UiScale));
             c.Soundtrack = Soundtrack < 0 || Soundtrack > 2 ? SoundtrackOriginal : Soundtrack;
+            c.SunHour = SunHour < 0 || SunHour > 3 ? SunAfternoon : SunHour;
+            c.WindMood = WindMood < 0 || WindMood > 3 ? WindGentle : WindMood;
             c.Gpu = Gpu ?? "";
             return c;
+        }
+
+        /// <summary>Allocation-free value comparison so Options / SettingsService.Dirty never allocates per frame.</summary>
+        public bool SameAs(GameSettings o)
+        {
+            if (o == null) return false;
+            return ReducedMotion == o.ReducedMotion && SoundCaptions == o.SoundCaptions
+                && Math.Abs(CaptionScale - o.CaptionScale) < 1e-4f
+                && Math.Abs(Master - o.Master) < 1e-4f && Math.Abs(Ambience - o.Ambience) < 1e-4f
+                && Math.Abs(World - o.World) < 1e-4f && Math.Abs(Interface - o.Interface) < 1e-4f
+                && Fullscreen == o.Fullscreen && Width == o.Width && Height == o.Height
+                && string.Equals(Bindings ?? "", o.Bindings ?? "", StringComparison.Ordinal)
+                && Quality == o.Quality && FpsCap == o.FpsCap
+                && Math.Abs(RenderScale - o.RenderScale) < 1e-4f
+                && Print == o.Print && Motion == o.Motion && CoolLaptop == o.CoolLaptop
+                && Math.Abs(UiScale - o.UiScale) < 1e-4f
+                && Soundtrack == o.Soundtrack && SunHour == o.SunHour && WindMood == o.WindMood
+                && string.Equals(Gpu ?? "", o.Gpu ?? "", StringComparison.Ordinal);
         }
 
         public string Serialize()
@@ -86,6 +111,8 @@ namespace Ochrebound.Core.Settings
             sb.Append("cool_laptop=").Append(CoolLaptop ? 1 : 0).Append('\n');
             sb.Append("ui_scale=").Append(UiScale.ToString("0.###", ci)).Append('\n');
             sb.Append("soundtrack=").Append(Soundtrack.ToString(ci)).Append('\n');
+            sb.Append("sun_hour=").Append(SunHour.ToString(ci)).Append('\n');
+            sb.Append("wind_mood=").Append(WindMood.ToString(ci)).Append('\n');
             sb.Append("gpu=").Append(Convert.ToBase64String(Encoding.UTF8.GetBytes(Gpu ?? ""))).Append('\n');
             return sb.ToString();
         }
@@ -125,6 +152,8 @@ namespace Ochrebound.Core.Settings
                     case "cool_laptop": s.CoolLaptop = B(s.CoolLaptop); break;
                     case "ui_scale": s.UiScale = F(s.UiScale); break;
                     case "soundtrack": s.Soundtrack = I(s.Soundtrack); break;
+                    case "sun_hour": s.SunHour = I(s.SunHour); break;
+                    case "wind_mood": s.WindMood = I(s.WindMood); break;
                     case "gpu":
                         try { s.Gpu = Encoding.UTF8.GetString(Convert.FromBase64String(v)); } catch (FormatException e) { Diag.Fallback("settings: the saved graphics card name (re-detected)", e); s.Gpu = ""; }
                         break;
@@ -180,7 +209,7 @@ namespace Ochrebound.Core.Settings
         static readonly HashSet<string> Known = new HashSet<string>(StringComparer.Ordinal)
         {
             "reduced_motion", "sound_captions", "caption_scale", "master", "ambience", "world", "interface", "fullscreen", "resolution",
-            "bindings", "quality", "fps_cap", "render_scale", "print", "motion", "cool_laptop", "ui_scale", "soundtrack", "gpu",
+            "bindings", "quality", "fps_cap", "render_scale", "print", "motion", "cool_laptop", "ui_scale", "soundtrack", "sun_hour", "wind_mood", "gpu",
         };
 
         /// <summary>The performance choices back to Auto (recommended): the tier picks them for this machine.</summary>

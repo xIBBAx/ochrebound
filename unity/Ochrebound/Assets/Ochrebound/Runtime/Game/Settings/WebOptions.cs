@@ -17,6 +17,7 @@ namespace Ochrebound.Game
         {
             public int schema_version = Ochrebound.Core.Settings.GameSettings.SchemaVersion;
             public int quality = -1, fps_cap = -1, print = -1, motion = -1, cool_laptop, soundtrack, reduced_motion;
+            public int sun_hour = 0, wind_mood = 1;
             public float render_scale, ui_scale = 1f, master = 1f;
             public string gpu = "";
         }
@@ -49,6 +50,7 @@ namespace Ochrebound.Game
                 s.Quality = o.quality; s.FpsCap = o.fps_cap; s.RenderScale = o.render_scale; s.Print = o.print; s.Motion = o.motion;
                 s.CoolLaptop = o.cool_laptop != 0; s.UiScale = o.ui_scale; s.Master = o.master;
                 s.Soundtrack = o.soundtrack; s.ReducedMotion = o.reduced_motion != 0;
+                s.SunHour = o.sun_hour; s.WindMood = o.wind_mood;
             });
             applying = false;
         }
@@ -59,7 +61,8 @@ namespace Ochrebound.Game
             var s = SettingsService.Current;
             var o = new Opt { quality = s.Quality, fps_cap = s.FpsCap, render_scale = s.RenderScale, print = s.Print, motion = s.Motion,
                               cool_laptop = s.CoolLaptop ? 1 : 0, ui_scale = s.UiScale, master = s.Master,
-                              soundtrack = s.Soundtrack, reduced_motion = s.ReducedMotion ? 1 : 0, gpu = s.Gpu };
+                              soundtrack = s.Soundtrack, reduced_motion = s.ReducedMotion ? 1 : 0,
+                              sun_hour = s.SunHour, wind_mood = s.WindMood, gpu = s.Gpu };
             try { OchrePageOptionsSet(JsonUtility.ToJson(o)); } catch (Exception e) { Ochrebound.Core.Diag.Fallback("page options write", e); }
         }
 

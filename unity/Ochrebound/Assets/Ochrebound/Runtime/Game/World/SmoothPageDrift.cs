@@ -10,14 +10,21 @@ namespace Ochrebound.Game.World
         public float Interval = 17f, Flight = 12f;
         public float PathScale = 1f;     // in a scaled (distant) layer the path is longer in local units
         float t;
+        SpriteRenderer sr;
+
+        void Awake() { sr = GetComponent<SpriteRenderer>(); }
 
         void Update()
         {
+            if (sr == null) sr = GetComponent<SpriteRenderer>();
+            if (sr == null) return;
             // the opening tells its one page; the town's own drifting sheets start after the handback (OB-13)
-            if (Ochrebound.Game.Cinema.CinematicDirector.AnyPlaying) { t = Interval - 3f; GetComponent<SpriteRenderer>().enabled = false; return; }
-            t += Time.deltaTime;
+            if (Ochrebound.Game.Cinema.CinematicDirector.AnyPlaying || (SettingsService.Current != null && SettingsService.Current.ReducedMotion))
+            { t = Interval - 3f; sr.enabled = false; return; }
+            float dt = Mathf.Min(Time.deltaTime, 0.05f);
+            if (dt <= 0f) return;
+            t += dt;
             float u = t % Interval;
-            var sr = GetComponent<SpriteRenderer>();
             if (u > Flight) { sr.enabled = false; return; }
             sr.enabled = true;
             float k = u / Flight;

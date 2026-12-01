@@ -57,6 +57,7 @@ namespace Ochrebound.Game
         MoveInput KeepApart(MoveInput m)
         {
             if (Body == null || Leader == null || Mathf.Abs(m.X) < 0.01f) return m;
+            if (Leader.DrawOverride != null || Body.DrawOverride != null) return m;   // scripted path (High Parapet / HomeArch) owns drawing spacing
             float rel = Body.Position.x - Leader.Position.x, dist = Mathf.Abs(rel);
             if (dist > Personal || Mathf.Sign(m.X) != Mathf.Sign(rel) || Mathf.Abs(Body.Position.y - Leader.Position.y) > 1.3f) return m;
             // her own braking distance at the speed she has now (v^2 / 2a) comes off first: at the walk's 1.5 m/s she
@@ -113,7 +114,13 @@ namespace Ochrebound.Game
 
         public MoveInput Sample(int step)
         {
-            if (Leader == null || Body == null || Leader.Model == null || Body.Model == null || PlayerInput2D.Blocked) return default;
+            if (Leader == null || Body == null || Leader.Model == null || Body.Model == null) return default;
+            if (PlayerInput2D.Blocked)
+            {
+                jumpAt = -1f; holdUntil = -1f; strandedFor = 0f; moving = false; awaySince = -1;
+                seenJumps = Leader.Model.JumpCount;
+                return default;
+            }
             if (!paced) { paced = true; Body.SetTopSpeed(Mathf.Max(lm0(), CatchUpSpeed)); }
             var lm = Leader.Model;
             float now = Time.fixedTime, lvx = lm.Velocity.X;
@@ -219,9 +226,12 @@ namespace Ochrebound.Game
                 {
                     hopped = false;
                     var place = new Vector2(Leader.Position.x + side * Gap, Leader.Position.y);
-                    if (Body.FindFreeFooting(place, 0.6f, 0.8f, -side, out var to))
+                    // Prefer searching away from Ishia (+side) and guarantee the freed spot keeps >= Contact clearance.
+                    if (Body.FindFreeFooting(place, 0.6f, 0.8f, side, out var to) && Mathf.Abs(to.x - Leader.Position.x) >= Contact - 0.02f)
                         Body.RecoverTo(to, "stranded, rejoins his place", Mathf.Clamp(0.08f + 0.06f * Vector2.Distance(Body.Position, to), 0.08f, 0.3f));
-                    else Debug.LogWarning($"[Ochrebound] footing: Kai stranded at {Body.Position} and no footing at his place {place}");
+                    else if (Body.FindFreeFooting(new Vector2(Leader.Position.x - side * Gap, Leader.Position.y), 0.6f, 0.8f, -side, out var alt) && Mathf.Abs(alt.x - Leader.Position.x) >= Contact - 0.02f)
+                        Body.RecoverTo(alt, "stranded, rejoins opposite side", Mathf.Clamp(0.08f + 0.06f * Vector2.Distance(Body.Position, alt), 0.08f, 0.3f));
+                    else Debug.LogWarning($"[Ochrebound] footing: Kai stranded at {Body.Position} and no clear footing beside Ishia");
                 }
             }
             if (jumpAt > 0f && now >= jumpAt) { press = true; jumpAt = -1f; holdUntil = now + 0.28f; }

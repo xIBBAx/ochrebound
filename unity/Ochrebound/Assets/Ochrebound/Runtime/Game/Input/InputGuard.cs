@@ -31,6 +31,9 @@ namespace Ochrebound.Game
             (Key.S, 128), (Key.DownArrow, 256), (Key.LeftCtrl, 512), (Key.E, 1024), (Key.Escape, 2048), (Key.RightCtrl, 4096), (Key.Enter, 8192),
         };
 
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        static void ResetStatics() { instance = null; StaleReleases = 0; FocusResets = 0; }
+
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
         static void Boot()
         {
@@ -41,10 +44,14 @@ namespace Ochrebound.Game
         }
 
         void Start() { seenFocusLost = WebSync.FocusLostCount; }
+        void OnDestroy() { AudioPause.Set(this, false); if (instance == this) instance = null; }
 
         void OnApplicationFocus(bool focus) { if (!focus) ReleaseAll("focus lost"); }
         void OnApplicationPause(bool paused) { if (paused) ReleaseAll("paused"); }
         void OnApplicationQuit() { InputTrace.Flush(); }
+
+        /// <summary>Called by the host web page on window blur / tab hide so keys never stick across focus transitions.</summary>
+        public static void TriggerFocusReset(string why) { if (instance != null) instance.ReleaseAll(why); else PlayerInput2D.ClearAll(); }
 
         bool toldFirstFrame;
 
@@ -83,8 +90,10 @@ namespace Ochrebound.Game
         {
             FocusResets++;
             if (Keyboard.current != null) InputSystem.ResetDevice(Keyboard.current);
-            if (Gamepad.current != null) InputSystem.ResetDevice(Gamepad.current);
+            for (int i = 0; i < Gamepad.all.Count; i++) if (Gamepad.all[i] != null) InputSystem.ResetDevice(Gamepad.all[i]);
+            if (Touchscreen.current != null) InputSystem.ResetDevice(Touchscreen.current);
             TouchInput.X = 0f; TouchInput.JumpHeld = false; TouchInput.ClearPresses();
+            PlayerInput2D.ClearAll();
             staleFrames.Clear();
             InputTrace.Note("released every key: " + why);
         }

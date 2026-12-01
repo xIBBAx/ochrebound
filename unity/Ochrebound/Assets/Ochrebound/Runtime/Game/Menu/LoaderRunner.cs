@@ -18,6 +18,7 @@ namespace Ochrebound.Game.Menu
 
         public RectTransform Rt { get; private set; }
         RawImage img; Texture2D strip, ready; int frames; float cycle, t;
+        float lastAlpha = -1f; bool lastStill; int lastFrame = -1; Vector2 lastPos = new Vector2(float.NaN, float.NaN);
 
         public static bool Still => SettingsService.Current.ReducedMotion || PerformanceGovernor.ActiveTier == QualityTier.Eco;
 
@@ -45,14 +46,23 @@ namespace Ochrebound.Game.Menu
         /// <summary>Advance on unscaled time; <paramref name="alpha"/> 0..1; <paramref name="pos"/> its anchored position.</summary>
         public void Tick(float dt, float alpha, Vector2 pos)
         {
-            img.color = new Color(1f, 1f, 1f, alpha);
+            if (Mathf.Abs(alpha - lastAlpha) > 1e-4f) { lastAlpha = alpha; img.color = new Color(1f, 1f, 1f, alpha); }
             if (alpha <= 0f) return;
-            Rt.anchoredPosition = pos;
-            if (Still) { img.texture = ready; img.uvRect = new Rect(0f, 0f, 1f, 1f); return; }
+            if ((pos - lastPos).sqrMagnitude > 1e-4f || float.IsNaN(lastPos.x)) { lastPos = pos; Rt.anchoredPosition = pos; }
+            bool still = Still;
+            if (still)
+            {
+                if (!lastStill || lastFrame != -2) { lastStill = true; lastFrame = -2; img.texture = ready; img.uvRect = new Rect(0f, 0f, 1f, 1f); }
+                return;
+            }
             t = (t + dt) % cycle;
             int f = Mathf.Min(frames - 1, (int)(t / cycle * frames));
-            img.texture = strip;
-            img.uvRect = new Rect((float)f / frames, 0f, 1f / frames, 1f);
+            if (lastStill || f != lastFrame)
+            {
+                lastStill = false; lastFrame = f;
+                img.texture = strip;
+                img.uvRect = new Rect((float)f / frames, 0f, 1f / frames, 1f);
+            }
         }
     }
 }

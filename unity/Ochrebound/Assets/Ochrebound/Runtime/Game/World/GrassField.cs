@@ -27,10 +27,11 @@ namespace Ochrebound.Game.World
         PlatformerController ishia, kai;
         Vector4 a, b; float va, vb;           // press springs (value in a.z / b.z, their velocities)
         float holdA = -1f, holdB = -1f;
-        SpriteRenderer[] front;
+        Vector3 basePos;
 
         void Start()
         {
+            basePos = transform.position;
             foreach (var c in FindObjectsByType<Companion>(FindObjectsSortMode.None)) { ishia = c.Leader; kai = c.Body; }
             Build();
             FootstepSurfaceFX.Planted += OnPlant;
@@ -46,7 +47,6 @@ namespace Ochrebound.Game.World
         {
             if (Tufts == null || Tufts.Length == 0 || Material == null) { Debug.LogWarning("[Ochrebound] GrassField has no tufts or material"); return; }
             var mask = ishia != null ? ishia.WorldMask : (LayerMask)~0;
-            var list = new System.Collections.Generic.List<SpriteRenderer>();
             uint seed = 977u;
             float R() { seed = seed * 1664525u + 1013904223u; return (seed >> 8) / 16777216f; }
             foreach (var col in FindObjectsByType<Collider2D>(FindObjectsSortMode.None))
@@ -72,24 +72,21 @@ namespace Ochrebound.Game.World
                         float s = h / Mathf.Max(0.01f, sr.sprite.bounds.size.y);
                         go.transform.position = new Vector3(xx, hit.point.y - 0.015f - (row == 1 ? 0.03f : 0f), 0f);
                         go.transform.localScale = new Vector3(s, s, 1f);
-                        if (row == 1) list.Add(sr);
                     }
             }
-            front = list.ToArray();
         }
 
         void ApplyDensity()
         {
             float k = PerformanceGovernor.GroundFxDensity;
-            int i = 0;
+            int backIdx = 0;
             foreach (Transform t in transform)
             {
                 var sr = t.GetComponent<SpriteRenderer>(); if (sr == null) continue;
                 bool isFront = t.name.EndsWith("(front)");
                 // Eco (0.5): every other back tuft, no front row; Laptop Cool (0.75): three in four, front row kept
-                bool keep = isFront ? k >= 0.7f : (k >= 0.99f || (i % 4) < Mathf.RoundToInt(4f * k));
+                bool keep = isFront ? k >= 0.7f : (k >= 0.99f || (backIdx++ % 4) < Mathf.RoundToInt(4f * k));
                 sr.enabled = keep;
-                i++;
             }
         }
 
@@ -101,22 +98,31 @@ namespace Ochrebound.Game.World
             else { b = new Vector4(at.x, at.y, Mathf.Max(b.z, 0f), footVx); vb = 9f * kick; holdB = 0.18f; }
         }
 
-        // an underdamped spring toward the target (1 while the boot is down, then 0): overshoots a little and settles
+        // an underdamped spring toward the target (1 while the boot is down, then 0): substepped so 30 fps Eco matches 144 Hz
         static void Spring(ref float x, ref float v, float target, float dt)
         {
-            const float w = 13f, z = 0.38f;
-            v += (-2f * z * w * v - w * w * (x - target)) * dt;
-            x += v * dt;
+            const float w = 13f, z = 0.38f, maxSub = 1f / 60f;
+            float rem = dt;
+            while (rem > 1e-5f)
+            {
+                float h = Mathf.Min(rem, maxSub);
+                v += (-2f * z * w * v - w * w * (x - target)) * h;
+                x += v * h;
+                rem -= h;
+            }
         }
 
         void Update()
         {
             float dt = Mathf.Min(Time.deltaTime, 0.05f);
             if (dt <= 0f) return;
+            var tr = SeismicEmpowerment.Tremor;
+            transform.position = new Vector3(basePos.x + tr.x, basePos.y + tr.y, basePos.z);
             holdA -= dt; holdB -= dt;
             Spring(ref a.z, ref va, holdA > 0f ? 1f : 0f, dt);
             Spring(ref b.z, ref vb, holdB > 0f ? 1f : 0f, dt);
-            a.w *= 1f - dt * 3f; b.w *= 1f - dt * 3f;
+            float damp = Mathf.Exp(-3f * dt);
+            a.w *= damp; b.w *= damp;
             Shader.SetGlobalVector(FootA, a); Shader.SetGlobalVector(FootB, b);
         }
     }

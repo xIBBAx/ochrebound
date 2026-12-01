@@ -97,7 +97,13 @@ namespace Ochrebound.Game
             RenderPosition = Position;
         }
 
-        public void Teleport(Vector2 p) { Position = p; prevPos = p; RenderPosition = p; transform.position = p; }
+        public void Teleport(Vector2 p)
+        {
+            Position = p; prevPos = p; RenderPosition = p; transform.position = p;
+            if (Model != null) Model.Velocity = Vec2.Zero;
+            BrakeTo = -1f; stepVisual = 0f; recoverVisual = Vector2.zero; recoverEaseNow = -1f;
+            wedgedFor = perchedFor = floatingFor = 0f;
+        }
 
         void FixedUpdate()
         {
@@ -129,7 +135,8 @@ namespace Ochrebound.Game
                 float ox = KeepClearOf.Position.x, before = Position.x - ox, after = p.x - ox;
                 if (Mathf.Abs(after) < KeepClear && Mathf.Abs(after) < Mathf.Abs(before) - 1e-5f)
                 {
-                    p.x = ox + (before >= 0f ? 1f : -1f) * Mathf.Min(KeepClear, Mathf.Abs(before));
+                    float wantX = ox + (before >= 0f ? 1f : -1f) * Mathf.Min(KeepClear, Mathf.Abs(before));
+                    p = Sweep(new Vector2(Position.x, p.y), new Vector2(wantX - Position.x, 0f), out _);
                     hitX = true; ClearHolds++;
                 }
             }
@@ -149,7 +156,8 @@ namespace Ochrebound.Game
         {
             float a = Mathf.Clamp01((Time.time - Time.fixedTime) / Time.fixedDeltaTime);
             RenderPosition = Vector2.Lerp(prevPos, Position, a);
-            stepVisual = Mathf.MoveTowards(stepVisual, 0f, Time.deltaTime * 3.6f);      // ~0.12 s for a 0.4 m step
+            float dtVis = Mathf.Min(Time.deltaTime, 0.05f);
+            stepVisual = Mathf.MoveTowards(stepVisual, 0f, dtVis * 3.6f);      // ~0.12 s for a 0.4 m step
             var lane = World.StreetDepthLane.Instance;
             if (lane != null && KeepClearOf != null)                                     // the street's children only
             { var d = lane.Sample(RenderPosition.x); DepthSlope = d.x; DepthY = d.y; DepthScale = d.z; }
@@ -161,7 +169,7 @@ namespace Ochrebound.Game
                 return;
             }
             // a freed body's drawing eases from where it was (scaled time: Esc holds it mid-ease like everything else)
-            if (recoverVisual.sqrMagnitude > 1e-8f) recoverVisual *= Mathf.Exp(-Time.deltaTime / Mathf.Max(0.01f, recoverEaseNow > 0f ? recoverEaseNow : RecoverEase));
+            if (recoverVisual.sqrMagnitude > 1e-8f) recoverVisual *= Mathf.Exp(-dtVis / Mathf.Max(0.01f, recoverEaseNow > 0f ? recoverEaseNow : RecoverEase));
             else { recoverVisual = Vector2.zero; recoverEaseNow = -1f; }
             if (Visual == null) return;
             // the street's children stand on the street: a Giant's tremor moves their drawing with the paving under them

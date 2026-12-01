@@ -115,21 +115,26 @@ namespace Ochrebound.Game.World
             if (pendingReact.Count > 0)
             {
                 var done = reactDone; done.Clear();                          // reused: this runs every frame a reaction waits
+                bool fired = false;
                 foreach (var kv in pendingReact)
                 {
                     if (now < kv.Value.at) continue;
+                    fired = true;
                     var d = kv.Key;
                     if (asked || !Standing(d)) { done.Add(d); continue; }
                     if (d.Gesturing) { d.InterruptGesture(); continue; }           // unwinds, then the reaction
                     d.PlayGesture(kv.Value.clip); done.Add(d);
                 }
                 foreach (var d in done) pendingReact.Remove(d);
-                if (current != null) { foreach (var p in current.Parts) if (p.Started) p.D.InterruptGesture(); current = null; }
-                nextAt = now + U(Rest.x, Rest.y) + 2.5f;
-                return;
+                if (fired)
+                {
+                    if (current != null) { foreach (var p in current.Parts) if (p.Started) p.D.InterruptGesture(); current = null; }
+                    nextAt = now + U(Rest.x, Rest.y) + 2.5f;
+                    return;
+                }
             }
 
-            if (asked || !standing)
+            if (asked || !standing || StreetExpression.Busy)
             {
                 if (current != null) { foreach (var p in current.Parts) if (p.Started) p.D.InterruptGesture(); current = null; }
                 standingSince = -1f;

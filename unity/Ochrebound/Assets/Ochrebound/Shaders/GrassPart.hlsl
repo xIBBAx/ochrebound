@@ -26,8 +26,10 @@ float3 OchreGrass(float3 positionOS, float2 uv)
     float h = pow(saturate(uv.y), max(0.5, _Bend));                     // the root stays; the tips travel
     float dx = (OchreFootPush(wp, _OchreFootPosA) + OchreFootPush(wp, _OchreFootPosB)) * h;
     float sx = max(1e-4, length(float3(UNITY_MATRIX_M[0].x, UNITY_MATRIX_M[1].x, UNITY_MATRIX_M[2].x)));
-    p.x += dx / sx;
-    p.y -= abs(dx) * 0.35 * h / sx;                                      // a pressed blade bows, it does not stretch
+    float sy = max(1e-4, length(float3(UNITY_MATRIX_M[0].y, UNITY_MATRIX_M[1].y, UNITY_MATRIX_M[2].y)));
+    float signX = UNITY_MATRIX_M[0].x < 0.0 ? -1.0 : 1.0;
+    p.x += (dx * signX) / sx;
+    p.y -= abs(dx) * 0.35 * h / sy;                                      // a pressed blade bows, it does not stretch
     return p;
 }
 #endif

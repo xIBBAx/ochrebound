@@ -200,16 +200,22 @@ namespace Ochrebound.Game.World
         bool HoldForPause()
         {
             bool paused = WorldPauseClock.Paused;
-            if (paused == worldHeld) return paused;
-            worldHeld = paused;
-            if (players == null) return paused;
-            foreach (var P in players)
+            if (players == null) { worldHeld = paused; return paused; }
+            if (paused)
             {
-                if (P.Vp == null) continue;
-                if (paused) { if (P.Vp.isPlaying) { P.Vp.Pause(); P.WorldPaused = true; } }
-                else if (P.WorldPaused) { P.WorldPaused = false; P.Vp.Play(); }
+                worldHeld = true;
+                // Scan on every paused frame so any VideoPlayer whose async Play() finishes preparing mid-pause is held too.
+                foreach (var P in players)
+                    if (P.Vp != null && P.Vp.isPlaying) { P.Vp.Pause(); P.WorldPaused = true; }
+                return true;
             }
-            return paused;
+            if (worldHeld)
+            {
+                worldHeld = false;
+                foreach (var P in players)
+                    if (P.Vp != null && P.WorldPaused) { P.WorldPaused = false; P.Vp.Play(); }
+            }
+            return false;
         }
 
         /// <summary>QA: the playing clip's frame now (-1 when none), for the pause continuity test.</summary>

@@ -45,12 +45,16 @@ float3 OchreWind(float3 positionOS, float2 uv)
     float lean = g.x * (0.75 + 0.25 * sin(t * 0.7 + wp.x * 0.45));                 // the gust where this sprite stands
     float flutter = _Flutter * (sin(t * 3.1 + wp.x * 2.3 + uv.x * 5.0) * 0.6 + sin(t * 5.3 + wp.x * 4.1) * 0.4);
     float dir = (_OchreWind.y == 0 ? 1.0 : _OchreWind.y);
-    float dx = (lean + flutter * (0.4 + g.x)) * _Sway * h * dir;
+    // Scale flutter cleanly to zero when wind is stilled (Reduced Motion or Still Basin Wind) rather than leaving 40 % chatter.
+    float calmK = saturate(abs(g.x) * 2.5);
+    float dx = (lean + flutter * (0.4 * calmK + g.x)) * _Sway * h * dir;
     float2 wake = OchreWake(wp.xy) * h;
     dx += wake.x;
     float sx = max(1e-4, length(float3(UNITY_MATRIX_M[0].x, UNITY_MATRIX_M[1].x, UNITY_MATRIX_M[2].x)));
-    positionOS.x += dx / sx;
-    positionOS.y += (wake.y * 0.5 + g.y * _Sway * 0.25 * h - abs(dx) * 0.18 * h) / sx;   // bending, not stretching
+    float sy = max(1e-4, length(float3(UNITY_MATRIX_M[0].y, UNITY_MATRIX_M[1].y, UNITY_MATRIX_M[2].y)));
+    float signX = UNITY_MATRIX_M[0].x < 0.0 ? -1.0 : 1.0;
+    positionOS.x += (dx * signX) / sx;
+    positionOS.y += (wake.y * 0.5 + g.y * _Sway * 0.25 * h - abs(dx) * 0.18 * h) / sy;   // bending, not stretching
     return positionOS;
 }
 #endif

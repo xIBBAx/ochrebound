@@ -46,5 +46,19 @@
     return d;
   }
 
-  root.OchreTiers = { LABEL, MAX_DPR, FPS, SCALE, PRINT, MOTION, classify, active, maxDpr };
+  // resolved effective settings matching Runtime/Core/Performance/QualityTiers.TierResolver.Resolve
+  function resolve(opt, detected) {
+    const tier = active(opt.quality, detected);
+    let fps = opt.fps_cap === 0 || opt.fps_cap === 30 || opt.fps_cap === 45 || opt.fps_cap === 60 ? opt.fps_cap : FPS[tier];
+    let scale = opt.render_scale > 0 ? Math.max(0.5, Math.min(1, opt.render_scale)) : SCALE[tier];
+    let dpr = MAX_DPR[tier];
+    if (opt.cool_laptop) {
+      fps = fps === 0 ? 45 : Math.min(fps, 45);
+      scale = Math.min(scale, 0.8);
+      dpr = Math.min(dpr, 1.25);
+    }
+    return { tier, fps, scale, dpr };
+  }
+
+  root.OchreTiers = { LABEL, MAX_DPR, FPS, SCALE, PRINT, MOTION, classify, active, maxDpr, resolve };
 })(typeof window !== "undefined" ? window : globalThis);

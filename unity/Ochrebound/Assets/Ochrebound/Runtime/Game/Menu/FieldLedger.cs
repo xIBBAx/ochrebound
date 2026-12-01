@@ -131,10 +131,10 @@ namespace Ochrebound.Game.Menu
         readonly TextMeshProUGUI head, caption, tally, creed, closeWord;
         readonly Texture2D sigils;
         int tab;
-        float closeLit;
+        float closeLit, closeW;
         bool closeHover;
         static readonly string[] TabNames = { "Places Walked", "Living Notes" };
-        const float PanelW = 1220f, PanelH = 850f;
+        const float PanelW = 1220f, PanelH = 812f;
 
         public FieldLedger(RectTransform canvas, MenuStyle style)
         {
@@ -182,6 +182,7 @@ namespace Ochrebound.Game.Menu
 
             closeWord = MenuUi.Text(panel, "Close", serif, 20f, Ink.A(Ink.Brown, 0.85f), TextAlignmentOptions.Left);
             closeWord.text = "CLOSE"; closeWord.characterSpacing = 16f;
+            closeWord.ForceMeshUpdate(); closeW = closeWord.preferredWidth * 0.96f;
             var cr = MenuUi.At((RectTransform)closeWord.transform, new Vector2(0, 0), new Vector2(72f, 46f), new Vector2(140f, 32f));
             cr.pivot = new Vector2(0f, 0.5f);
             closeRule = MenuUi.Raw(cr, "Rule", Ink.Hairline(), Ink.A(Ink.Rubric, 0.85f));
@@ -248,8 +249,7 @@ namespace Ochrebound.Game.Menu
             Frame.Tick(dt); Leaf.Tick(dt);
             closeLit = Mathf.MoveTowards(closeLit, closeHover ? 1f : 0f, dt * 5f);
             closeWord.color = Color.Lerp(Ink.A(Ink.Brown, 0.85f), Ink.Rubric, MenuUi.Ease(closeLit));
-            float cw = closeWord.preferredWidth * 0.96f;
-            ((RectTransform)closeRule.transform).sizeDelta = new Vector2(cw * MenuUi.Ease(closeLit), 8f);
+            ((RectTransform)closeRule.transform).sizeDelta = new Vector2(closeW * MenuUi.Ease(closeLit), 8f);
             closeHover = false;
         }
 
@@ -274,7 +274,7 @@ namespace Ochrebound.Game.Menu
 
             if (tab == 0)
             {
-                const float ColW = 508f, RowH = 132f, TopY = -194f;
+                const float ColW = 508f, RowH = 124f, TopY = -188f;
                 for (int i = 0; i < PlaceLedger.Places.Count; i++)
                 {
                     var p = PlaceLedger.Places[i];
@@ -323,7 +323,7 @@ namespace Ochrebound.Game.Menu
             }
             else
             {
-                const float ColW = 508f, RowH = 172f, TopY = -196f;
+                const float ColW = 508f, RowH = 160f, TopY = -188f;
                 for (int i = 0; i < Notes.Count; i++)
                 {
                     var n = Notes[i];

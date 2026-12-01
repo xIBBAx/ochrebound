@@ -36,6 +36,13 @@ namespace Ochrebound.Game.World
         /// <summary>True while a postcard is being kept (a second request meanwhile is refused, with a log line).</summary>
         public static bool Keeping { get; private set; }
 
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        static void ResetStatics()
+        {
+            Keeping = false; LastPath = null; LastSize = Vector2Int.zero;
+            note = null; noteBack = null; noteCanvas = null; noteScaler = null; noteAt = -99f;
+        }
+
         /// <summary>Render, mark and save a postcard; <paramref name="done"/> gets where it went (for the player), or null if
         /// it failed. Asynchronous: the result comes a few frames later.</summary>
         public static void KeepAsync(Action<string> done)
@@ -104,13 +111,15 @@ namespace Ochrebound.Game.World
             if (cam == null) { Debug.LogWarning("[Ochrebound] postcard: no street camera to draw from"); return false; }
             w = Mathf.Min(MaxWidth, Mathf.Max(640, Screen.width)); h = Mathf.RoundToInt(w * (float)Screen.height / Mathf.Max(1, Screen.width));
             var rt = RenderTexture.GetTemporary(w, h, 24, RenderTextureFormat.ARGB32);
-            var prevTarget = cam.targetTexture; var prevActive = RenderTexture.active;
+            var prevTarget = cam.targetTexture; var prevRect = cam.rect; var prevActive = RenderTexture.active;
             Texture2D tex = null;
             try
             {
+                cam.rect = new Rect(0f, 0f, 1f, 1f);                             // never bake pillarbox/letterbox bars into the postcard
                 cam.targetTexture = rt;
                 cam.Render();
                 cam.targetTexture = prevTarget;
+                cam.rect = prevRect;
                 RenderTexture.active = rt;
                 var mark = Resources.Load<Texture2D>("Menu/postcard_mark");
                 if (mark != null)
@@ -122,7 +131,7 @@ namespace Ochrebound.Game.World
                 }
                 else Debug.LogWarning("[Ochrebound] postcard: Resources/Menu/postcard_mark is missing: the postcard is kept without its mark");
                 tex = new Texture2D(w, h, TextureFormat.RGB24, false);
-                tex.ReadPixels(new Rect(0, 0, w, h), 0, 0); tex.Apply(false);
+                tex.ReadPixels(new Rect(0, 0, w, h), 0, 0);
                 raw = tex.GetRawTextureData();                                   // a copy: the worker owns it from here
                 return true;
             }
@@ -134,34 +143,54 @@ namespace Ochrebound.Game.World
             finally
             {
                 cam.targetTexture = prevTarget;
+                cam.rect = prevRect;
                 RenderTexture.active = prevActive;
                 RenderTexture.ReleaseTemporary(rt);
                 if (tex != null) UnityEngine.Object.Destroy(tex);
             }
         }
 
-        static TextMeshProUGUI note; static float noteAt = -99f;
+        static Canvas noteCanvas; static UnityEngine.UI.CanvasScaler noteScaler;
+        static UnityEngine.UI.RawImage noteBack; static TextMeshProUGUI note; static float noteAt = -99f;
 
         /// <summary>P in the street: keep it, and say so quietly in the corner for a moment.</summary>
         public static void KeepQuietly() => KeepAsync(Say);
 
-        static void Say(string where)
+        static void Say(string where) => Whisper(where != null ? "Postcard kept  \u00B7  " + where : "The postcard could not be kept on this machine.");
+
+        /// <summary>A quiet, feathered vellum-backed Cormorant margin whisper in the lower-left corner (Postcards, Hour of Day).</summary>
+        public static void Whisper(string text)
         {
+            if (string.IsNullOrEmpty(text)) return;
             if (note == null)
             {
                 var go = new GameObject("Postcard note");
                 UnityEngine.Object.DontDestroyOnLoad(go);
-                var c = go.AddComponent<Canvas>(); c.renderMode = RenderMode.ScreenSpaceOverlay; c.sortingOrder = 450;
-                var sc = go.AddComponent<UnityEngine.UI.CanvasScaler>(); sc.uiScaleMode = UnityEngine.UI.CanvasScaler.ScaleMode.ScaleWithScreenSize;
-                sc.referenceResolution = new Vector2(1920f, 1080f); sc.matchWidthOrHeight = 1f;
+                noteCanvas = go.AddComponent<Canvas>(); noteCanvas.renderMode = RenderMode.ScreenSpaceOverlay; noteCanvas.sortingOrder = 450;
+                noteScaler = go.AddComponent<UnityEngine.UI.CanvasScaler>();
+                noteScaler.uiScaleMode = UnityEngine.UI.CanvasScaler.ScaleMode.ScaleWithScreenSize;
+                noteScaler.screenMatchMode = UnityEngine.UI.CanvasScaler.ScreenMatchMode.MatchWidthOrHeight; noteScaler.matchWidthOrHeight = 1f;
                 var style = MenuStyle.Load();
-                note = MenuUi.Text(go.transform, "Note", style != null ? style.SerifItalic : null, 22f, Ink.A(Ink.Black, 0f), TextAlignmentOptions.BottomLeft);
-                MenuUi.At((RectTransform)note.transform, new Vector2(0, 0), new Vector2(60f, 40f), new Vector2(900f, 34f));
-                ((RectTransform)note.transform).pivot = new Vector2(0, 0);
+                // Feathered parchment wash behind the ink so the whisper reads cleanly over both bright stone and dark shadow (zero hard box)
+                noteBack = MenuUi.Raw(go.transform, "Wash", Ink.Radial(), Ink.A(Ink.Parchment, 0f));
+                var br = (RectTransform)noteBack.transform;
+                br.anchorMin = br.anchorMax = new Vector2(0f, 0f); br.pivot = new Vector2(0f, 0.5f);
+                br.anchoredPosition = new Vector2(22f, 54f); br.sizeDelta = new Vector2(560f, 76f);
+                note = MenuUi.Text(go.transform, "Note", style != null ? style.SerifItalic : null, 23f, Ink.A(PlaceLedger.IronGallDeep, 0f), TextAlignmentOptions.MidlineLeft);
+                var nr = (RectTransform)note.transform;
+                nr.anchorMin = nr.anchorMax = new Vector2(0f, 0f); nr.pivot = new Vector2(0f, 0.5f);
+                nr.anchoredPosition = new Vector2(58f, 54f); nr.sizeDelta = new Vector2(960f, 36f);
                 go.AddComponent<NoteFader>();
             }
-            note.text = where != null ? "Postcard kept  ·  " + where : "The postcard could not be kept on this machine.";
+            note.text = text;
+            note.ForceMeshUpdate();
+            if (noteBack != null)
+            {
+                float w = Mathf.Clamp(note.preferredWidth + 116f, 260f, 1040f);
+                ((RectTransform)noteBack.transform).sizeDelta = new Vector2(w, 74f);
+            }
             noteAt = Time.unscaledTime;
+            if (noteCanvas != null && !noteCanvas.enabled) noteCanvas.enabled = true;
         }
 
         /// <summary>The coroutine host (survives scene loads; one per run).</summary>
@@ -180,12 +209,29 @@ namespace Ochrebound.Game.World
 
         sealed class NoteFader : MonoBehaviour
         {
+            void OnEnable() { SettingsService.Changed += ApplyScale; ApplyScale(); }
+            void OnDisable() { SettingsService.Changed -= ApplyScale; }
+            void ApplyScale()
+            {
+                if (noteScaler == null) return;
+                float k = Mathf.Clamp(SettingsService.Current != null ? SettingsService.Current.UiScale : 1f, 0.9f, 1.3f);
+                noteScaler.referenceResolution = new Vector2(1920f / k, 1080f / k);
+            }
             void Update()
             {
-                if (note == null) return;
+                if (note == null || noteCanvas == null) return;
                 float age = Time.unscaledTime - noteAt;
-                float a = Mathf.Clamp01(age / 0.25f) * Mathf.Clamp01(1f - (age - 2.6f) / 0.8f);
-                note.color = Ink.A(Ink.Black, 0.82f * a);
+                float a = Mathf.Clamp01(age / 0.22f) * Mathf.Clamp01(1f - (age - 2.6f) / 0.75f);
+                if (a <= 0.001f)
+                {
+                    note.color = Ink.A(PlaceLedger.IronGallDeep, 0f);
+                    if (noteBack != null) noteBack.color = Ink.A(Ink.Parchment, 0f);
+                    if (noteCanvas.enabled) noteCanvas.enabled = false;
+                    return;
+                }
+                float e = MenuUi.Ease(a);
+                note.color = Ink.A(PlaceLedger.IronGallDeep, 0.90f * e);
+                if (noteBack != null) noteBack.color = Ink.A(Ink.Parchment, 0.74f * e);
             }
         }
     }

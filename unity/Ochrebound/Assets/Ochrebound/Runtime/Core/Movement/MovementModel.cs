@@ -132,6 +132,16 @@ namespace Ochrebound.Core.Movement
                 JumpedThisStep = true;
                 JumpCount++;
                 Phase = MovePhase.Rising;
+                if (Turning)
+                {
+                    Turning = false; TurnProgress = 0f;
+                    if (want != 0)
+                    {
+                        Facing = want;
+                        vx = Mathx.MoveTowards(vx, target, T.AirAccel * dt);
+                        if ((c.WallLeft && vx < 0f) || (c.WallRight && vx > 0f)) vx = 0f;
+                    }
+                }
             }
             else if (c.Grounded && vy <= 0f)
             {

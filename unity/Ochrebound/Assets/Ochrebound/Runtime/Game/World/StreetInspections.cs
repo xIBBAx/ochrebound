@@ -44,6 +44,10 @@ namespace Ochrebound.Game.World
         public static string Showing => Instance != null && Instance.slipOn && Instance.shownSite != null ? Instance.shownSite.Id : null;
         public static int ArchResonances => Instance != null ? Instance.archResonances : 0;
         public static bool ArchResonating => Instance != null && Instance.archResStart >= 0f && LiveClock.Time - Instance.archResStart < ArchResDuration;
+        /// <summary>Coordinated warm pulse boost on "The Door's warmth" (read by SceneLighting so the two never overwrite each other).</summary>
+        public static float DoorPulseBoost { get; private set; }
+
+        readonly List<UnityEngine.Object> ownedAssets = new List<UnityEngine.Object>(6);
 
         Canvas slipCanvas;
         CanvasGroup slipGroup;
@@ -74,7 +78,7 @@ namespace Ochrebound.Game.World
         GroundFX groundFx;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-        static void ResetStatics() { Instance = null; }
+        static void ResetStatics() { Instance = null; DoorPulseBoost = 0f; }
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         static void Boot() { SceneManager.sceneLoaded -= OnScene; SceneManager.sceneLoaded += OnScene; Join(SceneManager.GetActiveScene()); }
@@ -123,7 +127,10 @@ namespace Ochrebound.Game.World
         void OnDestroy()
         {
             SettingsService.Changed -= ApplyScale;
-            if (doorLight != null && doorBaseIntensity >= 0f) doorLight.intensity = doorBaseIntensity;
+            DoorPulseBoost = 0f;
+            if (doorLight != null && doorBaseIntensity >= 0f && SceneLighting.Instance == null) doorLight.intensity = doorBaseIntensity;
+            for (int i = 0; i < ownedAssets.Count; i++) if (ownedAssets[i] != null) Destroy(ownedAssets[i]);
+            ownedAssets.Clear();
             if (Instance == this) Instance = null;
         }
 
@@ -231,9 +238,9 @@ namespace Ochrebound.Game.World
             archGlow.enabled = false;
         }
 
-        static Sprite HarmonicRingSprite(int n)
+        Sprite HarmonicRingSprite(int n)
         {
-            var tex = new Texture2D(n, n, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp, name = "Arch harmonic ring" };
+            var tex = new Texture2D(n, n, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp, name = "Arch harmonic ring", hideFlags = HideFlags.HideAndDontSave };
             var px = new Color32[n * n];
             for (int y = 0; y < n; y++)
                 for (int x = 0; x < n; x++)
@@ -249,12 +256,15 @@ namespace Ochrebound.Game.World
                     px[y * n + x] = new Color32((byte)(c.r * 255f), (byte)(c.g * 255f), (byte)(c.b * 255f), (byte)(a * 255f));
                 }
             tex.SetPixels32(px); tex.Apply(false, true);
-            return Sprite.Create(tex, new Rect(0, 0, n, n), new Vector2(0.5f, 0.5f), n * 0.5f);
+            var sp = Sprite.Create(tex, new Rect(0, 0, n, n), new Vector2(0.5f, 0.5f), n * 0.5f);
+            sp.hideFlags = HideFlags.HideAndDontSave;
+            ownedAssets.Add(tex); ownedAssets.Add(sp);
+            return sp;
         }
 
-        static Sprite SoftGlowSprite(int n)
+        Sprite SoftGlowSprite(int n)
         {
-            var tex = new Texture2D(n, n, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp, name = "Arch seam glow" };
+            var tex = new Texture2D(n, n, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp, name = "Arch seam glow", hideFlags = HideFlags.HideAndDontSave };
             var px = new Color32[n * n];
             for (int y = 0; y < n; y++)
                 for (int x = 0; x < n; x++)
@@ -265,7 +275,10 @@ namespace Ochrebound.Game.World
                     px[y * n + x] = new Color32(0xF6, 0xE1, 0xB8, (byte)(a * 255f));
                 }
             tex.SetPixels32(px); tex.Apply(false, true);
-            return Sprite.Create(tex, new Rect(0, 0, n, n), new Vector2(0.5f, 0.5f), n * 0.5f);
+            var sp = Sprite.Create(tex, new Rect(0, 0, n, n), new Vector2(0.5f, 0.5f), n * 0.5f);
+            sp.hideFlags = HideFlags.HideAndDontSave;
+            ownedAssets.Add(tex); ownedAssets.Add(sp);
+            return sp;
         }
 
         void ApplyScale()
@@ -447,15 +460,19 @@ namespace Ochrebound.Game.World
 
         void TickDoorPulse()
         {
-            if (doorLight == null || doorBaseIntensity < 0f || doorPulseStart < 0f) return;
+            if (doorPulseStart < 0f) { DoorPulseBoost = 0f; return; }
             float age = LiveClock.Time - doorPulseStart;
             if (age < 0f || age >= DoorPulseDuration)
             {
-                if (Mathf.Abs(doorLight.intensity - doorBaseIntensity) > 1e-4f) doorLight.intensity = doorBaseIntensity;
+                DoorPulseBoost = 0f;
+                if (SceneLighting.Instance == null && doorLight != null && doorBaseIntensity >= 0f && Mathf.Abs(doorLight.intensity - doorBaseIntensity) > 1e-4f)
+                    doorLight.intensity = doorBaseIntensity;
                 return;
             }
             float env = Mathf.Sin((age / DoorPulseDuration) * Mathf.PI);
-            doorLight.intensity = doorBaseIntensity * (1f + 0.22f * env);
+            DoorPulseBoost = 0.28f * env;
+            if (SceneLighting.Instance == null && doorLight != null && doorBaseIntensity >= 0f)
+                doorLight.intensity = doorBaseIntensity * (1f + DoorPulseBoost);
         }
     }
 }
