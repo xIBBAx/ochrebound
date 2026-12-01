@@ -33,6 +33,7 @@ namespace Ochrebound.Game.World
             public float X, Reach;
             public Vector2 CuePos;
             public TextMeshPro Cue;
+            public SpriteRenderer CueHalo;
             public float CueAlpha;
             public int Inspected;
         }
@@ -113,8 +114,9 @@ namespace Ochrebound.Game.World
             if (cat != null && Sites.Count > 0)
             {
                 Sites[0].X = cat.CentreX;
-                Sites[0].CuePos = new Vector2(cat.CentreX, 2.74f);
+                Sites[0].CuePos = new Vector2(cat.CentreX, 2.86f);
                 if (Sites[0].Cue != null) Sites[0].Cue.transform.position = new Vector3(Sites[0].CuePos.x, Sites[0].CuePos.y, 0f);
+                if (Sites[0].CueHalo != null) Sites[0].CueHalo.transform.position = new Vector3(Sites[0].CuePos.x, Sites[0].CuePos.y, 0f);
             }
         }
 
@@ -127,19 +129,28 @@ namespace Ochrebound.Game.World
 
         void BuildSites(MenuStyle style)
         {
+            var haloSp = SoftGlowSprite(64);
             void Add(string id, string title, string note, float x, float reach, Vector2 cuePos)
             {
                 var s = new Site { Id = id, Title = title, Note = note, X = x, Reach = reach, CuePos = cuePos };
+                var hGo = new GameObject($"E halo ({id})"); hGo.transform.SetParent(transform, false);
+                hGo.transform.position = new Vector3(cuePos.x, cuePos.y, 0f);
+                hGo.transform.localScale = new Vector3(0.32f, 0.32f, 1f);
+                var hsr = hGo.AddComponent<SpriteRenderer>();
+                hsr.sprite = haloSp; hsr.sortingOrder = 11; hsr.color = new Color(0.985f, 0.953f, 0.886f, 0f); hsr.enabled = false;
+                s.CueHalo = hsr;
+
                 var gGo = new GameObject($"E glyph ({id})"); gGo.transform.SetParent(transform, false);
-                gGo.transform.position = new Vector3(cuePos.x, cuePos.y, 0f);
                 var tmp = gGo.AddComponent<TextMeshPro>();
+                tmp.rectTransform.sizeDelta = new Vector2(2f, 2f);
+                gGo.transform.position = new Vector3(cuePos.x, cuePos.y, 0f);
                 if (style != null && style.Serif != null) tmp.font = style.Serif;
                 tmp.text = "E"; tmp.fontSize = 2f; tmp.alignment = TextAlignmentOptions.Center;
                 tmp.textWrappingMode = TextWrappingModes.NoWrap;
                 tmp.color = new Color(0.165f, 0.106f, 0.071f, 0f); tmp.sortingOrder = 12;
                 tmp.ForceMeshUpdate();
                 float h = tmp.textBounds.size.y;
-                if (h > 1e-4f) gGo.transform.localScale = Vector3.one * (0.17f / h);
+                if (h > 1e-4f) gGo.transform.localScale = Vector3.one * (0.20f / h);
                 tmp.enabled = false;
                 s.Cue = tmp;
                 Sites.Add(s);
@@ -147,16 +158,16 @@ namespace Ochrebound.Game.World
 
             Add("press", "THE PRESSHOUSE",
                 "Fresh sheets warming beside the platen. Comma sleeps on whichever page matters most.",
-                4.46f, 1.15f, new Vector2(4.46f, 2.74f));
+                4.46f, 1.15f, new Vector2(4.46f, 2.86f));
             Add("door", "THE DOOR OF THE KILN",
                 "Cut into the lintel and worn smooth by palms: To the world, for the world.",
-                13.70f, 1.15f, new Vector2(13.70f, 2.52f));
+                13.70f, 1.15f, new Vector2(13.70f, 3.05f));
             Add("mirek", "THE UNFINISHED ATLAS",
                 "Bridge-load notes in two hands \u2014 one cautious, one hurried in the margin. Both carry an ochre thumbprint.",
-                49.55f, 1.25f, new Vector2(49.55f, 2.60f));
+                49.55f, 1.25f, new Vector2(49.55f, 3.08f));
             Add("arch", "THE WALLED-UP ARCH",
                 "Behind the mortar, a dry draught of paper-dust and a faint three-beat hum, slow as a mountain\u2019s pulse.",
-                59.95f, 1.45f, new Vector2(59.95f, 2.52f));
+                59.95f, 1.45f, new Vector2(59.95f, 3.22f));
         }
 
         void BuildSlip(MenuStyle style)
@@ -229,12 +240,12 @@ namespace Ochrebound.Game.World
                 {
                     float dx = (x + 0.5f) / n * 2f - 1f, dy = (y + 0.5f) / n * 2f - 1f;
                     float r = Mathf.Sqrt(dx * dx + dy * dy);
-                    // fine hand-inked brass-ochre harmonic line with a soft parchment halo (never harsh neon)
-                    float primary = Mathf.Exp(-Mathf.Pow((r - 0.88f) / 0.032f, 2f));
-                    float halo = Mathf.Exp(-Mathf.Pow((r - 0.85f) / 0.085f, 2f)) * 0.35f;
-                    float a = Mathf.Clamp01(primary + halo) * (1f - Mathf.SmoothStep(0.95f, 1.0f, r));
-                    // warm parchment gold blending toward burnt ochre along the hairline
-                    Color c = Color.Lerp(new Color32(0xF5, 0xE2, 0xBC, 0xFF), new Color32(0xC8, 0x7A, 0x38, 0xFF), primary * 0.55f);
+                    // fine hand-inked sunlit-lime harmonic line with a soft parchment wash halo (painterly, never harsh neon)
+                    float primary = Mathf.Exp(-Mathf.Pow((r - 0.87f) / 0.036f, 2f));
+                    float halo = Mathf.Exp(-Mathf.Pow((r - 0.84f) / 0.092f, 2f)) * 0.36f;
+                    float a = Mathf.Clamp01(primary + halo) * (1f - Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0.94f, 1.0f, r)));
+                    // warm sunlit lime-parchment core blending toward soft ochre wash along the halo
+                    Color c = Color.Lerp(new Color32(0xEB, 0xC6, 0x8D, 0xFF), new Color32(0xFF, 0xF7, 0xE2, 0xFF), primary * 0.82f);
                     px[y * n + x] = new Color32((byte)(c.r * 255f), (byte)(c.g * 255f), (byte)(c.b * 255f), (byte)(a * 255f));
                 }
             tex.SetPixels32(px); tex.Apply(false, true);
@@ -300,7 +311,12 @@ namespace Ochrebound.Game.World
                 if (s.Cue != null)
                 {
                     s.Cue.enabled = s.CueAlpha > 0.001f && !onParapet;
-                    var c = s.Cue.color; c.a = 0.62f * s.CueAlpha * breathe; s.Cue.color = c;
+                    var c = s.Cue.color; c.a = 0.86f * s.CueAlpha * breathe; s.Cue.color = c;
+                }
+                if (s.CueHalo != null)
+                {
+                    s.CueHalo.enabled = s.CueAlpha > 0.001f && !onParapet;
+                    var hc = s.CueHalo.color; hc.a = 0.54f * s.CueAlpha * breathe; s.CueHalo.color = hc;
                 }
             }
 
@@ -425,7 +441,7 @@ namespace Ochrebound.Game.World
                 float sc = Mathf.Lerp(0.28f, 1.65f, e);
                 sr.transform.position = new Vector3(ArchCentre.x + SeismicEmpowerment.Tremor.x, ArchCentre.y + SeismicEmpowerment.Tremor.y, 0f);
                 sr.transform.localScale = new Vector3(sc * 0.92f, sc * 1.12f, 1f);
-                sr.color = new Color(1f, 1f, 1f, 0.42f * Mathf.Sin(u * Mathf.PI));
+                sr.color = new Color(1f, 1f, 1f, 0.60f * Mathf.Pow(Mathf.Sin(u * Mathf.PI), 0.72f));
             }
         }
 

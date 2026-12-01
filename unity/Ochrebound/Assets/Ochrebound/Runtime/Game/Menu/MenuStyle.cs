@@ -136,30 +136,30 @@ namespace Ochrebound.Game.Menu
             {
                 for (int x = 0; x < N; x++)
                 {
-                    // tilted oval pad, slightly wider at base like a real thumb press
+                    // tilted oval pad, slightly taller like a real thumb press
                     float u = (x + 0.5f) / N * 2f - 1f, v = (y + 0.5f) / N * 2f - 1f;
                     float cs = 0.96f, sn = -0.28f;
-                    float rx = (u * cs - v * sn) / 0.62f, ry = (u * sn + v * cs) / 0.80f;
+                    float rx = (u * cs - v * sn) / 0.60f, ry = (u * sn + v * cs) / 0.84f;
                     float r = Mathf.Sqrt(rx * rx + ry * ry);
                     if (r >= 0.96f) { px[y * N + x] = new Color32(0xB8, 0x5E, 0x27, 0); continue; }
                     // soft oval envelope with organic edge irregularity
                     float ang = Mathf.Atan2(ry, rx);
-                    float edge = 0.86f + 0.06f * Mathf.Sin(ang * 3f + 0.8f) + 0.04f * Mathf.Cos(ang * 5f - 1.1f);
-                    float env = 1f - Mathf.SmoothStep(edge - 0.20f, edge, r);
-                    // concentric loop/whorl ridges slightly off-centre like a real thumb pad
-                    float wx = rx - 0.04f, wy = ry + 0.08f;
-                    float wr = Mathf.Sqrt(wx * wx * 1.15f + wy * wy * 0.85f);
-                    float warp = 0.10f * Mathf.Sin(wx * 5.2f + wy * 3.1f) + 0.05f * Mathf.Cos(wy * 8.4f - wx * 4.7f);
-                    float ridge = 0.5f + 0.5f * Mathf.Sin((wr + warp) * 44f + Mathf.Atan2(wy, wx) * 1.0f);
-                    float ink = Mathf.SmoothStep(0.30f, 0.72f, ridge);
+                    float edge = 0.88f + 0.04f * Mathf.Sin(ang * 3f + 0.8f) + 0.03f * Mathf.Cos(ang * 5f - 1.1f);
+                    float env = 1f - Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(edge - 0.24f, edge, r));
+                    // concentric elongated thumbprint loops gently bowing at the base
+                    float wx = rx - 0.03f, wy = ry + 0.14f;
+                    float wr = Mathf.Sqrt(wx * wx * 1.9044f + wy * wy * 0.5184f);
+                    float warp = 0.045f * Mathf.Sin(wx * 4.2f + wy * 2.4f) + 0.03f * wy * wy;
+                    float ridge = 0.5f + 0.5f * Mathf.Sin((wr + warp) * 34f);
+                    float ink = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0.38f, 0.72f, ridge));
                     // paper-tooth dropout (deterministic hash so print reads like pigment pressed into rag paper)
                     uint h = (uint)(x * 374761393 + y * 668265263) ^ 0x5BF03635u;
                     h = (h ^ (h >> 13)) * 1274126177u;
                     float grain = ((h ^ (h >> 16)) & 0xFFFF) / 65536f;
-                    float press = Mathf.Clamp01(0.76f + 0.24f * Mathf.Sin(wx * 3.5f - wy * 2.8f) - 0.22f * grain);
-                    float a = env * (0.14f + 0.86f * ink) * press;
-                    // warm burnt-ochre pigment darkening slightly at ridge crests
-                    Color c = Color.Lerp(new Color32(0xC9, 0x74, 0x35, 0xFF), new Color32(0x8E, 0x3B, 0x1A, 0xFF), ink * 0.75f);
+                    float press = Mathf.Clamp01(0.82f + 0.18f * Mathf.Sin(wx * 3.1f - wy * 2.6f) - 0.26f * grain);
+                    float a = env * (0.06f + 0.94f * ink) * press;
+                    // rich burnt-ochre pigment darkening slightly at ridge crests
+                    Color c = Color.Lerp(new Color32(0xC0, 0x62, 0x2B, 0xFF), new Color32(0x84, 0x33, 0x15, 0xFF), ink * 0.75f);
                     px[y * N + x] = new Color32((byte)(c.r * 255f), (byte)(c.g * 255f), (byte)(c.b * 255f), (byte)(Mathf.Clamp01(a) * 255f));
                 }
             }
