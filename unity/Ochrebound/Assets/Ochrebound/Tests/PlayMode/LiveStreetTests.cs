@@ -44,6 +44,7 @@ namespace Ochrebound.Tests
         public override void TearDown()
         {
             if (MenuRoot.Instance != null) Object.DestroyImmediate(MenuRoot.Instance.gameObject);
+            foreach (var n in FieldLedger.Notes) n.Seen = false;
             Time.captureDeltaTime = 0f; Time.timeScale = 1f; AudioListener.pause = false;
             if (hadSettings) PlayerPrefs.SetString("ochre.settings", savedSettings); else PlayerPrefs.DeleteKey("ochre.settings");
             if (hadSettingsFile) System.IO.File.WriteAllText(SettingsService.FilePath, settingsFile);
@@ -831,6 +832,91 @@ namespace Ochrebound.Tests
             foreach (var kv in held) Assert.That(kv.Value, Is.EqualTo(0), $"the pause holds {kv.Key} still");
             yield return Tap(kb.escapeKey);
             for (int i = 0; i < 90 && Time.timeScale < 1f; i++) yield return null;
+        }
+
+        /// <summary>(1 Dec 2026) Old 25 Nov additive kiln emitters stay off (no backward white streaks over the new
+        /// ChimneySmoke plumes), while KilnSwifts still knows both kiln flues and startles on a Giant's laugh, and
+        /// Comma wakes on the tremor too without counting it as woken by the children.</summary>
+        [UnityTest]
+        public IEnumerator SeismicLaughStartlesKilnSwiftsAndWakesComma()
+        {
+            yield return Street(9f);
+            yield return MenuThenWander();
+            foreach (var oldName in new[] { "Kiln chimney smoke (left)", "Kiln chimney smoke (right)" })
+                foreach (var tr in Object.FindObjectsByType<Transform>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+                    if (tr.name == oldName) Assert.That(tr.gameObject.activeSelf, Is.False, $"{oldName} is switched off");
+
+            var swifts = Object.FindAnyObjectByType<KilnSwifts>();
+            var cat = Object.FindAnyObjectByType<CommaCat>();
+            var se = SeismicEmpowerment.Instance;
+            Assert.That(swifts, Is.Not.Null, "KilnSwifts is on the street");
+            Assert.That(cat, Is.Not.Null, "Comma is on the street");
+            Assert.That(se, Is.Not.Null, "SeismicEmpowerment is on the street");
+            int sortiesBefore = swifts.Sorties;
+            se.Feel(Titan("Orom-Bael"));
+            Assert.That(swifts.Sorties, Is.GreaterThan(sortiesBefore), "the kiln-swifts lift on Beat 1");
+            Assert.That(FieldLedger.HasWitnessed("laugh"), Is.True, "the Field Ledger notes the mountain's laugh");
+            for (float k = 0f; k < 9f && cat.WokenByTremor == 0; k += Time.deltaTime) yield return null;
+            Assert.That(cat.WokenByTremor, Is.EqualTo(1), "Comma hears the tremor and lifts her head");
+            Assert.That(cat.WokenByChildren, Is.EqualTo(0), "a Giant's laugh is not counted as children waking her");
+        }
+
+        /// <summary>(1 Dec 2026) Climbing to the High Parapet and returning to the street restores ONLY what the vista
+        /// hid — never re-enabling HomeArch's occluder or hidden PigeonFlock flight sprites.</summary>
+        [UnityTest]
+        public IEnumerator HighParapetRoundTripKeepsDisabledOccludersAndFlightPigeonsOff()
+        {
+            yield return Street(43.1f);
+            yield return MenuThenWander();
+            var path = Object.FindAnyObjectByType<DepthClimbPath>();
+            var home = Object.FindAnyObjectByType<HomeArch>();
+            Assert.That(path, Is.Not.Null); Assert.That(home, Is.Not.Null);
+            Assert.That(home.Occluder.enabled, Is.False, "HomeArch occluder starts off on the street");
+            yield return Tap(kb.wKey);
+            for (int i = 0; i < 1200 && (path.State != DepthClimbPath.Stage.Top || !path.Vista.Settled); i++) yield return null;
+            Assert.That(path.Vista.OnParapet && path.Vista.Settled, Is.True, "reached the High Parapet");
+            Assert.That(FieldLedger.HasWitnessed("parapet"), Is.True, "Field Ledger notes the High Parapet");
+            yield return Frames(30);
+            yield return Tap(kb.sKey);
+            for (int i = 0; i < 1200 && path.State != DepthClimbPath.Stage.Street; i++) yield return null;
+            Assert.That(path.State, Is.EqualTo(DepthClimbPath.Stage.Street), "back on the street");
+            Assert.That(home.Occluder.enabled, Is.False, "HomeArch occluder stays off after returning from the parapet");
+            foreach (var fl in Object.FindObjectsByType<PigeonFlock>(FindObjectsSortMode.None))
+                if (fl.Flights != null)
+                    foreach (var f in fl.Flights)
+                        if (f.R != null && !f.Out) Assert.That(f.R.enabled, Is.False, $"{fl.name} hidden flight sprite stays off");
+        }
+
+        /// <summary>(1 Dec 2026) Inspecting the Walled-Up Arch with E wakes its three-beat harmonic resonance, shows the
+        /// parchment margin slip, stamps the Field Ledger's Listening Stone note, and L opens/tabs/closes the Field Ledger
+        /// cleanly while holding the world frozen.</summary>
+        [UnityTest]
+        public IEnumerator StreetInspectionAtWalledUpArchResonatesAndOpensFieldLedger()
+        {
+            yield return Street(59.95f);
+            yield return MenuThenWander();
+            var insp = StreetInspections.Instance;
+            Assert.That(insp, Is.Not.Null, "StreetInspections boots on the live street");
+            yield return Frames(30);
+            yield return Tap(kb.eKey);
+            yield return Frames(15);
+            Assert.That(StreetInspections.Showing, Is.EqualTo("arch"), "E opens the Walled-Up Arch margin slip");
+            Assert.That(StreetInspections.ArchResonances, Is.EqualTo(1), "the arch answers with its three-beat resonance");
+            Assert.That(StreetInspections.ArchResonating, Is.True, "harmonic rings are live");
+            Assert.That(FieldLedger.HasWitnessed("arch"), Is.True, "the Field Ledger stamps The Listening Stone");
+            // L opens the Field Ledger directly over the paused street
+            yield return Tap(kb.lKey);
+            for (float k = 0f; k < 3f && !MenuRoot.LedgerOpen; k += Time.unscaledDeltaTime) yield return null;
+            Assert.That(MenuRoot.LedgerOpen, Is.True, "L opens the Field Ledger");
+            Assert.That(Time.timeScale, Is.EqualTo(0f), "the Field Ledger pauses the street");
+            Assert.That(MenuRoot.Ledger.Tab, Is.EqualTo(0), "opens on Places Walked");
+            yield return Tap(kb.tabKey);
+            yield return Frames(6);
+            Assert.That(MenuRoot.Ledger.Tab, Is.EqualTo(1), "Tab turns to Living Notes");
+            yield return Tap(kb.escapeKey);
+            for (float k = 0f; k < 3f && (MenuRoot.LedgerOpen || Time.timeScale < 1f); k += Time.unscaledDeltaTime) yield return null;
+            Assert.That(MenuRoot.LedgerOpen, Is.False, "Esc closes the Field Ledger");
+            Assert.That(Time.timeScale, Is.EqualTo(1f), "closing the Field Ledger resumes the street");
         }
 
     }

@@ -40,13 +40,15 @@ namespace Ochrebound.Game.World
         SpriteRenderer sr;
         PlatformerController[] kids; float[] kidLast; float linger;
         int loop; float passStart; float passDur; int pass; float calmUntil; float ownWakeAt = -1f; bool wantWake;
+        bool wantTremor; float tremorWakeAt = -1f;
         int lastFrame = -1;
 
         /// <summary>Where she lies along the street (world x of her middle).</summary>
         public float CentreX => transform.position.x + CentreOffset;
-        /// <summary>QA: the loop she is in (0 asleep, 1 awake and looking), and how many times children have woken her.</summary>
+        /// <summary>QA: the loop she is in (0 asleep, 1 awake and looking), how many times children have woken her, and how many times a Giant's laugh has.</summary>
         public int Loop => loop;
         public int WokenByChildren { get; private set; }
+        public int WokenByTremor { get; private set; }
 
         bool Ready => Frames != null && Frames.Length > 0 && LoopStarts != null && LoopLengths != null
                       && LoopStarts.Length > Mathf.Max(SleepLoop, WakeLoop) && LoopLengths.Length == LoopStarts.Length;
@@ -63,6 +65,23 @@ namespace Ochrebound.Game.World
 
         void OnEnable() { sr = GetComponent<SpriteRenderer>(); }
 
+        /// <summary>A Giant or Titan laughs (SeismicEmpowerment's first beat): cats hear the pressure wave a beat before the
+        /// paving shudders, so she lifts her head at her next resting drawing (never a jump in pose, never counted as woken
+        /// by the children).</summary>
+        public void Startle()
+        {
+            if (!Application.isPlaying || loop != SleepLoop) return;
+            wantTremor = true;
+            tremorWakeAt = LiveClock.Time + 0.25f;
+        }
+
+        /// <summary>Quiet inspection beside the press's stack (StreetInspections, E): she wakes at her next resting drawing
+        /// if she is asleep and rested.</summary>
+        public void NudgeFromChild()
+        {
+            if (Application.isPlaying && loop == SleepLoop) wantWake = true;
+        }
+
         void Start()
         {
             if (!Application.isPlaying) return;
@@ -76,7 +95,7 @@ namespace Ochrebound.Game.World
 
         public void LiveReset()
         {
-            loop = SleepLoop; passStart = 0f; pass = 0; passDur = 0f; calmUntil = 0f; ownWakeAt = -1f; wantWake = false; linger = 0f; lastFrame = -1;
+            loop = SleepLoop; passStart = 0f; pass = 0; passDur = 0f; calmUntil = 0f; ownWakeAt = -1f; wantWake = false; wantTremor = false; tremorWakeAt = -1f; linger = 0f; lastFrame = -1;
             if (sr == null) sr = GetComponent<SpriteRenderer>();
             if (sr != null && Ready) sr.sprite = Frames[LoopStarts[SleepLoop]];
         }
@@ -94,11 +113,21 @@ namespace Ochrebound.Game.World
             return System.Array.IndexOf(SleepRestFrames, i) >= 0;
         }
 
-        void Wake(float t, bool onHerOwn)
+        void Wake(float t, bool onHerOwn, bool fromTremor = false)
         {
-            if (!onHerOwn) { WokenByChildren++; Debug.Log($"[Ochrebound] comma: a child stopped beside her; she wakes and looks (x {CentreX:0.0})"); }
-            loop = WakeLoop; wantWake = false; linger = 0f; pass++;
-            calmUntil = t + Dur(WakeLoop, pass) + Cooldown;
+            if (fromTremor)
+            {
+                WokenByTremor++;
+                Debug.Log($"[Ochrebound] comma: she hears the mountain laugh and lifts her head (x {CentreX:0.0})");
+            }
+            else if (!onHerOwn)
+            {
+                WokenByChildren++;
+                Ochrebound.Game.Menu.FieldLedger.Witness("comma");
+                Debug.Log($"[Ochrebound] comma: a child stopped beside her; she wakes and looks (x {CentreX:0.0})");
+            }
+            loop = WakeLoop; wantWake = false; wantTremor = false; tremorWakeAt = -1f; linger = 0f; pass++;
+            if (!fromTremor) calmUntil = t + Dur(WakeLoop, pass) + Cooldown;
             ownWakeAt = t + Mathf.Lerp(OwnWake.x, OwnWake.y, Hash01(Seed, pass + 7));
         }
 
@@ -128,16 +157,17 @@ namespace Ochrebound.Game.World
             // it), or, to wake, any drawing of the sleep loop that is that pose exactly (so a child who stops is noticed
             // within a breath or two, not at the end of an eight-second loop)
             bool own = t >= ownWakeAt;
-            if (loop == SleepLoop && (wantWake || own) && t < passStart + passDur && AtRest(t))
+            bool tremor = wantTremor && t >= tremorWakeAt;
+            if (loop == SleepLoop && (wantWake || tremor || own) && t < passStart + passDur && AtRest(t))
             {
-                Wake(t, own && !wantWake);
+                Wake(t, own && !wantWake && !tremor, tremor && !wantWake);
                 passStart = t; passDur = Dur(loop, pass);
             }
             else if (t >= passStart + passDur)
             {
                 passStart += passDur; pass++;
                 if (t - passStart > passDur * 2f) passStart = t;          // after a long hold (a hitch, the pause): start afresh
-                if (loop == SleepLoop && (wantWake || own)) Wake(t, own && !wantWake);
+                if (loop == SleepLoop && (wantWake || tremor || own)) Wake(t, own && !wantWake && !tremor, tremor && !wantWake);
                 else loop = SleepLoop;
                 passDur = Dur(loop, pass);
             }

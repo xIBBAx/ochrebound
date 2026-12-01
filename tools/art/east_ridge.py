@@ -24,13 +24,13 @@ ROOT = Path("/mnt/d/ochrebound")
 HF = ROOT / "unity/Ochrebound/Assets/Ochrebound/Art/HeroFrame"
 TA = HF / "flipbooks/giant_TA"
 SRC = HF / "L1.png"
-SRC_BOX = (430, 190, 1150, 640)       # one continuous stretch of the range: peaks and slopes, no buildings (measured)
+SRC_BOX = (490, 190, 1150, 640)       # one continuous stretch of the range: peaks and slopes, no buildings or left edge streak (measured)
 ROCK_ROWS = 120                        # only the rock just under the crest (no trees, no towns)
 
 # the ridge in Ashkar-Dun's local metres (pivot = his drawing's top-left, y down negative); his drawing is 4.96 x 1.42 m
 X0, X1 = -2.6, 7.6                     # 10.2 m wide: a range, not a mound
 TOP, BOTTOM = -0.50, -3.30             # down past the far aqueduct's arches (world ~4.2 m)
-SADDLE_Y, SADDLE_X = -1.09, (1.05, 3.75)   # under his chin; his hands (1.0-1.4 m and 2.8-3.5 m) grip it
+SADDLE_Y, SADDLE_X = -1.16, (1.05, 3.75)   # broken basalt saddle under his chin; his hands (1.0-1.4 m and 2.8-3.5 m) grip its rises
 SHOULDER_Y, SHOULDER_X = -0.66, (0.15, 4.75)
 END_Y = -1.95
 
@@ -66,16 +66,23 @@ def main():
 
     xs_m = X0 + (np.arange(W) + 0.5) / ppm
     def base_profile(x):
-        # ends -> shoulders -> saddle -> shoulders -> ends, eased
-        pts = [(X0, END_Y), (SHOULDER_X[0] - 1.6, -1.15), (SHOULDER_X[0], SHOULDER_Y), (SADDLE_X[0], SADDLE_Y),
-               (SADDLE_X[1], SADDLE_Y), (SHOULDER_X[1], SHOULDER_Y), (SHOULDER_X[1] + 1.7, -1.2), (X1, END_Y)]
+        # 1 Dec 2026: sculpted broken basalt saddle instead of a flat straight bar between (1.05,-1.09) and (3.75,-1.09):
+        # two rocky knolls where his hands grip (1.15 and 3.30), dipping into an uneven scar cleft beneath his jaw (2.35),
+        # so no ruler-straight horizontal line ever cuts across his chin or wrists
+        pts = [(X0, END_Y), (SHOULDER_X[0] - 1.6, -1.15), (SHOULDER_X[0], SHOULDER_Y),
+               (0.75, -0.94), (1.22, -1.06), (1.78, -1.18), (2.35, -1.24), (2.92, -1.17), (3.42, -1.05), (4.05, -0.90),
+               (SHOULDER_X[1], SHOULDER_Y), (SHOULDER_X[1] + 1.7, -1.2), (X1, END_Y)]
         px, py = zip(*pts)
-        return np.interp(x, px, py)
+        # Smooth cubic-like pass over the control profile before adding real mountain rock crags
+        raw = np.interp(x, px, py)
+        k = max(5, int(round(0.28 * ppm)))
+        return np.convolve(np.pad(raw, k, mode="edge"), np.ones(2 * k + 1) / (2 * k + 1), mode="same")[k:-k]
     prof = base_profile(xs_m)
-    # roughness from the painted range, stronger on the open slopes, near zero in the saddle (his hands rest there)
+    # natural craggy rock roughness from the painted range across the entire crest (never flattened to a straight line)
     jx = np.interp(np.linspace(0, sw - 1, W), np.arange(sw), jag)
-    calm = np.clip((np.abs(xs_m - 2.4) - 1.15) / 0.6, 0, 1)
-    crest_m = prof + 0.13 * jx * (0.2 + 0.8 * calm)
+    crag = 0.045 * np.sin(xs_m * 3.1 + 0.7) + 0.025 * np.sin(xs_m * 7.4 + 2.1)
+    calm = np.clip((np.abs(xs_m - 2.35) - 0.95) / 0.75, 0, 1)
+    crest_m = prof + 0.13 * jx * (0.48 + 0.52 * calm) + crag * (1.0 - 0.4 * calm)
     crest_px = (TOP - crest_m) * ppm                                          # rows from the canvas top
 
     # paint: the range's brushwork, tiled across (mirrored so it never repeats visibly), sampled with the crest as its own

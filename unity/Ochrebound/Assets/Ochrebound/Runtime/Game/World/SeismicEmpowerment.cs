@@ -43,6 +43,8 @@ namespace Ochrebound.Game.World
 
         readonly List<ParallaxLayer> planes = new List<ParallaxLayer>();
         readonly List<PigeonFlock> flocks = new List<PigeonFlock>();
+        readonly List<KilnSwifts> swifts = new List<KilnSwifts>();
+        readonly List<CommaCat> cats = new List<CommaCat>();
         readonly List<Vector2> inView = new List<Vector2>();
         // street-bound sprites placed at the scene root (not under a plane): the tremor is applied to them last, tracking
         // what it added so it never accumulates and never fights the script that places them
@@ -102,6 +104,8 @@ namespace Ochrebound.Game.World
             }
             foreach (var n in RiderNames) { var go = GameObject.Find(n); if (go != null && go.transform.parent == null) riders.Add((go.transform, go.transform.position, Vector2.zero)); }
             flocks.AddRange(FindObjectsByType<PigeonFlock>());
+            swifts.AddRange(FindObjectsByType<KilnSwifts>());
+            cats.AddRange(FindObjectsByType<CommaCat>());
             fx = FindAnyObjectByType<GroundFX>();
             var b = GameObject.Find("Plate bucket (panel 3)"); if (b != null) bucket = b.GetComponent<SpriteRenderer>();
             ring = BuildRing();
@@ -170,8 +174,11 @@ namespace Ochrebound.Game.World
             strength = Mathf.Clamp01((g.Titan ? 0.8f : 0.65f) * Mathf.Lerp(0.45f, 1f, near));
             originX = gx; push = gx < camX ? 1 : -1;
             t0 = LiveClock.Time; impacted = false; spilled = false; Fronts++;
-            // beat 1: the birds first, the water and the cloths a moment before the town
+            // beat 1: the birds and kiln-swifts first, Comma hears it, the water and cloths twitch a moment before the town
             foreach (var f in flocks) if (f != null) f.Startle();
+            foreach (var sw in swifts) if (sw != null) sw.Startle();
+            foreach (var cc in cats) if (cc != null) cc.Startle();
+            FieldLedger.Witness("laugh");
             GlobalWindField.Shockwave(originX, t0, strength * 0.25f);          // the first breath: small
             Debug.Log($"[Ochrebound] seismic: {g.DisplayName} acts at x {gx:0.0}, strength {strength:0.00}");
         }

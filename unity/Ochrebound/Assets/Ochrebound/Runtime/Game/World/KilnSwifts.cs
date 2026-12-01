@@ -27,7 +27,41 @@ namespace Ochrebound.Game.World
         System.Random rng;
         float nextSortie;
 
+        /// <summary>QA: how many times a flight has lifted from the kiln flues, and whether any swift is airborne.</summary>
+        public int Sorties { get; private set; }
+        public bool AnyLive { get { if (birds == null) return false; foreach (var b in birds) if (b.Live) return true; return false; } }
+
         float U(float a, float b) => a + (float)rng.NextDouble() * (b - a);
+
+        /// <summary>A Giant or Titan acts (Master Narrative 3.3: "the kiln-swifts and the old quarter's pigeons lift before
+        /// the sound reaches the town"): launch a quick alarmed wheel out of the flues on Beat 1.</summary>
+        public void Startle()
+        {
+            if (!Application.isPlaying || birds == null || Flues == null || Flues.Length == 0) return;
+            if (VistaOverlookZone.Instance != null && VistaOverlookZone.Instance.OnParapet) return;
+            Launch(Time.time, true);
+        }
+
+        void Launch(float now, bool startled)
+        {
+            if (rng == null) rng = new System.Random(Seed);
+            var flue = Flues[rng.Next(Flues.Length)];
+            int n = startled ? birds.Length : rng.Next(2, 4);
+            for (int i = 0; i < n && i < birds.Length; i++)
+            {
+                var b = birds[i];
+                var f0 = startled ? Flues[i % Flues.Length] : flue;
+                b.Live = true; b.T0 = now + i * (startled ? U(0.06f, 0.22f) : U(0.25f, 0.6f));
+                b.Dur = startled ? U(3.6f, 5.4f) : U(4.2f, 7.0f); b.From = f0;
+                b.R = startled ? U(1.1f, 2.2f) : U(0.7f, 1.7f);
+                b.Rise = startled ? U(1.5f, 2.8f) : U(1.1f, 2.2f);
+                b.W = U(1.3f, 2.1f) * (rng.NextDouble() < 0.5 ? -1f : 1f);
+                b.Phase = U(0f, 6.28f); b.Drift = U(-0.5f, 0.5f); b.Lag = U(0f, 10f);
+                b.FlapAt = 0f; b.FlapUntil = 0f; b.LastX = f0.x;
+            }
+            Sorties++;
+            nextSortie = now + U(Between.x, Between.y);
+        }
 
         void Start()
         {
@@ -46,22 +80,15 @@ namespace Ochrebound.Game.World
         void Update()
         {
             if (!Application.isPlaying || birds == null || Flues == null || Flues.Length == 0 || Frames == null || Frames.Length < 3) return;
+            if (VistaOverlookZone.Instance != null && VistaOverlookZone.Instance.OnParapet)
+            {
+                foreach (var b in birds) if (b.Sr != null) b.Sr.enabled = false;
+                return;
+            }
             float now = Time.time;
             bool any = false;
             foreach (var b in birds) any |= b.Live;
-            if (!any && now >= nextSortie)
-            {
-                var flue = Flues[rng.Next(Flues.Length)];
-                int n = rng.Next(2, 4);
-                for (int i = 0; i < n && i < birds.Length; i++)
-                {
-                    var b = birds[i];
-                    b.Live = true; b.T0 = now + i * U(0.25f, 0.6f); b.Dur = U(4.2f, 7.0f); b.From = flue;
-                    b.R = U(0.7f, 1.7f); b.Rise = U(1.1f, 2.2f); b.W = U(1.3f, 2.1f) * (rng.NextDouble() < 0.5 ? -1f : 1f);
-                    b.Phase = U(0f, 6.28f); b.Drift = U(-0.5f, 0.5f); b.Lag = U(0f, 10f); b.FlapAt = 0f; b.FlapUntil = 0f; b.LastX = flue.x;
-                }
-                nextSortie = now + U(Between.x, Between.y);
-            }
+            if (!any && now >= nextSortie) Launch(now, false);
             foreach (var b in birds) if (b.Live) Fly(b, now);
         }
 

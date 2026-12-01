@@ -1144,7 +1144,7 @@ namespace Ochrebound.EditorTools
             string A = ProjectSetup.Root + "/Art/World/";
             var flues = new System.Collections.Generic.List<Vector2>();
             Transform door = null;
-            foreach (var t in UnityEngine.Object.FindObjectsByType<Transform>(FindObjectsSortMode.None))
+            foreach (var t in UnityEngine.Object.FindObjectsByType<Transform>(FindObjectsInactive.Include, FindObjectsSortMode.None))
             {
                 if (t.name.StartsWith("Kiln chimney smoke")) flues.Add(t.position);
                 else if (t.name == "The Door's warmth") door = t;
@@ -1656,7 +1656,10 @@ namespace Ochrebound.EditorTools
             {
                 if (t == null) continue;
                 if (t.name.StartsWith("Chimney smoke \u00b7")) { UnityEngine.Object.DestroyImmediate(t.gameObject); removed++; continue; }
-                if ((t.name == "Chimney smoke" || t.name == "Forge chimney smoke") && t.gameObject.activeSelf) { t.gameObject.SetActive(false); off++; }
+                // 1 Dec 2026: also switch off the old 25 Nov additive kiln puffs (they blew left over the new right-leaning gouache plumes)
+                if ((t.name == "Chimney smoke" || t.name == "Forge chimney smoke"
+                     || t.name == "Kiln chimney smoke (left)" || t.name == "Kiln chimney smoke (right)")
+                    && t.gameObject.activeSelf) { t.gameObject.SetActive(false); off++; }
             }
             var sites = new (string name, string host, float x, float y, float mouth, float strength, float size, float scale, int order)[]
             {

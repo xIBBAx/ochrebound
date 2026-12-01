@@ -35,6 +35,20 @@ namespace Ochrebound.Game.World
         public float Gathered => gather;
         public bool Scattering => Time.time < scatterUntil;
 
+        /// <summary>A quiet disturbance at the Door or the Walled-Up Arch (StreetInspections, E): any resting moths lift
+        /// and flutter softly outward around the stone without fleeing away.</summary>
+        public void Stir()
+        {
+            if (moths == null || rng == null) return;
+            float now = Time.time;
+            for (int i = 0; i < moths.Length; i++)
+            {
+                moths[i].RestUntil = 0f;
+                moths[i].NextRest = now + U(4.5f, 9f);
+                moths[i].PerchAtBoots = false;
+            }
+        }
+
         sealed class Moth { public SpriteRenderer Sr; public float[] F, P; public float RestUntil, NextRest, FlapPhase, Hz; public Vector2 Perch, At, Flee; public bool PerchAtBoots; }
         Moth[] moths;
         System.Random rng;
@@ -112,11 +126,17 @@ namespace Ochrebound.Game.World
             }
             if (now < calmAt) bootCount = 0;                                  // not straight back down after a fright
             gather = Mathf.MoveTowards(gather, bootCount > 0 ? 1f : 0f, dt * (bootCount > 0 ? 0.3f : 0.6f));   // a quiet drift down
+            if (gather > 0.85f) Ochrebound.Game.Menu.FieldLedger.Witness("moths");
         }
 
         void Update()
         {
             if (!Application.isPlaying || moths == null || Frames == null || Frames.Length < 2) return;
+            if (VistaOverlookZone.Instance != null && VistaOverlookZone.Instance.OnParapet)
+            {
+                for (int i = 0; i < moths.Length; i++) if (moths[i].Sr != null) moths[i].Sr.enabled = false;
+                return;
+            }
             float now = Time.time, t = now - t0, dt = Time.deltaTime;
             if (dt > 0f) WatchChildren(now, dt);
             float appear = Mathf.Clamp01((t - AppearAfter) / 1.5f);

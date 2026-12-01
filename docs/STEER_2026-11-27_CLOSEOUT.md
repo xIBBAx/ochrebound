@@ -377,3 +377,37 @@ From his gameplay video (C:\Users\ibrah\Downloads\OCHREBOUND.mp4; each screensho
   pause, then FAILED to pause with Esc, exactly as the existing NatureHoldsStillInThePause does in the same headless editor
   (both pass the pause at the GUI editor's 144 Hz; not run there this session). The helper MenuThenWander now waits for
   the hand-over by the clock (6 s), not 600 frames. EditMode and the rest of LiveStreetTests not run this session.
+
+## Session 0b0cf095 (1 Dec 2026): the live site audited, its defects fixed, and Comma
+
+Owner's goal: check the live site, fix whatever is found, add something more creative, push it live.
+
+- **Audit of the live build** (Workers `b2c2499d` = `c20206e4`; real Windows Chrome on the GPU, stills only): the whole
+  flow (title, film, SKIP, the street, a walk to Old Kiln Square and back): 0 console errors, 0 failed requests, game in
+  89 s; the title, STORY leaf and centred loader; a new `parapet_check.js` (W up the dye-makers' steps, the High Parapet
+  names itself, S back down): 0 errors. Two defects found:
+  - **The King** (open since 29 Nov): his clips were still the 28 Nov renders, with pale ragged robe shards in the arcade
+    beside his two painted robes and his bread basket sliced at arm's length.
+  - **Chimney smoke** (new, from 1:1 stills over time, `smoke_burst.js`): at the kiln nothing left the two stacks and
+    dark flecks drifted a metre above them; the bakery's plume read as detached soot blots. Reproduced offline
+    (`tools/qa/plume_sim.py` with the shipped curves gives the same picture): each billow faded in over its first
+    0.45 s while it was a few pixels across, then small billows tinted to half grey stood out against the sky; the
+    sphere-cluster drawings read as cotton balls up close.
+- **Fixes**: the King re-rendered (`giants.py video G1`, all seven loops: 0 alpha on the box border, 0 on the reach's
+  rim; `AddVideoGiant("giant_G1")`). Smoke: `smoke_puffs.py` wisp() (broad gouache billows, light passes through,
+  two value bands), `World.ChimneySmoke` curves (visible at 1.5 % of life, born at the mouth's width, ~2x the billows,
+  warm grey to the air). Editor stills at the kiln, forge and bakery show continuous plumes from the mouths.
+- **Comma** (the story bible's cat, new to the live street): asleep on the press's stack of fresh sheets beside the woman
+  reading them, in the opening view; she wakes, looks at the children who stop beside her, yawns and settles; the
+  children glance at her. Generation steps and numbers: cinematic/actors/LEDGER.md "Comma, the cat".
+- **Gates (raw)**: cut_audit giant_G1 + comma every frame: 0 cut; border_clip_audit: 223 assets, 11,109 frames, 0 FAIL
+  (17 within 1 px, 13 tagged edges, as listed in the report); book_integrity comma OK (377 frames, ink 0 mismatches);
+  the pigeon books' 1,186 ink-record mismatches are pre-existing (not touched). Compile (Unity Roslyn) 0 errors.
+- **Tests**: EditMode 119/119 (GUI editor). PlayMode in the GUI editor: EveryWorkingChimneySmokes PASSED (new smoke,
+  pause included); TheWestEndIsThePaintingsOwnEdge PASSED; the new CommaSleepsAndWakesWhenAChildStopsBesideHer FAILED on
+  an Input System error ("Cached unprocessed value unexpectedly became outdated", logged by the package's paranoid
+  read-value-caching check) - the existing TenRapidPausesMidWalkJumpAndShockwaveStayContinuous FAILS with the same error
+  in the same editor session, so it is the session's input fixture, not Comma; not silenced, left for the owner. In the
+  headless editor the Comma test passed every check up to its Esc pause (walking past never wakes her; standing beside
+  her wakes her within the bound), then stopped where Esc never pauses there (as NatureHoldsStillInThePause does).
+  The rest of LiveStreetTests not run this session. Legacy SunlitMargin tests: legacy-only, not run.

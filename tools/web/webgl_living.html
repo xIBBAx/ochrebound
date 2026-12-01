@@ -768,11 +768,13 @@
     if ((k === "Escape" || k === "b" || k === "B") && p === "story") { closeStory(); return true; }   // Back: Esc / B
     return false;
   }
-  // inside a portal's frame (itch.io and others) the arrows and Space must never scroll the host page: they are the game's
+  // inside a portal's frame (itch.io and others) the arrows and Space must never scroll the host page: they are the game's;
+  // in play, Tab opens the in-game Field Ledger rather than pulling keyboard focus off the canvas
   const gameKeys = ["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", " ", "PageUp", "PageDown", "Home", "End"];
   window.addEventListener("keydown", (e) => {
     if (key(e.key, e.shiftKey)) { e.preventDefault(); return; }
     if ((leaving || embedded || document.activeElement === $("cv")) && gameKeys.includes(e.key)) e.preventDefault();
+    if (leaving && $("title").hidden && $("ledger").hidden && e.key === "Tab") e.preventDefault();
   }, { passive: false });
   $("cv").addEventListener("click", () => $("cv").focus());
   window.addEventListener("wheel", (e) => { if (embedded && $("ledger").hidden) e.preventDefault(); }, { passive: false });
@@ -840,6 +842,8 @@
       ["Jump", "A short hop over a step or a gap.", () => "Space  ·  A", null],
       ["Climb", "Up a stair or path into the distance, where one invites you.", () => "W  ·  ↑  ·  D-pad up", null],
       ["Come down", "Back down to the street.", () => "S  ·  ↓  ·  D-pad down", null],
+      ["Look, read", "Inspect a quiet mark, press stack or sealed stone.", () => "E  ·  X", null],
+      ["Field Ledger", "Open the street notebook of places walked and quiet notes.", () => "L  ·  Tab", null],
       ["Keep a Postcard", "A clean picture of the view, saved for you.", () => "P  ·  Y", null],
       ["Pause", "Pause the world and open this ledger.", () => "Esc  ·  Start", null],
     ];
