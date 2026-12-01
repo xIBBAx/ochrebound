@@ -209,7 +209,19 @@ IN_PLACE = {"baker": ("cinematic/actors/baker_frame.json", [(P2J, "baker", "ArtD
             "smith": ("cinematic/opening/flip_smith_frame.json", [(P2J, "blacksmith", "ArtDirection/panel2/S_blacksmith.png")]),
             "press": ("cinematic/actors/press_frame.json", [(P1J, "pressman", "ArtDirection/hero_frame/S_pressman.png"),
                                                              (P1J, "platen", "ArtDirection/hero_frame/S_platen.png"),
-                                                             (P1J, "woman", "ArtDirection/hero_frame/S_woman.png")])}
+                                                             (P1J, "woman", "ArtDirection/hero_frame/S_woman.png")]),
+            # Comma, the cat (1 Dec 2026; docs/STORY.md), asleep on the press's fresh sheets beside the woman reading
+            # (Panel 1, the opening view). She is not in the painting: tools/art/comma.py painted her in and wrote her
+            # silhouette over the whole frame box, so her "sprite" is placed at the box itself (no panel json entry)
+            "comma": ("cinematic/actors/comma_frame.json", [(None, "frame_box", "ArtDirection/hero_frame/S_comma.png")])}
+
+
+def _sprite_origin(pj, skey, box):
+    """Top-left of an actor's painted silhouette in the frame box: from its panel json, or the box itself."""
+    if pj is None:
+        return 0, 0
+    r = json.loads((ART / pj).read_text())["sprites"][skey]["rect_px"]
+    return r[0] - 200 - box[0], r[1] - 200 - box[1]
 
 
 def l4_crop(box):
@@ -251,7 +263,7 @@ def in_place(name, clip):
     moving = np.isin(lab, [i for i in range(1, n) if st[i, 4] > 60]).astype(np.uint8)
     sil = np.zeros((bh, bw), np.uint8)
     for pj, skey, spng in sprites:                        # every cut-out the clip animates (their painted silhouettes)
-        r = json.loads((ART / pj).read_text())["sprites"][skey]["rect_px"]; sx0, sy0 = r[0] - 200 - box[0], r[1] - 200 - box[1]
+        sx0, sy0 = _sprite_origin(pj, skey, box)
         sp = np.asarray(Image.open(ROOT / spng).convert("RGBA"))[..., 3] > 40
         y0, x0 = max(0, sy0), max(0, sx0); y1, x1 = min(bh, sy0 + sp.shape[0]), min(bw, sx0 + sp.shape[1])
         if y1 > y0 and x1 > x0:
@@ -322,7 +334,7 @@ def in_place_v2(name, clips, scale=0.85, fps=24):
     moving = cv2.morphologyEx((diff > 22).astype(np.uint8), cv2.MORPH_OPEN, np.ones((3, 3), np.uint8))
     sil = np.zeros((bh, bw), np.uint8)
     for pj, skey, spng in sprites:
-        r = json.loads((ART / pj).read_text())["sprites"][skey]["rect_px"]; sx0, sy0 = r[0] - 200 - box[0], r[1] - 200 - box[1]
+        sx0, sy0 = _sprite_origin(pj, skey, box)
         sp = np.asarray(Image.open(ROOT / spng).convert("RGBA"))[..., 3] > 40
         y0, x0 = max(0, sy0), max(0, sx0); y1, x1 = min(bh, sy0 + sp.shape[0]), min(bw, sx0 + sp.shape[1])
         if y1 > y0 and x1 > x0:

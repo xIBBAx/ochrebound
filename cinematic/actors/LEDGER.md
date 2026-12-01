@@ -74,3 +74,20 @@ Built with `tools/art/flipbook.py v2 NAME clip_NAME_1.mp4 clip_NAME_2.mp4` + `in
   copy replaced by its neighbours' midpoint with `tools/art/twos_fix.py book .../flipbooks/carpenter b` (loops + clips
   offsets/sizes and ink.json updated; originals in ArtDirection/flipbooks_pre_twos/carpenter). Every other worker,
   porter and pigeon loop measured <= 5 % (noise). Pigeon c's doorway smudge: repainted, see ArtDirection/fill/PATCHES.md.
+
+## 1 Dec 2026 (session 0b0cf095): Comma, the cat
+
+The canon's cat (docs/STORY.md: "Belongs to nobody. Always sleeps on the most important page in the room ... She just
+likes warm paper."), new to the live street: asleep on the press's stack of fresh sheets on the little cabinet beside the
+woman reading them (Panel 1, the opening view; plate box [890, 1135, 1290, 1360]).
+
+| Step | Tool | Request | Output |
+|---|---|---|---|
+| Input | `tools/art/comma.py input` | the street as the game draws it there (graded L4 over the painting where L4 is open; the plate's painted Kai is not in it), 1920x1080 | `comma_input.png` |
+| Paint-in | ChatGPT (GPT-6.2, thinking High; chat "Edit image cat addition") | add ONE sleeping tabby (ochre-and-cream, white chest and paws, darker tail tip) curled on the stack, head at the right end, face three-quarters to the viewer; match the gouache style, ink weight and softness; change nothing else | `comma_chatgpt1.png` (1672x941) |
+| Place | `tools/art/comma.py place comma_chatgpt1.png` | SIFT-registered (386 inliers); the cat cut by SAM 2.1 (box + 5 positive / 5 negative points) plus her contact shadow (only what the painting darkened in the 30 px under her, column by column); everything else stays the street's pixels | `comma_frame.png`, `ArtDirection/hero_frame/S_comma.png` |
+| Loops | Google Flow (project "Nov 23 - 16:12", Omni 1.2 Flash, 8 s, 16:9, first = last frame = `comma_frame.png`, one request for two videos, locked camera, nothing else moves, silent) | a: asleep (breathing, tail tip, ear twitch); b: opens her eyes, lifts her head toward the street as if two children stopped to look, slow blink, small yawn, settles back | `clip_comma_1.mp4` ("Tabby cat sleeping on paper"), `clip_comma_2.mp4` ("Cat opening eyes and yawning"), 1080p Upscaled, 190 frames each; 720p originals in `720p/` |
+| Book | `tools/art/flipbook.py v2 comma clip_comma_1.mp4 clip_comma_2.mp4` | 24 fps; seams a 0.0 vs step 0.005, b 0.0 vs step 0.057; surroundings 100 % still; 1.2 MB at BC7; sleep loop resting drawings 0-22, 115-141, 147-187 | `Art/HeroFrame/flipbooks/comma` |
+
+In game: `World.CommaCat` (sleeps; a child who all but stops within 1.4 m of her middle for 0.9 s wakes her at her next resting drawing;
+24 s before children can wake her again; she wakes on her own every 70-120 s); `HeroFrameBuilder.AddComma()`.

@@ -595,6 +595,55 @@ namespace Ochrebound.Tests
             for (float k = 0f; k < 3f && Time.timeScale < 1f; k += Time.unscaledDeltaTime) yield return null;
         }
 
+        /// <summary>(1 Dec 2026) Comma, the cat, sleeps on the press's fresh sheets; children walking past at a stroll never
+        /// wake her; a child who stops beside her does, at her next resting drawing (within a few seconds), she looks and
+        /// settles back to sleep, and the pause holds her on one drawing.</summary>
+        [UnityTest]
+        public IEnumerator CommaSleepsAndWakesWhenAChildStopsBesideHer()
+        {
+            yield return Street(9f);
+            yield return MenuThenWander();
+            var cat = Object.FindAnyObjectByType<CommaCat>();
+            Assert.That(cat, Is.Not.Null, "Comma is on the street");
+            Assert.That(cat.Loop, Is.EqualTo(cat.SleepLoop), "she is asleep when they arrive");
+            Assert.That(cat.SleepRestFrames, Is.Not.Null.And.Not.Empty, "her resting drawings are known (she can wake mid-loop)");
+            var (ishia, kai) = Kids();
+            // a stroll past her (west), without stopping: she sleeps on
+            Press(kb.aKey, queueEventOnly: true);
+            for (float k = 0f; k < 10f && ishia.Position.x > cat.CentreX - 2.5f; k += Time.deltaTime) yield return null;
+            Release(kb.aKey, queueEventOnly: true);
+            yield return Frames(30);
+            Assert.That(cat.WokenByChildren, Is.EqualTo(0), "children walking past never wake her");
+            // then the two of them stand right beside her (set down there, as Street() sets them down; in this fixture a
+            // queued D straight after a long-held A trips the Input System's own value-cache check in the GUI editor)
+            ishia.Teleport(new Vector2(cat.CentreX + 0.5f, Ground(cat.CentreX + 0.5f, ishia)));
+            kai.Teleport(new Vector2(cat.CentreX - 0.9f, Ground(cat.CentreX - 0.9f, kai)));
+            float stopped = Time.time;
+            for (float k = 0f; k < 9f && cat.Loop != cat.WakeLoop; k += Time.deltaTime) yield return null;
+            string state = $"her middle x {cat.CentreX:0.00}; Ishia x {ishia.Position.x:0.00}, Kai x {kai.Position.x:0.00}; children seen "
+                + $"{(Field<PlatformerController[]>(cat, "kids") is PlatformerController[] ks ? ks.Length : -1)}; linger {Field<float>(cat, "linger"):0.00} s; "
+                + $"wantWake {Field<bool>(cat, "wantWake")}; calmUntil {Field<float>(cat, "calmUntil"):0.0}; clock {LiveClock.Time:0.0}";
+            Assert.That(cat.Loop, Is.EqualTo(cat.WakeLoop), "a child standing beside her wakes her (" + state + ")");
+            Assert.That(cat.WokenByChildren, Is.EqualTo(1));
+            Assert.That(Time.time - stopped, Is.LessThan(0.9f + 4.5f), "she notices within a few seconds (at her next resting drawing)");
+            // the pause holds her on one drawing
+            var sr = cat.GetComponent<SpriteRenderer>();
+            for (float k = 0f; k < 1.5f; k += Time.unscaledDeltaTime) yield return null;
+            yield return Tap(kb.escapeKey);
+            for (float k = 0f; k < 3f && Time.timeScale > 0f; k += Time.unscaledDeltaTime) yield return null;
+            Assert.That(Time.timeScale, Is.EqualTo(0f));
+            var held = sr.sprite;
+            yield return Frames(90);
+            Assert.That(sr.sprite, Is.SameAs(held), "the pause holds her where she is");
+            yield return Tap(kb.escapeKey);
+            for (float k = 0f; k < 3f && Time.timeScale < 1f; k += Time.unscaledDeltaTime) yield return null;
+            // she settles back to sleep, and the same children standing there do not wake her again at once
+            for (float k = 0f; k < 12f && cat.Loop == cat.WakeLoop; k += Time.deltaTime) yield return null;
+            Assert.That(cat.Loop, Is.EqualTo(cat.SleepLoop), "she settles back to sleep");
+            for (float k = 0f; k < 4f; k += Time.deltaTime) yield return null;
+            Assert.That(cat.WokenByChildren, Is.EqualTo(1), "and is left to sleep a while before they can wake her again");
+        }
+
         static T Field<T>(object o, string name) => (T)o.GetType().GetField(name, BindingFlags.Instance | BindingFlags.NonPublic).GetValue(o);
 
         /// <summary>A place's card is really drawn on arrival: its canvas on, the vellum and its sigil shown, the name in

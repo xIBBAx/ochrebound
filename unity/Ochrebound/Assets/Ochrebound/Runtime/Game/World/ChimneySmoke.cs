@@ -8,7 +8,7 @@ namespace Ochrebound.Game.World
     /// Smoke from a working chimney (owner, 29 Nov 2026: "real smoke should come from the chimneys in this city, wherever the
     /// chimneys work; absolute perfect"): the terrace house's hearth, the smithy's forge and the kiln-bakery's two brick
     /// stacks in Old Kiln Square. One plume per chimney mouth, built the way wood smoke behaves:
-    ///   * it leaves the mouth dark and sooty and pales into the air as it cools and thins;
+    ///   * it leaves the mouth a warm grey breath and pales into the air as it cools and thins;
     ///   * it rises fast while hot and slows as it cools (buoyancy decays), widening the whole way (each billow grows
     ///     several times over its life);
     ///   * it curls (turbulence that grows with height) and leans with the street's own wind (WindService), so every plume
@@ -18,6 +18,12 @@ namespace Ochrebound.Game.World
     /// the afternoon sun's side). Simulated in the host plane's own space, so a plume on the mid-town plane keeps to its
     /// chimney as the plane drifts by in parallax. Scaled time: the pause holds every billow where it is.
     /// Tiers: always on (it is the city's life, not an extra); Eco thins it, Painterly High fills it out.
+    /// 1 Dec 2026 (the live audit, 1:1 stills at the kiln): the first curves never showed smoke AT a mouth - each billow faded
+    /// in over its first half-second while it was a few pixels across - and higher up the small billows, tinted to half
+    /// grey, read as dark flecks against the sky (the bakery's "soot blots"). Now a billow is born at the mouth's own width,
+    /// visible within its first sixth of a second, and they overlap into one column (more of them, larger), pale from warm
+    /// grey to the sky's air; the drawings are broad gouache billows (tools/art/smoke_puffs.py wisp). Look-checked offline
+    /// (tools/qa/plume_sim.py) before the build.
     /// </summary>
     [DefaultExecutionOrder(810)]
     public sealed class ChimneySmoke : MonoBehaviour
@@ -65,20 +71,20 @@ namespace Ochrebound.Game.World
             mm.loop = true; mm.playOnAwake = false; mm.prewarm = true; mm.duration = 10f;
             mm.simulationSpace = ParticleSystemSimulationSpace.Local; mm.scalingMode = ParticleSystemScalingMode.Hierarchy;
             mm.useUnscaledTime = false; mm.startSpeed = 0f; mm.gravityModifier = 0f;
-            mm.startLifetime = new ParticleSystem.MinMaxCurve(8f, 11f);
-            mm.startSize = new ParticleSystem.MinMaxCurve(Size * 0.85f, Size * 1.2f);
+            mm.startLifetime = new ParticleSystem.MinMaxCurve(6f, 8.5f);
+            mm.startSize = new ParticleSystem.MinMaxCurve(Size * 1.05f, Size * 1.37f);
             mm.startRotation = new ParticleSystem.MinMaxCurve(0f, 2f * Mathf.PI);
-            float a = Mathf.Clamp01(0.62f + 0.18f * (Strength - 1f));
-            mm.startColor = new ParticleSystem.MinMaxGradient(new Color(1f, 1f, 1f, a), new Color(0.94f, 0.93f, 0.92f, a * 0.82f));
-            mm.maxParticles = 110;
+            float a = Mathf.Clamp01(0.92f + 0.16f * (Strength - 1f));
+            mm.startColor = new ParticleSystem.MinMaxGradient(new Color(1f, 1f, 1f, a), new Color(0.96f, 0.955f, 0.95f, a * 0.86f));
+            mm.maxParticles = 150;
 
             var shp = ps.shape; shp.enabled = true; shp.shapeType = ParticleSystemShapeType.Box; shp.scale = new Vector3(Mouth.x, Mouth.y, 0.01f);
 
             // hot and quick at the mouth, slowing as it cools; a little lateral spread of its own
             var v = ps.velocityOverLifetime; v.enabled = true; v.space = ParticleSystemSimulationSpace.Local;
-            var up0 = new AnimationCurve(new Keyframe(0f, 1f), new Keyframe(0.25f, 0.62f), new Keyframe(1f, 0.28f));
-            var up1 = new AnimationCurve(new Keyframe(0f, 1f), new Keyframe(0.25f, 0.7f), new Keyframe(1f, 0.36f));
-            v.y = new ParticleSystem.MinMaxCurve(0.62f * Strength, up0, up1);
+            var up0 = new AnimationCurve(new Keyframe(0f, 1f), new Keyframe(0.3f, 0.56f), new Keyframe(1f, 0.28f));
+            var up1 = new AnimationCurve(new Keyframe(0f, 1f), new Keyframe(0.3f, 0.64f), new Keyframe(1f, 0.36f));
+            v.y = new ParticleSystem.MinMaxCurve(0.42f * Strength, up0, up1);
             // Unity wants all three axes in the same mode (two curves here): the spread and the depth as flat curves
             v.x = new ParticleSystem.MinMaxCurve(1f, AnimationCurve.Constant(0f, 1f, -0.03f), AnimationCurve.Constant(0f, 1f, 0.05f));
             v.z = new ParticleSystem.MinMaxCurve(1f, AnimationCurve.Constant(0f, 1f, 0f), AnimationCurve.Constant(0f, 1f, 0f));
@@ -93,17 +99,17 @@ namespace Ochrebound.Game.World
             nz.octaveCount = 2; nz.quality = ParticleSystemNoiseQuality.Medium; nz.damping = true;
 
             var sz = ps.sizeOverLifetime; sz.enabled = true;
-            sz.size = new ParticleSystem.MinMaxCurve(1f, new AnimationCurve(new Keyframe(0f, 0.55f), new Keyframe(0.15f, 1.05f), new Keyframe(0.6f, 2.9f), new Keyframe(1f, 4.2f)));
+            sz.size = new ParticleSystem.MinMaxCurve(1f, new AnimationCurve(new Keyframe(0f, 0.7f), new Keyframe(0.12f, 1.1f), new Keyframe(0.5f, 2.6f), new Keyframe(1f, 4f)));
 
             var ro = ps.rotationOverLifetime; ro.enabled = true; ro.z = new ParticleSystem.MinMaxCurve(-0.3f, 0.3f);
 
-            // soot at the mouth, pale air above; it thickens in its first moment and thins away to nothing
+            // warm grey breath at the mouth, pale air above; seen the moment it leaves the stack, thinning away to nothing
             var col = ps.colorOverLifetime; col.enabled = true;
             var g = new Gradient();
-            g.SetKeys(new[] { new GradientColorKey(new Color(0.5f, 0.47f, 0.45f), 0f), new GradientColorKey(new Color(0.7f, 0.68f, 0.66f), 0.16f),
-                              new GradientColorKey(new Color(0.88f, 0.87f, 0.86f), 0.5f), new GradientColorKey(new Color(0.95f, 0.95f, 0.96f), 1f) },
-                      new[] { new GradientAlphaKey(0f, 0f), new GradientAlphaKey(0.85f, 0.05f), new GradientAlphaKey(0.62f, 0.25f),
-                              new GradientAlphaKey(0.3f, 0.62f), new GradientAlphaKey(0f, 1f) });
+            g.SetKeys(new[] { new GradientColorKey(new Color(0.78f, 0.76f, 0.75f), 0f), new GradientColorKey(new Color(0.87f, 0.86f, 0.85f), 0.12f),
+                              new GradientColorKey(new Color(0.96f, 0.955f, 0.95f), 0.4f), new GradientColorKey(new Color(1f, 1f, 1f), 1f) },
+                      new[] { new GradientAlphaKey(0f, 0f), new GradientAlphaKey(0.62f, 0.015f), new GradientAlphaKey(0.5f, 0.15f),
+                              new GradientAlphaKey(0.26f, 0.45f), new GradientAlphaKey(0.1f, 0.75f), new GradientAlphaKey(0f, 1f) });
             col.color = g;
 
             // one of the eight billows per particle, kept for its life
@@ -126,8 +132,8 @@ namespace Ochrebound.Game.World
             if (tier == applied) return;
             applied = tier;
             float k = tier == QualityTier.Eco ? 0.55f : tier == QualityTier.LaptopCool ? 0.8f : tier == QualityTier.PainterlyHigh ? 1.15f : 1f;
-            var em = ps.emission; em.enabled = true; em.rateOverTime = 5.5f * Strength * k;
-            var mm = ps.main; mm.maxParticles = Mathf.RoundToInt(110 * Strength * k) + 10;
+            var em = ps.emission; em.enabled = true; em.rateOverTime = 10.4f * Strength * k;
+            var mm = ps.main; mm.maxParticles = Mathf.RoundToInt(120 * Strength * k) + 12;
             var nz = ps.noise; nz.octaveCount = tier >= QualityTier.Balanced ? 2 : 1;
         }
 
