@@ -186,8 +186,8 @@ namespace Ochrebound.Game.World
             note.ForceMeshUpdate();
             if (noteBack != null)
             {
-                float w = Mathf.Clamp(note.preferredWidth + 116f, 260f, 1040f);
-                ((RectTransform)noteBack.transform).sizeDelta = new Vector2(w, 74f);
+                float w = Mathf.Clamp(note.preferredWidth + 148f, 300f, 1080f);
+                ((RectTransform)noteBack.transform).sizeDelta = new Vector2(w, 86f);
             }
             noteAt = Time.unscaledTime;
             if (noteCanvas != null && !noteCanvas.enabled) noteCanvas.enabled = true;
@@ -230,8 +230,8 @@ namespace Ochrebound.Game.World
                     return;
                 }
                 float e = MenuUi.Ease(a);
-                note.color = Ink.A(PlaceLedger.IronGallDeep, 0.90f * e);
-                if (noteBack != null) noteBack.color = Ink.A(Ink.Parchment, 0.74f * e);
+                note.color = Ink.A(PlaceLedger.IronGallDeep, 0.94f * e);
+                if (noteBack != null) noteBack.color = Ink.A(Ink.Parchment, 0.90f * e);
             }
         }
     }
