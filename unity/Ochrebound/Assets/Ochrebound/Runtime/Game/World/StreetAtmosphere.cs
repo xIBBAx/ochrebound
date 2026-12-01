@@ -25,9 +25,9 @@ namespace Ochrebound.Game.World
     {
         public static StreetAtmosphere Instance { get; private set; }
 
-        // Wet flagstone puddle beside the well (matches FootstepSurfaceFX Damp zone x 32.8..35.0)
-        public static readonly Vector2 PuddlePos = new Vector2(33.90f, 1.98f);
-        public const float PuddleWidth = 2.15f, PuddleHeight = 0.25f;
+        // Wet flagstone puddle on the sunlit cobbles right beside Old Kiln Square's well (matches FootstepSurfaceFX Damp zone)
+        public static readonly Vector2 PuddlePos = new Vector2(33.10f, 1.97f);
+        public const float PuddleWidth = 2.45f, PuddleHeight = 0.34f;
 
         static readonly int TintId = Shader.PropertyToID("_Tint");
         static readonly int AlphaId = Shader.PropertyToID("_Alpha");
@@ -133,6 +133,8 @@ namespace Ochrebound.Game.World
             puddleMat.SetFloat(ModeId, 0f);
             puddleMr = go.AddComponent<MeshRenderer>();
             puddleMr.sharedMaterial = puddleMat;
+            var refSr = street != null ? street.GetComponentInChildren<SpriteRenderer>() : null;
+            if (refSr != null) puddleMr.sortingLayerID = refSr.sortingLayerID;
             puddleMr.sortingOrder = 8;      // cleanly over paving & shadows (7), under Ishia & Kai's boots (9, 10)
             puddleMr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
             puddleMr.receiveShadows = false;
@@ -182,11 +184,11 @@ namespace Ochrebound.Game.World
 
             // ParallaxLayer: worldX = -0.22 * camX + localX. Vertical edge is pinned dynamically in LateUpdate so zoom never detaches them.
             // 1. Upper hanging fig bough framing Door -> Artisans transition (clear of opening frame camX=15.5, glides in across Artisans' Lane)
-            AddForegroundPiece("FG bokeh fig bough", "Atmosphere/fg_bough", 4.20f, 26.8f, true, 0.82f, () => MakeBoughSprite(256, 160));
-            // 2. Lower weathered stone coping & creeping ivy east of Old Kiln Square well (strictly below boots y=2.0 and clear of well puddle at 33.9)
-            AddForegroundPiece("FG bokeh coping ivy", "Atmosphere/fg_coping", 3.85f, 47.6f, false, 0.78f, () => MakeCopingIvySprite(256, 128));
-            // 3. Upper draped ochre awning/eave framing the Eastern Scar / Walled-Up Arch transition (top margin only)
-            AddForegroundPiece("FG bokeh ochre eave", "Atmosphere/fg_eave", 4.35f, 65.0f, true, 0.80f, () => MakeEaveFringeSprite(256, 150));
+            AddForegroundPiece("FG bokeh fig bough", "Atmosphere/fg_bough", 4.10f, 26.8f, true, 0.58f, () => MakeBoughSprite(256, 160));
+            // 2. Lower weathered stone coping & creeping ivy east of Old Kiln Square well (strictly below boots y=2.0 and clear of well puddle at 33.1)
+            AddForegroundPiece("FG bokeh coping ivy", "Atmosphere/fg_coping", 3.45f, 48.8f, false, 0.50f, () => MakeCopingIvySprite(256, 128));
+            // 3. Upper draped ochre awning/eave framing the far eastern Walled-Up Arch (clear of the Queen's silhouette!)
+            AddForegroundPiece("FG bokeh ochre eave", "Atmosphere/fg_eave", 4.15f, 73.2f, true, 0.54f, () => MakeEaveFringeSprite(256, 150));
         }
 
         void AddForegroundPiece(string name, string resourcePath, float worldWidth, float localX, bool pinTop, float paintedAlpha, System.Func<Sprite> fallback)

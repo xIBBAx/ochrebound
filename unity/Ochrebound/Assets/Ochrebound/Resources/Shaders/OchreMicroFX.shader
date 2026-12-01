@@ -87,24 +87,27 @@ Shader "Hidden/Ochrebound/MicroFX"
                 }
 
                 float2 p = i.uv * 2.0 - 1.0;
-                float edgeWarp = (Noise(i.uv * float2(6.5, 4.0) + 1.3) - 0.5) * 0.28 + (Noise(i.uv * float2(13.0, 7.0)) - 0.5) * 0.12;
-                float rad = length(p * float2(1.0, 1.18)) + edgeWarp;
-                float wetOuter = smoothstep(1.02, 0.70, rad);
-                float water = smoothstep(0.84, 0.52, rad);
+                float edgeWarp = (Noise(i.uv * float2(6.5, 4.0) + 1.3) - 0.5) * 0.26 + (Noise(i.uv * float2(13.0, 7.0)) - 0.5) * 0.11;
+                float rad = length(p * float2(1.0, 1.16)) + edgeWarp;
+                float wetOuter = smoothstep(1.04, 0.66, rad);
+                float water = smoothstep(0.82, 0.46, rad);
                 if (wetOuter <= 0.002) discard;
 
                 float t = _OchreWorldTime;
-                float breeze = Noise(i.uv * float2(12.0, 5.0) + float2(t * 0.45 * _Motion, t * 0.12 * _Motion)) - 0.5;
+                float breeze = Noise(i.uv * float2(13.0, 5.5) + float2(t * 0.42 * _Motion, t * 0.10 * _Motion)) - 0.5;
                 float rip = RippleRing(i.uv, _OchrePuddleRipple0) + RippleRing(i.uv, _OchrePuddleRipple1);
 
-                half3 dampStone = lerp(half3(0.24, 0.20, 0.17), _OchreShCool.rgb * 0.85, 0.5);
-                half3 skyMirror = lerp(_OchreHazeColor.rgb, saturate(_OchreHazeColor.rgb * 0.82 + _OchreSunColor.rgb * 0.45), 0.45);
-                half3 sheen = skyMirror * (0.94 + 0.12 * breeze + 0.22 * rip);
-                half crest = saturate(rip * 1.6) * water;
-                sheen = lerp(sheen, min(half3(0.97, 0.94, 0.88), skyMirror + 0.24), crest * 0.55);
+                // Darkened damp limestone soak halo contrasting cleanly against sunlit ochre flagstones
+                half3 dampStone = lerp(half3(0.32, 0.25, 0.19), _OchreShCool.rgb * 0.62, 0.45);
+                // Zenith-sky specular mirror tinted by active Hour of the Quarter (cool azure in Afternoon/Morning, rose-gold in Dusk, pearl-slate in Overcast)
+                half3 skyBase = lerp(_OchreShCool.rgb * 1.18 + half3(0.10, 0.16, 0.24), _OchreHazeColor.rgb * 0.96 + _OchreSunColor.rgb * 0.22, 0.46);
+                half fresnel = lerp(0.84, 1.08, saturate(1.0 - i.uv.y * 0.65));
+                half3 sheen = saturate(skyBase * fresnel * (0.94 + 0.14 * breeze + 0.34 * rip));
+                half crest = saturate(abs(rip) * 1.95) * water;
+                sheen = lerp(sheen, min(half3(0.99, 0.96, 0.90), skyBase + 0.32), crest * 0.72);
 
                 half3 col = lerp(dampStone, sheen, water);
-                half a = saturate(wetOuter * 0.34 + water * 0.30 + crest * 0.20) * _Alpha;
+                half a = saturate(wetOuter * 0.44 + water * 0.42 + crest * 0.24) * _Alpha;
                 return half4(col, a);
             }
             ENDHLSL

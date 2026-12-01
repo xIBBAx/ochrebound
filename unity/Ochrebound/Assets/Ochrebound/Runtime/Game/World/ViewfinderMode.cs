@@ -168,6 +168,8 @@ namespace Ochrebound.Game.World
             var st = (RectTransform)stampPreviewText.transform;
             st.anchorMin = st.anchorMax = new Vector2(0.036f, 0.076f); st.pivot = new Vector2(0f, 0.5f);
             st.anchoredPosition = Vector2.zero; st.sizeDelta = new Vector2(960f, 36f);
+            // Place parchment mat UNDER the margin hint text so the quiet controls footer stays crisp over the bottom mat edge
+            stampRt.SetSiblingIndex(guidesRt.GetSiblingIndex() + 1);
         }
 
         void AddGuide(RectTransform parent, string name, Vector2 amin, Vector2 amax, Vector2 omin, Vector2 omax)
@@ -376,8 +378,10 @@ namespace Ochrebound.Game.World
                 if (footerWash != null) footerWash.color = Ink.A(Ink.Parchment, Mathf.Lerp(0.88f, 0f, MenuUi.Ease(stampAlpha)));
                 if (footerText != null)
                 {
+                    float s = MenuUi.Ease(stampAlpha);
                     var ft = (RectTransform)footerText.transform;
-                    ft.anchoredPosition = new Vector2(0f, Mathf.Lerp(44f, 24f, MenuUi.Ease(stampAlpha)));
+                    ft.anchoredPosition = new Vector2(0f, Mathf.Lerp(44f, 24f, s));
+                    footerText.color = Ink.A(PlaceLedger.IronGallDeep, Mathf.Lerp(0.94f, 0.64f, s));
                 }
                 float sh = Mathf.Sin(shutterAlpha * Mathf.PI) * 0.16f;
                 shutterImg.color = Ink.A(Ink.Parchment, sh);
