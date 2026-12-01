@@ -9,19 +9,73 @@ namespace Ochrebound.Game.World
     /// where it wants to be; this keeps that inside the street, using the real aspect of the window (a wide monitor sees
     /// more street, never past its ends), and pins the height to the painting's own middle. A CinemachineConfiner2D
     /// cannot do this here: a box exactly as tall as the view leaves it no room and collapses to the box's centre.
+    /// When ViewfinderMode is open, zooms gently inward (never past baseOrtho) and clamps both X and Y strictly inside
+    /// the painted world bounds so zero empty void can ever appear.
     /// </summary>
     [ExecuteAlways]
     public sealed class StreetFraming : CinemachineExtension
     {
         public float Left, Right, Y;     // the street's ends and the painting's middle (world m)
 
+        /// <summary>Optional Painter's Frame / Viewfinder framing override (zoom <= 1.0, pan clamped strictly inside bounds).</summary>
+        public static bool ViewfinderActive;
+        public static float ViewfinderZoom = 1f;       // 0.76 .. 1.0 (never > 1.0)
+        public static Vector2 ViewfinderFocus;          // desired world camera centre while in Viewfinder
+        public static float LastBaseOrtho { get; private set; } = 3.8069f;
+        public static StreetFraming Instance { get; private set; }
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        static void ResetStatics() { ViewfinderActive = false; ViewfinderZoom = 1f; ViewfinderFocus = Vector2.zero; LastBaseOrtho = 3.8069f; Instance = null; }
+
+        protected override void OnEnable() { base.OnEnable(); Instance = this; }
+        protected override void OnDestroy() { if (Instance == this) Instance = null; base.OnDestroy(); }
+
+        /// <summary>Clamp a desired viewfinder focus point strictly inside the painted bounds (street or High Parapet).</summary>
+        public static void ClampViewfinder(ref Vector2 focus, float baseOrtho, float zoom, float aspect)
+        {
+            var inst = Instance;
+            float z = Mathf.Clamp(zoom, 0.74f, 1f);
+            float ortho = baseOrtho * z;
+            float safeAspect = Mathf.Max(0.1f, aspect);
+            float half = ortho * safeAspect;
+            float maxYShift = Mathf.Max(0f, baseOrtho - ortho);
+            float baseY = inst != null ? inst.Y : focus.y;
+            var vista = VistaOverlookZone.Instance;
+            if (vista != null && vista.OnParapet)
+            {
+                float maxXShift = 0.62f + Mathf.Max(0f, baseOrtho - ortho) * safeAspect;
+                focus.x = Mathf.Clamp(focus.x, vista.RefCameraX - maxXShift, vista.RefCameraX + maxXShift);
+            }
+            else if (inst != null)
+            {
+                focus.x = inst.Right - inst.Left <= 2f * half
+                    ? (inst.Left + inst.Right) * 0.5f
+                    : Mathf.Clamp(focus.x, inst.Left + half, inst.Right - half);
+            }
+            focus.y = Mathf.Clamp(focus.y, baseY - maxYShift, baseY + maxYShift);
+        }
+
         protected override void PostPipelineStageCallback(CinemachineVirtualCameraBase vcam, CinemachineCore.Stage stage, ref CameraState state, float deltaTime)
         {
             if (stage != CinemachineCore.Stage.Body) return;
-            float half = state.Lens.OrthographicSize * Mathf.Max(0.1f, state.Lens.Aspect);
+            float baseOrtho = state.Lens.OrthographicSize;
+            LastBaseOrtho = baseOrtho;
+            float aspect = Mathf.Max(0.1f, state.Lens.Aspect);
             var p = state.RawPosition;
-            p.x = Right - Left <= 2f * half ? (Left + Right) * 0.5f : Mathf.Clamp(p.x, Left + half, Right - half);
-            p.y = Y;
+            if (ViewfinderActive && Application.isPlaying)
+            {
+                float z = Mathf.Clamp(ViewfinderZoom, 0.74f, 1f);
+                var lens = state.Lens; lens.OrthographicSize = baseOrtho * z; state.Lens = lens;
+                ClampViewfinder(ref ViewfinderFocus, baseOrtho, z, aspect);
+                p.x = ViewfinderFocus.x;
+                p.y = ViewfinderFocus.y;
+            }
+            else
+            {
+                float half = baseOrtho * aspect;
+                p.x = Right - Left <= 2f * half ? (Left + Right) * 0.5f : Mathf.Clamp(p.x, Left + half, Right - half);
+                p.y = Y;
+            }
             state.RawPosition = p;
         }
     }

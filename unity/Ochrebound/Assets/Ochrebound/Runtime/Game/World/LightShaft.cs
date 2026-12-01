@@ -13,6 +13,7 @@ namespace Ochrebound.Game.World
         /// dusty air, so against open sky it should not show (owner, 24 Nov 2026: bright streaks sliding over the far
         /// sky as the children walk read as "burn"). x >= y: no fade (the Sunlit Margin's beams).</summary>
         public Vector2 SkyFade;
+        static readonly int ColorId = Shader.PropertyToID("_Color"), SkyFadeId = Shader.PropertyToID("_SkyFade");
         SpriteRenderer sr; float baseAngle; MaterialPropertyBlock mpb;   // sprite colour does not reach SRP shaders in Unity 6: the tint goes by block
 
         bool have;
@@ -26,10 +27,14 @@ namespace Ochrebound.Game.World
             if (sr == null) return;
             float u = Mathf.Sin((t / Period + Phase) * Mathf.PI * 2f) * 0.5f + 0.5f;
             float v = Mathf.Sin((t / (Period * 2.7f) + Phase * 1.7f) * Mathf.PI * 2f) * 0.5f + 0.5f;
+            var sl = SceneLighting.Instance;
+            Color tint = sl != null ? Color.Lerp(Warm, sl.ShaftTint, 0.65f) : Warm;
+            float hourScale = sl != null ? sl.ShaftStrength : 1f;
+            float hourTilt = sl != null ? sl.ShaftAngleBias : 0f;
             mpb ??= new MaterialPropertyBlock(); sr.GetPropertyBlock(mpb);
-            mpb.SetColor("_Color", new Color(Warm.r, Warm.g, Warm.b, Alpha * (1f - Breath + Breath * (0.6f * u + 0.4f * v))));
-            mpb.SetVector("_SkyFade", new Vector4(SkyFade.x, SkyFade.y, 0f, 0f)); sr.SetPropertyBlock(mpb);
-            transform.localRotation = Quaternion.Euler(0, 0, baseAngle + (v - 0.5f) * 1.2f);
+            mpb.SetColor(ColorId, new Color(tint.r, tint.g, tint.b, Alpha * hourScale * (1f - Breath + Breath * (0.6f * u + 0.4f * v))));
+            mpb.SetVector(SkyFadeId, new Vector4(SkyFade.x, SkyFade.y, 0f, 0f)); sr.SetPropertyBlock(mpb);
+            transform.localRotation = Quaternion.Euler(0, 0, baseAngle + hourTilt + (v - 0.5f) * 1.2f);
         }
     }
 }

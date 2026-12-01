@@ -27,7 +27,7 @@ namespace Ochrebound.Game.Menu
         sealed class Row
         {
             public string Label, Note; public Func<string> Value; public Action<int> Change; public bool Static;
-            public RectTransform Rt; public TextMeshProUGUI L, V, Right; public RawImage Rule; public float Lit;
+            public RectTransform Rt; public TextMeshProUGUI L, V, Right; public RawImage Rule; public float Lit, LabelW;
         }
 
         public readonly CanvasGroup Group;
@@ -39,14 +39,14 @@ namespace Ochrebound.Game.Menu
         readonly TextMeshProUGUI note, status, card, cardHead, head;
         readonly TextMeshProUGUI[] actions = new TextMeshProUGUI[3];
         readonly RawImage[] actionRules = new RawImage[3];
-        readonly float[] actionLit = new float[3];
+        readonly float[] actionLit = new float[3], actionW = new float[3];
         readonly List<Row> rows = new List<Row>();
         public readonly Drift Frame = new Drift(), Leaf = new Drift();
         int tab, sel;            // sel -1 = the leaf names; rows.Count.. = the footer's words
         bool asking;             // Esc with unsaved changes: the footer asks
         static readonly string[] TabNames = { "Performance", "Display & Sound", "Controls" };
         const float PanelW = 1180f, PanelH = 820f, RowH = 50f;
-        float rowsTop;
+        float rowsTop, curRowH = RowH, curFont = 25f;
 
         public bool Open => Group.alpha > 0.01f && Group.blocksRaycasts;
         public bool Asking => asking;
@@ -93,6 +93,7 @@ namespace Ochrebound.Game.Menu
             {
                 var a = MenuUi.Text(panel, "Footer " + words[i], style.Serif, 21f, Ink.A(Ink.Brown, 0.8f), TextAlignmentOptions.Left);
                 a.text = words[i].ToUpperInvariant(); a.characterSpacing = 16f; actions[i] = a;
+                a.ForceMeshUpdate(); actionW[i] = a.preferredWidth;
                 var ar = MenuUi.At((RectTransform)a.transform, new Vector2(0, 0), new Vector2(80f + 190f * i, 50f), new Vector2(180f, 34f));
                 ar.pivot = new Vector2(0f, 0.5f);
                 actionRules[i] = MenuUi.Raw(ar, "Rule", Ink.Hairline(), Ink.A(Ink.Rubric, 0.85f));
@@ -115,6 +116,14 @@ namespace Ochrebound.Game.Menu
             SetTab(0);
             PerformanceGovernor.Changed += Refresh;
             SettingsService.Changed += Refresh;
+        }
+
+        /// <summary>Release global event subscriptions when MenuRoot tears down.</summary>
+        public void Dispose()
+        {
+            PerformanceGovernor.Changed -= Refresh;
+            SettingsService.Changed -= Refresh;
+            GameControls.CancelRebind();
         }
 
         static void FrameLines(RectTransform p, float inset, float w, float a)
@@ -157,7 +166,9 @@ namespace Ochrebound.Game.Menu
             foreach (Transform c in body) UnityEngine.Object.Destroy(c.gameObject);
             rows.Clear();
             card.gameObject.SetActive(tab == 0); cardHead.gameObject.SetActive(tab == 0);
-            rowsTop = tab == 0 ? -282f : -170f;
+            rowsTop = tab == 0 ? -282f : tab == 2 ? -156f : -162f;
+            curRowH = tab == 2 ? 44f : tab == 1 ? 48f : RowH;
+            curFont = tab == 2 ? 23f : 25f;
             if (tab == 0)
             {
                 Add("Quality", "Auto fits this machine and steps down quietly if the frame rate struggles.",
@@ -183,12 +194,18 @@ namespace Ochrebound.Game.Menu
             {
                 Add("Window", LaunchArgs.Web ? "Full screen in the browser. Esc returns to the page." : "Full screen, or a window you can resize.",
                     () => (LaunchArgs.Web ? WebSync.Fullscreen : S.Fullscreen) ? "Full screen" : "Windowed",
-                    d => { if (LaunchArgs.Web) Screen.fullScreen = !WebSync.Fullscreen; else Edit(s => s.Fullscreen = !s.Fullscreen); });
+                    d => { if (LaunchArgs.Web) WebSync.RequestFullscreen(); else Edit(s => s.Fullscreen = !s.Fullscreen); });
                 Add("UI Size", "The size of the menus and the words on screen.",
                     () => Pct(S.UiScale), d => Edit(s => s.UiScale = Cycle(GameSettings.UiScales, s.UiScale, d)));
                 Add("Volume", "The overall loudness of the game.", () => Pct(S.Master), d => Edit(s => s.Master = GameSettings.StepVolume(s.Master, d)));
                 Add("Soundtrack", "The original score, the calm lo-fi track, or no music.",
                     () => TrackName(S.Soundtrack), d => Edit(s => s.Soundtrack = Cycle(new[] { GameSettings.SoundtrackOriginal, GameSettings.SoundtrackLoFi, GameSettings.SoundtrackOff }, s.Soundtrack, d)));
+                Add("Hour of Day", "Shift the sunlight over the Old Quarter — also cycles live with H.",
+                    () => Ochrebound.Game.World.SceneLighting.HourName(S.SunHour),
+                    d => Edit(s => s.SunHour = Cycle(new[] { GameSettings.SunAfternoon, GameSettings.SunMorning, GameSettings.SunDusk, GameSettings.SunOvercast }, s.SunHour, d)));
+                Add("Basin Wind", "How briskly the mountain air carries cloth, leaves and chimney smoke.",
+                    () => Ochrebound.Game.World.GlobalWindField.MoodName(S.WindMood),
+                    d => Edit(s => s.WindMood = Cycle(new[] { GameSettings.WindStill, GameSettings.WindGentle, GameSettings.WindBrisk, GameSettings.WindGusts }, s.WindMood, d)));
                 Add("Reduced Motion", "Calmer menus and camera: no drifting, swaying or shaking.",
                     () => S.ReducedMotion ? "On" : "Off", d => Edit(s => s.ReducedMotion = !s.ReducedMotion));
                 AddStatic("Framing", "Composed for 16:9 to 21:9. Other shapes get clean bars, never a cropped view.", "16:9 to 21:9");
@@ -197,9 +214,12 @@ namespace Ochrebound.Game.Menu
             {
                 AddStatic("Walk", "Walking only. Kai keeps close to Ishia.", "A / D   ·   ← / →   ·   Stick");
                 AddStatic("Jump", "A short hop over a step or a gap.", "Space   ·   A");
-                AddStatic("Climb", "Up a stair or path into the distance, where one invites you.", "W   ·   ↑   ·   D-pad up");
-                AddStatic("Come down", "Back down to the street.", "S   ·   ↓   ·   D-pad down");
+                AddStatic("Climb / Descend", "Up or down a stair, path or arch where one invites you.", "W / S   ·   ↑ / ↓   ·   D-pad");
                 AddStatic("Look, read", "Inspect a quiet mark, press stack or sealed stone.", "E   ·   X");
+                AddStatic("Rest, gaze", "Pause to turn and look out over the quarter together.", "R");
+                AddStatic("Beckon", "Call softly to birds, moths and Comma on the sheets.", "C");
+                AddStatic("Hour of Day", "Cycle the sunlight over the quarter without breaking stride.", "H");
+                AddStatic("Viewfinder", "Frame a clean picture, pan, zoom, freeze time and keep a postcard.", "V");
                 AddStatic("Field Ledger", "Open Ishia and Kai\u2019s street notebook of places walked and quiet notes.", "L   ·   Tab");
                 AddStatic("Keep a Postcard", "A clean picture of the view, saved for you.", "P   ·   Y");
                 AddStatic("Pause", "Pause the world and open this ledger.", "Esc   ·   Start");
@@ -224,19 +244,20 @@ namespace Ochrebound.Game.Menu
         {
             var r = new Row { Label = label, Note = noteText, Value = value, Change = change, Static = isStatic };
             int index = rows.Count;
-            r.Rt = MenuUi.At(MenuUi.Rect(label, body), new Vector2(0.5f, 1f), new Vector2(0f, rowsTop - index * RowH), new Vector2(PanelW - 160f, RowH));
-            r.L = MenuUi.Text(r.Rt, "Label", style.Serif, 25f, Ink.A(Ink.Black, 0.85f), TextAlignmentOptions.Left); r.L.text = label;
+            r.Rt = MenuUi.At(MenuUi.Rect(label, body), new Vector2(0.5f, 1f), new Vector2(0f, rowsTop - index * curRowH), new Vector2(PanelW - 160f, curRowH));
+            r.L = MenuUi.Text(r.Rt, "Label", style.Serif, curFont, Ink.A(Ink.Black, 0.85f), TextAlignmentOptions.Left); r.L.text = label;
             MenuUi.Stretch((RectTransform)r.L.transform);
-            r.V = MenuUi.Text(r.Rt, "Value", isStatic ? style.Serif : style.SerifItalic, 25f, Ink.A(Ink.Brown, 0.95f), TextAlignmentOptions.Right);
+            r.L.ForceMeshUpdate(); r.LabelW = r.L.preferredWidth;
+            r.V = MenuUi.Text(r.Rt, "Value", isStatic ? style.Serif : style.SerifItalic, curFont, Ink.A(Ink.Brown, 0.95f), TextAlignmentOptions.Right);
             var vr = MenuUi.Stretch((RectTransform)r.V.transform); vr.offsetMax = new Vector2(isStatic ? 0f : -34f, 0f);
             if (!isStatic)
             {
                 r.Right = MenuUi.Text(r.Rt, "More", style.Serif, 20f, Ink.A(Ink.Brown, 0f), TextAlignmentOptions.Right); r.Right.text = "→";
-                MenuUi.At((RectTransform)r.Right.transform, new Vector2(1, 0.5f), new Vector2(0, 0), new Vector2(26f, RowH));
+                MenuUi.At((RectTransform)r.Right.transform, new Vector2(1, 0.5f), new Vector2(0, 0), new Vector2(26f, curRowH));
                 MenuUi.HitArea((RectTransform)r.Right.transform, () => Focus(index), () => { Focus(index); r.Change?.Invoke(1); Refresh(); });
             }
             r.Rule = MenuUi.Raw(r.Rt, "Rule", Ink.Hairline(), Ink.A(Ink.Rubric, 0.8f));
-            var rr = (RectTransform)r.Rule.transform; rr.anchorMin = rr.anchorMax = new Vector2(0, 0); rr.pivot = new Vector2(0, 0.5f); rr.anchoredPosition = new Vector2(-2f, 6f);
+            var rr = (RectTransform)r.Rule.transform; rr.anchorMin = rr.anchorMax = new Vector2(0, 0); rr.pivot = new Vector2(0, 0.5f); rr.anchoredPosition = new Vector2(-2f, 5f);
             MenuUi.HitArea(r.Rt, () => Focus(index), () => { Focus(index); if (!r.Static) { r.Change?.Invoke(1); Refresh(); } }, d => { Focus(index); if (!r.Static) { r.Change?.Invoke(d); Refresh(); } });
             return r;
         }
@@ -336,8 +357,7 @@ namespace Ochrebound.Game.Menu
                 r.Lit = Mathf.MoveTowards(r.Lit, i == sel ? 1f : 0f, dt * 5f);
                 float e = MenuUi.Ease(r.Lit);
                 r.L.color = Color.Lerp(Ink.A(Ink.Black, 0.85f), Ink.Rubric, r.Static ? 0f : e);
-                r.L.ForceMeshUpdate();
-                ((RectTransform)r.Rule.transform).sizeDelta = new Vector2(r.L.preferredWidth * e, 8f);
+                ((RectTransform)r.Rule.transform).sizeDelta = new Vector2(r.LabelW * e, 8f);
                 r.Rule.uvRect = new Rect(0, 0, Mathf.Max(0.001f, e), 1);
                 if (r.Right != null) r.Right.color = Ink.A(Ink.Rubric, 0.85f * e);
             }
@@ -352,8 +372,7 @@ namespace Ochrebound.Game.Menu
                 float e = MenuUi.Ease(actionLit[i]);
                 float rest = i < 2 ? (dirty ? 0.85f : 0.35f) : 0.85f;            // SAVE and DISCARD stay faint when there is nothing to keep
                 actions[i].color = Color.Lerp(Ink.A(Ink.Brown, rest), Ink.Rubric, e);
-                actions[i].ForceMeshUpdate();
-                ((RectTransform)actionRules[i].transform).sizeDelta = new Vector2(actions[i].preferredWidth * e, 8f);
+                ((RectTransform)actionRules[i].transform).sizeDelta = new Vector2(actionW[i] * e, 8f);
                 actionRules[i].uvRect = new Rect(0, 0, Mathf.Max(0.001f, e), 1);
             }
             for (int i = 0; i < 3; i++) tabs[i].color = i == tab ? (sel < 0 ? Ink.Rubric : Ink.A(Ink.Rubric, 0.8f)) : Ink.A(Ink.Brown, 0.75f);

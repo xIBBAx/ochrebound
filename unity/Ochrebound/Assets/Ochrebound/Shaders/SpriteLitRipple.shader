@@ -59,7 +59,8 @@ Shader "Ochrebound/SpriteLitRipple"
                 float t = _OchreWind.z * _Speed;
                 float travel = _Rise > 0.5 ? (uv.y * _Freq - t) : (uv.x * _Freq * 0.7 + uv.y * _Freq * 0.5 - t);
                 float wave = sin(travel * 6.2832) * 0.65 + sin(travel * 6.2832 * 2.13 + 1.7) * 0.35;
-                float a = _Amp * (0.55 + 0.45 * clamp(input.gust, 0.0, 2.5));
+                float calmK = saturate(abs(input.gust) * 3.0);
+                float a = _Amp * calmK * (0.55 + 0.45 * clamp(input.gust, 0.0, 2.5));
                 uv.x += a * w * wave + _Rise * a * 0.6 * w * (input.gust - 1.0);              // smoke leans downwind in a gust
                 uv.y += a * 0.35 * w * sin(travel * 6.2832 * 0.77 + 0.6) * (1.0 - _Rise);
                 input.uv = uv;

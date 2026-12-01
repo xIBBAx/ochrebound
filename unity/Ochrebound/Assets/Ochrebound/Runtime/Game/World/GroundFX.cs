@@ -43,7 +43,16 @@ namespace Ochrebound.Game.World
             }
         }
 
-        int Take() { int i = next; next = (next + 1) % Pool; return i; }
+        int Take()
+        {
+            // Prefer an expired slot before stealing a live mote (prevents seismic bursts from popping mid-air leaves/puffs).
+            for (int k = 0; k < Pool; k++)
+            {
+                int idx = (next + k) % Pool;
+                if (age[idx] >= life[idx]) { next = (idx + 1) % Pool; return idx; }
+            }
+            int i = next; next = (next + 1) % Pool; return i;
+        }
 
         void Spawn(Kind k, Vector2 at, Vector2 v, float sz, float lf, Color c)
         {
@@ -118,10 +127,13 @@ namespace Ochrebound.Game.World
             Spawn(Kind.Puff, at + new Vector2(-facing * 0.02f, 0.004f), new Vector2(-facing * 0.05f, 0.005f), 0.06f * (wide ? 1.4f : 1f), 0.5f, c);
         }
 
+        static bool OnParapet => VistaOverlookZone.Instance != null && VistaOverlookZone.Instance.OnParapet;
+
         /// <summary>A Giant's pressure front (SeismicEmpowerment): ochre dust and pale mortar grains sift down off an eave or
         /// a parapet at <paramref name="at"/>, the dust hanging in the light long after the grains have fallen.</summary>
         public void Sift(Vector2 at, float strength)
         {
+            if (OnParapet) return;
             int n = N(Mathf.RoundToInt(Mathf.Lerp(2f, 5f, strength)));
             for (int k = 0; k < n; k++)
                 Spawn(Kind.Fleck, at + new Vector2(R(-0.25f, 0.25f), R(-0.04f, 0.04f)), new Vector2(R(-0.06f, 0.06f), -R(0.05f, 0.25f)),
@@ -135,6 +147,7 @@ namespace Ochrebound.Game.World
         /// and drop back towards the well (short-lived: they are gone by the time they reach its rim).</summary>
         public void Spill(Vector2 lip, float halfWidth, float strength, int push)
         {
+            if (OnParapet) return;
             int n = N(Mathf.RoundToInt(Mathf.Lerp(3f, 6f, strength)));
             for (int k = 0; k < n; k++)
                 Spawn(Kind.Drop, lip + new Vector2(push * halfWidth * R(1f, 1.06f), R(-0.02f, 0.01f)),
@@ -144,7 +157,7 @@ namespace Ochrebound.Game.World
         /// <summary>A Giant's pressure front: a dry leaf shaken loose from a canopy, fluttering down to the cobbles.</summary>
         public void LeafFall(Vector2 at, float strength, int push)
         {
-            if (N(1) == 0 || Leaf == null) return;
+            if (OnParapet || N(1) == 0 || Leaf == null) return;
             Spawn(Kind.Leaf, at, new Vector2(push * R(0.10f, 0.32f) * Mathf.Lerp(0.6f, 1f, strength), -R(0.02f, 0.10f)), R(0.045f, 0.06f), R(2.6f, 3.8f), DryLeaf);
         }
 
@@ -161,23 +174,28 @@ namespace Ochrebound.Game.World
 
         void Update()
         {
-            float dt = Time.deltaTime;
-            var ws = WindService.Instance;
+            float dt = Mathf.Min(Time.deltaTime, 0.05f);
+            if (dt <= 0f) return;
+            var gwf = GlobalWindField.Instance;
+            var ws = gwf == null ? WindService.Instance : null;
+            float dragFleck = Mathf.Exp(-1.5f * dt), dragBlade = Mathf.Exp(-2.4f * dt), dragLeaf = Mathf.Exp(-1.6f * dt);
+            float lerpPuff = 1f - Mathf.Exp(-2.5f * dt), lerpPollen = 1f - Mathf.Exp(-1.2f * dt);
             for (int i = 0; i < Pool; i++)
             {
                 if (age[i] >= life[i]) { if (srs[i].enabled) srs[i].enabled = false; continue; }
                 age[i] += dt;
+                if (age[i] >= life[i]) { srs[i].enabled = false; continue; }
                 var p = (Vector2)srs[i].transform.position;
-                Vector2 wind = Vector2.zero;
-                if (ws != null) { var w = ws.Field.Sample(new Ochrebound.Core.Vec2(p.x, p.y), ws.SimTime); wind = new Vector2(w.X, w.Y); }
+                Vector2 wind = gwf != null ? GlobalWindField.AirAt(p)
+                    : ws != null ? ToV2(ws.Field.Sample(new Ochrebound.Core.Vec2(p.x, p.y), ws.SimTime)) : Vector2.zero;
                 switch (kind[i])
                 {
-                    case Kind.Puff: vel[i] = Vector2.Lerp(vel[i], wind * 0.25f, dt * 2.5f); break;                       // rolls, slows
-                    case Kind.Fleck: vel[i] += new Vector2(0f, -3.2f) * dt; vel[i].x *= 1f - dt * 1.5f; break;          // slides and drops
-                    case Kind.Blade: vel[i] += new Vector2(wind.x * 0.6f, -2.2f) * dt; vel[i] *= 1f - dt * 2.4f; break;  // flutters down
+                    case Kind.Puff: vel[i] = Vector2.Lerp(vel[i], wind * 0.25f, lerpPuff); break;                       // rolls, slows
+                    case Kind.Fleck: vel[i] += new Vector2(0f, -3.2f) * dt; vel[i].x *= dragFleck; break;               // slides and drops
+                    case Kind.Blade: vel[i] += new Vector2(wind.x * 0.6f, -2.2f) * dt; vel[i] *= dragBlade; break;      // flutters down
                     case Kind.Drop: vel[i] += new Vector2(0f, -4.5f) * dt; break;                                       // a bead arcs and drops
-                    case Kind.Leaf: vel[i] += new Vector2(wind.x * 0.5f + Mathf.Sin(age[i] * 7f) * 0.25f, -0.9f) * dt; vel[i] *= 1f - dt * 1.6f; break;   // see-saws down
-                    default: vel[i] = Vector2.Lerp(vel[i], wind * 0.35f + new Vector2(0f, 0.03f), dt * 1.2f); break;   // pollen drifts
+                    case Kind.Leaf: vel[i] += new Vector2(wind.x * 0.5f + Mathf.Sin(age[i] * 7f) * 0.25f, -0.9f) * dt; vel[i] *= dragLeaf; break;   // see-saws down
+                    default: vel[i] = Vector2.Lerp(vel[i], wind * 0.35f + new Vector2(0f, 0.03f), lerpPollen); break;   // pollen drifts
                 }
                 var np = p + vel[i] * dt;
                 srs[i].transform.position = new Vector3(np.x, np.y, 0f);
@@ -186,8 +204,11 @@ namespace Ochrebound.Game.World
             }
         }
 
+        static Vector2 ToV2(Ochrebound.Core.Vec2 v) => new Vector2(v.X, v.Y);
+
         void Apply(int i, float u)
         {
+            u = Mathf.Clamp01(u);
             var sp = srs[i].sprite;
             float w = Mathf.Max(0.001f, sp.bounds.size.x);
             var t = srs[i].transform;

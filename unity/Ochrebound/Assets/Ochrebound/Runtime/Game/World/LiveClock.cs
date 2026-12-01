@@ -16,7 +16,7 @@ namespace Ochrebound.Game.World
         static double clock = -1.0, avgDt = -1.0;
 
         [UnityEngine.RuntimeInitializeOnLoadMethod(UnityEngine.RuntimeInitializeLoadType.SubsystemRegistration)]
-        static void ResetStatics() { frame = -1; clock = -1.0; avgDt = -1.0; }
+        static void ResetStatics() { Override = -1f; frame = -1; clock = -1.0; avgDt = -1.0; }
 
         static float Smooth()
         {
@@ -25,19 +25,31 @@ namespace Ochrebound.Game.World
             if (f == frame) return (float)clock;
             frame = f;
             double raw = UnityEngine.Time.timeAsDouble, dt = UnityEngine.Time.deltaTime;
-            // paused (time scale 0): the world holds exactly where it was. Snapping to the raw time here sent the whole world
-            // back by the smoothing's lead (measured live 28 Nov 2026: 29.0475 -> 28.9384 s, a 0.11 s jump back on Esc right
-            // after a hitch); held, play carries on from the same instant and the smoothing eases the lead out, never back
+            // paused (time scale 0): the world holds exactly where it was (never snaps back on Esc)
             if (clock >= 0.0 && dt <= 0.0) return (float)clock;
-            if (clock < 0.0 || dt <= 0.0 || System.Math.Abs(raw - clock) > 0.12)
-            {   // the first frame or a hitch: the real time as it is
-                clock = raw; avgDt = dt > 0.0 ? dt : avgDt;
+            if (clock < 0.0)
+            {
+                clock = raw; avgDt = dt > 0.0 && dt <= 0.05 ? dt : 1.0 / 60.0;
                 return (float)clock;
             }
-            avgDt = avgDt <= 0.0 ? dt : avgDt + (dt - avgDt) * 0.05;               // the frames' average length
-            double next = clock + avgDt;
-            next += (raw - next) * 0.05;                                         // pulled towards the real time
-            if (next > clock) clock = next;                                      // never backwards
+            if (dt <= 0.0) return (float)clock;
+            // After a hitch or waking from SleepFps (8 fps -> 60/144 Hz): catch up forward to real time, never snap
+            // backwards, and never let an outlier dt (> 50 ms) poison avgDt into running ahead of raw time.
+            if (System.Math.Abs(raw - clock) > 0.12)
+            {
+                if (raw > clock) clock = raw;
+                if (dt <= 0.05) avgDt = dt;
+                return (float)clock;
+            }
+            if (dt <= 0.05)
+            {
+                if (avgDt <= 0.0 || dt < avgDt * 0.5) avgDt = dt;   // immediate drop on focus return from SleepFps
+                else avgDt += (dt - avgDt) * 0.05;
+            }
+            double step = avgDt > 0.0 ? System.Math.Min(avgDt, 0.05) : System.Math.Min(dt, 0.05);
+            double next = clock + step;
+            next += (raw - next) * 0.05;                             // pulled gently towards real time
+            if (next > clock) clock = next;                          // strictly monotonic: never backwards
             return (float)clock;
         }
     }

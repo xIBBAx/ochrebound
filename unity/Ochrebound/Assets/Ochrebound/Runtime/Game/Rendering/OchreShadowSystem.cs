@@ -68,7 +68,7 @@ namespace Ochrebound.Game.Rendering
         sealed class Contact { public SpriteRenderer Sr; public GroundShadow Gs; public float Alpha, Plateau; }
         sealed class Caster
         {
-            public SpriteRenderer Sr; public GroundShadow Ground; public float Strength; public ShadowSet From;
+            public SpriteRenderer Sr; public GroundShadow Ground; public PerchedBird Bird; public float Strength; public ShadowSet From;
             public Mesh Sun, Hearth; public Texture2D Tex;
             public readonly List<Vector3> V = new List<Vector3>(64), HV = new List<Vector3>(64);
             public readonly List<Vector2> U = new List<Vector2>(64);
@@ -102,7 +102,7 @@ namespace Ochrebound.Game.Rendering
         readonly List<Hearth> hearths = new List<Hearth>(3);
         ShadowSet set = ShadowSet.Contact;
         Camera cam; RenderTexture rt, tmp; Material coverMat, compMat, dappleMat;
-        MeshRenderer comp, dapple; Mesh compMesh, bandMesh;
+        MeshRenderer comp, dapple; Mesh compMesh, bandMesh, dappleMesh;
         CommandBuffer cmd; MaterialPropertyBlock mpb;
         readonly Vector4[] ell = new Vector4[8]; readonly Vector4[] ellA = new Vector4[2]; readonly Vector4[] warm = new Vector4[3];
         readonly List<Vector3> qv = new List<Vector3>(4); readonly List<Vector2> qu = new List<Vector2>(4); readonly List<Color32> qc = new List<Color32>(4);
@@ -113,6 +113,7 @@ namespace Ochrebound.Game.Rendering
             EllId = Shader.PropertyToID("_OchreShEll"), EllAId = Shader.PropertyToID("_OchreShEllA"), EllNId = Shader.PropertyToID("_OchreShEllN"),
             WarmId = Shader.PropertyToID("_OchreShWarm"), CoolId = Shader.PropertyToID("_OchreShCool"), HotId = Shader.PropertyToID("_OchreShHot"),
             MainTexId = Shader.PropertyToID("_MainTex"), BlurId = Shader.PropertyToID("_BlurStep"), CloudCutId = Shader.PropertyToID("_OchreCloudCut"),
+            StrengthId = Shader.PropertyToID("_Strength"),
             MatV = Shader.PropertyToID("unity_MatrixV"), MatP = Shader.PropertyToID("glstate_matrix_projection"), MatVP = Shader.PropertyToID("unity_MatrixVP");
         const int PassSil = 0, PassOval = 1, PassBand = 2, PassBlur = 3;
 
@@ -164,7 +165,7 @@ namespace Ochrebound.Game.Rendering
             foreach (var c in contacts) if (c.Gs != null) c.Gs.Draw = true; else if (c.Sr != null) c.Sr.enabled = true;
             foreach (var c in casters) { if (c.Sun != null) Destroy(c.Sun); if (c.Hearth != null) Destroy(c.Hearth); }
             foreach (var om in ovalPool) Destroy(om);
-            if (bandMesh != null) Destroy(bandMesh); if (compMesh != null) Destroy(compMesh);
+            if (bandMesh != null) Destroy(bandMesh); if (compMesh != null) Destroy(compMesh); if (dappleMesh != null) Destroy(dappleMesh);
             if (coverMat != null) Destroy(coverMat); if (compMat != null) Destroy(compMat); if (dappleMat != null) Destroy(dappleMat);
             cmd?.Release();
             Shader.SetGlobalFloat(CloudCutId, 0f);
@@ -213,7 +214,7 @@ namespace Ochrebound.Game.Rendering
             foreach (var pb in FindObjectsByType<PerchedBird>(FindObjectsInactive.Include))
             {
                 var sr = pb.GetComponent<SpriteRenderer>(); if (sr == null) continue;
-                casters.Add(new Caster { Sr = sr, Strength = BirdStrength, From = ShadowSet.Painterly });
+                casters.Add(new Caster { Sr = sr, Bird = pb, Strength = BirdStrength, From = ShadowSet.Painterly });
                 if (pb.FlapFrames != null) foreach (var f in pb.FlapFrames) Prewarm(f);
             }
             foreach (var c in casters) Prewarm(c.Sr.sprite);                            // and whatever each shows now
@@ -254,24 +255,25 @@ namespace Ochrebound.Game.Rendering
 
         void BuildDapple()
         {
-            var fig = GameObject.Find("Fig crown (top)");
-            if (fig == null) { Debug.LogWarning("[Ochrebound] shadows: no 'Fig crown (top)' in the street: no leaf light under the fig"); return; }
+            // Place dappled leaf shade under the Door's fig (x ~ 13.8 m), never over Panel 4's High Parapet vista (x ~ 40.5 m)
+            var door = GameObject.Find("The Door's warmth");
+            float cx = door != null ? door.transform.position.x + 0.25f : 13.8f;
             float ground = float.NaN;
             foreach (var c in contacts) if (c.Gs != null) { ground = c.Gs.transform.position.y; break; }
-            if (float.IsNaN(ground)) ground = fig.transform.position.y - 3.5f;
+            if (float.IsNaN(ground)) ground = 2.0f;
             var go = new GameObject("Leaf light under the fig");
             go.transform.SetParent(transform, false);
-            var mesh = new Mesh { name = "Fig leaf light quad", hideFlags = HideFlags.HideAndDontSave };
-            float x0 = fig.transform.position.x - 3.2f, x1 = fig.transform.position.x + 2.6f, y0 = ground - 0.35f, y1 = ground + 3.2f;
-            mesh.SetVertices(new List<Vector3> { new Vector3(x0, y0), new Vector3(x1, y0), new Vector3(x1, y1), new Vector3(x0, y1) });
-            mesh.SetUVs(0, new List<Vector2> { new Vector2(0, 0), new Vector2(1, 0), new Vector2(1, 1), new Vector2(0, 1) });
-            mesh.SetTriangles(new[] { 0, 1, 2, 0, 2, 3 }, 0);
-            mesh.RecalculateBounds();
-            go.AddComponent<MeshFilter>().sharedMesh = mesh;
+            dappleMesh = new Mesh { name = "Fig leaf light quad", hideFlags = HideFlags.HideAndDontSave };
+            float x0 = cx - 3.0f, x1 = cx + 2.8f, y0 = ground - 0.35f, y1 = ground + 3.2f;
+            dappleMesh.SetVertices(new List<Vector3> { new Vector3(x0, y0), new Vector3(x1, y0), new Vector3(x1, y1), new Vector3(x0, y1) });
+            dappleMesh.SetUVs(0, new List<Vector2> { new Vector2(0, 0), new Vector2(1, 0), new Vector2(1, 1), new Vector2(0, 1) });
+            dappleMesh.SetTriangles(new[] { 0, 1, 2, 0, 2, 3 }, 0);
+            dappleMesh.RecalculateBounds();
+            go.AddComponent<MeshFilter>().sharedMesh = dappleMesh;
             dapple = go.AddComponent<MeshRenderer>(); dapple.sharedMaterial = dappleMat;
             dapple.shadowCastingMode = ShadowCastingMode.Off; dapple.receiveShadows = false;
             dapple.sortingLayerID = comp.sortingLayerID; dapple.sortingOrder = 10;   // over the children (9), under every occluder (15+)
-            dappleMat.SetFloat("_Strength", 0.12f);
+            dappleMat.SetFloat(StrengthId, 0.12f);
         }
 
         /// <summary>The tier's set (PerformanceGovernor.Changed): targets made or released, keywords, the cloud share.</summary>
@@ -342,6 +344,16 @@ namespace Ochrebound.Game.Rendering
             ellN = n;
             Shader.SetGlobalVectorArray(EllId, ell); Shader.SetGlobalVectorArray(EllAId, ellA); Shader.SetGlobalFloat(EllNId, n);
             Shader.SetGlobalVector(RectId, new Vector4(view.xMin, view.yMin, 1f / view.width, 1f / view.height));
+            var sl = SceneLighting.Instance;
+            Shader.SetGlobalColor(CoolId, sl != null ? sl.ShadowCool : Cool);
+            Shader.SetGlobalColor(HotId, sl != null ? sl.ShadowHot : Hot);
+            if (dapple != null)
+            {
+                bool onParapet = VistaOverlookZone.Instance != null && VistaOverlookZone.Instance.OnParapet;
+                dapple.enabled = set >= ShadowSet.Street && !onParapet;
+                if (dapple.enabled && dappleMat != null)
+                    dappleMat.SetFloat(StrengthId, 0.12f * (sl != null ? sl.ShadowAlphaScale : 1f));
+            }
             // a giant's shadow (Painterly High): starts when a giant begins to laugh, crosses the street in ~7 s of world time
             float dread = CinemaPrint.Dread, now = LiveClock.Time;
             if (set == ShadowSet.Painterly && dread > 0.05f) { if (sweepT0 < 0f) sweepT0 = now; }
@@ -387,6 +399,8 @@ namespace Ochrebound.Game.Rendering
             {
                 var c2 = casters[i];
                 if (c2.From > set || c2.Sr == null || !c2.Sr.enabled || !c2.Sr.gameObject.activeInHierarchy || c2.Sr.sprite == null) continue;
+                if (c2.Bird != null && !c2.Bird.Perched) continue;                         // airborne birds do not cast a cornice shadow in mid-air
+                if (c2.From == ShadowSet.Heroes && comp != null && c2.Sr.sortingOrder <= comp.sortingOrder) continue;   // inside HomeArch: behind composite quad
                 var bb = SpriteBoundsWorld(c2.Sr);
                 if (bb.max.x < view.xMin - 3f || bb.min.x > view.xMax + 3f) continue;     // off screen: no shadow to draw
                 float ground = c2.Ground != null && c2.Ground.Grounded ? c2.Ground.GroundY : bb.min.y;
@@ -459,9 +473,12 @@ namespace Ochrebound.Game.Rendering
             }
             float lift = Mathf.Max(0f, feet - ground);
             float fade = Mathf.Lerp(1f, 0.55f, Mathf.Clamp01(lift / 1.2f));
+            var sl = SceneLighting.Instance;
+            float skew = sl != null ? sl.ShadowSkew : SunSkew;
+            float sunScale = sl != null ? sl.ShadowAlphaScale : 1f;
             // a child's drawing fading into the shade (World.HomeArch) takes its shadow with it
             float own = c.From == ShadowSet.Heroes ? c.Sr.color.a : 1f;
-            byte a = (byte)Mathf.RoundToInt(255f * Mathf.Clamp01(c.Strength * fade * own));
+            byte a = (byte)Mathf.RoundToInt(255f * Mathf.Clamp01(c.Strength * fade * own * sunScale));
             // the hearth that reaches this figure most (Street and up)
             int hi = -1; float hk = 0f;
             if (set >= ShadowSet.Street)
@@ -479,9 +496,9 @@ namespace Ochrebound.Game.Rendering
                 {   // thrown away from the fire and enlarged on the wall behind
                     var L = hearths[hi].At;
                     c.HV.Add(new Vector3(w.x + (w.x - L.x) * HearthMagnify, w.y + (w.y - L.y) * HearthMagnify, 0f));
-                    c.HC.Add(new Color32(255, 255, 255, (byte)Mathf.RoundToInt(255f * Mathf.Clamp01(HearthStrength * hk * hk * fade))));
+                    c.HC.Add(new Color32(255, 255, 255, (byte)Mathf.RoundToInt(255f * Mathf.Clamp01(HearthStrength * hk * hk * fade * own))));
                 }
-                c.V[i] = new Vector3(w.x + up * SunSkew, ground + up * Flatten, 0f);
+                c.V[i] = new Vector3(w.x + up * skew, ground + up * Flatten, 0f);
                 c.C.Add(new Color32(255, 255, 255, a));
             }
             for (int i = 0; i < idx.Length; i++) c.I.Add(idx[i]);

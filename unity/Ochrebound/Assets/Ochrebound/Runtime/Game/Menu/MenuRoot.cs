@@ -132,6 +132,7 @@ namespace Ochrebound.Game.Menu
         {
             SceneManager.sceneLoaded -= OnScene;
             SettingsService.Changed -= ApplyUiScale;
+            options?.Dispose();
             if (frozen) Freeze(false);
             // torn down mid-film (a scene change, the editor leaving Play, a test's tear-down): the film's hold on the
             // player's controls goes with it, or the street would wake with the children locked (PlayerInput2D's locks
@@ -139,6 +140,8 @@ namespace Ochrebound.Game.Menu
             if (film != null) { film.Stop(); PlayerInput2D.Unlock(film); }
             if (filmRt != null) { filmRt.Release(); Destroy(filmRt); }
             if (frozenRt != null) { frozenRt.Release(); Destroy(frozenRt); frozenRt = null; }
+            if (bleedMat != null) { Destroy(bleedMat); bleedMat = null; }
+            if (sketchMat != null) { Destroy(sketchMat); sketchMat = null; }
             if (Instance == this) Instance = null;
         }
 
@@ -199,7 +202,7 @@ namespace Ochrebound.Game.Menu
         // the Folio's inks (Gemini's spec, 28 Nov 2026): iron-gall for the title and the chosen word, walnut for the rest
         static readonly Color IronGall = new Color32(0x2A, 0x1B, 0x12, 0xFF), Walnut = new Color32(0x58, 0x3F, 0x30, 0xFF);
         static readonly Color PaperTone = new Color32(0xF3, 0xE9, 0xDC, 0xFF);
-        RectTransform block, shadowPass; RawImage bleedImg; Material bleedMat; CanvasGroup blockGroup;
+        RectTransform block, shadowPass; RawImage shadowPassImg, bleedImg; Material bleedMat; CanvasGroup blockGroup;
         // the loading runner (the web page's .run, tools/art/shadow_spinner.py): along the title's loading rule, and on the
         // gold while the street is still loading under it; the three manuscript lines; a far Kiln-Swift over the gold
         LoaderRunner ruleRunner, veilRunner; CanvasGroup veilWait; RawImage veilBar; TextMeshProUGUI veilLine;
@@ -207,7 +210,7 @@ namespace Ochrebound.Game.Menu
         static readonly string[] LoadLines = { "Inking the Basin…", "Waking the Aqueducts…", "Opening the Ledger…" };
         // the opening leaf (IBRAHIM SULTAN / presents / OCHREBOUND), before the teaser
         CanvasGroup presenting;
-        RectTransform[] fibres; float[] fibreSeed;
+        RectTransform[] fibres; RawImage[] fibreImgs; float[] fibreSeed;
 
         /// <summary>The gold's loader sits in the centre of the screen (owner, 29 Nov 2026), as the page's --gline: its progress
         /// line lies 11 px below the middle, which centres the group (the runner's 56 px above the line, the manuscript line
@@ -266,13 +269,13 @@ namespace Ochrebound.Game.Menu
             else Debug.LogWarning("[Ochrebound] Resources/Menu/wordmark.png is missing: the opening leaf shows the credit without the mark");
         }
 
-        /// <summary>The leaf: 0.5 s in, 0.9 s held, 0.45 s out (unscaled time; the film is untouched).</summary>
+        /// <summary>The leaf: 0.5 s in, 0.9 s held, 0.45 s out (unscaled time, clamped against tab-switch spikes).</summary>
         IEnumerator Presenting()
         {
-            for (float k = 0f; k < 1f; k += Time.unscaledDeltaTime / 0.5f) { presenting.alpha = MenuUi.Ease(k); yield return null; }
+            for (float k = 0f; k < 1f; k += Mathf.Min(Time.unscaledDeltaTime, 0.05f) / 0.5f) { presenting.alpha = MenuUi.Ease(k); yield return null; }
             presenting.alpha = 1f;
-            for (float k = 0f; k < 0.9f; k += Time.unscaledDeltaTime) yield return null;
-            for (float k = 0f; k < 1f; k += Time.unscaledDeltaTime / 0.45f) { presenting.alpha = 1f - MenuUi.Ease(k); yield return null; }
+            for (float k = 0f; k < 0.9f; k += Mathf.Min(Time.unscaledDeltaTime, 0.05f)) yield return null;
+            for (float k = 0f; k < 1f; k += Mathf.Min(Time.unscaledDeltaTime, 0.05f) / 0.45f) { presenting.alpha = 1f - MenuUi.Ease(k); yield return null; }
             presenting.alpha = 0f;
         }
 
@@ -288,7 +291,8 @@ namespace Ochrebound.Game.Menu
             {
                 MenuUi.Stretch((RectTransform)MenuUi.Raw(plate, "Ink study", style.PlateBase, Color.white).transform);
                 // a slow shadow passing over the drawing, as afternoon light through a window moves across a sketchbook
-                shadowPass = (RectTransform)MenuUi.Raw(plate, "Window light", Ink.Radial(), Ink.A(IronGall, 0f)).transform;
+                shadowPassImg = MenuUi.Raw(plate, "Window light", Ink.Radial(), Ink.A(IronGall, 0f));
+                shadowPass = (RectTransform)shadowPassImg.transform;
                 shadowPass.anchorMin = shadowPass.anchorMax = new Vector2(0.75f, 0.55f); shadowPass.sizeDelta = new Vector2(1500f, 1100f);
                 // the watercolour twin, held back until the way into the game (Shaders/UI/InkBleed)
                 if (style.PlateColour != null && style.BleedMaterial != null)
@@ -312,12 +316,13 @@ namespace Ochrebound.Game.Menu
                 birdNext = 7f;
             }
             // paper fibres drifting in the light (a dozen specks; ink-brown, faint)
-            fibres = new RectTransform[12]; fibreSeed = new float[fibres.Length];
+            fibres = new RectTransform[12]; fibreImgs = new RawImage[fibres.Length]; fibreSeed = new float[fibres.Length];
             for (int i = 0; i < fibres.Length; i++)
             {
-                var r = (RectTransform)MenuUi.Raw(root, "Fibre " + i, Ink.Radial(), Ink.A(Walnut, 0f)).transform;
+                var img = MenuUi.Raw(root, "Fibre " + i, Ink.Radial(), Ink.A(Walnut, 0f));
+                var r = (RectTransform)img.transform;
                 r.anchorMin = r.anchorMax = new Vector2(0f, 0f); float sz = 3f + (i % 3) * 1.5f; r.sizeDelta = new Vector2(sz, sz);
-                fibres[i] = r; fibreSeed[i] = i * 0.618f;
+                fibres[i] = r; fibreImgs[i] = img; fibreSeed[i] = i * 0.618f;
             }
             // the words, anchored 11.5 % in from the left (Gemini: a fixed inset, so 16:9 and 21:9 both keep the paper's margin)
             block = MenuUi.Rect("Words block", root);
@@ -391,10 +396,11 @@ namespace Ochrebound.Game.Menu
             MenuUi.At((RectTransform)head.transform, new Vector2(0, 1), new Vector2(0f, -224f), new Vector2(600f, 60f));
             var rule = MenuUi.Raw(pb, "Rubric rule", Ink.Hairline(), Ink.A(Ink.Rubric, 0.7f));
             MenuUi.At((RectTransform)rule.transform, new Vector2(0, 1), new Vector2(2f, -300f), new Vector2(110f, 7f));
-            pauseWords = new WordList(pb, style, 28f, 50f) { Rest = Ink.A(Walnut, 0.95f), Chosen = IronGall, Spacing = 12f };
+            pauseWords = new WordList(pb, style, 27f, 46f) { Rest = Ink.A(Walnut, 0.95f), Chosen = IronGall, Spacing = 12f };
             pauseWords.Note = MenuUi.Text(pb, "Note", Italic, 23f, Ink.A(Walnut, 0.9f), TextAlignmentOptions.TopLeft);
             pauseWords.Add("Resume", "Back to the street", Resume);
             pauseWords.Add("Field Ledger", "Places walked and quiet notes from the street (L)", () => OpenLedger(Page.Pause));
+            pauseWords.Add("Frame a Postcard", "Compose a clean frame, freeze the air, or shift the light (V)", OpenViewfinderFromPause);
             pauseWords.Add("Keep a Postcard", "A clean picture of this view, saved for you (P)", KeepPostcard);
             pauseWords.Add("Options", "Picture, sound and controls", () => OpenOptions(Page.Pause));
             pauseWords.Add("Main menu", "Back to the title page", ToTitle);
@@ -403,10 +409,10 @@ namespace Ochrebound.Game.Menu
 #endif
             // a small tally of the places the children have walked into (PlaceLedger) and notes witnessed (FieldLedger)
             placesLine = MenuUi.Text(pb, "Places walked", Italic, 21f, Ink.A(Walnut, 0.85f), TextAlignmentOptions.TopLeft);
-            MenuUi.At((RectTransform)placesLine.transform, new Vector2(0, 1), new Vector2(4f, -318f), new Vector2(760f, 30f));
+            MenuUi.At((RectTransform)placesLine.transform, new Vector2(0, 1), new Vector2(4f, -314f), new Vector2(760f, 30f));
             keptLine = MenuUi.Text(pb, "Postcard kept", Italic, 20f, Ink.A(Walnut, 0f), TextAlignmentOptions.TopLeft);
             keptLine.textWrappingMode = TextWrappingModes.Normal;
-            MenuUi.At((RectTransform)keptLine.transform, new Vector2(0, 1), new Vector2(4f, -804f), new Vector2(760f, 60f));
+            MenuUi.At((RectTransform)keptLine.transform, new Vector2(0, 1), new Vector2(4f, -812f), new Vector2(760f, 60f));
             pauseDrift.Add((RectTransform)pauseWords.Note.transform, () => 0f);
             for (int i = 0; i < pauseWords.Items.Count; i++) { int k = i; pauseDrift.Add(pauseWords.Items[i].Row, () => 1f + (pauseWords.Sel == k ? 0.5f : 0f) + k * 0.01f); }
             pauseDrift.Add((RectTransform)placesLine.transform, () => 2.5f).Add((RectTransform)rule.transform, () => 3f).Add((RectTransform)head.transform, () => 4f);
@@ -510,7 +516,7 @@ namespace Ochrebound.Game.Menu
         IEnumerator Veil(float to, float seconds)
         {
             float from = veil.color.a;
-            for (float k = 0f; k < 1f; k += Time.unscaledDeltaTime / Mathf.Max(0.01f, seconds))
+            for (float k = 0f; k < 1f; k += Mathf.Min(Time.unscaledDeltaTime, 0.05f) / Mathf.Max(0.01f, seconds))
             { veil.color = new Color(1, 1, 1, Mathf.Lerp(from, to, MenuUi.Ease(k))); yield return null; }
             veil.color = new Color(1, 1, 1, to);
         }
@@ -523,14 +529,14 @@ namespace Ochrebound.Game.Menu
             // golden breath, then the street (skipped under Reduced Motion: straight to the gold). With the teaser: the film
             // first, its score cut dead on the Door's burst; its white becomes the gold, and the street's music rises after it.
             titleDrift.Set(false);
-            for (float k = 0f; k < 1f; k += Time.unscaledDeltaTime / 0.45f) { if (blockGroup != null) blockGroup.alpha = 1f - MenuUi.Ease(k); yield return null; }
+            for (float k = 0f; k < 1f; k += Mathf.Min(Time.unscaledDeltaTime, 0.05f) / 0.45f) { if (blockGroup != null) blockGroup.alpha = 1f - MenuUi.Ease(k); yield return null; }
             if (blockGroup != null) blockGroup.alpha = 0f;
             bool filmed = teaser && !LaunchArgs.Web;
             if (filmed) { yield return Presenting(); yield return PlayFilm(); }
             if (!filmed && bleedImg != null && titleGroup.alpha > 0.5f && !SettingsService.Current.ReducedMotion)
             {
                 bleedImg.enabled = true;
-                for (float k = 0f; k < 1f; k += Time.unscaledDeltaTime / 1.8f) { bleedMat.SetFloat("_T", MenuUi.Ease(k)); yield return null; }
+                for (float k = 0f; k < 1f; k += Mathf.Min(Time.unscaledDeltaTime, 0.05f) / 1.8f) { bleedMat.SetFloat("_T", MenuUi.Ease(k)); yield return null; }
                 bleedMat.SetFloat("_T", 1f);
             }
             yield return Veil(1f, 0.9f);
@@ -559,7 +565,7 @@ namespace Ochrebound.Game.Menu
             }
             chronicle.Restart(mode == PlayMode.Story && newStory);
             // the camera settles on the children under the gold (a placement can move them far)
-            for (float k = 0f; k < 0.6f; k += Time.unscaledDeltaTime) yield return null;
+            for (float k = 0f; k < 0.6f; k += Mathf.Min(Time.unscaledDeltaTime, 0.05f)) yield return null;
             menuOverWorld = true;
             busy = false;
             yield return Veil(0f, 1.6f);
@@ -594,7 +600,7 @@ namespace Ochrebound.Game.Menu
             filmAudio.volume = SettingsService.Current.Soundtrack == Ochrebound.Core.Settings.GameSettings.SoundtrackOff ? 0f : MusicLevel;
             PlayerInput2D.Lock(film);
             film.Prepare();
-            for (float k = 0f; !film.isPrepared && !filmDone && k < 8f; k += Time.unscaledDeltaTime) yield return null;
+            for (float k = 0f; !film.isPrepared && !filmDone && k < 8f; k += Mathf.Min(Time.unscaledDeltaTime, 0.05f)) yield return null;
             page = Page.Film; filmGroup.alpha = 1f; MenuUi.Show(filmGroup, true);
             film.Play();
             for (int i = 0; i < 3 && !film.isPlaying && !filmDone; i++) yield return null;
@@ -603,7 +609,7 @@ namespace Ochrebound.Game.Menu
             float shown = 0f, veilFrom = veil.color.a;
             while (!filmDone)
             {
-                shown += Time.unscaledDeltaTime;
+                shown += Mathf.Min(Time.unscaledDeltaTime, 0.05f);
                 if (veil.color.a > 0f) veil.color = new Color(1, 1, 1, shown >= 0.7f ? 0f : Mathf.Lerp(veilFrom, 0f, MenuUi.Ease(shown / 0.7f)));
                 skipLine.color = Ink.A(Ink.Vellum, Mathf.Clamp01((shown - 1.2f) / 0.6f) * 0.6f);
                 var k = Keyboard.current; var pad = Gamepad.current;
@@ -654,7 +660,7 @@ namespace Ochrebound.Game.Menu
             else
             {
                 page = Page.Pause;
-                pauseWords.Layout(4f, -372f); pauseWords.Sel = 0;
+                pauseWords.Layout(4f, -356f); pauseWords.Sel = 0;
                 placesLine.text = FieldLedger.CombinedTally;
                 keptLine.color = Ink.A(Walnut, 0f); keptT = -99f;
                 pauseDrift.Set(true, 0.08f);
@@ -668,7 +674,18 @@ namespace Ochrebound.Game.Menu
             pauseDrift.Set(false);
             if (StreetMusic.Instance != null) StreetMusic.Instance.Muffle(false);
             Freeze(false);
+            // Let the sepia sketch dissolve smoothly back into living color before releasing frozenRt (eliminates pop on Resume)
+            if (frozenImg == null || !frozenImg.enabled || sketch <= 0.001f) ClearFrozen();
+        }
+
+        void OpenViewfinderFromPause()
+        {
+            page = Page.None;
+            pauseDrift.Set(false);
+            if (StreetMusic.Instance != null) StreetMusic.Instance.Muffle(false);
+            Freeze(false);
             ClearFrozen();
+            ViewfinderMode.Open();
         }
 
         /// <summary>Keep a Postcard (Pause, or P in the street): the view without any page over it, saved for the player.</summary>
@@ -848,6 +865,7 @@ namespace Ochrebound.Game.Menu
                         if (confirm) pauseWords.Confirm();
                         else if (back) Resume();
                         else if (postcard) KeepPostcard();
+                        else if (k != null && k.vKey.wasPressedThisFrame) OpenViewfinderFromPause();
                         else if (k != null && k.lKey.wasPressedThisFrame) OpenLedger(Page.Pause);
                         break;
                     case Page.Options:
@@ -858,7 +876,9 @@ namespace Ochrebound.Game.Menu
                         if (change != 0 || leaf != 0 || confirm || closeKey) ledger.Keys(change, leaf, confirm, closeKey);
                         break;
                     case Page.None:
+                        if (ViewfinderMode.Active) break;                                 // Viewfinder owns Esc / P / V while framing
                         if (back && SceneManager.GetActiveScene().name == StreetScene) StartCoroutine(PauseIn());
+                        else if (k != null && k.vKey.wasPressedThisFrame && SceneManager.GetActiveScene().name == StreetScene && !PlayerInput2D.Blocked) ViewfinderMode.Open();
                         else if (k != null && (k.lKey.wasPressedThisFrame || k.tabKey.wasPressedThisFrame) && SceneManager.GetActiveScene().name == StreetScene && !PlayerInput2D.Blocked) StartCoroutine(PauseIn(Page.Ledger));
                         else if (postcard && SceneManager.GetActiveScene().name == StreetScene && !PlayerInput2D.Blocked) Postcard.KeepQuietly();
                         break;
@@ -892,8 +912,9 @@ namespace Ochrebound.Game.Menu
             if (pauseGroup.alpha > 0f) pauseWords.Tick(dt);
             if (frozenImg != null && frozenImg.enabled)
             {
-                sketch = Mathf.MoveTowards(sketch, sketchOn ? 1f : 0f, dt / 0.55f);
+                sketch = Mathf.MoveTowards(sketch, sketchOn ? 1f : 0f, dt / (sketchOn ? 0.55f : 0.22f));
                 sketchMat.SetFloat("_Amount", MenuUi.Ease(sketch) * (SettingsService.Current.ReducedMotion ? 0.85f : 1f));
+                if (!sketchOn && sketch <= 0.001f) ClearFrozen();
             }
         }
 
@@ -944,14 +965,14 @@ namespace Ochrebound.Game.Menu
             plate.localScale = new Vector3(s, s, 1f);
             plate.anchoredPosition = still ? Vector2.zero : new Vector2(5f * Mathf.Sin(t * Mathf.PI * 2f / 97f), 3f * Mathf.Sin(t * Mathf.PI * 2f / 71f));
             plate.localRotation = still ? Quaternion.identity : Quaternion.Euler(0f, 0f, 0.08f * Mathf.Sin(t * Mathf.PI * 2f / 113f));
-            if (shadowPass != null)
+            if (shadowPass != null && shadowPassImg != null)
             {   // every ~70 s a soft shade crosses the drawing from left to right over ~30 s, then light again
                 float cyc = Mathf.Repeat(t + 20f, 70f) / 30f;
                 float a = still || cyc > 1f ? 0f : Mathf.Sin(cyc * Mathf.PI) * 0.07f;
                 shadowPass.anchorMin = shadowPass.anchorMax = new Vector2(Mathf.Lerp(0.35f, 1.15f, Mathf.Clamp01(cyc)), 0.55f);
-                shadowPass.GetComponent<RawImage>().color = Ink.A(IronGall, a);
+                shadowPassImg.color = Ink.A(IronGall, a);
             }
-            if (fibres != null && canvasRt != null)
+            if (fibres != null && fibreImgs != null && canvasRt != null)
             {
                 var size = canvasRt.rect.size;
                 for (int i = 0; i < fibres.Length; i++)
@@ -960,7 +981,7 @@ namespace Ochrebound.Game.Menu
                     float x = Mathf.Lerp(0.2f, 1.05f, u) * size.x, y = (0.25f + 0.55f * Mathf.Repeat(ph * 1.7f, 1f)) * size.y + 22f * Mathf.Sin(t * 0.21f + ph * 6f);
                     fibres[i].anchoredPosition = new Vector2(x, y);
                     float a = still ? 0f : 0.22f * Mathf.Sin(u * Mathf.PI) * (0.6f + 0.4f * Mathf.Sin(t * 0.7f + ph * 9f));
-                    fibres[i].GetComponent<RawImage>().color = Ink.A(Walnut, Mathf.Max(0f, a));
+                    fibreImgs[i].color = Ink.A(Walnut, Mathf.Max(0f, a));
                 }
             }
             if (birds == null || style == null || style.Birds == null || style.Birds.Length == 0 || still) return;

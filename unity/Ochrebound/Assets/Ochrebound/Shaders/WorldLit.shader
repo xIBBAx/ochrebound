@@ -79,6 +79,8 @@ Shader "Ochrebound/WorldLit"
                 half _CloudShadow; float _Warp; float4 _WarpRect; float4 _ParallaxF;
              float _Premul; CBUFFER_END
             float _OchreCloudCut;   // global, not per material: the tier's share of the cloud shadows (0 = all, 1 = none; OchreShadowSystem)
+            half4 _OchreHazeColor;  // global from SceneLighting: shifts distant haze & valley mist with Hour of the Quarter
+            half _OchreHazeShift;   // 0 in authored Golden Afternoon (exact default), >0 in Morning / Dusk / Overcast
 
             Varyings LitVertex(Attributes input)
             {
@@ -151,7 +153,8 @@ Shader "Ochrebound/WorldLit"
                 c = lerp(l.xxx, c, _Saturation);
                 c = (c - 0.5) * _Contrast + 0.5 + _Lift;
                 c *= _Brightness;
-                c = lerp(c, _HazeColor.rgb, _Haze);
+                half3 hazeCol = lerp(_HazeColor.rgb, _OchreHazeColor.rgb, _OchreHazeShift);
+                c = lerp(c, hazeCol, _Haze);
                 if (_CloudShadow > 0.0)
                 {   // a cloud's shadow drifting over sunlit stone: dims, then the sun comes back a touch brighter
                     float2 cp = input.worldXY.zw * _OchreCloud.x + _OchreCloud.yz * _OchreCloud.w;
@@ -161,7 +164,8 @@ Shader "Ochrebound/WorldLit"
                     c *= 1.0 + _CloudShadow * (1.0 - _OchreCloudCut) * (1.0 - _ParallaxF.z) * (0.3 - shade);   // distance's haze softens it; the tier's share (OchreShadowSystem)
                 }
                 half m = _Mist * saturate((_MistTop - input.worldXY.y) / max(0.001, _MistTop - _MistBottom));
-                c = lerp(c, _MistColor.rgb, m * m * (3.0 - 2.0 * m));
+                half3 mistCol = lerp(_MistColor.rgb, _OchreHazeColor.rgb, _OchreHazeShift * 0.85);
+                c = lerp(c, mistCol, m * m * (3.0 - 2.0 * m));
                 return half4(ToLinear(c) * (_Premul > 0.5 ? lit.a : 1.0), lit.a);
             }
             ENDHLSL

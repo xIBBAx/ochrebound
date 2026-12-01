@@ -53,12 +53,18 @@ namespace Ochrebound.Game.World
         sealed class HoldStill : PlayerInput2D.IScript { public MoveInput Sample(int step) => default; }
 
         void Awake() { Instance = this; SetOccluders(false); }
-        void OnDestroy() { if (Instance == this) Instance = null; }
+        void OnDestroy()
+        {
+            PlayerInput2D.Unlock(this);
+            if (State != Stage.Street) CameraFocus.XOverride = null;
+            if (Instance == this) Instance = null;
+        }
 
         void SetOccluders(bool on) { if (Occluders != null) foreach (var o in Occluders) if (o != null) o.enabled = on; }
 
-        bool AtFoot() => Ishia != null && Mathf.Abs(Ishia.RenderPosition.x - FootX) < ZoneHalf && Ishia.Model != null
-                         && Ishia.Model.Phase == MovePhase.Grounded && Mathf.Abs(Ishia.Model.Velocity.X) < 0.6f;
+        bool AtFoot() => Ishia != null && Kai != null && Mathf.Abs(Ishia.RenderPosition.x - FootX) < ZoneHalf && Ishia.Model != null
+                         && Ishia.Model.Phase == MovePhase.Grounded && Mathf.Abs(Ishia.Model.Velocity.X) < 0.6f
+                         && Kai.Model != null && Kai.Model.Phase == MovePhase.Grounded;
 
         void Update()
         {
@@ -112,8 +118,11 @@ namespace Ochrebound.Game.World
             wk = new Walker { Body = Kai, Anim = KaiAnim, Side = KaiSide, Lag = KaiLag, From = DrawnFeet(Kai) };
             foreach (var w in new[] { wi, wk })
             {
+                if (w.Body.Model != null) w.Body.Model.Velocity = Ochrebound.Core.Vec2.Zero;
+                w.Body.BrakeTo = -1f;
                 var start = new Vector2(Bottom.x + w.Side, Bottom.y);
-                w.Lead = Mathf.Abs(start.x - w.From.x) / StreetSpeed;          // the walk along the street to the first tread
+                // Minimum 0.16 s lead eases any vertical difference between street collider y (1.85) and Bottom.y (2.00) smoothly.
+                w.Lead = Mathf.Max(0.16f, Mathf.Abs(start.x - w.From.x) / StreetSpeed);
                 w.T = 0f; w.LastTread = -1; w.Phase = 0f;
             }
             Debug.Log("[Ochrebound] stair: up the dye-makers' steps");
@@ -157,10 +166,9 @@ namespace Ochrebound.Game.World
             oldFilter = Ishia.Filter;
             float baseX = Ishia.Position.x, fromDrawn = wi.Body.DrawOverride is Vector3 o ? o.x : Top.x;
             float minX = baseX + (drawnX0 - fromDrawn) / drawScale, maxX = baseX + (drawnX1 - fromDrawn) / drawScale;
-            var keep = oldFilter;
+            // Do NOT invoke oldFilter (Companion.KeepApart) against Kai's parked street body while walking the High Parapet.
             Ishia.Filter = m =>
             {
-                if (keep != null) m = keep(m);
                 if ((m.X < 0f && Ishia.Position.x <= minX) || (m.X > 0f && Ishia.Position.x >= maxX)) m.X = 0f;
                 m.JumpPressed = false; m.JumpHeld = false;                    // no jumping off the parapet
                 return m;
@@ -214,11 +222,11 @@ namespace Ochrebound.Game.World
                 }
                 float u = 1f - Mathf.Clamp01((w.T - w.Lead) / Seconds);
                 if (u > 0f) { Climb(w, u, -1, drop); return false; }
-                // at the foot: Kai steps aside along the street so the two stand apart again (>= 0.85 m) before the
-                // bodies take the drawings back (no pop: each body is set exactly under its drawing)
+                // at the foot: step smoothly down onto the actual street collider height (no 15 cm pop on EndDown)
                 var foot = new Vector2(Bottom.x + w.Side, Bottom.y);
-                var end = new Vector2(EndX(w), Bottom.y);
-                float leg = Mathf.Abs(end.x - foot.x) / StreetSpeed, k = leg <= 0f ? 1f : Mathf.Clamp01((w.T - w.Lead - Seconds) / leg);
+                var end = new Vector2(EndX(w), w.Body.Position.y);
+                float leg = Mathf.Max(0.18f, Mathf.Abs(end.x - foot.x) / StreetSpeed);
+                float k = Mathf.Clamp01((w.T - w.Lead - Seconds) / leg);
                 w.Phase += Mathf.Abs(end.x - foot.x) / Mathf.Max(0.01f, leg) * Time.deltaTime * (k < 1f ? 1f : 0f);
                 Place(w, Vector2.Lerp(foot, end, k), 1f, w.Phase, end.x >= foot.x ? 1 : -1, k >= 1f);
                 return k >= 1f;

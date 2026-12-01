@@ -83,6 +83,7 @@ namespace Ochrebound.Game.World
         public void LiveStep(float t, float dt)
         {
             if (Body == null || Idle == null || Idle.Length == 0 || TakeOff == null || TakeOff.Length == 0) return;
+            if (Application.isPlaying && dt <= 0f && lastT >= 0f) return;  // paused: hold exact pose and never trip loop boundary
             if (lastT >= 0f && t < lastT) LiveReset();                   // the clock went back (a still sequence restarting)
             if (nextGo < 0f) nextGo = t + Mathf.Lerp(PerchedSeconds.x, PerchedSeconds.y, Rand(1)) * 0.5f;
             // a child sprinting close below: off they go (at the next loop boundary: never a jump in pose)

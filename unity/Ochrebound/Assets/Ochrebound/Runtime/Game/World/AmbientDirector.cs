@@ -61,6 +61,7 @@ namespace Ochrebound.Game.World
             for (int i = 0; i < heroes.Length; i++) heroLast[i] = heroes[i].position;
             giants = FindObjectsByType<GiantActor>(FindObjectsInactive.Exclude);
             visitStart = LiveClock.Time;
+            Ochrebound.Game.Performance.PerformanceGovernor.RefreshScene();
         }
 
         /// <summary>A rest for this artisan's next pause, seeded so it never repeats in step with another.</summary>

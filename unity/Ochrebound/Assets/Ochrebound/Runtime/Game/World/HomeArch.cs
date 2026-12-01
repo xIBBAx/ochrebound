@@ -66,10 +66,11 @@ namespace Ochrebound.Game.World
         static void ResetStatics() { Instance = null; }
 
         void Awake() { Instance = this; if (Occluder != null) Occluder.enabled = false; }
-        void OnDestroy() { if (Instance == this) Instance = null; }
+        void OnDestroy() { PlayerInput2D.Unlock(this); if (Instance == this) Instance = null; }
 
-        bool AtArch() => Ishia != null && Mathf.Abs(Ishia.RenderPosition.x - CentreX) < ZoneHalf && Ishia.Model != null
+        bool AtArch() => Ishia != null && Kai != null && Mathf.Abs(Ishia.RenderPosition.x - CentreX) < ZoneHalf && Ishia.Model != null
                          && Ishia.Model.Phase == MovePhase.Grounded && Mathf.Abs(Ishia.Model.Velocity.X) < 0.6f
+                         && Kai.Model != null && Kai.Model.Phase == MovePhase.Grounded
                          && !DepthClimbPath.Busy && Ishia.DrawOverride == null;
 
         void Update()
@@ -124,6 +125,13 @@ namespace Ochrebound.Game.World
             return w;
         }
 
+        float GroundAt(float x, float fallbackY)
+        {
+            var mask = Ishia != null ? Ishia.WorldMask : (LayerMask)~0;
+            var hit = Physics2D.Raycast(new Vector2(x, fallbackY + 1.2f), Vector2.down, 3.0f, mask);
+            return hit.collider != null ? hit.point.y : fallbackY;
+        }
+
         // ------------------------------------------------------------------------------------------------ in
         void BeginIn()
         {
@@ -137,9 +145,12 @@ namespace Ochrebound.Game.World
             wk = Make(Kai, KaiAnim, KaiSide, KaiLag);
             foreach (var w in new[] { wi, wk })
             {
+                if (w.Body.Model != null) w.Body.Model.Velocity = Ochrebound.Core.Vec2.Zero;
+                w.Body.BrakeTo = -1f;
                 w.From = Feet(w.Body);
-                var door = new Vector2(CentreX + w.Side, w.From.y);
-                w.Lead = Mathf.Abs(door.x - w.From.x) / StreetSpeed;
+                float doorY = GroundAt(CentreX + w.Side, Ishia.Position.y);
+                var door = new Vector2(CentreX + w.Side, doorY);
+                w.Lead = Mathf.Max(0.14f, Mathf.Abs(door.x - w.From.x) / StreetSpeed);
                 w.Facing = Mathf.Abs(door.x - w.From.x) > 0.02f ? (door.x > w.From.x ? 1 : -1) : (w.Anim != null ? w.Anim.VisualFacing : 1);
                 w.T = 0f; w.Phase = 0f; w.LastTread = -1; w.Gone = false;
             }
@@ -153,7 +164,7 @@ namespace Ochrebound.Game.World
         {
             w.T = t - w.Lag;
             if (w.Gone) return true;
-            var door = new Vector2(CentreX + w.Side, w.From.y);
+            var door = new Vector2(CentreX + w.Side, GroundAt(CentreX + w.Side, Ishia.Position.y));
             if (w.T < 0f) { Place(w, w.From, 1f, 0f, w.Anim != null ? w.Anim.VisualFacing : 1, "idle", 1f, 0f); return false; }
             if (w.T < w.Lead)
             {
@@ -215,7 +226,7 @@ namespace Ochrebound.Game.World
             // Kai comes out first this time and steps aside for her (he went in last, so he is nearer the door)
             float lag = w == wk ? 0f : KaiLag;
             w.T = t - lag;
-            var door = new Vector2(CentreX + w.Side, w.From.y);
+            var door = new Vector2(CentreX + w.Side, GroundAt(CentreX + w.Side, Ishia.Position.y));
             if (w.T < 0f) { Place(w, new Vector2(CentreX + w.Side * 0.35f, StairFarY), FarScale, 0f, 1, "climb_down", 0f, 1f); return false; }
             float u = 1f - Mathf.Clamp01(w.T / EnterSeconds);
             if (u > 0f) { Walk(w, door, u, -1); return false; }
@@ -224,7 +235,8 @@ namespace Ochrebound.Game.World
             if (!w.OutFromSet)
             {
                 w.OutFromSet = true;
-                w.End = w == wk ? new Vector2(CentreX + KaiStandAside, door.y) : door;
+                float ex = w == wk ? CentreX + KaiStandAside : door.x;
+                w.End = new Vector2(ex, GroundAt(ex, door.y));
                 w.Facing = w.End.x > door.x + 0.02f ? 1 : w.End.x < door.x - 0.02f ? -1 : (w == wi ? -1 : 1);
             }
             if (tt < TurnSeconds) { Place(w, door, 1f, 1f - Smooth(tt / TurnSeconds), w.Facing, "turn_away", 1f, 0f); return false; }
@@ -245,7 +257,7 @@ namespace Ochrebound.Game.World
             {
                 w.Anim.ForceClip = null; w.Anim.ForceFacing = 0; w.Body.DrawOverride = null;
                 Tint(w, 1f, 0f); SetInside(w, false);
-                w.Body.Teleport(new Vector2(w.End.x, w.Body.Position.y));             // the body under its drawing
+                w.Body.Teleport(new Vector2(w.End.x, GroundAt(w.End.x, w.End.y)));    // exact street ground under drawing
             }
             Ishia.KeepClearOf = oldKeep; Kai.KeepClearOf = Ishia; Ishia.KeepClear = Kai.KeepClear = oldKeepClear;
             if (Kai.Input != null) Kai.Input.Script = kaiScript;

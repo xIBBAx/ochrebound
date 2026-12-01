@@ -20,9 +20,10 @@ namespace Ochrebound.Game.World
         void LateUpdate()
         {
             if (cam == null || !cam.orthographic) return;
+            if (ViewfinderMode.Active) { written = -1f; factor = 1f; return; }
             float size = cam.orthographicSize;
             if (written > 0f && Mathf.Abs(size - written) < 1e-5f) size /= factor;   // nobody re-framed: undo our last breath
-            float k = PlaceLedger.Breath; k = k * k * (3f - 2f * k);
+            float k = Mathf.Max(PlaceLedger.Breath, StreetExpression.RestBreath); k = k * k * (3f - 2f * k);
             factor = 1f - Depth * k;
             cam.orthographicSize = size * factor;
             written = cam.orthographicSize;

@@ -18,7 +18,8 @@ namespace Ochrebound.Game.World
 
         void OnEnable()
         {
-            mesh = new Mesh { name = "heat haze" };
+            ReleaseMesh();
+            mesh = new Mesh { name = "heat haze", hideFlags = HideFlags.HideAndDontSave };
             mesh.vertices = new[] { Vector3.zero, new Vector3(Size.x, 0f), new Vector3(0f, Size.y), new Vector3(Size.x, Size.y) };
             mesh.uv = new[] { Uv.min, new Vector2(Uv.xMax, Uv.yMin), new Vector2(Uv.xMin, Uv.yMax), Uv.max };
             mesh.colors = new[] { Color.white, Color.white, Color.white, Color.white };
@@ -35,6 +36,15 @@ namespace Ochrebound.Game.World
             r.SetPropertyBlock(mpb);
         }
 
-        void OnDisable() { if (mesh != null) { if (Application.isPlaying) Destroy(mesh); else DestroyImmediate(mesh); } }
+        void OnDisable() => ReleaseMesh();
+
+        void ReleaseMesh()
+        {
+            if (mesh == null) return;
+            var mf = GetComponent<MeshFilter>();
+            if (mf != null && mf.sharedMesh == mesh) mf.sharedMesh = null;
+            if (Application.isPlaying) Destroy(mesh); else DestroyImmediate(mesh);
+            mesh = null;
+        }
     }
 }

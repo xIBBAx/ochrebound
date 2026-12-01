@@ -111,6 +111,7 @@ namespace Ochrebound.Game
             Vector2 rp = Body.RenderPosition;
             float dx = hasLast ? rp.x - lastX : 0f;
             lastX = rp.x; hasLast = true;
+            if (Mathf.Abs(dx) > 0.5f) dx = 0f;                                        // teleport: never feed jump delta into walk phase
             if (Mathf.Abs(dx) > 1e-5f) moveSign = Mathf.Sign(dx);
             float vx = m.Velocity.X, vy = m.Velocity.Y, speed = Mathf.Abs(vx);
             bool grounded = m.Phase == MovePhase.Grounded;
@@ -120,7 +121,8 @@ namespace Ochrebound.Game
             bool stick = Mathf.Abs(Body.RawInput.X) > 0.1f;
             StepGaze(dt);
             if (ForceClip != null && Has(ForceClip))
-            {   // a scripted path (the stair): its clip at its frame; a gesture in progress is dropped (it would hold the body)
+            {   // a scripted path (the stair / arch / rest): clear ground stop/settle state so nothing pops on exit
+                ResetGroundStates();
                 if (gesture != null) { gesture = null; unwinding = false; Body.HoldMove = false; }
                 Anim.Play(ForceClip, true, ForceFrame);
                 Mode = ForceClip;
@@ -225,7 +227,11 @@ namespace Ochrebound.Game
             if (baseScaleX == 0f) { baseScaleX = Sprite.transform.localScale.x; baseScaleY = Sprite.transform.localScale.y; }
             bool air = Body.Model.Phase != MovePhase.Grounded;
             if (shownFacing == 0) shownFacing = VisualFacing;
-            if (VisualFacing != shownFacing && air && AirTurnTime > 0f && airTurn < 0f) airTurn = 0f;
+            if (VisualFacing != shownFacing && air && AirTurnTime > 0f)
+            {
+                if (airTurn < 0f) airTurn = 0f;
+                else if (airTurn >= 0.5f) airTurn = 1f - airTurn;   // reversed mid-air again: narrow smoothly back through 30 %
+            }
             float squeeze = 1f;
             if (airTurn >= 0f)
             {
@@ -312,7 +318,7 @@ namespace Ochrebound.Game
                     var sc = Anim.Art.Get(stopClip);
                     stopTravel += ad;
                     float u = sc != null && sc.StrideM > 0f ? stopTravel / sc.StrideM : 1f;
-                    if (u >= 0.999f || speed <= 0.01f && Body.BrakeTo <= 0.002f)
+                    if (u >= 0.999f || speed <= 0.01f && (Body.BrakeTo <= 0.002f || Mathf.Abs(dx) < 1e-4f))
                     {   // the trailing foot is down beside the other: the weight settles, and the body stands HERE. With the
                         // last centimetres of its stop not yet run out (u reaches 1 a hair before BrakeTo does) the next frame
                         // used to begin a fresh stop, a whole step more, speeding the body up again: held on the opposite
@@ -498,8 +504,9 @@ namespace Ochrebound.Game
             var d = Anim.CurrentDrawing;
             float x = Sprite.transform.position.x, f = Sprite.flipX ? -1f : 1f;
             if (d == null) { leftX = rightX = x; planted = 0; return; }
-            leftX = x + f * 0.5f * (d.Feet.x + d.Feet.y);
-            rightX = x + f * 0.5f * (d.Feet.z + d.Feet.w);
+            float ds = Body != null ? Body.DepthScale : 1f;
+            leftX = x + f * ds * 0.5f * (d.Feet.x + d.Feet.y);
+            rightX = x + f * ds * 0.5f * (d.Feet.z + d.Feet.w);
             planted = d.Planted;
         }
     }

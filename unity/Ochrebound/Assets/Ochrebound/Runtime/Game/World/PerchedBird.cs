@@ -23,11 +23,22 @@ namespace Ochrebound.Game.World
         void Update() { if (Application.isPlaying) LiveStep(LiveClock.Time, Time.deltaTime); }
         public void LiveReset() { if (!have) return; scaredAt = -999f; haveLast = false; lastT = -1f; transform.localPosition = p0; transform.localScale = s0; transform.localRotation = r0; if (sr != null) sr.sprite = perched; }
 
+        /// <summary>True while sitting on its ledge (OchreShadowSystem skips airborne birds so they never cast mid-air shadows).</summary>
+        public bool Perched => !(lastT - scaredAt >= 0f && lastT - scaredAt < AwaySeconds && FlapFrames != null && FlapFrames.Length > 0);
+
+        /// <summary>Wheel off the cornice on a child's call or seismic laugh.</summary>
+        public void Startle()
+        {
+            float now = LiveClock.Time;
+            if (now - scaredAt > AwaySeconds * 0.85f) scaredAt = now;
+        }
+
         static float H(int a, int b) { unchecked { uint h = (uint)a * 374761393u + (uint)b * 668265263u; h = (h ^ (h >> 13)) * 1274126177u; return ((h ^ (h >> 16)) & 0xFFFFFF) / 16777216f; } }
 
         public void LiveStep(float t, float dt)
         {
             if (!have) OnEnable();
+            if (sr == null) return;
             // a sprinting child close below: away
             if (Watch != null && t > lastT && lastT >= 0f && haveLast && t - scaredAt > AwaySeconds + 3f)
             {

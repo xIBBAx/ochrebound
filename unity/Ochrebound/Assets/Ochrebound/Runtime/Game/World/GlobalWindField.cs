@@ -38,8 +38,8 @@ namespace Ochrebound.Game.World
         Texture2D tex;
         readonly Color[] row = new Color[N];
         Vector2 wakeI, wakeIv, wakeK, wakeKv, lastI, lastK;
-        bool haveLast;
-        float lastT = -1f;
+        bool haveLast, dirtyWind = true;
+        float lastT = -1f, moodScale = 1f, lastCalmSent = -1f;
 
         static readonly int TexId = Shader.PropertyToID("_OchreWindTex"), WorldId = Shader.PropertyToID("_OchreWindWorld"),
             TimeId = Shader.PropertyToID("_OchreWindTime"), GustId = Shader.PropertyToID("_OchreWindGust"),
@@ -47,8 +47,44 @@ namespace Ochrebound.Game.World
             VelId = Shader.PropertyToID("_OchrePlayerVel"), CloudId = Shader.PropertyToID("_OchreCloud"),
             CloudTexId = Shader.PropertyToID("_OchreCloudTex"), WindId = Shader.PropertyToID("_OchreWind");
 
-        void OnEnable() { Instance = this; Ensure(); }
-        void OnDisable() { if (Instance == this) Instance = null; Shader.SetGlobalVector(WorldId, Vector4.zero); }
+        public static string MoodName(int m) => m switch
+        {
+            0 => "Still",
+            2 => "Brisk",
+            3 => "Mountain Gusts",
+            _ => "Gentle",
+        };
+
+        static float TargetMoodScale()
+        {
+            if (!Application.isPlaying) return 1f;
+            var s = SettingsService.Current;
+            if (s == null) return 1f;
+            if (s.ReducedMotion) return 0f;
+            return s.WindMood switch { 0 => 0f, 2 => 1.45f, 3 => 1.85f, _ => 1f };
+        }
+
+        public float EffectiveCalm => Calm * moodScale * Altitude;
+
+        void OnEnable()
+        {
+            Instance = this;
+            moodScale = TargetMoodScale();
+            dirtyWind = true;
+            Ensure();
+            if (Application.isPlaying) SettingsService.Changed += OnSettingsChanged;
+        }
+        void OnDisable()
+        {
+            if (Application.isPlaying) SettingsService.Changed -= OnSettingsChanged;
+            if (Instance == this) Instance = null;
+            Shader.SetGlobalVector(WorldId, Vector4.zero);
+        }
+        void OnDestroy()
+        {
+            if (tex != null) { Destroy(tex); tex = null; }
+        }
+        void OnSettingsChanged() { dirtyWind = true; }
 
         void Ensure()
         {
@@ -58,16 +94,40 @@ namespace Ochrebound.Game.World
 
         void Update()
         {
-            if (Application.isPlaying || LiveClock.Override < 0f) LiveStep(LiveClock.Time, Mathf.Max(1e-4f, Time.deltaTime));
+            if (Application.isPlaying || LiveClock.Override < 0f) LiveStep(LiveClock.Time, Mathf.Min(Time.deltaTime, 0.05f));
         }
 
         /// <summary>Restart the wakes (a rendered sequence calls this before its first frame).</summary>
-        public void ResetWakes() { wakeI = wakeIv = wakeK = wakeKv = Vector2.zero; haveLast = false; lastT = -1f; }
+        public void ResetWakes() { wakeI = wakeIv = wakeK = wakeKv = Vector2.zero; haveLast = false; lastT = -1f; dirtyWind = true; }
 
         /// <summary>Advance to time t (dt since the last step) and publish everything. Deterministic for a given sequence.</summary>
         public void LiveStep(float t, float dt)
         {
             Ensure();
+            float targetMood = TargetMoodScale();
+            if (Application.isPlaying)
+            {
+                float udt = Mathf.Min(Time.unscaledDeltaTime, 0.05f);
+                if (Mathf.Abs(moodScale - targetMood) > 1e-4f)
+                {
+                    moodScale = Mathf.Lerp(moodScale, targetMood, 1f - Mathf.Exp(-udt * 3.5f));
+                    if (Mathf.Abs(moodScale - targetMood) <= 1e-3f) moodScale = targetMood;
+                    dirtyWind = true;
+                }
+            }
+            else moodScale = targetMood;
+
+            float eff = EffectiveCalm;
+            if (Mathf.Abs(eff - lastCalmSent) > 1e-4f) dirtyWind = true;
+            // While paused (dt <= 0) and wind mood has settled, avoid re-sampling 256 points & uploading texture every frame
+            if (Application.isPlaying && dt <= 0f && haveLast && !dirtyWind)
+            {
+                WorldPauseClock.Push(t);
+                return;
+            }
+            dirtyWind = false;
+            lastCalmSent = eff;
+
             var ws = WindService.Instance != null ? WindService.Instance : FindFirstObjectByType<WindService>();
             var field = ws != null ? ws.Field : null;
             double simT = ws != null ? ws.SimTime : t;
@@ -89,12 +149,13 @@ namespace Ochrebound.Game.World
             // the street's wind: gust bands travelling left to right, sampled along the walkway's height (no wakes:
             // the shaders add the children's push themselves, locally)
             float baseS = Mathf.Max(0.1f, field.S.BaseStrength), y = 4f;
-            var keep = field.StrengthScale; field.StrengthScale = keep * Calm * Altitude;
+            float wakeCalm = Calm * (Application.isPlaying && SettingsService.Current != null && SettingsService.Current.ReducedMotion ? 0f : 1f);
+            var keep = field.StrengthScale; field.StrengthScale = keep * eff;
             for (int i = 0; i < N; i++)
             {
                 float x = WorldX0 + WorldWidth * i / (N - 1f);
                 Vec2 v = SampleNoWake(field, new Vec2(x, y), simT);
-                var air = new Vector2(v.X, v.Y) + Shock(x, t) * baseS;          // a Giant's pressure front rolling outward
+                var air = new Vector2(v.X, v.Y) + Shock(x, t) * (baseS * wakeCalm);   // a Giant's pressure front rolling outward
                 row[i] = new Color(Vector2.Dot(air, Dir(field)) / baseS, air.y / baseS, 0f, 1f);
             }
             shockNow = t;
@@ -112,11 +173,12 @@ namespace Ochrebound.Game.World
             var d = Dir(field);
             Shader.SetGlobalVector(DirId, new Vector4(d.x, d.y, 0f, 0f));
             Shader.SetGlobalVector(PosId, new Vector4(pI.x, pI.y, pK.x, pK.y));
-            Shader.SetGlobalVector(VelId, new Vector4(wakeI.x, wakeI.y, wakeK.x, wakeK.y) * Calm);
+            Shader.SetGlobalVector(VelId, new Vector4(wakeI.x, wakeI.y, wakeK.x, wakeK.y) * wakeCalm);
             Shader.SetGlobalVector(CloudId, new Vector4(CloudScale, CloudDrift.x, CloudDrift.y, t));
             if (CloudNoise != null) Shader.SetGlobalTexture(CloudTexId, CloudNoise);
-            // the older single vector (WindService's), kept coherent for every shader that still reads it
-            Shader.SetGlobalVector(WindId, new Vector4(Mathf.Clamp(gustHere, 0.2f, 2.2f) * Calm, d.x >= 0f ? 1f : -1f, t, 0f));
+            // the older single vector (WindService's), kept coherent for every shader that still reads it (0 when Still / ReducedMotion)
+            float legacyStrength = eff <= 1e-4f ? 0f : Mathf.Clamp(gustHere, 0.2f, 2.8f);
+            Shader.SetGlobalVector(WindId, new Vector4(legacyStrength, d.x >= 0f ? 1f : -1f, t, 0f));
         }
 
         WindField fallback;
@@ -161,7 +223,7 @@ namespace Ochrebound.Game.World
             var ws = WindService.Instance;
             if (ws == null || ws.Field == null) return new Vector2(1f, 0f);
             var v = ws.Field.Sample(new Vec2(p.x, p.y), ws.SimTime);
-            float calm = (Instance != null ? Instance.Calm : 1f) * Altitude;
+            float calm = Instance != null ? Instance.EffectiveCalm : Altitude;
             return (new Vector2(v.X, v.Y) + Shock(p.x, shockNow) * ws.Field.S.BaseStrength) * calm;
         }
 

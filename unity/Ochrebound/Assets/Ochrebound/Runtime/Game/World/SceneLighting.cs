@@ -1,3 +1,4 @@
+using Ochrebound.Core.Settings;
 using UnityEngine;
 using UnityEngine.Rendering.Universal;
 
@@ -7,10 +8,12 @@ namespace Ochrebound.Game.World
     /// One sun for the whole frame (owner's Painterly 2D Environment Revamp, "shared scene lighting controller"): the
     /// lighting bible's numbers (art/spec/world/lighting_bible.json, copied in by the scene builder) drive the Global
     /// ambient light (blend style 0), the Global sun light (blend style 2, Multiply with Mask R: the painted world reads
-    /// its sun term from its mask, Ishia and Kai have no mask and stand fully in the sun), the heroes' warm rim light,
-    /// and the shader globals the sun shafts and the giants' haze read. Ishia and Kai are baked sprites, so URP's 2D
-    /// lights already reach them: no camera stacking is needed to keep the heroes and the world under one light.
-    /// Applies once (and again when a value changes in the inspector); nothing runs per frame.
+    /// its sun term from its mask, Ishia and Kai have no mask and stand fully in the sun), the heroes' warm rim lights
+    /// (both Ishia's and Kai's, tracking the children and the true solar azimuth across the full 64 m street), the
+    /// camera-tracked directional key light for normal-mapped stone relief, the hearths' cohesive warmth, and the shader
+    /// globals read by WorldLit, LightShaft, OchreShadowSystem, and CinemaPrint.
+    /// Supports the four painterly Hours of the Quarter (0 Golden Afternoon [authored default], 1 Early Morning,
+    /// 2 Amber Dusk, 3 Silver Overcast), gliding smoothly across all lights, shafts, shadows, distant haze, and film stock.
     /// </summary>
     [ExecuteAlways]
     public sealed class SceneLighting : MonoBehaviour
@@ -24,16 +27,287 @@ namespace Ochrebound.Game.World
         [Range(0, 2)] public float SunStrength = 1f, AmbientStrength = 1f;
         [Range(0, 2)] public float RimStrength = 0.55f;
 
+        // Live Hour-of-the-Quarter lighting state read by LightShaft, OchreShadowSystem, and CinemaPrintFeature
+        public Color ShaftTint { get; private set; } = new Color(1f, 0.88f, 0.66f);
+        public float ShaftStrength { get; private set; } = 1f;
+        public float ShaftAngleBias { get; private set; }
+        public float ShadowSkew { get; private set; } = 0.62f;
+        public float ShadowAlphaScale { get; private set; } = 1f;
+        public Color ShadowCool { get; private set; } = new Color(0.22f, 0.20f, 0.30f);
+        public Color ShadowHot { get; private set; } = new Color(0.36f, 0.22f, 0.16f);
+        public float PrintWarmShift { get; private set; }
+        public float PrintAirShift { get; private set; }
+        public int CurrentHour => targetHour;
+
         static readonly int SunId = Shader.PropertyToID("_OchreSunColor");
         static readonly int SunDirId = Shader.PropertyToID("_OchreSunDir");
         static readonly int HazeId = Shader.PropertyToID("_OchreHazeColor");
+        static readonly int HazeShiftId = Shader.PropertyToID("_OchreHazeShift");
         static readonly int RimId = Shader.PropertyToID("_OchreRimColor");
 
         public static SceneLighting Instance { get; private set; }
 
-        void OnEnable() { Instance = this; Apply(); }
-        void OnValidate() { Apply(); }
-        void OnDisable() { if (Instance == this) Instance = null; }
+        public static string HourName(int hour) => hour switch
+        {
+            GameSettings.SunMorning => "Early Morning",
+            GameSettings.SunDusk => "Amber Dusk",
+            GameSettings.SunOvercast => "Silver Overcast",
+            _ => "Golden Afternoon",
+        };
+
+        struct HourPreset
+        {
+            public Color Ambient, Sun, Rim, Haze, Shaft, ShadowCool, ShadowHot, KeyColor;
+            public Vector3 SunDir;
+            public float AmbientStr, SunStr, RimStr, KeyMul;
+            public float ShaftStr, ShaftBias, ShadowSkew, ShadowAlpha;
+            public float HazeShift, PrintWarm, PrintAir, HearthBoost;
+        }
+
+        // Authored Golden Afternoon values captured from the scene so default (SunHour = 0) stays 100% bit-identical
+        bool capturedAuthored;
+        HourPreset authored;
+        HourPreset cur;
+        int targetHour;
+
+        // Dynamic scene light references (discovered once on play)
+        Light2D keyLight, kaiRim, doorLight, forgeLight, ovenLight;
+        LightFollow heroRimFollow;
+        Transform kaiTarget;
+        float keyBaseY = 12.61f, keyBaseIntensity = 0.16f;
+        float kaiRimRatio = 1.09f;
+        float doorBaseIntensity = -1f, forgeBaseIntensity = -1f, ovenBaseIntensity = -1f;
+        float heroRimBaseOffsetX = -0.95f;
+        bool lightsBound;
+
+        void CaptureAuthored()
+        {
+            if (capturedAuthored) return;
+            capturedAuthored = true;
+            authored = new HourPreset
+            {
+                Ambient = AmbientColor, AmbientStr = AmbientStrength,
+                Sun = SunColor, SunStr = SunStrength,
+                Rim = RimColor, RimStr = RimStrength,
+                Haze = HazeColor, HazeShift = 0f,
+                SunDir = SunDirection,
+                KeyColor = new Color(1f, 0.86f, 0.62f), KeyMul = 1f,
+                Shaft = new Color(1f, 0.88f, 0.66f), ShaftStr = 1f, ShaftBias = 0f,
+                ShadowSkew = 0.62f, ShadowAlpha = 1f,
+                ShadowCool = new Color(0.22f, 0.20f, 0.30f), ShadowHot = new Color(0.36f, 0.22f, 0.16f),
+                PrintWarm = 0f, PrintAir = 0f, HearthBoost = 1f,
+            };
+            cur = authored;
+        }
+
+        HourPreset PresetFor(int hour)
+        {
+            CaptureAuthored();
+            switch (hour)
+            {
+                case GameSettings.SunMorning:
+                    return new HourPreset
+                    {
+                        Ambient = new Color(0.56f, 0.58f, 0.82f), AmbientStr = 1.05f,
+                        Sun = new Color(0.62f, 0.53f, 0.36f), SunStr = 0.92f,
+                        Rim = new Color(1.00f, 0.90f, 0.76f), RimStr = 0.52f,
+                        Haze = new Color(0.93f, 0.90f, 0.88f), HazeShift = 0.58f,
+                        SunDir = new Vector3(0.58f, 0.50f, 0.64f),
+                        KeyColor = new Color(1.00f, 0.92f, 0.80f), KeyMul = 0.95f,
+                        Shaft = new Color(1.00f, 0.93f, 0.82f), ShaftStr = 0.92f, ShaftBias = -16f,
+                        ShadowSkew = -0.56f, ShadowAlpha = 0.86f,
+                        ShadowCool = new Color(0.20f, 0.23f, 0.36f), ShadowHot = new Color(0.34f, 0.24f, 0.20f),
+                        PrintWarm = -0.35f, PrintAir = 0.22f, HearthBoost = 1.05f,
+                    };
+                case GameSettings.SunDusk:
+                    return new HourPreset
+                    {
+                        Ambient = new Color(0.39f, 0.36f, 0.64f), AmbientStr = 0.94f,
+                        Sun = new Color(0.68f, 0.38f, 0.14f), SunStr = 1.12f,
+                        Rim = new Color(1.00f, 0.66f, 0.32f), RimStr = 0.78f,
+                        Haze = new Color(0.94f, 0.74f, 0.58f), HazeShift = 0.64f,
+                        SunDir = new Vector3(-0.84f, 0.25f, 0.48f),
+                        KeyColor = new Color(1.00f, 0.66f, 0.34f), KeyMul = 1.25f,
+                        Shaft = new Color(1.00f, 0.72f, 0.40f), ShaftStr = 1.26f, ShaftBias = 12f,
+                        ShadowSkew = 1.06f, ShadowAlpha = 1.12f,
+                        ShadowCool = new Color(0.17f, 0.14f, 0.28f), ShadowHot = new Color(0.42f, 0.20f, 0.12f),
+                        PrintWarm = 0.85f, PrintAir = -0.08f, HearthBoost = 1.55f,
+                    };
+                case GameSettings.SunOvercast:
+                    return new HourPreset
+                    {
+                        Ambient = new Color(0.60f, 0.62f, 0.74f), AmbientStr = 1.12f,
+                        Sun = new Color(0.36f, 0.37f, 0.42f), SunStr = 0.58f,
+                        Rim = new Color(0.86f, 0.88f, 0.94f), RimStr = 0.30f,
+                        Haze = new Color(0.84f, 0.86f, 0.89f), HazeShift = 0.62f,
+                        SunDir = new Vector3(-0.28f, 0.78f, 0.56f),
+                        KeyColor = new Color(0.84f, 0.87f, 0.92f), KeyMul = 0.48f,
+                        Shaft = new Color(0.92f, 0.93f, 0.96f), ShaftStr = 0.24f, ShaftBias = -6f,
+                        ShadowSkew = 0.26f, ShadowAlpha = 0.52f,
+                        ShadowCool = new Color(0.26f, 0.28f, 0.34f), ShadowHot = new Color(0.34f, 0.24f, 0.18f),
+                        PrintWarm = -0.58f, PrintAir = -0.45f, HearthBoost = 1.30f,
+                    };
+                default:
+                    return authored;
+            }
+        }
+
+        static HourPreset Lerp(in HourPreset a, in HourPreset b, float t) => new HourPreset
+        {
+            Ambient = Color.Lerp(a.Ambient, b.Ambient, t),
+            AmbientStr = Mathf.Lerp(a.AmbientStr, b.AmbientStr, t),
+            Sun = Color.Lerp(a.Sun, b.Sun, t),
+            SunStr = Mathf.Lerp(a.SunStr, b.SunStr, t),
+            Rim = Color.Lerp(a.Rim, b.Rim, t),
+            RimStr = Mathf.Lerp(a.RimStr, b.RimStr, t),
+            Haze = Color.Lerp(a.Haze, b.Haze, t),
+            HazeShift = Mathf.Lerp(a.HazeShift, b.HazeShift, t),
+            SunDir = Vector3.Lerp(a.SunDir, b.SunDir, t),
+            KeyColor = Color.Lerp(a.KeyColor, b.KeyColor, t),
+            KeyMul = Mathf.Lerp(a.KeyMul, b.KeyMul, t),
+            Shaft = Color.Lerp(a.Shaft, b.Shaft, t),
+            ShaftStr = Mathf.Lerp(a.ShaftStr, b.ShaftStr, t),
+            ShaftBias = Mathf.Lerp(a.ShaftBias, b.ShaftBias, t),
+            ShadowSkew = Mathf.Lerp(a.ShadowSkew, b.ShadowSkew, t),
+            ShadowAlpha = Mathf.Lerp(a.ShadowAlpha, b.ShadowAlpha, t),
+            ShadowCool = Color.Lerp(a.ShadowCool, b.ShadowCool, t),
+            ShadowHot = Color.Lerp(a.ShadowHot, b.ShadowHot, t),
+            PrintWarm = Mathf.Lerp(a.PrintWarm, b.PrintWarm, t),
+            PrintAir = Mathf.Lerp(a.PrintAir, b.PrintAir, t),
+            HearthBoost = Mathf.Lerp(a.HearthBoost, b.HearthBoost, t),
+        };
+
+        void OnEnable()
+        {
+            Instance = this;
+            CaptureAuthored();
+            if (Application.isPlaying)
+            {
+                targetHour = LaunchArgs.Automated ? GameSettings.SunAfternoon : (SettingsService.Current != null ? SettingsService.Current.SunHour : GameSettings.SunAfternoon);
+                cur = PresetFor(targetHour);
+                SettingsService.Changed += OnSettingsChanged;
+                BindSceneLights();
+                ApplyPreset(cur);
+            }
+            else
+            {
+                Shader.SetGlobalFloat(HazeShiftId, 0f);
+                Apply();
+            }
+        }
+
+        void OnValidate() { if (!Application.isPlaying) Apply(); }
+
+        void OnDisable()
+        {
+            if (Application.isPlaying) SettingsService.Changed -= OnSettingsChanged;
+            Shader.SetGlobalFloat(HazeShiftId, 0f);
+            if (Instance == this) Instance = null;
+        }
+
+        void OnSettingsChanged()
+        {
+            if (LaunchArgs.Automated) return;
+            targetHour = SettingsService.Current != null ? SettingsService.Current.SunHour : GameSettings.SunAfternoon;
+        }
+
+        void BindSceneLights()
+        {
+            if (lightsBound) return;
+            lightsBound = true;
+            if (Rim != null)
+            {
+                heroRimFollow = Rim.GetComponent<LightFollow>();
+                if (heroRimFollow != null) heroRimBaseOffsetX = Mathf.Abs(heroRimFollow.Offset.x);
+            }
+            var keyGo = GameObject.Find("Key (afternoon sun, upper left)");
+            if (keyGo != null)
+            {
+                keyLight = keyGo.GetComponent<Light2D>();
+                keyBaseY = keyGo.transform.position.y;
+                if (keyLight != null) keyBaseIntensity = keyLight.intensity;
+            }
+            var kaiRimGo = GameObject.Find("Kai rim (sun side)");
+            if (kaiRimGo != null)
+            {
+                kaiRim = kaiRimGo.GetComponent<Light2D>();
+                if (kaiRim != null && RimStrength > 1e-3f) kaiRimRatio = kaiRim.intensity / RimStrength;
+            }
+            foreach (var pc in FindObjectsByType<PlatformerController>(FindObjectsSortMode.None))
+            {
+                if (pc.GetComponent<Companion>() != null) { kaiTarget = pc.Visual != null ? pc.Visual : pc.transform; break; }
+            }
+            var dw = GameObject.Find("The Door's warmth");
+            if (dw != null) { doorLight = dw.GetComponent<Light2D>(); if (doorLight != null) doorBaseIntensity = doorLight.intensity; }
+            var ff = GameObject.Find("Forge fire");
+            if (ff != null) { forgeLight = ff.GetComponent<Light2D>(); if (forgeLight != null) forgeBaseIntensity = forgeLight.intensity; }
+            var of = GameObject.Find("Oven fire");
+            if (of != null) { ovenLight = of.GetComponent<Light2D>(); if (ovenLight != null) ovenBaseIntensity = ovenLight.intensity; }
+        }
+
+        void LateUpdate()
+        {
+            if (!Application.isPlaying) return;
+            if (!lightsBound) BindSceneLights();
+            var goal = PresetFor(targetHour);
+            float udt = Mathf.Min(Time.unscaledDeltaTime, 0.05f);
+            float blend = 1f - Mathf.Exp(-udt * 3.0f);
+            cur = Lerp(cur, goal, blend);
+            ApplyPreset(cur);
+            UpdateDynamicLights();
+        }
+
+        void UpdateDynamicLights()
+        {
+            float sunSide = Mathf.Clamp(cur.SunDir.x / 0.655f, -1f, 1f);
+            // Track Camera.main with the directional key light so normal-mapped stone relief holds across all 64 m of the street
+            var cam = Camera.main;
+            if (keyLight != null && cam != null)
+            {
+                float targetX = cam.transform.position.x + cur.SunDir.x * 16f;
+                float targetY = keyBaseY + (cur.SunDir.y - 0.459f) * 5.5f;
+                keyLight.transform.position = new Vector3(targetX, targetY, keyLight.transform.position.z);
+                keyLight.color = cur.KeyColor;
+                keyLight.intensity = keyBaseIntensity * cur.KeyMul;
+            }
+            // Keep both Ishia's and Kai's sun-side rim lights aligned with the current solar azimuth across the full street
+            if (heroRimFollow != null)
+                heroRimFollow.Offset = new Vector2(sunSide * heroRimBaseOffsetX, heroRimFollow.Offset.y);
+            if (kaiRim != null)
+            {
+                kaiRim.color = cur.Rim;
+                kaiRim.intensity = cur.RimStr * kaiRimRatio;
+                if (kaiTarget != null && kaiRim.transform.parent == null)
+                {
+                    var kp = kaiTarget.position;
+                    kaiRim.transform.position = new Vector3(kp.x + sunSide * 0.85f, kp.y + 1.55f, kaiRim.transform.position.z);
+                }
+            }
+            // Gentle hearth warmth: slow organic breath at the Door + StreetInspections E-pulse + Dusk/Overcast hearth boost
+            float now = LiveClock.Time;
+            bool calm = SettingsService.Current != null && SettingsService.Current.ReducedMotion;
+            float breath = calm ? 1f : 1f + 0.065f * Mathf.Sin(now * 1.15f) + 0.03f * Mathf.Sin(now * 2.71f + 0.9f);
+            if (doorLight != null && doorBaseIntensity >= 0f)
+                doorLight.intensity = doorBaseIntensity * (cur.HearthBoost * breath + StreetInspections.DoorPulseBoost);
+            if (forgeLight != null && forgeBaseIntensity >= 0f)
+                forgeLight.intensity = forgeBaseIntensity * cur.HearthBoost * (calm ? 1f : 1f + 0.05f * Mathf.Sin(now * 3.8f));
+            if (ovenLight != null && ovenBaseIntensity >= 0f)
+                ovenLight.intensity = ovenBaseIntensity * cur.HearthBoost * (calm ? 1f : 1f + 0.04f * Mathf.Sin(now * 2.4f + 1.3f));
+        }
+
+        void ApplyPreset(in HourPreset p)
+        {
+            AmbientColor = p.Ambient; AmbientStrength = p.AmbientStr;
+            SunColor = p.Sun; SunStrength = p.SunStr;
+            RimColor = p.Rim; RimStrength = p.RimStr;
+            HazeColor = p.Haze; SunDirection = p.SunDir;
+            ShaftTint = p.Shaft; ShaftStrength = p.ShaftStr; ShaftAngleBias = p.ShaftBias;
+            ShadowSkew = p.ShadowSkew; ShadowAlphaScale = p.ShadowAlpha;
+            ShadowCool = p.ShadowCool; ShadowHot = p.ShadowHot;
+            PrintWarmShift = p.PrintWarm; PrintAirShift = p.PrintAir;
+            Shader.SetGlobalFloat(HazeShiftId, p.HazeShift);
+            Apply();
+        }
 
         /// <summary>Screen-space direction the light travels in (down and to the right): for the sun shafts.</summary>
         public Vector2 ShaftDirection => new Vector2(-SunDirection.x, -SunDirection.y).normalized;

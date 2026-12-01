@@ -147,6 +147,9 @@ namespace Ochrebound.Game.Performance
             Changed?.Invoke();
         }
 
+        /// <summary>Re-apply scene budgets (called when AmbientDirector initializes after scene load).</summary>
+        public static void RefreshScene() { if (Instance != null) Instance.ApplyScene(); }
+
         /// <summary>Background life in the street: artisans at once, ambient particle rates.</summary>
         void ApplyScene()
         {
@@ -188,20 +191,33 @@ namespace Ochrebound.Game.Performance
 #endif
         }
 
-        void ApplyDpr()
+        void ApplyDpr(bool force = false)
         {
 #if UNITY_WEBGL && !UNITY_EDITOR
             float d = Current.MaxDevicePixelRatio;
-            if (Mathf.Abs(d - lastDpr) > 0.001f) { lastDpr = d; try { OchreSetMaxDpr(d); } catch (Exception e) { Ochrebound.Core.Diag.Fallback("web canvas pixel ratio", e); } }
+            if (force || Mathf.Abs(d - lastDpr) > 0.001f) { lastDpr = d; try { OchreSetMaxDpr(d); } catch (Exception e) { Ochrebound.Core.Diag.Fallback("web canvas pixel ratio", e); } }
 #endif
         }
 
-        /// <summary>A tier's frame budget (s): its cap; VSync counts as the display's rate but never asks more than 60 fps.</summary>
+        /// <summary>A tier's real paced frame budget (s): accounts for whole-refresh swap pacing so 45 fps on a 60 Hz display
+        /// (SwapInterval = 2 -> 30 fps) is judged against 33.3 ms rather than falsely demoting Laptop Cool to Eco.</summary>
         static float Budget(int cap)
         {
-            if (cap > 0) return 1f / cap;
             float hz = HardwareProfiler.DisplayHz;
-            return 1f / Mathf.Clamp(hz > 1f ? hz : 60f, 30f, 60f);
+            float safeHz = hz > 1f ? hz : 60f;
+#if UNITY_WEBGL && !UNITY_EDITOR
+            int n = cap <= 0 ? 1 : HardwareClassifier.SwapInterval(safeHz, cap);
+            return n / safeHz;
+#else
+            if (cap > 0)
+            {
+                int n = HardwareClassifier.SwapInterval(safeHz, cap);
+                float rate = safeHz / n;
+                if (n <= 4 && Mathf.Abs(rate - cap) <= cap * 0.2f * (1f + HardwareClassifier.HzSlack)) return n / safeHz;
+                return 1f / cap;
+            }
+            return 1f / Mathf.Clamp(safeHz, 30f, 60f);
+#endif
         }
 
         /// <summary>The last frame's real work (s): the larger of the main thread's work (without the wait for present), the
@@ -228,6 +244,10 @@ namespace Ochrebound.Game.Performance
         public void PageOptions(string json) => WebOptions.FromPage(json, false);
         /// <summary>Web: the page's ledger is showing a change that is not saved yet (applied, never written).</summary>
         public void PagePreview(string json) => WebOptions.FromPage(json, true);
+        /// <summary>Web: window blurred or tab hidden (clear held input state immediately so keys never stick).</summary>
+        public void PageBlur(string _) => Ochrebound.Game.InputGuard.TriggerFocusReset("page blur");
+        /// <summary>Web: browser DPR or display zoom changed (re-apply canvas DPR ceiling).</summary>
+        public void PageDpr(string _) => ApplyDpr(force: true);
 
         void Update()
         {

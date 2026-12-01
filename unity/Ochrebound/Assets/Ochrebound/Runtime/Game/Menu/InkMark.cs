@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -15,30 +16,40 @@ namespace Ochrebound.Game.Menu
     {
         public const float ShowAfter = 0.4f, MinShown = 0.3f, Fade = 0.16f, Turn = 1.3f, Size = 26f;
         static InkMark instance;
-        static int pending, nextToken = 1;
+        static readonly HashSet<int> active = new HashSet<int>();
+        static int nextToken = 1;
         static float since = -1f, shownAt = -1f;
-        CanvasGroup group; RectTransform ring; float alpha; Canvas canvas;
+        CanvasGroup group; RectTransform ring; float alpha; Canvas canvas; CanvasScaler scaler;
 
         /// <summary>QA: how many actions are running, and whether the mark is on screen.</summary>
-        public static int Pending => pending;
+        public static int Pending => active.Count;
         public static bool Visible => instance != null && instance.alpha > 0.01f;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-        static void ResetStatics() { instance = null; pending = 0; nextToken = 1; since = shownAt = -1f; }
+        static void ResetStatics()
+        {
+            instance = null; active.Clear(); nextToken = 1; since = shownAt = -1f;
+            if (ringTex != null) { Destroy(ringTex); ringTex = null; }
+            Application.quitting -= ReleaseTexture;
+            Application.quitting += ReleaseTexture;
+        }
+
+        static void ReleaseTexture() { if (ringTex != null) { Destroy(ringTex); ringTex = null; } }
 
         /// <summary>An action starts; the returned token ends it.</summary>
         public static int Begin()
         {
             Ensure();
-            if (pending++ == 0) since = Time.unscaledTime;
-            return nextToken++;
+            int tok = nextToken++;
+            if (active.Count == 0) since = Time.unscaledTime;
+            active.Add(tok);
+            return tok;
         }
 
         public static void End(int token)
         {
             if (token <= 0) { Debug.LogWarning("[Ochrebound] ink mark: an action ended that never began"); return; }
-            if (pending <= 0) { Debug.LogWarning("[Ochrebound] ink mark: more actions ended than began"); pending = 0; return; }
-            pending--;
+            if (!active.Remove(token)) Debug.LogWarning("[Ochrebound] ink mark: token ended twice or never began (" + token + ")");
         }
 
         static void Ensure()
@@ -53,8 +64,8 @@ namespace Ochrebound.Game.Menu
         {
             var c = canvas = gameObject.AddComponent<Canvas>(); c.renderMode = RenderMode.ScreenSpaceOverlay; c.sortingOrder = 1100;   // over the menu (1000)
             c.enabled = false;                                                // nothing drawn until the mark shows
-            var sc = gameObject.AddComponent<CanvasScaler>(); sc.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
-            sc.referenceResolution = new Vector2(1920f, 1080f); sc.screenMatchMode = CanvasScaler.ScreenMatchMode.MatchWidthOrHeight; sc.matchWidthOrHeight = 1f;
+            scaler = gameObject.AddComponent<CanvasScaler>(); scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
+            scaler.screenMatchMode = CanvasScaler.ScreenMatchMode.MatchWidthOrHeight; scaler.matchWidthOrHeight = 1f;
             var root = MenuUi.Rect("Mark", transform);
             root.anchorMin = root.anchorMax = root.pivot = new Vector2(1f, 0f);
             root.anchoredPosition = new Vector2(-24f, 20f); root.sizeDelta = new Vector2(44f, 44f);
@@ -64,13 +75,23 @@ namespace Ochrebound.Game.Menu
             var img = MenuUi.Raw(root, "Brush ring", RingTexture(), Color.white);
             ring = (RectTransform)img.transform;
             ring.anchorMin = ring.anchorMax = ring.pivot = new Vector2(0.5f, 0.5f); ring.anchoredPosition = Vector2.zero; ring.sizeDelta = new Vector2(Size, Size);
+            SettingsService.Changed += ApplyScale;
+            ApplyScale();
         }
 
-        void OnDestroy() { if (instance == this) instance = null; }
+        void ApplyScale()
+        {
+            if (scaler == null) return;
+            float k = Mathf.Clamp(SettingsService.Current != null ? SettingsService.Current.UiScale : 1f, 0.9f, 1.3f);
+            scaler.referenceResolution = new Vector2(1920f / k, 1080f / k);
+        }
+
+        void OnDestroy() { SettingsService.Changed -= ApplyScale; if (instance == this) instance = null; }
 
         void Update()
         {
-            float now = Time.unscaledTime, dt = Time.unscaledDeltaTime;
+            float now = Time.unscaledTime, dt = Mathf.Min(Time.unscaledDeltaTime, 0.05f);
+            int pending = active.Count;
             bool want;
             if (pending > 0) want = now - since >= ShowAfter || alpha > 0f;      // past 400 ms, or already on screen
             else want = shownAt >= 0f && now - shownAt < MinShown;             // done: hold the 300 ms out if it was shown

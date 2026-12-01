@@ -170,7 +170,7 @@ namespace Ochrebound.Game.Audio
 
         void Update()
         {
-            float dt = Time.unscaledDeltaTime;               // the pause stops the world, never the music
+            float dt = Mathf.Min(Time.unscaledDeltaTime, 0.05f);   // the pause stops the world, never the music; clamped against tab-switch spikes
             if (held) { if (lofi.isPlaying) lofi.Pause(); if (theme.isPlaying) theme.Pause(); return; }
             if (!Known || !started) return;
             float rate = 1f / (playing >= 0 && (lofiVol + themeVol) < 0.001f ? RiseSeconds : CrossSeconds);

@@ -16,7 +16,8 @@ Shader "Hidden/Ochrebound/ShadowCoverage"
         HLSLINCLUDE
         #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
         TEXTURE2D(_MainTex); SAMPLER(sampler_MainTex);
-        CBUFFER_START(UnityPerMaterial) float4 _BlurStep; CBUFFER_END
+        // Global blur step set per-blit via CommandBuffer.SetGlobalVector (must sit outside UnityPerMaterial for SRP Batcher).
+        float4 _BlurStep;
         struct A { float3 p : POSITION; float4 c : COLOR; float2 uv : TEXCOORD0; };
         struct V { float4 p : SV_POSITION; float4 c : COLOR; float2 uv : TEXCOORD0; };
         V vert(A v) { V o; o.p = TransformWorldToHClip(v.p); o.c = v.c; o.uv = v.uv; return o; }

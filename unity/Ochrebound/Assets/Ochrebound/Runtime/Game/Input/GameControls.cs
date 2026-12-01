@@ -64,12 +64,16 @@ namespace Ochrebound.Game
             return "";
         }
 
+        static InputActionRebindingExtensions.RebindingOperation activeRebind;
+
         /// <summary>Make sure the play controls are listening. Anything that resets the input system (a test fixture, a
         /// device reset) can leave the map enabled but bound to nothing, so when no binding resolves to a device that
-        /// exists, the map is built again, keeping the player's rebinding.</summary>
+        /// exists, the map is built again, keeping the player's rebinding. Never toggles an already-enabled map (which
+        /// would drop held keys) or interrupts an active interactive rebind.</summary>
         public static void Ensure()
         {
-            Map.Disable(); Map.Enable();
+            if (activeRebind != null) return;
+            if (!Map.enabled) Map.Enable();
             bool anyDevice = Keyboard.current != null || Gamepad.current != null;
             if (!anyDevice || Jump.controls.Count > 0) return;
             string overrides = Map.SaveBindingOverridesAsJson();
@@ -86,15 +90,27 @@ namespace Ochrebound.Game
             if (!string.IsNullOrEmpty(json)) { try { Map.LoadBindingOverridesFromJson(json); } catch (Exception e) { Debug.LogWarning("Ochrebound: ignoring damaged key bindings: " + e.Message); } }
         }
 
+        /// <summary>Cancel and dispose any in-flight interactive rebind, restoring the play action map cleanly.</summary>
+        public static void CancelRebind()
+        {
+            var op = activeRebind;
+            if (op == null) return;
+            activeRebind = null;
+            op.Cancel();
+            op.Dispose();
+            if (!Map.enabled) Map.Enable();
+        }
+
         /// <summary>Listen for the next key for a row; Esc cancels. The map is off while listening.</summary>
         public static void Rebind(Row r, Action done)
         {
+            CancelRebind();
             Map.Disable();
-            r.Action.PerformInteractiveRebinding(r.Binding)
+            activeRebind = r.Action.PerformInteractiveRebinding(r.Binding)
                 .WithControlsHavingToMatchPath("<Keyboard>")
                 .WithCancelingThrough("<Keyboard>/escape")
-                .OnComplete(op => { op.Dispose(); Map.Enable(); done?.Invoke(); })
-                .OnCancel(op => { op.Dispose(); Map.Enable(); done?.Invoke(); })
+                .OnComplete(op => { if (activeRebind == op) activeRebind = null; op.Dispose(); Map.Enable(); done?.Invoke(); })
+                .OnCancel(op => { if (activeRebind == op) activeRebind = null; op.Dispose(); Map.Enable(); done?.Invoke(); })
                 .Start();
         }
     }

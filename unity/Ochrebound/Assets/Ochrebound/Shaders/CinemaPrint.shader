@@ -25,7 +25,7 @@ Shader "Hidden/Ochrebound/CinemaPrint"
         float4 _PrintParams;        // halation strength, print S, grain amplitude, grain colour share
         float4 _PrintTint;          // halation colour (film's red layer bleeds first)
         float4 _PrintGrainOffset;   // this 24th of a second's grain offset (grain texels), floor of the grain response
-        float4 _PrintDread;         // x: a giant's laugh 0..1, y: the dry warm air toward the Eastern Scar 0..1
+        float4 _PrintDread;         // x: giant laugh 0..1, y: Eastern Scar dry air 0..1, z: Sun Hour warmth (-1..+1), w: Sun Hour clarity (-1..+1)
         TEXTURE2D(_PrintHalo);
         TEXTURE2D(_PrintGrain);
 
@@ -96,6 +96,33 @@ Shader "Hidden/Ochrebound/CinemaPrint"
             d.r += 0.03 * air * d.r * (1 - d.r);
             d.g *= 1 - 0.008 * air;
             d.b *= 1 - 0.035 * air;
+
+            // Hour of the Quarter film-stock balance (0,0 in authored Golden Afternoon -> exact zero-op).
+            // Strictly highlight-pinned (d*(1-d) mid-tone bell + (1-L)^2 shadow floor) so whites never clip and blacks never crush.
+            float hWarm = _PrintDread.z;
+            float hClarity = _PrintDread.w;
+            if (abs(hWarm) > 1e-4 || abs(hClarity) > 1e-4)
+            {
+                float Lh = saturate(Luma(d));
+                float mid = 4.0 * Lh * (1.0 - Lh);
+                float sh = (1.0 - Lh) * (1.0 - Lh);
+                // Positive warm (Amber Dusk): rich amber mid-tones + cool twilight indigo shadow floor + slight warm deepen
+                float dusk = max(hWarm, 0.0);
+                d.r += 0.048 * dusk * d.r * (1.0 - d.r);
+                d.g -= 0.014 * dusk * mid;
+                d.b -= 0.042 * dusk * mid;
+                d += float3(-0.008, -0.004, 0.022) * (dusk * sh);
+                // Negative warm (Early Morning / Silver Overcast): luminous cool-rose or silver-slate balance
+                float cool = max(-hWarm, 0.0);
+                d.r -= 0.022 * cool * mid;
+                d.g += 0.006 * cool * mid;
+                d.b += 0.034 * cool * d.b * (1.0 - d.b);
+                // Clarity < 0 (Silver Overcast): soft painterly silver desaturation; Clarity > 0 (Early Morning): crisp rose lift
+                if (hClarity < 0.0)
+                    d = lerp(Luma(d).xxx, d, 1.0 + 0.24 * hClarity);
+                else if (hClarity > 0.0)
+                    d += float3(0.016, 0.010, 0.014) * (hClarity * mid);
+            }
 
             // grain: screen pixels -> grain texels (the grain keeps its size against the frame's height)
             float2 gp = uv * _PrintScreen.xy * _PrintScreen.z + _PrintGrainOffset.xy;

@@ -22,7 +22,7 @@ namespace Ochrebound.Game
         public static event Action Saved;
         /// <summary>Options shows its changes at once, but keeps them only when the player saves (owner, 28 Nov 2026:
         /// "when someone changes some settings give them save option"): true while what plays differs from what is saved.</summary>
-        public static bool Dirty { get { var c = Current; return saved != null && c.Serialize() != saved.Serialize(); } }
+        public static bool Dirty { get { var c = Current; return saved != null && !c.SameAs(saved); } }
         /// <summary>What the last load found (QA and the tests read it).</summary>
         public static GameSettings.LoadOutcome LastOutcome { get; private set; }
 
@@ -41,13 +41,13 @@ namespace Ochrebound.Game
             if (text == null && PlayerPrefs.HasKey(LegacyKey)) { text = PlayerPrefs.GetString(LegacyKey); source = "PlayerPrefs " + LegacyKey; }
             string gpu = Ochrebound.Game.Performance.HardwareProfiler.Profile.GpuName ?? "";
             current = GameSettings.Load(text, gpu, out var outcome);
-            saved = current.Clamped();
             LastOutcome = outcome;
             if (outcome == GameSettings.LoadOutcome.Fresh)
             {   // the oldest preference keys (before the settings file) still carry these two choices
                 current.ReducedMotion = PlayerPrefs.GetInt("ochre.reduced_motion", 0) == 1;
                 current.SoundCaptions = PlayerPrefs.GetInt("ochre.sound_captions", 0) == 1;
             }
+            saved = current.Clamped();
             switch (outcome)
             {
                 case GameSettings.LoadOutcome.ResetUnreadable:
