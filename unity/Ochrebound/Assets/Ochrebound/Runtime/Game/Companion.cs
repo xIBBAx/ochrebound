@@ -34,6 +34,7 @@ namespace Ochrebound.Game
         /// <summary>Times Kai found himself stranded (a hop, then a rejoin), for tests and the trace.</summary>
         public int Strandings { get; private set; }
         bool moving; int seenJumps = -1; float jumpAt = -1f, holdUntil = -1f; int side = -1, awaySince = -1;
+        float steadyWalk;
         CharacterAnimationDriver drawings;
 
         void Awake()
@@ -131,10 +132,15 @@ namespace Ochrebound.Game
             // her while she walks away from him, a step ahead of her, leading at her pace, while she walks back his way,
             // so he never has to pass through her to get to his place
             if (Mathf.Abs(rel) > 0.05f) side = rel > 0f ? 1 : -1;
+            // Smooth natural side-by-side pacing during calm level strolls (always strictly >= Contact + 0.12 m so zero overlap ever)
+            bool calmStroll = Mathf.Abs(lvx) > 0.45f && Leader.Contacts.Grounded && Body.Contacts.Grounded
+                              && Mathf.Abs(Body.Position.y - Leader.Position.y) < 0.12f;
+            steadyWalk = Mathf.MoveTowards(steadyWalk, calmStroll ? 1f : 0f, Time.fixedDeltaTime / (calmStroll ? 1.6f : 0.75f));
+            float liveGap = Mathf.Lerp(Gap, Mathf.Max(Contact + 0.12f, 0.97f), steadyWalk * 0.85f);
             // where she will stand: with her stick let go she is arriving at a stand BrakeTo metres on (her stopping step)
             float leaderX = Leader.Position.x;
             if (Mathf.Abs(Leader.LastInput.X) < 0.1f && Leader.BrakeTo > 0f && Mathf.Abs(lvx) > 0.01f) leaderX += Mathf.Sign(lvx) * Leader.BrakeTo;
-            float d = leaderX + side * Gap - Body.Position.x;
+            float d = leaderX + side * liveGap - Body.Position.x;
             // a street end ahead of her walk away from him: she will stop dead against it, so once his place behind where
             // she will stand is within his own stop he lets go, as if she stood there already (from his walking place a
             // step behind her, his stopping step, up to ~1.1 m, ended 0.48 m from her at the east end: Play mode, 27 Nov)

@@ -413,7 +413,13 @@ namespace Ochrebound.Game.Menu
             keptLine = MenuUi.Text(pb, "Postcard kept", Italic, 20f, Ink.A(Walnut, 0f), TextAlignmentOptions.TopLeft);
             keptLine.textWrappingMode = TextWrappingModes.Normal;
             MenuUi.At((RectTransform)keptLine.transform, new Vector2(0, 1), new Vector2(4f, -812f), new Vector2(760f, 60f));
-            pauseDrift.Add((RectTransform)pauseWords.Note.transform, () => 0f);
+            var foot = MenuUi.Text(pb, "Quiet keys", Italic, 18f, Ink.A(Walnut, 0.62f), TextAlignmentOptions.BottomLeft);
+            foot.text = "H Light   \u00B7   R Rest   \u00B7   C Beckon   \u00B7   V Frame   \u00B7   L Ledger";
+            foot.characterSpacing = 3f;
+            var fr = (RectTransform)foot.transform;
+            fr.anchorMin = fr.anchorMax = fr.pivot = new Vector2(0f, 0f);
+            fr.anchoredPosition = new Vector2(4f, 52f); fr.sizeDelta = new Vector2(820f, 28f);
+            pauseDrift.Add((RectTransform)pauseWords.Note.transform, () => 0f).Add(fr, () => 0.4f);
             for (int i = 0; i < pauseWords.Items.Count; i++) { int k = i; pauseDrift.Add(pauseWords.Items[i].Row, () => 1f + (pauseWords.Sel == k ? 0.5f : 0f) + k * 0.01f); }
             pauseDrift.Add((RectTransform)placesLine.transform, () => 2.5f).Add((RectTransform)rule.transform, () => 3f).Add((RectTransform)head.transform, () => 4f);
             pauseDrift.Snap(false);

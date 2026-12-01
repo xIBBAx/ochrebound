@@ -137,6 +137,7 @@ namespace Ochrebound.Game.Performance
             if (u != null) { u.renderScale = Current.RenderScale; u.msaaSampleCount = Mathf.Min(Current.Msaa, authoredMsaa); }   // never above the authored MSAA
             CinemaPrint.Mode = Current.Print;
             GiantActor.CullOffscreen = Current.CullOffscreenVideo;
+            ApplyShaderBudgets();
             ApplyFrameRate();
             ApplyDpr();
             ApplyScene();
@@ -145,6 +146,24 @@ namespace Ochrebound.Game.Performance
                 ? Budget(TierResolver.Resolve(ActiveTier + 1, c).FpsCap) : 0f;
             dog.Reset();
             Changed?.Invoke();
+        }
+
+        static readonly int ReliefScaleId = Shader.PropertyToID("_OchreReliefScale"), HeatScaleId = Shader.PropertyToID("_OchreHeatScale");
+
+        /// <summary>Gate shader-local architectural relief and Forge/Oven heat shimmer by tier (0 on Eco / Reduced Motion).</summary>
+        void ApplyShaderBudgets()
+        {
+            float relief = StoodDown ? 1f : ActiveTier switch
+            {
+                QualityTier.Eco => 0f,
+                QualityTier.LaptopCool => 0.65f,
+                QualityTier.Balanced => 0.85f,
+                _ => 1f,
+            };
+            bool reduced = SettingsService.Current != null && SettingsService.Current.ReducedMotion;
+            float heat = (!StoodDown && (ActiveTier == QualityTier.Eco || reduced)) ? 0f : 1f;
+            Shader.SetGlobalFloat(ReliefScaleId, relief);
+            Shader.SetGlobalFloat(HeatScaleId, heat);
         }
 
         /// <summary>Re-apply scene budgets (called when AmbientDirector initializes after scene load).</summary>

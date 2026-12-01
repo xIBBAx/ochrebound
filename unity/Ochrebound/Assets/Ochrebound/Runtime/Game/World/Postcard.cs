@@ -45,18 +45,18 @@ namespace Ochrebound.Game.World
 
         /// <summary>Render, mark and save a postcard; <paramref name="done"/> gets where it went (for the player), or null if
         /// it failed. Asynchronous: the result comes a few frames later.</summary>
-        public static void KeepAsync(Action<string> done)
+        public static void KeepAsync(Action<string> done, bool marginStamp = false, string stampCaption = null)
         {
             if (Keeping) { Debug.Log("[Ochrebound] postcard: one is being kept already; this request waits for none"); return; }
-            Runner.Get().StartCoroutine(KeepRoutine(done));
+            Runner.Get().StartCoroutine(KeepRoutine(done, marginStamp, stampCaption));
         }
 
-        static IEnumerator KeepRoutine(Action<string> done)
+        static IEnumerator KeepRoutine(Action<string> done, bool marginStamp, string stampCaption)
         {
             Keeping = true;
             int mark = InkMark.Begin();
             string where = null;
-            if (Capture(out byte[] raw, out int w, out int h))
+            if (Capture(out byte[] raw, out int w, out int h, marginStamp, stampCaption))
             {
                 string name = $"Ochrebound_postcard_{DateTime.Now:yyyyMMdd_HHmmss}.png";
                 LastSize = new Vector2Int(w, h);
@@ -102,34 +102,66 @@ namespace Ochrebound.Game.World
 #endif
         }
 
-        /// <summary>The picture: the street camera rendered once into a temporary target, the mark drawn over it, read back as
-        /// RGB24 rows (bottom row first, the layout EncodeArrayToPNG expects).</summary>
-        static bool Capture(out byte[] raw, out int w, out int h)
+        /// <summary>The picture: the street camera rendered once into a temporary target, optionally framed inside a hand-inked
+        /// parchment margin with a Cormorant district &amp; hour stamp, read back as RGB24 rows.</summary>
+        static bool Capture(out byte[] raw, out int w, out int h, bool marginStamp = false, string stampCaption = null)
         {
             raw = null; w = h = 0;
             var cam = Camera.main;
             if (cam == null) { Debug.LogWarning("[Ochrebound] postcard: no street camera to draw from"); return false; }
             w = Mathf.Min(MaxWidth, Mathf.Max(640, Screen.width)); h = Mathf.RoundToInt(w * (float)Screen.height / Mathf.Max(1, Screen.width));
             var rt = RenderTexture.GetTemporary(w, h, 24, RenderTextureFormat.ARGB32);
+            RenderTexture innerRt = null;
             var prevTarget = cam.targetTexture; var prevRect = cam.rect; var prevActive = RenderTexture.active;
             Texture2D tex = null;
             try
             {
                 cam.rect = new Rect(0f, 0f, 1f, 1f);                             // never bake pillarbox/letterbox bars into the postcard
-                cam.targetTexture = rt;
-                cam.Render();
-                cam.targetTexture = prevTarget;
-                cam.rect = prevRect;
-                RenderTexture.active = rt;
-                var mark = Resources.Load<Texture2D>("Menu/postcard_mark");
-                if (mark != null)
-                {   // the mark, lower right, a fifth of the width at most, drawn over the picture with its own alpha
-                    float mw = Mathf.Min(w * 0.28f, mark.width * (w / 1920f)), mh = mw * mark.height / mark.width;
+                if (marginStamp)
+                {
+                    int padX = Mathf.RoundToInt(w * 0.036f), padTop = Mathf.RoundToInt(h * 0.044f), padBot = Mathf.RoundToInt(h * 0.118f);
+                    int iw = Mathf.Max(320, w - padX * 2), ih = Mathf.Max(180, h - padTop - padBot);
+                    innerRt = RenderTexture.GetTemporary(iw, ih, 24, RenderTextureFormat.ARGB32);
+                    cam.targetTexture = innerRt;
+                    cam.Render();
+                    cam.targetTexture = prevTarget;
+                    cam.rect = prevRect;
+                    RenderTexture.active = rt;
+                    GL.Clear(true, true, new Color(0.953f, 0.914f, 0.863f, 1f)); // warm Ochrebound parchment (#F3E9DC)
                     GL.PushMatrix(); GL.LoadPixelMatrix(0, w, h, 0);
-                    Graphics.DrawTexture(new Rect(w - mw - w * 0.018f, h - mh - h * 0.022f, mw, mh), mark);
+                    var paper = Ink.Paper();
+                    if (paper != null) Graphics.DrawTexture(new Rect(0, 0, w, h), paper, new Rect(0, 0, w / 256f, h / 256f), 0, 0, 0, 0, new Color(0.953f, 0.914f, 0.863f, 0.45f), null);
+                    // Inner hand-inked hairline rules around the picture plate
+                    DrawBorder(padX - 3f, padTop - 3f, iw + 6f, ih + 6f, 1.5f, new Color(0.165f, 0.106f, 0.071f, 0.55f));
+                    DrawBorder(padX - 8f, padTop - 8f, iw + 16f, ih + 16f, 1f, new Color(0.345f, 0.247f, 0.188f, 0.28f));
+                    Graphics.DrawTexture(new Rect(padX, padTop, iw, ih), innerRt);
+                    var mark = Resources.Load<Texture2D>("Menu/postcard_mark");
+                    if (mark != null)
+                    {
+                        float mw = Mathf.Min(w * 0.20f, mark.width * (w / 2200f)), mh = mw * mark.height / mark.width;
+                        Graphics.DrawTexture(new Rect(w - padX - mw, h - padBot * 0.5f - mh * 0.5f, mw, mh), mark);
+                    }
                     GL.PopMatrix();
+                    RenderStampCaption(rt, w, h, padX, padBot, stampCaption);
                 }
-                else Debug.LogWarning("[Ochrebound] postcard: Resources/Menu/postcard_mark is missing: the postcard is kept without its mark");
+                else
+                {
+                    cam.targetTexture = rt;
+                    cam.Render();
+                    cam.targetTexture = prevTarget;
+                    cam.rect = prevRect;
+                    RenderTexture.active = rt;
+                    var mark = Resources.Load<Texture2D>("Menu/postcard_mark");
+                    if (mark != null)
+                    {   // the mark, lower right, a fifth of the width at most, drawn over the picture with its own alpha
+                        float mw = Mathf.Min(w * 0.28f, mark.width * (w / 1920f)), mh = mw * mark.height / mark.width;
+                        GL.PushMatrix(); GL.LoadPixelMatrix(0, w, h, 0);
+                        Graphics.DrawTexture(new Rect(w - mw - w * 0.018f, h - mh - h * 0.022f, mw, mh), mark);
+                        GL.PopMatrix();
+                    }
+                    else Debug.LogWarning("[Ochrebound] postcard: Resources/Menu/postcard_mark is missing: the postcard is kept without its mark");
+                }
+                RenderTexture.active = rt;
                 tex = new Texture2D(w, h, TextureFormat.RGB24, false);
                 tex.ReadPixels(new Rect(0, 0, w, h), 0, 0);
                 raw = tex.GetRawTextureData();                                   // a copy: the worker owns it from here
@@ -145,16 +177,73 @@ namespace Ochrebound.Game.World
                 cam.targetTexture = prevTarget;
                 cam.rect = prevRect;
                 RenderTexture.active = prevActive;
+                if (innerRt != null) RenderTexture.ReleaseTemporary(innerRt);
                 RenderTexture.ReleaseTemporary(rt);
                 if (tex != null) UnityEngine.Object.Destroy(tex);
+            }
+        }
+
+        static void DrawBorder(float x, float y, float w, float h, float t, Color c)
+        {
+            var wt = Texture2D.whiteTexture;
+            Graphics.DrawTexture(new Rect(x, y, w, t), wt, new Rect(0, 0, 1, 1), 0, 0, 0, 0, c, null);
+            Graphics.DrawTexture(new Rect(x, y + h - t, w, t), wt, new Rect(0, 0, 1, 1), 0, 0, 0, 0, c, null);
+            Graphics.DrawTexture(new Rect(x, y, t, h), wt, new Rect(0, 0, 1, 1), 0, 0, 0, 0, c, null);
+            Graphics.DrawTexture(new Rect(x + w - t, y, t, h), wt, new Rect(0, 0, 1, 1), 0, 0, 0, 0, c, null);
+        }
+
+        static void RenderStampCaption(RenderTexture rt, int w, int h, int padX, int padBot, string caption)
+        {
+            if (string.IsNullOrEmpty(caption)) return;
+            GameObject camGo = null, cvGo = null;
+            try
+            {
+                const int UiLayer = 5;
+                camGo = new GameObject("Postcard stamp cam");
+                var sc = camGo.AddComponent<Camera>();
+                sc.clearFlags = CameraClearFlags.Nothing;
+                sc.cullingMask = 1 << UiLayer;
+                sc.orthographic = true;
+                sc.nearClipPlane = 0.1f; sc.farClipPlane = 10f;
+                sc.targetTexture = rt;
+                sc.enabled = false;
+
+                cvGo = new GameObject("Postcard stamp canvas");
+                cvGo.layer = UiLayer;
+                var cv = cvGo.AddComponent<Canvas>();
+                cv.renderMode = RenderMode.ScreenSpaceCamera;
+                cv.worldCamera = sc;
+                cv.planeDistance = 1f;
+                var cs = cvGo.AddComponent<UnityEngine.UI.CanvasScaler>();
+                cs.uiScaleMode = UnityEngine.UI.CanvasScaler.ScaleMode.ScaleWithScreenSize;
+                cs.referenceResolution = new Vector2(1920f, 1080f);
+                cs.screenMatchMode = UnityEngine.UI.CanvasScaler.ScreenMatchMode.MatchWidthOrHeight;
+                cs.matchWidthOrHeight = 1f;
+
+                var style = MenuStyle.Load();
+                var txt = MenuUi.Text(cvGo.transform, "Stamp", style != null ? style.SerifItalic : null, 28f, new Color32(0x2A, 0x1B, 0x12, 0xE2), TextAlignmentOptions.MidlineLeft);
+                txt.gameObject.layer = UiLayer;
+                txt.text = caption;
+                var tr = (RectTransform)txt.transform;
+                tr.anchorMin = tr.anchorMax = new Vector2(0f, 0f); tr.pivot = new Vector2(0f, 0.5f);
+                tr.anchoredPosition = new Vector2(1920f * (padX / (float)w), 1080f * (padBot * 0.5f / h));
+                tr.sizeDelta = new Vector2(1150f, 44f);
+                Canvas.ForceUpdateCanvases();
+                sc.Render();
+            }
+            catch (Exception e) { Ochrebound.Core.Diag.Fallback("rendering postcard margin stamp", e); }
+            finally
+            {
+                if (cvGo != null) UnityEngine.Object.Destroy(cvGo);
+                if (camGo != null) UnityEngine.Object.Destroy(camGo);
             }
         }
 
         static Canvas noteCanvas; static UnityEngine.UI.CanvasScaler noteScaler;
         static UnityEngine.UI.RawImage noteBack; static TextMeshProUGUI note; static float noteAt = -99f;
 
-        /// <summary>P in the street: keep it, and say so quietly in the corner for a moment.</summary>
-        public static void KeepQuietly() => KeepAsync(Say);
+        /// <summary>P in the street (or Viewfinder): keep it, and say so quietly in the corner for a moment.</summary>
+        public static void KeepQuietly(bool marginStamp = false, string stampCaption = null) => KeepAsync(Say, marginStamp, stampCaption);
 
         static void Say(string where) => Whisper(where != null ? "Postcard kept  \u00B7  " + where : "The postcard could not be kept on this machine.");
 

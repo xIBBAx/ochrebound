@@ -260,12 +260,15 @@
   #game canvas { width: min(100vw, calc(100dvh * 21 / 9)); height: min(100dvh, calc(100vw * 9 / 16)); background: var(--night); }
   /* the quiet leaves over the Folio: a narrow or touch-only screen, a lost graphics device */
   .leaf { z-index: 8; display: grid; place-items: center; background: rgba(243,233,220,.0); font-size: calc(1vh * var(--ui)); }
-  .leaf section { width: min(64em, 88vw); padding: 4.2em 4.6em 3.6em; background: rgba(243,233,220,.94); position: relative; }
+  .leaf section { width: min(64em, 88vw); padding: 4.2em 4.6em 3.6em; background: rgba(243,233,220,.96); position: relative; }
   .leaf section::after { content: ""; position: absolute; inset: 1.4em; border: 1px solid rgba(42,27,18,.3); pointer-events: none; }
   .leaf h2 { font-size: 3em; letter-spacing: .14em; color: var(--iron); font-weight: 600; }
+  .leaf #w-shot { margin-top: 1.8em; border: 1px solid rgba(42,27,18,.28); padding: .35em; background: rgba(255,250,242,.55); }
+  .leaf #w-shot img { display: block; width: 100%; height: auto; aspect-ratio: 1200 / 630; object-fit: cover; }
   .leaf p { margin-top: 1em; font-style: italic; font-size: 2.3em; line-height: 1.35; color: var(--walnut); }
-  .leaf nav { display: flex; flex-wrap: wrap; gap: 1.2em 3.2em; margin-top: 2.4em; }
+  .leaf nav { display: flex; flex-wrap: wrap; align-items: baseline; gap: 1.2em 3.2em; margin-top: 2.2em; }
   .leaf nav .word { margin: 0; font-size: 2.2em; }
+  .leaf nav .word.quiet { font-size: 1.75em; opacity: .72; letter-spacing: .09em; }
   @media (max-width: 760px), (max-height: 520px) { .leaf, #ledger { font-size: calc(1.55vmin * var(--ui)); } .leaf section { padding: 3em 2.4em 2.6em; } }
   /* a phone reads the note at a phone's reading size (its italic at 16 px, not 14) */
   @media (max-width: 760px), (max-height: 520px) { .leaf { font-size: max(7px, calc(1.8vmin * var(--ui))); } }
@@ -325,8 +328,9 @@
 <div class="layer leaf" id="welcome" hidden>
   <section role="dialog" aria-label="Welcome">
     <h2>OCHREBOUND</h2>
-    <p id="w-say">Ochrebound is played on a computer, with a keyboard or a controller. Open this page on a desktop or a laptop, full screen or in a window of at least 1280&nbsp;by&nbsp;720.</p>
-    <nav><button class="word" id="w-copy" type="button">Copy link</button><button class="word" id="w-listen" type="button" hidden>Listen</button><button class="word" id="w-enter" type="button" hidden>Enter anyway</button></nav>
+    <figure id="w-shot" hidden><img src="menu/og-card.jpg" alt="Ochrebound: the sunlit Old Quarter of the Ochre Basin" loading="lazy"></figure>
+    <p id="w-say">Ochrebound is painted for desktop browsers, with a keyboard or a controller. Open this link on a laptop or desktop to walk the sunlit Old Quarter.</p>
+    <nav><button class="word on" id="w-copy" type="button">Copy link</button><button class="word" id="w-listen" type="button" hidden>Listen</button><button class="word quiet" id="w-enter" type="button" hidden>Try anyway</button></nav>
   </section>
 </div>
 <div class="layer leaf" id="lost" hidden>
@@ -901,7 +905,7 @@
       ["Rest, gaze", "Turn together and watch the basin in quiet company.", () => "R", null],
       ["Beckon", "Call out softly to Comma, the pigeons, swifts and moths.", () => "C", null],
       ["Hour of Day", "Cycle the sunlight across Morning, Afternoon, Dusk and Overcast.", () => "H", null],
-      ["Viewfinder", "Frame, zoom and freeze a clean Postcard view.", () => "V", null],
+      ["Viewfinder", "Frame & compose: WASD pan, Q / E zoom, Space freeze, H light, G guides, M margin, F hide, P keep.", () => "V", null],
       ["Field Ledger", "Open the street notebook of places walked and quiet notes.", () => "L  ·  Tab", null],
       ["Keep a Postcard", "A clean picture of the view, saved for you.", () => "P  ·  Y", null],
       ["Pause", "Pause the world and open this ledger.", () => "Esc  ·  Start", null],
@@ -1066,21 +1070,21 @@
     else { if (watching) markAnim.play(); markLoop(); }
   });
 
-  // ---- no dead screens: a narrow or touch-only screen; a graphics device lost; no WebGL at all ----
-  const touchOnly = window.matchMedia && window.matchMedia("(pointer: coarse)").matches && !window.matchMedia("(any-pointer: fine)").matches;
-  // A phone, or a tablet with no keyboard, is told where the basin is played, and only that: on a computer, at the size it
-  // is drawn for; nothing of the game is offered there. A computer window too small for the drawing is told that size and
-  // may still enter; the note leaves by itself once the window is made large enough. (30 Nov 2026, the owner: "if someone
-  // tries to open it in mobile then it should say to play it in desktop or ideal sizes".)
+  // ---- no dead screens: mobile / X-link landing card; a narrow screen; a graphics device lost; no WebGL at all ----
+  const coarseTouch = !!(window.matchMedia && window.matchMedia("(pointer: coarse)").matches && !window.matchMedia("(any-pointer: fine)").matches);
+  const mobileUa = /iPhone|iPad|iPod|Android|Mobile/i.test(navigator.userAgent || "") && Math.min(window.innerWidth, window.innerHeight) < 920;
+  const touchOnly = coarseTouch || mobileUa;
+  // A phone or touch tablet sees a fast, painterly landing card with a framed preview and zero WebGL download until
+  // the visitor explicitly taps "Try anyway". A small desktop window gets a clean resize note with Enter anyway.
   const SAY = {
-    touch: "Ochrebound is played on a computer, with a keyboard or a controller. Open this page on a desktop or a laptop, full screen or in a window of at least 1280\u00a0by\u00a0720.",
+    touch: "Ochrebound is painted for desktop browsers, with a keyboard or a controller. Open this link on a laptop or desktop (1280\u00a0by\u00a0720 or larger) to walk the sunlit Old Quarter.",
     small: "The basin is drawn for a larger window. Make this one bigger or go full screen: 1280\u00a0by\u00a0720 or more is best.",
     noGl: "This browser has no WebGL, so the basin cannot be drawn here. Stay with the drawing and its music, or keep the link for a computer.",
   };
-  let waived = false;   // the visitor chose to enter at this window's size
+  let waived = false;   // the visitor chose to enter anyway (small window or mobile "Try anyway")
   const cramped = () => Math.min(window.innerWidth, window.innerHeight * 16 / 9) < 960;
   function welcomeCheck() {
-    const why = touchOnly ? "touch" : hw.noGl ? "noGl" : cramped() && !waived ? "small" : null;
+    const why = (touchOnly && !waived) ? "touch" : hw.noGl ? "noGl" : (cramped() && !waived) ? "small" : null;
     const leaf = $("welcome");
     if (!why) {
       if (!leaf.hidden) {
@@ -1091,11 +1095,13 @@
       return;
     }
     $("w-say").textContent = SAY[why];
-    $("w-enter").hidden = why !== "small";
+    $("w-shot").hidden = why !== "touch";
+    $("w-enter").textContent = why === "touch" ? "Try anyway" : "Enter anyway";
+    $("w-enter").hidden = why === "noGl";
     $("w-listen").hidden = why !== "noGl";
     if (leaf.hidden) { leaf.hidden = false; drift($("words"), false); drift($("story"), false); }
   }
-  // a phone is answered at once, before its menu could be touched; a computer after its first paint (below)
+  // a phone is answered at once, before any WebGL or menu assets boot; a computer after its first paint (below)
   if (touchOnly) welcomeCheck();
   // the window made larger or smaller while the title page is up (also keeps hw.dpr current across monitor/zoom changes)
   window.addEventListener("resize", () => {

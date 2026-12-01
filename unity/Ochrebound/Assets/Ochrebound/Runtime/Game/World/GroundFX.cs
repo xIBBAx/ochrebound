@@ -70,23 +70,30 @@ namespace Ochrebound.Game.World
         static int N(int n) => n <= 0 ? 0 : Mathf.Max(1, Mathf.RoundToInt(n * Mathf.Clamp01(Ochrebound.Game.Performance.PerformanceGovernor.GroundFxDensity)));
 
         /// <summary>strength 0..1 (a strolling step ~0.3, a hard landing 1); wide: a jump's take-off or landing.</summary>
-        public void Burst(Vector2 at, float strength, int facing, FootstepSurfaceFX.Surface s, bool wide)
+        public void Burst(Vector2 at, float strength, int facing, FootstepSurfaceFX.Surface s, bool wide, FootstepSurfaceFX.Extra extra = FootstepSurfaceFX.Extra.None)
         {
             if (strength < 0.05f) return;
             float spread = wide ? 1.8f : 1f;
             switch (s)
             {
                 case FootstepSurfaceFX.Surface.Stone:
-                {   // a soft puff rolling low off the heel (behind the walker), a lighter one ahead when it is a landing
+                {   // a soft puff rolling low off the heel; subtly tinted & sized for hollow wood, damp cobbles, or quarry chalk
                     int n = N(wide ? 3 : 1);
+                    Color baseCol = (extra & FootstepSurfaceFX.Extra.Chalk) != 0 ? new Color(0.94f, 0.90f, 0.82f, 0.48f)
+                                  : (extra & FootstepSurfaceFX.Extra.Wood) != 0 ? new Color(0.76f, 0.56f, 0.34f, 0.34f)
+                                  : (extra & FootstepSurfaceFX.Extra.Damp) != 0 ? new Color(0.58f, 0.50f, 0.42f, 0.24f)
+                                  : StoneDust;
+                    float sizeMul = (extra & FootstepSurfaceFX.Extra.Chalk) != 0 ? 1.15f
+                                  : (extra & FootstepSurfaceFX.Extra.Wood) != 0 ? 0.85f
+                                  : (extra & FootstepSurfaceFX.Extra.Damp) != 0 ? 0.72f : 1f;
                     for (int k = 0; k < n; k++)
                     {
                         float dir = k == 1 ? 1f : -1f;
                         if (k == 2) dir = R(-0.3f, 0.3f);
-                        var c = StoneDust; c.a *= Mathf.Lerp(0.55f, 1f, strength);
+                        var c = baseCol; c.a *= Mathf.Lerp(0.55f, 1f, strength);
                         Spawn(Kind.Puff, at + new Vector2(dir * facing * 0.05f * spread, 0.01f),
                               new Vector2(dir * facing * R(0.16f, 0.32f) * spread * Mathf.Lerp(0.6f, 1f, strength), R(0.02f, 0.06f)),
-                              Mathf.Lerp(0.08f, 0.16f, strength) * (wide ? 1.35f : 1f), R(0.42f, 0.6f), c);
+                              Mathf.Lerp(0.08f, 0.16f, strength) * sizeMul * (wide ? 1.35f : 1f), R(0.42f, 0.6f), c);
                     }
                     break;
                 }
