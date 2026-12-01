@@ -39,7 +39,7 @@ namespace Ochrebound.Game.World
             new Zone { X0 = 2.0f, X1 = 6.5f, Adds = Extra.Wood },
             new Zone { X0 = 12.6f, X1 = 15.8f, Adds = Extra.Leaves },
             new Zone { X0 = 22.6f, X1 = 26.6f, Adds = Extra.Wood },
-            new Zone { X0 = 32.8f, X1 = 35.0f, Adds = Extra.Damp },
+            new Zone { X0 = 31.8f, X1 = 35.0f, Adds = Extra.Damp },
             new Zone { X0 = 47.0f, X1 = 61.5f, Adds = Extra.Chalk },
         };
 
