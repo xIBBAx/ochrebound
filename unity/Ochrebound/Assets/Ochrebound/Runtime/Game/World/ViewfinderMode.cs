@@ -23,19 +23,20 @@ namespace Ochrebound.Game.World
     {
         public static ViewfinderMode Instance { get; private set; }
         public static bool Active => Instance != null && Instance.active;
+        public static bool Frozen => Instance != null && Instance.active && Instance.worldFrozen;
 
-        bool active, worldFrozen, guidesOn, frameHidden;
+        bool active, worldFrozen, guidesOn, frameHidden, marginStamp;
         int openFrame = -1;
         float zoom = 1f, targetZoom = 1f;
         Vector2 focus, targetFocus;
-        float uiAlpha, guidesAlpha, shutterAlpha;
+        float uiAlpha, guidesAlpha, stampAlpha, shutterAlpha;
         bool hadPrevFreeze;
 
         Canvas canvas;
         CanvasScaler scaler;
-        CanvasGroup rootGroup, guidesGroup;
+        CanvasGroup rootGroup, guidesGroup, stampGroup;
         RawImage shutterImg, footerWash;
-        TextMeshProUGUI footerText;
+        TextMeshProUGUI footerText, stampPreviewText;
         readonly RawImage[] corners = new RawImage[8];
         readonly RawImage[] cornerHalos = new RawImage[8];
         string lastFooter;
@@ -138,6 +139,35 @@ namespace Ochrebound.Game.World
             // Warm parchment shutter breath (never blinding white flash)
             shutterImg = MenuUi.Raw(cRt, "Shutter", Texture2D.whiteTexture, Ink.A(Ink.Parchment, 0f));
             MenuUi.Stretch((RectTransform)shutterImg.transform);
+
+            // Live museum-grade parchment margin preview (toggled cleanly with M; baked onto saved PNG when active)
+            var stampRt = MenuUi.Stretch(MenuUi.Rect("Margin stamp preview", root));
+            stampGroup = stampRt.gameObject.AddComponent<CanvasGroup>();
+            stampGroup.alpha = 0f; stampGroup.interactable = false; stampGroup.blocksRaycasts = false;
+            var matCol = Ink.A(Ink.Parchment, 0.96f);
+            void MatBar(string n, Vector2 amin, Vector2 amax)
+            {
+                var r = (RectTransform)MenuUi.Raw(stampRt, n, Texture2D.whiteTexture, matCol).transform;
+                r.anchorMin = amin; r.anchorMax = amax; r.offsetMin = r.offsetMax = Vector2.zero;
+            }
+            MatBar("Mat top", new Vector2(0f, 0.956f), new Vector2(1f, 1f));
+            MatBar("Mat bottom", new Vector2(0f, 0f), new Vector2(1f, 0.118f));
+            MatBar("Mat left", new Vector2(0f, 0.118f), new Vector2(0.036f, 0.956f));
+            MatBar("Mat right", new Vector2(0.964f, 0.118f), new Vector2(1f, 0.956f));
+            // Delicate iron-gall hairline border framing the opening
+            void FrameLine(string n, Vector2 amin, Vector2 amax, Vector2 omin, Vector2 omax)
+            {
+                var r = (RectTransform)MenuUi.Raw(stampRt, n, Texture2D.whiteTexture, Ink.A(PlaceLedger.IronGallDeep, 0.50f)).transform;
+                r.anchorMin = amin; r.anchorMax = amax; r.offsetMin = omin; r.offsetMax = omax;
+            }
+            FrameLine("Rule top", new Vector2(0.036f, 0.956f), new Vector2(0.964f, 0.956f), new Vector2(-2f, 0f), new Vector2(2f, 1.5f));
+            FrameLine("Rule bottom", new Vector2(0.036f, 0.118f), new Vector2(0.964f, 0.118f), new Vector2(-2f, -1.5f), new Vector2(2f, 0f));
+            FrameLine("Rule left", new Vector2(0.036f, 0.118f), new Vector2(0.036f, 0.956f), new Vector2(-1.5f, -1.5f), new Vector2(0f, 1.5f));
+            FrameLine("Rule right", new Vector2(0.964f, 0.118f), new Vector2(0.964f, 0.956f), new Vector2(0f, -1.5f), new Vector2(1.5f, 1.5f));
+            stampPreviewText = MenuUi.Text(stampRt, "Stamp caption", style != null ? style.SerifItalic : null, 25f, Ink.A(PlaceLedger.IronGallDeep, 0.88f), TextAlignmentOptions.MidlineLeft);
+            var st = (RectTransform)stampPreviewText.transform;
+            st.anchorMin = st.anchorMax = new Vector2(0.036f, 0.076f); st.pivot = new Vector2(0f, 0.5f);
+            st.anchoredPosition = Vector2.zero; st.sizeDelta = new Vector2(960f, 36f);
         }
 
         void AddGuide(RectTransform parent, string name, Vector2 amin, Vector2 amax, Vector2 omin, Vector2 omax)
@@ -218,18 +248,27 @@ namespace Ochrebound.Game.World
             Debug.Log("[Ochrebound] viewfinder: closed");
         }
 
+        string StampCaption()
+        {
+            string place = PlaceLedger.NearestPlaceTitle(focus.x);
+            string hour = SceneLighting.HourName(SettingsService.Current != null ? SettingsService.Current.SunHour : GameSettings.SunAfternoon);
+            return $"{place}  \u00B7  {hour}";
+        }
+
         void RefreshFooter()
         {
             string hour = SceneLighting.HourName(SettingsService.Current != null ? SettingsService.Current.SunHour : GameSettings.SunAfternoon);
             string timeWord = worldFrozen ? "Frozen" : "Freeze";
-            string text = $"WASD Pan   \u00B7   Q / E Zoom   \u00B7   Space {timeWord}   \u00B7   H {hour}   \u00B7   G Guides   \u00B7   P Keep   \u00B7   Esc Back";
+            string stampWord = marginStamp ? "Stamped" : "Margin";
+            string text = $"WASD Pan  \u00B7  Q / E Zoom  \u00B7  Space {timeWord}  \u00B7  H {hour}  \u00B7  G Guides  \u00B7  M {stampWord}  \u00B7  P Keep  \u00B7  Esc Back";
+            if (stampPreviewText != null) stampPreviewText.text = StampCaption();
             if (text == lastFooter) return;
             lastFooter = text;
             footerText.text = text;
             footerText.ForceMeshUpdate();
             if (footerWash != null)
             {
-                float w = Mathf.Clamp(footerText.preferredWidth + 168f, 680f, 1740f);
+                float w = Mathf.Clamp(footerText.preferredWidth + 168f, 680f, 1820f);
                 ((RectTransform)footerWash.transform).sizeDelta = new Vector2(w, 78f);
             }
         }
@@ -262,13 +301,14 @@ namespace Ochrebound.Game.World
                     RefreshFooter();
                 }
                 if (kb != null && kb.gKey.wasPressedThisFrame) guidesOn = !guidesOn;
+                if (kb != null && kb.mKey.wasPressedThisFrame) { marginStamp = !marginStamp; RefreshFooter(); }
                 if (kb != null && (kb.fKey.wasPressedThisFrame || kb.tabKey.wasPressedThisFrame)) frameHidden = !frameHidden;
 
                 if ((kb != null && (kb.pKey.wasPressedThisFrame || kb.enterKey.wasPressedThisFrame || kb.numpadEnterKey.wasPressedThisFrame))
                     || (pad != null && (pad.buttonNorth.wasPressedThisFrame || pad.buttonSouth.wasPressedThisFrame)))
                 {
                     shutterAlpha = 1f;
-                    Postcard.KeepQuietly();
+                    Postcard.KeepQuietly(marginStamp, marginStamp ? StampCaption() : null);
                 }
 
                 // Pan & Zoom inputs (frame-rate independent, strictly clamped inside painted world bounds)
@@ -313,6 +353,7 @@ namespace Ochrebound.Game.World
             float targetUi = active && !frameHidden ? 1f : 0f;
             uiAlpha = Mathf.MoveTowards(uiAlpha, targetUi, udt / (targetUi > uiAlpha ? 0.28f : 0.20f));
             guidesAlpha = Mathf.MoveTowards(guidesAlpha, active && guidesOn && !frameHidden ? 1f : 0f, udt / 0.22f);
+            stampAlpha = Mathf.MoveTowards(stampAlpha, active && marginStamp && !frameHidden ? 1f : 0f, udt / 0.24f);
             if (shutterAlpha > 0f) shutterAlpha = Mathf.MoveTowards(shutterAlpha, 0f, udt / 0.18f);
 
             bool anyVisible = uiAlpha > 0.001f || shutterAlpha > 0.001f;
@@ -321,6 +362,23 @@ namespace Ochrebound.Game.World
             {
                 rootGroup.alpha = MenuUi.Ease(uiAlpha);
                 guidesGroup.alpha = MenuUi.Ease(guidesAlpha);
+                if (stampGroup != null)
+                {
+                    stampGroup.alpha = MenuUi.Ease(stampAlpha);
+                    if (marginStamp && stampPreviewText != null) stampPreviewText.text = StampCaption();
+                }
+                float cornerFade = 1f - MenuUi.Ease(stampAlpha);
+                for (int i = 0; i < corners.Length; i++)
+                {
+                    if (corners[i] != null) corners[i].color = Ink.A(PlaceLedger.IronGallDeep, 0.84f * cornerFade);
+                    if (cornerHalos[i] != null) cornerHalos[i].color = Ink.A(Ink.Parchment, 0.62f * cornerFade);
+                }
+                if (footerWash != null) footerWash.color = Ink.A(Ink.Parchment, Mathf.Lerp(0.88f, 0f, MenuUi.Ease(stampAlpha)));
+                if (footerText != null)
+                {
+                    var ft = (RectTransform)footerText.transform;
+                    ft.anchoredPosition = new Vector2(0f, Mathf.Lerp(44f, 24f, MenuUi.Ease(stampAlpha)));
+                }
                 float sh = Mathf.Sin(shutterAlpha * Mathf.PI) * 0.16f;
                 shutterImg.color = Ink.A(Ink.Parchment, sh);
             }

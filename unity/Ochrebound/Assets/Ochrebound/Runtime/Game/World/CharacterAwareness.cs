@@ -23,9 +23,20 @@ namespace Ochrebound.Game.World
         public int Seed = 3;
 
         System.Random rng;
-        float nextGlance, glanceUntil, forcedFrom, forcedUntil;
+        float nextGlance, glanceUntil, forcedFrom, forcedUntil, idleFor;
         string glance = "", forced = "";
         float[] lastSeen;
+        KilnSwifts swifts;
+
+        void OnEnable() { SeismicEmpowerment.TremorRolled += OnTremor; }
+        void OnDisable() { SeismicEmpowerment.TremorRolled -= OnTremor; }
+
+        void OnTremor(float originX)
+        {
+            float now = Time.time;
+            if (now < forcedUntil) return;   // a Giant laugh gaze is already active
+            Force("up", now + 0.14f, now + 1.35f);
+        }
 
         void Start()
         {
@@ -33,6 +44,7 @@ namespace Ochrebound.Game.World
             lastSeen = new float[Points != null ? Points.Length : 0];
             for (int i = 0; i < lastSeen.Length; i++) lastSeen[i] = -999f;
             nextGlance = Time.time + U(1.5f, Every.y);
+            swifts = FindAnyObjectByType<KilnSwifts>();
         }
 
         float U(float a, float b) => a + (float)rng.NextDouble() * (b - a);
@@ -46,7 +58,24 @@ namespace Ochrebound.Game.World
             float now = Time.time;
             if (now < forcedUntil && now >= forcedFrom) { Driver.Gaze = forced; return; }
             bool walking = Driver.Mode == "walk";
-            if (!walking) { Driver.Gaze = ""; glanceUntil = 0f; return; }
+            if (!walking)
+            {
+                idleFor += Mathf.Min(Time.deltaTime, 0.05f);
+                // Quiet idle awareness: after a calm beat, subtly lift gaze toward passing kiln-swifts or high aqueduct (Kai)
+                if (Driver.Mode == "idle" && !Driver.Gesturing && !StreetExpression.Busy && idleFor > 2.4f && now >= nextGlance)
+                {
+                    nextGlance = now + U(Every.x + 1.5f, Every.y + 3.5f);
+                    bool birdsUp = swifts != null && swifts.AnyLive;
+                    if (birdsUp || rng.NextDouble() < IdleLookChance * 0.85)
+                    {
+                        glance = birdsUp ? "up" : "look";
+                        glanceUntil = now + U(1.1f, 2.0f);
+                    }
+                }
+                Driver.Gaze = now < glanceUntil && Driver.Mode == "idle" ? glance : "";
+                return;
+            }
+            idleFor = 0f;
             if (now < glanceUntil) { Driver.Gaze = glance; return; }
             Driver.Gaze = "";
             if (now < nextGlance) return;

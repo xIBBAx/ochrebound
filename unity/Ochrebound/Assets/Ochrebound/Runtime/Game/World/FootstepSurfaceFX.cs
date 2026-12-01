@@ -22,20 +22,25 @@ namespace Ochrebound.Game.World
     public sealed class FootstepSurfaceFX : MonoBehaviour
     {
         public enum Surface { Stone, Grass, Stairs }
-        [Flags] public enum Extra { None = 0, Damp = 1, Leaves = 2 }
+        [Flags] public enum Extra { None = 0, Damp = 1, Leaves = 2, Wood = 4, Chalk = 8 }
 
         [Serializable] public struct Zone { public float X0, X1; public Extra Adds; }
 
         /// <summary>A boot came down (or a jump left or landed): the body, where, the surface, how hard (0..1), the body's
         /// horizontal speed (m/s).</summary>
         public static event Action<PlatformerController, Vector2, Surface, float, float> Planted;
-        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)] static void ResetStatics() { Planted = null; }
+        /// <summary>Extended footstep event including street surface extras (Damp, Leaves, Wood, Chalk) for reactive foley.</summary>
+        public static event Action<PlatformerController, Vector2, Surface, Extra, float> PlantedDetailed;
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)] static void ResetStatics() { Planted = null; PlantedDetailed = null; }
 
-        [Tooltip("Street zones by x: round the well (x 33.9) damp, under the Door's fig (x 12.6-15.8) fallen leaves")]
+        [Tooltip("Street zones by x: hollow wood at Presshouse & Carpenter, fallen leaves under the Door fig, damp round the well, pale chalk dust toward the Scar")]
         public Zone[] Zones =
         {
-            new Zone { X0 = 32.8f, X1 = 35.0f, Adds = Extra.Damp },
+            new Zone { X0 = 2.0f, X1 = 6.5f, Adds = Extra.Wood },
             new Zone { X0 = 12.6f, X1 = 15.8f, Adds = Extra.Leaves },
+            new Zone { X0 = 22.6f, X1 = 26.6f, Adds = Extra.Wood },
+            new Zone { X0 = 32.8f, X1 = 35.0f, Adds = Extra.Damp },
+            new Zone { X0 = 47.0f, X1 = 61.5f, Adds = Extra.Chalk },
         };
 
         public GroundFX Fx;
@@ -118,11 +123,12 @@ namespace Ochrebound.Game.World
 
         void Emit(Vector2 at, float strength, Surface s, bool wide)
         {
-            Fx.Burst(at, strength, Driver.VisualFacing, s, wide);
             var e = ExtrasAt(at.x);
+            Fx.Burst(at, strength, Driver.VisualFacing, s, wide, e);
             if ((e & Extra.Damp) != 0) Fx.Damp(at, strength, Driver.VisualFacing, wide);
             if ((e & Extra.Leaves) != 0) Fx.Leaves(at, strength, Driver.VisualFacing, wide);
             Planted?.Invoke(Body, at, s, strength, Body.Model != null ? Body.Model.Velocity.X : 0f);
+            PlantedDetailed?.Invoke(Body, at, s, e, strength);
         }
     }
 }

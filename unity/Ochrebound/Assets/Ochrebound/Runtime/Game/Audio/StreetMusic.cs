@@ -32,7 +32,7 @@ namespace Ochrebound.Game.Audio
         /// <summary>Kept for the page bridge and older callers: true when the start came out of the opening film.</summary>
         public static bool FilmLead;
         public const float CrossSeconds = 4f, RiseSeconds = 2.5f;
-        public const float OpenHz = 22000f, MuffledHz = 720f, MuffleQ = 1f, MuffleTrimDb = -2.5f;
+        public const float OpenHz = 22000f, MuffledHz = 720f, IntimateHz = 2850f, MuffleQ = 1f, MuffleTrimDb = -2.5f, IntimateTrimDb = -1.1f;
         public const float MuffleDownSeconds = 0.45f, MuffleUpSeconds = 0.25f;
 
         AudioSource lofi, theme;
@@ -40,7 +40,8 @@ namespace Ochrebound.Game.Audio
         AudioLowPassFilter lofiLp, themeLp;
         float level = 0.7f;
         float lofiVol, themeVol;            // where each source is now (0..1 of level)
-        float muffle, muffleTarget;         // 0 open .. 1 muffled
+        float muffle, muffleTarget;         // 0 open .. 1 paused muffled
+        float intimacy;                     // 0 open .. 1 intimate warm filter (Rest R or Viewfinder Freeze)
         bool held, started;
         int playing = -1;                   // the Soundtrack now sounding (-1 none yet)
 
@@ -162,8 +163,17 @@ namespace Ochrebound.Game.Audio
         public void Muffle(bool on) { muffleTarget = on ? 1f : 0f; }
 
         /// <summary>QA and tests: the low-pass cutoff in use now (Hz).</summary>
-        public float CutoffHz => Mathf.Exp(Mathf.Lerp(Mathf.Log(OpenHz), Mathf.Log(MuffledHz), MenuUi.Ease(muffle)));
+        public float CutoffHz
+        {
+            get
+            {
+                float pauseHz = Mathf.Exp(Mathf.Lerp(Mathf.Log(OpenHz), Mathf.Log(MuffledHz), MenuUi.Ease(muffle)));
+                float restHz = Mathf.Exp(Mathf.Lerp(Mathf.Log(OpenHz), Mathf.Log(IntimateHz), MenuUi.Ease(intimacy)));
+                return Mathf.Min(pauseHz, restHz);
+            }
+        }
         public float MuffleAmount => muffle;
+        public float IntimacyAmount => intimacy;
         public int Playing => playing;
         public float ThemeVolume => theme != null ? theme.volume : 0f;
         public float LofiVolume => lofi != null ? lofi.volume : 0f;
@@ -179,7 +189,12 @@ namespace Ochrebound.Game.Audio
             lofiVol = Mathf.MoveTowards(lofiVol, wantLofi, dt * rate);
             // the muffle: down a little slower than up (a soft settle into the pause, a quick clear return)
             muffle = Mathf.MoveTowards(muffle, muffleTarget, dt / (muffleTarget > muffle ? MuffleDownSeconds : MuffleUpSeconds));
-            float trim = Mathf.Lerp(1f, Mathf.Pow(10f, MuffleTrimDb / 20f), MenuUi.Ease(muffle));
+            // gentle intimacy warmth while resting (R) or freezing time inside Viewfinder (V + Space)
+            bool wantIntimate = !MenuRoot.Blocking && (Ochrebound.Game.World.StreetExpression.Resting || Ochrebound.Game.World.ViewfinderMode.Frozen);
+            intimacy = Mathf.MoveTowards(intimacy, wantIntimate ? 1f : 0f, dt / (wantIntimate ? 0.65f : 0.40f));
+            float pauseTrim = Mathf.Lerp(1f, Mathf.Pow(10f, MuffleTrimDb / 20f), MenuUi.Ease(muffle));
+            float restTrim = Mathf.Lerp(1f, Mathf.Pow(10f, IntimateTrimDb / 20f), MenuUi.Ease(intimacy));
+            float trim = Mathf.Min(pauseTrim, restTrim);
             theme.volume = level * MenuUi.Ease(themeVol) * trim;
             lofi.volume = level * MenuUi.Ease(lofiVol) * trim;
             if (themeVol <= 0f && wantTheme <= 0f && theme.isPlaying) theme.Stop();

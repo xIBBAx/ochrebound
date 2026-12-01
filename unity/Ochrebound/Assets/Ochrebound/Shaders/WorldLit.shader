@@ -81,6 +81,14 @@ Shader "Ochrebound/WorldLit"
             float _OchreCloudCut;   // global, not per material: the tier's share of the cloud shadows (0 = all, 1 = none; OchreShadowSystem)
             half4 _OchreHazeColor;  // global from SceneLighting: shifts distant haze & valley mist with Hour of the Quarter
             half _OchreHazeShift;   // 0 in authored Golden Afternoon (exact default), >0 in Morning / Dusk / Overcast
+            // Shader-local architectural relief & localized Forge/Oven heat shimmer (Dec 2026: zero URP 2D Normal RT pre-pass)
+            half _OchreReliefScale; // 0 on Eco, 0.65 Laptop Cool, 0.85 Balanced, 1.0 Painterly High (PerformanceGovernor)
+            half _OchreHeatScale;   // 0 on Eco / Reduced Motion, 1 otherwise
+            float4 _OchreSunDir;
+            half4 _OchreSunColor;
+            float4 _OchreHearth0, _OchreHearth1, _OchreHearth2;       // xy = world pos, z = radius, w = intensity
+            half4 _OchreHearthCol0, _OchreHearthCol1, _OchreHearthCol2;
+            float4 _OchreHeat0, _OchreHeat1;                           // xy = centre above fire, z = half-width, w = half-height
 
             Varyings LitVertex(Attributes input)
             {
@@ -146,6 +154,21 @@ Shader "Ochrebound/WorldLit"
                     float edge = smoothstep(0.0, 0.25, q.x) * smoothstep(1.0, 0.75, q.x) * smoothstep(0.0, 0.2, q.y) * smoothstep(1.0, 0.55, q.y);
                     input.uv += HeatOffset(q, _OchreCloud.w) * _Warp * edge * (0.55 + 0.45 * q.y);
                 }
+                // Localized Voronoi convective heat shimmer rising strictly above Forge & Oven hearths (auto-off on Eco / Reduced Motion)
+                if (_OchreHeatScale > 0.01 && _ParallaxF.z < 0.25)
+                {
+                    float2 wp = input.worldXY.xy;
+                    float2 q0 = (wp - _OchreHeat0.xy) / max(_OchreHeat0.zw, 0.01);
+                    float m0 = _OchreHeat0.z > 0.01 ? saturate(1.0 - dot(q0, q0)) : 0.0;
+                    float2 q1 = (wp - _OchreHeat1.xy) / max(_OchreHeat1.zw, 0.01);
+                    float m1 = _OchreHeat1.z > 0.01 ? saturate(1.0 - dot(q1, q1)) : 0.0;
+                    float hm = max(m0 * m0, m1 * m1) * _OchreHeatScale;
+                    if (hm > 0.005)
+                    {
+                        float2 hUv = wp * float2(0.18, 0.22);
+                        input.uv += HeatOffset(hUv, _OchreCloud.w * 1.15) * (0.0019 * hm);
+                    }
+                }
                 half4 lit = CommonLitFragment(input, input.color);
                 if (_Premul > 0.5) lit.rgb /= max(lit.a, 1e-3);          // grade the colour, not colour x coverage
                 half3 c = ToDisplay(lit.rgb);
@@ -153,6 +176,36 @@ Shader "Ochrebound/WorldLit"
                 c = lerp(l.xxx, c, _Saturation);
                 c = (c - 0.5) * _Contrast + 0.5 + _Lift;
                 c *= _Brightness;
+                // Shader-local architectural stone relief (height-derived normal/roughness from painted diffuse, zero RT pre-pass).
+                // Textured limestone, carved lintels & cobbles catch grazing sun and nearby hearth light while smooth plaster stays matte.
+                if (_OchreReliefScale > 0.01 && _ParallaxF.z < 0.42 && lit.a > 0.15)
+                {
+                    float2 stepUv = max(float2(length(ddx(input.uv)), length(ddy(input.uv))) * 1.4, float2(1e-4, 1e-4));
+                    half hL = dot(SAMPLE_TEXTURE2D(_MainTex, sampler_MainTex, input.uv - float2(stepUv.x, 0)).rgb, half3(0.299, 0.587, 0.114));
+                    half hR = dot(SAMPLE_TEXTURE2D(_MainTex, sampler_MainTex, input.uv + float2(stepUv.x, 0)).rgb, half3(0.299, 0.587, 0.114));
+                    half hD = dot(SAMPLE_TEXTURE2D(_MainTex, sampler_MainTex, input.uv - float2(0, stepUv.y)).rgb, half3(0.299, 0.587, 0.114));
+                    half hU = dot(SAMPLE_TEXTURE2D(_MainTex, sampler_MainTex, input.uv + float2(0, stepUv.y)).rgb, half3(0.299, 0.587, 0.114));
+                    float2 grad = float2(hL - hR, hD - hU);
+                    half stoneRough = smoothstep(0.014, 0.095, length(grad));        // matte smooth plaster -> 0, carved stone/cobbles -> 1
+                    float3 n = normalize(float3(grad * 3.1, 1.0));
+                    half maskSun = SAMPLE_TEXTURE2D(_MaskTex, sampler_MaskTex, input.uv).r;
+                    float2 sDir = normalize(_OchreSunDir.xy + float2(1e-4, 0));
+                    half graze = lerp(0.55, 1.35, saturate(1.0 - _OchreSunDir.y * 0.95));
+                    half sunRelief = dot(n.xy, sDir) * maskSun * stoneRough * graze * _OchreReliefScale * (1.0 - _ParallaxF.z * 2.0);
+                    half midPin = 4.0 * saturate(l) * (1.0 - saturate(l));          // pinned in mid-tones so highlights never clip & darks never crush
+                    half3 sunTint = lerp(half3(1.0, 0.92, 0.80), saturate(_OchreSunColor.rgb * 1.45 + 0.25), 0.65);
+                    c += sunTint * (sunRelief * 0.085 * midPin);
+                    // Nearby Door / Forge / Oven hearths raking across carved stone arches and cobbles
+                    float2 wp = input.worldXY.xy;
+                    half3 hAccum = 0;
+                    float2 d0 = wp - _OchreHearth0.xy; float a0 = _OchreHearth0.z > 0.01 ? smoothstep(_OchreHearth0.z, 0.25, length(d0)) * _OchreHearth0.w : 0.0;
+                    hAccum += _OchreHearthCol0.rgb * (max(0.0, dot(n.xy, normalize(-d0 + 1e-4)) + 0.18) * a0);
+                    float2 d1 = wp - _OchreHearth1.xy; float a1 = _OchreHearth1.z > 0.01 ? smoothstep(_OchreHearth1.z, 0.25, length(d1)) * _OchreHearth1.w : 0.0;
+                    hAccum += _OchreHearthCol1.rgb * (max(0.0, dot(n.xy, normalize(-d1 + 1e-4)) + 0.18) * a1);
+                    float2 d2 = wp - _OchreHearth2.xy; float a2 = _OchreHearth2.z > 0.01 ? smoothstep(_OchreHearth2.z, 0.25, length(d2)) * _OchreHearth2.w : 0.0;
+                    hAccum += _OchreHearthCol2.rgb * (max(0.0, dot(n.xy, normalize(-d2 + 1e-4)) + 0.18) * a2);
+                    c += hAccum * (stoneRough * _OchreReliefScale * 0.11 * midPin);
+                }
                 half3 hazeCol = lerp(_HazeColor.rgb, _OchreHazeColor.rgb, _OchreHazeShift);
                 c = lerp(c, hazeCol, _Haze);
                 if (_CloudShadow > 0.0)

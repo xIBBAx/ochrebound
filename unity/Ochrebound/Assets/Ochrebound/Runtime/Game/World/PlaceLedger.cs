@@ -51,6 +51,19 @@ namespace Ochrebound.Game.World
         /// <summary>The pause page's line, e.g. "Places walked · 4 of 8".</summary>
         public static string Tally { get { int n = 0; foreach (var p in Places) if (p.Seen) n++; return $"Places walked  ·  {n} of {Places.Count}"; } }
         public static int SeenCount { get { int n = 0; foreach (var p in Places) if (p.Seen) n++; return n; } }
+
+        /// <summary>Title-cased name of the district at world x (or The High Parapet when overlooking the valley): for Postcard margin stamps.</summary>
+        public static string NearestPlaceTitle(float x)
+        {
+            if (VistaOverlookZone.Instance != null && VistaOverlookZone.Instance.OnParapet) return "The High Parapet";
+            if (x < 10.8f) return "The Shared Bridge";
+            if (x < 16.5f) return "The Door of the Kiln";
+            if (x < 28.5f) return "Artisans\u2019 Lane";
+            if (x < 40.5f) return "Old Kiln Square";
+            if (x < 46.5f) return "Dye-Makers\u2019 Steps";
+            if (x < 54.5f) return "The Eastern Scar";
+            return "The Walled-Up Arch";
+        }
         /// <summary>QA: the place now on screen (null when none) and how far through its arrival it is (0..1).</summary>
         public static string Showing => Instance != null && Instance.current != null ? Instance.current.Id : null;
         public static float Breath => Instance != null ? Instance.breath : 0f;

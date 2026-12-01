@@ -219,7 +219,7 @@ namespace Ochrebound.Game.Menu
                 AddStatic("Rest, gaze", "Pause to turn and look out over the quarter together.", "R");
                 AddStatic("Beckon", "Call softly to birds, moths and Comma on the sheets.", "C");
                 AddStatic("Hour of Day", "Cycle the sunlight over the quarter without breaking stride.", "H");
-                AddStatic("Viewfinder", "Frame a clean picture, pan, zoom, freeze time and keep a postcard.", "V");
+                AddStatic("Viewfinder", "Frame & compose: WASD pan, Q / E zoom, Space freeze, H light, G guides, M margin, F hide, P keep.", "V");
                 AddStatic("Field Ledger", "Open Ishia and Kai\u2019s street notebook of places walked and quiet notes.", "L   ·   Tab");
                 AddStatic("Keep a Postcard", "A clean picture of the view, saved for you.", "P   ·   Y");
                 AddStatic("Pause", "Pause the world and open this ledger.", "Esc   ·   Start");

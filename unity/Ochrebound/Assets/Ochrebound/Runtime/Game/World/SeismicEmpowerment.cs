@@ -35,6 +35,8 @@ namespace Ochrebound.Game.World
         /// <summary>The ground tremor at this frame (world metres; zero between fronts). ParallaxLayer adds it to the planes
         /// marked human-scale, PlatformerController to the street children's drawings. Nothing else reads it.</summary>
         public static Vector2 Tremor { get; private set; }
+        /// <summary>Fired on Beat 2 when the pressure front rolls through the street (world x of the Giant).</summary>
+        public static event System.Action<float> TremorRolled;
         /// <summary>QA: the planes the tremor moves (the Giants' planes are never listed).</summary>
         public static IReadOnlyList<ParallaxLayer> Shaken => Instance != null ? Instance.planes : (IReadOnlyList<ParallaxLayer>)System.Array.Empty<ParallaxLayer>();
         /// <summary>QA: fronts felt since the scene began, and the world time the last one began.</summary>
@@ -73,7 +75,7 @@ namespace Ochrebound.Game.World
         const float VatWidth = 0.70f, VatDepth = 0.034f;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-        static void ResetStatics() { Instance = null; Fronts = 0; Tremor = Vector2.zero; }
+        static void ResetStatics() { Instance = null; Fronts = 0; Tremor = Vector2.zero; TremorRolled = null; }
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         static void Boot() { SceneManager.sceneLoaded -= OnScene; SceneManager.sceneLoaded += OnScene; Join(SceneManager.GetActiveScene()); }
@@ -265,6 +267,7 @@ namespace Ochrebound.Game.World
         {
             impacted = true;
             GlobalWindField.Shockwave(originX, t, strength);                     // the front itself rolls outward
+            TremorRolled?.Invoke(originX);
             var cam = Camera.main;
             if (fx == null || cam == null) return;
             float camX = cam.transform.position.x, halfW = cam.orthographicSize * cam.aspect;

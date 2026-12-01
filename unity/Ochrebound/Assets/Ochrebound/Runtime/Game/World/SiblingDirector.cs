@@ -44,8 +44,27 @@ namespace Ochrebound.Game.World
         public string CurrentBeat => current?.Name;
         public int BeatsPlayed { get; private set; }
 
-        void OnEnable() { GiantDirector.LaughBegan += OnLaugh; GiantDirector.LaughEnded += OnLaughEnd; }
-        void OnDisable() { GiantDirector.LaughBegan -= OnLaugh; GiantDirector.LaughEnded -= OnLaughEnd; }
+        void OnEnable()
+        {
+            GiantDirector.LaughBegan += OnLaugh; GiantDirector.LaughEnded += OnLaughEnd;
+            SeismicEmpowerment.TremorRolled += OnTremor;
+        }
+        void OnDisable()
+        {
+            GiantDirector.LaughBegan -= OnLaugh; GiantDirector.LaughEnded -= OnLaughEnd;
+            SeismicEmpowerment.TremorRolled -= OnTremor;
+        }
+
+        void OnTremor(float originX)
+        {
+            if (Ishia == null || Kai == null || StreetExpression.Busy) return;
+            float now = Time.time;
+            // Grounded human horizon beat when a tremor rolls through while standing (only if no laugh reaction already queued)
+            if (Standing(Ishia) && !pendingReact.ContainsKey(Ishia) && !Ishia.Gesturing)
+                pendingReact[Ishia] = ("i_sky", now + U(0.24f, 0.42f));
+            if (Standing(Kai) && !pendingReact.ContainsKey(Kai) && !Kai.Gesturing)
+                pendingReact[Kai] = ("k_scan", now + U(0.18f, 0.34f));
+        }
 
         void Start() { rng = new System.Random(Seed); nextAt = 0f; }
 

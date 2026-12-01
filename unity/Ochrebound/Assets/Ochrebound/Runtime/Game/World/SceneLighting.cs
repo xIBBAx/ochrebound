@@ -44,6 +44,10 @@ namespace Ochrebound.Game.World
         static readonly int HazeId = Shader.PropertyToID("_OchreHazeColor");
         static readonly int HazeShiftId = Shader.PropertyToID("_OchreHazeShift");
         static readonly int RimId = Shader.PropertyToID("_OchreRimColor");
+        static readonly int Hearth0Id = Shader.PropertyToID("_OchreHearth0"), Hearth1Id = Shader.PropertyToID("_OchreHearth1"), Hearth2Id = Shader.PropertyToID("_OchreHearth2");
+        static readonly int HearthCol0Id = Shader.PropertyToID("_OchreHearthCol0"), HearthCol1Id = Shader.PropertyToID("_OchreHearthCol1"), HearthCol2Id = Shader.PropertyToID("_OchreHearthCol2");
+        static readonly int Heat0Id = Shader.PropertyToID("_OchreHeat0"), Heat1Id = Shader.PropertyToID("_OchreHeat1");
+        static readonly int ReliefScaleId = Shader.PropertyToID("_OchreReliefScale"), HeatScaleId = Shader.PropertyToID("_OchreHeatScale");
 
         public static SceneLighting Instance { get; private set; }
 
@@ -202,6 +206,8 @@ namespace Ochrebound.Game.World
         {
             if (Application.isPlaying) SettingsService.Changed -= OnSettingsChanged;
             Shader.SetGlobalFloat(HazeShiftId, 0f);
+            Shader.SetGlobalVector(Hearth0Id, Vector4.zero); Shader.SetGlobalVector(Hearth1Id, Vector4.zero); Shader.SetGlobalVector(Hearth2Id, Vector4.zero);
+            Shader.SetGlobalVector(Heat0Id, Vector4.zero); Shader.SetGlobalVector(Heat1Id, Vector4.zero);
             if (Instance == this) Instance = null;
         }
 
@@ -287,12 +293,38 @@ namespace Ochrebound.Game.World
             float now = LiveClock.Time;
             bool calm = SettingsService.Current != null && SettingsService.Current.ReducedMotion;
             float breath = calm ? 1f : 1f + 0.065f * Mathf.Sin(now * 1.15f) + 0.03f * Mathf.Sin(now * 2.71f + 0.9f);
-            if (doorLight != null && doorBaseIntensity >= 0f)
-                doorLight.intensity = doorBaseIntensity * (cur.HearthBoost * breath + StreetInspections.DoorPulseBoost);
-            if (forgeLight != null && forgeBaseIntensity >= 0f)
-                forgeLight.intensity = forgeBaseIntensity * cur.HearthBoost * (calm ? 1f : 1f + 0.05f * Mathf.Sin(now * 3.8f));
-            if (ovenLight != null && ovenBaseIntensity >= 0f)
-                ovenLight.intensity = ovenBaseIntensity * cur.HearthBoost * (calm ? 1f : 1f + 0.04f * Mathf.Sin(now * 2.4f + 1.3f));
+            float forgeBreath = calm ? 1f : 1f + 0.05f * Mathf.Sin(now * 3.8f);
+            float ovenBreath = calm ? 1f : 1f + 0.04f * Mathf.Sin(now * 2.4f + 1.3f);
+            bool onParapet = VistaOverlookZone.Instance != null && VistaOverlookZone.Instance.OnParapet;
+            float doorMul = cur.HearthBoost * breath + StreetInspections.DoorPulseBoost;
+            float forgeMul = cur.HearthBoost * forgeBreath;
+            float ovenMul = cur.HearthBoost * ovenBreath;
+            if (doorLight != null && doorBaseIntensity >= 0f) doorLight.intensity = doorBaseIntensity * doorMul;
+            if (forgeLight != null && forgeBaseIntensity >= 0f) forgeLight.intensity = forgeBaseIntensity * forgeMul;
+            if (ovenLight != null && ovenBaseIntensity >= 0f) ovenLight.intensity = ovenBaseIntensity * ovenMul;
+
+            // Publish shader-local hearth & localized Forge/Oven heat shimmer bounds (zero URP Normal RT cost; muted on High Parapet)
+            float hs = onParapet ? 0f : 1f;
+            if (doorLight != null)
+            {
+                var p = doorLight.transform.position;
+                Shader.SetGlobalVector(Hearth0Id, new Vector4(p.x, p.y, Mathf.Max(2.8f, doorLight.pointLightOuterRadius * 1.25f), 0.72f * doorMul * hs));
+                Shader.SetGlobalColor(HearthCol0Id, new Color(1f, 0.80f, 0.46f, 1f));
+            }
+            if (forgeLight != null)
+            {
+                var p = forgeLight.transform.position;
+                Shader.SetGlobalVector(Hearth1Id, new Vector4(p.x, p.y, Mathf.Max(3.4f, forgeLight.pointLightOuterRadius * 1.35f), 0.95f * forgeMul * hs));
+                Shader.SetGlobalColor(HearthCol1Id, new Color(1f, 0.56f, 0.22f, 1f));
+                Shader.SetGlobalVector(Heat0Id, new Vector4(p.x, p.y + 0.55f, 1.35f * hs, 1.25f * hs));
+            }
+            if (ovenLight != null)
+            {
+                var p = ovenLight.transform.position;
+                Shader.SetGlobalVector(Hearth2Id, new Vector4(p.x, p.y, Mathf.Max(3.0f, ovenLight.pointLightOuterRadius * 1.3f), 0.85f * ovenMul * hs));
+                Shader.SetGlobalColor(HearthCol2Id, new Color(1f, 0.64f, 0.28f, 1f));
+                Shader.SetGlobalVector(Heat1Id, new Vector4(p.x, p.y + 0.50f, 1.20f * hs, 1.15f * hs));
+            }
         }
 
         void ApplyPreset(in HourPreset p)
