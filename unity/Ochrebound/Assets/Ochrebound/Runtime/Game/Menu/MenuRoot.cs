@@ -40,12 +40,15 @@ namespace Ochrebound.Game.Menu
         public static MenuRoot Instance { get; private set; }
         public const string StreetScene = "HeroFrame_OldQuarter", BootScene = "Boot";
 
-        enum Page { None, Title, Options, Pause, Film, PageMenu, Story }
-        Page page = Page.None, optionsFrom = Page.None;
+        enum Page { None, Title, Options, Pause, Film, PageMenu, Story, Ledger }
+        Page page = Page.None, optionsFrom = Page.None, ledgerFrom = Page.None;
         public static bool Blocking => Instance != null && (Instance.page != Page.None || Instance.busy);
         public static bool Busy => Instance != null && Instance.busy;
         /// <summary>The opening teaser is on screen (WANDER's way in).</summary>
         public static bool InFilm => Instance != null && Instance.page == Page.Film;
+        /// <summary>QA: the Field Ledger is open (L / Tab, or from the Pause page).</summary>
+        public static bool LedgerOpen => Instance != null && Instance.page == Page.Ledger;
+        public static FieldLedger Ledger => Instance != null ? Instance.ledger : null;
 
         MenuStyle style;
         RectTransform canvasRt;
@@ -54,6 +57,7 @@ namespace Ochrebound.Game.Menu
         RawImage veil;
         WordList titleWords, pauseWords;
         OptionsLedger options;
+        FieldLedger ledger;
         TextMeshProUGUI loadLine, skipLine;
         RawImage loadRule;
         RectTransform plate;
@@ -99,6 +103,8 @@ namespace Ochrebound.Game.Menu
             BuildPause();
             options = new OptionsLedger(canvasRt, style);
             options.Closed = CloseOptions;
+            ledger = new FieldLedger(canvasRt, style);
+            ledger.Closed = CloseLedger;
             BuildStory();
             BuildFilm();
             veil = MenuUi.Raw(canvasRt, "Gold", Ink.GoldVeil(), new Color(1, 1, 1, 0));
@@ -385,21 +391,22 @@ namespace Ochrebound.Game.Menu
             MenuUi.At((RectTransform)head.transform, new Vector2(0, 1), new Vector2(0f, -224f), new Vector2(600f, 60f));
             var rule = MenuUi.Raw(pb, "Rubric rule", Ink.Hairline(), Ink.A(Ink.Rubric, 0.7f));
             MenuUi.At((RectTransform)rule.transform, new Vector2(0, 1), new Vector2(2f, -300f), new Vector2(110f, 7f));
-            pauseWords = new WordList(pb, style, 28f, 54f) { Rest = Ink.A(Walnut, 0.95f), Chosen = IronGall, Spacing = 12f };
+            pauseWords = new WordList(pb, style, 28f, 50f) { Rest = Ink.A(Walnut, 0.95f), Chosen = IronGall, Spacing = 12f };
             pauseWords.Note = MenuUi.Text(pb, "Note", Italic, 23f, Ink.A(Walnut, 0.9f), TextAlignmentOptions.TopLeft);
             pauseWords.Add("Resume", "Back to the street", Resume);
+            pauseWords.Add("Field Ledger", "Places walked and quiet notes from the street (L)", () => OpenLedger(Page.Pause));
             pauseWords.Add("Keep a Postcard", "A clean picture of this view, saved for you (P)", KeepPostcard);
             pauseWords.Add("Options", "Picture, sound and controls", () => OpenOptions(Page.Pause));
             pauseWords.Add("Main menu", "Back to the title page", ToTitle);
 #if !UNITY_WEBGL
             pauseWords.Add("Quit", "Close Ochrebound", Quit);
 #endif
-            // a small tally of the places the children have walked into (PlaceLedger), never a checklist
+            // a small tally of the places the children have walked into (PlaceLedger) and notes witnessed (FieldLedger)
             placesLine = MenuUi.Text(pb, "Places walked", Italic, 21f, Ink.A(Walnut, 0.85f), TextAlignmentOptions.TopLeft);
-            MenuUi.At((RectTransform)placesLine.transform, new Vector2(0, 1), new Vector2(4f, -318f), new Vector2(700f, 30f));
+            MenuUi.At((RectTransform)placesLine.transform, new Vector2(0, 1), new Vector2(4f, -318f), new Vector2(760f, 30f));
             keptLine = MenuUi.Text(pb, "Postcard kept", Italic, 20f, Ink.A(Walnut, 0f), TextAlignmentOptions.TopLeft);
             keptLine.textWrappingMode = TextWrappingModes.Normal;
-            MenuUi.At((RectTransform)keptLine.transform, new Vector2(0, 1), new Vector2(4f, -770f), new Vector2(760f, 60f));
+            MenuUi.At((RectTransform)keptLine.transform, new Vector2(0, 1), new Vector2(4f, -804f), new Vector2(760f, 60f));
             pauseDrift.Add((RectTransform)pauseWords.Note.transform, () => 0f);
             for (int i = 0; i < pauseWords.Items.Count; i++) { int k = i; pauseDrift.Add(pauseWords.Items[i].Row, () => 1f + (pauseWords.Sel == k ? 0.5f : 0f) + k * 0.01f); }
             pauseDrift.Add((RectTransform)placesLine.transform, () => 2.5f).Add((RectTransform)rule.transform, () => 3f).Add((RectTransform)head.transform, () => 4f);
@@ -623,7 +630,7 @@ namespace Ochrebound.Game.Menu
         /// capture: ScreenCapture.CaptureScreenshotAsTexture read the frame back to the CPU and up again (a hitch on Esc) through
         /// an engine read-back buffer the game cannot free (the Win64 log's "Unreleased evictable resource (6,553,600 B)"
         /// appeared with the pause page); and the place cards and notes no longer freeze into the sketch.</summary>
-        IEnumerator PauseIn()
+        IEnumerator PauseIn(Page dest = Page.Pause)
         {
             busy = true;
             yield return new WaitForEndOfFrame();
@@ -637,12 +644,21 @@ namespace Ochrebound.Game.Menu
                 frozenImg.material = sketchMat;
             }
             if (frozenImg != null) { frozenImg.texture = frozenRt; frozenImg.enabled = frozenRt != null; sketch = 0f; }
-            page = Page.Pause; Freeze(true);
+            Freeze(true);
             if (StreetMusic.Instance != null) StreetMusic.Instance.Muffle(true);    // the same music, muffled under the sketch
-            pauseWords.Layout(4f, -372f); pauseWords.Sel = 0;
-            placesLine.text = PlaceLedger.Tally;
-            keptLine.color = Ink.A(Walnut, 0f); keptT = -99f;
-            pauseDrift.Set(true, 0.08f);
+            if (dest == Page.Ledger)
+            {
+                ledgerFrom = Page.None; page = Page.Ledger;
+                ledger.Show(true);
+            }
+            else
+            {
+                page = Page.Pause;
+                pauseWords.Layout(4f, -372f); pauseWords.Sel = 0;
+                placesLine.text = FieldLedger.CombinedTally;
+                keptLine.color = Ink.A(Walnut, 0f); keptT = -99f;
+                pauseDrift.Set(true, 0.08f);
+            }
             busy = false;
         }
 
@@ -722,6 +738,25 @@ namespace Ochrebound.Game.Menu
             page = optionsFrom;
             if (page == Page.Title) { titleWords.Layout(4f, -300f); titleDrift.Set(true, 0.1f); }
             else pauseDrift.Set(true, 0.1f);
+        }
+
+        void OpenLedger(Page from)
+        {
+            ledgerFrom = from; page = Page.Ledger;
+            if (from == Page.Pause) pauseDrift.Set(false);
+            ledger.Show(true);
+        }
+
+        void CloseLedger()
+        {
+            ledger.Show(false);
+            if (ledgerFrom == Page.Pause)
+            {
+                page = Page.Pause;
+                placesLine.text = FieldLedger.CombinedTally;
+                pauseDrift.Set(true, 0.1f);
+            }
+            else Resume();
         }
 
         void Quit()
@@ -813,12 +848,18 @@ namespace Ochrebound.Game.Menu
                         if (confirm) pauseWords.Confirm();
                         else if (back) Resume();
                         else if (postcard) KeepPostcard();
+                        else if (k != null && k.lKey.wasPressedThisFrame) OpenLedger(Page.Pause);
                         break;
                     case Page.Options:
                         if (nav != 0 || change != 0 || confirm || back || leaf != 0) options.Keys(nav, change, confirm, back, leaf);
                         break;
+                    case Page.Ledger:
+                        bool closeKey = back || (k != null && k.lKey.wasPressedThisFrame);
+                        if (change != 0 || leaf != 0 || confirm || closeKey) ledger.Keys(change, leaf, confirm, closeKey);
+                        break;
                     case Page.None:
                         if (back && SceneManager.GetActiveScene().name == StreetScene) StartCoroutine(PauseIn());
+                        else if (k != null && (k.lKey.wasPressedThisFrame || k.tabKey.wasPressedThisFrame) && SceneManager.GetActiveScene().name == StreetScene && !PlayerInput2D.Blocked) StartCoroutine(PauseIn(Page.Ledger));
                         else if (postcard && SceneManager.GetActiveScene().name == StreetScene && !PlayerInput2D.Blocked) Postcard.KeepQuietly();
                         break;
                 }
@@ -830,10 +871,12 @@ namespace Ochrebound.Game.Menu
             MenuUi.Show(titleGroup, (page == Page.Title || page == Page.Story) && !busy);
             titleDrift.Tick(dt); storyDrift.Tick(dt); pauseDrift.Tick(dt);
             if (keptT > -90f) keptLine.color = Ink.A(Walnut, 0.85f * Mathf.Clamp01(1f - (t - keptT - 3.5f) / 0.8f) * Mathf.Clamp01((t - keptT) / 0.25f));
-            bool pauseOn = page == Page.Pause || (page == Page.Options && optionsFrom == Page.Pause);
+            bool pauseOn = page == Page.Pause || (page == Page.Options && optionsFrom == Page.Pause) || (page == Page.Ledger && ledgerFrom == Page.Pause);
+            bool sketchOn = pauseOn || page == Page.Ledger;
             pauseGroup.alpha = Mathf.MoveTowards(pauseGroup.alpha, pauseOn ? 1f : 0f, dt * 6f);
             MenuUi.Show(pauseGroup, page == Page.Pause);
             options.Tick(dt, page == Page.Options ? 1f : 0f);
+            ledger.Tick(dt, page == Page.Ledger ? 1f : 0f);
             if (menuMusic != null)
             {   // the title's theme: rises with the title, falls as the colour bleeds in (or the game resumes)
                 bool want = (page == Page.Title || page == Page.Story || (page == Page.Options && optionsFrom == Page.Title)) && !busy
@@ -849,7 +892,7 @@ namespace Ochrebound.Game.Menu
             if (pauseGroup.alpha > 0f) pauseWords.Tick(dt);
             if (frozenImg != null && frozenImg.enabled)
             {
-                sketch = Mathf.MoveTowards(sketch, pauseOn ? 1f : 0f, dt / 0.55f);
+                sketch = Mathf.MoveTowards(sketch, sketchOn ? 1f : 0f, dt / 0.55f);
                 sketchMat.SetFloat("_Amount", MenuUi.Ease(sketch) * (SettingsService.Current.ReducedMotion ? 0.85f : 1f));
             }
         }

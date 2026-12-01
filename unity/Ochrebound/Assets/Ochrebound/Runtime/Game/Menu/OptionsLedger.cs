@@ -199,6 +199,8 @@ namespace Ochrebound.Game.Menu
                 AddStatic("Jump", "A short hop over a step or a gap.", "Space   ·   A");
                 AddStatic("Climb", "Up a stair or path into the distance, where one invites you.", "W   ·   ↑   ·   D-pad up");
                 AddStatic("Come down", "Back down to the street.", "S   ·   ↓   ·   D-pad down");
+                AddStatic("Look, read", "Inspect a quiet mark, press stack or sealed stone.", "E   ·   X");
+                AddStatic("Field Ledger", "Open Ishia and Kai\u2019s street notebook of places walked and quiet notes.", "L   ·   Tab");
                 AddStatic("Keep a Postcard", "A clean picture of the view, saved for you.", "P   ·   Y");
                 AddStatic("Pause", "Pause the world and open this ledger.", "Esc   ·   Start");
             }

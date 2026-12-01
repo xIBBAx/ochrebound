@@ -120,5 +120,44 @@ namespace Ochrebound.Tests
             Assert.That(r.MaxStretchRatio(), Is.LessThan(1.03f), "no stretch against the scaled rest length");
             for (int k = 1; k < r.P.Length; k++) Assert.That(r.P[k].Y, Is.LessThan(root.Y), "every point hangs below the knot");
         }
+
+        /// <summary>(1 Dec 2026) Ishia's scarf knot must sit outside her body-exclusion circles at idle and through look-back
+        /// gestures so P[1] is never expelled forward into a stiff pipe or 90-degree kink.</summary>
+        [Test]
+        public void ScarfKnotOutsideBodyCirclesNeverKinksOrStretches()
+        {
+            var m = ClothMaterial.Wool();
+            var r = new VerletRope(m, new Vec2(-0.015f, 1.037f), new Vec2(-0.35f, -1f));
+            float clear = r.SegmentLength * 0.6f;
+            float dt = 1f / 120f;
+            for (int step = 0; step < 360; step++)
+            {
+                // sweep knot across idle (-0.015) and look-back gesture (+0.073) as i_back / p_talk move it
+                float t = step * dt;
+                float kx = -0.015f + 0.088f * (0.5f - 0.5f * (float)System.Math.Cos(t * 2.1f));
+                var root = new Vec2(kx, 1.037f);
+                var chest = new Vec2(0.14f, 0.94f); float chestR = 0.10f;
+                var toChest = chest - root;
+                float minD = chestR + clear;
+                if (toChest.Length < minD) chest = root + (toChest.Length > 1e-6f ? toChest.Normalized : new Vec2(1f, -0.3f).Normalized) * minD;
+                var body = new[]
+                {
+                    new BodyCircle { Centre = chest, Radius = chestR },
+                    new BodyCircle { Centre = new Vec2(0.04f, 1.38f), Radius = 0.13f },
+                    new BodyCircle { Centre = new Vec2(0.03f, 0.72f), Radius = 0.12f },
+                };
+                foreach (var c in body)
+                    Assert.That((root - c.Centre).Length, Is.GreaterThanOrEqualTo(c.Radius), "knot stays outside every body circle");
+                r.Step(root, dt, null, body, 3);
+            }
+            Assert.That(r.MaxStretchRatio(), Is.LessThan(1.06f), "no violent expulsion stretch on P[0]->P[1]");
+            for (int i = 1; i < r.P.Length - 1; i++)
+            {
+                var d0 = (r.P[i] - r.P[i - 1]).Normalized;
+                var d1 = (r.P[i + 1] - r.P[i]).Normalized;
+                float dot = d0.X * d1.X + d0.Y * d1.Y;
+                Assert.That(dot, Is.GreaterThan(0.25f), $"smooth drape at segment {i} (no 90-degree kink, dot={dot:0.00})");
+            }
+        }
     }
 }

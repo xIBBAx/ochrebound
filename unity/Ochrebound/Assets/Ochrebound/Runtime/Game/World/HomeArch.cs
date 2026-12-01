@@ -143,6 +143,7 @@ namespace Ochrebound.Game.World
                 w.Facing = Mathf.Abs(door.x - w.From.x) > 0.02f ? (door.x > w.From.x ? 1 : -1) : (w.Anim != null ? w.Anim.VisualFacing : 1);
                 w.T = 0f; w.Phase = 0f; w.LastTread = -1; w.Gone = false;
             }
+            FieldLedger.Witness("home");
             Debug.Log("[Ochrebound] home: in through the laundry arch");
         }
 

@@ -31,6 +31,7 @@ namespace Ochrebound.Game.Menu
         public static readonly Color Black = new Color32(0x2A, 0x1C, 0x14, 0xFF);     // iron-gall ink
         public static readonly Color Brown = new Color32(0x5B, 0x3F, 0x2C, 0xFF);     // faded ink
         public static readonly Color Rubric = new Color32(0x9A, 0x3B, 0x22, 0xFF);    // the scribe's red
+        public static readonly Color Ochre = new Color32(0xB8, 0x5E, 0x27, 0xFF);     // the proof-seal's ochre thumbprint
         public static readonly Color Vellum = new Color32(0xF4, 0xEC, 0xDD, 0xFF);
         public static readonly Color Parchment = new Color32(0xF1, 0xE6, 0xD0, 0xFF);
         public static readonly Color Night = new Color32(0x12, 0x0C, 0x09, 0xFF);
@@ -38,7 +39,7 @@ namespace Ochrebound.Game.Menu
 
         public static Color A(Color c, float a) { c.a = a; return c; }
 
-        static Texture2D hairline, washLeft, radial, paper, goldVeil;
+        static Texture2D hairline, washLeft, radial, paper, goldVeil, thumbprint;
 
         static Texture2D Make(int w, int h, string name, TextureWrapMode wrap = TextureWrapMode.Clamp)
             => new Texture2D(w, h, TextureFormat.RGBA32, false) { name = name, wrapMode = wrap, filterMode = FilterMode.Bilinear, hideFlags = HideFlags.HideAndDontSave };
@@ -123,6 +124,46 @@ namespace Ochrebound.Game.Menu
                 px[y * N + x] = c;
             }
             t.SetPixels32(px); t.Apply(false, true); return goldVeil = t;
+        }
+
+        /// <summary>The Margin's Proof-Seal (docs/STORY.md): a pressed ochre thumbprint on checked pages — elliptical pad
+        /// with whorled ridges, organic ink-press dropout and paper tooth, 0 alpha on every border.</summary>
+        public static Texture2D Thumbprint()
+        {
+            if (thumbprint != null) return thumbprint;
+            const int N = 128; var t = Make(N, N, "Ink ochre thumbprint"); var px = new Color32[N * N];
+            for (int y = 0; y < N; y++)
+            {
+                for (int x = 0; x < N; x++)
+                {
+                    // tilted oval pad, slightly wider at base like a real thumb press
+                    float u = (x + 0.5f) / N * 2f - 1f, v = (y + 0.5f) / N * 2f - 1f;
+                    float cs = 0.96f, sn = -0.28f;
+                    float rx = (u * cs - v * sn) / 0.62f, ry = (u * sn + v * cs) / 0.80f;
+                    float r = Mathf.Sqrt(rx * rx + ry * ry);
+                    if (r >= 0.96f) { px[y * N + x] = new Color32(0xB8, 0x5E, 0x27, 0); continue; }
+                    // soft oval envelope with organic edge irregularity
+                    float ang = Mathf.Atan2(ry, rx);
+                    float edge = 0.86f + 0.06f * Mathf.Sin(ang * 3f + 0.8f) + 0.04f * Mathf.Cos(ang * 5f - 1.1f);
+                    float env = 1f - Mathf.SmoothStep(edge - 0.20f, edge, r);
+                    // concentric loop/whorl ridges slightly off-centre like a real thumb pad
+                    float wx = rx - 0.04f, wy = ry + 0.08f;
+                    float wr = Mathf.Sqrt(wx * wx * 1.15f + wy * wy * 0.85f);
+                    float warp = 0.10f * Mathf.Sin(wx * 5.2f + wy * 3.1f) + 0.05f * Mathf.Cos(wy * 8.4f - wx * 4.7f);
+                    float ridge = 0.5f + 0.5f * Mathf.Sin((wr + warp) * 44f + Mathf.Atan2(wy, wx) * 1.0f);
+                    float ink = Mathf.SmoothStep(0.30f, 0.72f, ridge);
+                    // paper-tooth dropout (deterministic hash so print reads like pigment pressed into rag paper)
+                    uint h = (uint)(x * 374761393 + y * 668265263) ^ 0x5BF03635u;
+                    h = (h ^ (h >> 13)) * 1274126177u;
+                    float grain = ((h ^ (h >> 16)) & 0xFFFF) / 65536f;
+                    float press = Mathf.Clamp01(0.76f + 0.24f * Mathf.Sin(wx * 3.5f - wy * 2.8f) - 0.22f * grain);
+                    float a = env * (0.14f + 0.86f * ink) * press;
+                    // warm burnt-ochre pigment darkening slightly at ridge crests
+                    Color c = Color.Lerp(new Color32(0xC9, 0x74, 0x35, 0xFF), new Color32(0x8E, 0x3B, 0x1A, 0xFF), ink * 0.75f);
+                    px[y * N + x] = new Color32((byte)(c.r * 255f), (byte)(c.g * 255f), (byte)(c.b * 255f), (byte)(Mathf.Clamp01(a) * 255f));
+                }
+            }
+            t.SetPixels32(px); t.Apply(false, true); return thumbprint = t;
         }
     }
 }

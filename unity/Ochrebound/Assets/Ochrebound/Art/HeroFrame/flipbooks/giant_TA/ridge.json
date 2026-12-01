@@ -11,10 +11,10 @@
   2.8
  ],
  "order_offset": 1,
- "source": "Art/HeroFrame/L1.png box (430, 190, 1150, 640), regraded to giant_TA rest.png (tools/art/east_ridge.py)",
+ "source": "Art/HeroFrame/L1.png box (490, 190, 1150, 640), regraded to giant_TA rest.png (tools/art/east_ridge.py)",
  "saddle_m": [
   1.05,
   3.75,
-  -1.09
+  -1.16
  ]
 }

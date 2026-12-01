@@ -51,9 +51,28 @@ namespace Ochrebound.Game
             Vector2 feet = Body.Visual != null ? (Vector2)Body.Visual.position : Body.Position;
             a.Scale = b.Scale = s;
             int f = Driver.VisualFacing;
-            circles[0] = new BodyCircle { Centre = V(feet + new Vector2(0.01f * f, 1.02f) * s), Radius = 0.15f * s };
-            circles[1] = new BodyCircle { Centre = V(feet + new Vector2(0.03f * f, 1.36f) * s), Radius = 0.15f * s };
-            circles[2] = new BodyCircle { Centre = V(feet + new Vector2(-0.01f * f, 0.78f) * s), Radius = 0.15f * s };
+            // keep the body-exclusion circles on her actual head, forward chest and lower torso so the neck knot never sits
+            // inside an exclusion circle (1 Dec 2026: circles[0] at (0.01*f, 1.02) r 0.15 swallowed the knot at (-0.015*f, 1.037),
+            // expelling P[1] forward like a stiff rod and kinking the ribbon on look-back gestures)
+            float clear = a.SegmentLength * 0.6f;
+            Vector2 headC = feet + new Vector2(0.04f * f, 1.38f) * s; float headR = 0.13f * s;
+            Vector2 chestC = feet + new Vector2(0.14f * f, 0.94f) * s; float chestR = 0.10f * s;
+            Vector2 waistC = feet + new Vector2(0.03f * f, 0.72f) * s; float waistR = 0.12f * s;
+            // if a gesture or wall-push leans the knot forward toward chestC, ease the chest circle out of the knot's own collar
+            Vector2 toChest = chestC - root;
+            float minDist = chestR + clear;
+            if (toChest.sqrMagnitude < minDist * minDist)
+                chestC = root + (toChest.sqrMagnitude > 1e-6f ? toChest.normalized : new Vector2(f, -0.3f).normalized) * minDist;
+            circles[0] = new BodyCircle { Centre = V(chestC), Radius = chestR };
+            circles[1] = new BodyCircle { Centre = V(headC), Radius = headR };
+            circles[2] = new BodyCircle { Centre = V(waistC), Radius = waistR };
+
+            // after a scene teleport (Street(), HomeArch, DepthClimbPath) snap the tails cleanly behind the knot
+            if ((V(root) - a.P[0]).Length > 1.2f * Mathf.Max(0.5f, s))
+            {
+                ResetRope(a, V(root), new Vec2(-0.35f * f, -1f));
+                ResetRope(b, V(root + new Vector2(SecondTailOffset.x * f, SecondTailOffset.y) * s), new Vec2(-0.22f * f, -1f));
+            }
 
             var vel = Body.Model.Velocity;
             var wind = WindService.Instance != null ? WindService.Instance.Field : null;
@@ -66,6 +85,13 @@ namespace Ochrebound.Game
             b.Step(V(root + new Vector2(SecondTailOffset.x * f, SecondTailOffset.y) * s), dt, airAt, circles, 3);
             if (wind != null)
                 wind.AddWake(new Ochrebound.Core.Wind.WakeEmitter { Position = V(feet + new Vector2(0, 1f)), Velocity = vel, Radius = 0.6f });
+        }
+
+        static void ResetRope(VerletRope r, Vec2 root, Vec2 hangDir)
+        {
+            Vec2 d = hangDir.Normalized;
+            float seg = r.SegmentLength;
+            for (int i = 0; i < r.P.Length; i++) { r.P[i] = root + d * (seg * i); r.Prev[i] = r.P[i]; }
         }
 
         static Vec2 V(Vector2 v) => new Vec2(v.x, v.y);
@@ -95,8 +121,10 @@ namespace Ochrebound.Game
             for (int i = 0; i < n; i++)
             {
                 Vector2 p = new Vector2(r.P[i].X, r.P[i].Y);
-                Vector2 dir = i < n - 1 ? new Vector2(r.P[i + 1].X - r.P[i].X, r.P[i + 1].Y - r.P[i].Y)
-                                        : new Vector2(r.P[i].X - r.P[i - 1].X, r.P[i].Y - r.P[i - 1].Y);
+                // centered tangent on interior nodes so curved folds stay smooth instead of kinking at a vertex
+                Vector2 dir = i == 0 ? new Vector2(r.P[1].X - r.P[0].X, r.P[1].Y - r.P[0].Y)
+                            : i == n - 1 ? new Vector2(r.P[n - 1].X - r.P[n - 2].X, r.P[n - 1].Y - r.P[n - 2].Y)
+                            : new Vector2(r.P[i + 1].X - r.P[i - 1].X, r.P[i + 1].Y - r.P[i - 1].Y);
                 dir = dir.sqrMagnitude > 1e-8f ? dir.normalized : Vector2.down;
                 Vector2 side = new Vector2(-dir.y, dir.x);
                 float u = (float)i / (n - 1);

@@ -123,6 +123,10 @@ namespace Ochrebound.Game.World
         readonly List<ParallaxLayer> planes = new List<ParallaxLayer>();
         readonly List<ParallaxLayer> streetPlanes = new List<ParallaxLayer>();
         readonly List<Renderer> streetR = new List<Renderer>(); readonly List<Behaviour> streetLights = new List<Behaviour>();
+        // only what Swap(true) actually hid is restored on Swap(false) (1 Dec 2026: blindly setting r.enabled = true on all
+        // streetR turned on disabled occluders like HomeArch's occluder and hidden PigeonFlock flight sprites)
+        readonly List<Renderer> hiddenR = new List<Renderer>(); readonly List<Behaviour> hiddenLights = new List<Behaviour>();
+        static readonly string[] StreetNatureEffects = { "Leaves off the fig", "Leaves by the dye-makers' stair", "Forge embers", "Chalk dust toward the Scar" };
         Renderer[] parapetR, foliageR;
         float k, target, stillFor, standX, ix0, kaiX, kaiPhase, foliageFy, camY, halfH;
         bool walkOpened, named, swapped;
@@ -224,13 +228,31 @@ namespace Ochrebound.Game.World
         void Swap(bool toParapet)
         {
             swapped = toParapet;
-            foreach (var r in streetR) if (r != null) r.enabled = !toParapet;
-            foreach (var b in streetLights) if (b != null) b.enabled = !toParapet;
+            if (toParapet)
+            {
+                hiddenR.Clear(); hiddenLights.Clear();
+                void Hide(Renderer r) { if (r != null && r.enabled) { r.enabled = false; hiddenR.Add(r); } }
+                foreach (var r in streetR) Hide(r);
+                // runtime-spawned street-level effects (NatureFX leaves/embers/chalk, ChalkMoths): keep parapet leaves & valley fog alive
+                if (NatureFX.Instance != null)
+                    foreach (Transform ch in NatureFX.Instance.transform)
+                        if (System.Array.IndexOf(StreetNatureEffects, ch.name) >= 0)
+                            foreach (var r in ch.GetComponentsInChildren<Renderer>(false)) Hide(r);
+                foreach (var cm in FindObjectsByType<ChalkMoths>(FindObjectsSortMode.None))
+                    foreach (var r in cm.GetComponentsInChildren<Renderer>(false)) Hide(r);
+                foreach (var b in streetLights) if (b != null && b.enabled) { b.enabled = false; hiddenLights.Add(b); }
+            }
+            else
+            {
+                foreach (var r in hiddenR) if (r != null) r.enabled = true;
+                foreach (var b in hiddenLights) if (b != null) b.enabled = true;
+                hiddenR.Clear(); hiddenLights.Clear();
+            }
             foreach (var r in parapetR) if (r != null) r.enabled = toParapet;
             GlobalWindField.Altitude = toParapet ? Breeze : 1f;
             if (path != null)
             {
-                if (toParapet) FaceTheView();
+                if (toParapet) { FaceTheView(); Ochrebound.Game.Menu.FieldLedger.Witness("parapet"); }
                 else { path.Ishia.HoldMove = false; path.IshiaAnim.ForceFacing = path.KaiAnim.ForceFacing = 0; }
             }
             Debug.Log(toParapet ? "[Ochrebound] vista: through the leaves, the parapet" : "[Ochrebound] vista: through the leaves, the street");
