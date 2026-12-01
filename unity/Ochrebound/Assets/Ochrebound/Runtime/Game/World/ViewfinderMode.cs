@@ -25,6 +25,7 @@ namespace Ochrebound.Game.World
         public static bool Active => Instance != null && Instance.active;
 
         bool active, worldFrozen, guidesOn, frameHidden;
+        int openFrame = -1;
         float zoom = 1f, targetZoom = 1f;
         Vector2 focus, targetFocus;
         float uiAlpha, guidesAlpha, shutterAlpha;
@@ -123,13 +124,13 @@ namespace Ochrebound.Game.World
             Corner(new Vector2(1f, 0f), new Vector2(-InsetX, InsetY), 180f, 90f, Vector2.left, Vector2.up);
 
             // Quiet bottom margin whisper (feathered vellum wash + deep iron-gall Cormorant italic; zero box)
-            footerWash = MenuUi.Raw(root, "Margin wash", Ink.Radial(), Ink.A(Ink.Parchment, 0.72f));
+            footerWash = MenuUi.Raw(root, "Margin wash", Ink.Radial(), Ink.A(Ink.Parchment, 0.88f));
             var fw = (RectTransform)footerWash.transform;
             fw.anchorMin = fw.anchorMax = new Vector2(0.5f, 0f); fw.pivot = new Vector2(0.5f, 0.5f);
-            fw.anchoredPosition = new Vector2(0f, 44f); fw.sizeDelta = new Vector2(1280f, 66f);
+            fw.anchoredPosition = new Vector2(0f, 44f); fw.sizeDelta = new Vector2(1320f, 78f);
 
             var style = MenuStyle.Load();
-            footerText = MenuUi.Text(root, "Margin hint", style != null ? style.SerifItalic : null, 20f, Ink.A(PlaceLedger.IronGallDeep, 0.90f), TextAlignmentOptions.Center);
+            footerText = MenuUi.Text(root, "Margin hint", style != null ? style.SerifItalic : null, 20f, Ink.A(PlaceLedger.IronGallDeep, 0.94f), TextAlignmentOptions.Center);
             var ft = (RectTransform)footerText.transform;
             ft.anchorMin = ft.anchorMax = new Vector2(0.5f, 0f); ft.pivot = new Vector2(0.5f, 0.5f);
             ft.anchoredPosition = new Vector2(0f, 44f); ft.sizeDelta = new Vector2(1480f, 34f);
@@ -182,6 +183,7 @@ namespace Ochrebound.Game.World
             var cam = Camera.main;
             if (cam == null) return;
             active = true;
+            openFrame = Time.frameCount;
             worldFrozen = false;
             frameHidden = false;
             hadPrevFreeze = Time.timeScale <= 0f;
@@ -195,7 +197,7 @@ namespace Ochrebound.Game.World
             PlayerInput2D.Lock(this);
             RefreshFooter();
             canvas.enabled = true;
-            Debug.Log($"[Ochrebound] viewfinder: opened at x {focus.x:0.1} m");
+            Debug.Log($"[Ochrebound] viewfinder: opened at x {focus.x:0.0} m");
         }
 
         void CloseImmediate()
@@ -227,8 +229,8 @@ namespace Ochrebound.Game.World
             footerText.ForceMeshUpdate();
             if (footerWash != null)
             {
-                float w = Mathf.Clamp(footerText.preferredWidth + 140f, 640f, 1680f);
-                ((RectTransform)footerWash.transform).sizeDelta = new Vector2(w, 66f);
+                float w = Mathf.Clamp(footerText.preferredWidth + 168f, 680f, 1740f);
+                ((RectTransform)footerWash.transform).sizeDelta = new Vector2(w, 78f);
             }
         }
 
@@ -237,7 +239,7 @@ namespace Ochrebound.Game.World
             float udt = Mathf.Min(Time.unscaledDeltaTime, 0.05f);
             if (active && MenuRoot.Blocking) { CloseImmediate(); }
 
-            if (active)
+            if (active && Time.frameCount != openFrame)
             {
                 var kb = Keyboard.current;
                 var mouse = Mouse.current;

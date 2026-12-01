@@ -296,7 +296,7 @@ namespace Ochrebound.Game.World
             }
             if (swifts != null && ix >= 22f && ix <= 46f && !swifts.AnyLive) { swifts.Startle(); answered++; }
 
-            Debug.Log($"[Ochrebound] beckon at x {ix:0.1} m: {answered} street life responder(s) answered");
+            Debug.Log($"[Ochrebound] beckon at x {ix:0.0} m: {answered} street life responder(s) answered");
         }
 
         void TickBeckon()
