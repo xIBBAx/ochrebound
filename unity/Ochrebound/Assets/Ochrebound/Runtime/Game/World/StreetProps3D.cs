@@ -102,33 +102,33 @@ namespace Ochrebound.Game.World
             Mesh mBrazier = LoadMesh("Models3D/kiln_brazier");
             Mesh mChime = LoadMesh("Models3D/clay_windchime");
 
-            // 1. Sculpted 3D Amphora & Glazed Jug Clusters (180 deg brings Blender -Y front face toward Unity camera -Z!)
-            PlaceStatic("3D Amphora (Presshouse)", mAmphora, parent, layerId, new Vector3(9.45f, 1.98f, PropZ), 162f, 0.92f, true, 0.78f);
-            PlaceStatic("3D Amphora (Artisans)",   mAmphora, parent, layerId, new Vector3(20.95f, 1.98f, PropZ), 204f, 0.86f, true, 0.74f);
-            PlaceStatic("3D Amphora (Kiln West)",  mAmphora, parent, layerId, new Vector3(30.15f, 1.98f, PropZ), 166f, 0.88f, true, 0.76f);
-            PlaceStatic("3D Amphora (Bakery)",     mAmphora, parent, layerId, new Vector3(46.25f, 1.98f, PropZ), 199f, 0.85f, true, 0.72f);
+            // 1. Sculpted 3D Amphora & Glazed Jug Clusters (snapped via Physics2D ground raycast; 180 deg faces front flask toward camera)
+            PlaceGrounded("3D Amphora (Presshouse)", mAmphora, parent, layerId, 5.65f, 1.48f, 162f, 0.88f, 0.76f);
+            PlaceGrounded("3D Amphora (Carpenter)",  mAmphora, parent, layerId, 26.25f, 1.98f, 204f, 0.86f, 0.74f);
+            PlaceGrounded("3D Amphora (Kiln West)",  mAmphora, parent, layerId, 30.15f, 1.98f, 166f, 0.88f, 0.76f);
+            PlaceGrounded("3D Amphora (Bakery)",     mAmphora, parent, layerId, 46.25f, 1.98f, 199f, 0.85f, 0.72f);
 
-            // 2. Carved Ochre Basin Limestone Kiln-Seal Milestones (180 deg faces carved arch & brass medallion toward camera!)
-            PlaceStatic("3D Milestone (West)",     mMilestone, parent, layerId, new Vector3(10.65f, 1.97f, PropZ), 192f, 0.90f, true, 0.62f);
-            PlaceStatic("3D Milestone (Square)",   mMilestone, parent, layerId, new Vector3(35.85f, 1.97f, PropZ), 165f, 0.86f, true, 0.60f);
-            PlaceStatic("3D Milestone (Arch)",     mMilestone, parent, layerId, new Vector3(57.55f, 1.97f, PropZ), 162f, 0.92f, true, 0.64f);
+            // 2. Carved Ochre Basin Limestone Kiln-Seal Milestones (snapped to exact ground floor; carved arch & brass medallion face camera)
+            PlaceGrounded("3D Milestone (West)",     mMilestone, parent, layerId, 10.15f, 1.50f, 192f, 0.88f, 0.62f);
+            PlaceGrounded("3D Milestone (Square)",   mMilestone, parent, layerId, 36.25f, 1.98f, 165f, 0.86f, 0.60f);
+            PlaceGrounded("3D Milestone (Arch)",     mMilestone, parent, layerId, 57.55f, 1.98f, 162f, 0.92f, 0.64f);
 
-            // 3. Forged Iron Tripod Ember Braziers (warm glowing coals at Artisans' Lane & Eastern Scar thresholds)
-            PlaceStatic("3D Brazier (Forge)",      mBrazier, parent, layerId, new Vector3(17.05f, 1.98f, PropZ), 16f, 0.94f, true, 0.68f);
-            PlaceStatic("3D Brazier (Eastern)",    mBrazier, parent, layerId, new Vector3(49.55f, 1.98f, PropZ), -22f, 0.90f, true, 0.65f);
+            // 3. Forged Iron Tripod Ember Braziers (open cobbled niches beside Forge archway & Walled-Up Arch; zero table overlap)
+            PlaceGrounded("3D Brazier (Forge)",      mBrazier, parent, layerId, 17.05f, 1.98f, 16f, 0.94f, 0.68f);
+            PlaceGrounded("3D Brazier (Arch)",       mBrazier, parent, layerId, 56.15f, 1.98f, -20f, 0.90f, 0.66f);
 
-            // 4. Swinging 3D Wrought-Iron & Honey-Amber Glass Lanterns (eaves; live wind pendulum + Giant tremor swing + dusk bloom)
-            PlaceKinetic("3D Lantern (Presshouse)", mLantern, parent, layerId, new Vector3(6.25f, 4.55f, PropZ - 0.15f), 14f, 0.88f, MotionKind.LanternPendulum, 0.4f, 1.0f);
-            PlaceKinetic("3D Lantern (Carpenter)",  mLantern, parent, layerId, new Vector3(25.35f, 4.35f, PropZ - 0.15f), -12f, 0.84f, MotionKind.LanternPendulum, 2.1f, 0.92f);
-            PlaceKinetic("3D Lantern (Scar Wall)",  mLantern, parent, layerId, new Vector3(51.85f, 4.62f, PropZ - 0.15f), 18f, 0.86f, MotionKind.LanternPendulum, 4.0f, 0.96f);
+            // 4. Swinging 3D Wrought-Iron & Honey-Amber Glass Lanterns (anchored directly under eaves/timbers; live wind + tremor swing)
+            PlaceKinetic("3D Lantern (Presshouse)", mLantern, parent, layerId, new Vector3(4.55f, 4.18f, PropZ - 0.15f), 14f, 0.84f, MotionKind.LanternPendulum, 0.4f, 1.0f);
+            PlaceKinetic("3D Lantern (Carpenter)",  mLantern, parent, layerId, new Vector3(25.35f, 4.46f, PropZ - 0.15f), -12f, 0.82f, MotionKind.LanternPendulum, 2.1f, 0.92f);
+            PlaceKinetic("3D Lantern (Scar Wall)",  mLantern, parent, layerId, new Vector3(51.45f, 4.48f, PropZ - 0.15f), 18f, 0.84f, MotionKind.LanternPendulum, 4.0f, 0.96f);
 
-            // 5. Rotating 3D Antique Brass Roofline Weathervanes (static iron compass base + wind-turning brass swift arrow)
-            PlaceWeathervane("3D Weathervane (Artisans)", mVaneBase, mVaneTop, parent, layerId, new Vector3(22.95f, 5.82f, PropZ + 0.15f), 0.92f, 0.8f);
-            PlaceWeathervane("3D Weathervane (Square)",   mVaneBase, mVaneTop, parent, layerId, new Vector3(38.65f, 5.68f, PropZ + 0.15f), 0.88f, 3.2f);
+            // 5. Rotating 3D Antique Brass Roofline Weathervanes (mounted squarely atop terracotta roof peaks, 100% clear of Giants!)
+            PlaceWeathervane("3D Weathervane (Artisans)", mVaneBase, mVaneTop, parent, layerId, new Vector3(21.85f, 6.26f, PropZ + 0.15f), 0.88f, 0.8f);
+            PlaceWeathervane("3D Weathervane (Bakery)",   mVaneBase, mVaneTop, parent, layerId, new Vector3(29.85f, 6.42f, PropZ + 0.15f), 0.86f, 3.2f);
 
-            // 6. Hanging 3D Terracotta & Brass Kiln Wind-Chimes (under sunlit awnings; gentle wind sway & twirl)
-            PlaceKinetic("3D Windchime (Scribe)",     mChime, parent, layerId, new Vector3(31.25f, 4.18f, PropZ - 0.10f), 10f, 0.86f, MotionKind.WindChimeSway, 1.2f, 1.0f);
-            PlaceKinetic("3D Windchime (Bookbinder)", mChime, parent, layerId, new Vector3(46.55f, 4.16f, PropZ - 0.10f), -16f, 0.84f, MotionKind.WindChimeSway, 3.5f, 0.95f);
+            // 6. Hanging 3D Terracotta & Brass Kiln Wind-Chimes (anchored cleanly to striped awning eaves)
+            PlaceKinetic("3D Windchime (Scribe)",     mChime, parent, layerId, new Vector3(31.25f, 4.26f, PropZ - 0.10f), 10f, 0.86f, MotionKind.WindChimeSway, 1.2f, 1.0f);
+            PlaceKinetic("3D Windchime (Bookbinder)", mChime, parent, layerId, new Vector3(50.85f, 4.35f, PropZ - 0.10f), -16f, 0.84f, MotionKind.WindChimeSway, 3.5f, 0.95f);
 
             Debug.Log($"[Ochrebound] 3d props: {allRenderers.Count} renderers ({kinetics.Count} wind-kinetic) placed along the Old Quarter");
         }
@@ -185,11 +185,28 @@ namespace Ochrebound.Game.World
             return go;
         }
 
-        void PlaceStatic(string name, Mesh mesh, Transform parent, int layerId, Vector3 worldPos, float yawDeg, float scale, bool groundedShadow, float shadowWidth)
+        void PlaceGrounded(string name, Mesh mesh, Transform parent, int layerId, float x, float fallbackY, float yawDeg, float scale, float shadowWidth)
         {
             if (mesh == null) return;
+            float gy = SampleStreetGroundY(x, fallbackY) - 0.015f;
+            var worldPos = new Vector3(x, gy, PropZ);
             CreateMeshGo(name, mesh, parent, layerId, worldPos, yawDeg, scale);
-            if (groundedShadow && shadowSprite != null) AddContactShadow(name + " shadow", parent, layerId, worldPos, shadowWidth * scale);
+            if (shadowSprite != null) AddContactShadow(name + " shadow", parent, layerId, worldPos, shadowWidth * scale);
+        }
+
+        static float SampleStreetGroundY(float x, float fallbackY)
+        {
+            var hits = Physics2D.RaycastAll(new Vector2(x, 3.4f), Vector2.down, 4.0f);
+            float best = float.NegativeInfinity;
+            for (int i = 0; i < hits.Length; i++)
+            {
+                var h = hits[i];
+                if (h.collider == null || h.collider.isTrigger) continue;
+                if (h.collider.GetComponentInParent<PlatformerController>() != null) continue;
+                if (h.normal.y < 0.5f) continue;
+                if (h.point.y > best && h.point.y < 2.6f) best = h.point.y;
+            }
+            return best > 0.5f ? best : fallbackY;
         }
 
         void PlaceKinetic(string name, Mesh mesh, Transform parent, int layerId, Vector3 worldPos, float yawDeg, float scale, MotionKind kind, float phase, float amp)
