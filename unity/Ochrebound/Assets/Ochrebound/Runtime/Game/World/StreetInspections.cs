@@ -114,7 +114,7 @@ namespace Ochrebound.Game.World
             if (cat != null && Sites.Count > 0)
             {
                 Sites[0].X = cat.CentreX;
-                Sites[0].CuePos = new Vector2(cat.CentreX, 2.86f);
+                Sites[0].CuePos = new Vector2(cat.CentreX, 3.62f);
                 if (Sites[0].Cue != null) Sites[0].Cue.transform.position = new Vector3(Sites[0].CuePos.x, Sites[0].CuePos.y, 0f);
                 if (Sites[0].CueHalo != null) Sites[0].CueHalo.transform.position = new Vector3(Sites[0].CuePos.x, Sites[0].CuePos.y, 0f);
             }
@@ -158,16 +158,16 @@ namespace Ochrebound.Game.World
 
             Add("press", "THE PRESSHOUSE",
                 "Fresh sheets warming beside the platen. Comma sleeps on whichever page matters most.",
-                4.46f, 1.15f, new Vector2(4.46f, 2.86f));
+                4.46f, 1.15f, new Vector2(4.46f, 3.62f));
             Add("door", "THE DOOR OF THE KILN",
                 "Cut into the lintel and worn smooth by palms: To the world, for the world.",
-                13.70f, 1.15f, new Vector2(13.70f, 3.05f));
+                13.70f, 1.15f, new Vector2(13.70f, 3.72f));
             Add("mirek", "THE UNFINISHED ATLAS",
                 "Bridge-load notes in two hands \u2014 one cautious, one hurried in the margin. Both carry an ochre thumbprint.",
-                49.55f, 1.25f, new Vector2(49.55f, 3.08f));
+                49.55f, 1.25f, new Vector2(49.55f, 3.74f));
             Add("arch", "THE WALLED-UP ARCH",
                 "Behind the mortar, a dry draught of paper-dust and a faint three-beat hum, slow as a mountain\u2019s pulse.",
-                59.95f, 1.45f, new Vector2(59.95f, 3.22f));
+                59.95f, 1.45f, new Vector2(59.95f, 3.88f));
         }
 
         void BuildSlip(MenuStyle style)
