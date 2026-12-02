@@ -1,0 +1,91 @@
+{
+ "span": [
+  140,
+  7496
+ ],
+ "row": 1626,
+ "bays": [
+  [
+   7496,
+   8392
+  ],
+  [
+   11331,
+   12022
+  ],
+  [
+   9208,
+   9911
+  ],
+  [
+   12681,
+   13393
+  ],
+  [
+   8392,
+   9208
+  ],
+  [
+   12022,
+   12681
+  ],
+  [
+   9911,
+   10614
+  ],
+  [
+   13393,
+   14027
+  ],
+  [
+   9208,
+   9911
+  ],
+  [
+   10614,
+   11331
+  ]
+ ],
+ "files": [
+  {
+   "file": "L4.png",
+   "before": "017c3bf3e8b136cc23c6ea9268d2456481b69de4ffc15bf13d297a6e04b0e7b2",
+   "after": "edf30ed1d5dc016eb584fe07d3afb6ab30e6d2011c93001635cc475e9509f4c4"
+  },
+  {
+   "file": "L4_n.png",
+   "before": "5964989bdaf836aad9eac73b3bde1943fc0ffc168af432c8f85ab36dfe343d1d",
+   "after": "8bde3bd6c2597a9d2b90e11f55f86c5cb9d3451e766382902e295f244363be5c"
+  },
+  {
+   "file": "Panel2/L4.png",
+   "before": "cf9278bf7ca680a0acfc65813f1a1917a0eee31bd38e7be8895284adb3369a25",
+   "after": "d49cfa9c3fd61ba5ece054db1434234ccb8e258748c2bcbd5efb9b58a9b6c14d"
+  },
+  {
+   "file": "Panel2/L4_n.png",
+   "before": "3b14a1ae89e0054b54d203b545f57010a13d495e469d613d856a49466ceeb5fe",
+   "after": "ff78960f3d17d3555b84a1216b42c7f27795a98463354eb0d701f33f74a92e66"
+  },
+  {
+   "file": "Panel3/L4.png",
+   "before": "40ce1b2ab9786000f109d519702cbb8439fddcf0644dfd52ce64be30dcd8f1fa",
+   "after": "eef362d16e80f03b475682dfe095768b21235be44132287ac8bb18e699711f41"
+  },
+  {
+   "file": "Panel3/L4_n.png",
+   "before": "6e4a144ce8617028e814e558a1d95f69b0c3988561583c63b7c523db0a24e6db",
+   "after": "3266da018c9c80ac812bfe30302d081fb2b67bd51f2cf49e599811a81bc85e97"
+  },
+  {
+   "file": "Panel4/L4.png",
+   "before": "90bae79cff5e651963dbc0f198fc5603f9c6e2599f82b96a40ff3cfe40820d87",
+   "after": "09283dbacf74aba054a3f88576fdb5b9a2c8eee58f2c75ef60465fa58ec17016"
+  },
+  {
+   "file": "Panel4/L4_n.png",
+   "before": "bc2f11e7b71c5d9f1d59deec7ddb6dc79bda7052fc4f0fc0d4e0f8b6ee4a8d7d",
+   "after": "ccc03175632e05fc7b653d83606265c4f22a3f4c67225beb92c01996de954319"
+  }
+ ]
+}

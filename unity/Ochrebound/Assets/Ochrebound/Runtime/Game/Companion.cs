@@ -198,6 +198,16 @@ namespace Ochrebound.Game
                                  && !Leader.CanStepUp(hs);
                 bool herStick = Mathf.Abs(hs) > 0.1f && !herPinned && !walled;
                 if (walled) settleIn = Mathf.Max(settleIn, stopK);
+                // she has let go: if his own stopping step from here ends a comfortable distance from where she will stand,
+                // that is his place, as a person stops beside someone (2 Dec 2026, Play mode: her stop drew his stroll gap out
+                // to the standing one, so he walked on away from her, overshot by 0.6 m, turned and walked back 0.25 m)
+                if (!walled && Mathf.Abs(Leader.LastInput.X) < 0.1f && Mathf.Abs(Leader.RawInput.X) < 0.1f && Leader.Contacts.Grounded)
+                {
+                    float vk = Body.Model.Velocity.X;
+                    float standX = Body.Position.x + (Mathf.Abs(vk) > 0.05f ? Mathf.Sign(vk) * settleIn : 0f);
+                    float gapThen = (standX - leaderX) * side;
+                    if (gapThen >= Contact + 0.1f && gapThen <= Gap + 0.6f) d = standX - Body.Position.x;
+                }
                 if (moving && !towardHim && !herStick && Mathf.Abs(d) <= Mathf.Max(StopDistance, settleIn)) moving = false;
                 if (moving && Mathf.Abs(d) < StopDistance && Mathf.Abs(lvx) < 0.3f) moving = false;
                 if (moving)
@@ -219,7 +229,11 @@ namespace Ochrebound.Game
             // (a lip he could not step, a wall his stick gave up on). First a hop, as a person would; if that does not free
             // him, he is set down at his place beside her, his drawing easing there (never a visible jump across)
             // (d: the way to his place, already brought short of a street end she is walking into)
-            float far = Mathf.Abs(d) + Mathf.Abs(Leader.Position.y - Body.Position.y);
+            // the height that counts is between his feet and the ground at his place, not her height: on the stairs he stands
+            // at his place 1.3 m behind her and 0.8 m below her, where he should be (2 Dec 2026: Play mode, he hopped
+            // straight up there, "stranded"); a ledge she stands on that runs to his place still reads as out of reach
+            float placeY = Body.SurfaceY(Body.Position.x + d, Leader.Position.y + 0.6f);
+            float far = Mathf.Abs(d) + (float.IsNegativeInfinity(placeY) ? Mathf.Abs(Leader.Position.y - Body.Position.y) : Mathf.Abs(placeY - Body.Position.y));
             bool stuckHere = far > 1.0f && Leader.Contacts.Grounded && Body.Contacts.Grounded && Body.DrawOverride == null
                              && Mathf.Abs(Body.Position.x - strandX) < 0.02f;
             if (!stuckHere) { strandX = Body.Position.x; strandedFor = 0f; if (far < 0.6f) hopped = false; }

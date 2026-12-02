@@ -46,17 +46,23 @@ namespace Ochrebound.Core.Movement
         public int LandCount { get; private set; }
         public float JumpBufferLeft { get; private set; }
         bool jumpCut;
+        bool airFromJump;          // airborne by a jump (true) or by walking off a step (false)
         bool wasGrounded = true;
 
         /// <summary>Arrive at a stand in exactly the distance the drawings asked for (BrakeTo: the last step lands on a
         /// footfall, then the weight settles): the speed follows sqrt(2 a d) for the distance left, braking at BrakeMin,
         /// never above the stroll and never braking harder than BrakeMax. Turning back (noFaster) the stopping step keeps the
         /// pace it began at and only brakes (27 Nov: it sped up the old way, against the stick, to reach its footfall).</summary>
+        /// <summary>The slowest a stopping step is walked (m/s): a body barely moving still finishes its last step.</summary>
+        public const float ArriveFloor = 0.5f;
+
         float Arrive(float vx, float dt, bool noFaster = false)
         {
             int dir = MathF.Abs(vx) > 0.01f ? MathF.Sign(vx) : Facing;
             float vArrive = MathF.Sqrt(2f * T.BrakeMin * MathF.Max(0f, BrakeTo));
-            float vt = dir * MathF.Min(vArrive, T.RunSpeed);
+            // letting go never speeds a walker up: at most the pace it had (a slow one finishes at ArriveFloor). 2 Dec 2026,
+            // Play mode: Kai, slowed to 0.36 m/s beside her stop, let go and sped up to 1.09 m/s to reach his footfall
+            float vt = dir * MathF.Min(MathF.Min(vArrive, T.RunSpeed), MathF.Max(MathF.Abs(vx), ArriveFloor));
             vx = MathF.Abs(vt) < MathF.Abs(vx) ? Mathx.MoveTowards(vx, vt, T.BrakeMax * dt)
                  : noFaster ? vx : Mathx.MoveTowards(vx, vt, T.GroundAccel * dt);
             return BrakeTo <= 0.0006f ? 0f : vx;
@@ -114,7 +120,11 @@ namespace Ochrebound.Core.Movement
             else
             {
                 Turning = false; TurnProgress = 0f;
-                vx = ix != 0f ? Mathx.MoveTowards(vx, target, T.AirAccel * dt) : Mathx.MoveTowards(vx, 0f, T.AirDecel * dt);
+                // walked off a step (a stair, a kerb) with the stick let go and a stopping step in hand: the stop runs on
+                // through the drop as it would on the ground (2 Dec 2026: the air brake, 14 m/s2, stopped a child dead on
+                // the stairs, 1.75 m/s to a stand in 0.1 s); a jump keeps its own air control
+                if (ix == 0f && !airFromJump && BrakeTo > 0f && (MathF.Abs(vx) > 0.01f || BrakeTo > 0.002f)) vx = Arrive(vx, dt);
+                else vx = ix != 0f ? Mathx.MoveTowards(vx, target, T.AirAccel * dt) : Mathx.MoveTowards(vx, 0f, T.AirDecel * dt);
             }
             if ((c.WallLeft && vx < 0f) || (c.WallRight && vx > 0f)) vx = 0f;
             if (!c.Grounded && want != 0) Facing = want;                 // in the air the body faces the stick at once
@@ -131,6 +141,7 @@ namespace Ochrebound.Core.Movement
                 jumpCut = false;
                 JumpedThisStep = true;
                 JumpCount++;
+                airFromJump = true;
                 Phase = MovePhase.Rising;
                 if (Turning)
                 {
@@ -147,6 +158,7 @@ namespace Ochrebound.Core.Movement
             {
                 vy = 0f;
                 Phase = MovePhase.Grounded;
+                airFromJump = false;
             }
             else
             {

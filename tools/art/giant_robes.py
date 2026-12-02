@@ -38,6 +38,7 @@ ROOT = Path("/mnt/d/ochrebound")
 G = ROOT / "ArtDirection/giants"
 ART = ROOT / "unity/Ochrebound/Assets/Ochrebound/Art/HeroFrame/flipbooks"
 GREY = np.float32([128, 128, 128])
+FULL_ARCH = {"G1"}       # giants whose robe fills the whole arch openings it stands behind (see parts())
 
 
 def parts(name):
@@ -85,6 +86,16 @@ def parts(name):
         fl = int(round(10 * t))                     # a little flare at the hem
         robe[r, max(0, x0 - fl):min(IW, x1 + fl + 1)] = True
     robe &= opening
+    if name in FULL_ARCH:
+        # (2 Dec 2026, owner: the far aqueduct "should look all over the same") a robe as wide as his waist left a strip of
+        # sky between the cloth and each pier, so the King's robe read as two hanging banners. A long royal robe flares to
+        # his arms' span at the hem: it fills every arch it stands behind, pier to pier, arch top to the lower tier (the
+        # stone mask still decides what hides him)
+        win = ~stone & (rows > deck_y + 20) & (rows < lo_med + 4)
+        n2, lb2, _, _ = cv2.connectedComponentsWithStats(win.astype(np.uint8), 4)
+        ids = np.unique(lb2[robe & win]); ids = ids[ids > 0]
+        robe = np.isin(lb2, ids)
+        opening = opening | robe
     np.save(G / f"{name}_robe_open.npy", opening)        # giants.video(): the clip's own arcade is cleared here
     return inp, stone, robe, deck_y, (x0, x1), int(gx.min()), int(gx.max()), lo_med
 

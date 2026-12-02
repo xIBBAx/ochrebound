@@ -297,6 +297,25 @@ namespace Ochrebound.Game
             return n > 0 ? Mathf.Max(0f, d - Skin * 4f) : float.PositiveInfinity;
         }
 
+        /// <summary>Would a body standing with its feet at x rest with the middle of its box on stone, not perched half off a
+        /// stair's or a ledge's lip (where Footing's rule 3 has to move it back onto the tread)? Measured from above, so a
+        /// stop that ends a few treads up or down the stairs is judged on the tread it will stand on. No stone found: true.</summary>
+        public bool StandsWhole(float x)
+        {
+            float top = Position.y + 1.2f, half = CurrentBox.x * 0.5f + 0.02f;     // the box's corners and a hair beyond (contact)
+            float rest = Mathf.Max(SurfaceY(x - half, top), SurfaceY(x + half, top));
+            if (float.IsNegativeInfinity(rest)) return true;
+            return rest - SurfaceY(x, top) <= 0.08f;
+        }
+
+        /// <summary>The first stone surface at x below fromY (within 3 m), or negative infinity.</summary>
+        public float SurfaceY(float x, float fromY)
+        {
+            int n = Physics2D.Raycast(new Vector2(x, fromY), Vector2.down, solids, castHits, 3f);
+            float d = float.PositiveInfinity; for (int i = 0; i < n; i++) d = Mathf.Min(d, castHits[i].distance);
+            return n > 0 ? fromY - d : float.NegativeInfinity;
+        }
+
         /// <summary>The nearest place, within maxUp above and maxSide either way of feet, where the box is clear of stone,
         /// set down on the stone under it (never lower than it started, so a body is never pushed down through a floor).
         /// prefer: +1/-1 favours that side (the way the stick pushes), 0 neither.</summary>

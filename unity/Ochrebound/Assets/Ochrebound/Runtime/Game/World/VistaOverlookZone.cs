@@ -131,8 +131,12 @@ namespace Ochrebound.Game.World
         float k, target, stillFor, standX, ix0, kaiX, kaiPhase, foliageFy, camY, halfH;
         bool walkOpened, named, swapped;
 
-        void Awake() { Instance = this; }
-        void OnDestroy() { if (Instance == this) Instance = null; GlobalWindField.Altitude = 1f; }
+        /// <summary>The crane's rise (m) for shaders that draw a view deeper than the plane they sit on (Ochrebound/ArchView:
+        /// the valley behind the far arcade): a plane at factor f drops (1 - f) R - T, so such a view must shift by its own
+        /// depth's share of R against its host plane. 0 in the street.</summary>
+        static readonly int VistaRiseId = Shader.PropertyToID("_OchreVistaRise");
+        void Awake() { Instance = this; Shader.SetGlobalFloat(VistaRiseId, 0f); }
+        void OnDestroy() { if (Instance == this) Instance = null; GlobalWindField.Altitude = 1f; Shader.SetGlobalFloat(VistaRiseId, 0f); }
 
         void Start()
         {
@@ -265,6 +269,7 @@ namespace Ochrebound.Game.World
             k = Mathf.MoveTowards(k, target, dt / CraneSeconds);
             float r = R, t = T;
             foreach (var pl in planes) if (pl != null) { float fy = pl.VerticalFactor < 0f ? pl.Factor : pl.VerticalFactor; pl.VistaDrop = (1f - fy) * r - t; }
+            Shader.SetGlobalFloat(VistaRiseId, r);          // the valley behind the far arcade drops by its own depth too (Ochrebound/ArchView)
             if (Parapet != null) Parapet.VistaDrop = (1f - ParapetFy) * r - t;
             if (Foliage != null) Foliage.VistaDrop = (1f - foliageFy) * r - t;
             // the swap, only while the leaves cover the whole frame (going up, and back down)
@@ -330,6 +335,7 @@ namespace Ochrebound.Game.World
             if (k <= 0f && target <= 0f)
             {   // fully back: every plane exactly as it was
                 foreach (var pl in planes) if (pl != null) { pl.VistaScale = 1f; pl.VistaDrop = 0f; }
+                Shader.SetGlobalFloat(VistaRiseId, 0f);
                 if (Parapet != null) Parapet.VistaDrop = 0f;
                 GlobalWindField.Altitude = 1f;
                 foreach (var lr in foliageR) if (lr != null) lr.enabled = false;

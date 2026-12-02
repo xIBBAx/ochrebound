@@ -31,6 +31,12 @@ namespace Ochrebound.Game
         public float AirTurnTime = 0.12f;
         [Tooltip("Seconds a head turn between gaze banks takes (through the half-turned drawings)")] public float GazeTurn = 0.22f;
         [Tooltip("An interrupted gesture unwinds to the standing drawing in at most this long")] public float GestureUnwind = 0.2f;
+        /// <summary>A drop with no jump onto ground at most this far below the feet is a step down (a stair, a kerb, the
+        /// ledge at the top of the Door's stairs): the walk or the stand carries on over it, as a person steps down, instead
+        /// of the falling drawing and a landing crouch (2 Dec 2026: Play mode showed both children hopping down every stair,
+        /// the falling drawing for 2-4 frames each step, and a landing crouch after the 21 cm ledge).</summary>
+        [Tooltip("A no-jump drop onto ground this close below the feet is walked, not fallen (m)")] public float StepDownReach = 0.3f;
+        [Tooltip("...for at most this long in the air (s)")] public float StepDownTime = 0.3f;
 
         public int VisualFacing { get; private set; } = 1;
         public string Mode { get; private set; } = "idle";
@@ -60,7 +66,8 @@ namespace Ochrebound.Game
         float exitClock;
         int seenJumps, seenLands, seenRecoveries;
         string gazeKind = ""; float gazeLevel;
-        string gesture; float gestureT; bool unwinding;
+        string gesture; float gestureT; bool unwinding; float unwindRate;
+        float airFor; bool steppingDown;
         readonly WallContactModel wall = new WallContactModel();
         WallState lastWall;
 
@@ -84,13 +91,23 @@ namespace Ochrebound.Game
         }
 
         /// <summary>Unwind the gesture back to the standing drawing quickly (the stick or a laugh interrupts it).</summary>
-        public void InterruptGesture() { if (gesture != null) unwinding = true; }
+        public void InterruptGesture() { if (gesture != null) BeginUnwind(); }
+
+        /// <summary>The rewind's pace is fixed when it begins, so the drawing is home in GestureUnwind from wherever the gesture
+        /// was (2 Dec 2026: the old pace slowed as it neared home, an exponential that took ~0.65 s from deep in a long
+        /// beat while the body was held: in Play mode Ishia ignored the stick for 0.67 s and Kai set off without her).</summary>
+        void BeginUnwind()
+        {
+            if (unwinding) return;
+            unwinding = true;
+            unwindRate = Mathf.Max(24f, gestureT / Mathf.Max(0.02f, GestureUnwind));
+        }
 
         void StepGesture(float dt)
         {
             var c = Anim.Art.Get(gesture);
             float len = c != null ? c.Length : 0f;
-            if (unwinding) gestureT -= dt * 24f * Mathf.Max(1f, gestureT / Mathf.Max(0.01f, GestureUnwind * 24f));
+            if (unwinding) gestureT -= dt * unwindRate;
             else gestureT += dt * 24f;
             if (c == null || gestureT >= len - 0.001f || gestureT <= 0f)
             {
@@ -119,6 +136,13 @@ namespace Ochrebound.Game
             seenJumps = m.JumpCount; seenLands = m.LandCount;
             bool locomotion = false;
             bool stick = Mathf.Abs(Body.RawInput.X) > 0.1f;
+            // a step down: off the ground without a jump, ground within StepDownReach below the feet, not for long
+            airFor = grounded ? 0f : airFor + dt;
+            bool stepDown = !grounded && !jumped && !jumpedFromGround && airFor <= StepDownTime && vy <= 0.05f
+                            && Physics2D.BoxCast(Body.Position + new Vector2(0f, 0.05f), new Vector2(Body.BoxSize.x * 0.9f, 0.04f), 0f, Vector2.down,
+                                                 StepDownReach + 0.05f, Body.WorldMask).collider != null;   // the whole footprint: on 0.2 m treads the box rides a step's corner
+            if (landed && steppingDown) landed = false;       // the foot found the lower step: no landing, the stride runs on
+            steppingDown = stepDown;
             StepGaze(dt);
             if (ForceClip != null && Has(ForceClip))
             {   // a scripted path (the stair / arch / rest): clear ground stop/settle state so nothing pops on exit
@@ -135,7 +159,7 @@ namespace Ochrebound.Game
             // a gesture holds the standing body; the stick or a jump unwinds it first (the body waits at most ~0.2 s)
             if (gesture != null)
             {
-                if (stick || jumped || !grounded) { unwinding = true; Body.HoldMove = stick; }
+                if (stick || jumped || !grounded) { BeginUnwind(); Body.HoldMove = stick; }
                 if (!jumped && grounded)
                 {
                     StepGesture(dt);
@@ -144,7 +168,7 @@ namespace Ochrebound.Game
                 else { gesture = null; unwinding = false; Body.HoldMove = false; }
             }
 
-            if (!grounded)
+            if (!grounded && !stepDown)
             {
                 ResetGroundStates();
                 wall.Step(false, false, 0f, speed, dt);
@@ -317,7 +341,7 @@ namespace Ochrebound.Game
                 {
                     var sc = Anim.Art.Get(stopClip);
                     stopTravel += ad;
-                    float u = sc != null && sc.StrideM > 0f ? stopTravel / sc.StrideM : 1f;
+                    float u = sc != null && sc.StrideM > 0f ? stopTravel / (sc.StrideM * stopScale) : 1f;
                     if (u >= 0.999f || speed <= 0.01f && (Body.BrakeTo <= 0.002f || Mathf.Abs(dx) < 1e-4f))
                     {   // the trailing foot is down beside the other: the weight settles, and the body stands HERE. With the
                         // last centimetres of its stop not yet run out (u reaches 1 a hair before BrakeTo does) the next frame
@@ -330,7 +354,7 @@ namespace Ochrebound.Game
                         if (!settling) Anim.Play("idle", true);
                         return;
                     }
-                    DistanceDrawing(stopClip, sc, u);
+                    DistanceDrawing(stopClip, sc, u, stopScale);
                     locomotion = true;
                     return;
                 }
@@ -350,6 +374,7 @@ namespace Ochrebound.Game
         }
 
         string pendingStop;
+        float stopScale = 1f;   // the stopping step's length against its drawing's stride (0.75..1.25: onto a whole tread)
         bool arrived;   // a stopping step has ended: the body stands there (no fresh stop) until it is at rest or walks on
         /// <summary>Turning back slower than this (m/s), the body skips the stopping step: the model's skid stops it in a
         /// few cm and it turns at once.</summary>
@@ -381,26 +406,55 @@ namespace Ochrebound.Game
         {
             if (!Has("walk_stop_r") || !Has("walk_stop_l")) return;
             float d; string clip;
+            stopScale = 1f;
             if (startTravel >= 0f)
             {   // inside the first step: it ends on the left heel strike, where the left stopping step begins
                 var st = Anim.Art.Get("walk_start");
                 d = Mathf.Max(0f, (st != null ? st.StrideM : 0f) - startTravel); clip = "walk_stop_l";
             }
-            else Pick(phase, stride, out d, out clip);
+            else
+            {
+                Pick(phase, stride, out d, out clip);
+                // a stop that would end half off a stair's lip (Footing then shoves the standing body back onto a tread: in Play
+                // mode, 2 Dec 2026, a 0.2 m slide and a landing crouch, with Kai walking back to keep his place) lands on a
+                // whole tread instead, as a person shortens or lengthens the last step: the stopping step's length within
+                // 0.75..1.25 of its drawing's, or one footfall later; the nearest to the plain stop wins; none: the plain stop
+                if (clip != null)
+                {
+                    int dir = Mathf.Abs(m.Velocity.X) > 0.01f ? (m.Velocity.X > 0f ? 1 : -1) : VisualFacing;
+                    float best = float.MaxValue, bd = d, bk = 1f; string bc = clip;
+                    for (int k = 0; k < 2; k++)                      // at most one footfall more (two carried Kai off the stairs)
+                    {
+                        string ck = k % 2 == 0 ? clip : (clip == "walk_stop_r" ? "walk_stop_l" : "walk_stop_r");
+                        var cc = Anim.Art.Get(ck); float sm = cc != null ? cc.StrideM : 0f, dk = d + k * stride * 0.5f;
+                        for (int j = 0; j <= 10; j++)
+                        {
+                            float scale = 1f + (j % 2 == 1 ? -1f : 1f) * Mathf.Ceil(j / 2f) * 0.05f;
+                            float cost = k * 0.5f + Mathf.Abs(scale - 1f) * 2f;
+                            if (cost >= best) continue;
+                            float ex = Body.Position.x + dir * (dk + sm * scale);
+                            // whole 3 cm either side too: a stop arrives within ~1-2 cm of its plan, and a tread's whole
+                            // window is only ~0.1 m wide (0.35 m treads, a 0.42 m body)
+                            if (Body.StandsWhole(ex) && Body.StandsWhole(ex - 0.03f) && Body.StandsWhole(ex + 0.03f)) { best = cost; bd = dk; bc = ck; bk = scale; }
+                        }
+                    }
+                    if (best < float.MaxValue) { d = bd; clip = bc; stopScale = bk; }
+                }
+            }
             if (clip == null) return;
             var sc = Anim.Art.Get(clip);
             stopAt = d; pendingStop = clip; stopClip = null; stopTravel = 0f;
-            Body.BrakeTo = d + (sc != null ? sc.StrideM : 0f);
+            Body.BrakeTo = d + (sc != null ? sc.StrideM * stopScale : 0f);
         }
 
-        void DistanceDrawing(string clip, AnimClip c, float u)
+        void DistanceDrawing(string clip, AnimClip c, float u, float strideScale = 1f)
         {
             int n = c.Drawings.Count;
             float p = Mathf.Clamp(u, 0f, 0.9999f) * n;
             int idx = Mathf.Min(n - 1, Mathf.FloorToInt(p + 0.5f));
             float frac = p - idx;
             Anim.Show(clip, idx);
-            offset = -frac * (c.StrideM / n) * moveSign;
+            offset = -frac * (c.StrideM * strideScale / n) * moveSign;
             Mode = clip;
         }
 
