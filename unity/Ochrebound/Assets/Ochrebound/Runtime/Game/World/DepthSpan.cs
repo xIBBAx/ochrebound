@@ -26,7 +26,7 @@ namespace Ochrebound.Game.World
         public int Rows = 6;
         [Tooltip("The free hem's breath in the wind: amplitude (m) and period (s)")]
         public float Ripple = 0.01f, RipplePeriod = 3.4f;
-        Mesh mesh; Vector3[] rest, work;
+        Mesh mesh; Vector3[] rest, work; ParallaxLayer hostLayer;
         static readonly List<DepthSpan> All = new List<DepthSpan>();
 
         /// <summary>Stills in the editor (LiveStills.Shoot) place every span for the camera they render from.</summary>
@@ -74,14 +74,23 @@ namespace Ochrebound.Game.World
         void LateUpdate()
         {
             var cam = Camera.main;
-            if (cam != null && Application.isPlaying) Apply(cam.transform.position.x);
+            if (cam != null && Application.isPlaying) Apply(cam.transform.position.x, cam.transform.position.y);
         }
 
-        public void Apply(float camX)
+        public void Apply(float camX) => Apply(camX, float.NaN);
+
+        /// <summary>camY given (play): the breathing camera's dolly (CameraBreath.PlaneShare) is taken per column too, each
+        /// column at its own depth's share about the lens beyond the host plane's, so both tied ends stay on their planes
+        /// while the frame breathes in.</summary>
+        public void Apply(float camX, float camY)
         {
             if (mesh == null || rest == null) return;
             int cols = ColumnFactor.Length - 1, rows = Mathf.Max(1, Rows);
             float d = camX - RefCamX, t = LiveClock.Time;
+            hostLayer ??= GetComponentInParent<ParallaxLayer>();
+            float fHost = hostLayer != null ? hostLayer.Factor : 0f, shareHost = CameraBreath.PlaneShare(fHost);
+            bool dolly = !float.IsNaN(camY) && CameraBreath.Dolly > 0f;
+            Vector3 eye = dolly ? transform.InverseTransformPoint(new Vector3(camX, camY, 0f)) : Vector3.zero;
             for (int r = 0; r <= rows; r++)
             {
                 float hem = Mathf.Clamp01(1f - r / (float)rows);       // row 0 is the bottom edge: the free hem
@@ -90,7 +99,13 @@ namespace Ochrebound.Game.World
                     int i = r * (cols + 1) + c;
                     float u = c / (float)cols, tied = Mathf.Sin(Mathf.PI * u);     // both ends are tied
                     float breath = Ripple * hem * hem * tied * Mathf.Sin(t * Mathf.PI * 2f / RipplePeriod + u * 2.6f);
-                    work[i] = new Vector3(rest[i].x + ColumnFactor[c] * d, rest[i].y + breath, 0f);
+                    var v = new Vector3(rest[i].x + ColumnFactor[c] * d, rest[i].y + breath, 0f);
+                    if (dolly)
+                    {
+                        float k = CameraBreath.PlaneShare(fHost + ColumnFactor[c]) / shareHost;
+                        v.x = eye.x + (v.x - eye.x) * k; v.y = eye.y + (v.y - eye.y) * k;
+                    }
+                    work[i] = v;
                 }
             }
             mesh.vertices = work;
