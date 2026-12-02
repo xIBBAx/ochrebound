@@ -68,6 +68,7 @@ namespace Ochrebound.Game.World
         Material rainMat;
         Transform rainTf;
         float rainStartX = 16.8f;
+        const float RainY = 4.4f;
 
         float motionScale = 1f, beamTierScale = 1f, baseArchMist = 1f;
         float morningFogBlend, overcastRainBlend;
@@ -162,7 +163,8 @@ namespace Ochrebound.Game.World
             AddBeam("Mountain sunbeam 3", l1, sh, -85, 20.4f, 5.95f, 6.0f, 4.2f, 0.20f, 8.9f);
 
             // ---- 4. Distant silver rain virga curtain under a far eastern mountain cloud (Silver Overcast only) ----
-            AddDistantRain("Mountain distant rain", l1, sh, -85, rainStartX, 5.15f, 5.6f, 3.2f, 2.9f);
+            // Its cloud-base end (the top fade) stays under Ashkar-Dun's chin (y 5.88..6.10): the giants' faces are never veiled.
+            AddDistantRain("Mountain distant rain", l1, sh, -85, rainStartX, RainY, 5.6f, 3.2f, 2.9f);
 
             lastFronts = SeismicEmpowerment.Fronts;
             Debug.Log($"[Ochrebound] mountain atmosphere: {clouds.Count} cloud/mist layers, {beams.Count} alpine sunbeams, distant overcast rain");
@@ -394,13 +396,13 @@ namespace Ochrebound.Game.World
             // Distant silver rain curtain (only visible in Silver Overcast, gated off on Eco)
             if (rainMr != null && rainMat != null && rainTf != null)
             {
-                float rainAlpha = 0.24f * overcastRainBlend * beamTierScale * (onParapet ? 1.15f : 1f);
+                float rainAlpha = 0.55f * overcastRainBlend * beamTierScale * (onParapet ? 1.15f : 1f);
                 bool showRain = rainAlpha > 0.004f;
                 if (rainMr.enabled != showRain) rainMr.enabled = showRain;
                 if (showRain)
                 {
                     float rx = -7f + Mathf.Repeat(rainStartX + 7f - 0.026f * driftClock, 35f);
-                    rainTf.localPosition = new Vector3(rx, 5.15f, 0f);
+                    rainTf.localPosition = new Vector3(rx, RainY, 0f);
                     rainMat.SetFloat(AlphaId, rainAlpha);
                 }
             }
