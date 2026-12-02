@@ -82,6 +82,19 @@ namespace Ochrebound.Game
             if (!string.IsNullOrEmpty(overrides)) { try { Map.LoadBindingOverridesFromJson(overrides); } catch (Exception e) { Ochrebound.Core.Diag.Fallback("restoring key bindings after a device change", e); } }
         }
 
+        /// <summary>A fresh map on the devices that exist now, keeping the player's rebinding. For the PlayMode tests
+        /// (2 Dec 2026): their InputTestFixture gives every test a fresh input system (new devices, its own update count)
+        /// while this static map lives on, and the street tests showed both ways that goes wrong: the first test of a run
+        /// had its W ignored, and a test after one that pressed W saw a W nobody pressed (the home arch opened by itself).</summary>
+        public static void Fresh()
+        {
+            CancelRebind();
+            string overrides = Map.SaveBindingOverridesAsJson();
+            Map.Disable(); Map.Dispose();
+            Build();
+            if (!string.IsNullOrEmpty(overrides)) { try { Map.LoadBindingOverridesFromJson(overrides); } catch (Exception e) { Ochrebound.Core.Diag.Fallback("restoring key bindings on a fresh map", e); } }
+        }
+
         public static string SaveOverrides() => Map.SaveBindingOverridesAsJson();
 
         public static void LoadOverrides(string json)

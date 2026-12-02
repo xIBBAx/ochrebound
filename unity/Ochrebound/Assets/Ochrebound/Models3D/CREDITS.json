@@ -196,6 +196,76 @@
     99.87897053360939,
     219.74407136440277
    ]
+  },
+  {
+   "id": "painted_wooden_stool",
+   "name": "Painted Wooden Stool",
+   "authors": {
+    "Kirill Sannikov": "All"
+   },
+   "license": "CC0 (Poly Haven)",
+   "polycount": 676,
+   "dimensions": [
+    384.83743369579315,
+    406.07430040836334,
+    578.9150850614533
+   ]
+  },
+  {
+   "id": "food_pomegranate_01",
+   "name": "Food Pomegranate 01",
+   "authors": {
+    "Oliver Harries": "All"
+   },
+   "license": "CC0 (Poly Haven)",
+   "polycount": 8142,
+   "dimensions": [
+    114.2711341381073,
+    115.35424366593361,
+    114.9565652012825
+   ]
+  },
+  {
+   "id": "carved_wooden_plate",
+   "name": "Carved Wooden Plate",
+   "authors": {
+    "Jan Martens": "All"
+   },
+   "license": "CC0 (Poly Haven)",
+   "polycount": 2112,
+   "dimensions": [
+    271.8309164047241,
+    268.7795162200928,
+    38.11051766388118
+   ]
+  },
+  {
+   "id": "shrub_01",
+   "name": "Shrub 01",
+   "authors": {
+    "Rico Cilliers": "All"
+   },
+   "license": "CC0 (Poly Haven)",
+   "polycount": 282224,
+   "dimensions": [
+    2586.938261985779,
+    218.97432953119278,
+    395.9742886945605
+   ]
+  },
+  {
+   "id": "periwinkle_plant",
+   "name": "Periwinkle Plant",
+   "authors": {
+    "Amal Kumar": "All"
+   },
+   "license": "CC0 (Poly Haven)",
+   "polycount": 67388,
+   "dimensions": [
+    1248.7584352493286,
+    334.93997156620026,
+    410.85796465631574
+   ]
   }
  ]
 }

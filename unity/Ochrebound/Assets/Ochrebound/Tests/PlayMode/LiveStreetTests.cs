@@ -33,7 +33,7 @@ namespace Ochrebound.Tests
         {
             base.Setup();
             kb = InputSystem.AddDevice<Keyboard>();
-            GameControls.Ensure();
+            GameControls.Fresh();          // a map built on this test's keyboard, carrying nothing from the test before it
             Time.captureDeltaTime = 1f / 60f;
             hadSettings = PlayerPrefs.HasKey("ochre.settings"); savedSettings = PlayerPrefs.GetString("ochre.settings", "");
             // the settings live in their own file (28 Nov 2026): a test that presses Save must leave the player's file as it was
