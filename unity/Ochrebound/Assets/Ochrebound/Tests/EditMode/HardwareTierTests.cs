@@ -320,41 +320,80 @@ namespace Ochrebound.Tests
 
             // Brief 2-second spike when opening a tab: must NOT react
             bool changed = false;
-            for (int i = 0; i < 4; i++) changed |= adv.Step(0.5f, QualityTier.PainterlyHigh, heavy, true);
+            for (int i = 0; i < 4; i++) changed |= adv.Step(0.5f, QualityTier.PainterlyHigh, heavy, false, true);
             Assert.That(changed, Is.False, "a 2 s spike must not trigger a tier change");
             Assert.That(adv.PressureSteps, Is.EqualTo(0));
 
             // Return to nominal -> hold resets
-            adv.Step(0.5f, QualityTier.PainterlyHigh, nominal, true);
+            adv.Step(0.5f, QualityTier.PainterlyHigh, nominal, true, false);
 
             // Sustained heavy browser load (5 s) -> steps down 1 tier first (not instant slam)
-            for (int i = 0; i < 10; i++) changed |= adv.Step(0.5f, QualityTier.PainterlyHigh, heavy, true);
+            for (int i = 0; i < 10; i++) changed |= adv.Step(0.5f, QualityTier.PainterlyHigh, heavy, false, true);
             Assert.That(changed, Is.True);
             Assert.That(adv.PressureSteps, Is.EqualTo(1));
 
             // Continued heavy load (5 s more) -> reaches full target cap (Laptop Cool = 2 steps down)
             changed = false;
-            for (int i = 0; i < 10; i++) changed |= adv.Step(0.5f, QualityTier.PainterlyHigh, heavy, true);
+            for (int i = 0; i < 10; i++) changed |= adv.Step(0.5f, QualityTier.PainterlyHigh, heavy, false, true);
             Assert.That(changed, Is.True);
             Assert.That(adv.PressureSteps, Is.EqualTo(2));
 
             // User closes all heavy Chrome tabs -> returns to nominal for 19 s: must NOT recover too early
             changed = false;
-            for (int i = 0; i < 38; i++) changed |= adv.Step(0.5f, QualityTier.PainterlyHigh, nominal, true);
+            for (int i = 0; i < 38; i++) changed |= adv.Step(0.5f, QualityTier.PainterlyHigh, nominal, true, false);
             Assert.That(changed, Is.False, "must hold full UpHold (20 s) before stepping back up");
 
             // Past 20 s calm -> recovers ONE tier smoothly
-            for (int i = 0; i < 4; i++) changed |= adv.Step(0.5f, QualityTier.PainterlyHigh, nominal, true);
+            for (int i = 0; i < 4; i++) changed |= adv.Step(0.5f, QualityTier.PainterlyHigh, nominal, true, false);
             Assert.That(changed, Is.True);
             Assert.That(adv.PressureSteps, Is.EqualTo(1));
             Assert.That(adv.Ups, Is.EqualTo(1));
 
             // If critical load hits immediately within PingPongWindow (60 s), steps down fast AND locks further step-ups
             changed = false;
-            for (int i = 0; i < 5; i++) changed |= adv.Step(0.5f, QualityTier.PainterlyHigh, critical, true);
+            for (int i = 0; i < 5; i++) changed |= adv.Step(0.5f, QualityTier.PainterlyHigh, critical, false, true);
             Assert.That(changed, Is.True, "critical load steps down within 2 s");
             Assert.That(adv.PressureSteps, Is.EqualTo(3));
             Assert.That(adv.UpLocked, Is.True, "relapse within PingPongWindow locks further pressure step-ups");
+        }
+
+        [Test]
+        public void LoadNeverCostsATierWhileTheGamesOwnFramesAreOnTime()
+        {
+            // Measured live 2 Dec 2026: the street's own load hitches read as "browser load" while a GTX 1660 Ti held a steady
+            // 145 fps, and the advisor stepped it down. Load alone (frames on time) must not lower the tier, however long.
+            var adv = new PressureAdvisor();
+            var heavy = new EnvSnapshot { SameOriginTabs = 1, PressureLevel = 2 };
+            var critical = new EnvSnapshot { SameOriginTabs = 1, PressureLevel = 3 };
+            bool changed = false;
+            for (int i = 0; i < 60; i++) changed |= adv.Step(0.5f, QualityTier.PainterlyHigh, heavy, true, false);
+            for (int i = 0; i < 60; i++) changed |= adv.Step(0.5f, QualityTier.PainterlyHigh, critical, false, false);
+            Assert.That(changed, Is.False, "60 s of load with the game's frames on time keeps Painterly High");
+            Assert.That(adv.PressureSteps, Is.EqualTo(0));
+
+            // policies still apply whatever the frames do: a second game tab caps at Laptop Cool
+            var twoTabs = new EnvSnapshot { SameOriginTabs = 2, PressureLevel = 0 };
+            for (int i = 0; i < 20; i++) changed |= adv.Step(0.5f, QualityTier.PainterlyHigh, twoTabs, true, false);   // one step per DownHold
+            Assert.That(adv.PressureSteps, Is.EqualTo(2), "two game tabs cap at Laptop Cool with clean frames");
+        }
+
+        [Test]
+        public void ATierLoweredUnderLoadWaitsForTheLoadToEaseBeforeSteppingUp()
+        {
+            var adv = new PressureAdvisor();
+            var heavy = new EnvSnapshot { SameOriginTabs = 1, PressureLevel = 2 };
+            var nominal = new EnvSnapshot { SameOriginTabs = 1, PressureLevel = 0 };
+            for (int i = 0; i < 10; i++) adv.Step(0.5f, QualityTier.PainterlyHigh, heavy, false, true);
+            Assert.That(adv.PressureSteps, Is.EqualTo(1), "late frames under load step down");
+            // the cooler tier now keeps the frames on time, but the load is still there: no dither back up
+            bool changed = false;
+            for (int i = 0; i < 80; i++) changed |= adv.Step(0.5f, QualityTier.PainterlyHigh, heavy, true, false);
+            Assert.That(changed, Is.False, "40 s of clean frames under the same load holds the cooler tier");
+            Assert.That(adv.PressureSteps, Is.EqualTo(1));
+            // the load eases: back up after the full UpHold
+            for (int i = 0; i < 42; i++) changed |= adv.Step(0.5f, QualityTier.PainterlyHigh, nominal, true, false);
+            Assert.That(changed, Is.True);
+            Assert.That(adv.PressureSteps, Is.EqualTo(0));
         }
     }
 }

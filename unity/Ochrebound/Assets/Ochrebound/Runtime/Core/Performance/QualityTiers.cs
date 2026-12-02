@@ -332,6 +332,8 @@ namespace Ochrebound.Core.Performance
         /// <summary>Share of the window's frames over 1.5x the budget (0..1), for diagnostics and tests.</summary>
         public float SlowFraction => count > 0 ? (float)slowCount / count : 0f;
         public float HealthyFor => healthyFor;
+        /// <summary>The window holds (nearly) its full Window seconds of frames, so SlowFraction is a trend, not a few frames.</summary>
+        public bool WindowFull => sum >= Window * 0.95f;
 
         /// <summary>Forget the frames (a new tier, a pause, focus back). The session's step-up count and lock stay.</summary>
         public void Reset() { start = count = slowCount = roomyCount = 0; sum = 0f; sinceChange = 0f; healthyFor = 0f; }
@@ -381,9 +383,10 @@ namespace Ochrebound.Core.Performance
     /// tabs, JS heap pressure, WebGL context recovery, and live battery plug/unplug) without ever twitching on 1 s
     /// spikes or oscillating on a borderline machine:
     ///   * step down: after DownHoldFast (2.0 s) on Critical load / Low battery / Context recovery, or DownHold (4.5 s)
-    ///     on sustained Fair/Serious load, 2+ game tabs, memory pressure, or battery unplug;
+    ///     on sustained Fair/Serious load, 2+ game tabs, memory pressure, or battery unplug; load (not the policies) counts
+    ///     only while this game's own frames are late, so the game's own loading never costs a machine its tier;
     ///   * step up (recover): one tier at a time after UpHold (20.0 s) of continuous calmer environment (when the user
-    ///     closes heavy tabs or plugs in power), at most MaxUps (3) times per session; a pressure relapse within
+    ///     closes heavy tabs or plugs in power, the load itself having eased), at most MaxUps (3) times per session; a relapse within
     ///     PingPongWindow (60 s) of stepping up locks further pressure step-ups for the rest of the session.
     /// Pure, allocation-free, unit-tested in HardwareTierTests.
     /// </summary>
@@ -410,15 +413,25 @@ namespace Ochrebound.Core.Performance
         public void ResetHolds() { downFor = upFor = 0f; }
 
         /// <summary>Advance by dt seconds with the baseline (hardware-only) tier and latest live EnvSnapshot.
+        /// frameHealthy: this game's frames are clean (allows a step back up); framesSuffering: they are visibly late.
+        /// Load (PressureLevel: CPU pressure, long frames, event-loop drift) only lowers the tier while this game's own
+        /// frames suffer: the page's long frames are mostly the game's own loading, and the OS CPU state counts the game
+        /// itself, so a machine that still renders every frame keeps its tier (measured live 2 Dec 2026: a GTX 1660 Ti at a
+        /// steady 145 fps was stepped to Balanced, and with capture stalls to Eco, by the street's own load hitches).
+        /// Policies (game tabs, battery, memory, context recovery) apply whatever the frames do. A step back up waits for
+        /// the load itself to ease, so a tier lowered under load does not dither back while that load lasts.
         /// Returns true when PressureSteps changed (caller should re-apply PerformanceGovernor).</summary>
-        public bool Step(float dt, QualityTier hardwareBase, EnvSnapshot env, bool frameHealthy)
+        public bool Step(float dt, QualityTier hardwareBase, EnvSnapshot env, bool frameHealthy, bool framesSuffering)
         {
             if (dt <= 0f || dt > 2f) return false;
             clock += dt;
-            string why = "";
-            var targetTier = HardwareClassifier.ApplyEnvironment(hardwareBase, env, ref why);
+            string why = "", whyFull = "";
+            var downEnv = env;
+            if (!framesSuffering) downEnv.PressureLevel = 0;
+            var targetTier = HardwareClassifier.ApplyEnvironment(hardwareBase, downEnv, ref why);
             int wantSteps = Math.Max(0, (int)hardwareBase - (int)targetTier);
-            bool urgent = env.PressureLevel >= 3 || (env.BatteryKnown && env.LowBattery) || env.ContextLostBefore || env.SameOriginTabs >= 3;
+            int fullSteps = Math.Max(0, (int)hardwareBase - (int)HardwareClassifier.ApplyEnvironment(hardwareBase, env, ref whyFull));
+            bool urgent = downEnv.PressureLevel >= 3 || (env.BatteryKnown && env.LowBattery) || env.ContextLostBefore || env.SameOriginTabs >= 3;
 
             if (wantSteps > currentSteps)
             {
@@ -434,7 +447,7 @@ namespace Ochrebound.Core.Performance
                     return true;
                 }
             }
-            else if (wantSteps < currentSteps)
+            else if (fullSteps < currentSteps)
             {
                 downFor = 0f;
                 if (!UpLocked && Ups < MaxUps && frameHealthy)
@@ -442,8 +455,8 @@ namespace Ochrebound.Core.Performance
                     upFor += dt;
                     if (upFor >= UpHold)
                     {
-                        currentSteps = Math.Max(wantSteps, currentSteps - 1);
-                        ActiveReason = currentSteps > 0 ? why.TrimStart(',', ' ') : "";
+                        currentSteps = Math.Max(fullSteps, currentSteps - 1);
+                        ActiveReason = currentSteps > 0 ? whyFull.TrimStart(',', ' ') : "";
                         Ups++;
                         lastUpAt = clock;
                         upFor = 0f;
