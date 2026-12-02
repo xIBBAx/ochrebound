@@ -68,7 +68,7 @@ namespace Ochrebound.Game.World
         Material rainMat;
         Transform rainTf;
         float rainStartX = 16.8f;
-        const float RainY = 4.4f;
+        const float RainY = 3.6f;
 
         float motionScale = 1f, beamTierScale = 1f, baseArchMist = 1f;
         float morningFogBlend, overcastRainBlend;
@@ -163,8 +163,10 @@ namespace Ochrebound.Game.World
             AddBeam("Mountain sunbeam 3", l1, sh, -85, 20.4f, 5.95f, 6.0f, 4.2f, 0.20f, 8.9f);
 
             // ---- 4. Distant silver rain virga curtain under a far eastern mountain cloud (Silver Overcast only) ----
-            // Its cloud-base end (the top fade) stays under Ashkar-Dun's chin (y 5.88..6.10): the giants' faces are never veiled.
-            AddDistantRain("Mountain distant rain", l1, sh, -85, rainStartX, RainY, 5.6f, 3.2f, 2.9f);
+            // From the cloud base (top 6.0, its fade ends under Ashkar-Dun's chin at 5.88..6.10: the giants' faces are never
+            // veiled) down into the valley seen through the far aqueduct's arches (from the parapet a 3.2 m curtain hid its
+            // dense band behind the upper deck, 2 Dec 2026).
+            AddDistantRain("Mountain distant rain", l1, sh, -85, rainStartX, RainY, 5.6f, 4.8f, 2.9f);
 
             lastFronts = SeismicEmpowerment.Fronts;
             Debug.Log($"[Ochrebound] mountain atmosphere: {clouds.Count} cloud/mist layers, {beams.Count} alpine sunbeams, distant overcast rain");
