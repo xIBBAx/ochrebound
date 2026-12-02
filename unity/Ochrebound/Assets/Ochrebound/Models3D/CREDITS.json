@@ -238,34 +238,6 @@
     268.7795162200928,
     38.11051766388118
    ]
-  },
-  {
-   "id": "shrub_01",
-   "name": "Shrub 01",
-   "authors": {
-    "Rico Cilliers": "All"
-   },
-   "license": "CC0 (Poly Haven)",
-   "polycount": 282224,
-   "dimensions": [
-    2586.938261985779,
-    218.97432953119278,
-    395.9742886945605
-   ]
-  },
-  {
-   "id": "periwinkle_plant",
-   "name": "Periwinkle Plant",
-   "authors": {
-    "Amal Kumar": "All"
-   },
-   "license": "CC0 (Poly Haven)",
-   "polycount": 67388,
-   "dimensions": [
-    1248.7584352493286,
-    334.93997156620026,
-    410.85796465631574
-   ]
   }
  ]
 }
