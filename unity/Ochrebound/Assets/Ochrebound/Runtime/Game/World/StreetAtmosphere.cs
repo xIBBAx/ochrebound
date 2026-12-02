@@ -40,11 +40,12 @@ namespace Ochrebound.Game.World
         readonly Ripple[] ripples = new Ripple[2];
         int nextRipple;
 
-        Material puddleMat, mistMat;
-        Mesh puddleMesh, mistMesh;
-        MeshRenderer puddleMr, mistMr;
-        readonly List<UnityEngine.Object> owned = new List<UnityEngine.Object>(14);
-        GameObject mistRoot;
+        Material puddleMat, mistMat, canyonMat;
+        Mesh puddleMesh, mistMesh, canyonMesh;
+        MeshRenderer puddleMr, mistMr, canyonMr;
+        readonly List<UnityEngine.Object> owned = new List<UnityEngine.Object>(18);
+        GameObject mistRoot, canyonRoot;
+        bool canyonAllowed = true;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         static void ResetStatics() { Instance = null; }
@@ -69,6 +70,7 @@ namespace Ochrebound.Game.World
             {
                 BuildPuddle(shader);
                 BuildAqueductMist(shader);
+                BuildCanyonMist(shader);
             }
             else Debug.LogWarning("[Ochrebound] Resources/Shaders/OchreMicroFX is missing: puddle and aqueduct mist skipped");
         }
@@ -131,33 +133,65 @@ namespace Ochrebound.Game.World
 
         void BuildAqueductMist(Shader shader)
         {
-            // One distant living atmospheric plate behind Old Kiln Square & the aqueduct arches (Factor 0.72)
+            // Distant living basin valley mist along the Kharuvethal horizon (Factor 0.82, synced to refCam (7.614, 3.807)
+            // so VistaOverlookZone cranes it smoothly and it remains alive on the High Parapet overlooking the whole basin).
             mistRoot = new GameObject("Aqueduct valley mist (L1.5)");
             mistRoot.transform.SetParent(transform, false);
             var pl = mistRoot.AddComponent<ParallaxLayer>();
-            pl.Factor = 0.72f;
-            pl.VerticalFactor = 0.72f;
+            pl.Factor = 0.82f;
+            pl.VerticalFactor = 0.82f;
             pl.Scale = 1f;
-            pl.Offset = Vector2.zero;
+            pl.Offset = -new Vector2(7.614f, 3.807f) * 0.82f;
 
             var quad = new GameObject("Valley mist ribbon");
             quad.transform.SetParent(mistRoot.transform, false);
-            // ParallaxLayer world = 0.72 * cam + local -> at cam (28, 3.81), local (8.5, 1.95) sits cleanly at world (28.66, 4.69) along the aqueduct horizon
-            quad.transform.localPosition = new Vector3(8.5f, 1.95f, 0f);
-            mistMesh = MakeQuad("Aqueduct mist quad", 34f, 2.45f);
+            // Spans full visible local x [-1.6..25.3] across all 64 m of the street + the High Parapet basin view
+            quad.transform.localPosition = new Vector3(12.2f, 4.15f, 0f);
+            mistMesh = MakeQuad("Aqueduct mist quad", 34f, 2.75f);
             quad.AddComponent<MeshFilter>().sharedMesh = mistMesh;
             mistMat = new Material(shader) { name = "Aqueduct mist (live)", hideFlags = HideFlags.HideAndDontSave };
             owned.Add(mistMat);
-            mistMat.SetColor(TintId, new Color(0.96f, 0.89f, 0.79f, 1f));
-            mistMat.SetFloat(AlphaId, 0.26f);
+            mistMat.SetColor(TintId, new Color(0.96f, 0.90f, 0.81f, 1f));
+            mistMat.SetFloat(AlphaId, 0.24f);
             mistMat.SetFloat(MotionId, 1f);
             mistMat.SetFloat(ModeId, 1f);
 
             mistMr = quad.AddComponent<MeshRenderer>();
             mistMr.sharedMaterial = mistMat;
-            mistMr.sortingOrder = -74;     // behind L2 aqueduct & mid-town, in front of far valley L1
+            mistMr.sortingOrder = -74;     // behind mid-town L3 (-60), softly veiling the lower basin below the aqueduct
             mistMr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
             mistMr.receiveShadows = false;
+        }
+
+        void BuildCanyonMist(Shader shader)
+        {
+            // Subtle sunlit gorge updraft mist drifting far below the near walkway bridge deck, seen ONLY through the
+            // open stone arches of Plane L4's lower arcade (order -35: behind L4 -30, ahead of L3 -60; auto-hidden on Parapet).
+            canyonRoot = new GameObject("Bridge canyon mist (below L4)");
+            canyonRoot.transform.SetParent(transform, false);
+            var pl = canyonRoot.AddComponent<ParallaxLayer>();
+            pl.Factor = 0.36f;
+            pl.VerticalFactor = 0.36f;
+            pl.Scale = 1f;
+            pl.Offset = -new Vector2(7.614f, 3.807f) * 0.36f;
+
+            var quad = new GameObject("Canyon mist ribbon");
+            quad.transform.SetParent(canyonRoot.transform, false);
+            quad.transform.localPosition = new Vector3(23.0f, 0.72f, 0f);
+            canyonMesh = MakeQuad("Canyon mist quad", 54f, 1.55f);
+            quad.AddComponent<MeshFilter>().sharedMesh = canyonMesh;
+            canyonMat = new Material(shader) { name = "Canyon mist (live)", hideFlags = HideFlags.HideAndDontSave };
+            owned.Add(canyonMat);
+            canyonMat.SetColor(TintId, new Color(0.95f, 0.89f, 0.80f, 1f));
+            canyonMat.SetFloat(AlphaId, 0.19f);
+            canyonMat.SetFloat(MotionId, 1f);
+            canyonMat.SetFloat(ModeId, 1f);
+
+            canyonMr = quad.AddComponent<MeshRenderer>();
+            canyonMr.sharedMaterial = canyonMat;
+            canyonMr.sortingOrder = -35;
+            canyonMr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            canyonMr.receiveShadows = false;
         }
 
         void OnFootPlanted(PlatformerController body, Vector2 at, FootstepSurfaceFX.Surface s, float strength, float speed)
@@ -173,10 +207,13 @@ namespace Ochrebound.Game.World
 
         void ApplyTier()
         {
-            bool eco = !PerformanceGovernor.StoodDown && PerformanceGovernor.ActiveTier == QualityTier.Eco;
+            var tier = PerformanceGovernor.StoodDown ? QualityTier.PainterlyHigh : PerformanceGovernor.ActiveTier;
+            bool eco = tier == QualityTier.Eco;
             bool reduced = SettingsService.Current != null && SettingsService.Current.ReducedMotion;
             float motion = (eco || reduced) ? 0f : 1f;
+            canyonAllowed = tier >= QualityTier.Balanced;
             if (mistMat != null) mistMat.SetFloat(MotionId, motion);
+            if (canyonMat != null) canyonMat.SetFloat(MotionId, motion);
             if (puddleMat != null) puddleMat.SetFloat(MotionId, reduced ? 0f : 1f);
         }
 
@@ -184,7 +221,11 @@ namespace Ochrebound.Game.World
         {
             bool onParapet = VistaOverlookZone.Instance != null && VistaOverlookZone.Instance.OnParapet;
             if (puddleMr != null && puddleMr.enabled == onParapet) puddleMr.enabled = !onParapet;
-            if (mistMr != null && mistMr.enabled == onParapet) mistMr.enabled = !onParapet;
+            // Keep the Kharuvethal basin mist alive on the High Parapet (slightly richer over the wide overlook!)
+            if (mistMr != null && !mistMr.enabled) mistMr.enabled = true;
+            if (mistMat != null) mistMat.SetFloat(AlphaId, onParapet ? 0.30f : 0.23f);
+            bool showCanyon = !onParapet && canyonAllowed;
+            if (canyonMr != null && canyonMr.enabled != showCanyon) canyonMr.enabled = showCanyon;
             if (onParapet) return;
 
             float now = LiveClock.Time;

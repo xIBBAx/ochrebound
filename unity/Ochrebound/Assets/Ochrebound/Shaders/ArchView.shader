@@ -70,6 +70,11 @@ Shader "Ochrebound/ArchView"
                 half _ViewFade, _CloudShadow;
             CBUFFER_END
             float _OchreCloudCut;
+            float _OchreWorldTime;
+            float _OchreAtmoScale;
+            float _OchreAtmoMotion;
+            half4 _OchreHazeColor;
+            half4 _OchreSunColor;
             float _OchreVistaRise;      // the High Parapet crane's rise (VistaOverlookZone): planes drop (1 - f) R, so the view shifts by its depth's share
             float4 _OchreCloud;
             TEXTURE2D(_OchreCloudTex); SAMPLER(sampler_OchreCloudTex);
@@ -119,6 +124,24 @@ Shader "Ochrebound/ArchView"
                 half4 lit = CombinedShapeLightShared(surfaceData, inputData);
 
                 half3 c = ToDisplay(lit.rgb);
+                // Intermediate-depth Kharuvethal valley mist (Factor 0.82, halfway between distant valley 0.88 and stone piers 0.76):
+                // creates three distinct 2.5D depth planes inside every upper and lower aqueduct arch at zero extra draw calls.
+                if (_OchreAtmoScale > 0.01)
+                {
+                    float2 midQ = local - (_ViewParallax.xy * 0.5) * cam;
+                    float mt = _OchreWorldTime * _OchreAtmoMotion;
+                    float2 mu1 = midQ * float2(0.055, 0.19) + float2(-mt * 0.0085, sin(mt * 0.05) * 0.018);
+                    float2 mu2 = midQ * float2(0.115, 0.34) + float2(-mt * 0.014 + 0.37, 0.19);
+                    half m1 = SAMPLE_TEXTURE2D(_OchreCloudTex, sampler_OchreCloudTex, mu1).r;
+                    half m2 = SAMPLE_TEXTURE2D(_OchreCloudTex, sampler_OchreCloudTex, mu2).r;
+                    half wisp = smoothstep(0.28, 0.86, m1 * 0.65 + m2 * 0.35);
+                    // Pools softly in the deep valley (lower arches) and ribbons gently up into the upper arches; clears near the sky
+                    half lowBand = smoothstep(0.74, 0.18, vuv.y);
+                    half midRibbon = smoothstep(0.84, 0.52, vuv.y) * smoothstep(0.16, 0.44, vuv.y) * 0.48;
+                    half mistAmt = saturate((lowBand * 0.30 + midRibbon * 0.22) * (0.42 + 0.58 * wisp) * _OchreAtmoScale);
+                    half3 mistTint = lerp(_OchreHazeColor.rgb, saturate(_OchreSunColor.rgb * 1.35 + half3(0.36, 0.34, 0.30)), 0.26 * wisp);
+                    c = lerp(c, mistTint, mistAmt);
+                }
                 if (_CloudShadow > 0.0)
                 {   // the same drifting dapple WorldLit lays on a plane, riding with the view at its own depth
                     float2 planeXY = input.worldXY - (_ParallaxF.xy + _ViewParallax.xy) * _WorldSpaceCameraPos.xy;

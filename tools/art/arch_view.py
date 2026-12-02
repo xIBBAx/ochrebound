@@ -45,11 +45,11 @@ F_PLANE, F_VIEW = 0.76, 0.88          # the aqueduct's plane (L2) and the far hi
 KING = (1, 2)                          # openings.json indices the King's robe fills (kept painted)
 CAP = 7                                # impost block width (px) kept as stone at each springing
 # the view at the reference camera, canvas px: panorama columns [P0, P1] land on [VX0, VX1); row RA on row YA
-P0, P1 = 6, 3239
-VX0, VX1, VY0, VY1 = 1290, 4646, 468, 1152          # rows: the crane rise (4 m) shifts the view 112 px down
+P0, P1 = 8, 3239
+VX0, VX1, VY0, VY1 = 1252, 4648, 468, 1620          # rows: upper + lower tiers + High Parapet crane rise (4 m -> +112 px)
 YA, RA = 850, 600
-# the window mask's own rect, canvas px (multiples of 4 for block compression)
-MX0, MX1, MY0, MY1 = 2660, 5240, 552, 984
+# the window mask's own rect, canvas px (multiples of 4 for block compression; covers both upper and lower arcades)
+MX0, MX1, MY0, MY1 = 2620, 5240, 552, 1456
 
 
 def sha(p: Path) -> str:
@@ -60,8 +60,28 @@ def pad_scale() -> float:
     return json.loads((ART / "pad4.json").read_text()).get("scale", 1.0)
 
 
-def openings(region=(MX0, MX1, MY0, MY1), only=None) -> np.ndarray:
-    """1 inside the upper arcade's openings over region (canvas px), the impost blocks left as stone."""
+def lower_openings(region=(MX0, MX1, MY0, MY1)) -> np.ndarray:
+    """1 inside the far aqueduct's 9 lower-tier openings (Depth Anything V2 separation, keeping foreground villas,
+    domes, cypresses and limestone piers intact on L2)."""
+    gx0, gx1, y0, y1 = region
+    m = np.zeros((y1 - y0, gx1 - gx0), np.float32)
+    lp = SRC / "low/lower_openings_mask.png"
+    jp = SRC / "low/lower_openings.json"
+    if not lp.exists() or not jp.exists():
+        return m
+    meta = json.loads(jp.read_text())
+    sub = (np.asarray(Image.open(lp).convert("L")) > 127).astype(np.float32)
+    lx0, ly0 = meta["gx0"], meta["gy0"]
+    lh, lw = sub.shape
+    ix0, ix1 = max(gx0, lx0), min(gx1, lx0 + lw)
+    iy0, iy1 = max(y0, ly0), min(y1, ly0 + lh)
+    if ix0 < ix1 and iy0 < iy1:
+        m[iy0 - y0:iy1 - y0, ix0 - gx0:ix1 - gx0] = sub[iy0 - ly0:iy1 - ly0, ix0 - lx0:ix1 - lx0]
+    return m
+
+
+def openings(region=(MX0, MX1, MY0, MY1), only=None, include_lower: bool = True) -> np.ndarray:
+    """1 inside the upper (and optionally lower) arcade's openings over region (canvas px), impost blocks kept as stone."""
     gx0, gx1, y0, y1 = region
     info = json.loads((SRC / "openings.json").read_text())
     dp = json.loads((SRC / "deck_path.json").read_text())
@@ -83,12 +103,17 @@ def openings(region=(MX0, MX1, MY0, MY1), only=None) -> np.ndarray:
         for side in (xl, xr):
             x0 = side if side == xl else side - CAP
             m[max(0, o["ys"] - 4 - y0):max(0, o["ys"] + 20 - y0), max(0, x0 - gx0):max(0, x0 + CAP + 1 - gx0)] = 0
+    if include_lower:
+        m = np.maximum(m, lower_openings(region))
     return m
 
 
 def view() -> np.ndarray:
-    """The valley panorama resampled to canvas px at the reference camera (RGB, 0..1)."""
-    pano = np.asarray(Image.open(SRC / "valley_pano.png").convert("RGB")).astype(np.float32) / 255
+    """The valley panorama (full 2-tier height) resampled to canvas px at the reference camera (RGB, 0..1)."""
+    vp = SRC / "valley_pano_full.png"
+    if not vp.exists():
+        vp = SRC / "valley_pano.png"
+    pano = np.asarray(Image.open(vp).convert("RGB")).astype(np.float32) / 255
     s = (VX1 - VX0) / (P1 - P0)
     gx, gy = np.meshgrid(np.arange(VX0, VX1, dtype=np.float32), np.arange(VY0, VY1, dtype=np.float32))
     px, py = P0 + (gx - VX0) / s, RA + (gy - YA) / s
@@ -188,7 +213,7 @@ def main():
     v = view()
     mask = cv2.dilate(openings(), np.ones((5, 5), np.uint8))        # every opening (the King's too), 2 px under the stone
     meta = {
-        "about": "tools/art/arch_view.py: the valley behind the far aqueduct's upper arcade, at the far hills' depth",
+        "about": "tools/art/arch_view.py: the valley behind the far aqueduct's upper and lower arcades, at the far hills' depth",
         "plane": "L2", "factor_plane": F_PLANE, "factor_view": F_VIEW,
         "mask_px": [MX0, MY0, MX1 - MX0, MY1 - MY0], "view_px": [VX0, VY0, VX1 - VX0, VY1 - VY0],
         "view_fade": round(1 - (1 - F_VIEW) ** 0.5, 3), "kept_painted": list(KING),

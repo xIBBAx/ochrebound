@@ -41,11 +41,11 @@ Material:
     - _EnableExternalAlpha: 0
     - _ViewFade: 0.654
     m_Colors:
-    - _ArchRect: {r: 10.55794, g: 4.248927, b: 11.072962, a: 1.8540772}
+    - _ArchRect: {r: 10.386266, g: 2.223176, b: 11.244636, a: 3.8798282}
     - _Color: {r: 1, g: 1, b: 1, a: 1}
     - _ParallaxF: {r: 0, g: 0, b: 0, a: 0}
     - _RendererColor: {r: 1, g: 1, b: 1, a: 1}
     - _ViewParallax: {r: 0.120000005, g: 0.120000005, b: 7.613734, a: 3.806867}
-    - _ViewRect: {r: 4.6781116, g: 3.527897, b: 14.403434, a: 2.9356222}
+    - _ViewRect: {r: 4.5150213, g: 1.5193133, b: 14.575108, a: 4.944206}
   m_BuildTextureStacks: []
   m_AllowLocking: 1
