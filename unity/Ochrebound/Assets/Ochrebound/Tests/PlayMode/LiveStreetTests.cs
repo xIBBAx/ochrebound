@@ -515,6 +515,35 @@ namespace Ochrebound.Tests
             Assert.That(ishia.Embedded(ishia.Position), Is.False);
         }
 
+        /// <summary>(owner, 2 Dec 2026: "W should work immediately ... it gets stuck because i have to position it rightly")
+        /// W works anywhere within reach of the stair's foot, pressed while she walks, not only standing exactly on it.</summary>
+        [UnityTest]
+        public IEnumerator WClimbsFromAnywhereWithinReachEvenWhileWalking()
+        {
+            yield return Street(43.1f);
+            yield return MenuThenWander();
+            var path = DepthClimbPath.Instance;
+            Assert.That(path, Is.Not.Null, "the climb to the High Parapet is in the street");
+            var (ishia, kai) = Kids();
+            float x0 = path.FootX + path.ReachHalf - 0.2f;
+            ishia.Teleport(new Vector2(x0, Ground(x0, ishia)));
+            kai.Teleport(new Vector2(x0 + 1.0f, Ground(x0 + 1.0f, kai)));
+            yield return Frames(30);
+            Press(kb.aKey, queueEventOnly: true);                              // walking toward the stair
+            yield return Frames(10);
+            float vx = Mathf.Abs(ishia.Model.Velocity.X), dx = Mathf.Abs(ishia.RenderPosition.x - path.FootX);
+            yield return Tap(kb.wKey);
+            Release(kb.aKey, queueEventOnly: true);
+            for (int i = 0; i < 90 && path.State == DepthClimbPath.Stage.Street; i++) yield return null;
+            Assert.That(path.State, Is.Not.EqualTo(DepthClimbPath.Stage.Street),
+                $"W while walking ({vx:0.00} m/s, {dx:0.00} m from the foot, reach {path.ReachHalf:0.00}) starts the climb");
+            if (StairFireflies.Instance != null) Assert.That(StairFireflies.Count, Is.GreaterThan(0), "the stair's fireflies are there");
+            // her drawing walks to the foot and onto the treads (stop short of the parapet: its name is shown on a first visit
+            // only, which WClimbsToTheHighParapetWhichNamesItself checks)
+            for (int i = 0; i < 300 && !(ishia.DrawOverride is Vector3 d && d.y > path.Bottom.y + 0.5f); i++) yield return null;
+            Assert.That(ishia.DrawOverride is Vector3 up && up.y > path.Bottom.y + 0.5f, Is.True, "she is on her way up the treads");
+        }
+
         /// <summary>(29 Nov 2026) W under the laundry arch takes both children home: they go in over the sill, are drawn
         /// behind the arch's stone, and are gone (drawings, scarf and shadows), nobody laughing at the empty street; S
         /// brings them back out, drawn in front of the street again, standing apart, the input theirs again.</summary>
