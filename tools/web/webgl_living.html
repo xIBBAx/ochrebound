@@ -550,10 +550,12 @@
   }
   const idle = (fn, ms) => (window.requestIdleCallback ? requestIdleCallback(fn, { timeout: ms }) : setTimeout(fn, ms));
   // (the benchmark opens a WebGL context too, so it is asked only after the first paint is on screen: see ask() below)
+  // load (pressure) is left out: at boot it is this page's own loading, and the canvas's pixel ratio is fixed from this
+  // tier for the session; live load is judged by the game against its own frames (PressureAdvisor, as the game's start tier)
   const detected = () => T.classify({
     cores: hw.cores, memMB: Math.round(hw.memory * 1024), gpu: hw.gpu, webTier: hw.tier,
     batteryKnown: hw.batteryKnown, onBattery: hw.onBattery, lowBattery: hw.lowBattery,
-    tabs: hw.tabs, pressure: hw.pressure, memPressure: hw.memPressure, ctxLost: hw.ctxLost,
+    tabs: hw.tabs, pressure: 0, memPressure: hw.memPressure, ctxLost: hw.ctxLost,
   });
 
   // ---- the Options: one versioned set for the page and the game (localStorage "ochre.options"; schema 2) ----

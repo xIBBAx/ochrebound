@@ -115,7 +115,12 @@ namespace Ochrebound.Game.Performance
             baseProfile.BatteryKnown = false; baseProfile.OnBattery = false; baseProfile.LowBattery = false;
             baseProfile.SameOriginTabs = 1; baseProfile.PressureLevel = 0; baseProfile.MemoryPressure = false; baseProfile.ContextLostBefore = false;
             baseDetected = HardwareClassifier.Classify(baseProfile, out baseReason);
-            detected = HardwareClassifier.Classify(profile, out reason);
+            // The starting tier ignores load: at boot the CPU pressure and long frames are this page's own loading (live
+            // 2 Dec 2026: "pressure 2" at boot started a GTX 1660 Ti at Laptop Cool). Live load is the advisor's job,
+            // judged against the game's own frames. Tabs, battery, memory and context recovery still cap it here.
+            var bootProfile = profile;
+            bootProfile.PressureLevel = 0;
+            detected = HardwareClassifier.Classify(bootProfile, out reason);
             Debug.Log($"[Ochrebound] hardware: {profile.GpuName}; {cpu}; {profile.SystemMemoryMB} MB; video {profile.GraphicsMemoryMB} MB; " +
                       $"battery {(profile.BatteryKnown ? (profile.LowBattery ? "low" : profile.OnBattery ? "discharging" : "plugged in") : "none")}; " +
                       $"tabs {profile.SameOriginTabs}; pressure {profile.PressureLevel}; web tier {profile.WebGpuTier}; " +

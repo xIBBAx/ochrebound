@@ -367,7 +367,10 @@ namespace Ochrebound.Game.Performance
             if (hasLiveEnv)
             {
                 bool frameHealthy = dog.SlowFraction < 0.01f;
-                if (advisor.Step(udt, HardwareProfiler.BaseDetected, liveEnv, frameHealthy))
+                // late frames: half the watchdog's own step-down share over its full window (the load signals then
+                // corroborate it, so the advisor may act before the watchdog's 5 %; never on the game's own load hitches)
+                bool framesSuffering = dog.WindowFull && dog.SlowFraction > FrameWatchdog.SlowShare * 0.5f;
+                if (advisor.Step(udt, HardwareProfiler.BaseDetected, liveEnv, frameHealthy, framesSuffering))
                 {
                     int prev = PressureSteps;
                     PressureSteps = advisor.PressureSteps;
