@@ -152,7 +152,7 @@ namespace Ochrebound.Game.World
             mistMat = new Material(shader) { name = "Aqueduct mist (live)", hideFlags = HideFlags.HideAndDontSave };
             owned.Add(mistMat);
             mistMat.SetColor(TintId, new Color(0.96f, 0.90f, 0.81f, 1f));
-            mistMat.SetFloat(AlphaId, 0.24f);
+            mistMat.SetFloat(AlphaId, 0.23f);   // the street value it was held at each frame
             mistMat.SetFloat(MotionId, 1f);
             mistMat.SetFloat(ModeId, 1f);
 
@@ -221,9 +221,10 @@ namespace Ochrebound.Game.World
         {
             bool onParapet = VistaOverlookZone.Instance != null && VistaOverlookZone.Instance.OnParapet;
             if (puddleMr != null && puddleMr.enabled == onParapet) puddleMr.enabled = !onParapet;
-            // Keep the Kharuvethal basin mist alive on the High Parapet (slightly richer over the wide overlook!)
-            if (mistMr != null && !mistMr.enabled) mistMr.enabled = true;
-            if (mistMat != null) mistMat.SetFloat(AlphaId, onParapet ? 0.30f : 0.23f);
+            // The basin mist (order -74) draws in front of the far aqueduct (L2, -80) and the King and Queen (-79); at factor
+            // 0.82 it rides up with the parapet crane across them, which veiled the King by about a quarter of his contrast
+            // (live 2 Dec 2026). Hidden on the parapet as before; the overlook keeps the mountain clouds, which sit behind L2.
+            if (mistMr != null && mistMr.enabled == onParapet) mistMr.enabled = !onParapet;
             bool showCanyon = !onParapet && canyonAllowed;
             if (canyonMr != null && canyonMr.enabled != showCanyon) canyonMr.enabled = showCanyon;
             if (onParapet) return;
