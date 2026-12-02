@@ -128,7 +128,7 @@ namespace Ochrebound.Game
             float push = Mathf.Abs(input.X) > 0.1f ? Mathf.Sign(input.X) : 0f;
             bool leaning = push != 0f && ((push > 0f && Contacts.WallRight) || (push < 0f && Contacts.WallLeft));
             if ((hitX && Mathf.Sign(push) == Mathf.Sign(v.x) || leaning) && push != 0f && Contacts.Grounded
-                && TryStep(p, new Vector2(push * Mathf.Max(Mathf.Abs(v.x * dt), 0.001f), 0f), out var stepped))
+                && TryStep(p, new Vector2(push * Mathf.Max(Mathf.Abs(v.x * dt) - Mathf.Abs(p.x - Position.x), 0.001f), 0f), out var stepped))
             { stepVisual -= stepped.y - p.y; p = stepped; hitX = false; StepsTaken++; }
             if (KeepClearOf != null && Mathf.Abs(KeepClearOf.Position.y - p.y) < 1.3f)
             {
@@ -263,8 +263,28 @@ namespace Ochrebound.Game
             var top = over + new Vector2(0f, -Mathf.Max(0f, d - Skin));
             if (top.y - feet.y < 0.05f) return false;                                                                // not a step
             result = top;
+            // the probe above looks 6 cm over the lip so a rounded arris still reads as a step; the body itself goes on
+            // only as far as this step's walk had left (delta: what the sweep did not take), at least far enough to
+            // stand on the tread. Placed at the probe it lurched up every riser: 2 Dec 2026, motion capture down the
+            // Door steps, 0.10 m on the riser's frame against 0.05 m on every other (0.075 against 0.013 walking slowly)
+            float go = Mathf.Max(delta.magnitude, OnTread);
+            if (go < dist)
+            {
+                var near = up + new Vector2(Mathf.Sign(delta.x) * go, 0f);
+                n = Physics2D.BoxCast(Centre(near), size, 0f, Vector2.down, solids, castHits, lift + Skin);
+                if (n > 0)
+                {
+                    float dn = castHits[0].distance; for (int i = 1; i < n; i++) dn = Mathf.Min(dn, castHits[i].distance);
+                    var stand = near + new Vector2(0f, -Mathf.Max(0f, dn - Skin));
+                    if (Mathf.Abs(stand.y - top.y) < 0.01f) result = stand;                                          // the same tread
+                }
+            }
             return true;
         }
+
+        /// <summary>How far past the riser a step-up must carry the body for its box to stand on the tread: the sweep
+        /// stops a skin short of the riser, so one more skin puts a centimetre of the box over the stone.</summary>
+        const float OnTread = Skin * 2f;
 
         /// <summary>The body's box overlaps solid stone by more than a skin (a body only touching stone is not inside it).</summary>
         public bool Embedded(Vector2 feet)
