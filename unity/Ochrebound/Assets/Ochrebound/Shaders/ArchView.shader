@@ -75,6 +75,7 @@ Shader "Ochrebound/ArchView"
             float _OchreAtmoMotion;
             half4 _OchreHazeColor;
             half4 _OchreSunColor;
+            float _OchreRainAmount;     // Silver Overcast's far shower (MountainAtmosphere: 0 in every other hour and on Eco)
             float _OchreVistaRise;      // the High Parapet crane's rise (VistaOverlookZone): planes drop (1 - f) R, so the view shifts by its depth's share
             float4 _OchreCloud;
             TEXTURE2D(_OchreCloudTex); SAMPLER(sampler_OchreCloudTex);
@@ -141,6 +142,31 @@ Shader "Ochrebound/ArchView"
                     half mistAmt = saturate((lowBand * 0.30 + midRibbon * 0.22) * (0.42 + 0.58 * wisp) * _OchreAtmoScale);
                     half3 mistTint = lerp(_OchreHazeColor.rgb, saturate(_OchreSunColor.rgb * 1.35 + half3(0.36, 0.34, 0.30)), 0.26 * wisp);
                     c = lerp(c, mistTint, mistAmt);
+                }
+                // Silver Overcast: showers falling in the far valley, drawn in the view's own space (q), so a shaft slides behind
+                // the piers at the valley's depth like the land it falls on (2 Dec 2026; a curtain on Plane L1 was covered by
+                // this very painting wherever the arches are). Slanted shafts every ~9 m drifting with the clouds, each its own
+                // width and weight; densest under the cloud and thinning towards the valley floor; long falling streaks.
+                if (_OchreRainAmount > 0.001)
+                {
+                    float rt = _OchreWorldTime * _OchreAtmoMotion;
+                    const float P = 9.0, Slant = 0.22;
+                    float yTop = _ViewRect.y + _ViewRect.w;
+                    float sx = q.x - Slant * (q.y - yTop) + rt * 0.045;       // shafts drift west with the cloud layer
+                    float u = sx / P + 0.5;
+                    float cell = floor(u);
+                    float h = frac(sin(cell * 12.9898 + 4.1) * 43758.5453);
+                    float d = abs(frac(u) - 0.5) * P;                           // metres from this shaft's axis
+                    float halfW = lerp(0.9, 1.7, h);
+                    half shaft = smoothstep(halfW + 1.1, halfW * 0.35, d) * lerp(0.55, 1.0, frac(h * 7.31));
+                    half vert = smoothstep(0.06, 0.58, vuv.y);
+                    float2 su = float2(sx * 1.9, q.y * 0.16 + rt * 0.065);      // ~0.4 m/s down: a far shower falls slowly to the eye
+                    half sn = SAMPLE_TEXTURE2D(_OchreCloudTex, sampler_OchreCloudTex, su).r * 0.6
+                            + SAMPLE_TEXTURE2D(_OchreCloudTex, sampler_OchreCloudTex, su * float2(2.3, 1.7) + 0.41).r * 0.4;
+                    half streak = smoothstep(0.34, 0.74, sn);
+                    half rainAmt = saturate(_OchreRainAmount * shaft * vert * (0.4 + 0.6 * streak) * 0.85);
+                    half3 rainTint = lerp(_OchreHazeColor.rgb, half3(0.44, 0.50, 0.58), 0.55);
+                    c = lerp(c, rainTint, rainAmt);
                 }
                 if (_CloudShadow > 0.0)
                 {   // the same drifting dapple WorldLit lays on a plane, riding with the view at its own depth
