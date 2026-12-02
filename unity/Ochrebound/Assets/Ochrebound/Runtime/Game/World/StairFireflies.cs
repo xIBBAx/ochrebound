@@ -66,7 +66,7 @@ namespace Ochrebound.Game.World
             if (path == null || sh == null) { Debug.LogError("[Ochrebound] fireflies: no stair or no additive shader"); enabled = false; return; }
             tex = Glow();
             mat = new Material(sh) { name = "Stair fireflies (live)", mainTexture = tex, hideFlags = HideFlags.HideAndDontSave };
-            mat.SetFloat("_Intensity", 1f);
+            mat.SetFloat("_Intensity", 1.7f);
             mesh = new Mesh { name = "Stair fireflies", hideFlags = HideFlags.HideAndDontSave };
             mesh.MarkDynamic();
             var uv = new Vector2[Max * 4]; var tri = new int[Max * 6];
@@ -112,8 +112,10 @@ namespace Ochrebound.Game.World
             for (int y = 0; y < N; y++) for (int x = 0; x < N; x++)
             {
                 float dx = (x + 0.5f) / N * 2f - 1f, dy = (y + 0.5f) / N * 2f - 1f, r = Mathf.Sqrt(dx * dx + dy * dy);
-                float c = Mathf.Exp(-(r * r) / (2f * 0.075f * 0.075f));
-                float h = 0.42f * Mathf.Exp(-(r * r) / (2f * 0.30f * 0.30f)) * Mathf.Clamp01((1f - r) * 4f);
+                // sized for the street's ~130 px a metre at 1080p (first cut, 2 Dec: a 2 px core vanished on the sunlit stone)
+                float edge = Mathf.Clamp01((1f - r) * 4f);
+                float c = Mathf.Exp(-(r * r) / (2f * 0.08f * 0.08f));
+                float h = (0.55f * Mathf.Exp(-(r * r) / (2f * 0.22f * 0.22f)) + 0.10f * Mathf.Exp(-(r * r) / (2f * 0.45f * 0.45f))) * edge;
                 float a = Mathf.Clamp01(c + h);
                 var col = a > 1e-4f ? (core * c + halo * h) / (c + h) : halo;
                 px[y * N + x] = new Color32((byte)(255 * col.r), (byte)(255 * col.g), (byte)(255 * col.b), (byte)(255 * a));
@@ -142,7 +144,7 @@ namespace Ochrebound.Game.World
                 f.Fy = new Vector3(R(0.11f, 0.19f), R(0.27f, 0.41f), R(0.6f, 0.95f)); f.Py = new Vector3(R(0, 6.28f), R(0, 6.28f), R(0, 6.28f));
                 f.Ax = R(0.22f, 0.42f); f.Ay = R(0.12f, 0.24f);
                 f.Period = R(2.6f, 5.4f); f.Offset = R(0f, 5f);
-                f.Size = R(0.26f, 0.38f); f.Depth = R(0.7f, 1f);
+                f.Size = R(0.44f, 0.56f); f.Depth = R(0.7f, 1f);
                 flies[i] = f;
             }
         }
@@ -157,7 +159,7 @@ namespace Ochrebound.Game.World
             steady = s != null && s.ReducedMotion;
             slow = steady ? 0.5f : 1f;
             int hour = s != null ? s.SunHour : GameSettings.SunAfternoon;
-            hourGain = hour == GameSettings.SunDusk ? 1.25f : hour == GameSettings.SunOvercast ? 1.05f : hour == GameSettings.SunMorning ? 0.9f : 0.8f;
+            hourGain = hour == GameSettings.SunDusk ? 1.3f : hour == GameSettings.SunOvercast ? 1.1f : hour == GameSettings.SunMorning ? 1.05f : 1f;
         }
 
         /// <summary>One firefly's light, 0..1: a quick soft rise (0.2 s), a long fade (0.9 s), a faint ember between flashes.</summary>
@@ -205,7 +207,7 @@ namespace Ochrebound.Game.World
                 var air = GlobalWindField.Instance != null ? GlobalWindField.AirAt(p) : Vector2.zero;
                 p += air * 0.12f;
                 float light = Flash(clock, f.Period * (1f - 0.18f * ge), f.Offset, steady) * (1f + 0.35f * ge) * (1f + 0.6f * startle);
-                float a = Mathf.Clamp01(light * hourGain * f.Depth * shown * 0.85f);
+                float a = Mathf.Clamp01(light * hourGain * f.Depth * shown);
                 float hs = f.Size * (0.82f + 0.18f * light) * 0.5f;
                 verts[v] = new Vector3(p.x - hs, p.y - hs, 0f); verts[v + 1] = new Vector3(p.x + hs, p.y - hs, 0f);
                 verts[v + 2] = new Vector3(p.x + hs, p.y + hs, 0f); verts[v + 3] = new Vector3(p.x - hs, p.y + hs, 0f);
