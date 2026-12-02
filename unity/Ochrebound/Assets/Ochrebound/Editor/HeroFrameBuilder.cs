@@ -1029,6 +1029,36 @@ namespace Ochrebound.EditorTools
             return $"framing leaves removed: {gone.Count} ({string.Join(", ", gone)}); left on Plane L5: {l5.childCount}";
         }
 
+        /// <summary>Configures the painterly mountain-cloud and valley-mist textures in Resources/Atmosphere for exact
+        /// source aspect ratio (npotScale = None, Clamp, BC7 WebGL) so zero stretching or wrap artifacts occur.</summary>
+        public static string ConfigureMountainClouds()
+        {
+            const string dir = ProjectSetup.Root + "/Resources/Atmosphere";
+            if (!Directory.Exists(dir)) return "no Resources/Atmosphere dir";
+            int n = 0;
+            foreach (var p in Directory.GetFiles(dir, "mtn_*.png"))
+            {
+                string ap = p.Replace('\\', '/');
+                if (!(AssetImporter.GetAtPath(ap) is TextureImporter ti)) continue;
+                ti.textureType = TextureImporterType.Default;
+                ti.sRGBTexture = true;
+                ti.alphaSource = TextureImporterAlphaSource.FromInput;
+                ti.alphaIsTransparency = true;
+                ti.npotScale = TextureImporterNPOTScale.None;
+                ti.wrapMode = TextureWrapMode.Clamp;
+                ti.filterMode = FilterMode.Bilinear;
+                ti.mipmapEnabled = true;
+                ti.maxTextureSize = 1024;
+                ti.textureCompression = TextureImporterCompression.CompressedHQ;
+                var w = ti.GetPlatformTextureSettings("WebGL");
+                w.overridden = true; w.format = TextureImporterFormat.BC7; w.maxTextureSize = 1024; w.compressionQuality = 100;
+                ti.SetPlatformTextureSettings(w);
+                ti.SaveAndReimport();
+                n++;
+            }
+            return $"mountain clouds configured: {n} texture(s)";
+        }
+
         public static string AddArchView()
         {
             var scene = UnityEngine.SceneManagement.SceneManager.GetActiveScene();

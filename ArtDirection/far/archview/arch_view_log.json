@@ -1,1 +1,12 @@
-[]
+[
+ {
+  "file": "L2.png",
+  "before": "1aa819fab2badf6cfb927428287115e096dd795bd50a8fe5e7c032ed83d2ad91",
+  "after": "0ca69108356e55cc7474681a31c0c9a1545da0fbe3a9f806255acd0a0dc5b89e"
+ },
+ {
+  "file": "Panel2/L2.png",
+  "before": "4b5047f2e84159c785b69969cebb8ca6441c8aaa100fe5858127937ee005510b",
+  "after": "b47ffa8e2635f14b2601c22a1db5f8569425f45b5a23ab4cbca87ebfc13f9fb9"
+ }
+]
