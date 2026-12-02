@@ -1631,6 +1631,7 @@ namespace Ochrebound.EditorTools
             var lit = Mat("HeroFrame_Plate", "Ochrebound/WorldLit");
             float ppu = ppm * PlaneScale();
             var occ = new System.Collections.Generic.List<SpriteRenderer>();
+            var occDepth = new System.Collections.Generic.List<float>();
             string text = File.ReadAllText(jp);
             foreach (var name in Keys(text))
             {
@@ -1646,7 +1647,7 @@ namespace Ochrebound.EditorTools
                 go.transform.SetParent(plane.transform, false);
                 go.transform.localPosition = new Vector3(oj.rect_tex[0] / ppu, (oj.tex_size[1] - oj.rect_tex[3]) / ppu, 0f);
                 var sr = go.AddComponent<SpriteRenderer>(); sr.sprite = sp; sr.sharedMaterial = lit; sr.sortingOrder = oj.order; sr.enabled = false;
-                occ.Add(sr);
+                occ.Add(sr); occDepth.Add(oj.depth);
             }
             var ishia = GameObject.Find("Player")?.GetComponent<PlatformerController>();
             var kai = GameObject.Find("Kai")?.GetComponent<PlatformerController>();
@@ -1654,7 +1655,7 @@ namespace Ochrebound.EditorTools
             var climb = new GameObject("Dye-makers' Steps (W climb)").AddComponent<DepthClimbPath>();
             climb.Ishia = ishia; climb.Kai = kai;
             climb.IshiaAnim = ishia.GetComponent<CharacterAnimationDriver>(); climb.KaiAnim = kai.GetComponent<CharacterAnimationDriver>();
-            climb.Occluders = occ.ToArray(); climb.Fx = UnityEngine.Object.FindAnyObjectByType<GroundFX>();
+            climb.Occluders = occ.ToArray(); climb.OccluderDepth = occDepth.ToArray(); climb.Fx = UnityEngine.Object.FindAnyObjectByType<GroundFX>();
             var vista = new GameObject("The High Parapet (vista)").AddComponent<VistaOverlookZone>();
             climb.Vista = vista;
             string vparts = VistaParts(vista);
@@ -1897,7 +1898,7 @@ namespace Ochrebound.EditorTools
             return $"mends: {string.Join(", ", made)} ({removed} old replaced)";
         }
 
-        [Serializable] class OccJ { public string file; public int[] rect_tex, tex_size; public int order; public string[] raise; public bool climb; }
+        [Serializable] class OccJ { public string file; public int[] rect_tex, tex_size; public int order; public string[] raise; public bool climb; public float depth; }
         [Serializable] class LaneF { public string name; public int panel; public float x0_px, x1_px, ramp_px, depth_px, scale; public bool glance; }
         [Serializable] class OriginJ { public float[] origin_px; }
         [Serializable] class LaneJ { public LaneF[] features; }

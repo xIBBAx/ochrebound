@@ -12,7 +12,9 @@
    2048
   ],
   "order": 15,
-  "climb": true
+  "climb": true,
+  "depth": 0.7,
+  "depth_note": "the top newel's foot meets the treads at plate row 967 (y 4.07): (4.07 - 2.0) / (4.95 - 2.0)"
  },
  "stair_pot": {
   "file": "O_stair_pot.png",

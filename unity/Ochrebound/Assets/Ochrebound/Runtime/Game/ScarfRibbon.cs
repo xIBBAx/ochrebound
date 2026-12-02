@@ -22,6 +22,8 @@ namespace Ochrebound.Game
         Vector3[] verts;
         Vector2[] uvs;
         int[] tris;
+        // where the drawing stood, how large, and where the body was, at the last step (CarryWithDrawing)
+        Vector2 lastDrawn, lastBody; float lastScale = -1f;
 
         void Start()
         {
@@ -67,6 +69,7 @@ namespace Ochrebound.Game
             circles[1] = new BodyCircle { Centre = V(headC), Radius = headR };
             circles[2] = new BodyCircle { Centre = V(waistC), Radius = waistR };
 
+            CarryWithDrawing(root, s);
             // after a scene teleport (Street(), HomeArch, DepthClimbPath) snap the tails cleanly behind the knot
             if ((V(root) - a.P[0]).Length > 1.2f * Mathf.Max(0.5f, s))
             {
@@ -85,6 +88,42 @@ namespace Ochrebound.Game
             b.Step(V(root + new Vector2(SecondTailOffset.x * f, SecondTailOffset.y) * s), dt, airAt, circles, 3);
             if (wind != null)
                 wind.AddWake(new Ochrebound.Core.Wind.WakeEmitter { Position = V(feet + new Vector2(0, 1f)), Velocity = vel, Radius = 0.6f });
+        }
+
+        /// <summary>
+        /// A drawing moved by a scripted path or by the view, not by her own feet, carries its scarf with it. Up the
+        /// dye-makers' stair she walks AWAY from us: her drawing rises 2.95 m up the picture in 3.6 s while she moves
+        /// nowhere across it, and a scarf simulated in the picture's plane trailed below her as if she flew up, its tail
+        /// at her boots; when the High Parapet's view rose the tails whipped out beside her head (climb capture, 2 Dec
+        /// 2026). The part of the drawing's move that her body's own walk explains (on the parapet she walks, drawn at
+        /// its scale) is left to the simulation, so the tails still trail when she runs; the rest, and any change of the
+        /// size she is drawn at, moves every point of both tails with the knot. On the street (no scripted drawing)
+        /// nothing changes.
+        /// </summary>
+        void CarryWithDrawing(Vector2 root, float s)
+        {
+            Vector2 drawn = Body.DrawOverride is Vector3 o ? new Vector2(o.x, o.y) : Body.RenderPosition + new Vector2(0f, Body.DepthY);
+            Vector2 body = Body.Position;
+            if (Body.DrawOverride != null && lastScale > 0f)
+            {
+                Vector2 carry = (drawn - lastDrawn) - (body - lastBody) * s;
+                float k = s / lastScale;
+                if (carry.sqrMagnitude > 1e-10f || Mathf.Abs(k - 1f) > 1e-5f)
+                {
+                    Vector2 pivot = new Vector2(a.P[0].X, a.P[0].Y);   // the knot where the last step left it
+                    Carry(a, pivot, carry, k); Carry(b, pivot, carry, k);
+                }
+            }
+            lastDrawn = drawn; lastBody = body; lastScale = s;
+        }
+
+        static void Carry(VerletRope r, Vector2 pivot, Vector2 move, float k)
+        {
+            for (int i = 0; i < r.P.Length; i++)
+            {
+                r.P[i] = new Vec2(pivot.x + (r.P[i].X - pivot.x) * k + move.x, pivot.y + (r.P[i].Y - pivot.y) * k + move.y);
+                r.Prev[i] = new Vec2(pivot.x + (r.Prev[i].X - pivot.x) * k + move.x, pivot.y + (r.Prev[i].Y - pivot.y) * k + move.y);
+            }
         }
 
         static void ResetRope(VerletRope r, Vec2 root, Vec2 hangDir)
