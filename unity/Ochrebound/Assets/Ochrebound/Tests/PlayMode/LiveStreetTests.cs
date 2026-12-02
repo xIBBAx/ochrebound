@@ -376,13 +376,17 @@ namespace Ochrebound.Tests
                 Assert.That(held - before, Is.InRange(0f, 0.08f), $"pause {cycle + 1} catches the world where it was");
                 yield return Frames(4);
                 Assert.That(LiveClock.Time, Is.EqualTo(held), $"pause {cycle + 1}: world time stands still");
+                Assert.That(FrozenFrames(), Is.AtMost(1), $"pause {cycle + 1}: one frozen frame, never a pile");
                 if (cycle == 3 || cycle == 4) Release(kb.spaceKey, queueEventOnly: true);
                 yield return Tap(kb.escapeKey);
                 for (int i = 0; i < 90 && Time.timeScale < 1f; i++) yield return null;
                 Assert.That(Time.timeScale, Is.EqualTo(1f), $"resume {cycle + 1} took");
                 Assert.That(LiveClock.Time - held, Is.InRange(0f, 0.05f), $"resume {cycle + 1} carries on from the same instant");
-                int frozen = 0; foreach (var rt in Resources.FindObjectsOfTypeAll<RenderTexture>()) if (rt.name == "Frozen frame") frozen++;
-                Assert.That(frozen, Is.EqualTo(0), $"resume {cycle + 1} released the pause's frozen frame");
+                // (1 Dec 2026) the sepia sketch dissolves back into living colour over 0.22 s after the resume (MenuRoot.Resume:
+                // no pop), then its frame is released: never kept, never piled up across the ten pauses
+                float dissolve = 0f;
+                for (; dissolve < 0.3f && FrozenFrames() > 0; dissolve += Time.unscaledDeltaTime) yield return null;
+                Assert.That(FrozenFrames(), Is.EqualTo(0), $"resume {cycle + 1} released the pause's frozen frame (after its {dissolve:F2} s dissolve)");
                 yield return Frames(3);
             }
             Release(kb.dKey, queueEventOnly: true);
@@ -392,6 +396,12 @@ namespace Ochrebound.Tests
             if (StreetMusic.Instance != null) Assert.That(StreetMusic.Instance.MuffleAmount, Is.EqualTo(0f), "the music is not left muffled");
             var (ishia, _) = Kids();
             Assert.That(ishia.Embedded(ishia.Position), Is.False, "she is standing, not caught in the stone");
+        }
+
+        static int FrozenFrames()
+        {
+            int n = 0; foreach (var rt in Resources.FindObjectsOfTypeAll<RenderTexture>()) if (rt != null && rt.name == "Frozen frame") n++;
+            return n;
         }
 
         static int CoverageTargets()
@@ -872,13 +882,19 @@ namespace Ochrebound.Tests
             var home = Object.FindAnyObjectByType<HomeArch>();
             Assert.That(path, Is.Not.Null); Assert.That(home, Is.Not.Null);
             Assert.That(home.Occluder.enabled, Is.False, "HomeArch occluder starts off on the street");
+            // the street's first moments ignore input (the hand-over's quarantine), so it settles first: a W tapped inside
+            // it was swallowed at real frame pacing and the climb never began (2 Dec 2026)
+            for (float k = 0f; k < 2f; k += Time.unscaledDeltaTime) yield return null;
+            var (ishiaW, kaiW) = Kids();
+            string atW = $"at W: input blocked {PlayerInput2D.Blocked}, menu {MenuRoot.Blocking}, timeScale {Time.timeScale}, Ishia {ishiaW.Model.Phase} vx {ishiaW.Model.Velocity.X:F2} x {ishiaW.RenderPosition.x:F2}, Kai {kaiW.Model.Phase}";
             yield return Tap(kb.wKey);
-            for (int i = 0; i < 1200 && (path.State != DepthClimbPath.Stage.Top || !path.Vista.Settled); i++) yield return null;
-            Assert.That(path.Vista.OnParapet && path.Vista.Settled, Is.True, "reached the High Parapet");
+            for (float k = 0f; k < 20f && (path.State != DepthClimbPath.Stage.Top || !path.Vista.Settled); k += Time.unscaledDeltaTime) yield return null;   // the walk to the stair foot, the climb, the crane: by the clock, not by frames
+            var (ishiaUp, kaiUp) = Kids();
+            Assert.That(path.Vista.OnParapet && path.Vista.Settled, Is.True, $"reached the High Parapet (path {path.State}, vista on {path.Vista.OnParapet} settled {path.Vista.Settled}; foot {path.FootX:F2}; Ishia {ishiaUp.Position.x:F2},{ishiaUp.Position.y:F2}; Kai {kaiUp.Position.x:F2},{kaiUp.Position.y:F2}; {atW})");
             Assert.That(FieldLedger.HasWitnessed("parapet"), Is.True, "Field Ledger notes the High Parapet");
             yield return Frames(30);
             yield return Tap(kb.sKey);
-            for (int i = 0; i < 1200 && path.State != DepthClimbPath.Stage.Street; i++) yield return null;
+            for (float k = 0f; k < 20f && path.State != DepthClimbPath.Stage.Street; k += Time.unscaledDeltaTime) yield return null;
             Assert.That(path.State, Is.EqualTo(DepthClimbPath.Stage.Street), "back on the street");
             Assert.That(home.Occluder.enabled, Is.False, "HomeArch occluder stays off after returning from the parapet");
             foreach (var fl in Object.FindObjectsByType<PigeonFlock>(FindObjectsSortMode.None))

@@ -1,0 +1,201 @@
+{
+ "source": "Poly Haven (polyhaven.com), CC0 1.0: no attribution required; credited anyway",
+ "models": [
+  {
+   "id": "brass_pot_01",
+   "name": "Brass Pot 01",
+   "authors": {
+    "Rico Cilliers": "All"
+   },
+   "license": "CC0 (Poly Haven)",
+   "polycount": 3760,
+   "dimensions": [
+    301.94565653800964,
+    301.69259011745453,
+    290.94765486661345
+   ]
+  },
+  {
+   "id": "brass_vase_03",
+   "name": "Brass Vase 03",
+   "authors": {
+    "Rico Cilliers": "All"
+   },
+   "license": "CC0 (Poly Haven)",
+   "polycount": 2616,
+   "dimensions": [
+    82.50189200043678,
+    82.50195905566216,
+    200.36906062159687
+   ]
+  },
+  {
+   "id": "ceramic_pot",
+   "name": "Ceramic Pot",
+   "authors": {
+    "Aron \u0141yczek": "All"
+   },
+   "license": "CC0 (Poly Haven)",
+   "polycount": 3592,
+   "dimensions": [
+    656.2502980232239,
+    501.7523765563965,
+    371.66545377112925
+   ]
+  },
+  {
+   "id": "ceramic_vase_02",
+   "name": "Ceramic Vase 02",
+   "authors": {
+    "James Ray Cock": "All"
+   },
+   "license": "CC0 (Poly Haven)",
+   "polycount": 2756,
+   "dimensions": [
+    219.83815729618073,
+    221.4527726173401,
+    309.2874630820006
+   ]
+  },
+  {
+   "id": "ceramic_vase_04",
+   "name": "Ceramic Vase 04",
+   "authors": {
+    "James Ray Cock": "All"
+   },
+   "license": "CC0 (Poly Haven)",
+   "polycount": 2224,
+   "dimensions": [
+    183.31684917211533,
+    181.98027461767197,
+    342.3411250114441
+   ]
+  },
+  {
+   "id": "lemon",
+   "name": "Lemon",
+   "authors": {
+    "Kuutti Siitonen": "All"
+   },
+   "license": "CC0 (Poly Haven)",
+   "polycount": 4012,
+   "dimensions": [
+    68.68193298578262,
+    68.2600848376751,
+    95.36931291222572
+   ]
+  },
+  {
+   "id": "planter_pot_clay",
+   "name": "Planter Pot Clay",
+   "authors": {
+    "Amal Kumar": "All"
+   },
+   "license": "CC0 (Poly Haven)",
+   "polycount": 3080,
+   "dimensions": [
+    265.9967243671417,
+    263.4630501270294,
+    221.87034250237048
+   ]
+  },
+  {
+   "id": "potted_plant_01",
+   "name": "Potted Plant 01",
+   "authors": {
+    "Rico Cilliers": "All"
+   },
+   "license": "CC0 (Poly Haven)",
+   "polycount": 96030,
+   "dimensions": [
+    588.9185070991516,
+    636.6117596626282,
+    1350.7787585258484
+   ]
+  },
+  {
+   "id": "potted_plant_02",
+   "name": "Potted Plant 02",
+   "authors": {
+    "Rico Cilliers": "All"
+   },
+   "license": "CC0 (Poly Haven)",
+   "polycount": 69806,
+   "dimensions": [
+    701.1570334434509,
+    657.3865860700607,
+    841.1787391305552
+   ]
+  },
+  {
+   "id": "spinning_wheel_01",
+   "name": "Spinning Wheel 01",
+   "authors": {
+    "Sofia Pahaoja": "All"
+   },
+   "license": "CC0 (Poly Haven)",
+   "polycount": 52023,
+   "dimensions": [
+    489.3998056650162,
+    1024.8570144176483,
+    966.2211883987766
+   ]
+  },
+  {
+   "id": "wicker_basket_01",
+   "name": "Wicker Basket 01",
+   "authors": {
+    "Kuutti Siitonen": "All"
+   },
+   "license": "CC0 (Poly Haven)",
+   "polycount": 22276,
+   "dimensions": [
+    383.2242637872696,
+    295.01520097255707,
+    117.42293369024992
+   ]
+  },
+  {
+   "id": "wicker_basket_02",
+   "name": "Wicker Basket 02",
+   "authors": {
+    "Kuutti Siitonen": "All"
+   },
+   "license": "CC0 (Poly Haven)",
+   "polycount": 17850,
+   "dimensions": [
+    374.6650815010071,
+    270.6727311015129,
+    218.15226320177317
+   ]
+  },
+  {
+   "id": "wooden_bowl_01",
+   "name": "Wooden Bowl 01",
+   "authors": {
+    "Oliver Harries": "All"
+   },
+   "license": "CC0 (Poly Haven)",
+   "polycount": 14122,
+   "dimensions": [
+    313.08163702487946,
+    309.1423809528351,
+    93.69255532510579
+   ]
+  },
+  {
+   "id": "wooden_candlestick",
+   "name": "Wooden Candlestick",
+   "authors": {
+    "Josh Dean": "All"
+   },
+   "license": "CC0 (Poly Haven)",
+   "polycount": 3328,
+   "dimensions": [
+    98.3029305934906,
+    99.87897053360939,
+    219.74407136440277
+   ]
+  }
+ ]
+}

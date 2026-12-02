@@ -1199,6 +1199,8 @@ def main():
     import sky_east; sky_east.apply()                                # the sky behind the old fig canopy (ChatGPT repaint)
     import rug_home; rug_home.apply()                                # the terrace's red rug on the terrace's plane (29 Nov)
     import seam_seal; seam_seal.main()                               # last: panel joins that nothing can show through
+    import arch_view; arch_view.apply()                              # the valley behind the far arcade (2 Dec 2026)
+    import bridge_face; bridge_face.apply()                          # the walkway's face, one arcade end to end (2 Dec 2026)
 
 
 if __name__ == "__main__":

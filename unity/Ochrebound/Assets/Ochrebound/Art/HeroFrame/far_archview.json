@@ -1,0 +1,23 @@
+{
+ "about": "tools/art/arch_view.py: the valley behind the far aqueduct's upper arcade, at the far hills' depth",
+ "plane": "L2",
+ "factor_plane": 0.76,
+ "factor_view": 0.88,
+ "mask_px": [
+  2660,
+  552,
+  2580,
+  432
+ ],
+ "view_px": [
+  1290,
+  468,
+  3356,
+  684
+ ],
+ "view_fade": 0.654,
+ "kept_painted": [
+  1,
+  2
+ ]
+}

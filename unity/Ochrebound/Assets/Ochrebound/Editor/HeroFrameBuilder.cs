@@ -148,6 +148,7 @@ namespace Ochrebound.EditorTools
             }
 
             AddGiants(planes["L2"], planeOrder["L2"] + 1, litS, planeOrder, refCam);
+            Debug.Log("Ochrebound: " + ArchViewParts(planes["L2"], planeOrder, refCam));
 
             // what moves in the painting: the people at work (skinned cut-outs), the press screw riding the pull, the
             // sky-ships, the cloth and leaves on the wind, the lantern on its hook, the chimney's smoke
@@ -178,6 +179,7 @@ namespace Ochrebound.EditorTools
                 if (o == null) continue;
                 if (pressFlip && (name == "platen" || name == "pressman" || name == "woman")) continue;
                 var sj = JsonUtility.FromJson<SpriteJ>(o);
+                if (RetiredFramingLeaf(name, sj.host)) continue;
                 // the chimney smoke rises from the mid-town house's chimney (L3); the painting's split had left a ghost of
                 // that chimney on the far city (L2) for the smoke to sit on (25 Nov 2026: removed, the smoke moves with
                 // its real chimney)
@@ -310,6 +312,7 @@ namespace Ochrebound.EditorTools
                     // blob drifting over the bridge (25 Nov 2026, "Panel 3 bottom-corner dark blobs"); only bottom-anchored
                     // leaves frame the view
                     if (sj.host == "L5" && pn < nPanels && sj.rect_px != null && sj.rect_px.Length == 4 && sj.rect_px[3] < plateH + pad - 8) continue;
+                    if (RetiredFramingLeaf(name, sj.host)) continue;
                     var host = planes[sj.host]; int order = planeOrder[sj.host] + 5;
                     string path = $"{pdir}/{sj.file}";
                     // the stiff rigs (owner's triage, 23 Nov) play as painted flipbooks when tools/art/flipbook.py has made them
@@ -952,6 +955,100 @@ namespace Ochrebound.EditorTools
                 AddRidge(root, key, go.transform, ord + 1);
                 AddTitanEcho(ga, host, planeOrder, unusedMat);
             }
+        }
+
+        [Serializable] class ArchViewJ { public string plane; public float factor_plane, factor_view, view_fade; public int[] mask_px, view_px; }
+
+        /// <summary>The valley behind the far aqueduct's upper arcade (2 Dec 2026, owner: "a mixture of an actual 2d and 3d
+        /// blend so that it realistically looks like 2.5D ... the bridge especially should look all over the same";
+        /// tools/art/arch_view.py). A window mask on the aqueduct's own plane (Plane L2: its arches never slide against
+        /// their stone) through which Ochrebound/ArchView shows one valley painting at the far hills' depth (L1's 0.88),
+        /// so walking slides the land behind the piers like a real view through a real arcade. Drawn just behind panel 1
+        /// of L2 (the sorting contract in Build) and in front of everything at L1 + k (the Titan, the birds), which the
+        /// painted arches always hid.</summary>
+        static string ArchViewParts(Transform l2, System.Collections.Generic.Dictionary<string, int> planeOrder, Vector2 refCam)
+        {
+            string jp = $"{Dir}/far_archview.json", mp = $"{Dir}/far_archview_mask.png", vp = $"{Dir}/far_archview_view.png";
+            if (l2 == null) return "arch view NOT added: no Plane L2";
+            if (!File.Exists(jp) || !File.Exists(mp) || !File.Exists(vp)) return "arch view NOT added: run tools/art/arch_view.py first";
+            var j = JsonUtility.FromJson<ArchViewJ>(File.ReadAllText(jp));
+            var mask = WorldPainterly.Import(mp, ppm, new Vector2(0f, 1f), 4096, true, null, 512, false);
+            var vi = (TextureImporter)AssetImporter.GetAtPath(vp);
+            vi.textureType = TextureImporterType.Default; vi.sRGBTexture = true; vi.mipmapEnabled = true;
+            vi.alphaSource = TextureImporterAlphaSource.None; vi.npotScale = TextureImporterNPOTScale.None;
+            vi.wrapMode = TextureWrapMode.Clamp; vi.filterMode = FilterMode.Trilinear; vi.mipMapBias = -0.5f;
+            vi.maxTextureSize = 4096; vi.textureCompression = TextureImporterCompression.CompressedHQ;
+            var vw = vi.GetPlatformTextureSettings("WebGL");               // the planes' own web format (WorldPainterly.WebFormat)
+            vw.overridden = true; vw.format = TextureImporterFormat.BC7; vw.maxTextureSize = 4096; vw.compressionQuality = 100;
+            vi.SetPlatformTextureSettings(vw);
+            vi.SaveAndReimport();
+            var view = AssetDatabase.LoadAssetAtPath<Texture2D>(vp);
+            if (mask == null || view == null) return "arch view NOT added: textures failed to import";
+            float dF = j.factor_view - j.factor_plane;
+            Vector2 a0 = W(j.mask_px[0], j.mask_px[1] + j.mask_px[3]), v0 = W(j.view_px[0], j.view_px[1] + j.view_px[3]);   // bottom-left corners
+            var mat = Mat("HeroFrame_ArchView", "Ochrebound/ArchView");
+            mat.SetTexture("_ViewTex", view);
+            mat.SetVector("_ArchRect", new Vector4(a0.x, a0.y, j.mask_px[2] / ppm, j.mask_px[3] / ppm));
+            mat.SetVector("_ViewRect", new Vector4(v0.x, v0.y, j.view_px[2] / ppm, j.view_px[3] / ppm));
+            mat.SetVector("_ViewParallax", new Vector4(dF, dF, refCam.x, refCam.y));
+            mat.SetFloat("_ViewFade", j.view_fade); mat.SetFloat("_CloudShadow", 0.075f);
+            EditorUtility.SetDirty(mat);
+            var go = new GameObject("Arch View (the valley behind the far arcade)"); go.transform.SetParent(l2, false);
+            var tl = W(j.mask_px[0], j.mask_px[1]);
+            go.transform.localPosition = new Vector3(tl.x, tl.y, 0f);
+            var sr = go.AddComponent<SpriteRenderer>(); sr.sprite = mask; sr.sharedMaterial = mat;
+            sr.sortingOrder = planeOrder["L2"] - PanelCount();
+            return $"arch view added: {j.mask_px[2]}x{j.mask_px[3]} px of windows on L2, the valley {j.view_px[2]}x{j.view_px[3]} px at factor {j.factor_view} (order {sr.sortingOrder})";
+        }
+
+        /// <summary>Adds (or rebuilds) the valley behind the far aqueduct's upper arcade in the OPEN Hero Frame scene and
+        /// saves it; a full Build() makes it too.     Ochrebound.EditorTools.HeroFrameBuilder.AddArchView()</summary>
+        /// <summary>The painting's framing leaves on the foreground plane (L5) are no longer drawn (2 Dec 2026). Owner: "nothing
+        /// should feel unnecessary added or not natural at all ... the bridge especially should look all over the same".
+        /// They were near-black, lens-blurred cut-outs (mean RGB about 35, one with a hard straight right edge) that the
+        /// street camera carried across the bridge arcade at the bottom of the frame: dark smudges over the arches, not
+        /// leaves (DEFECT_AUDIT ENV-08, "heavy muddy dark L5 blobs obscuring the lower bridge arch interiors"). The
+        /// files stay in Art/HeroFrame; the lens pollen on the same plane stays.</summary>
+        static bool RetiredFramingLeaf(string name, string host) => host == "L5" && name.StartsWith("leaves");
+
+        /// <summary>Incremental: takes the retired framing leaves out of the saved scene without a rebuild.</summary>
+        public static string RemoveFramingLeaves()
+        {
+            var scene = UnityEngine.SceneManagement.SceneManager.GetActiveScene();
+            if (scene.path != ScenePath) return "REFUSED: open " + ScenePath + " first (active: " + scene.path + ")";
+            if (EditorApplication.isPlayingOrWillChangePlaymode) return "REFUSED: leave Play mode first";
+            Transform l5 = null;
+            foreach (var pl in UnityEngine.Object.FindObjectsByType<ParallaxLayer>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+                if (pl.name == "Plane L5") { l5 = pl.transform; break; }
+            if (l5 == null) return "no Plane L5 in the scene";
+            var gone = new System.Collections.Generic.List<string>();
+            for (int i = l5.childCount - 1; i >= 0; i--)
+                if (l5.GetChild(i).name.StartsWith("Plate leaves")) { gone.Add(l5.GetChild(i).name); UnityEngine.Object.DestroyImmediate(l5.GetChild(i).gameObject); }
+            EditorSceneManager.MarkSceneDirty(scene);
+            EditorSceneManager.SaveScene(scene);
+            return $"framing leaves removed: {gone.Count} ({string.Join(", ", gone)}); left on Plane L5: {l5.childCount}";
+        }
+
+        public static string AddArchView()
+        {
+            var scene = UnityEngine.SceneManagement.SceneManager.GetActiveScene();
+            if (scene.path != ScenePath) return "REFUSED: open " + ScenePath + " first (active: " + scene.path + ")";
+            if (EditorApplication.isPlayingOrWillChangePlaymode) return "REFUSED: leave Play mode first";
+            var meta = JsonUtility.FromJson<MetaJ>(File.ReadAllText(Dir + "/hero_frame.json"));
+            ppm = meta.ppm; pad = meta.pad_px; plateW = meta.plate_px[0]; plateH = meta.plate_px[1];
+            Vector2 refCam = new Vector2(plateW / ppm / 2f, plateH / ppm / 2f);
+            var planeOrder = new System.Collections.Generic.Dictionary<string, int> { { "L0", -100 }, { "L1", -90 }, { "L2", -80 }, { "L3", -60 }, { "L4", -30 }, { "L5", 40 } };
+            Transform l2 = null;
+            foreach (var pl in UnityEngine.Object.FindObjectsByType<ParallaxLayer>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+                if (pl.name == "Plane L2") { l2 = pl.transform; break; }
+            int removed = 0;
+            if (l2 != null)
+                for (int i = l2.childCount - 1; i >= 0; i--)
+                    if (l2.GetChild(i).name.StartsWith("Arch View")) { UnityEngine.Object.DestroyImmediate(l2.GetChild(i).gameObject); removed++; }
+            string r = ArchViewParts(l2, planeOrder, refCam);
+            EditorSceneManager.MarkSceneDirty(scene);
+            EditorSceneManager.SaveScene(scene);
+            return r + $"; {removed} old one(s) replaced";
         }
 
         /// <summary>Comma, the cat (1 Dec 2026; docs/STORY.md), asleep on the press's stack of fresh sheets beside the woman

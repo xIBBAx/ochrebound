@@ -147,8 +147,10 @@ namespace Ochrebound.Game.World
                 f.R.sprite = f.Wings[Mathf.FloorToInt(a * Fps) % f.Wings.Length];
                 if (a > 0.5f && !ScreenHas(f.R.bounds.center, 1.0f) || a > 12f) { f.Out = false; f.R.enabled = false; }
             }
-            if (state == State.Perched)
-                foreach (var f in Flights) if (f.R != null && !f.Out) f.R.enabled = false;
+            // a bird that is not in the air is never drawn, in any state: the High Parapet's crane hides the street and
+            // restores what it hid, so a flight that was out when they climbed and landed while they stood up there came
+            // back on with the street as a pigeon frozen in the sky (2 Dec 2026, LiveStreetTests at real frame pacing)
+            foreach (var f in Flights) if (f.R != null && !f.Out && f.R.enabled) f.R.enabled = false;
         }
     }
 }
