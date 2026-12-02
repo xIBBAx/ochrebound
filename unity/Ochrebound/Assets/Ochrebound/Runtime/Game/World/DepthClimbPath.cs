@@ -9,7 +9,7 @@ namespace Ochrebound.Game.World
     /// The dye-makers' stair, the street's one secret (owner, 28 Nov 2026; ArtDirection/refs/steer/stair_ref.webp). The stair
     /// is painted on Panel 4 rising straight back into the depth from the street (feet x 43.0, y 2.0) to the landing under
     /// the aqueduct (x 43.3, y 4.95), where the treads are 0.62 of their width at the foot. Nothing marks it, except that
-    /// when Ishia stands right at its foot a small inked W breathes near the bottom step. W (Up, d-pad up; Space is only
+    /// when Ishia comes within reach of its foot a small inked W breathes near the bottom step and the stair's fireflies gather. W (Up, d-pad up; Space is only
     /// ever a jump) takes her up, Kai a couple of steps behind and to her right: their drawings walk the treads one step
     /// per tread, shrinking into the depth, behind the stonework (the balustrade with its sphere finial, the pot of jasmine
     /// and the ivy on the bakery wall are drawn over them while they climb), fine mortar dust off each tread they plant on.
@@ -27,6 +27,9 @@ namespace Ochrebound.Game.World
 
         [Header("Measured on Panel 4's street plate, 28 Nov 2026 (world m)")]
         public float FootX = 43.1f, ZoneHalf = 0.55f;
+        [Tooltip("W works anywhere this near the foot, walking or standing (owner, 2 Dec 2026: it stuck until she stood exactly " +
+                 "right); the climb walks both children to the foot first. The same ground the fireflies gather over.")]
+        public float ReachHalf = 1.25f;
         public Vector2 Bottom = new Vector2(43.02f, 2.0f), Top = new Vector2(43.30f, 4.95f);
         public float TopScale = 0.62f;
         public int Treads = 13;
@@ -46,7 +49,9 @@ namespace Ochrebound.Game.World
             public Vector2 From; public float Lead, T; public int LastTread = -1; public float Phase; public bool DownFromSet;
         }
         Walker wi, wk;
-        float t, glyphA, oldKeepClear;
+        float t, glyphA, oldKeepClear, pendingUntil = -1f;
+        /// <summary>0..1: Ishia is within reach of the stair and free to climb (the W cue's own fade; StairFireflies gather on it).</summary>
+        public float Invite => glyphA;
         PlayerInput2D.IScript kaiScript; PlatformerController oldKeep;
         System.Func<MoveInput, MoveInput> oldFilter;
         static readonly HoldStill Hold = new HoldStill();
@@ -62,9 +67,11 @@ namespace Ochrebound.Game.World
 
         void SetOccluders(bool on) { if (Occluders != null) foreach (var o in Occluders) if (o != null) o.enabled = on; }
 
-        bool AtFoot() => Ishia != null && Kai != null && Mathf.Abs(Ishia.RenderPosition.x - FootX) < ZoneHalf && Ishia.Model != null
-                         && Ishia.Model.Phase == MovePhase.Grounded && Mathf.Abs(Ishia.Model.Velocity.X) < 0.6f
-                         && Kai.Model != null && Kai.Model.Phase == MovePhase.Grounded;
+        /// <summary>Within reach of the stair: anywhere within ReachHalf of the foot, walking or standing.</summary>
+        bool InReach() => Ishia != null && Kai != null && Ishia.Model != null && Kai.Model != null && Ishia.DrawOverride == null
+                          && Mathf.Abs(Ishia.RenderPosition.x - FootX) < ReachHalf && !HomeArch.KidsAway;
+        /// <summary>Both on the ground, so neither drawing glides out of the air to the foot.</summary>
+        bool BothGrounded() => Ishia.Model.Phase == MovePhase.Grounded && Kai.Model.Phase == MovePhase.Grounded;
 
         void Update()
         {
@@ -74,7 +81,12 @@ namespace Ochrebound.Game.World
             switch (State)
             {
                 case Stage.Street:
-                    if (free && AtFoot() && !PlayerInput2D.Blocked && GameControls.Climb != null && GameControls.Climb.WasPressedThisFrame()) BeginUp();
+                    if (free && InReach() && !PlayerInput2D.Blocked)
+                    {   // a W pressed mid-step or mid-hop is kept for a moment and taken as soon as both stand on the ground
+                        if (GameControls.Climb != null && GameControls.Climb.WasPressedThisFrame()) pendingUntil = Time.unscaledTime + 0.8f;
+                        if (pendingUntil > Time.unscaledTime && BothGrounded()) { pendingUntil = -1f; BeginUp(); }
+                    }
+                    else pendingUntil = -1f;
                     break;
                 case Stage.Up:
                     t += dt;
@@ -94,8 +106,8 @@ namespace Ochrebound.Game.World
                     if (Step(wi, -1) & Step(wk, -1)) EndDown();
                     break;
             }
-            // the cue: only right at the stair's foot, only while she stands there free (never over a page)
-            bool cue = State == Stage.Street && free && AtFoot() && !PlayerInput2D.Blocked;
+            // the cue: wherever W works, only while she is free (never over a page)
+            bool cue = State == Stage.Street && free && InReach() && !PlayerInput2D.Blocked;
             glyphA = Mathf.MoveTowards(glyphA, cue ? 1f : 0f, dt / (cue ? 0.6f : 0.35f));
             if (Glyph != null)
             {

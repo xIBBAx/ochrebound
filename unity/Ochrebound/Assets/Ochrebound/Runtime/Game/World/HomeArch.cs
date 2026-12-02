@@ -31,6 +31,9 @@ namespace Ochrebound.Game.World
 
         [Header("Measured on Panel 2's street plate, 29 Nov 2026 (world m)")]
         public float CentreX = 16.82f, ZoneHalf = 0.5f;
+        [Tooltip("W works anywhere this near the arch, walking or standing (owner, 2 Dec 2026, of the stair: it stuck until she " +
+                 "stood exactly right); the way in walks both children to the threshold first")]
+        public float ReachHalf = 0.9f;
         public float SillY = 2.17f, StairFootY = 2.31f, StairFarY = 2.71f;
         public float FarScale = 0.55f;
         public int Treads = 9;
@@ -68,10 +71,12 @@ namespace Ochrebound.Game.World
         void Awake() { Instance = this; if (Occluder != null) Occluder.enabled = false; }
         void OnDestroy() { PlayerInput2D.Unlock(this); if (Instance == this) Instance = null; }
 
-        bool AtArch() => Ishia != null && Kai != null && Mathf.Abs(Ishia.RenderPosition.x - CentreX) < ZoneHalf && Ishia.Model != null
-                         && Ishia.Model.Phase == MovePhase.Grounded && Mathf.Abs(Ishia.Model.Velocity.X) < 0.6f
-                         && Kai.Model != null && Kai.Model.Phase == MovePhase.Grounded
-                         && !DepthClimbPath.Busy && Ishia.DrawOverride == null;
+        float pendingUntil = -1f;
+        /// <summary>Within reach of the arch: anywhere within ReachHalf of its middle, walking or standing.</summary>
+        bool InReach() => Ishia != null && Kai != null && Ishia.Model != null && Kai.Model != null
+                          && Mathf.Abs(Ishia.RenderPosition.x - CentreX) < ReachHalf && !DepthClimbPath.Busy && Ishia.DrawOverride == null;
+        /// <summary>Both on the ground, so neither drawing glides out of the air to the threshold.</summary>
+        bool BothGrounded() => Ishia.Model.Phase == MovePhase.Grounded && Kai.Model.Phase == MovePhase.Grounded;
 
         void Update()
         {
@@ -81,7 +86,12 @@ namespace Ochrebound.Game.World
             switch (State)
             {
                 case Stage.Street:
-                    if (free && AtArch() && !PlayerInput2D.Blocked && GameControls.Climb != null && GameControls.Climb.WasPressedThisFrame()) BeginIn();
+                    if (free && InReach() && !PlayerInput2D.Blocked)
+                    {   // a W pressed mid-step or mid-hop is kept for a moment and taken as soon as both stand on the ground
+                        if (GameControls.Climb != null && GameControls.Climb.WasPressedThisFrame()) pendingUntil = Time.unscaledTime + 0.8f;
+                        if (pendingUntil > Time.unscaledTime && BothGrounded()) { pendingUntil = -1f; BeginIn(); }
+                    }
+                    else pendingUntil = -1f;
                     break;
                 case Stage.In:
                     t += dt;
@@ -97,7 +107,7 @@ namespace Ochrebound.Game.World
                     if (StepOut(wi) & StepOut(wk)) EndOut();
                     break;
             }
-            bool cueW = State == Stage.Street && free && AtArch() && !PlayerInput2D.Blocked;
+            bool cueW = State == Stage.Street && free && InReach() && !PlayerInput2D.Blocked;
             bool cueS = State == Stage.Inside && free && insideFor > 1.2f;
             glyphWA = Mathf.MoveTowards(glyphWA, cueW ? 1f : 0f, dt / (cueW ? 0.6f : 0.35f));
             glyphSA = Mathf.MoveTowards(glyphSA, cueS ? 1f : 0f, dt / (cueS ? 0.8f : 0.3f));
