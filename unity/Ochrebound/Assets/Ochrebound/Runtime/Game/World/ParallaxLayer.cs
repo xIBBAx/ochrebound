@@ -132,8 +132,13 @@ namespace Ochrebound.Game.World
             var shake = TremorWeight > 0f ? SeismicEmpowerment.Tremor * TremorWeight : Vector2.zero;
             float px = cam.position.x * Factor + Offset.x + shake.x, py = cam.position.y * fy + Offset.y + shake.y;
             if (VistaScale != 1f) { px = cam.position.x + (px - cam.position.x) * VistaScale; py = VistaPivotY + (py - VistaPivotY) * VistaScale; }
-            transform.position = new Vector3(px, py - VistaDrop, transform.position.z);
-            if (shownScale != VistaScale) { shownScale = VistaScale; transform.localScale = new Vector3(Scale * VistaScale, Scale * VistaScale, 1f); }
+            py -= VistaDrop;
+            // the breathing camera is a dolly: this plane's own perspective share about the lens (CameraBreath.PlaneShare)
+            float share = Factor == 0f ? 1f : CameraBreath.PlaneShare(Factor);
+            if (share != 1f) { px = cam.position.x + (px - cam.position.x) * share; py = cam.position.y + (py - cam.position.y) * share; }
+            transform.position = new Vector3(px, py, transform.position.z);
+            float shown = VistaScale * share;
+            if (shownScale != shown) { shownScale = shown; transform.localScale = new Vector3(Scale * shown, Scale * shown, 1f); }
         }
 
         /// <summary>Scale and offset for a layer whose art spans [artX0, artX1] and whose reference height artY should

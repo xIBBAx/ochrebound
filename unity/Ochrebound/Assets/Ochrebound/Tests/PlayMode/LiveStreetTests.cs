@@ -501,6 +501,14 @@ namespace Ochrebound.Tests
             ishia.Teleport(new Vector2(path.FootX, Ground(path.FootX, ishia)));
             kai.Teleport(new Vector2(path.FootX - 1.2f, Ground(path.FootX - 1.2f, kai)));
             yield return Frames(30);
+            // the walkway bridge's depth (BridgeDepth): the whole arcade, drawn from where the camera is, in the street
+            var bridge = BridgeDepth.Instance;
+            Assert.That(bridge, Is.Not.Null, "the bridge's depth is built in the street");
+            Assert.That(bridge.Quads, Is.EqualTo(3), "the arcade end to end");
+            Assert.That(bridge.Shown, Is.True, "the bridge's depth is drawn in the street");
+            var eye = Shader.GetGlobalVector("_OchreBridgeEye"); var camAt = Camera.main.transform.position;
+            Assert.That(eye.z, Is.GreaterThan(0f), "the march has a depth");
+            Assert.That(Mathf.Abs(eye.x - camAt.x) + Mathf.Abs(eye.y - camAt.y), Is.LessThan(0.15f), $"the depth is seen from the camera (eye {eye}, camera {camAt})");
             yield return Tap(kb.wKey);
             bool named = false;
             for (int i = 0; i < 900 && !(path.Vista != null && path.Vista.OnParapet && path.Vista.Settled); i++) { yield return null; named |= PlaceLedger.Showing == "parapet"; }
@@ -508,11 +516,15 @@ namespace Ochrebound.Tests
             Assert.That(path.Vista.OnParapet && path.Vista.Settled, Is.True, "on the High Parapet, the crane settled");
             for (int i = 0; i < 240 && !named; i++) { yield return null; named |= PlaceLedger.Showing == "parapet"; }
             Assert.That(named, Is.True, "THE HIGH PARAPET names itself on arrival");
+            Assert.That(bridge.Shown, Is.False, "the bridge's depth leaves with the street on the parapet");
             yield return Frames(60);
             yield return Tap(kb.sKey);
             for (int i = 0; i < 900 && path.State != DepthClimbPath.Stage.Street; i++) yield return null;
             Assert.That(path.State, Is.EqualTo(DepthClimbPath.Stage.Street), "S brought them back down");
             Assert.That(ishia.Embedded(ishia.Position), Is.False);
+            for (int i = 0; i < 300 && !(path.Vista != null && !path.Vista.OnParapet); i++) yield return null;
+            yield return Frames(2);
+            Assert.That(bridge.Shown, Is.True, "the bridge's depth comes back with the street");
         }
 
         /// <summary>(owner, 2 Dec 2026: "W should work immediately ... it gets stuck because i have to position it rightly")
