@@ -11,7 +11,7 @@ Shader "Hidden/Ochrebound/MountainAtmo"
         _Tint ("Base tint", Color) = (1, 0.97, 0.92, 1)
         _Alpha ("Opacity", Range(0, 1)) = 0.55
         _Motion ("Organic curl scale (0 = static)", Range(0, 2)) = 1
-        _Mode ("Mode (0 = Cloud/Mist, 1 = AlpineSunbeam, 2 = DistantRain)", Float) = 0
+        _Mode ("Mode (0 = Cloud/Mist, 1 = AlpineSunbeam)", Float) = 0
         _WarpAmp ("Internal billow warp", Range(0, 0.05)) = 0.012
         _Seed ("Phase seed", Float) = 0
         _SunRim ("Sunward highlight response", Range(0, 1)) = 0.55
@@ -92,23 +92,6 @@ Shader "Hidden/Ochrebound/MountainAtmo"
             half4 Frag(Vary i) : SV_Target
             {
                 float t = _OchreWorldTime * _Motion;
-
-                // ---- Mode 2: Delicate distant silver rain curtain under a far mountain cloud (Silver Overcast only) ----
-                if (_Mode > 1.5)
-                {
-                    float2 uv = i.uv;
-                    // Gently wind-slanted rain virga streaks falling down from cloud base into the distant valley
-                    float2 rv = float2(uv.x * 16.0 - uv.y * 2.2 + _Seed, uv.y * 2.4 + t * 0.55);
-                    float s1 = Noise(rv * float2(1.0, 0.85));
-                    float s2 = Noise(rv * float2(2.3, 1.4) + float2(4.1, t * 0.42));
-                    float streak = smoothstep(0.32, 0.88, s1 * 0.58 + s2 * 0.42);
-                    float envX = smoothstep(0.0, 0.28, uv.x) * smoothstep(1.0, 0.72, uv.x);
-                    float envY = smoothstep(0.0, 0.36, uv.y) * smoothstep(1.0, 0.16, uv.y);
-                    half a = saturate(streak * envX * envY * _Alpha);
-                    if (a < 0.002) discard;
-                    half3 rainCol = lerp(_OchreHazeColor.rgb, half3(0.68, 0.74, 0.82), 0.45) * _Tint.rgb;
-                    return half4(rainCol, a);
-                }
 
                 // ---- Mode 1: Soft alpine crepuscular sunbeams slanting across the mountains & distant valley ----
                 if (_Mode > 0.5)

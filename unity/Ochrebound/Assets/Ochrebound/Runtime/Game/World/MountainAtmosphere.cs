@@ -64,10 +64,7 @@ namespace Ochrebound.Game.World
         readonly List<CloudBand> clouds = new List<CloudBand>(16);
         readonly List<Sunbeam> beams = new List<Sunbeam>(4);
         readonly List<UnityEngine.Object> owned = new List<UnityEngine.Object>(54);
-        MeshRenderer rainMr;
-        Material rainMat;
-        Transform rainTf;
-        float rainStartX = 16.8f;
+        static readonly int RainAmountId = Shader.PropertyToID("_OchreRainAmount");
 
         float motionScale = 1f, beamTierScale = 1f, baseArchMist = 1f;
         float morningFogBlend, overcastRainBlend;
@@ -161,11 +158,12 @@ namespace Ochrebound.Game.World
             AddBeam("Mountain sunbeam 2", l1, sh, -85, 15.2f, 6.38f, 6.4f, 4.5f, 0.22f, 6.1f);
             AddBeam("Mountain sunbeam 3", l1, sh, -85, 20.4f, 5.95f, 6.0f, 4.2f, 0.20f, 8.9f);
 
-            // ---- 4. Distant silver rain virga curtain under a far eastern mountain cloud (Silver Overcast only) ----
-            AddDistantRain("Mountain distant rain", l1, sh, -85, rainStartX, 5.15f, 5.6f, 3.2f, 2.9f);
+            // ---- 4. Silver Overcast's far showers fall in the valley behind the far arcade (Ochrebound/ArchView, driven by
+            // _OchreRainAmount below): a curtain here on Plane L1 was hidden by that valley painting wherever the arches are.
+            Shader.SetGlobalFloat(RainAmountId, 0f);
 
             lastFronts = SeismicEmpowerment.Fronts;
-            Debug.Log($"[Ochrebound] mountain atmosphere: {clouds.Count} cloud/mist layers, {beams.Count} alpine sunbeams, distant overcast rain");
+            Debug.Log($"[Ochrebound] mountain atmosphere: {clouds.Count} cloud/mist layers, {beams.Count} alpine sunbeams; overcast showers in the far valley");
         }
 
         void OnEnable()
@@ -187,7 +185,7 @@ namespace Ochrebound.Game.World
         {
             for (int i = 0; i < clouds.Count; i++) if (clouds[i].Tf != null) Destroy(clouds[i].Tf.gameObject);
             for (int i = 0; i < beams.Count; i++) if (beams[i].Mr != null) Destroy(beams[i].Mr.gameObject);
-            if (rainTf != null) Destroy(rainTf.gameObject);
+            Shader.SetGlobalFloat(RainAmountId, 0f);
             for (int i = 0; i < owned.Count; i++) if (owned[i] != null) Destroy(owned[i]);
             clouds.Clear();
             beams.Clear();
@@ -273,29 +271,6 @@ namespace Ochrebound.Game.World
             beams.Add(new Sunbeam { Mr = mr, Mat = mat, BaseAlpha = alpha });
         }
 
-        void AddDistantRain(string name, Transform parent, Shader sh, int order, float x, float y, float widthM, float heightM, float seed)
-        {
-            var go = new GameObject(name);
-            go.transform.SetParent(parent, false);
-            go.transform.localPosition = new Vector3(x, y, 0f);
-            go.AddComponent<MeshFilter>().sharedMesh = MakeQuad(name + " quad", widthM, heightM, false);
-            rainMat = new Material(sh) { name = name + " (live)", hideFlags = HideFlags.HideAndDontSave };
-            rainMat.SetColor(TintId, new Color(0.88f, 0.92f, 0.96f, 1f));
-            rainMat.SetFloat(AlphaId, 0f);
-            rainMat.SetFloat(MotionId, 1f);
-            rainMat.SetFloat(ModeId, 2f);
-            rainMat.SetFloat(SeedId, seed);
-            owned.Add(rainMat);
-
-            rainMr = go.AddComponent<MeshRenderer>();
-            rainMr.sharedMaterial = rainMat;
-            rainMr.sortingOrder = order;
-            rainMr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
-            rainMr.receiveShadows = false;
-            rainMr.enabled = false;
-            rainTf = go.transform;
-        }
-
         void ApplyTier()
         {
             var tier = PerformanceGovernor.StoodDown ? QualityTier.PainterlyHigh : PerformanceGovernor.ActiveTier;
@@ -320,7 +295,6 @@ namespace Ochrebound.Game.World
             };
             Shader.SetGlobalFloat(AtmoScaleId, baseArchMist);
             Shader.SetGlobalFloat(AtmoMotionId, motionScale);
-            if (rainMat != null) rainMat.SetFloat(MotionId, motionScale);
 
             for (int i = 0; i < clouds.Count; i++)
             {
@@ -364,7 +338,7 @@ namespace Ochrebound.Game.World
 
             // Hour-of-the-Quarter atmospheric realism:
             //   * Early Morning (1): deeper valley fog pooling in the hollows (+32%), burning off by Golden Afternoon
-            //   * Silver Overcast (3): fuller alpine cloud veil (+14%) + delicate distant silver rain curtain under far cloud
+            //   * Silver Overcast (3): fuller alpine cloud veil (+14%) + showers falling in the far valley (ArchView)
             var sl = SceneLighting.Instance;
             int hour = sl != null ? sl.CurrentHour : 0;
             float targetMorning = hour == Ochrebound.Core.Settings.GameSettings.SunMorning ? 1f : 0f;
@@ -391,19 +365,8 @@ namespace Ochrebound.Game.World
                 }
             }
 
-            // Distant silver rain curtain (only visible in Silver Overcast, gated off on Eco)
-            if (rainMr != null && rainMat != null && rainTf != null)
-            {
-                float rainAlpha = 0.24f * overcastRainBlend * beamTierScale * (onParapet ? 1.15f : 1f);
-                bool showRain = rainAlpha > 0.004f;
-                if (rainMr.enabled != showRain) rainMr.enabled = showRain;
-                if (showRain)
-                {
-                    float rx = -7f + Mathf.Repeat(rainStartX + 7f - 0.026f * driftClock, 35f);
-                    rainTf.localPosition = new Vector3(rx, 5.15f, 0f);
-                    rainMat.SetFloat(AlphaId, rainAlpha);
-                }
-            }
+            // Far valley showers (Silver Overcast only, off on Eco, lighter on the cooler tiers; a little fuller from the parapet)
+            Shader.SetGlobalFloat(RainAmountId, overcastRainBlend * beamTierScale * (onParapet ? 1.1f : 1f));
 
             if (beamTierScale > 0.01f)
             {
