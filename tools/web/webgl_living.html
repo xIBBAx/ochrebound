@@ -352,7 +352,7 @@
   // preload Chrome read each blob's header and cancelled, one net::ERR_ABORTED per clip). The film's own <video> is below.
   { const make = document.createElement.bind(document);
     document.createElement = function (tag, opts) { const el = make(tag, opts); if (String(tag).toLowerCase() === "video") el.preload = "auto"; return el; }; }
-  const M = /*MANIFEST*/null, FILM = /*FILM*/null, POSTER = /*POSTER*/null, GIANTS = /*GIANTS*/null, MENUMUSIC = /*MENUMUSIC*/null;
+  const M = /*MANIFEST*/null, FILM = /*FILM*/null, POSTER = /*POSTER*/null, GIANTS = /*GIANTS*/null, HOMEFILMS = /*HOMEFILMS*/null, MENUMUSIC = /*MENUMUSIC*/null;
   const $ = (id) => document.getElementById(id);
   const T = window.OchreTiers;
   const reduced = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -676,6 +676,20 @@
     }));
     return giantsJob;
   }
+  // the films of the children's room (HomeFilm.cs, 2 Dec 2026): fetched one by one at low priority once the street is up,
+  // never before it, and held as blob URLs the same way; a film not here yet streams from StreamingAssets instead
+  let homeJob = null;
+  function fetchHomeFilms() {
+    if (!homeJob) homeJob = (async () => {
+      for (const g of (HOMEFILMS || [])) {
+        try {
+          const res = await fetch(g.url, { priority: "low" });
+          if (res.ok) window.ochreGiantUrls[g.file] = URL.createObjectURL(new Blob([await res.arrayBuffer()], { type: "video/mp4" })) + "#" + g.file;
+        } catch (e) { console.warn("Ochrebound: " + g.file + " not held in memory, it streams from StreamingAssets instead: " + e); }
+      }
+    })();
+    return homeJob;
+  }
   // nothing heavy before a choice (owner, 28 Nov 2026: the cold landing stays under 2 MB): the build, the giants and the
   // film start downloading only from the click that leads into the game
   let prefetching = false;
@@ -724,6 +738,7 @@
       }
       await Promise.race([drawn, new Promise((r) => setTimeout(r, 6000))]);
       recomputeEnv(true);
+      fetchHomeFilms();
     })();
     return gameReady;
   }
