@@ -146,7 +146,7 @@ Shader "Ochrebound/ArchView"
                 // Silver Overcast: showers falling in the far valley, drawn in the view's own space (q), so a shaft slides behind
                 // the piers at the valley's depth like the land it falls on (2 Dec 2026; a curtain on Plane L1 was covered by
                 // this very painting wherever the arches are). Slanted shafts every ~9 m drifting with the clouds, each its own
-                // width and weight; densest under the cloud and thinning towards the valley floor; long falling streaks.
+                // width and weight; full through both tiers, thinning only at the valley floor; long falling streaks.
                 if (_OchreRainAmount > 0.001)
                 {
                     float rt = _OchreWorldTime * _OchreAtmoMotion;
@@ -159,7 +159,9 @@ Shader "Ochrebound/ArchView"
                     float d = abs(frac(u) - 0.5) * P;                           // metres from this shaft's axis
                     float halfW = lerp(0.9, 1.7, h);
                     half shaft = smoothstep(halfW + 1.1, halfW * 0.35, d) * lerp(0.55, 1.0, frac(h * 7.31));
-                    half vert = smoothstep(0.06, 0.58, vuv.y);
+                    // full through both tiers (upper arcade ~0.58-0.92 of the view, lower ~0.16-0.49), thinning only at the
+                    // valley floor: a shaft seen in an upper arch carries on in the arch below it
+                    half vert = smoothstep(0.02, 0.24, vuv.y);
                     float2 su = float2(sx * 1.9, q.y * 0.16 + rt * 0.065);      // ~0.4 m/s down: a far shower falls slowly to the eye
                     half sn = SAMPLE_TEXTURE2D(_OchreCloudTex, sampler_OchreCloudTex, su).r * 0.6
                             + SAMPLE_TEXTURE2D(_OchreCloudTex, sampler_OchreCloudTex, su * float2(2.3, 1.7) + 0.41).r * 0.4;
