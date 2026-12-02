@@ -38,6 +38,9 @@ namespace Ochrebound.Game.World
         public PlatformerController Ishia, Kai;
         public CharacterAnimationDriver IshiaAnim, KaiAnim;
         public SpriteRenderer[] Occluders;
+        [Tooltip("How far up the stair (0 its foot on the street .. 1 the landing) each occluder stands; drawn over a child " +
+                 "only once that child is further up than it. Measured on Panel 4's plate (occluders.json 'depth').")]
+        public float[] OccluderDepth;
         public VistaOverlookZone Vista;
         public GroundFX Fx;
         public TextMeshPro Glyph;
@@ -47,6 +50,7 @@ namespace Ochrebound.Game.World
         {
             public PlatformerController Body; public CharacterAnimationDriver Anim; public float Side, Lag;
             public Vector2 From; public float Lead, T; public int LastTread = -1; public float Phase; public bool DownFromSet;
+            public float U;                                                  // how far up the stair the drawing is, 0..1
         }
         Walker wi, wk;
         float t, glyphA, oldKeepClear, pendingUntil = -1f;
@@ -66,6 +70,46 @@ namespace Ochrebound.Game.World
         }
 
         void SetOccluders(bool on) { if (Occluders != null) foreach (var o in Occluders) if (o != null) o.enabled = on; }
+
+        /// <summary>
+        /// The stonework is drawn over a child only where it stands nearer to us than the child does. The balustrade's top
+        /// newel (the pillar with the stone ball) stands where the upper flight begins, 70 % of the way up; the whole
+        /// balustrade was drawn over the children from the first step, so while Ishia climbed the lower flight, nearer
+        /// to us than the newel, its inner face cut a straight vertical line through her hair and her back (owner, 2 Dec
+        /// 2026: "wall cut is happening on her head"; climb capture: feet 3.0 to 3.7 m). An occluder that overlaps a child
+        /// still below it is not drawn; once every child it overlaps is further up, it is. Never on the parapet, whose
+        /// own view hides and restores the street (VistaOverlookZone.Swap).
+        /// </summary>
+        void GateOccluders()
+        {
+            if (Occluders == null || (Vista != null && Vista.OnParapet)) return;
+            for (int i = 0; i < Occluders.Length; i++)
+            {
+                var o = Occluders[i];
+                if (o == null || o.sprite == null) continue;
+                float depth = OccluderDepth != null && i < OccluderDepth.Length ? OccluderDepth[i] : 0f;
+                bool on = true;
+                if (depth > 0f)
+                {
+                    var ob = WorldBounds(o);
+                    foreach (var w in new[] { wi, wk })
+                    {
+                        if (w == null || w.Anim == null || w.Anim.Sprite == null) continue;
+                        var kb = w.Anim.Sprite.bounds;
+                        if (w.U < depth && kb.max.x > ob.min.x && kb.min.x < ob.max.x && kb.max.y > ob.min.y && kb.min.y < ob.max.y) { on = false; break; }
+                    }
+                }
+                if (o.enabled != on) o.enabled = on;
+            }
+        }
+
+        static Bounds WorldBounds(SpriteRenderer r)
+        {
+            var b = r.sprite.bounds; var m = r.transform.localToWorldMatrix;
+            var a = m.MultiplyPoint3x4(b.min); var c = m.MultiplyPoint3x4(b.max);
+            var wb = new Bounds(a, Vector3.zero); wb.Encapsulate(c);
+            return wb;
+        }
 
         /// <summary>Within reach of the stair: anywhere within ReachHalf of the foot, walking or standing.</summary>
         bool InReach() => Ishia != null && Kai != null && Ishia.Model != null && Kai.Model != null && Ishia.DrawOverride == null
@@ -90,7 +134,9 @@ namespace Ochrebound.Game.World
                     break;
                 case Stage.Up:
                     t += dt;
-                    if (Step(wi, +1) & Step(wk, +1)) { State = Stage.Top; if (Vista != null) Vista.Enter(this); }
+                    bool arrived = Step(wi, +1) & Step(wk, +1);
+                    GateOccluders();
+                    if (arrived) { State = Stage.Top; if (Vista != null) Vista.Enter(this); }
                     break;
                 case Stage.Top:
                     if (free && GameControls.Descend != null && GameControls.Descend.WasPressedThisFrame() && (Vista == null || Vista.Settled)) BeginDown();
@@ -103,7 +149,9 @@ namespace Ochrebound.Game.World
                         float cx = CameraFocus.XOverride ?? Ishia.RenderPosition.x;
                         CameraFocus.XOverride = Mathf.Lerp(cx, dI.x, 1f - Mathf.Exp(-dt * 3f));
                     }
-                    if (Step(wi, -1) & Step(wk, -1)) EndDown();
+                    bool down = Step(wi, -1) & Step(wk, -1);
+                    GateOccluders();
+                    if (down) EndDown();
                     break;
             }
             // the cue: wherever W works, only while she is free (never over a page)
@@ -201,6 +249,7 @@ namespace Ochrebound.Game.World
             float drop = Vista != null ? Vista.PerchOffset : 0f;
             if (w.T < 0f)
             {   // waiting their beat: on the street (going up) or on the landing (coming down)
+                w.U = dir > 0 ? 0f : 1f;
                 if (dir > 0) Place(w, w.From, 1f, 0f, 1, true);
                 else Place(w, new Vector2(Top.x + w.Side, Top.y - drop), TopScale, 0f, -1, true);
                 return false;
@@ -210,6 +259,7 @@ namespace Ochrebound.Game.World
                 var foot = new Vector2(Bottom.x + w.Side, Bottom.y);
                 if (w.T < w.Lead)
                 {   // along the street to the foot of the stair
+                    w.U = 0f;
                     float k = w.T / Mathf.Max(0.01f, w.Lead);
                     var p = Vector2.Lerp(w.From, foot, k);
                     w.Phase += Mathf.Abs(foot.x - w.From.x) / Mathf.Max(0.01f, w.Lead) * Time.deltaTime;
@@ -226,6 +276,7 @@ namespace Ochrebound.Game.World
                 if (!w.DownFromSet) { w.DownFromSet = true; w.From = DrawnFeet(w.Body); w.Lead = Mathf.Abs(Top.x + w.Side - w.From.x) / (StreetSpeed * TopScale); }
                 if (w.T < w.Lead)
                 {
+                    w.U = 1f;
                     var head = new Vector2(Top.x + w.Side, Top.y - drop);
                     float kk = w.T / Mathf.Max(0.01f, w.Lead);
                     w.Phase += Mathf.Abs(head.x - w.From.x) / Mathf.Max(0.01f, w.Lead) / TopScale * Time.deltaTime;
@@ -235,6 +286,7 @@ namespace Ochrebound.Game.World
                 float u = 1f - Mathf.Clamp01((w.T - w.Lead) / Seconds);
                 if (u > 0f) { Climb(w, u, -1, drop); return false; }
                 // at the foot: step smoothly down onto the actual street collider height (no 15 cm pop on EndDown)
+                w.U = 0f;
                 var foot = new Vector2(Bottom.x + w.Side, Bottom.y);
                 var end = new Vector2(EndX(w), w.Body.Position.y);
                 float leg = Mathf.Max(0.18f, Mathf.Abs(end.x - foot.x) / StreetSpeed);
@@ -248,6 +300,7 @@ namespace Ochrebound.Game.World
         void Climb(Walker w, float u, int dir, float drop)
         {
             float ue = Ease(u);
+            w.U = ue;
             float k = ue * Treads; int tread = Mathf.Min(Treads, Mathf.FloorToInt(k)); float f = k - tread;
             // the body rises steadily (one tread per step) and the drawings do the stepping: climb_up, three-quarters away,
             // each foot planting a riser up and staying on its tread while the body rises over it; climb_down, facing the
