@@ -15,6 +15,15 @@ const cases = [
   ["masked renderer, roomy", { cores: 8, memMB: 8192, gpu: "WebKit WebGL", webTier: -1 }, 2],
   ["masked renderer, small", { cores: 4, memMB: 4096, gpu: "WebKit WebGL", webTier: -1 }, 1],
   ["owner's laptop (GTX 1660 Ti, 12 threads)", { cores: 12, memMB: 8192, gpu: "ANGLE (NVIDIA, NVIDIA GeForce GTX 1660 Ti Direct3D11 vs_5_0 ps_5_0, D3D11)", webTier: -1 }, 3],
+  ["GTX 1660 Ti on battery", { cores: 12, memMB: 8192, gpu: "ANGLE (NVIDIA, NVIDIA GeForce GTX 1660 Ti Direct3D11)", webTier: -1, batteryKnown: true, onBattery: true }, 1],
+  ["GTX 1660 Ti low battery", { cores: 12, memMB: 8192, gpu: "ANGLE (NVIDIA, NVIDIA GeForce GTX 1660 Ti Direct3D11)", webTier: -1, batteryKnown: true, onBattery: true, lowBattery: true }, 0],
+  ["GTX 1660 Ti with 2 Ochrebound tabs", { cores: 12, memMB: 8192, gpu: "ANGLE (NVIDIA, NVIDIA GeForce GTX 1660 Ti Direct3D11)", webTier: -1, tabs: 2 }, 1],
+  ["GTX 1660 Ti with 3 Ochrebound tabs", { cores: 12, memMB: 8192, gpu: "ANGLE (NVIDIA, NVIDIA GeForce GTX 1660 Ti Direct3D11)", webTier: -1, tabs: 3 }, 0],
+  ["RTX under fair browser load (many tabs)", { cores: 16, memMB: 8192, gpu: "ANGLE (NVIDIA, NVIDIA GeForce RTX 4080 Direct3D11)", webTier: 3, pressure: 1 }, 2],
+  ["RTX under heavy browser load (serious)", { cores: 16, memMB: 8192, gpu: "ANGLE (NVIDIA, NVIDIA GeForce RTX 4080 Direct3D11)", webTier: 3, pressure: 2 }, 1],
+  ["RTX under critical system load", { cores: 16, memMB: 8192, gpu: "ANGLE (NVIDIA, NVIDIA GeForce RTX 4080 Direct3D11)", webTier: 3, pressure: 3 }, 0],
+  ["RTX under memory pressure", { cores: 16, memMB: 8192, gpu: "ANGLE (NVIDIA, NVIDIA GeForce RTX 4080 Direct3D11)", webTier: 3, memPressure: true }, 1],
+  ["RTX recovering after WebGL context lost", { cores: 16, memMB: 8192, gpu: "ANGLE (NVIDIA, NVIDIA GeForce RTX 4080 Direct3D11)", webTier: 3, ctxLost: true }, 1],
 ];
 let bad = 0;
 for (const [name, p, want] of cases) { const r = T.classify(p); const ok = r.tier === want; if (!ok) bad++; console.log(`${ok ? "ok  " : "FAIL"} ${name}: ${T.LABEL[r.tier]} (${r.why})${ok ? "" : " expected " + T.LABEL[want]}`); }

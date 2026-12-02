@@ -37,6 +37,8 @@ mergeInto(LibraryManager.library, {
   },
   // 1 while the page is visible and its window has the focus (alt-tab, minimise or another tab -> 0)
   OchrePageActive: function () { return (!document.hidden && document.hasFocus()) ? 1 : 0; },
+  // 1 when the browser tab is completely hidden behind another tab or minimised (deep idle rest -> 2 fps)
+  OchrePageHidden: function () { return document.hidden ? 1 : 0; },
   // the Options, kept by the page in localStorage ("ochre.options", JSON); "" when none or unavailable
   OchrePageOptionsGet: function () {
     var s = "";

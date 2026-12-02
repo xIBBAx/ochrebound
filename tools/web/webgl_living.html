@@ -361,7 +361,10 @@
 
   // ---- the machine (no download: the device's own numbers; the browser benchmark table comes later, when idle) ----
   const hw = { cores: navigator.hardwareConcurrency || 0, memory: navigator.deviceMemory || 0, dpr: window.devicePixelRatio || 1,
-               gpu: "", vendor: "", tier: -1, hz: 60, w: (screen && screen.width) || 0, h: (screen && screen.height) || 0 };
+               gpu: "", vendor: "", tier: -1, hz: 60, w: (screen && screen.width) || 0, h: (screen && screen.height) || 0,
+               batteryKnown: false, onBattery: false, lowBattery: false, tabs: 1, pressure: 0, memPressure: false, ctxLost: false,
+               loaf10s: 0, driftMs: 0 };
+  try { if (sessionStorage.getItem("ochre.ctx_lost") === "1") hw.ctxLost = true; } catch (e) { console.info("Ochrebound: session storage unavailable for graphics recovery check: " + e); }
   // the graphics card's name needs a WebGL context, and a cold GPU process takes 100-500 ms to give one: asked right after
   // the first frame is painted (28 Nov 2026: Frame-0 first paint was 1.8 s with it inline), never before the paint
   let probed = false;
@@ -378,7 +381,166 @@
     } catch (e) { console.warn("Ochrebound: the graphics card's name is not available (masked): " + e); }
   }
   window.ochreHardware = hw;
-  { const ts = []; const f = (t) => { ts.push(t); if (ts.length < 41) requestAnimationFrame(f); else { const d = ts.slice(1).map((x, i) => x - ts[i]).sort((a, b) => a - b); const med = d[d.length >> 1]; if (med > 2) hw.hz = Math.round(1000 / med); } }; requestAnimationFrame(f); }
+  let hzProbing = false;
+  function measureHz(notifyUnity) {
+    if (hzProbing || document.hidden) return;
+    hzProbing = true;
+    const ts = [];
+    const f = (t) => {
+      if (document.hidden) { hzProbing = false; return; }
+      ts.push(t);
+      if (ts.length < 41) requestAnimationFrame(f);
+      else {
+        hzProbing = false;
+        const d = ts.slice(1).map((x, i) => x - ts[i]).sort((a, b) => a - b);
+        const med = d[d.length >> 1];
+        if (med > 2) {
+          const measured = Math.round(1000 / med);
+          if (Math.abs(measured - hw.hz) >= 2) {
+            hw.hz = measured;
+            if (notifyUnity && unity) { try { unity.SendMessage("Ochrebound Governor", "PageDisplayHz", String(hw.hz)); } catch (e) { console.warn("Ochrebound: display Hz update not delivered: " + e); } }
+            refreshLedger();
+          }
+        }
+      }
+    };
+    requestAnimationFrame(f);
+  }
+  measureHz(false);
+
+  // ---- live browser contention, open-tab, battery & memory monitor (2 Dec 2026) ----
+  // Browsers never expose cross-origin tab counts directly, so we combine:
+  //   1. Exact same-origin game tab count (BroadcastChannel + pagehide cleanup)
+  //   2. W3C Compute Pressure API (PressureObserver 'cpu': system-wide CPU load across all open tabs/apps)
+  //   3. Long Animation Frames (LoAF) / longtask contention + 1 Hz event-loop scheduler drift
+  //   4. Live Battery API (charging / discharging / <= 25% low battery)
+  //   5. JS heap ratio (performance.memory) + Data Saver + WebGL context-loss recovery memory
+  let bootingWasm = false, lastEnvSig = "", lastEnvPushAt = 0;
+  let cpuPressure = 0, loafTimes = [], driftSamples = [];
+  function pushEnv(force) {
+    const payload = {
+      batteryKnown: hw.batteryKnown, onBattery: hw.onBattery, lowBattery: hw.lowBattery,
+      tabs: hw.tabs, pressure: hw.pressure, memPressure: hw.memPressure, ctxLost: hw.ctxLost,
+    };
+    const sig = JSON.stringify(payload);
+    const now = performance.now();
+    if (!force && sig === lastEnvSig) return;
+    if (!force && now - lastEnvPushAt < 1500) return;
+    lastEnvSig = sig; lastEnvPushAt = now;
+    if (unity) { try { unity.SendMessage("Ochrebound Governor", "PagePressure", sig); } catch (e) { console.warn("Ochrebound: environment state not delivered: " + e); } }
+    if (!$("ledger").hidden) refreshLedger();
+  }
+  function recomputeEnv(force) {
+    const now = performance.now();
+    while (loafTimes.length && now - loafTimes[0] > 10000) loafTimes.shift();
+    hw.loaf10s = loafTimes.length;
+    const loafP = hw.loaf10s >= 16 ? 3 : hw.loaf10s >= 9 ? 2 : hw.loaf10s >= 4 ? 1 : 0;
+    let medDrift = 0;
+    if (driftSamples.length >= 3) {
+      const s = driftSamples.slice().sort((a, b) => a - b);
+      medDrift = s[s.length >> 1];
+    }
+    hw.driftMs = Math.round(medDrift);
+    const driftP = medDrift > 250 ? 3 : medDrift > 120 ? 2 : medDrift > 55 ? 1 : 0;
+    let memP = false, memCrit = 0;
+    try {
+      const pm = performance && performance.memory;
+      if (pm && pm.jsHeapSizeLimit > 0) {
+        const ratio = pm.usedJSHeapSize / pm.jsHeapSizeLimit;
+        if (ratio > 0.78) memP = true;
+        if (ratio > 0.88) memCrit = 2;
+      }
+      const conn = navigator && navigator.connection;
+      if (conn && conn.saveData && hw.memory > 0 && hw.memory <= 4) memP = true;
+    } catch (e) { console.info("Ochrebound: memory pressure telemetry skipped: " + e); }
+    hw.memPressure = memP;
+    hw.pressure = Math.max(cpuPressure, loafP, driftP, memCrit);
+    pushEnv(force);
+  }
+  // 1. Same-origin game tab registry
+  {
+    const tabId = Math.random().toString(36).slice(2) + "-" + Date.now().toString(36);
+    const peers = new Map();
+    const syncTabs = () => {
+      const cut = Date.now() - 8000;
+      for (const [k, t] of peers) if (t < cut) peers.delete(k);
+      const count = 1 + peers.size;
+      if (count !== hw.tabs) { hw.tabs = count; recomputeEnv(false); }
+    };
+    if (typeof BroadcastChannel === "function") {
+      try {
+        const bc = new BroadcastChannel("ochrebound-tabs");
+        bc.onmessage = (ev) => {
+          const m = ev && ev.data;
+          if (!m || m.id === tabId) return;
+          if (m.t === "bye") peers.delete(m.id);
+          else {
+            peers.set(m.id, Date.now());
+            if (m.t === "hello") bc.postMessage({ t: "here", id: tabId });
+          }
+          syncTabs();
+        };
+        bc.postMessage({ t: "hello", id: tabId });
+        setInterval(() => { try { bc.postMessage({ t: "ping", id: tabId }); } catch (e) { console.warn("Ochrebound: tab heartbeat failed: " + e); } syncTabs(); }, 3000);
+        const bye = () => { try { bc.postMessage({ t: "bye", id: tabId }); bc.close(); } catch (e) { console.info("Ochrebound: tab channel close skipped: " + e); } };
+        window.addEventListener("pagehide", bye);
+        window.addEventListener("beforeunload", bye);
+      } catch (e) { console.info("Ochrebound: tab channel unavailable: " + e); }
+    }
+  }
+  // 2. W3C Compute Pressure API (Chrome/Edge: OS-wide CPU contention across all open tabs and apps)
+  if (typeof PressureObserver === "function") {
+    try {
+      const po = new PressureObserver((recs) => {
+        const last = recs && recs[recs.length - 1];
+        if (!last) return;
+        cpuPressure = last.state === "critical" ? 3 : last.state === "serious" ? 2 : last.state === "fair" ? 1 : 0;
+        recomputeEnv(false);
+      });
+      po.observe("cpu", { sampleInterval: 2000 }).catch((e) => console.info("Ochrebound: compute pressure observe unavailable: " + e));
+    } catch (e) { console.info("Ochrebound: compute pressure observer unavailable: " + e); }
+  }
+  // 3. Long Animation Frames (LoAF) or Long Tasks observer
+  try {
+    const sup = PerformanceObserver && PerformanceObserver.supportedEntryTypes;
+    const kind = sup && sup.includes("long-animation-frame") ? "long-animation-frame" : (sup && sup.includes("longtask") ? "longtask" : null);
+    if (kind) {
+      const thresh = kind === "long-animation-frame" ? 75 : 60;
+      new PerformanceObserver((list) => {
+        if (document.hidden || bootingWasm) return;
+        const now = performance.now();
+        for (const e of list.getEntries()) if (e.duration >= thresh) loafTimes.push(now);
+        recomputeEnv(false);
+      }).observe({ type: kind, buffered: false });
+    }
+  } catch (e) { console.info("Ochrebound: frame contention observer unavailable: " + e); }
+  // 4. Event-loop scheduler jitter probe (1 Hz while visible; resets cleanly on tab return)
+  let loopExpect = performance.now() + 1000;
+  setInterval(() => {
+    const now = performance.now();
+    if (document.hidden || bootingWasm) { loopExpect = now + 1000; driftSamples.length = 0; return; }
+    const drift = Math.max(0, now - loopExpect);
+    loopExpect = now + 1000;
+    driftSamples.push(drift);
+    if (driftSamples.length > 5) driftSamples.shift();
+    recomputeEnv(false);
+  }, 1000);
+  // 5. Live Battery API (discharging & <= 25% low-battery protection)
+  if (navigator && typeof navigator.getBattery === "function") {
+    navigator.getBattery().then((bat) => {
+      const upd = () => {
+        hw.batteryKnown = true;
+        hw.onBattery = !bat.charging;
+        hw.lowBattery = !bat.charging && typeof bat.level === "number" && bat.level <= 0.25;
+        recomputeEnv(false);
+      };
+      upd();
+      bat.addEventListener("chargingchange", upd);
+      bat.addEventListener("levelchange", upd);
+    }).catch((e) => console.info("Ochrebound: battery status unavailable: " + e));
+  }
+  window.ochreEnv = { recompute: () => recomputeEnv(true) };
+
   let benchJob = null;
   function bench() {   // @pmndrs/detect-gpu, served from this site; ~150 KB of tables, fetched after the first paint (cold start < 2 MB)
     if (!benchJob) benchJob = import("./vendor/detect-gpu/index.mjs").then((m) => m.getGPUTier({ benchmarksURL: "vendor/detect-gpu/benchmarks" }))
@@ -388,7 +550,11 @@
   }
   const idle = (fn, ms) => (window.requestIdleCallback ? requestIdleCallback(fn, { timeout: ms }) : setTimeout(fn, ms));
   // (the benchmark opens a WebGL context too, so it is asked only after the first paint is on screen: see ask() below)
-  const detected = () => T.classify({ cores: hw.cores, memMB: Math.round(hw.memory * 1024), gpu: hw.gpu, webTier: hw.tier });
+  const detected = () => T.classify({
+    cores: hw.cores, memMB: Math.round(hw.memory * 1024), gpu: hw.gpu, webTier: hw.tier,
+    batteryKnown: hw.batteryKnown, onBattery: hw.onBattery, lowBattery: hw.lowBattery,
+    tabs: hw.tabs, pressure: hw.pressure, memPressure: hw.memPressure, ctxLost: hw.ctxLost,
+  });
 
   // ---- the Options: one versioned set for the page and the game (localStorage "ochre.options"; schema 2) ----
   // shown at once, kept only on SAVE (owner, 28 Nov 2026); a different graphics card puts the performance choices back to
@@ -536,6 +702,7 @@
       await Promise.race([bench(), new Promise((r) => setTimeout(r, 1500))]);
       const drawn = new Promise((res) => { window.ochreFirstFrame = res; });
       const dpr = Math.min(window.devicePixelRatio || 1, T.maxDpr(opt, detected().tier));
+      bootingWasm = true;
       try {
         unity = await createUnityInstance($("cv"), {
           dataUrl: data, frameworkUrl: fw, codeUrl: code, streamingAssetsUrl: "StreamingAssets",
@@ -547,9 +714,14 @@
           showBanner: (msg, type) => { console[type === "error" ? "error" : "warn"](msg); },
         });
       } finally {
+        bootingWasm = false;
+        loopExpect = performance.now() + 1000;
+        loafTimes.length = 0;
+        driftSamples.length = 0;
         URL.revokeObjectURL(data); URL.revokeObjectURL(code); URL.revokeObjectURL(fw);
       }
       await Promise.race([drawn, new Promise((r) => setTimeout(r, 6000))]);
+      recomputeEnv(true);
     })();
     return gameReady;
   }
@@ -918,7 +1090,13 @@
     const d = detected();
     const mem = hw.memory ? `about ${hw.memory} GB (as the browser reports it)` : "not reported";
     $("machine").hidden = leaf !== 0;
-    $("machine").innerHTML = `<b>THIS MACHINE</b>Graphics: ${hw.gpu ? hw.gpu.replace(/[<>&]/g, "") : "not reported by the browser"}<br>Processor: ${hw.cores || "?"} threads · Memory: ${mem}<br>Suggested: <em>${T.LABEL[d.tier]}</em> (${d.why})`;
+    const envNotes = [];
+    if (hw.tabs > 1) envNotes.push(hw.tabs + " game tabs");
+    if (hw.batteryKnown && hw.onBattery) envNotes.push(hw.lowBattery ? "low battery" : "on battery");
+    if (hw.pressure > 0) envNotes.push(["", "browser load", "heavy browser load", "critical load"][hw.pressure]);
+    if (hw.memPressure) envNotes.push("memory pressure");
+    const envLine = envNotes.length ? `<br>Environment: ${envNotes.join(" · ")}` : "";
+    $("machine").innerHTML = `<b>THIS MACHINE</b>Graphics: ${hw.gpu ? hw.gpu.replace(/[<>&]/g, "") : "not reported by the browser"}<br>Processor: ${hw.cores || "?"} threads · Memory: ${mem}${envLine}<br>Suggested: <em>${T.LABEL[d.tier]}</em> (${d.why})`;
     rows = leafRows();
     const host = $("rows");
     if (forceRebuild || builtLeaf !== leaf || host.children.length !== rows.length) {
@@ -1109,6 +1287,7 @@
     if (Math.abs(curDpr - hw.dpr) > 0.01) {
       hw.dpr = curDpr;
       if (unity) { try { unity.SendMessage("Ochrebound Governor", "PageDpr", String(curDpr)); } catch (e) { console.warn("Ochrebound: DPR update not delivered: " + e); } }
+      measureHz(true);
     }
     if (asked && !touchOnly && !hw.noGl && !busy && !$("title").hidden && $("ledger").hidden) welcomeCheck();
   }, { passive: true });
@@ -1144,7 +1323,19 @@
     catch (e) { console.warn("Ochrebound: the clipboard refused the link: " + e); $("w-copy").textContent = u.replace(/^https?:\/\//, ""); }
   });
   $("w-enter").addEventListener("click", () => { waived = true; $("welcome").hidden = true; if (page === "story") drift($("story"), true); else if (page === "title") drift($("words"), true); });
-  $("cv").addEventListener("webglcontextlost", (e) => { e.preventDefault(); console.warn("Ochrebound: the graphics device was lost"); $("lost").hidden = false; $("l-reload").focus(); }, false);
+  $("cv").addEventListener("webglcontextlost", (e) => {
+    e.preventDefault();
+    hw.ctxLost = true;
+    try { sessionStorage.setItem("ochre.ctx_lost", "1"); } catch (err) { console.warn("Ochrebound: could not store graphics recovery flag: " + err); }
+    console.warn("Ochrebound: the graphics device was lost");
+    $("lost").hidden = false; $("l-reload").focus();
+  }, false);
+  $("cv").addEventListener("webglcontextrestored", () => {
+    hw.ctxLost = true;
+    $("lost").hidden = true;
+    console.info("Ochrebound: the graphics device recovered; stepping down cleanly");
+    recomputeEnv(true);
+  }, false);
   $("l-reload").addEventListener("click", () => location.reload());
   // blur / tab switch: never leave held keys stuck, and pause title music / teaser while hidden
   function notifyBlur() {
@@ -1158,6 +1349,9 @@
       if (menuAudio && !menuAudio.paused) { hidMenuAudio = true; cancelAnimationFrame(menuFade); menuAudio.pause(); }
       if (!$("film").hidden && !vid.paused) { hidFilm = true; vid.pause(); }
     } else {
+      loopExpect = performance.now() + 1000;
+      driftSamples.length = 0;
+      measureHz(true);
       if (hidMenuAudio && menuWant && menuAudio) { hidMenuAudio = false; menuAudio.volume = menuLevel(); menuAudio.play().catch((e) => console.warn("Ochrebound: the title's theme did not resume: " + e)); }
       if (hidFilm && !$("film").hidden && !leaving) { hidFilm = false; vid.play().catch((e) => console.warn("Ochrebound: teaser did not resume: " + e)); }
       padStart();

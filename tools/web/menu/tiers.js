@@ -33,7 +33,31 @@
       const cap = Math.max(0, Math.min(3, p.webTier));
       if (cap < tier) { tier = cap; why += ", browser benchmark tier " + p.webTier; }
     }
-    return { tier, why };
+    return applyEnvironment(tier, why, p);
+  }
+
+  // Live battery, open-tab, Compute Pressure / LoAF contention, heap pressure & context-recovery caps
+  // (lockstep parity with Runtime/Core/Performance/QualityTiers.cs HardwareClassifier.ApplyEnvironment).
+  function applyEnvironment(tier, why, p) {
+    let t = tier, r = why || "";
+    if (p.batteryKnown && p.lowBattery && t > 0) { t = 0; r += ", low battery"; }
+    else if (p.batteryKnown && p.onBattery && t > 1) { t = 1; r += ", on battery"; }
+    const tabs = p.tabs | 0;
+    if (tabs >= 3 && t > 0) { t = 0; r += ", " + tabs + " game tabs open"; }
+    else if (tabs === 2 && t > 1) { t = 1; r += ", 2 game tabs open"; }
+    const pr = p.pressure | 0;
+    if (pr >= 3 && t > 0) { t = 0; r += ", critical system load"; }
+    else if (pr === 2 && t > 1) { t = 1; r += ", heavy browser load"; }
+    else if (pr === 1 && t > 2) { t = 2; r += ", browser load"; }
+    if (p.memPressure) {
+      const cap = t <= 1 ? 0 : 1;
+      if (cap < t) { t = cap; r += ", memory pressure"; }
+    }
+    if (p.ctxLost) {
+      const cap = t <= 1 ? 0 : 1;
+      if (cap < t) { t = cap; r += ", graphics recovery"; }
+    }
+    return { tier: t, why: r };
   }
 
   // the tier actually played: a fixed preset wins; Auto = the machine's
@@ -60,5 +84,5 @@
     return { tier, fps, scale, dpr };
   }
 
-  root.OchreTiers = { LABEL, MAX_DPR, FPS, SCALE, PRINT, MOTION, classify, active, maxDpr, resolve };
+  root.OchreTiers = { LABEL, MAX_DPR, FPS, SCALE, PRINT, MOTION, classify, applyEnvironment, active, maxDpr, resolve };
 })(typeof window !== "undefined" ? window : globalThis);

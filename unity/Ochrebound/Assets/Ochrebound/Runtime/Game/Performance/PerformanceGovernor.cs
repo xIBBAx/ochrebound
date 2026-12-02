@@ -34,8 +34,11 @@ namespace Ochrebound.Game.Performance
         public static TierSettings Current { get; private set; } = HardwareClassifier.Settings(QualityTier.PainterlyHigh);
         public static QualityTier ActiveTier { get; private set; } = QualityTier.PainterlyHigh;
         public static int WatchdogSteps { get; private set; }
+        public static int PressureSteps { get; private set; }
+        public static string PressureReason { get; private set; } = "";
         public static bool StoodDown { get; private set; }
         public static bool Sleeping { get; private set; }
+        public static bool HiddenSleeping { get; private set; }
         public static event Action Changed;
 
         /// <summary>Share of ground motes the FX spawn (1 = all).</summary>
@@ -43,14 +46,28 @@ namespace Ochrebound.Game.Performance
         public static MotionDensity Motion => StoodDown ? MotionDensity.Full : Current.Motion;
 
         public const int SleepFps = 8;
+        public const int HiddenSleepFps = 2;
         readonly FrameWatchdog dog = new FrameWatchdog();
+        readonly PressureAdvisor advisor = new PressureAdvisor();
+        EnvSnapshot liveEnv;
+        bool hasLiveEnv;
+        float desktopPollTimer;
         bool appFocused = true;
         int lastInterval = -1;
         float budgetNow = 1f / 60f, upBudgetNow;               // the active tier's frame budget and the richer tier's (0: none)
         static readonly FrameTiming[] timings = new FrameTiming[1];
 #if UNITY_WEBGL && !UNITY_EDITOR
-        bool pageActive = true; float lastDpr = -1f;
+        bool pageActive = true, pageHidden = false; float lastDpr = -1f;
 #endif
+
+        [Serializable]
+        sealed class WebPressureMsg
+        {
+            public bool batteryKnown, onBattery, lowBattery;
+            public int tabs = 1;
+            public int pressure;
+            public bool memPressure, ctxLost;
+        }
 
         // what the scene had before any tier touched it (restored when the editor leaves Play mode)
         static bool captured; static float authoredScale = 1f; static int authoredMsaa = 4;
@@ -61,12 +78,13 @@ namespace Ochrebound.Game.Performance
         [DllImport("__Internal")] static extern void OchreSetFrameInterval(int n);
         [DllImport("__Internal")] static extern void OchreSetMaxDpr(float x);
         [DllImport("__Internal")] static extern int OchrePageActive();
+        [DllImport("__Internal")] static extern int OchrePageHidden();
 #endif
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         static void ResetStatics()
         {
-            Instance = null; WatchdogSteps = 0; StoodDown = false; Sleeping = false; Changed = null; captured = false;
+            Instance = null; WatchdogSteps = 0; PressureSteps = 0; PressureReason = ""; StoodDown = false; Sleeping = false; HiddenSleeping = false; Changed = null; captured = false;
             authoredRates.Clear(); authoredMoving = authoredStill = -1;
         }
 
@@ -85,6 +103,12 @@ namespace Ochrebound.Game.Performance
             StoodDown = LaunchArgs.Automated;
             if (StoodDown) { Debug.Log("[Ochrebound] performance governor stands down (automation route): the game runs as authored"); return; }
             Capture();
+            liveEnv = HardwareProfiler.InitialEnv;
+            hasLiveEnv = true;
+            int initSteps = Math.Max(0, (int)HardwareProfiler.BaseDetected - (int)HardwareProfiler.Detected);
+            advisor.Seed(initSteps, initSteps > 0 ? HardwareProfiler.Reason : "");
+            PressureSteps = advisor.PressureSteps;
+            PressureReason = advisor.ActiveReason;
             SettingsService.Changed += Apply;
             SceneManager.sceneLoaded += OnScene;
             Apply();
@@ -131,7 +155,8 @@ namespace Ochrebound.Game.Performance
         {
             if (StoodDown) return;
             var c = Choices();
-            ActiveTier = TierResolver.ActiveTier(c.Preset, HardwareProfiler.Detected, WatchdogSteps);
+            int effectiveSteps = Math.Max(WatchdogSteps, PressureSteps);
+            ActiveTier = TierResolver.ActiveTier(c.Preset, HardwareProfiler.BaseDetected, effectiveSteps);
             Current = TierResolver.Resolve(ActiveTier, c);
             var u = Urp;
             if (u != null) { u.renderScale = Current.RenderScale; u.msaaSampleCount = Mathf.Min(Current.Msaa, authoredMsaa); }   // never above the authored MSAA
@@ -142,7 +167,7 @@ namespace Ochrebound.Game.Performance
             ApplyDpr();
             ApplyScene();
             budgetNow = Budget(Current.FpsCap);
-            upBudgetNow = c.Preset == QualityPreset.Auto && WatchdogSteps > 0 && ActiveTier < QualityTier.PainterlyHigh
+            upBudgetNow = c.Preset == QualityPreset.Auto && WatchdogSteps > 0 && PressureSteps < WatchdogSteps && ActiveTier < HardwareProfiler.BaseDetected
                 ? Budget(TierResolver.Resolve(ActiveTier + 1, c).FpsCap) : 0f;
             dog.Reset();
             Changed?.Invoke();
@@ -194,17 +219,18 @@ namespace Ochrebound.Game.Performance
         void ApplyFrameRate()
         {
             if (StoodDown) return;
-            int cap = Sleeping ? SleepFps : Current.FpsCap;
+            int cap = HiddenSleeping ? HiddenSleepFps : Sleeping ? SleepFps : Current.FpsCap;
             float hz = HardwareProfiler.DisplayHz;
 #if UNITY_WEBGL && !UNITY_EDITOR
             int n = cap <= 0 ? 1 : HardwareClassifier.SwapInterval(hz, cap);
-            if (Sleeping) n = Mathf.Max(1, Mathf.RoundToInt(hz / SleepFps));
+            if (HiddenSleeping) n = Mathf.Clamp(Mathf.RoundToInt(hz / HiddenSleepFps), 10, 30);
+            else if (Sleeping) n = Mathf.Max(1, Mathf.RoundToInt(hz / SleepFps));
             if (n != lastInterval) { lastInterval = n; try { OchreSetFrameInterval(n); } catch (Exception e) { Ochrebound.Core.Diag.Fallback("web frame interval", e); } }
 #else
             if (cap <= 0) { QualitySettings.vSyncCount = 1; Application.targetFrameRate = -1; return; }
             int n = HardwareClassifier.SwapInterval(hz, cap);
             float rate = hz / n;
-            if (!Sleeping && n <= 4 && Mathf.Abs(rate - cap) <= cap * 0.2f * (1f + HardwareClassifier.HzSlack)) { QualitySettings.vSyncCount = n; Application.targetFrameRate = -1; }
+            if (!Sleeping && !HiddenSleeping && n <= 4 && Mathf.Abs(rate - cap) <= cap * 0.2f * (1f + HardwareClassifier.HzSlack)) { QualitySettings.vSyncCount = n; Application.targetFrameRate = -1; }
             else { QualitySettings.vSyncCount = 0; Application.targetFrameRate = cap; }
             lastInterval = n;
 #endif
@@ -267,32 +293,98 @@ namespace Ochrebound.Game.Performance
         public void PageBlur(string _) => Ochrebound.Game.InputGuard.TriggerFocusReset("page blur");
         /// <summary>Web: browser DPR or display zoom changed (re-apply canvas DPR ceiling).</summary>
         public void PageDpr(string _) => ApplyDpr(force: true);
+        /// <summary>Web: display refresh rate re-measured (e.g. window moved across monitors).</summary>
+        public void PageDisplayHz(string hzText)
+        {
+            if (float.TryParse(hzText, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out float measured))
+            {
+                HardwareProfiler.SetDisplayHz(measured);
+                ApplyFrameRate();
+                budgetNow = Budget(Current.FpsCap);
+            }
+        }
+        /// <summary>Web: live browser contention / open-tab / battery / heap / context-recovery telemetry pushed from webgl_living.html.</summary>
+        public void PagePressure(string json)
+        {
+            if (StoodDown || string.IsNullOrEmpty(json)) return;
+            try
+            {
+                var m = JsonUtility.FromJson<WebPressureMsg>(json);
+                if (m == null) return;
+                liveEnv = new EnvSnapshot
+                {
+                    BatteryKnown = m.batteryKnown, OnBattery = m.onBattery, LowBattery = m.lowBattery,
+                    SameOriginTabs = Math.Max(1, m.tabs), PressureLevel = Math.Max(0, Math.Min(3, m.pressure)),
+                    MemoryPressure = m.memPressure, ContextLostBefore = m.ctxLost,
+                };
+                hasLiveEnv = true;
+            }
+            catch (Exception e) { Ochrebound.Core.Diag.Fallback("web pressure telemetry", e); }
+        }
 
         void Update()
         {
             if (StoodDown) return;
 #if UNITY_WEBGL && !UNITY_EDITOR
             try { pageActive = OchrePageActive() != 0; } catch (Exception e) { Ochrebound.Core.Diag.Fallback("page focus", e); pageActive = true; }
+            try { pageHidden = OchrePageHidden() != 0; } catch (Exception e) { Ochrebound.Core.Diag.Fallback("page visibility", e); pageHidden = false; }
             bool sleep = !pageActive;
+            bool hiddenSleep = pageHidden;
 #elif UNITY_EDITOR
             bool sleep = false;                                   // the editor's Game view loses focus to every inspector click
+            bool hiddenSleep = false;
 #else
             bool sleep = !appFocused;
+            bool hiddenSleep = false;
+            desktopPollTimer += Time.unscaledDeltaTime;
+            if (desktopPollTimer >= 5f)
+            {
+                desktopPollTimer = 0f;
+                var bat = SystemInfo.batteryStatus;
+                float lvl = SystemInfo.batteryLevel;
+                liveEnv.BatteryKnown = bat != BatteryStatus.Unknown;
+                liveEnv.OnBattery = bat == BatteryStatus.Discharging;
+                liveEnv.LowBattery = liveEnv.OnBattery && lvl >= 0f && lvl <= 0.25f;
+                hasLiveEnv = true;
+            }
 #endif
-            if (sleep != Sleeping)
+            if (sleep != Sleeping || hiddenSleep != HiddenSleeping)
             {
                 Sleeping = sleep;
+                HiddenSleeping = hiddenSleep;
                 ApplyFrameRate();
-                Debug.Log(sleep ? $"[Ochrebound] out of focus: {SleepFps} fps until you come back" : "[Ochrebound] back in focus: " + HardwareClassifier.Label(ActiveTier));
+                Debug.Log(hiddenSleep ? $"[Ochrebound] tab hidden: {HiddenSleepFps} fps deep rest until visible"
+                    : sleep ? $"[Ochrebound] out of focus: {SleepFps} fps until you come back"
+                    : "[Ochrebound] back in focus: " + HardwareClassifier.Label(ActiveTier));
                 dog.Reset();
+                advisor.ResetHolds();
             }
-            if (Sleeping || Time.timeScale == 0f) { dog.Reset(); return; }
+            if (Sleeping || HiddenSleeping || Time.timeScale == 0f) { dog.Reset(); return; }
             if ((QualityPreset)SettingsService.Current.Quality != QualityPreset.Auto) return;
+
+            float udt = Time.unscaledDeltaTime;
+            // Proactive browser / system contention & battery adaptation (runs before frames stall, and recovers smoothly when load clears)
+            if (hasLiveEnv)
+            {
+                bool frameHealthy = dog.SlowFraction < 0.01f;
+                if (advisor.Step(udt, HardwareProfiler.BaseDetected, liveEnv, frameHealthy))
+                {
+                    int prev = PressureSteps;
+                    PressureSteps = advisor.PressureSteps;
+                    PressureReason = advisor.ActiveReason;
+                    Debug.Log(PressureSteps > prev
+                        ? $"[Ochrebound] system contention advisor: stepping down ({PressureReason}) -> {HardwareClassifier.Label(TierResolver.ActiveTier(QualityPreset.Auto, HardwareProfiler.BaseDetected, Math.Max(WatchdogSteps, PressureSteps)))}"
+                        : $"[Ochrebound] system contention advisor: load eased, stepping back up -> {HardwareClassifier.Label(TierResolver.ActiveTier(QualityPreset.Auto, HardwareProfiler.BaseDetected, Math.Max(WatchdogSteps, PressureSteps)))} (step-up {advisor.Ups} of {PressureAdvisor.MaxUps})");
+                    Apply();
+                    return;
+                }
+            }
+
             if (ActiveTier == QualityTier.Eco && WatchdogSteps == 0) return;      // nothing lower, nothing to give back
-            var v = dog.Step(Time.unscaledDeltaTime, budgetNow, upBudgetNow, upBudgetNow > 0f ? WorkTime() : -1f);
+            var v = dog.Step(udt, budgetNow, upBudgetNow, upBudgetNow > 0f ? WorkTime() : -1f);
             if (v == WatchdogVerdict.StepDown && ActiveTier > QualityTier.Eco)
             {
-                WatchdogSteps++;
+                WatchdogSteps = Math.Max(WatchdogSteps, PressureSteps) + 1;
                 Debug.Log($"[Ochrebound] frame-rate watchdog: over {FrameWatchdog.SlowShare:P0} of the frames slower than {budgetNow * FrameWatchdog.SlowFactor * 1000f:0} ms for {FrameWatchdog.Window} s, stepping down from {HardwareClassifier.Label(ActiveTier)}{(dog.UpLocked ? " (no more steps up this session)" : "")}");
                 Apply();
             }
