@@ -168,7 +168,7 @@ def main():
             manifest[key] = {"parts": parts, "size": len(data)}
     # the films stream from StreamingAssets (VideoPlayer URLs), never through the bundle; each stays under the host's limit
     sa = build / ("StreamingAssets" if not a.no_streaming else "__none__")
-    giants = []
+    giants, home_films = [], []
     if sa.is_dir():
         for f in sorted(sa.rglob("*")):
             if f.is_file() and f.suffix != ".meta":
@@ -185,6 +185,10 @@ def main():
                     # blob URLs, never the network; the hash in the query makes a new deploy's clip a new fetch
                     giants.append({"file": rel, "url": "StreamingAssets/" + rel + "?v=" + hashlib.sha256(f.read_bytes()).hexdigest()[:12],
                                    "size": f.stat().st_size})
+                if rel.startswith("home/") and f.suffix == ".mp4":
+                    # the children's room (HomeFilm.cs): fetched after the street is up, never before it
+                    home_films.append({"file": rel, "url": "StreamingAssets/" + rel + "?v=" + hashlib.sha256(f.read_bytes()).hexdigest()[:12],
+                                       "size": f.stat().st_size})
     tpl = (Path(__file__).parent / a.template).read_text()
     film = poster = None
     if a.film and Path(a.film).exists():
@@ -222,7 +226,7 @@ def main():
             shutil.copytree(src_dir, out / sub, dirs_exist_ok=True)
     site = a.site_url if a.site_url.endswith("/") else a.site_url + "/"
     html = (tpl.replace("/*MANIFEST*/null", json.dumps(manifest)).replace("/*FILM*/null", json.dumps(film)).replace("/*POSTER*/null", json.dumps(poster))
-               .replace("/*GIANTS*/null", json.dumps(giants)).replace("/*MUSIC*/null", json.dumps(music)).replace("/*MENUMUSIC*/null", json.dumps(menu_music))
+               .replace("/*GIANTS*/null", json.dumps(giants)).replace("/*HOMEFILMS*/null", json.dumps(home_films)).replace("/*MUSIC*/null", json.dumps(music)).replace("/*MENUMUSIC*/null", json.dumps(menu_music))
                .replace("/*SITEURL*/", site))
     # Frame 0 (28 Nov 2026): nothing the first paint waits for may be a request. The tier rules (1.7 KB) are inlined in place
     # of their render-blocking <script src>, and the runner's two drawings (13 KB) are data URIs in the page's own CSS

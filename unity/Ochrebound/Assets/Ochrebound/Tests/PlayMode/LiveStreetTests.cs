@@ -583,11 +583,30 @@ namespace Ochrebound.Tests
             Assert.That(iSr.enabled || kSr.enabled, Is.False, "both are gone inside");
             Assert.That(HomeArch.KidsAway && PlayerInput2D.Blocked, Is.True, "away: the street's input is held");
             Assert.That(ishia.GetComponentInChildren<GroundShadow>().Fade, Is.EqualTo(0f), "her shadow went in with her");
+            // their room (owner, 2 Dec 2026: "play a video where Kai and Ishia relax ... every time doing some random
+            // actions"): a film of the two at home comes up over the street, and when it ends another, different one follows
+            var film = HomeFilm.Instance;
+            Assert.That(film, Is.Not.Null, "the house has its room");
+            Assert.That(film.RestCount, Is.GreaterThanOrEqualTo(2), "more than one film of the room, so a visit is never the same");
+            for (float k = 0f; k < 12f && film.Visible < 0.999f; k += Time.unscaledDeltaTime) yield return null;
+            Assert.That(film.Visible, Is.GreaterThanOrEqualTo(0.999f), "the room's film is up over the street");
+            int first = film.CurrentRest;
+            Assert.That(first, Is.GreaterThanOrEqualTo(0), "one of the room's films plays");
+            for (float k = 0f; k < 16f && film.RestShown < 2; k += Time.unscaledDeltaTime) yield return null;
+            Assert.That(film.RestShown, Is.GreaterThanOrEqualTo(2), "when it ends the room goes on with another");
+            Assert.That(film.CurrentRest, Is.Not.EqualTo(first), "never the same film twice running");
+            Assert.That(film.Visible, Is.GreaterThanOrEqualTo(0.999f), "the street never shows between two films of the room");
             for (int i = 0; i < 300 && !home.GlyphS.enabled; i++) yield return null;
             Assert.That(home.GlyphS.enabled, Is.True, "after a couple of seconds the inked S offers the way out");
+            Assert.That(film.CueShown, Is.GreaterThan(0.1f), "the S is offered over the film too");
             yield return Tap(kb.sKey);
-            for (int i = 0; i < 900 && home.State != HomeArch.Stage.Street; i++) yield return null;
+            yield return Frames(3);
+            Assert.That(film.LeavingNow, Is.True, "S plays the way out: they gather their things and go out of the door");
+            Assert.That(home.State, Is.EqualTo(HomeArch.Stage.Inside), "the street waits for the film of their leaving");
+            // by the clock: the way-out film (about 8 s), then the alley's stair and the street (about 4 s)
+            for (float k = 0f; k < 25f && home.State != HomeArch.Stage.Street; k += Time.unscaledDeltaTime) yield return null;
             Assert.That(home.State, Is.EqualTo(HomeArch.Stage.Street), "S brought them back to the street");
+            Assert.That(film.Visible, Is.EqualTo(0f), "the room's film is gone from over the street");
             Assert.That(iSr.enabled && kSr.enabled && iSr.color.a > 0.99f && kSr.color.a > 0.99f, Is.True, "both drawn whole again");
             Assert.That(iSr.sortingOrder == iOrder && kSr.sortingOrder == kOrder, Is.True, "in front of the street again");
             Assert.That(home.Occluder.enabled || ishia.DrawOverride != null || kai.DrawOverride != null, Is.False, "nothing left over");

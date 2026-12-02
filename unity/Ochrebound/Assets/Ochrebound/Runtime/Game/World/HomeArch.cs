@@ -19,6 +19,10 @@ namespace Ochrebound.Game.World
     /// an inked S breathes on the sill; S (Down, d-pad down) brings them back down the stair, out of the shade, into the
     /// street again, Kai stepping aside so the two stand apart. As on the stair, the bodies never leave the street (physics,
     /// camera and colliders stay put); only the drawings go in. Scaled time: Esc freezes them mid-step.
+    ///
+    /// While they are in, we see them at home (owner, 2 Dec 2026: "users won't know where they went"): HomeFilm brings up
+    /// short films of their room over the street, a different one each time, and S plays them gathering their things and
+    /// going out of the door before they come down the alley's stair.
     /// </summary>
     [DefaultExecutionOrder(-40)]
     public sealed class HomeArch : MonoBehaviour
@@ -59,6 +63,7 @@ namespace Ochrebound.Game.World
         }
         Walker wi, wk;
         float t, glyphWA, glyphSA, insideFor, oldKeepClear;
+        HomeFilm film; bool leaving;
         PlayerInput2D.IScript kaiScript; PlatformerController oldKeep;
         MaterialPropertyBlock scarfMpb;
         static readonly HoldStill Hold = new HoldStill();
@@ -68,7 +73,13 @@ namespace Ochrebound.Game.World
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         static void ResetStatics() { Instance = null; }
 
-        void Awake() { Instance = this; if (Occluder != null) Occluder.enabled = false; }
+        void Awake()
+        {
+            Instance = this; if (Occluder != null) Occluder.enabled = false;
+            // their room, while they are in it (HomeFilm: the films of the two at home, and the way out)
+            film = GetComponent<HomeFilm>();
+            if (film == null) film = gameObject.AddComponent<HomeFilm>();
+        }
         void OnDestroy() { PlayerInput2D.Unlock(this); if (Instance == this) Instance = null; }
 
         float pendingUntil = -1f;
@@ -95,12 +106,18 @@ namespace Ochrebound.Game.World
                     break;
                 case Stage.In:
                     t += dt;
-                    if (StepIn(wi) & StepIn(wk)) { State = Stage.Inside; insideFor = 0f; Debug.Log("[Ochrebound] home: inside"); }
+                    if (StepIn(wi) & StepIn(wk)) { State = Stage.Inside; insideFor = 0f; if (film != null) film.Enter(); Debug.Log("[Ochrebound] home: inside"); }
                     break;
                 case Stage.Inside:
                     insideFor += dt;
                     // a couple of seconds in the house before the way back is offered (the owner's "vanish a couple of seconds")
-                    if (free && insideFor > 1.2f && GameControls.Descend != null && GameControls.Descend.WasPressedThisFrame()) BeginOut();
+                    // S: the room's film shows them gathering their things and going out of the door, and they come down
+                    // the alley's stair as it ends (no film showing: they come down at once)
+                    if (free && !leaving && insideFor > 1.2f && GameControls.Descend != null && GameControls.Descend.WasPressedThisFrame())
+                    {
+                        leaving = true;
+                        if (film == null || !film.Leave(BeginOut)) BeginOut();
+                    }
                     break;
                 case Stage.Out:
                     t += dt;
@@ -108,12 +125,13 @@ namespace Ochrebound.Game.World
                     break;
             }
             bool cueW = State == Stage.Street && free && InReach() && !PlayerInput2D.Blocked;
-            bool cueS = State == Stage.Inside && free && insideFor > 1.2f;
+            bool cueS = State == Stage.Inside && free && insideFor > 1.2f && !leaving;
             glyphWA = Mathf.MoveTowards(glyphWA, cueW ? 1f : 0f, dt / (cueW ? 0.6f : 0.35f));
             glyphSA = Mathf.MoveTowards(glyphSA, cueS ? 1f : 0f, dt / (cueS ? 0.8f : 0.3f));
             float breathe = 0.82f + 0.18f * Mathf.Sin(LiveClock.Time * 2f * Mathf.PI / 3.4f);
             Glyph(GlyphW, glyphWA * breathe);
             Glyph(GlyphS, glyphSA * breathe);
+            if (film != null) film.SetCue(glyphSA);
         }
 
         static void Glyph(TextMeshPro g, float a)
@@ -145,8 +163,9 @@ namespace Ochrebound.Game.World
         // ------------------------------------------------------------------------------------------------ in
         void BeginIn()
         {
-            State = Stage.In; t = 0f;
+            State = Stage.In; t = 0f; leaving = false;
             PlayerInput2D.Lock(this);
+            if (film != null) film.Arm();          // the first film of their room and the way out are readied as they walk in
             if (Occluder != null) Occluder.enabled = true;
             kaiScript = Kai.Input != null ? Kai.Input.Script : null;
             if (Kai.Input != null) Kai.Input.Script = Hold;
@@ -226,7 +245,8 @@ namespace Ochrebound.Game.World
         // ------------------------------------------------------------------------------------------------ out
         void BeginOut()
         {
-            State = Stage.Out; t = 0f;
+            if (State == Stage.Out) return;
+            State = Stage.Out; t = 0f; leaving = true;
             foreach (var w in new[] { wi, wk }) { w.T = 0f; w.LastTread = -1; w.OutFromSet = false; Hide(w, false); }
             Debug.Log("[Ochrebound] home: back out to the street");
         }
