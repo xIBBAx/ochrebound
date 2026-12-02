@@ -98,7 +98,8 @@ Shader "Hidden/Ochrebound/MountainAtmo"
                 {
                     float2 uv = i.uv;
                     // Gently wind-slanted rain virga streaks falling down from cloud base into the distant valley
-                    float2 rv = float2(uv.x * 16.0 - uv.y * 2.2 + _Seed, uv.y * 2.4 + t * 0.55);
+                    // (the quad is 4.8 m tall: 3.6 / 3.3 per uv keep the streaks' metre scale and slant of the 3.2 m one)
+                    float2 rv = float2(uv.x * 16.0 - uv.y * 3.3 + _Seed, uv.y * 3.6 + t * 0.55);
                     float s1 = Noise(rv * float2(1.0, 0.85));
                     float s2 = Noise(rv * float2(2.3, 1.4) + float2(4.1, t * 0.42));
                     // A distant rain shaft is a column of falling water under a dark cloud base: against the bright
@@ -108,7 +109,7 @@ Shader "Hidden/Ochrebound/MountainAtmo"
                     // be told from the haze at all, 2 Dec 2026.)
                     float streak = smoothstep(0.28, 0.86, s1 * 0.58 + s2 * 0.42);
                     float envX = smoothstep(0.0, 0.28, uv.x) * smoothstep(1.0, 0.72, uv.x);
-                    float envY = smoothstep(0.0, 0.55, uv.y) * smoothstep(1.0, 0.82, uv.y);
+                    float envY = smoothstep(0.0, 0.45, uv.y) * smoothstep(1.0, 0.85, uv.y);
                     half a = saturate(envX * envY * (0.30 + 0.70 * streak) * _Alpha);
                     if (a < 0.002) discard;
                     half3 rainCol = lerp(_OchreHazeColor.rgb * 0.80, half3(0.40, 0.46, 0.55), 0.55) * _Tint.rgb;
