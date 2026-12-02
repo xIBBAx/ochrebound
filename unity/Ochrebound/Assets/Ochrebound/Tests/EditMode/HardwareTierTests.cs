@@ -281,5 +281,80 @@ namespace Ochrebound.Tests
             var eco = TierResolver.Resolve(QualityTier.Eco, c);
             Assert.That(eco.Shadows, Is.EqualTo(ShadowSet.Contact), "the cap never raises a tier's set");
         }
+
+        [Test]
+        public void OpenTabsBrowserPressureMemoryAndContextRecoveryCapAutoTier()
+        {
+            var rtx = Web("ANGLE (NVIDIA, NVIDIA GeForce RTX 4080 Direct3D11)", 16, 8, 3);
+            Assert.That(HardwareClassifier.Classify(rtx), Is.EqualTo(QualityTier.PainterlyHigh));
+
+            var twoTabs = rtx; twoTabs.SameOriginTabs = 2;
+            Assert.That(HardwareClassifier.Classify(twoTabs), Is.EqualTo(QualityTier.LaptopCool), "2 game tabs cap at Laptop Cool");
+            var threeTabs = rtx; threeTabs.SameOriginTabs = 3;
+            Assert.That(HardwareClassifier.Classify(threeTabs), Is.EqualTo(QualityTier.Eco), "3+ game tabs cap at Eco");
+
+            var fair = rtx; fair.PressureLevel = 1;
+            Assert.That(HardwareClassifier.Classify(fair), Is.EqualTo(QualityTier.Balanced), "fair browser contention steps down from Painterly High");
+            var serious = rtx; serious.PressureLevel = 2;
+            Assert.That(HardwareClassifier.Classify(serious), Is.EqualTo(QualityTier.LaptopCool), "heavy browser load caps at Laptop Cool");
+            var crit = rtx; crit.PressureLevel = 3;
+            Assert.That(HardwareClassifier.Classify(crit), Is.EqualTo(QualityTier.Eco), "critical system pressure caps at Eco");
+
+            var lowBat = rtx; lowBat.BatteryKnown = true; lowBat.OnBattery = true; lowBat.LowBattery = true;
+            Assert.That(HardwareClassifier.Classify(lowBat), Is.EqualTo(QualityTier.Eco), "low battery caps at Eco");
+
+            var mem = rtx; mem.MemoryPressure = true;
+            Assert.That(HardwareClassifier.Classify(mem), Is.EqualTo(QualityTier.LaptopCool), "JS heap pressure caps at Laptop Cool");
+
+            var lost = rtx; lost.ContextLostBefore = true;
+            Assert.That(HardwareClassifier.Classify(lost), Is.EqualTo(QualityTier.LaptopCool), "recovering from WebGL context loss caps cooler");
+        }
+
+        [Test]
+        public void PressureAdvisorHysteresisStepsDownOnSustainedLoadAndRecoversWhenTabsClose()
+        {
+            var adv = new PressureAdvisor();
+            var nominal = new EnvSnapshot { SameOriginTabs = 1, PressureLevel = 0 };
+            var heavy = new EnvSnapshot { SameOriginTabs = 1, PressureLevel = 2 };
+            var critical = new EnvSnapshot { SameOriginTabs = 1, PressureLevel = 3 };
+
+            // Brief 2-second spike when opening a tab: must NOT react
+            bool changed = false;
+            for (int i = 0; i < 4; i++) changed |= adv.Step(0.5f, QualityTier.PainterlyHigh, heavy, true);
+            Assert.That(changed, Is.False, "a 2 s spike must not trigger a tier change");
+            Assert.That(adv.PressureSteps, Is.EqualTo(0));
+
+            // Return to nominal -> hold resets
+            adv.Step(0.5f, QualityTier.PainterlyHigh, nominal, true);
+
+            // Sustained heavy browser load (5 s) -> steps down 1 tier first (not instant slam)
+            for (int i = 0; i < 10; i++) changed |= adv.Step(0.5f, QualityTier.PainterlyHigh, heavy, true);
+            Assert.That(changed, Is.True);
+            Assert.That(adv.PressureSteps, Is.EqualTo(1));
+
+            // Continued heavy load (5 s more) -> reaches full target cap (Laptop Cool = 2 steps down)
+            changed = false;
+            for (int i = 0; i < 10; i++) changed |= adv.Step(0.5f, QualityTier.PainterlyHigh, heavy, true);
+            Assert.That(changed, Is.True);
+            Assert.That(adv.PressureSteps, Is.EqualTo(2));
+
+            // User closes all heavy Chrome tabs -> returns to nominal for 19 s: must NOT recover too early
+            changed = false;
+            for (int i = 0; i < 38; i++) changed |= adv.Step(0.5f, QualityTier.PainterlyHigh, nominal, true);
+            Assert.That(changed, Is.False, "must hold full UpHold (20 s) before stepping back up");
+
+            // Past 20 s calm -> recovers ONE tier smoothly
+            for (int i = 0; i < 4; i++) changed |= adv.Step(0.5f, QualityTier.PainterlyHigh, nominal, true);
+            Assert.That(changed, Is.True);
+            Assert.That(adv.PressureSteps, Is.EqualTo(1));
+            Assert.That(adv.Ups, Is.EqualTo(1));
+
+            // If critical load hits immediately within PingPongWindow (60 s), steps down fast AND locks further step-ups
+            changed = false;
+            for (int i = 0; i < 5; i++) changed |= adv.Step(0.5f, QualityTier.PainterlyHigh, critical, true);
+            Assert.That(changed, Is.True, "critical load steps down within 2 s");
+            Assert.That(adv.PressureSteps, Is.EqualTo(3));
+            Assert.That(adv.UpLocked, Is.True, "relapse within PingPongWindow locks further pressure step-ups");
+        }
     }
 }

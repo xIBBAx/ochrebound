@@ -36,10 +36,25 @@ namespace Ochrebound.Core.Performance
         public int GraphicsMemoryMB;       // desktop only; 0 = unknown
         public string GpuName;             // SystemInfo.graphicsDeviceName / WEBGL_debug_renderer_info (may be masked)
         public string GpuVendor;
-        public bool BatteryKnown, OnBattery;   // desktop: SystemInfo.batteryStatus == Discharging
+        public bool BatteryKnown, OnBattery, LowBattery;   // discharging / <= 25% discharging (desktop & web getBattery)
         public float DevicePixelRatio;     // web only
         public int WebGpuTier;             // @pmndrs/detect-gpu tier 0..3 from the page, -1 = unknown / not run
         public int ScreenWidth, ScreenHeight;
+        // Live browser / system contention signals (0 / false when nominal or unavailable)
+        public int SameOriginTabs;         // open Ochrebound tabs (BroadcastChannel / heartbeat); <= 1 = solo
+        public int PressureLevel;          // 0 nominal, 1 fair/moderate contention, 2 serious/heavy load, 3 critical
+        public bool MemoryPressure;        // JS heap > 78% of limit or saveData on <= 4 GB
+        public bool ContextLostBefore;     // session recovered from a WebGL context loss (VRAM exhaustion)
+    }
+
+    /// <summary>Live runtime environment snapshot pushed from the browser (PagePressure) or desktop battery polling.</summary>
+    public struct EnvSnapshot
+    {
+        public bool BatteryKnown, OnBattery, LowBattery;
+        public int SameOriginTabs;         // >= 1
+        public int PressureLevel;          // 0 nominal .. 3 critical
+        public bool MemoryPressure;
+        public bool ContextLostBefore;
     }
 
     /// <summary>Everything a tier sets (PerformanceGovernor applies it).</summary>
@@ -183,7 +198,65 @@ namespace Ochrebound.Core.Performance
                 var cap = p.WebGpuTier <= 0 ? QualityTier.Eco : p.WebGpuTier == 1 ? QualityTier.LaptopCool : p.WebGpuTier == 2 ? QualityTier.Balanced : QualityTier.PainterlyHigh;
                 if (cap < t) { t = cap; reason += $", browser benchmark tier {p.WebGpuTier}"; }
             }
-            if (p.BatteryKnown && p.OnBattery && t > QualityTier.LaptopCool) { t = QualityTier.LaptopCool; reason += ", on battery"; }
+            t = ApplyEnvironment(t, new EnvSnapshot
+            {
+                BatteryKnown = p.BatteryKnown, OnBattery = p.OnBattery, LowBattery = p.LowBattery,
+                SameOriginTabs = p.SameOriginTabs, PressureLevel = p.PressureLevel,
+                MemoryPressure = p.MemoryPressure, ContextLostBefore = p.ContextLostBefore,
+            }, ref reason);
+            return t;
+        }
+
+        /// <summary>Applies live battery, multi-tab, browser compute-pressure, memory-pressure and WebGL context-recovery
+        /// caps on top of a baseline hardware tier. Kept in lockstep parity with tools/web/menu/tiers.js.</summary>
+        public static QualityTier ApplyEnvironment(QualityTier baseTier, EnvSnapshot e, ref string reason)
+        {
+            var t = baseTier;
+            if (e.BatteryKnown && e.LowBattery && t > QualityTier.Eco)
+            {
+                t = QualityTier.Eco;
+                reason += ", low battery";
+            }
+            else if (e.BatteryKnown && e.OnBattery && t > QualityTier.LaptopCool)
+            {
+                t = QualityTier.LaptopCool;
+                reason += ", on battery";
+            }
+            if (e.SameOriginTabs >= 3 && t > QualityTier.Eco)
+            {
+                t = QualityTier.Eco;
+                reason += $", {e.SameOriginTabs} game tabs open";
+            }
+            else if (e.SameOriginTabs == 2 && t > QualityTier.LaptopCool)
+            {
+                t = QualityTier.LaptopCool;
+                reason += ", 2 game tabs open";
+            }
+            if (e.PressureLevel >= 3 && t > QualityTier.Eco)
+            {
+                t = QualityTier.Eco;
+                reason += ", critical system load";
+            }
+            else if (e.PressureLevel == 2 && t > QualityTier.LaptopCool)
+            {
+                t = QualityTier.LaptopCool;
+                reason += ", heavy browser load";
+            }
+            else if (e.PressureLevel == 1 && t > QualityTier.Balanced)
+            {
+                t = QualityTier.Balanced;
+                reason += ", browser load";
+            }
+            if (e.MemoryPressure)
+            {
+                var cap = t <= QualityTier.LaptopCool ? QualityTier.Eco : QualityTier.LaptopCool;
+                if (cap < t) { t = cap; reason += ", memory pressure"; }
+            }
+            if (e.ContextLostBefore)
+            {
+                var cap = t <= QualityTier.LaptopCool ? QualityTier.Eco : QualityTier.LaptopCool;
+                if (cap < t) { t = cap; reason += ", graphics recovery"; }
+            }
             return t;
         }
 
@@ -299,6 +372,92 @@ namespace Ochrebound.Core.Performance
         {
             sum -= dts[start]; if (slow[start]) slowCount--; if (roomy[start]) roomyCount--;
             start = (start + 1) % N; count--;
+        }
+    }
+
+    /// <summary>
+    /// Live runtime system-contention & environment governor (2 Dec 2026) with asymmetric anti-ping-pong hysteresis.
+    /// Responds proactively to open-tab load (Compute Pressure API, LoAF / longtask, event-loop jitter, duplicate game
+    /// tabs, JS heap pressure, WebGL context recovery, and live battery plug/unplug) without ever twitching on 1 s
+    /// spikes or oscillating on a borderline machine:
+    ///   * step down: after DownHoldFast (2.0 s) on Critical load / Low battery / Context recovery, or DownHold (4.5 s)
+    ///     on sustained Fair/Serious load, 2+ game tabs, memory pressure, or battery unplug;
+    ///   * step up (recover): one tier at a time after UpHold (20.0 s) of continuous calmer environment (when the user
+    ///     closes heavy tabs or plugs in power), at most MaxUps (3) times per session; a pressure relapse within
+    ///     PingPongWindow (60 s) of stepping up locks further pressure step-ups for the rest of the session.
+    /// Pure, allocation-free, unit-tested in HardwareTierTests.
+    /// </summary>
+    public sealed class PressureAdvisor
+    {
+        public const float DownHold = 4.5f, DownHoldFast = 2.0f, UpHold = 20.0f, PingPongWindow = 60f;
+        public const int MaxUps = 3;
+
+        float clock, downFor, upFor, lastUpAt = float.NegativeInfinity;
+        int currentSteps;
+
+        public int PressureSteps => currentSteps;
+        public int Ups { get; private set; }
+        public bool UpLocked { get; private set; }
+        public string ActiveReason { get; private set; } = "";
+
+        public void Seed(int initialSteps, string reason = "")
+        {
+            currentSteps = Math.Max(0, Math.Min(3, initialSteps));
+            ActiveReason = reason ?? "";
+            downFor = upFor = 0f;
+        }
+
+        public void ResetHolds() { downFor = upFor = 0f; }
+
+        /// <summary>Advance by dt seconds with the baseline (hardware-only) tier and latest live EnvSnapshot.
+        /// Returns true when PressureSteps changed (caller should re-apply PerformanceGovernor).</summary>
+        public bool Step(float dt, QualityTier hardwareBase, EnvSnapshot env, bool frameHealthy)
+        {
+            if (dt <= 0f || dt > 2f) return false;
+            clock += dt;
+            string why = "";
+            var targetTier = HardwareClassifier.ApplyEnvironment(hardwareBase, env, ref why);
+            int wantSteps = Math.Max(0, (int)hardwareBase - (int)targetTier);
+            bool urgent = env.PressureLevel >= 3 || (env.BatteryKnown && env.LowBattery) || env.ContextLostBefore || env.SameOriginTabs >= 3;
+
+            if (wantSteps > currentSteps)
+            {
+                upFor = 0f;
+                downFor += dt;
+                float need = urgent ? DownHoldFast : DownHold;
+                if (downFor >= need)
+                {
+                    if (clock - lastUpAt < PingPongWindow) UpLocked = true;
+                    currentSteps = urgent ? wantSteps : Math.Min(wantSteps, currentSteps + 1);
+                    ActiveReason = why.TrimStart(',', ' ');
+                    downFor = 0f;
+                    return true;
+                }
+            }
+            else if (wantSteps < currentSteps)
+            {
+                downFor = 0f;
+                if (!UpLocked && Ups < MaxUps && frameHealthy)
+                {
+                    upFor += dt;
+                    if (upFor >= UpHold)
+                    {
+                        currentSteps = Math.Max(wantSteps, currentSteps - 1);
+                        ActiveReason = currentSteps > 0 ? why.TrimStart(',', ' ') : "";
+                        Ups++;
+                        lastUpAt = clock;
+                        upFor = 0f;
+                        return true;
+                    }
+                }
+                else upFor = 0f;
+            }
+            else
+            {
+                downFor = 0f;
+                upFor = 0f;
+            }
+            return false;
         }
     }
 }
