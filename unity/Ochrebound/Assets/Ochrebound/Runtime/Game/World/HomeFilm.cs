@@ -34,6 +34,11 @@ namespace Ochrebound.Game.World
         /// <summary>QA: how far the room is up over the street (0 street .. 1 the film alone), and the S cue's alpha.</summary>
         public float Visible => group != null ? group.alpha : 0f;
         public float CueShown => glyph != null ? glyph.color.a : 0f;
+        /// <summary>Made ready on W and not yet up (a quick way back in finds it still armed and keeps it).</summary>
+        public bool Armed => phase == Phase.Armed;
+        public bool Off => phase == Phase.Off;
+        /// <summary>The room is fully up over the street, its film playing: an S from here plays the way out.</summary>
+        public bool FullyUp => phase == Phase.Rest && Visible >= 0.999f;
 
         const float FadeIn = 0.8f, Cross = 0.6f, FadeOut = 0.9f, PrepareTimeout = 8f;
         static readonly Vector2Int Size = new Vector2Int(1920, 1080);
@@ -52,7 +57,7 @@ namespace Ochrebound.Game.World
         readonly Slot[] slots = new Slot[3];      // 0, 1: the room's films in turn; 2: the way out
         int cur = -1, next = -1;
         Phase phase;
-        float armedFor, enterAt = -1f, cue, fade;
+        float armedFor, enterAt = -1f, cue, fade, parkedFor; bool parked;
         Action onOut; bool outCalled, outPending; float outPendingFor;
         Canvas canvas; CanvasGroup group; TextMeshProUGUI glyph, glyphShade; Material shadeMat;
         System.Random rng;
@@ -107,6 +112,13 @@ namespace Ochrebound.Game.World
             Debug.Log($"[Ochrebound] home film: {rest.Length} room films, first {rest[first]}");
         }
 
+        /// <summary>A visit that turned back before the room came up: the film stays readied for the next W (its players are
+        /// never cut off while they prepare; it is let go once they are ready, if no W came meanwhile).</summary>
+        public void Park() { if (phase == Phase.Armed) { parked = true; parkedFor = 0f; enterAt = -1f; } }
+
+        /// <summary>W again: the readied film is theirs once more, its wait counted from now.</summary>
+        public void Rearm() { if (phase == Phase.Armed) { parked = false; armedFor = 0f; enterAt = -1f; } }
+
         /// <summary>They are gone into the shade: the room comes up as soon as its first film can play.</summary>
         public void Enter() { if (phase == Phase.Armed) enterAt = Time.unscaledTime; }
 
@@ -128,6 +140,29 @@ namespace Ochrebound.Game.World
             }
             // the way out is not ready: the room fades and they come out at once
             OutNow();
+            return true;
+        }
+
+        /// <summary>They come out at once (owner, 3 Dec 2026: "instantly come back"): no way out is played; whatever of the
+        /// room shows fades away over the street, and nothing showing yet is put away at once.</summary>
+        public void Dismiss()
+        {
+            if (phase == Phase.Off) return;
+            if (phase == Phase.Armed) { Park(); return; }                  // not up yet: kept readied (never cut off mid-prepare)
+            if (!Showing) { Stop(); return; }
+            onOut = null; outCalled = true; outPending = false; phase = Phase.Leaving;
+        }
+
+        /// <summary>W while the way out plays, or waits to: they stay in. The room's film comes back up over the way out, which
+        /// is held paused, still prepared, for the next S (reloaded, it was not ready again in time and the next S went
+        /// straight out without it). False once they are on their way down already.</summary>
+        public bool StayIn()
+        {
+            if (phase != Phase.Leaving || outCalled) return false;
+            var o = slots[2];
+            if (o != null && o.Vp != null && o.Playing) { o.Vp.Pause(); o.Playing = false; o.Finished = false; }
+            onOut = null; outPending = false; phase = Phase.Rest;
+            Debug.Log("[Ochrebound] home film: they stay in");
             return true;
         }
 
@@ -210,7 +245,7 @@ namespace Ochrebound.Game.World
 
         public void Stop()
         {
-            phase = Phase.Off; cur = next = -1; enterAt = -1f; onOut = null; cue = 0f; outPending = false; fade = 0f;
+            phase = Phase.Off; cur = next = -1; enterAt = -1f; onOut = null; cue = 0f; outPending = false; fade = 0f; parked = false;
             for (int i = 0; i < slots.Length; i++)
             {
                 var s = slots[i]; if (s == null) continue;
@@ -241,6 +276,14 @@ namespace Ochrebound.Game.World
             switch (phase)
             {
                 case Phase.Armed:
+                    if (parked)
+                    {   // let go only once every player has done preparing (or failed), and a moment after
+                        parkedFor += dt;
+                        bool settled = true;
+                        foreach (var sl in slots) if (sl != null && !sl.Prepared && !sl.Failed && !string.IsNullOrEmpty(sl.Vp != null ? sl.Vp.url : null)) settled = false;
+                        if (settled && parkedFor > 2f) { Stop(); Debug.Log("[Ochrebound] home film: put away (the visit turned back)"); }
+                        break;
+                    }
                     if (enterAt < 0f) break;
                     var f = slots[0];
                     if (f.Failed || armedFor > PrepareTimeout + 3.4f)
@@ -321,7 +364,7 @@ namespace Ochrebound.Game.World
             if (glyph != null)
             {
                 float breathe = 0.82f + 0.18f * Mathf.Sin(LiveClock.Time * 2f * Mathf.PI / 3.4f);
-                float ga = phase == Phase.Rest ? 0.8f * cue * breathe : 0f;
+                float ga = phase == Phase.Rest || (phase == Phase.Leaving && !outCalled) ? 0.8f * cue * breathe : 0f;   // (a second S skips the way out)
                 var gc = glyph.color; gc.a = ga; glyph.color = gc;
                 if (glyphShade != null) { var sc = glyphShade.color; sc.a = 0.55f * ga; glyphShade.color = sc; }
             }

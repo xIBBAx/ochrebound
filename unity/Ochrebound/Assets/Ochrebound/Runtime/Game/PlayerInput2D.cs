@@ -28,6 +28,15 @@ namespace Ochrebound.Game
                 return Time.time < quarantineUntil;
             }
         }
+        /// <summary>A lock is held now (the short quarantine after the last one is released aside).</summary>
+        public static bool Locked
+        {
+            get
+            {
+                locks.RemoveWhere(o => o == null || (o is UnityEngine.Object uo && uo == null));
+                return locks.Count > 0;
+            }
+        }
         public static void Lock(object owner) { if (owner != null) locks.Add(owner); }
         public static void Unlock(object owner, float quarantine = 0f)
         {

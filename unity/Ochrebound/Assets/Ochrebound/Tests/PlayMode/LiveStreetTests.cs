@@ -617,6 +617,262 @@ namespace Ochrebound.Tests
             Assert.That(PlayerInput2D.Blocked, Is.False, "the input is hers again");
         }
 
+        // ---- quick hands at the arch and the stair (owner, 3 Dec 2026: "when clicking on W they immediately enter ... when I
+        // immediately do S to come back then it should react properly and instantly come back ... smooth rapid key clicks
+        // should be supported ... with every edge case covered")
+
+        /// <summary>Both kids' drawn feet this frame (their drawing's override, or the body when none).</summary>
+        static Vector2 DrawnAt(PlatformerController b)
+            => b.DrawOverride is Vector3 o ? new Vector2(o.x, o.y) : new Vector2(b.RenderPosition.x, b.RenderPosition.y + b.DepthY);
+
+        /// <summary>The largest step either drawing takes between two frames (a pop or a restart shows as a jump).</summary>
+        sealed class StepWatch
+        {
+            readonly PlatformerController a, b; Vector2 pa, pb; public float Max; public string Where = "";
+            public StepWatch(PlatformerController a, PlatformerController b) { this.a = a; this.b = b; pa = DrawnAt(a); pb = DrawnAt(b); }
+            public void Tick(string label)
+            {
+                Vector2 na = DrawnAt(a), nb = DrawnAt(b);
+                float sa = (na - pa).magnitude, sb = (nb - pb).magnitude;
+                if (sa > Max) { Max = sa; Where = $"{label}: Ishia {pa} -> {na} (override {a.DrawOverride != null}, dt {Time.deltaTime:0.000})"; }
+                if (sb > Max) { Max = sb; Where = $"{label}: Kai {pb} -> {nb} (override {b.DrawOverride != null}, dt {Time.deltaTime:0.000})"; }
+                pa = na; pb = nb;
+            }
+        }
+
+        /// <summary>The home arch: W, and S a moment later while they are still walking to the threshold, turns both round on
+        /// the press's own frame from exactly where they are; they walk back to where they set off, drawn whole, in front of
+        /// the street, the room never shown, the street's input theirs again.</summary>
+        [UnityTest]
+        public IEnumerator QuickWThenSAtTheArchBringsThemStraightBack()
+        {
+            yield return Street(16.8f);
+            yield return MenuThenWander();
+            var home = HomeArch.Instance;
+            var (ishia, kai) = Kids();
+            float ix0 = home.CentreX - 0.6f, kx0 = home.CentreX - 1.8f;
+            ishia.Teleport(new Vector2(ix0, Ground(ix0, ishia)));
+            kai.Teleport(new Vector2(kx0, Ground(kx0, kai)));
+            yield return Frames(40);
+            ix0 = ishia.Position.x; kx0 = kai.Position.x;
+            var iSr = home.IshiaAnim.Sprite; var kSr = home.KaiAnim.Sprite;
+            int iOrder = iSr.sortingOrder, kOrder = kSr.sortingOrder;
+            yield return Tap(kb.wKey);
+            Assert.That(home.State, Is.EqualTo(HomeArch.Stage.In), "W: on their way in");
+            var watch = new StepWatch(ishia, kai);
+            for (float k = 0f; k < 0.3f; k += Time.deltaTime) { yield return null; watch.Tick("in"); }
+            Assert.That(DrawnAt(ishia).x, Is.GreaterThan(ix0 + 0.1f), "she is walking to the threshold");
+            Press(kb.sKey, queueEventOnly: true);
+            int turnedAt = -1;
+            for (int i = 0; i < 4; i++) { yield return null; watch.Tick("turn"); if (turnedAt < 0 && home.State == HomeArch.Stage.Out) turnedAt = i; }
+            Release(kb.sKey, queueEventOnly: true);
+            Assert.That(turnedAt, Is.InRange(0, 1), "S turns them round on its own frame, not after the way in");
+            for (float k = 0f; k < 3f && home.State != HomeArch.Stage.Street; k += Time.deltaTime) { yield return null; watch.Tick("back"); }
+            Assert.That(home.State, Is.EqualTo(HomeArch.Stage.Street), "back in the street about as fast as they walked in");
+            Assert.That(ishia.Position.x, Is.EqualTo(ix0).Within(0.06f), "she is back where she set off");
+            Assert.That(kai.Position.x, Is.EqualTo(kx0).Within(0.06f), "Kai is back where he stood");
+            Assert.That(watch.Max, Is.LessThan(0.12f), $"no jump on the way in, the turn or the way back ({watch.Max:0.000} m at {watch.Where})");
+            Assert.That(iSr.enabled && kSr.enabled && iSr.color.a > 0.99f && kSr.color.a > 0.99f, Is.True, "both drawn whole");
+            Assert.That(iSr.sortingOrder == iOrder && kSr.sortingOrder == kOrder, Is.True, "in front of the street");
+            Assert.That(home.Occluder.enabled || ishia.DrawOverride != null || kai.DrawOverride != null, Is.False, "nothing left over");
+            var film = HomeFilm.Instance;
+            Assert.That(film == null || !film.Showing, Is.True, "their room never came up over the street");
+            yield return Frames(30);
+            Assert.That(PlayerInput2D.Blocked, Is.False, "the input is hers again");
+            // readied for a visit that turned back: put away once its players are done preparing (never cut off mid-prepare)
+            for (float k = 0f; k < 15f && film != null && !film.Off; k += Time.unscaledDeltaTime) yield return null;
+            Assert.That(film == null || film.Off, Is.True, "the room's films are put away a moment after");
+        }
+
+        /// <summary>The home arch under quick hands: W and S one after another at every part of the way (the walk to the
+        /// threshold, the turn, the stair, two frames apart), each turning them round on its own frame with never a jump;
+        /// W and S on the same frame change nothing; a W right after they are back is taken; they end in the street whole.</summary>
+        [UnityTest]
+        public IEnumerator RapidWAndSAtTheArchTurnThemRoundEveryTime()
+        {
+            yield return Street(16.8f);
+            yield return MenuThenWander();
+            var home = HomeArch.Instance;
+            var (ishia, kai) = Kids();
+            ishia.Teleport(new Vector2(home.CentreX - 0.4f, Ground(home.CentreX - 0.4f, ishia)));
+            kai.Teleport(new Vector2(home.CentreX - 1.6f, Ground(home.CentreX - 1.6f, kai)));
+            yield return Frames(40);
+            var watch = new StepWatch(ishia, kai);
+            IEnumerator Wait(float s, string label) { for (float k = 0f; k < s; k += Time.deltaTime) { yield return null; watch.Tick(label); } }
+            IEnumerator PressAndCheck(UnityEngine.InputSystem.Controls.ButtonControl key, HomeArch.Stage want, string why)
+            {
+                Press(key, queueEventOnly: true);
+                int at = -1;
+                for (int i = 0; i < 3; i++) { yield return null; watch.Tick(why); if (at < 0 && home.State == want) at = i; }
+                Release(key, queueEventOnly: true); yield return null; watch.Tick(why);
+                Assert.That(at, Is.InRange(0, 1), $"{why}: on the press's own frame (state {home.State})");
+            }
+            yield return PressAndCheck(kb.wKey, HomeArch.Stage.In, "W");
+            yield return Wait(0.5f, "walk in");
+            yield return PressAndCheck(kb.sKey, HomeArch.Stage.Out, "S on the walk in");
+            yield return Wait(0.15f, "walk back");
+            yield return PressAndCheck(kb.wKey, HomeArch.Stage.In, "W on the walk back");
+            yield return Wait(0.9f, "the turn");
+            yield return PressAndCheck(kb.sKey, HomeArch.Stage.Out, "S in the turn");
+            yield return PressAndCheck(kb.wKey, HomeArch.Stage.In, "W two frames later");
+            yield return Wait(1.6f, "the stair");
+            Assert.That(ishia.DrawOverride is Vector3 up && up.y > home.SillY, Is.True, "she is on the alley's stair");
+            yield return PressAndCheck(kb.sKey, HomeArch.Stage.Out, "S on the stair");
+            yield return PressAndCheck(kb.wKey, HomeArch.Stage.In, "W on the stair, two frames later");
+            yield return PressAndCheck(kb.sKey, HomeArch.Stage.Out, "S again, two frames later");
+            // W and S on one frame: nothing changes
+            var before = home.State;
+            InputSystem.QueueStateEvent(kb, new UnityEngine.InputSystem.LowLevel.KeyboardState(UnityEngine.InputSystem.Key.W, UnityEngine.InputSystem.Key.S));
+            yield return null; watch.Tick("W+S"); yield return null; watch.Tick("W+S");
+            InputSystem.QueueStateEvent(kb, new UnityEngine.InputSystem.LowLevel.KeyboardState());
+            yield return null; watch.Tick("W+S");
+            Assert.That(home.State, Is.EqualTo(before), "W and S on the same frame change nothing");
+            for (float k = 0f; k < 6f && home.State != HomeArch.Stage.Street; k += Time.deltaTime) { yield return null; watch.Tick("out"); }
+            Assert.That(home.State, Is.EqualTo(HomeArch.Stage.Street), "the last S brought them back to the street");
+            // a W right after they are back (the street's input is handed back 0.2 s later) is theirs
+            yield return Tap(kb.wKey);
+            for (int i = 0; i < 60 && home.State == HomeArch.Stage.Street; i++) yield return null;
+            Assert.That(home.State, Is.EqualTo(HomeArch.Stage.In), "a W the moment they are back takes them in again");
+            yield return Wait(0.3f, "in again");
+            yield return PressAndCheck(kb.sKey, HomeArch.Stage.Out, "S");
+            for (float k = 0f; k < 6f && home.State != HomeArch.Stage.Street; k += Time.deltaTime) { yield return null; watch.Tick("out"); }
+            Assert.That(home.State, Is.EqualTo(HomeArch.Stage.Street));
+            Assert.That(watch.Max, Is.LessThan(0.12f), $"never a jump ({watch.Max:0.000} m at {watch.Where})");
+            var iSr = home.IshiaAnim.Sprite; var kSr = home.KaiAnim.Sprite;
+            Assert.That(iSr.enabled && kSr.enabled && iSr.color.a > 0.99f && kSr.color.a > 0.99f, Is.True, "both drawn whole");
+            Assert.That(home.Occluder.enabled || ishia.DrawOverride != null || kai.DrawOverride != null, Is.False, "nothing left over");
+            Assert.That(Mathf.Abs(kai.Position.x - ishia.Position.x), Is.GreaterThanOrEqualTo(0.84f), "they stand apart");
+            Assert.That(ishia.Embedded(ishia.Position) || kai.Embedded(kai.Position), Is.False);
+            yield return Frames(30);
+            Assert.That(PlayerInput2D.Blocked, Is.False, "the input is hers again");
+            var film = HomeFilm.Instance;                                     // put away once its players are done preparing
+            for (float k = 0f; k < 15f && film != null && !film.Off; k += Time.unscaledDeltaTime) yield return null;
+            Assert.That(film == null || film.Off, Is.True, "the room's films are put away a moment after");
+        }
+
+        /// <summary>Their room: S before it is up brings them out at once (it fades away); from the room fully up S plays the way
+        /// out, W during it keeps them in (the room comes back up), a double tap of S is one S, and a second S skips the way
+        /// out: they come down at once.</summary>
+        [UnityTest]
+        public IEnumerator SFromTheRoomComesBackAtOnceAndWDuringTheWayOutKeepsThemIn()
+        {
+            yield return Street(16.8f);
+            yield return MenuThenWander();
+            var home = HomeArch.Instance; var film = HomeFilm.Instance;
+            Assert.That(film, Is.Not.Null);
+            var (ishia, kai) = Kids();
+            ishia.Teleport(new Vector2(home.CentreX, Ground(home.CentreX, ishia)));
+            kai.Teleport(new Vector2(home.CentreX - 1.2f, Ground(home.CentreX - 1.2f, kai)));
+            yield return Frames(40);
+            yield return Tap(kb.wKey);
+            for (int i = 0; i < 900 && home.State != HomeArch.Stage.Inside; i++) yield return null;
+            Assert.That(home.State, Is.EqualTo(HomeArch.Stage.Inside), "W took them home");
+            Assert.That(film.FullyUp, Is.False, "the room is not up yet");
+            yield return Tap(kb.sKey);
+            Assert.That(home.State, Is.EqualTo(HomeArch.Stage.Out), "S before the room is up: out at once, no waiting on it");
+            for (float k = 0f; k < 6f && home.State != HomeArch.Stage.Street; k += Time.deltaTime) yield return null;
+            Assert.That(home.State, Is.EqualTo(HomeArch.Stage.Street), "back in the street");
+            Assert.That(film.Showing, Is.False, "nothing of the room over the street");
+            // a full visit: the room up, S, then W during the way out
+            yield return Frames(30);
+            ishia.Teleport(new Vector2(home.CentreX, Ground(home.CentreX, ishia)));
+            yield return Frames(20);
+            yield return Tap(kb.wKey);
+            for (int i = 0; i < 900 && home.State != HomeArch.Stage.Inside; i++) yield return null;
+            for (float k = 0f; k < 12f && !film.FullyUp; k += Time.unscaledDeltaTime) yield return null;
+            Assert.That(film.FullyUp, Is.True, "the room's film is up");
+            yield return Tap(kb.sKey);
+            Assert.That(film.LeavingNow, Is.True, "S from the room plays the way out");
+            for (float k = 0f; k < 0.6f; k += Time.unscaledDeltaTime) yield return null;
+            yield return Tap(kb.wKey);
+            Assert.That(film.LeavingNow, Is.False, "W during the way out: they stay in");
+            Assert.That(home.State, Is.EqualTo(HomeArch.Stage.Inside));
+            for (float k = 0f; k < 4f && !film.FullyUp; k += Time.unscaledDeltaTime) yield return null;
+            Assert.That(film.FullyUp, Is.True, "the room comes back up");
+            // a double tap: two presses a frame apart (well within 0.2 s) are one S
+            float tap0 = Time.unscaledTime;
+            Press(kb.sKey, queueEventOnly: true); yield return null; Release(kb.sKey, queueEventOnly: true); yield return null;
+            Press(kb.sKey, queueEventOnly: true); yield return null; Release(kb.sKey, queueEventOnly: true); yield return null;
+            Assert.That(Time.unscaledTime - tap0, Is.LessThan(0.2f), "the two presses came within the double-tap window");
+            Assert.That(film.LeavingNow, Is.True, "S: the way out again");
+            Assert.That(home.State, Is.EqualTo(HomeArch.Stage.Inside), "a double tap does not skip the way out");
+            for (float k = 0f; k < 0.3f; k += Time.unscaledDeltaTime) yield return null;
+            yield return Tap(kb.sKey);
+            Assert.That(home.State, Is.EqualTo(HomeArch.Stage.Out), "a second S skips the way out: they come down at once");
+            for (float k = 0f; k < 6f && home.State != HomeArch.Stage.Street; k += Time.deltaTime) yield return null;
+            Assert.That(home.State, Is.EqualTo(HomeArch.Stage.Street), "back in the street");
+            for (float k = 0f; k < 2f && film.Showing; k += Time.unscaledDeltaTime) yield return null;
+            Assert.That(film.Showing, Is.False, "the room has faded away");
+            var iSr = home.IshiaAnim.Sprite; var kSr = home.KaiAnim.Sprite;
+            Assert.That(iSr.enabled && kSr.enabled && iSr.color.a > 0.99f && kSr.color.a > 0.99f, Is.True, "both drawn whole");
+            Assert.That(Mathf.Abs(kai.Position.x - ishia.Position.x), Is.GreaterThanOrEqualTo(0.85f), "they stand apart");
+            yield return Frames(30);
+            Assert.That(PlayerInput2D.Blocked, Is.False, "the input is hers again");
+        }
+
+        /// <summary>The dye-makers' stair under quick hands: S on the treads brings them straight back to where they set off,
+        /// quick W and S turn them round each time; S at the top works before the view has settled, W while the view turns
+        /// back takes them up again; they end in the street with her own walk, the camera and the input as they were.</summary>
+        [UnityTest]
+        public IEnumerator QuickWAndSOnTheStairTurnThemRoundEveryTime()
+        {
+            yield return Street(43.1f);
+            yield return MenuThenWander();
+            var path = DepthClimbPath.Instance;
+            var (ishia, kai) = Kids();
+            float ix0 = path.FootX - 0.6f, kx0 = path.FootX - 1.8f;
+            ishia.Teleport(new Vector2(ix0, Ground(ix0, ishia)));
+            kai.Teleport(new Vector2(kx0, Ground(kx0, kai)));
+            yield return Frames(40);
+            ix0 = ishia.Position.x; kx0 = kai.Position.x;
+            var filter0 = ishia.Filter;
+            var watch = new StepWatch(ishia, kai);
+            yield return Tap(kb.wKey);
+            for (int i = 0; i < 400 && !(ishia.DrawOverride is Vector3 d && d.y > path.Bottom.y + 0.3f); i++) { yield return null; watch.Tick("up"); }
+            Assert.That(ishia.DrawOverride is Vector3 up && up.y > path.Bottom.y + 0.3f, Is.True, "she is on the treads");
+            Press(kb.sKey, queueEventOnly: true);
+            int at = -1;
+            for (int i = 0; i < 3; i++) { yield return null; watch.Tick("turn"); if (at < 0 && path.Direction < 0) at = i; }
+            Release(kb.sKey, queueEventOnly: true);
+            Assert.That(at, Is.InRange(0, 1), "S on the treads turns them round on its own frame");
+            for (float k = 0f; k < 6f && path.State != DepthClimbPath.Stage.Street; k += Time.deltaTime) { yield return null; watch.Tick("back"); }
+            Assert.That(path.State, Is.EqualTo(DepthClimbPath.Stage.Street), "back in the street");
+            Assert.That(ishia.Position.x, Is.EqualTo(ix0).Within(0.06f), "where she set off");
+            Assert.That(kai.Position.x, Is.EqualTo(kx0).Within(0.06f), "Kai where he stood");
+            Assert.That(ishia.DrawOverride == null && kai.DrawOverride == null, Is.True);
+            // quick presses on the way up, then all the way to the top
+            yield return Tap(kb.wKey);
+            for (float k = 0f; k < 0.4f; k += Time.deltaTime) { yield return null; watch.Tick("up 2"); }
+            yield return Tap(kb.sKey);
+            Assert.That(path.Direction, Is.EqualTo(-1), "S: back down");
+            yield return Tap(kb.wKey);
+            Assert.That(path.Direction, Is.EqualTo(1), "W two frames later: up again");
+            for (float k = 0f; k < 12f && path.State != DepthClimbPath.Stage.Top; k += Time.deltaTime) { yield return null; watch.Tick("up 3"); }
+            Assert.That(path.State, Is.EqualTo(DepthClimbPath.Stage.Top), "at the top");
+            Assert.That(watch.Max, Is.LessThan(0.12f), $"never a jump on the stair ({watch.Max:0.000} m at {watch.Where})");
+            // S at once, while the view still rises; then W while it turns back
+            yield return Tap(kb.sKey);
+            Assert.That(path.State, Is.EqualTo(DepthClimbPath.Stage.Down), "S at the top works before the view has settled");
+            for (float k = 0f; k < 0.4f; k += Time.unscaledDeltaTime) yield return null;
+            yield return Tap(kb.wKey);
+            Assert.That(path.State == DepthClimbPath.Stage.Top || path.Direction < 0, Is.True,
+                "W while the view turns back (or they have set off down the landing): turned round at once");
+            for (float k = 0f; k < 6f && path.State != DepthClimbPath.Stage.Top; k += Time.deltaTime) yield return null;
+            Assert.That(path.State, Is.EqualTo(DepthClimbPath.Stage.Top), "back on the landing where they stood, the view comes up again");
+            for (float k = 0f; k < 12f && !(path.Vista == null || (path.Vista.OnParapet && path.Vista.K >= 1f)); k += Time.unscaledDeltaTime) yield return null;
+            if (path.Vista != null) Assert.That(path.Vista.OnParapet && path.Vista.K >= 1f, Is.True, "the parapet's view is up");
+            yield return Frames(20);
+            yield return Tap(kb.sKey);
+            for (float k = 0f; k < 20f && path.State != DepthClimbPath.Stage.Street; k += Time.deltaTime) yield return null;
+            Assert.That(path.State, Is.EqualTo(DepthClimbPath.Stage.Street), "S brought them down");
+            Assert.That(ishia.Filter, Is.SameAs(filter0), "her own walk is hers again (the parapet's limits gone)");
+            Assert.That(CameraFocus.XOverride.HasValue, Is.False, "the camera follows her again");
+            Assert.That(ishia.Embedded(ishia.Position) || kai.Embedded(kai.Position), Is.False);
+            Assert.That(Mathf.Abs(kai.Position.x - ishia.Position.x), Is.GreaterThanOrEqualTo(0.84f), "they stand apart");
+            yield return Frames(30);
+            Assert.That(PlayerInput2D.Blocked, Is.False, "the input is hers again");
+        }
+
         /// <summary>(29 Nov 2026, owner: "they cannot go to the absolute left") the street's west end is the painting's own
         /// edge, past the print shop's front.</summary>
         /// <summary>(2 Dec 2026, owner: "a teleportation speed power ... on multiple clicks the fast teleportation should happen
