@@ -432,7 +432,7 @@ Lightweight, environmental and all within the approved Stage 0 scope. No dialogu
 | Three Pillars: one warm door, two shutters that tick and dim on approach | Upper terrace | The tools, the order, the locks |
 | *To the world, for the world.* cut into the stone lintel of the Pillar stair, worn by hands | Pillar stair | The Ochre Oath; the last line of the game |
 | Inspection one-liners that differ for Ishia and Kai | ~6 objects | Character through observation, not exposition |
-| A press (click, Shift, a tap) stitches both kids three strides on; they come apart into the page's grain and back, Kai a beat after her | The street (Hero Frame) | The binding thread; Noor's craft; the fire |
+| A press (click, Q, a tap) stitches both kids three strides on; they come apart into the page's grain and back, Kai a beat after her | The street (Hero Frame) | The binding thread; Noor's craft; the fire |
 
 Inspection lines (the only written lines in M1):
 

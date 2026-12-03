@@ -12,7 +12,7 @@ namespace Ochrebound.Game.World
     /// metres along the street at once, Kai keeping his place beside her, and StitchPixels draws them coming apart into
     /// the page's grain and back together. Presses made while a stitch is still settling wait their turn (up to two), so
     /// quick clicks chain stitch after stitch, about four a second.
-    ///   Which way: a click toward the side of her it lands on; Shift (pad: right shoulder) the way the stick points, else
+    ///   Which way: a click toward the side of her it lands on; Q (pad: right shoulder) the way the stick points, else
     ///   the way she faces; a tap on the street on a touch screen, toward the tap.
     ///   Where: never through a wall (the box lifted 0.95 m: over the market terraces' 0.8 m lips, not through a house),
     ///   onto stone found within 1.15 m above and 1.6 m below the feet, the whole box clear, the middle of it on stone;
@@ -98,7 +98,7 @@ namespace Ochrebound.Game.World
         {
             if (MenuRoot.Blocking || PlayerInput2D.Blocked || WorldPauseClock.Paused || Time.timeScale < 0.5f) return false;
             if (HomeArch.Instance != null && HomeArch.Instance.State != HomeArch.Stage.Street) return false;
-            if (DepthClimbPath.Busy || StreetExpression.Busy) return false;
+            if (DepthClimbPath.Busy || StreetExpression.Busy || ViewfinderMode.Active) return false;   // (the Viewfinder: Q zooms, a click frames)
             if (VistaOverlookZone.Instance != null && VistaOverlookZone.Instance.OnParapet) return false;
             if (ishia.DrawOverride != null || (kai != null && kai.DrawOverride != null)) return false;
             return true;
@@ -112,7 +112,7 @@ namespace Ochrebound.Game.World
             // the hint, once: after 2.5 s of walking (the web page's loading cover lifts long after the street is free,
             // so time alone told it to no one), and never to a player who has already found the stitch
             if (!told && ishia.Model != null && Mathf.Abs(ishia.Model.Velocity.X) > 0.3f) walkedFor += Time.unscaledDeltaTime;
-            if (!told && walkedFor > 2.5f) { told = true; Postcard.Whisper((TouchInput.Active ? "Tap the street" : "Click, or Shift") + "  ·  Noor's thimbles carry them a stitch ahead"); }
+            if (!told && walkedFor > 2.5f) { told = true; Postcard.Whisper((TouchInput.Active ? "Tap the street" : "Click, or Q") + "  ·  Noor's thimbles carry them a stitch ahead"); }
             int dir = 0; bool pressed = false;
             var mouse = Mouse.current;
             bool click = mouse != null && mouse.leftButton.wasPressedThisFrame;

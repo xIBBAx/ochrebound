@@ -624,7 +624,7 @@ namespace Ochrebound.Tests
         /// drawings come apart into cells and back (the sprite hidden meanwhile, whole again after); quick presses chain;
         /// the west end's wall stops a stitch at the painting's edge; nothing happens in the pause.</summary>
         [UnityTest]
-        public IEnumerator ShiftStitchesThemAlongInCellsAndQuickPressesChain()
+        public IEnumerator QStitchesThemAlongInCellsAndQuickPressesChain()
         {
             yield return Street(22f);
             yield return MenuThenWander();
@@ -635,7 +635,7 @@ namespace Ochrebound.Tests
             Press(kb.dKey, queueEventOnly: true);
             for (float k = 0f; k < 0.4f; k += Time.deltaTime) yield return null;
             float x0 = ishia.Position.x, k0 = kai.Position.x; int s0 = st.Stitches;
-            yield return Tap(kb.leftShiftKey);
+            yield return Tap(kb.qKey);
             Assert.That(st.Stitches, Is.EqualTo(s0 + 1), "one press, one stitch");
             Assert.That(ishia.Position.x - x0, Is.InRange(2.9f, 3.3f), "a stitch is three strides (and the few frames' walk)");
             Assert.That(kai.Position.x - k0, Is.InRange(2.6f, 3.6f), "Kai comes along");
@@ -650,7 +650,7 @@ namespace Ochrebound.Tests
             Assert.That(st.IshiaPixels.Active, Is.False);
             // quick presses: three taps two frames apart all go, one after the other
             float x1 = ishia.Position.x; int s1 = st.Stitches;
-            for (int i = 0; i < 3; i++) { yield return Tap(kb.leftShiftKey); yield return null; }
+            for (int i = 0; i < 3; i++) { yield return Tap(kb.qKey); yield return null; }
             for (float k = 0f; k < 1.6f; k += Time.deltaTime) yield return null;
             Assert.That(st.Stitches, Is.EqualTo(s1 + 3), "every quick press is a stitch, in turn");
             Assert.That(ishia.Position.x - x1, Is.GreaterThan(8.5f), "nine metres on (and the walk)");
@@ -663,7 +663,7 @@ namespace Ochrebound.Tests
             // (a frame between: the fixture queues a whole keyboard state per press, so two presses queued in one frame
             // keep only the second)
             Press(kb.aKey, queueEventOnly: true); yield return null; yield return null;
-            yield return Tap(kb.leftShiftKey);
+            yield return Tap(kb.qKey);
             Release(kb.aKey, queueEventOnly: true);
             for (float k = 0f; k < 0.8f; k += Time.deltaTime) yield return null;
             Assert.That(ishia.Position.x, Is.InRange(0.55f, 2.3f), $"west, as far as the edge lets her (stitches {st.Stitches}, last {st.LastTravel}, {st.LastWhy})");
@@ -673,7 +673,7 @@ namespace Ochrebound.Tests
             yield return Tap(kb.escapeKey);
             for (float k = 0f; k < 0.5f; k += Time.unscaledDeltaTime) yield return null;
             int s2 = st.Stitches; float x2 = ishia.Position.x;
-            yield return Tap(kb.leftShiftKey);
+            yield return Tap(kb.qKey);
             Assert.That(st.Stitches, Is.EqualTo(s2), "no stitch in the pause"); Assert.That(ishia.Position.x, Is.EqualTo(x2));
             yield return Tap(kb.escapeKey);
             for (float k = 0f; k < 0.5f; k += Time.unscaledDeltaTime) yield return null;
