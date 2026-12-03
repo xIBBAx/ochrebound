@@ -1,9 +1,0 @@
-{
-  "name": "ochrebound-page-stitch",
-  "private": true,
-  "description": "Builds tools/web/menu/page_stitch.js (the title page's stitch, driven by Anime.js v5)",
-  "devDependencies": {
-    "animejs": "5.0.0",
-    "esbuild": "0.25.12"
-  }
-}

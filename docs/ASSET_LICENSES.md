@@ -118,5 +118,4 @@ brief's references were read for technique only, and no outside code or art was 
 
 | Library | Terms | How it is used |
 |---|---|---|
-| Anime.js 5.0.0 (Julian Garnier, https://animejs.com) | MIT | The title page's stitch (2 Dec 2026). `tools/web/stitch/build.sh` tree-shakes it (esbuild, both pinned in `tools/web/stitch/package-lock.json`) with `page_stitch.src.js` into `tools/web/menu/page_stitch.js`, whose header carries the full MIT notice. Used: one timeline with labels, the `steps(3)` ease, a seeded grid `stagger` and `createSeededRandom`. Served from the site, fetched only after the first press. |
 | @pmndrs/detect-gpu 6.0.32 | MIT | `tools/web/vendor/detect-gpu` (unmodified, see its SOURCE.txt): the page's hardware probe, benchmarks served from the site. |

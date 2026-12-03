@@ -39,10 +39,11 @@ namespace Ochrebound.Game
             Interact.AddBinding("<Keyboard>/e");
             Interact.AddBinding("<Gamepad>/buttonWest");
             // the thimbles (owner, 2 Dec 2026: "on multiple clicks ... the fast teleportation should happen again and again"):
-            // every press is one stitch, a click toward the side clicked; Shift and a pad's right shoulder toward the way
-            // they face or the stick points (keyboard first: the Controls page rebinds a row's first binding)
+            // every press is one stitch, a click toward the side clicked; Q and a pad's right shoulder toward the way
+            // they face or the stick points (keyboard first: the Controls page rebinds a row's first binding). Not Shift
+            // (owner, 3 Dec 2026): five quick Shift presses open Windows' Sticky Keys prompt, which no page can stop
             Stitch = Map.AddAction("Stitch", InputActionType.Button);
-            Stitch.AddBinding("<Keyboard>/leftShift"); Stitch.AddBinding("<Mouse>/leftButton"); Stitch.AddBinding("<Gamepad>/rightShoulder");
+            Stitch.AddBinding("<Keyboard>/q"); Stitch.AddBinding("<Mouse>/leftButton"); Stitch.AddBinding("<Gamepad>/rightShoulder");
             Map.Enable();
         }
 
