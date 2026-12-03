@@ -93,7 +93,7 @@ namespace Ochrebound.Game.World
         public StitchPixels KaiPixels => pk;
 
         PlatformerController ishia, kai;
-        CharacterAnimationDriver ishiaDrawing;
+        CharacterAnimationDriver ishiaDrawing, kaiDrawing;
         Companion kaiCompanion;
         StitchPixels pi, pk;
         ScarfRibbon si, sk;
@@ -130,7 +130,7 @@ namespace Ochrebound.Game.World
             if (ishia == null) { Debug.LogWarning("[Ochrebound] stitch: Ishia is not in the street"); enabled = false; return; }
             ishiaDrawing = ishia.GetComponent<CharacterAnimationDriver>();
             pi = Attach(ishia, out si);
-            if (kai != null) { pk = Attach(kai, out sk); kaiCompanion = kai.GetComponent<Companion>(); }
+            if (kai != null) { pk = Attach(kai, out sk); kaiCompanion = kai.GetComponent<Companion>(); kaiDrawing = kai.GetComponent<CharacterAnimationDriver>(); }
             // every press's work readied now (meshes, the shader compiled, every drawing cut into cells over the next frames)
             pi.Prewarm(ishiaDrawing != null && ishiaDrawing.Anim != null ? ishiaDrawing.Anim.Art : null);
             if (pk != null) { var kd = kai.GetComponent<CharacterAnimationDriver>(); pk.Prewarm(kd != null && kd.Anim != null ? kd.Anim.Art : null); }
@@ -172,8 +172,11 @@ namespace Ochrebound.Game.World
             if (!told && ishia.Model != null && Mathf.Abs(ishia.Model.Velocity.X) > walkingSpeed) walkedFor += Time.unscaledDeltaTime;
             if (!told && walkedFor > hintAfterWalking) { told = true; Postcard.Whisper((TouchInput.Active ? "Tap the street" : "Click, or Q") + "  ·  Noor's thimbles carry them a stitch ahead"); }
             if (!ReadPress(out int pressed)) { Summarise(); return; }
-            // the press's own frame: a rest or a beckon is let go now (the cells cover the change of pose), then the stitch
+            // the press's own frame: a rest or a beckon is let go now, and so is a beat between them (her talking with her
+            // hands, his nod): the cells cover the change of pose; then the stitch
             if (StreetExpression.Busy) StreetExpression.Leave(immediate: true);
+            if (SiblingDirector.Instance != null) SiblingDirector.Instance.Release();
+            else { if (ishiaDrawing != null) ishiaDrawing.EndGestureNow(); if (kaiDrawing != null) kaiDrawing.EndGestureNow(); }
             int way = pressed != 0 ? pressed : Facing();
             whyPressed = pressed; whyWay = way; whyFacing = ishiaDrawing != null ? ishiaDrawing.VisualFacing : 0;
             whyStick = GameControls.Move != null ? GameControls.Move.ReadValue<float>() : 0f;

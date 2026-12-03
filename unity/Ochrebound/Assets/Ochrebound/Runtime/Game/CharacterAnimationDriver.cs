@@ -93,6 +93,17 @@ namespace Ochrebound.Game
         /// <summary>Unwind the gesture back to the standing drawing quickly (the stick or a laugh interrupts it).</summary>
         public void InterruptGesture() { if (gesture != null) BeginUnwind(); }
 
+        /// <summary>End the gesture on this very frame, back on the standing drawing (a stitch carries them off: the stitch's
+        /// cells cover the change of pose, so there is nothing to unwind on screen).</summary>
+        public void EndGestureNow()
+        {
+            if (gesture == null) return;
+            var g = gesture; gesture = null; unwinding = false; gestureT = 0f;
+            if (Body != null) Body.HoldMove = false;
+            Anim.Play("idle", true); Mode = "idle";
+            GestureEnded?.Invoke(g);
+        }
+
         /// <summary>The rewind's pace is fixed when it begins, so the drawing is home in GestureUnwind from wherever the gesture
         /// was (2 Dec 2026: the old pace slowed as it neared home, an exponential that took ~0.65 s from deep in a long
         /// beat while the body was held: in Play mode Ishia ignored the stick for 0.67 s and Kai set off without her).</summary>

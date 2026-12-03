@@ -1305,6 +1305,56 @@ namespace Ochrebound.Tests
             Assert.That(kai.GetComponent<CharacterAnimationDriver>().Gesturing, Is.False, "his too");
         }
 
+        /// <summary>(3 Dec 2026, owner: the stitch in every state, "talking" included) Standing still, Ishia turns back and
+        /// talks with her hands while Kai listens (SiblingDirector's "talk" beat). A press then stitches on its own frame and
+        /// ends the beat on that frame: both drawings back on the standing pose, nothing holding her stick, and Kai's part,
+        /// not yet begun when the press came, never begins (he would nod at no one). Twice: before his part, and mid-beat.</summary>
+        [UnityTest]
+        public IEnumerator TalkingBetweenThemEndsOnTheStitchFrame()
+        {
+            yield return Street(26f);
+            yield return MenuThenWander();
+            var (ishia, kai) = Kids();
+            var st = StitchStep.Instance;
+            var sd = SiblingDirector.Instance;
+            Assert.That(sd, Is.Not.Null, "the siblings' beats are on in the street");
+            var idrv = ishia.GetComponent<CharacterAnimationDriver>();
+            var kdrv = kai.GetComponent<CharacterAnimationDriver>();
+            for (int round = 0; round < 2; round++)
+            {
+                bool began = false;
+                for (float k = 0f; k < 6f && !began; k += Time.deltaTime)
+                {
+                    if (sd.CurrentBeat == null && !idrv.Gesturing && !kdrv.Gesturing) began = sd.Play("talk");
+                    yield return null;
+                }
+                Assert.That(began, Is.True, $"round {round}: Kai stood a step behind her and the talk began");
+                for (float k = 0f; k < 0.5f && !idrv.Gesturing; k += Time.deltaTime) yield return null;
+                Assert.That(idrv.Gesturing, Is.True, $"round {round}: she is talking with her hands");
+                if (round == 1)
+                {
+                    for (float k = 0f; k < 1f && !kdrv.Gesturing; k += Time.deltaTime) yield return null;
+                    Assert.That(kdrv.Gesturing, Is.True, "round 1: he is listening");
+                }
+                else Assert.That(kdrv.Gesturing, Is.False, "round 0: his part has not begun yet");
+                int s0 = st.Stitches, r0 = st.Refused;
+                Press(kb.qKey, queueEventOnly: true); yield return null;
+                Assert.That(st.Stitches + st.Refused, Is.EqualTo(s0 + r0 + 1), $"round {round}: the press acted on its own frame");
+                Assert.That(st.Stitches, Is.EqualTo(s0 + 1), $"round {round}: and stitched (refused {st.Refused - r0})");
+                Assert.That(sd.CurrentBeat, Is.Null, $"round {round}: the beat ended on the press frame");
+                Assert.That(idrv.Gesturing, Is.False, $"round {round}: her hands are down on the press frame");
+                Assert.That(kdrv.Gesturing, Is.False, $"round {round}: his part ended (or never began) on the press frame");
+                Assert.That(ishia.HoldMove, Is.False, $"round {round}: nothing holds her stick");
+                Release(kb.qKey, queueEventOnly: true); yield return null;
+                for (float k = 0f; k < 0.6f; k += Time.deltaTime)
+                {
+                    Assert.That(kdrv.Gesturing && sd.CurrentBeat == null, Is.False, $"round {round}: Kai never starts listening to no one ({k:0.00} s)");
+                    yield return null;
+                }
+                for (float k = 0f; k < 1.2f; k += Time.deltaTime) yield return null;      // the stitch settles, Kai comes alongside
+            }
+        }
+
         /// <summary>(3 Dec 2026) The painted recesses: every listed crop bound to its plate, the shaders given the street's
         /// lens with the tier's steps at full strength, and only the recesses move: rendered with the relief on and off in the
         /// same frame, every pixel that differs lies inside a crop's own rectangle on its plate, and the Door's does differ.</summary>
