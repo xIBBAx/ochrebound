@@ -19,7 +19,9 @@ namespace Ochrebound.Game.World
     [DefaultExecutionOrder(1000)]   // after every drawing, scarf and body has placed itself this frame
     public sealed class StitchPixels : MonoBehaviour
     {
-        public const float OutTime = 0.32f, InDelay = 0.1f, InTime = 0.32f;
+        /// <summary>Seconds the leaving cells take, the arriving cells wait, and the arriving cells take (3 Dec 2026: quicker,
+        /// so a press reads at once and a chain of presses stays legible).</summary>
+        public const float OutTime = 0.28f, InDelay = 0.04f, InTime = 0.26f;
         /// <summary>Share of the stitch the leaving cells travel (the arriving ones come the rest of the way).</summary>
         public const float Reach = 0.55f;
         /// <summary>Cell size (m): ~8 px at the street's 132 px/m at 1080p (blocks of 2, 4 and 8 px); larger on Eco.</summary>
@@ -32,8 +34,6 @@ namespace Ochrebound.Game.World
 
         /// <summary>A stitch is being drawn (from the press until the drawing is whole again).</summary>
         public bool Active { get; private set; }
-        /// <summary>The next stitch may start: the drawing is all but whole where it stands.</summary>
-        public bool ReadyForNext => !Active || InProgress >= 0.8f;
         /// <summary>The arriving cells' progress (0..1; 1 = whole).</summary>
         public float InProgress => Active ? (Time.time - startAt - lag - InDelay) / InTime : 1f;
         /// <summary>Cells in the last arriving drawing (tests: the drawing really was cut up).</summary>
@@ -61,7 +61,11 @@ namespace Ochrebound.Game.World
         int nextOut;
         float startAt = -1f, lag;
         Vector2 travel;
-        bool scarfHidden, spriteHidden;
+        bool scarfHidden, spriteHidden, chained;
+        // boot: every drawing of this child is cut into cells a few a frame, so a press never cuts (allocates) one
+        readonly List<Sprite> toCut = new List<Sprite>(256);
+        int cutAt, warmFrames;
+        const int CutsPerFrame = 6;
 
         // a drawing cut into cells once (sprite-local, unflipped): centres and the sprite's local -> atlas uv map
         sealed class Template { public Vector2[] Centre; public float Half; public Vector3 U, V; }
@@ -115,8 +119,40 @@ namespace Ochrebound.Game.World
             if (!Build(g, travelBy)) { Hide(g); return false; }
             g.On = true; g.Mr.enabled = true;
             inG ??= Make($"{name} stitch (arriving)");
+            chained = Active;                                    // a press while the last stitch still arrives: whole cells
             startAt = Time.time; lag = delay; travel = travelBy; Active = true; Begun++;
             return true;
+        }
+
+        /// <summary>Ready every press's work at boot (StitchStep calls it): the leaving and arriving meshes and renderers made,
+        /// the stitch shader drawn once (unseen) so it is compiled before the first press, every drawing in art queued to
+        /// be cut into cells a few a frame. A press then makes nothing and allocates nothing.</summary>
+        public void Prewarm(CharacterArt art)
+        {
+            if (material == null || Sprite == null || Sprite.sprite == null) return;
+            for (int i = 0; i < outs.Length; i++) outs[i] ??= Make($"{name} stitch (leaving {i})");
+            inG ??= Make($"{name} stitch (arriving)");
+            toCut.Clear(); cutAt = 0;
+            if (art != null)
+                foreach (var c in art.Clips)
+                    if (c != null)
+                        foreach (var d in c.Drawings)
+                            if (d != null && d.Sprite != null && !toCut.Contains(d.Sprite)) toCut.Add(d.Sprite);
+            // the shader's first draw compiles it (a hitch on the web): draw the arriving cells once, fully gone
+            if (Build(inG, Vector2.right)) { Props(inG, -5f, 1f, 1f); inG.Mr.enabled = true; inG.On = true; warmFrames = 2; }
+        }
+
+        void Update()
+        {
+            if (warmFrames > 0 && --warmFrames == 0 && !Active) Hide(inG);
+            if (cutAt >= toCut.Count || Sprite == null) return;
+            float scaleY = Mathf.Max(1e-4f, Mathf.Abs(Sprite.transform.lossyScale.y));
+            int cellKey = Mathf.RoundToInt(Mathf.Log(CellM / scaleY) / Mathf.Log(1.05f));
+            for (int n = 0; n < CutsPerFrame && cutAt < toCut.Count; n++, cutAt++)
+            {
+                var sp = toCut[cutAt];
+                if (!templates.ContainsKey((sp, cellKey))) templates[(sp, cellKey)] = Cut(sp, Mathf.Pow(1.05f, cellKey));
+            }
         }
 
         void LateUpdate()
@@ -139,7 +175,7 @@ namespace Ochrebound.Game.World
             bool scarfOff = now - startAt - lag > 0.02f && pin < 0.9f;
             if (Scarf != null && scarfOff != scarfHidden) { Scarf.forceRenderingOff = scarfOff; scarfHidden = scarfOff; }
             if (Shadow != null) Shadow.Fade = Mathf.Clamp01((pin - 0.4f) / 0.6f);
-            if (Build(inG, travel)) { inG.On = true; inG.Mr.enabled = true; Props(inG, pin, 1f, 0f); CellCount = inG.V.Count / 4; }
+            if (Build(inG, travel)) { inG.On = true; inG.Mr.enabled = true; Props(inG, pin, 1f, chained ? 1f : 0f); CellCount = inG.V.Count / 4; }
             else Hide(inG);
         }
 
@@ -258,13 +294,14 @@ namespace Ochrebound.Game.World
                 int ix1 = Mathf.Clamp(Mathf.FloorToInt((Mathf.Max(a.x, Mathf.Max(c1.x, c2.x)) - x0) / cell), 0, nx - 1);
                 int iy0 = Mathf.Clamp(Mathf.FloorToInt((Mathf.Min(a.y, Mathf.Min(c1.y, c2.y)) - y0) / cell), 0, ny - 1);
                 int iy1 = Mathf.Clamp(Mathf.FloorToInt((Mathf.Max(a.y, Mathf.Max(c1.y, c2.y)) - y0) / cell), 0, ny - 1);
+                // every cell the triangle touches at all (3 Dec 2026: five sample points dropped the cells a hair tip or a
+                // boot sole only partly covers, and the drawing in cells lost its top and bottom in a straight line)
                 for (int iy = iy0; iy <= iy1; iy++)
                     for (int ix = ix0; ix <= ix1; ix++)
                     {
                         int id = iy * nx + ix; if (keep[id]) continue;
-                        float cx = x0 + (ix + 0.5f) * cell, cy = y0 + (iy + 0.5f) * cell, q = cell * 0.3f;
-                        if (In(new Vector2(cx, cy), a, c1, c2) || In(new Vector2(cx - q, cy - q), a, c1, c2) || In(new Vector2(cx + q, cy - q), a, c1, c2)
-                            || In(new Vector2(cx - q, cy + q), a, c1, c2) || In(new Vector2(cx + q, cy + q), a, c1, c2)) keep[id] = true;
+                        float bx0 = x0 + ix * cell, by0 = y0 + iy * cell;
+                        if (TriBox(a, c1, c2, bx0, by0, bx0 + cell, by0 + cell)) keep[id] = true;
                     }
             }
             var list = new List<Vector2>(nx * ny / 2);
@@ -274,14 +311,27 @@ namespace Ochrebound.Game.World
             return new Template { Centre = list.ToArray(), Half = cell * 0.5f, U = U, V = V };
         }
 
-        static bool In(Vector2 p, Vector2 a, Vector2 b, Vector2 c)
+        /// <summary>Does triangle abc overlap the box [x0, x1] x [y0, y1]? Separating axes: the box's two and the
+        /// triangle's three edge normals (exact for a triangle and a box).</summary>
+        static bool TriBox(Vector2 a, Vector2 b, Vector2 c, float x0, float y0, float x1, float y1)
         {
-            float d1 = (p.x - b.x) * (a.y - b.y) - (a.x - b.x) * (p.y - b.y);
-            float d2 = (p.x - c.x) * (b.y - c.y) - (b.x - c.x) * (p.y - c.y);
-            float d3 = (p.x - a.x) * (c.y - a.y) - (c.x - a.x) * (p.y - a.y);
-            bool neg = d1 < 0 || d2 < 0 || d3 < 0, pos = d1 > 0 || d2 > 0 || d3 > 0;
-            return !(neg && pos);
+            if (Mathf.Max(a.x, Mathf.Max(b.x, c.x)) < x0 || Mathf.Min(a.x, Mathf.Min(b.x, c.x)) > x1) return false;
+            if (Mathf.Max(a.y, Mathf.Max(b.y, c.y)) < y0 || Mathf.Min(a.y, Mathf.Min(b.y, c.y)) > y1) return false;
+            return !Separates(a, b, c, x0, y0, x1, y1) && !Separates(b, c, a, x0, y0, x1, y1) && !Separates(c, a, b, x0, y0, x1, y1);
         }
+
+        /// <summary>True when the line through edge p-q has the whole box on the side away from the triangle's third vertex.</summary>
+        static bool Separates(Vector2 p, Vector2 q, Vector2 other, float x0, float y0, float x1, float y1)
+        {
+            float nx = -(q.y - p.y), ny = q.x - p.x;
+            float side = nx * (other.x - p.x) + ny * (other.y - p.y);
+            if (Mathf.Abs(side) < 1e-12f) return false;                    // a degenerate triangle separates nothing
+            float s = Mathf.Sign(side);
+            float m = Mathf.Max(Mathf.Max(s * (nx * (x0 - p.x) + ny * (y0 - p.y)), s * (nx * (x1 - p.x) + ny * (y0 - p.y))),
+                                Mathf.Max(s * (nx * (x0 - p.x) + ny * (y1 - p.y)), s * (nx * (x1 - p.x) + ny * (y1 - p.y))));
+            return m < 0f;                                                  // every box corner is beyond the edge
+        }
+
 
         /// <summary>uv[axis] = r.x * x + r.y * y + r.z over the sprite's vertices (normal equations, 3x3).</summary>
         static bool Fit(Vector2[] v, Vector2[] uv, int axis, out Vector3 r)

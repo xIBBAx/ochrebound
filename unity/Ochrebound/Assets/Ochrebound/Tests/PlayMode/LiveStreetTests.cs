@@ -1142,7 +1142,7 @@ namespace Ochrebound.Tests
                 yield return null;
                 if (st.Stitches != seen) { seen = st.Stitches; travels.Add(st.LastTravel); }
             }
-            Assert.That(travels.Count, Is.EqualTo(3), $"three clicks, three stitches (dropped {st.Dropped}, expired {st.Expired}, refused {st.Refused})");
+            Assert.That(travels.Count, Is.EqualTo(3), $"three clicks, three stitches (coalesced {st.Coalesced}, refused {st.Refused})");
             Assert.That(travels[0].x, Is.GreaterThan(0.5f), "right"); Assert.That(travels[1].x, Is.GreaterThan(0.5f), "right");
             Assert.That(travels[2].x, Is.LessThan(-0.5f), "then left, in its turn");
             foreach (var t in travels) Assert.That(Mathf.Abs(t.x), Is.LessThanOrEqualTo(st.Stride + 1e-3f), "never longer than a stitch");
@@ -1168,7 +1168,7 @@ namespace Ochrebound.Tests
             var bad = new List<string>();
             void Hook(string msg, string trace, LogType type) { if (type != LogType.Log) bad.Add($"{type}: {msg}"); }
             for (float k = 0f; k < 0.6f; k += Time.deltaTime) yield return null;
-            int s0 = st.Stitches, d0 = st.Dropped; float longest = 0f, tail = 0f; int lastSeen = st.Stitches;
+            int s0 = st.Stitches, d0 = st.Coalesced; float longest = 0f, tail = 0f; int lastSeen = st.Stitches;
             Application.logMessageReceived += Hook;
             try
             {
@@ -1196,13 +1196,12 @@ namespace Ochrebound.Tests
                     Assert.That(float.IsNaN(ishia.Position.x) || float.IsNaN(ishia.Position.y) || float.IsNaN(kai.Position.x) || float.IsNaN(kai.Position.y), Is.False, $"finite at {t:0.00} s");
                     Assert.That(ishia.Embedded(ishia.Position), Is.False, $"Ishia never in a wall ({ishia.Position}, {t:0.00} s)");
                     Assert.That(kai.Embedded(kai.Position), Is.False, $"Kai never in a wall ({kai.Position}, {t:0.00} s)");
-                    Assert.That(st.Waiting, Is.LessThanOrEqualTo(StitchStep.MaxQueued));
                     if (st.Stitches != lastSeen) { lastSeen = st.Stitches; longest = Mathf.Max(longest, Mathf.Abs(st.LastTravel.x)); }
                 }
                 Release(kb.qKey, queueEventOnly: true); yield return null;
                 Release(mouse.leftButton, queueEventOnly: true); Release(kb.spaceKey, queueEventOnly: true);
                 // the presses still waiting go in their turn, then the last stitch settles: measured, and bounded
-                for (tail = 0f; tail < 4f && (st.Waiting > 0 || st.IshiaPixels.Active || st.KaiPixels.Active); tail += Time.deltaTime) yield return null;
+                for (tail = 0f; tail < 4f && (st.IshiaPixels.Active || st.KaiPixels.Active); tail += Time.deltaTime) yield return null;
                 for (float k = 0f; k < 0.3f; k += Time.deltaTime) yield return null;
             }
             finally { Application.logMessageReceived -= Hook; }
@@ -1210,10 +1209,9 @@ namespace Ochrebound.Tests
             int made = st.Stitches - s0;
             Assert.That(made, Is.GreaterThanOrEqualTo(8), $"it kept stitching through the flood ({made}, refused {st.Refused})");
             Assert.That(made, Is.LessThanOrEqualTo(20), "one at a time: about four a second, never all at once");
-            Assert.That(st.Dropped, Is.GreaterThan(d0), "the flood past the ring was dropped, not piled up");
+            Assert.That(st.Coalesced, Is.GreaterThan(d0), "two devices pressing in one frame are one press");
             Assert.That(longest, Is.LessThanOrEqualTo(st.Stride + 1e-3f), "no stitch longer than Stride");
             Assert.That(bad, Is.Empty, "no warning or error in the flood: " + string.Join(" | ", bad));
-            Assert.That(st.Waiting, Is.EqualTo(0), "nothing left waiting");
             Assert.That(st.IshiaPixels.Active || st.KaiPixels.Active, Is.False, "no stitch still drawing");
             Assert.That(isr.forceRenderingOff || ksr.forceRenderingOff, Is.False, "both drawings whole");
             Assert.That(isr.sharedMaterial == iMat && ksr.sharedMaterial == kMat && isr.color == iCol && ksr.color == kCol, Is.True, "their paint exactly as before");
@@ -1286,7 +1284,7 @@ namespace Ochrebound.Tests
             int s0 = st.Stitches;
             yield return Tap(kb.qKey);
             for (float k = 0f; k < 1.2f && st.Stitches == s0; k += Time.deltaTime) yield return null;
-            Assert.That(st.Stitches, Is.EqualTo(s0 + 1), $"the press during the rest became a stitch (expired {st.Expired})");
+            Assert.That(st.Stitches, Is.EqualTo(s0 + 1), $"the press during the rest became a stitch (refused {st.Refused})");
             Assert.That(StreetExpression.Resting, Is.False, "the rest is over");
             Assert.That(ishia.HoldMove, Is.False, "nothing holds her stick");
             Assert.That(idrv.ForceClip, Is.Null, "no drawing forced on her");

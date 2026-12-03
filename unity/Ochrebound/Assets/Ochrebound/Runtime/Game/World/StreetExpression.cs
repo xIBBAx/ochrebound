@@ -154,14 +154,15 @@ namespace Ochrebound.Game.World
             Debug.Log("[Ochrebound] rest: Ishia and Kai turn to gaze over the quarter");
         }
 
-        /// <summary>Something asks them to go (a stitch press, StitchStep): a rest unwinds to side-on the way a walk unwinds
-        /// it (never a pop), a beckon ends now (both gestures unwind in GestureUnwind, Kai's pending answer is dropped).
-        /// Nothing happens if they are neither resting nor beckoning.</summary>
-        public static void Leave()
+        /// <summary>Something asks them to go. A rest unwinds to side-on the way a walk unwinds it (never a pop), or, with
+        /// immediate (a stitch press, StitchStep: its cells cover the change of pose), is let go in this frame; a beckon ends
+        /// now (both gestures unwind in GestureUnwind, Kai's pending answer is dropped). Nothing happens if they are neither
+        /// resting nor beckoning.</summary>
+        public static void Leave(bool immediate = false)
         {
             var s = Instance;
             if (s == null) return;
-            s.BeginUnwindRest();
+            if (immediate) s.ReleaseRestImmediate(); else s.BeginUnwindRest();
             if (s.beckonTimer > 0f)
             {
                 s.beckonTimer = 0f;
