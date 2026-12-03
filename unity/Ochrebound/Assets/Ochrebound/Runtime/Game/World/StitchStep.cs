@@ -182,6 +182,7 @@ namespace Ochrebound.Game.World
             whyStick = GameControls.Move != null ? GameControls.Move.ReadValue<float>() : 0f;
             LastLatencyFrames = Time.frameCount - pressedFrame;
             if (!Take(way)) Refused++;
+            pi.NotePress(); if (pk != null) pk.NotePress();      // a quick next press is a blink (StitchPixels.RapidWindow)
             Summarise();
         }
 

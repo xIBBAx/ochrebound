@@ -6,6 +6,9 @@
 //   about 2, 4 and 8 px at 1080p), then the cells leave along the stitch, leading edge first, thinning as they go.
 //   In  (_Stitch.y = 1): cells come in from behind along the stitch, leading edge first, settle into place as whole
 //   blocks, and the resolution steps back up to the full drawing.
+//   After (_Stitch.y = 2, a rapid press: 3 Dec 2026): the cells stay put at full resolution (they ARE the drawing) and
+//   fade from opacity _Stitch.z, an afterimage where the child stood; never blocks. _StitchMove.w scales every mode's opacity (a cloud still on
+//   its way when a rapid press comes fades out by it).
 // Mesh: POSITION = the cell's corner (world), TEXCOORD0 = the corner's uv, TEXCOORD1 = (centre uv, centre world xy),
 // TEXCOORD2 = (order along the stitch 0 = leading edge .. 1 = trailing, seed 0..1, corner in the cell 0/1, 0/1),
 // TEXCOORD3 = the cell's uv step across it along its own x and y (du.xy, dv.xy).
@@ -24,7 +27,8 @@ Shader "Ochrebound/Stitch"
     // x: progress (0 .. ~1.15), y: 0 out / 1 in, z: out: the grain already shown when it began (0..1); in: 1 when this
     // arrival follows another stitch at once (chained presses: whole cells, no block grain, so they stay legible), w: cell size (m)
     float4 _Stitch;
-    // xy: the stitch (world, from where they stood to where they stand), z: share of the way the leaving cells travel
+    // xy: the stitch (world, from where they stood to where they stand), z: share of the way the leaving cells travel,
+    // w: opacity scale (1 = as drawn)
     float4 _StitchMove;
 
     // the block count across a cell for a grain (0 = the full drawing: no blocks)
@@ -49,7 +53,12 @@ Shader "Ochrebound/Stitch"
         float seed2 = frac(seed * 7.31 + 0.17), seed3 = frac(seed * 13.7 + 0.53);
         float grain, scale;
         float2 off;
-        if (_Stitch.y < 0.5)
+        if (_Stitch.y > 1.5)
+        {
+            grain = 0.0; off = float2(0.0, 0.0); scale = 1.0;
+            alpha = (half)(_Stitch.z * (1.0 - smoothstep(0.0, 1.0, P)));        // z: the afterimage's opacity at first
+        }
+        else if (_Stitch.y < 0.5)
         {
             grain = saturate(_Stitch.z + P / 0.34);
             float t0 = 0.34 + 0.4 * k + 0.1 * seed;             // the leading edge goes first, once all is blocks
@@ -74,6 +83,7 @@ Shader "Ochrebound/Stitch"
             alpha = (half)smoothstep(0.0, 0.35, q);
             grain = (1.0 - saturate(_Stitch.z)) * (1.0 - saturate((P - 0.62) / 0.33));
         }
+        alpha *= (half)saturate(_StitchMove.w);
         float2 c = centre + off;
         positionOS.xy = c + (corner - centre) * scale;
         blocks = StitchBlocks(grain);
