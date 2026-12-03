@@ -245,6 +245,8 @@
   .still .run .stones, .still .run .arch, .still .run .vault, .still .titan { animation: none; }
   .still .run .arch, .still .run .dust, .still .run .wind { display: none; }
   .still .titan { transform: translate3d(-50%, 0, 0); }
+  .still .acro { display: none; }
+  .still .acro-on .vault { display: block; }
   /* the genuine pause (3 Dec 2026, owner: "trigger Ishia loader on every real wait"): Ishia on a soft vellum glow in the
      middle of the game, only while the page really stalls (the script's dead-man's switch), never on a hidden tab */
   #pause { position: fixed; inset: 0; z-index: 7; display: grid; place-content: center; justify-items: center; pointer-events: none; opacity: 0;
@@ -391,6 +393,7 @@
 <div class="layer" id="gold" hidden><div class="titan"></div><div class="swift"><i></i></div><div class="run" id="grun"><div class="track"><span class="stones"></span><span class="arch"></span></div><div class="vault"><div class="runner"><i></i></div></div><b></b><b></b><b></b><span class="dust"></span><span class="dust"></span><span class="wind"></span><span class="wind"></span></div><i><b id="bar"></b></i><div id="glines" aria-hidden="true"><em>Inking the Basin…</em><em>Waking the Aqueducts…</em><em>Opening the Ledger…</em></div></div>
 <div id="pause" aria-hidden="true"><div class="titan"></div><div class="run"><div class="track"><span class="stones"></span><span class="arch"></span></div><div class="vault"><div class="runner"><i></i></div></div><b></b><b></b><b></b><span class="dust"></span><span class="dust"></span><span class="wind"></span><span class="wind"></span></div><p id="pline"></p></div>
 <div id="busy" role="status" aria-label="Working"><svg viewBox="0 0 26 26" width="26" height="26" aria-hidden="true"><path d="M13.00 2.45 L14.15 2.54 L15.27 2.76 L16.36 3.09 L17.41 3.54 L18.40 4.10 L19.32 4.77 L20.16 5.52 L20.91 6.36 L21.56 7.28 L22.11 8.26 L22.54 9.29 L22.87 10.36 L23.07 11.45 L23.15 12.56 L23.11 13.66 L22.95 14.75 L22.68 15.82 L22.29 16.85 L21.79 17.82 L21.19 18.74 L20.50 19.58 L19.72 20.33 L18.87 21.00 L17.95 21.57 L16.98 22.03 L15.96 22.39 L14.92 22.63 L13.85 22.76 L12.79 22.77 L11.73 22.66 L10.69 22.44 L9.68 22.11 L8.72 21.68 L7.81 21.14 L6.97 20.51 L6.21 19.79 L5.53 19.00 L4.94 18.14 L4.44 17.22 L4.06 16.26 L3.78 15.26 L3.60 14.24 L3.55 13.21 L3.60 12.18 L3.76 11.16 L4.03 10.17 L4.41 9.22 L4.88 8.31 L5.18 8.49 L4.75 9.37 L4.42 10.29 L4.19 11.25 L4.07 12.22 L4.06 13.20 L4.15 14.16 L4.35 15.12 L4.65 16.04 L5.05 16.92 L5.55 17.75 L6.12 18.52 L6.78 19.22 L7.51 19.84 L8.30 20.38 L9.14 20.83 L10.02 21.18 L10.94 21.43 L11.87 21.58 L12.81 21.63 L13.75 21.57 L14.67 21.41 L15.57 21.16 L16.44 20.81 L17.25 20.36 L18.01 19.84 L18.71 19.23 L19.34 18.56 L19.88 17.82 L20.34 17.03 L20.71 16.19 L20.99 15.33 L21.17 14.44 L21.25 13.54 L21.23 12.64 L21.12 11.75 L20.91 10.88 L20.60 10.04 L20.21 9.25 L19.74 8.50 L19.19 7.81 L18.57 7.19 L17.88 6.64 L17.15 6.17 L16.37 5.78 L15.55 5.49 L14.71 5.28 L13.86 5.17 L13.00 5.15 Z" fill="#1e1410" fill-opacity=".86"/><circle cx="10.77" cy="4.07" r="1.9" fill="#9a3b22"/></svg></div>
+<script src="menu/acrobat.js"></script>
 <script>
 (() => {
   "use strict";
@@ -1453,12 +1456,16 @@
     hw.ctxLost = true;
     try { sessionStorage.setItem("ochre.ctx_lost", "1"); } catch (err) { console.warn("Ochrebound: could not store graphics recovery flag: " + err); }
     console.warn("Ochrebound: the graphics device was lost");
+    $("cv").style.visibility = "hidden";                                // the card rests on the night, never on a dead frame
     $("lost").hidden = false; $("l-reload").focus();
   }, false);
+  // the browser hands back a fresh context, but the engine cannot rebuild its picture in one (its textures, buffers and
+  // shaders belonged to the lost one: hiding the card here left a blank canvas, measured 3 Dec 2026 on the live build).
+  // The card stays and Reload brings the street back through Ishia's loader, on the safer settings the flag asks for.
   $("cv").addEventListener("webglcontextrestored", () => {
     hw.ctxLost = true;
-    $("lost").hidden = true;
-    console.info("Ochrebound: the graphics device recovered; stepping down cleanly");
+    $("cv").style.visibility = "hidden"; $("lost").hidden = false; $("l-reload").focus();
+    console.info("Ochrebound: the graphics device came back; Reload redraws the street on safer settings");
     recomputeEnv(true);
   }, false);
   $("l-reload").addEventListener("click", () => location.reload());
@@ -1482,6 +1489,18 @@
       padStart();
     }
   });
+
+  // the acrobat (3 Dec 2026, owner: "Ishia should do butter smooth acrobatics, every action unique, at least 7, like
+  // Vector's stances; the actual shadow Ishia, not a stickman"): her parkour, from real motion capture, built into every place
+  // her runner shows (the first paint, the gold cover, the genuine pause). Compositor animations from one start time: she
+  // keeps moving while the engine downloads and compiles. Reduced Motion and Eco keep her still crouch (.still hides it).
+  (function acrobat() {
+    const A = window.OchreAcrobat;
+    if (!A || reduced || !document.timeline || !Element.prototype.animate) return;
+    const go = () => { for (const h of [document.querySelector("#f0 .run"), $("grun"), document.querySelector("#pause .run")]) if (h) A.build(h); };
+    if (A.ready()) go();
+    else A.load("menu/acrobat.json").then(go).catch((e) => console.info("Ochrebound: the acrobat's motion did not load (" + e + "); her run keeps going"));
+  })();
 
   // the fibres drifting in the window light (a dozen specks, generated once)
   if (!reduced) { const f = $("folio"); for (let i = 0; i < 12; i++) { const s = document.createElement("i"); s.className = "fibre";

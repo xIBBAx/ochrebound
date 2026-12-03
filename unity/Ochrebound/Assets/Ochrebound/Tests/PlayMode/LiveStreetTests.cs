@@ -639,6 +639,7 @@ namespace Ochrebound.Tests
             float x0 = ishia.Position.x, k0 = kai.Position.x; int s0 = st.Stitches;
             yield return Tap(kb.qKey);
             Assert.That(st.Stitches, Is.EqualTo(s0 + 1), "one press, one stitch");
+            Assert.That(st.LastLatencyFrames, Is.EqualTo(0), "on the very frame of the press");
             Assert.That(ishia.Position.x - x0, Is.InRange(st.Stride - 0.1f, st.Stride + 0.3f), "a stitch is Stride metres (and the few frames' walk)");
             Assert.That(kai.Position.x - k0, Is.InRange(st.Stride - 0.4f, st.Stride + 0.6f), "Kai comes along");
             Assert.That(Mathf.Abs(ishia.Position.x - kai.Position.x), Is.GreaterThanOrEqualTo(0.84f), "and never lands in her");
@@ -1148,12 +1149,13 @@ namespace Ochrebound.Tests
             foreach (var t in travels) Assert.That(Mathf.Abs(t.x), Is.LessThanOrEqualTo(st.Stride + 1e-3f), "never longer than a stitch");
         }
 
-        /// <summary>(3 Dec 2026, owner: "even if the player clicks teleport every millisecond ... it must never break") A flood:
-        /// first Q and a click in the same frames (two devices, one press), then a press every frame, the way reversed every
-        /// half second, jumps among them; four seconds. Every frame: both bodies finite and never in a wall, never more than
-        /// MaxQueued waiting, no stitch longer than Stride. The flood is capped (presses dropped, not piled up), nothing logs a
-        /// warning or an error, and once it stops both drawings, scarves and shadows are whole and exactly as before, Kai
-        /// keeps his side of her, and they walk and jump as ever.</summary>
+        /// <summary>(3 Dec 2026, owner: "even if the player clicks teleport every millisecond ... it must never break"; then
+        /// "resolve the teleport IMMEDIATELY on that exact click frame ... clicks never pile up or fire late") A flood: first Q
+        /// and a click in the same frames (two devices, one press), then a press every frame, the way reversed every half
+        /// second, jumps among them; four seconds. Every press stitches on its own frame or is refused at a wall; every
+        /// frame both bodies are finite and never in a wall, and no stitch is longer than Stride. Nothing logs a warning or an
+        /// error, nothing stitches after the presses stop, and once the last stitch settles both drawings, scarves and shadows
+        /// are whole and exactly as before, Kai keeps his side of her, and they walk and jump as ever.</summary>
         [UnityTest]
         public IEnumerator AFloodOfPressesNeverBreaksThem()
         {
@@ -1168,7 +1170,7 @@ namespace Ochrebound.Tests
             var bad = new List<string>();
             void Hook(string msg, string trace, LogType type) { if (type != LogType.Log) bad.Add($"{type}: {msg}"); }
             for (float k = 0f; k < 0.6f; k += Time.deltaTime) yield return null;
-            int s0 = st.Stitches, d0 = st.Coalesced; float longest = 0f, tail = 0f; int lastSeen = st.Stitches;
+            int s0 = st.Stitches, d0 = st.Coalesced, r0 = st.Refused, atRelease = 0; float longest = 0f, tail = 0f; int lastSeen = st.Stitches;
             Application.logMessageReceived += Hook;
             try
             {
@@ -1196,19 +1198,20 @@ namespace Ochrebound.Tests
                     Assert.That(float.IsNaN(ishia.Position.x) || float.IsNaN(ishia.Position.y) || float.IsNaN(kai.Position.x) || float.IsNaN(kai.Position.y), Is.False, $"finite at {t:0.00} s");
                     Assert.That(ishia.Embedded(ishia.Position), Is.False, $"Ishia never in a wall ({ishia.Position}, {t:0.00} s)");
                     Assert.That(kai.Embedded(kai.Position), Is.False, $"Kai never in a wall ({kai.Position}, {t:0.00} s)");
-                    if (st.Stitches != lastSeen) { lastSeen = st.Stitches; longest = Mathf.Max(longest, Mathf.Abs(st.LastTravel.x)); }
+                    if (st.Stitches != lastSeen) { lastSeen = st.Stitches; longest = Mathf.Max(longest, Mathf.Abs(st.LastTravel.x)); Assert.That(st.LastLatencyFrames, Is.EqualTo(0), "on the press's own frame"); }
                 }
                 Release(kb.qKey, queueEventOnly: true); yield return null;
                 Release(mouse.leftButton, queueEventOnly: true); Release(kb.spaceKey, queueEventOnly: true);
-                // the presses still waiting go in their turn, then the last stitch settles: measured, and bounded
+                // no press waits: only the last stitch's cells settle, and nothing stitches after the presses stop
+                atRelease = st.Stitches;
                 for (tail = 0f; tail < 4f && (st.IshiaPixels.Active || st.KaiPixels.Active); tail += Time.deltaTime) yield return null;
                 for (float k = 0f; k < 0.3f; k += Time.deltaTime) yield return null;
             }
             finally { Application.logMessageReceived -= Hook; }
-            Assert.That(tail, Is.LessThanOrEqualTo(2f), $"the presses left when the flood stops play out quickly ({tail:0.00} s)");
+            Assert.That(st.Stitches, Is.EqualTo(atRelease), "nothing fired after the presses stopped");
+            Assert.That(tail, Is.LessThanOrEqualTo(0.6f), $"the last stitch settles at once ({tail:0.00} s)");
             int made = st.Stitches - s0;
-            Assert.That(made, Is.GreaterThanOrEqualTo(8), $"it kept stitching through the flood ({made}, refused {st.Refused})");
-            Assert.That(made, Is.LessThanOrEqualTo(20), "one at a time: about four a second, never all at once");
+            Assert.That(made, Is.GreaterThanOrEqualTo(40), $"every press stitched at once ({made} stitches, refused at walls {st.Refused - r0})");
             Assert.That(st.Coalesced, Is.GreaterThan(d0), "two devices pressing in one frame are one press");
             Assert.That(longest, Is.LessThanOrEqualTo(st.Stride + 1e-3f), "no stitch longer than Stride");
             Assert.That(bad, Is.Empty, "no warning or error in the flood: " + string.Join(" | ", bad));

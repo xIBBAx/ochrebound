@@ -275,6 +275,17 @@ namespace Ochrebound.Game.World
             return true;
         }
 
+        /// <summary>The rectangle the cells of a drawing span (sprite-local units) for a cell of side cell: the whole drawing
+        /// lies inside it, or the drawing in cells would lose an edge (tests: every drawing of both children).</summary>
+        public static Rect CellExtent(Sprite sp, float cell)
+        {
+            var t = Cut(sp, cell);
+            if (t == null || t.Centre.Length == 0) return Rect.zero;
+            float x0 = float.PositiveInfinity, y0 = float.PositiveInfinity, x1 = float.NegativeInfinity, y1 = float.NegativeInfinity;
+            foreach (var c in t.Centre) { x0 = Mathf.Min(x0, c.x - t.Half); x1 = Mathf.Max(x1, c.x + t.Half); y0 = Mathf.Min(y0, c.y - t.Half); y1 = Mathf.Max(y1, c.y + t.Half); }
+            return Rect.MinMaxRect(x0, y0, x1, y1);
+        }
+
         /// <summary>Cut a drawing into cells of side cell (sprite-local units), keeping the cells its mesh covers.</summary>
         static Template Cut(Sprite sp, float cell)
         {
