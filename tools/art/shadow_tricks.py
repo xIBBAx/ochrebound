@@ -20,8 +20,8 @@ stride drawing that matches best (body and scarf IoU at the output size; a foot-
 two morph drawings each way (signed distance fields blended a third and two thirds of the way, or at the nearest weight
 that keeps her whole: a straight blend can thin a limb that lies in different places in the two drawings until the foot
 comes off; breaks of a few px are joined back by an ankle capsule). Wholeness: the props' own dark parts that are not her
-(the cart's wheels) are dropped from her ink, and the parked layers sit at opacity 0 (stacked faint layers drew a ghost
-runner behind her). Time: every drawing lasts
+(the cart's wheels) are dropped from her ink, and no layer is ever hidden by opacity: an idle one shows an empty cell or
+steps off its window (stacked faint layers drew a ghost runner; an opacity-0 layer can be culled). Time: every drawing lasts
 whole 60 Hz refreshes (Gemini Neon High): the stride 50 ms, the clip's run 66.7 ms on twos (its 20-frame stride in the
 stride's 0.6 s, so its camera pan is the stones' pace), the trick 33.3 ms on ones, 50 ms of hang time on the three
 highest drawings, 66.7 ms on the landing.
@@ -152,7 +152,17 @@ def keep_body(cov: np.ndarray) -> np.ndarray:
     return cov * grown
 
 
-def drop_prop_ink(rgb: np.ndarray, ink: np.ndarray, rule: tuple[int, int]) -> np.ndarray:
+def her_pieces(ink: np.ndarray) -> np.ndarray:
+    """Her big pieces (islands of at least 6 % of her ink: the scarf can split her in two or three)."""
+    n, lab, stt, _ = cv2.connectedComponentsWithStats((ink > 0.5).astype(np.uint8), connectivity=8)
+    if n <= 1:
+        return np.zeros(ink.shape, bool)
+    areas = stt[1:, cv2.CC_STAT_AREA]
+    return np.isin(lab, 1 + np.nonzero(areas >= 0.06 * areas.sum())[0])
+
+
+def drop_prop_ink(rgb: np.ndarray, ink: np.ndarray, rule: tuple[int, int], far_px: float = 60.0,
+                  beside: np.ndarray | None = None) -> np.ndarray:
     """A prop's own dark parts that keep_body could not tell from her (the cart's black wheels: islands that pass its 3 %
     test whenever the scarf cuts her silhouette in two): islands near the ground (their top within 80 px of the rule),
     under 6 % of her ink, mostly bordering the prop's grey, AND a ring, a round disc standing on the ground (a wheel under
@@ -178,8 +188,10 @@ def drop_prop_ink(rgb: np.ndarray, ink: np.ndarray, rule: tuple[int, int]) -> np
             continue
         # far from all of her: never a part of her (a foot cut off by a post lies a post's width away, 10-20 px; the
         # cart's wheels 250-520 px, one cut by the frame's edge, one at fill 0.498, both missed by the disc test below
-        # and cut by the floor into an arc on the ground: the dive roll's drawings 37 and 39 in build 8)
-        if gap[isl].min() >= 60:
+        # and cut by the floor into an arc on the ground: the dive roll's drawings 37 and 39 in build 8). The distance is
+        # a share of her own height (far_px), and a piece that touches her body one frame before or after (beside) is
+        # kept: a limb can be cut off for a frame, a wheel never sits where she was (Gemini Neon High, 3 Dec 2026)
+        if gap[isl].min() >= far_px and not (beside is not None and (beside & isl).any()):
             drop[k] = far[k] = True
             continue
         x, y, w, h = stt[k, cv2.CC_STAT_LEFT], stt[k, cv2.CC_STAT_TOP], stt[k, cv2.CC_STAT_WIDTH], stt[k, cv2.CC_STAT_HEIGHT]
@@ -333,7 +345,15 @@ def process_clip(path: Path, g: dict, tiles: list[np.ndarray], info: dict, log=p
     rule = clip_rule(fr)
     n = len(fr)
     segs = [segment_clip(f, rule) for f in fr]
-    segs = [(drop_prop_ink(f, i, rule), s_) for f, (i, s_) in zip(fr, segs)]   # the cart's wheels are the cart's
+    # the cart's wheels are the cart's: islands far from her (18 % of her height, her running height being the 90th
+    # percentile of her box over the clip) that do not touch her body in the frame before or after
+    pieces = [her_pieces(i) for i, _ in segs]
+    hts = [int(np.ptp(np.nonzero(p_.any(1))[0])) for p_ in pieces if p_.any()]
+    far_px = FAR_SHARE * float(np.percentile(hts, 90))
+    k9 = np.ones((9, 9), np.uint8)
+    beside = [cv2.dilate((pieces[max(0, j - 1)] | pieces[min(n - 1, j + 1)]).astype(np.uint8), k9) > 0 for j in range(n)]
+    segs = [(drop_prop_ink(f, i, rule, far_px, beside[j]), s_) for j, (f, (i, s_)) in enumerate(zip(fr, segs))]
+    log(f"  {path.name}: her height {np.percentile(hts, 90):.0f} clip px, far islands from {far_px:.0f} px")
     obs = [obstacle_mask(f, i, s, rule) for f, (i, s) in zip(fr, segs)]
     greys, trusts = [o[0] for o in obs], [o[1] for o in obs]
     pans, raw = pan_steps(greys, trusts)
@@ -491,9 +511,6 @@ RUN0, RUN_GAP, RUN_END = 30, 32, 24   # stride drawings before the first trick, 
 STONES_PX_S = 80.0        # the walkway's pace on the plain run (the page's stones)
 ATLAS_MAX = 2048
 GUTTER = 4                # output px between cells (2 css px)
-IDLE = 0                  # a hidden layer's opacity. Not 0.004: seven parked layers (the plain runner and six idle tricks,
-                          # all on a running drawing at her place) summed to a faint runner (5-6 levels) behind the slide
-                          # and the dive roll. Each layer keeps running its own opacity animation, so it stays rasterised.
 
 
 def fmt(v: float) -> str:
@@ -505,10 +522,11 @@ def pct(t: float, L: float) -> str:
     return f"{100.0 * t / L:.4f}%"
 
 
-CACHE_V = "10"            # bump when the tracing or drawing code changes (the cache holds each clip's finished drawings)
+CACHE_V = "11"            # bump when the tracing or drawing code changes (the cache holds each clip's finished drawings)
 BIG = (-88, -28, 304, 168)   # the measuring cell (output px from the runner's frame: x, y, w, h): inside the padded canvas
 
 
+FAR_SHARE = 0.18          # a far island (a prop's, not hers): this share of her height from all her big pieces
 MAX_GAP = 6.0             # output px: the widest break a morph may leave at an ankle and have joined back
 
 
@@ -759,9 +777,14 @@ def build(clips_dir: Path, out: Path, log=print, cache_dir: Path = Path.home() /
         if k_ not in uniq:
             uniq[k_] = len(uniq)
         pmap.append(uniq[k_])
+    empty_c = np.zeros_like(pcells[0])
+    if empty_c.tobytes() not in uniq:                                  # the cell an idle prop layer shows
+        uniq[empty_c.tobytes()] = len(uniq)
+    p_empty = uniq[empty_c.tobytes()]
     ucells = [None] * len(uniq)
     for c, u in zip(pcells, pmap):
         ucells[u] = c
+    ucells[p_empty] = empty_c
     log(f"  props: {len(pcells)} drawings, {len(ucells)} distinct")
     pcells_all, pcells = pcells, ucells
     ppitch_x, ppitch_y = pw + 2, ph + 2
@@ -776,7 +799,7 @@ def build(clips_dir: Path, out: Path, log=print, cache_dir: Path = Path.home() /
     import hashlib
     girl_files = []
     for n_t, (tr, h_) in enumerate(zip(tricks, her)):
-        rr = int(math.ceil(len(h_["cells"]) / h_["cols"]))
+        rr = int(math.ceil((len(h_["cells"]) + 1) / h_["cols"]))         # + the empty cell an idle layer shows
         atl = Image.new("RGBA", (h_["cols"] * h_["px"], rr * h_["py"]), (0, 0, 0, 0))
         for i, c in enumerate(h_["cells"]):
             atl.paste(Image.fromarray(c, "RGBA"), ((i % h_["cols"]) * h_["px"] + GUTTER // 2, (i // h_["cols"]) * h_["py"] + GUTTER // 2))
@@ -877,36 +900,35 @@ def build(clips_dir: Path, out: Path, log=print, cache_dir: Path = Path.home() /
     css.append(f"/* generated by tools/art/shadow_tricks.py: the loader's acrobatics (do not edit by hand) */")
     css.append(f"{sel} .vault, {sel} .arch {{ animation: none; }} {sel} .arch {{ display: none; }}")
     # the stride
+    # (no layer is ever hidden by opacity: idle ones show nothing by transform. Parked layers at opacity 0.004 summed
+    # to a faint runner behind the tricks, and an opacity-0 layer may be culled and its texture evicted by WebKit or
+    # WebRender, popping in late (Gemini Neon High, 3 Dec 2026). The plain runner steps off its own window while a
+    # trick plays: its strip sits one drawing to the right of the mask.)
+    ev = [(tk, j) for (tk, j) in run_keys] + [(t1, None) for (t0, t1) in runs[:-1]]
     kf = []
-    for (tk, j) in run_keys:
-        kf.append(f"{pct(tk, L)} {{ transform: translate3d({-62 * j}px, 0, 0); animation-timing-function: step-end; }}")
+    for (tk, j) in sorted(ev, key=lambda e: (e[0], e[1] is not None)):
+        x = 62 if j is None else -62 * j
+        kf.append(f"{pct(tk, L)} {{ transform: translate3d({x}px, 0, 0); animation-timing-function: step-end; }}")
     kf.append(f"100% {{ transform: translate3d(0, 0, 0); }}")
     css.append(f"@keyframes tk-run {{ {' '.join(kf)} }}")
     css.append(f"{sel} .runner i {{ animation: tk-run {L:.4f}s infinite; }}")
-    vis = []
-    for (t0, t1) in runs:
-        vis.append((t0, 1)); vis.append((t1, 0))
-    kf = []
-    for (tk, v) in vis:
-        kf.append(f"{pct(tk, L)} {{ opacity: {1 if v else IDLE}; animation-timing-function: step-end; }}")
-    css.append(f"@keyframes tk-runv {{ {' '.join(kf)} 100% {{ opacity: 1; }} }}")
-    css.append(f"{sel} .runner {{ animation: tk-runv {L:.4f}s infinite; will-change: opacity; }}")
     # her trick drawings: one window per atlas
     css.append(f"{sel} .tks {{ position: absolute; left: 0; top: 0; width: 62px; height: 56px; pointer-events: none; }}")
     for k, (gf, h_) in enumerate(zip(girl_files, her)):
-        kf_pos, kf_vis = [], []
-        last = None
+        cell_at = lambda i: f"transform: translate3d({-(i % h_['cols']) * h_['px'] // 2 - GUTTER // 4}px, {-(i // h_['cols']) * h_['py'] // 2 - GUTTER // 4}px, 0)"
+        idle = cell_at(len(h_["cells"]))                               # the empty cell after her drawings
+        kf_pos = [f"0% {{ {idle}; animation-timing-function: step-end; }}"]
+        last = False
         for (tk, tn, i) in girl_keys:
             on = tn == k
             if on:
-                kf_pos.append(f"{pct(tk, L)} {{ transform: translate3d({-(i % h_['cols']) * h_['px'] // 2 - GUTTER // 4}px, {-(i // h_['cols']) * h_['py'] // 2 - GUTTER // 4}px, 0); animation-timing-function: step-end; }}")
-            if on != last:
-                kf_vis.append(f"{pct(tk, L)} {{ opacity: {1 if on else IDLE}; animation-timing-function: step-end; }}")
-                last = on
+                kf_pos.append(f"{pct(tk, L)} {{ {cell_at(i)}; animation-timing-function: step-end; }}")
+            elif last:
+                kf_pos.append(f"{pct(tk, L)} {{ {idle}; animation-timing-function: step-end; }}")
+            last = on
+        kf_pos.append(f"100% {{ {idle}; }}")
         css.append(f"@keyframes tk-her{k} {{ {' '.join(kf_pos)} }}")
-        css.append(f"@keyframes tk-her{k}v {{ 0% {{ opacity: {IDLE}; animation-timing-function: step-end; }} {' '.join(kf_vis)} 100% {{ opacity: {IDLE}; }} }}")
-        css.append(f"{sel} .tk{k} {{ position: absolute; left: {h_['ox'] // 2}px; top: {h_['oy'] // 2}px; width: {h_['wc'] // 2}px; height: {h_['hc'] // 2}px; overflow: hidden; contain: strict; "
-                   f"opacity: {IDLE}; will-change: opacity; animation: tk-her{k}v {L:.4f}s infinite; }}")
+        css.append(f"{sel} .tk{k} {{ position: absolute; left: {h_['ox'] // 2}px; top: {h_['oy'] // 2}px; width: {h_['wc'] // 2}px; height: {h_['hc'] // 2}px; overflow: hidden; contain: strict; }}")
         css.append(f"{sel} .tk{k} img {{ position: absolute; left: 0; top: 0; width: {gf['w'] // 2}px; height: {gf['h'] // 2}px; max-width: none; "
                    f"will-change: transform; animation: tk-her{k} {L:.4f}s infinite; }}")
     # the props: a window in the camera's view (its edges fade like haze), the cell gliding along with the world
@@ -916,22 +938,22 @@ def build(clips_dir: Path, out: Path, log=print, cache_dir: Path = Path.home() /
     ptop = (g["ground"] + 1 - y0b) / (2 * g["sy"]) - ph
     css.append(f"{sel} .tpw {{ position: absolute; left: {fmt(cam_l)}px; top: {fmt(ptop)}px; width: {fmt(cam_w)}px; height: {ph}px; overflow: hidden; pointer-events: none; "
                f"-webkit-mask-image: linear-gradient(90deg, transparent, #000 {fade:.1f}%, #000 {100 - fade:.1f}%, transparent); mask-image: linear-gradient(90deg, transparent, #000 {fade:.1f}%, #000 {100 - fade:.1f}%, transparent); }}")
-    kf_x, kf_c, kf_v = [], [], []
-    last = None
+    pcell_at = lambda u: f"transform: translate3d({-(u % pcols) * ppitch_x - 1}px, {-(u // pcols) * ppitch_y - 1}px, 0)"
+    kf_x, kf_c = [], [f"0% {{ {pcell_at(p_empty)}; animation-timing-function: step-end; }}"]
+    last = False
     for idx, (tk, gi, x, hold) in enumerate(prop_keys):
         on = gi is not None
         if on:
             kf_x.append(f"{pct(tk, L)} {{ transform: translate3d({x - cam_l:.2f}px, 0, 0); animation-timing-function: {'step-end' if hold else 'linear'}; }}")
-            u = pmap[gi]
-            kf_c.append(f"{pct(tk, L)} {{ transform: translate3d({-(u % pcols) * ppitch_x - 1}px, {-(u // pcols) * ppitch_y - 1}px, 0); animation-timing-function: step-end; }}")
-        if on != last:
-            kf_v.append(f"{pct(tk, L)} {{ opacity: {1 if on else 0}; animation-timing-function: step-end; }}")
-            last = on
+            kf_c.append(f"{pct(tk, L)} {{ {pcell_at(pmap[gi])}; animation-timing-function: step-end; }}")
+        elif last:
+            kf_c.append(f"{pct(tk, L)} {{ {pcell_at(p_empty)}; animation-timing-function: step-end; }}")
+        last = on
+    kf_c.append(f"100% {{ {pcell_at(p_empty)}; }}")
     css.append(f"@keyframes tk-propx {{ {' '.join(kf_x)} }}")
     css.append(f"@keyframes tk-propc {{ {' '.join(kf_c)} }}")
-    css.append(f"@keyframes tk-propv {{ 0% {{ opacity: 0; animation-timing-function: step-end; }} {' '.join(kf_v)} 100% {{ opacity: 0; }} }}")
-    css.append(f"{sel} .tp {{ position: absolute; left: 0; top: 0; width: {pw}px; height: {ph}px; overflow: hidden; contain: strict; will-change: transform, opacity; "
-               f"animation: tk-propx {L:.4f}s infinite, tk-propv {L:.4f}s infinite; }}")
+    css.append(f"{sel} .tp {{ position: absolute; left: 0; top: 0; width: {pw}px; height: {ph}px; overflow: hidden; contain: strict; will-change: transform; "
+               f"animation: tk-propx {L:.4f}s infinite; }}")
     css.append(f"{sel} .tp img {{ position: absolute; left: 0; top: 0; width: {prop_file['w']}px; height: {prop_file['h']}px; max-width: none; will-change: transform; animation: tk-propc {L:.4f}s infinite; }}")
     # the stones (the walkway's dashes): keyed to the clips' own pan in a trick, the plain pace between
     kf = [f"{pct(e[0], L)} {{ transform: translate3d({-e[1]:.2f}px, 0, 0);{' animation-timing-function: step-end;' if len(e) > 2 and e[2] else ''} }}" for e in stones]
@@ -956,9 +978,11 @@ def build(clips_dir: Path, out: Path, log=print, cache_dir: Path = Path.home() /
         css.append(f"@keyframes tk-dust{nth} {{ 0% {{ opacity: 0; }} {' '.join(kf)} 100% {{ opacity: 0; }} }}")
         css.append(f"{sel} .dust{':first-of-type' if nth == 1 else ' + .dust'} {{ left: 0; animation: tk-dust{nth} {L:.4f}s ease-out infinite; }}")
     # arrival, Eco/still and Reduced Motion: none of it (the ready crouch stays as the page draws it)
-    css.append(f"#grun.tricks.arrived .tks, #grun.tricks.arrived .tpw {{ display: none; }} #grun.tricks.arrived .runner {{ animation: none; opacity: 1; }}")
-    css.append(f".still #grun.tricks .tks, .still #grun.tricks .tpw {{ display: none; }} .still #grun.tricks .runner {{ animation: none; opacity: 1; }} .still #grun.tricks .runner i {{ animation: none; }}")
-    css.append(f"@media (prefers-reduced-motion: reduce) {{ #grun.tricks .tks, #grun.tricks .tpw {{ display: none; }} #grun.tricks .runner {{ animation: none; opacity: 1; }} #grun.tricks .runner i, #grun.tricks .stones, #grun.tricks > b, #grun.tricks .dust {{ animation: none; }} }}")
+    # arrival: the stride stops so the page's ready crouch shows (this sheet comes after the page's own
+    # `#grun.arrived .runner i` at equal specificity and won: she vanished for 0.9 s at the end of the line, live 07a6a25a)
+    css.append(f"#grun.tricks.arrived .tks, #grun.tricks.arrived .tpw {{ display: none; }} #grun.tricks.arrived .runner i {{ animation: none; transform: none; }}")
+    css.append(f".still #grun.tricks .tks, .still #grun.tricks .tpw {{ display: none; }} .still #grun.tricks .runner i {{ animation: none; transform: none; }}")
+    css.append(f"@media (prefers-reduced-motion: reduce) {{ #grun.tricks .tks, #grun.tricks .tpw {{ display: none; }} #grun.tricks .runner i {{ transform: none; }} #grun.tricks .runner i, #grun.tricks .stones, #grun.tricks > b, #grun.tricks .dust {{ animation: none; }} }}")
     css_text = "\n".join(css) + "\n"
     css_name = f"tricks.{hashlib.sha256(css_text.encode()).hexdigest()[:10]}.css"
     (out / css_name).write_text(css_text)
