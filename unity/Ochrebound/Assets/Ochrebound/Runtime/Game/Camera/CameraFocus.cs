@@ -24,6 +24,10 @@ namespace Ochrebound.Game
 
         bool hadOverride;
         float smoothX;
+        bool gliding;
+        /// <summary>A stitch: the frame glides to the body's new place (about 0.1 s e-folding) instead of jumping with it,
+        /// so Cinemachine's look-ahead sees a quick move, never a one-frame spike.</summary>
+        public void Glide() { gliding = true; }
         bool hasSmoothX;
 
         void Start()
@@ -58,6 +62,13 @@ namespace Ochrebound.Game
                     smoothX = targetX;
                 hadOverride = true;
             }
+            else if (gliding)
+            {
+                float dt = Mathf.Min(Time.deltaTime, 0.05f);
+                smoothX = Mathf.Lerp(smoothX, targetX, 1f - Mathf.Exp(-dt * 10f));
+                if (Mathf.Abs(targetX - smoothX) <= 0.01f) { smoothX = targetX; gliding = false; }
+                hadOverride = false;
+            }
             else
             {
                 if (hadOverride && Mathf.Abs(targetX - smoothX) > 0.002f)
@@ -82,6 +93,7 @@ namespace Ochrebound.Game
             if (Body == null) return;
             var prev = transform.position;
             Model.Reset(Body.Position.y);
+            gliding = false;
             Place(true);
             var delta = transform.position - prev;
             if (delta.sqrMagnitude > 1e-6f)

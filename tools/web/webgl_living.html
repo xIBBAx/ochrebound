@@ -618,6 +618,9 @@
   };
   // after the first click, the build is fetched into the Cache API (a second visit is instant)
   const cached = new Map();
+  // the page's stitch holds the build's reads for its 1.5 s: on a fast line they take the main thread in 20-30 ms bites,
+  // and the stitch is drawn there (the network keeps filling the browser's buffer meanwhile; the film's own feed goes on)
+  let dlHold = null;
   async function fetchCached(url) {
     if (cached.has(url)) return cached.get(url);
     const job = (async () => {
@@ -634,7 +637,12 @@
             throw err;
           }
           const reader = res.body.getReader(), chunks = [];
-          for (;;) { const { done, value } = await reader.read(); if (done) break; chunks.push(value); partGot += value.length; got += value.length; progress(); }
+          // reads already buffered resolve back to back as microtasks; every 8 ms the loop gives the frame back
+          for (let slice = performance.now(); ;) {
+            if (dlHold) { await dlHold; slice = performance.now(); }
+            if (performance.now() - slice > 8) { await new Promise((r) => setTimeout(r, 0)); slice = performance.now(); }
+            const { done, value } = await reader.read(); if (done) break; chunks.push(value); partGot += value.length; got += value.length; progress();
+          }
           const blob = new Blob(chunks);
           if (cache) { try { await cache.put(url, new Response(blob)); } catch (e) { console.warn("Ochrebound: storage refused " + url + " (it will download again next visit): " + e); } }
           return blob;
@@ -849,6 +857,22 @@
     });
   }
   const drift = (el, on) => el.classList.toggle("gone", !on);
+  // ---- the page takes a stitch (2 Dec 2026; tools/web/stitch): the title leaves, and comes back, the way Ishia and Kai
+  // do with Noor's thimbles: its drawing steps down into its grain and the cells go along the stitch (Anime.js v5 runs the
+  // choreography, WebGL2 draws the cells). Fetched on the first press, never on the cold landing; Reduced Motion (the
+  // system's or the Options') keeps the quiet crossfade.
+  let stitchMod = null, stitchLoading = null;
+  const stitchWanted = () => !reduced && !opt.reduced_motion;
+  function loadStitch() {
+    if (!stitchWanted()) return Promise.resolve(null);
+    if (!stitchLoading) stitchLoading = import(new URL("menu/page_stitch.js", location.href).href)
+      .then((m) => { stitchMod = m; return m; })
+      .catch((e) => { console.warn("Ochrebound: the page's stitch did not load: " + e); stitchLoading = null; return null; });
+    return stitchLoading;
+  }
+  // the lightest machines draw it at 1x in larger cells (the same tiers as the game's)
+  const stitchOpts = (extra) => Object.assign(activeTier() === 0 ? { rows: 40, maxDpr: 1 } : { rows: 54, maxDpr: 2 }, extra);
+  const folioEls = () => ({ folio: $("folio"), ink: $("ink"), shade: $("shade") });
   async function leaveTitle(withBleed) {
     menuTheme(false);
     drift($("words"), false); drift($("story"), false);
@@ -869,6 +893,7 @@
     vid.removeEventListener("ended", intoGame);
     vid.removeEventListener("error", intoGame);
     if (filmFeed) { filmFeed.stop(); filmFeed = null; }                 // no new range is asked for; the one in flight completes
+    if (stitchMod) stitchMod.stop();                                    // a skip during the page's stitch ends it there
     $("skip").classList.remove("on"); $("skip").hidden = true;
     const gold = $("gold"); gold.hidden = false; gold.style.transition = "";
     await new Promise((r) => requestAnimationFrame(r));
@@ -900,31 +925,54 @@
     if (busy) return; busy = true; pendingMode = "wander";
     prefetch(); fetchGame().catch((e) => console.error(e));             // the game downloads under the film
     if (!FILM) { await leaveTitle(true); return intoGame(); }
+    loadStitch();                                                       // here long before the plate has been read
     if (POSTER) vid.poster = POSTER;
     filmFeed = feedFilm();
     applyUi();
     await leaveTitle(false);
-    await presenting();
-    const film = $("film");
+    const stitch = await presenting();                                  // with the stitch, the plate is still up
+    const film = $("film"), P = $("presenting");
     vid.currentTime = 0;
     film.hidden = false;
     vid.addEventListener("ended", intoGame, { once: true });
     vid.addEventListener("error", intoGame, { once: true });
-    requestAnimationFrame(() => { film.style.opacity = 1; $("title").style.opacity = 0; });
+    const plateGone = () => { P.hidden = true; P.classList.remove("on", "off"); };
+    let playing;
+    if (stitch) {
+      // the film starts under the plate (transparent for a moment), then the page leaves in its grain over it: the film
+      // is made opaque on the frame the cells first cover the page, so nothing between them is ever seen
+      film.style.transition = "none";
+      playing = vid.play();
+      playing.catch(() => {});
+      await new Promise((res) => { const t = setTimeout(res, 500); vid.addEventListener("playing", () => { clearTimeout(t); res(); }, { once: true }); if (!vid.paused && vid.readyState >= 3) { clearTimeout(t); res(); } });
+      const went = leaving ? null : stitch.out(Object.assign(folioEls(), { plate: P.querySelector(".plate") }), stitchOpts({
+        onCovered: () => { film.style.opacity = 1; $("title").style.opacity = 0; plateGone(); },
+      }));
+      if (went) { const h = dlHold = went.then(() => { film.style.transition = ""; if (dlHold === h) dlHold = null; }); }
+      else { film.style.transition = ""; requestAnimationFrame(() => { film.style.opacity = 1; $("title").style.opacity = 0; }); P.classList.add("off"); setTimeout(plateGone, 450); }
+    } else {
+      requestAnimationFrame(() => { film.style.opacity = 1; $("title").style.opacity = 0; });
+      playing = vid.play();
+    }
     $("skip").hidden = false;
     clearTimeout(skipTimer);
     skipTimer = setTimeout(() => { if (!leaving && !$("film").hidden) $("skip").classList.add("on"); }, 1200);
-    try { await vid.play(); } catch (e) { console.warn("Ochrebound: the teaser could not play, going straight to the street: " + e); return intoGame(); }
+    try { await playing; } catch (e) { console.warn("Ochrebound: the teaser could not play, going straight to the street: " + e); return intoGame(); }
   }
   // the opening leaf: "IBRAHIM SULTAN / presents / OCHREBOUND" on the Folio for ~1.85 s while the film's first seconds arrive
   async function presenting() {
     const P = $("presenting"); P.hidden = false;
     await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
     P.classList.add("on");
-    await new Promise((r) => setTimeout(r, 1400));
+    await new Promise((r) => setTimeout(r, 600));
+    // the GPU is readied while the plate stands still (its first copy and draw cost Windows' ANGLE ~0.2 s, once)
+    const st = stitchMod && stitchWanted() && stitchMod.prime(Object.assign(folioEls(), { plate: P.querySelector(".plate") }), stitchOpts()) ? stitchMod : null;
+    await new Promise((r) => setTimeout(r, 800));
+    if (st) return st;                                                  // the plate leaves in the page's stitch
     P.classList.add("off");
     await new Promise((r) => setTimeout(r, 450));
     P.hidden = true; P.classList.remove("on", "off");
+    return null;
   }
   // The teaser's stream (B2, 29 Nov 2026). Given the file itself, Chrome opens ONE request for all of it, reads ~19 s ahead,
   // and when the film is skipped it idles the paused player and cancels the unread rest (net::ERR_ABORTED, measured:
@@ -1042,9 +1090,16 @@
     leaving = false; busy = false; page = "title";
     clearTimeout(goldTimer); goldTimer = 0;
     stallWatch(false);
-    const t = $("title"); t.hidden = false; t.style.opacity = 1; drift($("words"), true); drift($("story"), false);
+    const t = $("title"); t.hidden = false; drift($("story"), false);
     const w = $("wash"); w.getContext("2d").clearRect(0, 0, w.width, w.height);
     const g = $("gold"); g.classList.remove("wait", "breathe"); g.style.transition = ""; g.style.opacity = 0; g.hidden = true;
+    const whole = () => { t.style.opacity = 1; requestAnimationFrame(() => { t.style.transition = ""; drift($("words"), true); }); };
+    let came = null;
+    if (stitchMod && stitchWanted() && stitchMod.prime(folioEls(), stitchOpts())) {
+      t.style.transition = "none"; t.style.opacity = 0; drift($("words"), false);
+      came = stitchMod.arrive(folioEls(), stitchOpts({ onSettled: whole }));
+    }
+    if (!came) { t.style.transition = ""; t.style.opacity = 1; drift($("words"), true); loadStitch(); }
     choose("title", 1); menuTheme(true); padStart();
   };
   window.ochreFullscreen = () => { const d = document.documentElement; if (!document.fullscreenElement && d.requestFullscreen) d.requestFullscreen().catch((e) => console.warn("Ochrebound: full screen refused: " + e)); };

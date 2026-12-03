@@ -105,6 +105,19 @@ namespace Ochrebound.Game
             wedgedFor = perchedFor = floatingFor = 0f;
         }
 
+        /// <summary>A stitch (World.StitchStep, the thimbles): the body is at p at once, still walking at the pace it
+        /// had (the stride runs on where it lands), nothing carried over vertically. The drawing goes with it; StitchPixels
+        /// draws the way between.</summary>
+        public void Blink(Vector2 p)
+        {
+            float vx = Model != null ? Model.Velocity.X : 0f;
+            Teleport(p);
+            if (Model != null) Model.Velocity = new Vec2(vx, 0f);
+            Blinks++;
+        }
+        /// <summary>Stitches this body has taken (tests, the trace).</summary>
+        public int Blinks { get; private set; }
+
         void FixedUpdate()
         {
             float dt = Time.fixedDeltaTime;
@@ -235,10 +248,14 @@ namespace Ochrebound.Game
         /// <summary>How far this body can walk on (dir = +1 right, -1 left) before a wall it cannot step up, up to max (m):
         /// the box is cast lifted by StepUp, so a stair's riser is no wall. Companion reads it off Ishia to know where a
         /// street end will stop her.</summary>
-        public float ClearAhead(float dir, float max)
+        public float ClearAhead(float dir, float max) => ClearAhead(dir, max, StepUp);
+
+        /// <summary>ClearAhead with the box lifted by lift (m) instead of a step's height: a stitch passes over a lip as
+        /// tall as the 0.8 m market terraces, never through a wall.</summary>
+        public float ClearAhead(float dir, float max, float lift)
         {
             var size = CurrentBox - new Vector2(Skin * 2f, Skin * 2f);
-            var up = Position + new Vector2(0f, StepUp + Skin);
+            var up = Position + new Vector2(0f, lift + Skin);
             int n = Physics2D.BoxCast(Centre(up), size, 0f, new Vector2(Mathf.Sign(dir), 0f), solids, castHits, max + Skin);
             float d = max;
             for (int i = 0; i < n; i++)

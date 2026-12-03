@@ -12,7 +12,7 @@ namespace Ochrebound.Game
     public static class GameControls
     {
         public static InputActionMap Map { get; private set; }
-        public static InputAction Move, Jump, Interact, Climb, Descend;
+        public static InputAction Move, Jump, Interact, Climb, Descend, Stitch;
 
         static GameControls() { Build(); }
 
@@ -38,6 +38,11 @@ namespace Ochrebound.Game
             // a postcard (MenuRoot)
             Interact.AddBinding("<Keyboard>/e");
             Interact.AddBinding("<Gamepad>/buttonWest");
+            // the thimbles (owner, 2 Dec 2026: "on multiple clicks ... the fast teleportation should happen again and again"):
+            // every press is one stitch, a click toward the side clicked; Shift and a pad's right shoulder toward the way
+            // they face or the stick points (keyboard first: the Controls page rebinds a row's first binding)
+            Stitch = Map.AddAction("Stitch", InputActionType.Button);
+            Stitch.AddBinding("<Keyboard>/leftShift"); Stitch.AddBinding("<Mouse>/leftButton"); Stitch.AddBinding("<Gamepad>/rightShoulder");
             Map.Enable();
         }
 
@@ -52,6 +57,7 @@ namespace Ochrebound.Game
             new Row { Label = "Climb", Action = Climb, Binding = 0 },
             new Row { Label = "Come down", Action = Descend, Binding = 0 },
             new Row { Label = "Look, use", Action = Interact, Binding = 0 },
+            new Row { Label = "Stitch ahead", Action = Stitch, Binding = 0 },
         };
 
         public static string KeyName(Row r) => r.Action.GetBindingDisplayString(r.Binding);

@@ -113,3 +113,10 @@ brief's references were read for technique only, and no outside code or art was 
 |---|---|---|---|
 | Chimney smoke billows (`Resources/Nature/smoke_billows.png`) | made by `tools/art/smoke_puffs.py` (domain-warped value noise in soft sphere clusters, lit as a volume from the sun's side) | ours | World.ChimneySmoke, the four working chimneys |
 | The laundry arch's stone ring, oil jar and sticks (`Art/HeroFrame/Panel2/O_home_arch*.png`) | cut from the shipped Panel 2 street plane by `tools/art/home_arch.py` (opening traced by hand; jar and sticks masked by SAM 2.1 tiny, Meta, Apache-2.0, onnx-community export, run by `tools/art/plate_layers.py` as for the well and stair occluders) | ours | World.HomeArch: drawn over the children once they cross the sill |
+
+## Web page libraries
+
+| Library | Terms | How it is used |
+|---|---|---|
+| Anime.js 5.0.0 (Julian Garnier, https://animejs.com) | MIT | The title page's stitch (2 Dec 2026). `tools/web/stitch/build.sh` tree-shakes it (esbuild, both pinned in `tools/web/stitch/package-lock.json`) with `page_stitch.src.js` into `tools/web/menu/page_stitch.js`, whose header carries the full MIT notice. Used: one timeline with labels, the `steps(3)` ease, a seeded grid `stagger` and `createSeededRandom`. Served from the site, fetched only after the first press. |
+| @pmndrs/detect-gpu 6.0.32 | MIT | `tools/web/vendor/detect-gpu` (unmodified, see its SOURCE.txt): the page's hardware probe, benchmarks served from the site. |

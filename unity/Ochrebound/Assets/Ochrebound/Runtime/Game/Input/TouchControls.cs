@@ -50,6 +50,9 @@ namespace Ochrebound.Game
                     if (Hit(Jump, w)) { jumpHeld = true; if (t.press.wasPressedThisFrame) TouchInput.JumpPressed = true; }
                     if (t.press.wasPressedThisFrame && Hit(Look, w)) TouchInput.InteractPressed = true;
                     if (t.press.wasPressedThisFrame && Hit(Pause, w)) TouchInput.PausePressed = true;
+                    // a tap on the street itself, no tab under it: a stitch toward it (the thimbles)
+                    if (t.press.wasPressedThisFrame && !Hit(Left, w) && !Hit(Right, w) && !Hit(Jump, w) && !Hit(Look, w) && !Hit(Pause, w))
+                    { TouchInput.StitchPressed = true; TouchInput.StitchX = w.x; }
                 }
             }
             if (any) lastTouch = Time.unscaledTime;
