@@ -113,6 +113,15 @@ namespace Ochrebound.Game
             return dist - stop + hers < Personal ? 0f : x;
         }
 
+        /// <summary>Both children were just carried somewhere else at once (a stitch, StitchStep): what he remembered about
+        /// where he had been stuck, hopping or holding is of the street they left, so it starts clean where they are.</summary>
+        public void AfterWarp()
+        {
+            jumpAt = -1f; holdUntil = -1f; strandedFor = 0f; hopped = false; awaySince = -1;
+            if (Body != null) strandX = Body.Position.x;
+            if (Leader != null && Leader.Model != null) seenJumps = Leader.Model.JumpCount;
+        }
+
         public MoveInput Sample(int step)
         {
             if (Leader == null || Body == null || Leader.Model == null || Body.Model == null) return default;

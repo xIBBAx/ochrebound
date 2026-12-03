@@ -106,6 +106,7 @@ namespace Ochrebound.Game.World
         public bool Begin(Vector2 travelBy, float delay)
         {
             if (material == null || Sprite == null || Sprite.sprite == null) return false;
+            if (float.IsNaN(travelBy.x) || float.IsNaN(travelBy.y) || float.IsInfinity(travelBy.x) || float.IsInfinity(travelBy.y)) return false;
             float grain0 = 0f;
             if (Active) grain0 = Mathf.Clamp01(1f - (InProgress - 0.62f) / 0.33f);   // a stitch from a stitch: as grainy as it is
             var g = outs[nextOut] ??= Make($"{name} stitch (leaving {nextOut})");

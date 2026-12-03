@@ -88,7 +88,7 @@ a stitch never leaves the Margin. And it is craft, not magic (rule 3): brass, a 
 and a press of the thumb, made by two people who understood what they were holding.
 
 In their last year Noor made two **thimbles**, sized to a fourteen-year-old's thumb and a sixteen-year-old's,
-each with a turn of the thread wound inside its rim. One press, one stitch: three strides along the ground,
+each with a turn of the thread wound inside its rim. One press, one stitch: two and a half strides along the ground,
 never through a wall, only toward a place the wearer can see. Seen while it happens, a person shows the
 page's own grain: the drawing of them breaks into its smallest marks, the marks travel along the stitch,
 and the drawing goes back together where it ends. Nothing glows. It is quick, and it looks like exactly
@@ -98,8 +98,8 @@ what it is: a picture being moved on its page.
 a pocket into the lining, stitched it shut and pinned a tag inside in her hand: *One press, one stitch.
 Look first. N.* Kai wore the coat for three years and never found it. Ishia, mending the hem, felt
 something hard in it and unpicked the stitches. She pushed a thimble onto her thumb before she read the
-tag, pressed it, and was three strides away on the far side of the room, laughing. Kai measured it twice
-before he believed it: every stitch the same length, three of his strides. That he believes it at all is
+tag, pressed it, and was across the room in a blink, laughing. Kai measured it twice
+before he believed it: every stitch the same length, two and a half of his strides. That he believes it at all is
 the first crack in his certainty that their parents' last pages were forged.
 
 **Why Noor made them.** The fire. She had seen how fast a room can close, and she made the thimbles so that
@@ -432,7 +432,7 @@ Lightweight, environmental and all within the approved Stage 0 scope. No dialogu
 | Three Pillars: one warm door, two shutters that tick and dim on approach | Upper terrace | The tools, the order, the locks |
 | *To the world, for the world.* cut into the stone lintel of the Pillar stair, worn by hands | Pillar stair | The Ochre Oath; the last line of the game |
 | Inspection one-liners that differ for Ishia and Kai | ~6 objects | Character through observation, not exposition |
-| A press (click, Q, a tap) stitches both kids three strides on; they come apart into the page's grain and back, Kai a beat after her | The street (Hero Frame) | The binding thread; Noor's craft; the fire |
+| A press (click, Q, a tap) stitches both kids two and a half strides on; they come apart into the page's grain and back, Kai a beat after her | The street (Hero Frame) | The binding thread; Noor's craft; the fire |
 
 Inspection lines (the only written lines in M1):
 

@@ -76,16 +76,16 @@ namespace Ochrebound.Game.World
         {
             if (refsBound) return;
             refsBound = true;
-            foreach (var pc in FindObjectsByType<PlatformerController>(FindObjectsSortMode.None))
+            foreach (var pc in FindObjectsByType<PlatformerController>())
             {
                 var anim = pc.GetComponentInChildren<CharacterAnimationDriver>(true);
                 if (pc.GetComponent<Companion>() == null) { ishia = pc; ishiaAnim = anim; }
                 else { kai = pc; kaiAnim = anim; }
             }
             comma = FindAnyObjectByType<CommaCat>();
-            flocks = FindObjectsByType<PigeonFlock>(FindObjectsSortMode.None);
-            perchedBirds = FindObjectsByType<PerchedBird>(FindObjectsSortMode.None);
-            mothSwarms = FindObjectsByType<ChalkMoths>(FindObjectsSortMode.None);
+            flocks = FindObjectsByType<PigeonFlock>();
+            perchedBirds = FindObjectsByType<PerchedBird>();
+            mothSwarms = FindObjectsByType<ChalkMoths>();
             swifts = FindAnyObjectByType<KilnSwifts>();
         }
 
@@ -152,6 +152,23 @@ namespace Ochrebound.Game.World
                             && Mathf.Abs(kai.Position.x - ishia.Position.x) < 4.5f;
             kaiRestFacing = kaiAnim != null && kaiAnim.VisualFacing != 0 ? kaiAnim.VisualFacing : ishRestFacing;
             Debug.Log("[Ochrebound] rest: Ishia and Kai turn to gaze over the quarter");
+        }
+
+        /// <summary>Something asks them to go (a stitch press, StitchStep): a rest unwinds to side-on the way a walk unwinds
+        /// it (never a pop), a beckon ends now (both gestures unwind in GestureUnwind, Kai's pending answer is dropped).
+        /// Nothing happens if they are neither resting nor beckoning.</summary>
+        public static void Leave()
+        {
+            var s = Instance;
+            if (s == null) return;
+            s.BeginUnwindRest();
+            if (s.beckonTimer > 0f)
+            {
+                s.beckonTimer = 0f;
+                s.kaiBeckonAt = -1f;
+                if (s.ishiaAnim != null) s.ishiaAnim.InterruptGesture();
+                if (s.kaiAnim != null) s.kaiAnim.InterruptGesture();
+            }
         }
 
         void BeginUnwindRest()

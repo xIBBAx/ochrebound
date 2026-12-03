@@ -2,6 +2,7 @@ using System.Collections;
 using System.Collections.Generic;
 using System.Reflection;
 using NUnit.Framework;
+using Ochrebound.Core.Movement;
 using Ochrebound.Core.Performance;
 using Ochrebound.Game;
 using Ochrebound.Game.Audio;
@@ -619,8 +620,8 @@ namespace Ochrebound.Tests
         /// <summary>(29 Nov 2026, owner: "they cannot go to the absolute left") the street's west end is the painting's own
         /// edge, past the print shop's front.</summary>
         /// <summary>(2 Dec 2026, owner: "a teleportation speed power ... on multiple clicks the fast teleportation should happen
-        /// again and again ... as if the pixels of their body are deteriorating and then coming back") Noor's thimbles: Shift
-        /// takes both children a stitch along the street the way the stick points, Kai keeping his place beside her; the
+        /// again and again ... as if the pixels of their body are deteriorating and then coming back") Noor's thimbles: Q
+        /// takes both children a stitch along the street the way the stick points (Stride: 2.5 m since 3 Dec, "slightly shorter"), Kai keeping his place beside her; the
         /// drawings come apart into cells and back (the sprite hidden meanwhile, whole again after); quick presses chain;
         /// the west end's wall stops a stitch at the painting's edge; nothing happens in the pause.</summary>
         [UnityTest]
@@ -631,14 +632,15 @@ namespace Ochrebound.Tests
             var (ishia, kai) = Kids();
             var st = StitchStep.Instance;
             Assert.That(st, Is.Not.Null, "the thimbles are on in the street");
+            Assert.That(st.Stride, Is.EqualTo(StitchStep.DefaultStride).And.LessThan(3f), "a stitch is a little shorter than the first 3 m");
             for (float k = 0f; k < 0.5f; k += Time.deltaTime) yield return null;      // a press that closed a menu is not a stitch
             Press(kb.dKey, queueEventOnly: true);
             for (float k = 0f; k < 0.4f; k += Time.deltaTime) yield return null;
             float x0 = ishia.Position.x, k0 = kai.Position.x; int s0 = st.Stitches;
             yield return Tap(kb.qKey);
             Assert.That(st.Stitches, Is.EqualTo(s0 + 1), "one press, one stitch");
-            Assert.That(ishia.Position.x - x0, Is.InRange(2.9f, 3.3f), "a stitch is three strides (and the few frames' walk)");
-            Assert.That(kai.Position.x - k0, Is.InRange(2.6f, 3.6f), "Kai comes along");
+            Assert.That(ishia.Position.x - x0, Is.InRange(st.Stride - 0.1f, st.Stride + 0.3f), "a stitch is Stride metres (and the few frames' walk)");
+            Assert.That(kai.Position.x - k0, Is.InRange(st.Stride - 0.4f, st.Stride + 0.6f), "Kai comes along");
             Assert.That(Mathf.Abs(ishia.Position.x - kai.Position.x), Is.GreaterThanOrEqualTo(0.84f), "and never lands in her");
             Assert.That(ishia.Contacts.Grounded || ishia.Model.Velocity.Y <= 0f, Is.True, "set down on the stone");
             var sr = ishia.GetComponent<CharacterAnimationDriver>().Sprite;
@@ -653,7 +655,7 @@ namespace Ochrebound.Tests
             for (int i = 0; i < 3; i++) { yield return Tap(kb.qKey); yield return null; }
             for (float k = 0f; k < 1.6f; k += Time.deltaTime) yield return null;
             Assert.That(st.Stitches, Is.EqualTo(s1 + 3), "every quick press is a stitch, in turn");
-            Assert.That(ishia.Position.x - x1, Is.GreaterThan(8.5f), "nine metres on (and the walk)");
+            Assert.That(ishia.Position.x - x1, Is.GreaterThan(3f * st.Stride - 0.5f), "three stitches on (and the walk)");
             Release(kb.dKey, queueEventOnly: true);
             Assert.That(ishia.Embedded(ishia.Position), Is.False); Assert.That(kai.Embedded(kai.Position), Is.False);
             for (float k = 0f; k < 0.8f; k += Time.deltaTime) yield return null;
@@ -726,7 +728,7 @@ namespace Ochrebound.Tests
         {
             yield return Street(20f);
             yield return MenuThenWander();
-            var plumes = Object.FindObjectsByType<ChimneySmoke>(FindObjectsInactive.Exclude, FindObjectsSortMode.None);
+            var plumes = Object.FindObjectsByType<ChimneySmoke>(FindObjectsInactive.Exclude);
             Assert.That(plumes.Length, Is.EqualTo(5), "the four working chimneys and the bakery behind its ridge");
             yield return Frames(30);
             foreach (var p in plumes) Assert.That(p.GetComponent<ParticleSystem>().particleCount, Is.GreaterThan(10), $"{p.name} smokes");
@@ -996,7 +998,7 @@ namespace Ochrebound.Tests
             yield return Street(9f);
             yield return MenuThenWander();
             foreach (var oldName in new[] { "Kiln chimney smoke (left)", "Kiln chimney smoke (right)" })
-                foreach (var tr in Object.FindObjectsByType<Transform>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+                foreach (var tr in Object.FindObjectsByType<Transform>(FindObjectsInactive.Include))
                     if (tr.name == oldName) Assert.That(tr.gameObject.activeSelf, Is.False, $"{oldName} is switched off");
 
             var swifts = Object.FindAnyObjectByType<KilnSwifts>();
@@ -1035,12 +1037,17 @@ namespace Ochrebound.Tests
             var (ishiaUp, kaiUp) = Kids();
             Assert.That(path.Vista.OnParapet && path.Vista.Settled, Is.True, $"reached the High Parapet (path {path.State}, vista on {path.Vista.OnParapet} settled {path.Vista.Settled}; foot {path.FootX:F2}; Ishia {ishiaUp.Position.x:F2},{ishiaUp.Position.y:F2}; Kai {kaiUp.Position.x:F2},{kaiUp.Position.y:F2}; {atW})");
             Assert.That(FieldLedger.HasWitnessed("parapet"), Is.True, "Field Ledger notes the High Parapet");
+            Assert.That(FacadeDepth.Instance, Is.Not.Null);
+            for (float k = 0f; k < 1.5f && FacadeDepth.Instance.Strength > 0f; k += Time.deltaTime) yield return null;
+            Assert.That(FacadeDepth.Instance.Strength, Is.EqualTo(0f), "the street's recesses ease out on the parapet (the street is hidden)");
             yield return Frames(30);
             yield return Tap(kb.sKey);
             for (float k = 0f; k < 20f && path.State != DepthClimbPath.Stage.Street; k += Time.unscaledDeltaTime) yield return null;
             Assert.That(path.State, Is.EqualTo(DepthClimbPath.Stage.Street), "back on the street");
+            for (float k = 0f; k < 1.5f && FacadeDepth.Instance.Strength < 1f; k += Time.deltaTime) yield return null;
+            Assert.That(FacadeDepth.Instance.Strength, Is.EqualTo(1f), "and back in on the street");
             Assert.That(home.Occluder.enabled, Is.False, "HomeArch occluder stays off after returning from the parapet");
-            foreach (var fl in Object.FindObjectsByType<PigeonFlock>(FindObjectsSortMode.None))
+            foreach (var fl in Object.FindObjectsByType<PigeonFlock>())
                 if (fl.Flights != null)
                     foreach (var f in fl.Flights)
                         if (f.R != null && !f.Out) Assert.That(f.R.enabled, Is.False, $"{fl.name} hidden flight sprite stays off");
@@ -1078,5 +1085,281 @@ namespace Ochrebound.Tests
             Assert.That(Time.timeScale, Is.EqualTo(1f), "closing the Field Ledger resumes the street");
         }
 
+        // ------------------------------------------------------------------------------- the thimbles, every edge (3 Dec 2026)
+
+        /// <summary>(3 Dec 2026, owner: five quick Shift presses open Windows' Sticky Keys prompt) No play key is a key
+        /// Windows answers itself: Shift pressed six times stitches nothing, no action is bound to Shift or Num Lock, a saved
+        /// rebinding onto Shift goes back to Q, and Q stitches.</summary>
+        [UnityTest]
+        public IEnumerator ShiftNeverStitchesAndNoPlayKeyIsAWindowsShortcut()
+        {
+            yield return Street(22f);
+            yield return MenuThenWander();
+            var st = StitchStep.Instance;
+            for (float k = 0f; k < 0.5f; k += Time.deltaTime) yield return null;
+            foreach (var a in GameControls.Map.actions)
+                foreach (var b in a.bindings) Assert.That(GameControls.IsOsShortcut(b.effectivePath), Is.False, $"{a.name} is bound to {b.effectivePath}");
+            int s0 = st.Stitches;
+            for (int i = 0; i < 6; i++) { yield return Tap(kb.leftShiftKey); yield return null; }
+            for (float k = 0f; k < 0.6f; k += Time.deltaTime) yield return null;
+            Assert.That(st.Stitches, Is.EqualTo(s0), "Shift is not the stitch");
+            GameControls.Stitch.ApplyBindingOverride(0, "<Keyboard>/leftShift");    // an older settings file's rebinding
+            Assert.That(GameControls.ScrubOsShortcuts(), Is.EqualTo(1), "a binding onto Shift is scrubbed");
+            Assert.That(GameControls.Stitch.bindings[0].effectivePath, Is.EqualTo("<Keyboard>/q"), "back to Q");
+            yield return Tap(kb.qKey);
+            for (float k = 0f; k < 0.2f; k += Time.deltaTime) yield return null;
+            Assert.That(st.Stitches, Is.EqualTo(s0 + 1), "Q stitches");
+        }
+
+        /// <summary>Each press keeps the way it was made, in order: right, right, left clicked within a few frames are a
+        /// stitch right, a stitch right and a stitch left (never three of the last), each no longer than Stride.</summary>
+        [UnityTest]
+        public IEnumerator EveryClickKeepsItsOwnWayAndItsTurn()
+        {
+            yield return Street(24f);
+            yield return MenuThenWander();
+            var (ishia, _) = Kids();
+            var st = StitchStep.Instance;
+            var mouse = InputSystem.AddDevice<Mouse>();
+            for (float k = 0f; k < 0.6f; k += Time.deltaTime) yield return null;
+            var cam = Camera.main;
+            Vector2 At(float dx)
+            {
+                var p = cam.WorldToScreenPoint(new Vector3(ishia.RenderPosition.x + dx, ishia.RenderPosition.y + 0.7f, 0f));
+                return new Vector2(p.x, p.y);
+            }
+            var travels = new List<Vector2>(); int seen = st.Stitches;
+            foreach (float dx in new[] { 3f, 3f, -3f })
+            {
+                Set(mouse.position, At(dx), queueEventOnly: true); yield return null;
+                Press(mouse.leftButton, queueEventOnly: true); yield return null;
+                if (st.Stitches != seen) { seen = st.Stitches; travels.Add(st.LastTravel); }
+                Release(mouse.leftButton, queueEventOnly: true); yield return null;
+                if (st.Stitches != seen) { seen = st.Stitches; travels.Add(st.LastTravel); }
+            }
+            for (float k = 0f; k < 2f && travels.Count < 3; k += Time.deltaTime)
+            {
+                yield return null;
+                if (st.Stitches != seen) { seen = st.Stitches; travels.Add(st.LastTravel); }
+            }
+            Assert.That(travels.Count, Is.EqualTo(3), $"three clicks, three stitches (dropped {st.Dropped}, expired {st.Expired}, refused {st.Refused})");
+            Assert.That(travels[0].x, Is.GreaterThan(0.5f), "right"); Assert.That(travels[1].x, Is.GreaterThan(0.5f), "right");
+            Assert.That(travels[2].x, Is.LessThan(-0.5f), "then left, in its turn");
+            foreach (var t in travels) Assert.That(Mathf.Abs(t.x), Is.LessThanOrEqualTo(st.Stride + 1e-3f), "never longer than a stitch");
+        }
+
+        /// <summary>(3 Dec 2026, owner: "even if the player clicks teleport every millisecond ... it must never break") A flood:
+        /// first Q and a click in the same frames (two devices, one press), then a press every frame, the way reversed every
+        /// half second, jumps among them; four seconds. Every frame: both bodies finite and never in a wall, never more than
+        /// MaxQueued waiting, no stitch longer than Stride. The flood is capped (presses dropped, not piled up), nothing logs a
+        /// warning or an error, and once it stops both drawings, scarves and shadows are whole and exactly as before, Kai
+        /// keeps his side of her, and they walk and jump as ever.</summary>
+        [UnityTest]
+        public IEnumerator AFloodOfPressesNeverBreaksThem()
+        {
+            yield return Street(30f);
+            yield return MenuThenWander();
+            var (ishia, kai) = Kids();
+            var st = StitchStep.Instance;
+            var mouse = InputSystem.AddDevice<Mouse>();
+            var cam = Camera.main;
+            var isr = ishia.GetComponent<CharacterAnimationDriver>().Sprite; var ksr = kai.GetComponent<CharacterAnimationDriver>().Sprite;
+            var iMat = isr.sharedMaterial; var kMat = ksr.sharedMaterial; var iCol = isr.color; var kCol = ksr.color;
+            var bad = new List<string>();
+            void Hook(string msg, string trace, LogType type) { if (type != LogType.Log) bad.Add($"{type}: {msg}"); }
+            for (float k = 0f; k < 0.6f; k += Time.deltaTime) yield return null;
+            int s0 = st.Stitches, d0 = st.Dropped; float longest = 0f, tail = 0f; int lastSeen = st.Stitches;
+            Application.logMessageReceived += Hook;
+            try
+            {
+                int f = 0;
+                for (float t = 0f; t < 4f; t += Time.deltaTime, f++)
+                {
+                    bool same = t < 1.5f;                                        // phase 1: Q and a click in the same frame
+                    float side = ((int)(t / 0.5f) % 2 == 0) ? 3f : -3f;            // the click's way flips every half second
+                    var at = cam.WorldToScreenPoint(new Vector3(ishia.RenderPosition.x + side, ishia.RenderPosition.y + 0.7f, 0f));
+                    Set(mouse.position, new Vector2(at.x, at.y), queueEventOnly: true);
+                    if (same)
+                    {
+                        if (f % 2 == 0) { Press(kb.qKey, queueEventOnly: true); Press(mouse.leftButton, queueEventOnly: true); }
+                        else { Release(kb.qKey, queueEventOnly: true); Release(mouse.leftButton, queueEventOnly: true); }
+                    }
+                    else
+                    {   // phase 2: a press every frame (Q on one, a click on the next), a jump now and then on the keyboard's free frames
+                        if (f % 4 == 0) Press(kb.qKey, queueEventOnly: true);
+                        else if (f % 4 == 2) Release(kb.qKey, queueEventOnly: true);
+                        else if (f % 24 == 1) Press(kb.spaceKey, queueEventOnly: true);
+                        else if (f % 24 == 3) Release(kb.spaceKey, queueEventOnly: true);
+                        if (f % 2 == 1) Press(mouse.leftButton, queueEventOnly: true); else Release(mouse.leftButton, queueEventOnly: true);
+                    }
+                    yield return null;
+                    Assert.That(float.IsNaN(ishia.Position.x) || float.IsNaN(ishia.Position.y) || float.IsNaN(kai.Position.x) || float.IsNaN(kai.Position.y), Is.False, $"finite at {t:0.00} s");
+                    Assert.That(ishia.Embedded(ishia.Position), Is.False, $"Ishia never in a wall ({ishia.Position}, {t:0.00} s)");
+                    Assert.That(kai.Embedded(kai.Position), Is.False, $"Kai never in a wall ({kai.Position}, {t:0.00} s)");
+                    Assert.That(st.Waiting, Is.LessThanOrEqualTo(StitchStep.MaxQueued));
+                    if (st.Stitches != lastSeen) { lastSeen = st.Stitches; longest = Mathf.Max(longest, Mathf.Abs(st.LastTravel.x)); }
+                }
+                Release(kb.qKey, queueEventOnly: true); yield return null;
+                Release(mouse.leftButton, queueEventOnly: true); Release(kb.spaceKey, queueEventOnly: true);
+                // the presses still waiting go in their turn, then the last stitch settles: measured, and bounded
+                for (tail = 0f; tail < 4f && (st.Waiting > 0 || st.IshiaPixels.Active || st.KaiPixels.Active); tail += Time.deltaTime) yield return null;
+                for (float k = 0f; k < 0.3f; k += Time.deltaTime) yield return null;
+            }
+            finally { Application.logMessageReceived -= Hook; }
+            Assert.That(tail, Is.LessThanOrEqualTo(2f), $"the presses left when the flood stops play out quickly ({tail:0.00} s)");
+            int made = st.Stitches - s0;
+            Assert.That(made, Is.GreaterThanOrEqualTo(8), $"it kept stitching through the flood ({made}, refused {st.Refused})");
+            Assert.That(made, Is.LessThanOrEqualTo(20), "one at a time: about four a second, never all at once");
+            Assert.That(st.Dropped, Is.GreaterThan(d0), "the flood past the ring was dropped, not piled up");
+            Assert.That(longest, Is.LessThanOrEqualTo(st.Stride + 1e-3f), "no stitch longer than Stride");
+            Assert.That(bad, Is.Empty, "no warning or error in the flood: " + string.Join(" | ", bad));
+            Assert.That(st.Waiting, Is.EqualTo(0), "nothing left waiting");
+            Assert.That(st.IshiaPixels.Active || st.KaiPixels.Active, Is.False, "no stitch still drawing");
+            Assert.That(isr.forceRenderingOff || ksr.forceRenderingOff, Is.False, "both drawings whole");
+            Assert.That(isr.sharedMaterial == iMat && ksr.sharedMaterial == kMat && isr.color == iCol && ksr.color == kCol, Is.True, "their paint exactly as before");
+            foreach (var sc in Object.FindObjectsByType<ScarfRibbon>())
+            {
+                var mr = sc.GetComponent<MeshRenderer>();
+                if (mr != null) Assert.That(mr.forceRenderingOff, Is.False, $"{sc.name} shown");
+            }
+            foreach (var gs in new[] { ishia.GetComponentInChildren<GroundShadow>(true), kai.GetComponentInChildren<GroundShadow>(true) })
+                if (gs != null) Assert.That(gs.Fade, Is.EqualTo(1f), "the shadow under the feet whole");
+            Assert.That(Mathf.Abs(ishia.Position.x - kai.Position.x), Is.GreaterThanOrEqualTo(0.8f), "Kai beside her, not in her");
+            float xw = ishia.Position.x;
+            Press(kb.dKey, queueEventOnly: true);
+            for (float k = 0f; k < 0.6f; k += Time.deltaTime) yield return null;
+            Release(kb.dKey, queueEventOnly: true);
+            Assert.That(Mathf.Abs(ishia.Position.x - xw), Is.GreaterThan(0.4f), "and she walks as ever");
+            yield return Frames(20);
+            yield return Tap(kb.spaceKey);
+            bool rose = false;
+            for (float k = 0f; k < 0.5f && !rose; k += Time.deltaTime) { yield return null; rose = ishia.Model.Velocity.Y > 0.5f; }
+            Assert.That(rose, Is.True, "and jumps");
+        }
+
+        /// <summary>A stitch from the air: near the top of a jump she is set down on the stone under the landing, her fall
+        /// cancelled, drawn whole again on the ground, never left in a jump drawing.</summary>
+        [UnityTest]
+        public IEnumerator AStitchFromTheAirLandsThemOnStone()
+        {
+            yield return Street(24f);
+            yield return MenuThenWander();
+            var (ishia, kai) = Kids();
+            var st = StitchStep.Instance;
+            for (float k = 0f; k < 0.6f; k += Time.deltaTime) yield return null;
+            Press(kb.spaceKey, queueEventOnly: true);
+            for (float k = 0f; k < 1f && ishia.Model.Phase == MovePhase.Grounded; k += Time.deltaTime) yield return null;
+            for (float k = 0f; k < 0.18f; k += Time.deltaTime) yield return null;
+            Release(kb.spaceKey, queueEventOnly: true); yield return null;
+            float above = ishia.Position.y - Ground(ishia.Position.x, ishia);
+            Assert.That(above, Is.GreaterThan(0.25f), "in the air");
+            int s0 = st.Stitches;
+            yield return Tap(kb.qKey);
+            Assert.That(st.Stitches, Is.EqualTo(s0 + 1), "a stitch from the air");
+            Assert.That(ishia.Position.y - Ground(ishia.Position.x, ishia), Is.InRange(-0.02f, 0.06f), "set down on the stone");
+            Assert.That(ishia.Model.Velocity.Y, Is.LessThanOrEqualTo(0.01f), "the jump's rise is not carried on");
+            for (float k = 0f; k < 0.8f; k += Time.deltaTime) yield return null;
+            Assert.That(ishia.Model.Phase, Is.EqualTo(MovePhase.Grounded), "standing");
+            var drv = ishia.GetComponent<CharacterAnimationDriver>();
+            Assert.That(drv.Sprite.forceRenderingOff, Is.False, "whole");
+            Assert.That(drv.Mode, Does.Not.Contain("jump").And.Not.Contain("fall").And.Not.Contain("air"), $"not left in a jump drawing ({drv.Mode})");
+            Assert.That(ishia.Embedded(ishia.Position) || kai.Embedded(kai.Position), Is.False);
+        }
+
+        /// <summary>A stitch while they rest (R) or call to the street (C): the press is not refused; the rest unwinds to
+        /// side-on as a walk would unwind it, the beckon ends, and the stitch goes the moment they are free; nothing of
+        /// either is left holding them (no held stick, no forced drawing, the gestures unwound).</summary>
+        [UnityTest]
+        public IEnumerator AStitchDuringARestOrABeckonEndsItAndGoes()
+        {
+            yield return Street(26f);
+            yield return MenuThenWander();
+            var (ishia, kai) = Kids();
+            var st = StitchStep.Instance;
+            Assert.That(StreetExpression.Instance, Is.Not.Null, "the street's R and C are on");
+            var idrv = ishia.GetComponent<CharacterAnimationDriver>();
+            for (float k = 0f; k < 0.8f; k += Time.deltaTime) yield return null;
+            yield return Tap(kb.rKey);
+            for (float k = 0f; k < 1.5f && !StreetExpression.Resting; k += Time.deltaTime) yield return null;
+            for (float k = 0f; k < 0.6f; k += Time.deltaTime) yield return null;
+            Assert.That(StreetExpression.Resting, Is.True, "resting, gazing over the quarter");
+            int s0 = st.Stitches;
+            yield return Tap(kb.qKey);
+            for (float k = 0f; k < 1.2f && st.Stitches == s0; k += Time.deltaTime) yield return null;
+            Assert.That(st.Stitches, Is.EqualTo(s0 + 1), $"the press during the rest became a stitch (expired {st.Expired})");
+            Assert.That(StreetExpression.Resting, Is.False, "the rest is over");
+            Assert.That(ishia.HoldMove, Is.False, "nothing holds her stick");
+            Assert.That(idrv.ForceClip, Is.Null, "no drawing forced on her");
+            for (float k = 0f; k < 2.8f; k += Time.deltaTime) yield return null;   // the beckon's cooldown and the stitch settle
+            yield return Tap(kb.cKey);
+            for (float k = 0f; k < 0.3f; k += Time.deltaTime) yield return null;
+            Assert.That(StreetExpression.Busy, Is.True, "calling to the street");
+            int s1 = st.Stitches;
+            yield return Tap(kb.qKey);
+            for (float k = 0f; k < 0.8f && st.Stitches == s1; k += Time.deltaTime) yield return null;
+            Assert.That(st.Stitches, Is.EqualTo(s1 + 1), "the press during the beckon became a stitch");
+            Assert.That(StreetExpression.Busy, Is.False, "the beckon is over");
+            for (float k = 0f; k < 0.6f; k += Time.deltaTime) yield return null;
+            Assert.That(idrv.Gesturing, Is.False, "her gesture unwound");
+            Assert.That(kai.GetComponent<CharacterAnimationDriver>().Gesturing, Is.False, "his too");
+        }
+
+        /// <summary>(3 Dec 2026) The painted recesses: every listed crop bound to its plate, the shaders given the street's
+        /// lens with the tier's steps at full strength, and only the recesses move: rendered with the relief on and off in the
+        /// same frame, every pixel that differs lies inside a crop's own rectangle on its plate, and the Door's does differ.</summary>
+        [UnityTest]
+        public IEnumerator OnlyTheRecessesMoveAndTheWallsStayPut()
+        {
+            yield return Street(10.6f);
+            var fd = FacadeDepth.Instance;
+            Assert.That(fd, Is.Not.Null, "the recesses are on in the street");
+            Assert.That(fd.PlatesListed, Is.GreaterThanOrEqualTo(4)); Assert.That(fd.PlatesBound, Is.EqualTo(fd.PlatesListed), "every crop found its plate");
+            Assert.That(fd.Pockets, Is.GreaterThanOrEqualTo(4));
+            for (float k = 0f; k < 1.5f && fd.Strength < 1f; k += Time.deltaTime) yield return null;
+            Assert.That(fd.Strength, Is.EqualTo(1f));
+            var tier = PerformanceGovernor.StoodDown ? QualityTier.PainterlyHigh : PerformanceGovernor.ActiveTier;
+            var eye = Shader.GetGlobalVector(FacadeDepth.EyeId);
+            Assert.That(eye.y, Is.EqualTo(FacadeDepth.StepsFor(tier)), "the tier's march steps");
+            Assert.That(eye.x, Is.EqualTo(FacadeDepth.DepthRatio / Mathf.Max(0.5f, 1f - CameraBreath.Dolly)).Within(1e-4f), "the street's lens");
+            yield return new WaitForEndOfFrame();
+            var cam = Camera.main;
+            const int W = 960, H = 540;
+            var rt = new RenderTexture(W, H, 24);
+            Texture2D Grab(Vector4 e)
+            {
+                Shader.SetGlobalVector(FacadeDepth.EyeId, e);
+                var keep = cam.targetTexture; cam.targetTexture = rt; cam.Render(); cam.targetTexture = keep;
+                var prev = RenderTexture.active; RenderTexture.active = rt;
+                var t = new Texture2D(W, H, TextureFormat.RGB24, false); t.ReadPixels(new Rect(0, 0, W, H), 0, 0); t.Apply();
+                RenderTexture.active = prev; return t;
+            }
+            var on = Grab(fd.Eye); var off = Grab(Vector4.zero);
+            Shader.SetGlobalVector(FacadeDepth.EyeId, fd.Eye);
+            var rects = new List<Rect>(); Rect door = default;
+            foreach (var b in fd.Bindings)
+            {
+                var bb = b.Renderer.bounds;
+                Vector3 lo = cam.WorldToViewportPoint(new Vector3(bb.min.x + b.Rect.x * bb.size.x, bb.min.y + b.Rect.y * bb.size.y, 0f));
+                Vector3 hi = cam.WorldToViewportPoint(new Vector3(bb.min.x + b.Rect.z * bb.size.x, bb.min.y + b.Rect.w * bb.size.y, 0f));
+                var r = Rect.MinMaxRect(lo.x * W - 3, lo.y * H - 3, hi.x * W + 3, hi.y * H + 3);
+                rects.Add(r);
+                if (b.Plate == "L4") door = r;
+            }
+            var a = on.GetPixels32(); var c = off.GetPixels32();
+            int outside = 0, inDoor = 0; string firstOut = "";
+            for (int y = 0; y < H; y++)
+                for (int x = 0; x < W; x++)
+                {
+                    var p = a[y * W + x]; var q = c[y * W + x];
+                    if (Mathf.Abs(p.r - q.r) <= 2 && Mathf.Abs(p.g - q.g) <= 2 && Mathf.Abs(p.b - q.b) <= 2) continue;
+                    bool inside = false;
+                    foreach (var r in rects) if (r.Contains(new Vector2(x + 0.5f, y + 0.5f))) { inside = true; break; }
+                    if (!inside) { if (outside == 0) firstOut = $"({x},{y})"; outside++; }
+                    if (door.Contains(new Vector2(x + 0.5f, y + 0.5f))) inDoor++;
+                }
+            Object.Destroy(on); Object.Destroy(off); rt.Release(); Object.Destroy(rt);
+            Assert.That(outside, Is.EqualTo(0), $"a wall moved: {outside} px outside every crop, first at {firstOut}");
+            Assert.That(inDoor, Is.GreaterThan(40), "the Door stands back in its pillar");
+        }
     }
 }

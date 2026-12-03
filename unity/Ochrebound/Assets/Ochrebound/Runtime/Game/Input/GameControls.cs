@@ -63,6 +63,29 @@ namespace Ochrebound.Game
 
         public static string KeyName(Row r) => r.Action.GetBindingDisplayString(r.Binding);
 
+        /// <summary>Keys Windows answers itself when they are pressed again and again or held (owner, 3 Dec 2026: five quick
+        /// Shift presses open the Sticky Keys prompt; right Shift held 8 s is Filter Keys, Num Lock held 5 s Toggle Keys).
+        /// No play key may be one of them: no page or game can stop the prompt.</summary>
+        public static readonly string[] OsShortcutKeys = { "<Keyboard>/shift", "<Keyboard>/leftShift", "<Keyboard>/rightShift", "<Keyboard>/numLock" };
+
+        public static bool IsOsShortcut(string path)
+        {
+            if (string.IsNullOrEmpty(path)) return false;
+            foreach (var k in OsShortcutKeys) if (string.Equals(path, k, StringComparison.OrdinalIgnoreCase)) return true;
+            return false;
+        }
+
+        /// <summary>Any binding override that lands on an OS shortcut key goes back to the game's own key. Returns how many.</summary>
+        public static int ScrubOsShortcuts()
+        {
+            int n = 0;
+            foreach (var a in Map.actions)
+                for (int i = 0; i < a.bindings.Count; i++)
+                    if (IsOsShortcut(a.bindings[i].overridePath)) { a.RemoveBindingOverride(i); n++; }
+            if (n > 0) Debug.Log($"[Ochrebound] controls: {n} key(s) Windows answers itself (Shift, Num Lock) went back to the game's own");
+            return n;
+        }
+
         public static string PadName(InputAction a)
         {
             foreach (var b in a.bindings)
@@ -87,6 +110,7 @@ namespace Ochrebound.Game
             Map.Disable(); Map.Dispose();
             Build();
             if (!string.IsNullOrEmpty(overrides)) { try { Map.LoadBindingOverridesFromJson(overrides); } catch (Exception e) { Ochrebound.Core.Diag.Fallback("restoring key bindings after a device change", e); } }
+            ScrubOsShortcuts();
         }
 
         /// <summary>A fresh map on the devices that exist now, keeping the player's rebinding. For the PlayMode tests
@@ -100,6 +124,7 @@ namespace Ochrebound.Game
             Map.Disable(); Map.Dispose();
             Build();
             if (!string.IsNullOrEmpty(overrides)) { try { Map.LoadBindingOverridesFromJson(overrides); } catch (Exception e) { Ochrebound.Core.Diag.Fallback("restoring key bindings on a fresh map", e); } }
+            ScrubOsShortcuts();
         }
 
         public static string SaveOverrides() => Map.SaveBindingOverridesAsJson();
@@ -108,6 +133,7 @@ namespace Ochrebound.Game
         {
             Map.RemoveAllBindingOverrides();
             if (!string.IsNullOrEmpty(json)) { try { Map.LoadBindingOverridesFromJson(json); } catch (Exception e) { Debug.LogWarning("Ochrebound: ignoring damaged key bindings: " + e.Message); } }
+            ScrubOsShortcuts();
         }
 
         /// <summary>Cancel and dispose any in-flight interactive rebind, restoring the play action map cleanly.</summary>
@@ -126,8 +152,9 @@ namespace Ochrebound.Game
         {
             CancelRebind();
             Map.Disable();
-            activeRebind = r.Action.PerformInteractiveRebinding(r.Binding)
-                .WithControlsHavingToMatchPath("<Keyboard>")
+            var rebind = r.Action.PerformInteractiveRebinding(r.Binding).WithControlsHavingToMatchPath("<Keyboard>");
+            foreach (var k in OsShortcutKeys) rebind = rebind.WithControlsExcluding(k);   // never Shift or Num Lock (OsShortcutKeys)
+            activeRebind = rebind
                 .WithCancelingThrough("<Keyboard>/escape")
                 .OnComplete(op => { if (activeRebind == op) activeRebind = null; op.Dispose(); Map.Enable(); done?.Invoke(); })
                 .OnCancel(op => { if (activeRebind == op) activeRebind = null; op.Dispose(); Map.Enable(); done?.Invoke(); })
