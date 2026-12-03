@@ -923,9 +923,9 @@
   // skip it), then the street in Wander; the game downloads under the film
   async function teaser() {
     if (busy) return; busy = true; pendingMode = "wander";
+    if (FILM) loadStitch();                                             // asked for before the build, so it never queues behind it
     prefetch(); fetchGame().catch((e) => console.error(e));             // the game downloads under the film
     if (!FILM) { await leaveTitle(true); return intoGame(); }
-    loadStitch();                                                       // here long before the plate has been read
     if (POSTER) vid.poster = POSTER;
     filmFeed = feedFilm();
     applyUi();
@@ -964,10 +964,13 @@
     const P = $("presenting"); P.hidden = false;
     await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
     P.classList.add("on");
+    const held = performance.now() + 1400;
     await new Promise((r) => setTimeout(r, 600));
-    // the GPU is readied while the plate stands still (its first copy and draw cost Windows' ANGLE ~0.2 s, once)
-    const st = stitchMod && stitchWanted() && stitchMod.prime(Object.assign(folioEls(), { plate: P.querySelector(".plate") }), stitchOpts()) ? stitchMod : null;
-    await new Promise((r) => setTimeout(r, 800));
+    // the GPU is readied while the plate stands still (its first copy and draw cost Windows' ANGLE ~0.2 s, once); a slow
+    // line may still be bringing the stitch: it is waited for while the plate is read, never past it
+    const mod = stitchMod || (stitchLoading && await Promise.race([stitchLoading, new Promise((r) => setTimeout(r, Math.max(0, held - performance.now() - 300)))]));
+    const st = mod && stitchWanted() && mod.prime(Object.assign(folioEls(), { plate: P.querySelector(".plate") }), stitchOpts()) ? mod : null;
+    await new Promise((r) => setTimeout(r, Math.max(0, held - performance.now())));
     if (st) return st;                                                  // the plate leaves in the page's stitch
     P.classList.add("off");
     await new Promise((r) => setTimeout(r, 450));
