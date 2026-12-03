@@ -161,14 +161,16 @@
       if (!node) continue;
       const kf = [];
       const tf = (i) => ch.length === 3 ? `translate(${ch[0][i]}px,${ch[1][i]}px) rotate(${ch[2][i]}deg)` : `rotate(${ch[0][i]}deg)`;
-      for (let i = 0; i < f.length; i++) kf.push({ offset: f[i] / N, transform: tf(i) });
+      // a chain keyed faster than the body (the ponytail: 60 Hz, so a quick lock never jumps between keys) counts its own frames
+      const NK = N * ((cm && DATA.chains[cm[1]] && DATA.chains[cm[1]].rate) || 1);
+      for (let i = 0; i < f.length; i++) kf.push({ offset: f[i] / NK, transform: tf(i) });
       // close the loop on frame 0's pose, its angle on the same turn as the last frame (a flip ends a whole turn on)
       const a = ch.length === 3 ? ch[2] : ch[0], last = a.length - 1;
       const endA = a[0] + Math.round((a[last] - a[0]) / 360) * 360;
       kf.push({ offset: 1, transform: ch.length === 3 ? `translate(${ch[0][0]}px,${ch[1][0]}px) rotate(${endA}deg)` : `rotate(${endA}deg)` });
       go(node, kf);
       if (ch.length === 2 && cm && chainW[cm[1]]) {
-        const w = ch[1], wk = f.map((fr, i) => ({ offset: fr / N, transform: `scale(1,${(w[i] / 100).toFixed(3)})` }));
+        const w = ch[1], wk = f.map((fr, i) => ({ offset: fr / NK, transform: `scale(1,${(w[i] / 100).toFixed(3)})` }));
         wk.push({ offset: 1, transform: `scale(1,${(w[0] / 100).toFixed(3)})` });
         go(chainW[cm[1]][+cm[2]], wk);
       }

@@ -51,23 +51,37 @@ tools/art/acrobat_parts.py` if the drawing or its joints change. Preview: serve 
 ## The ponytail, reviewed (3 Dec 2026, later the same day)
 
 The live stills showed the ponytail as a short spike that stood straight up over her head after a drop (the crouch out
-of the roll, the slide), while her approved drawings stream a long, waving tail level with the scarf. Measured before
-changing anything (`simulate_chain` per frame, and the page's own DOM at the same frames, which agree):
+of the roll, the slide, the bar dismount), while her approved drawings stream a long, waving lock level with the scarf.
+Measured first (the page draws the simulation faithfully; the fault was the simulation): a 0.62 m rope of six links, its
+bend stiffness applied 32 times a frame, so it moved as a rigid rod and swung up whole whenever her head dropped or pitched.
 
-- The page drew the simulation faithfully (no sign error). The spike was the chain itself: 0.62 m (0.56 of the scarf tail;
-  her crouch drawing has 0.8, her rig drawing 1.0), six links and a bend stiffness of 0.22 applied 32 times a frame (four
-  constraint passes, eight substeps), so it moved as a rigid rod and swung up whole whenever her head dropped.
-- "Horn" frames (head within 70 degrees of upright, the middle of the tail above 40 degrees): 28 of 491.
+A first pass (longer, tied to the head, softer toward the tip) traded one fault for another: horns fell but the tip
+whipped between keys. Gemini (Neon, thinking High; the full answer is kept in
+D:/ochrebound-tools/work/s_c2fe/gemini_neon_high_ponytail_teleport.md) named the causes this ledger had measured: a tie
+fixed in the head's frame aims upward when the head pitches forward; the head's 7.4 rad/s pitch at the dismount throws its
+whole impulse into the first links; isotropic midpoint stiffness has no rest curve and no up/down asymmetry. Its mix, as
+built in `tools/art/acrobat.py` `simulate_hair` (the scarf and sashes stay ribbons in `simulate_chain`):
 
-What it is now: 0.84 m in 10 links; a tie (`tie` 0.35) that holds the root in the direction she is drawn with it, turned
-30 degrees down for the hair's own weight (`droop`: the drawing streams it in a wind), so the root turns with her head
-through every flip and the length lags and curls behind it; stiffness eased from 0.06 at the tie to 0.003 at the tip.
-Horn frames 13 (all but the bar dismount, where the tail follows her forward rotation over for 0.23 s), link turns over 90
-degrees between two keys 1 (was 4), the run's trail angle unchanged (-13 against -14 degrees).
+- a rest curve: her drawing's own S (`hair_rest_curve`: the drawn centreline cut into ten equal links), the drawn length
+  0.84 m (0.8 of the scarf tail, as in the approved crouch);
+- bend limits that let it curl down freely and fold up only a little; each joint's turn since the last step damped;
+- the S travelling down the lock as a wave in the rest angles while she moves (no pushing force, so no energy at the tip);
+- drag split along the hair (light: it streams) and across it (heavy: no whip);
+- the tie blended from her head's frame toward the world's back-and-down as her head pitches forward, never aimed up over
+  an upright head; only part of the head's own turn reaches the lock;
+- the skull as a circle the lock lies on; over an upright head the middle of the lock rises above her back only softly and
+  never past 34 degrees; no link turns faster than 24 rad/s; sampled at 60 Hz (the page keys the ponytail at its own rate).
 
-Rejected on the numbers: more flutter (a visible wave, but up to 55 frames whipping more than 90 degrees between keys: a
-strobe), less drag (heavier hair, more horns, not fewer), a tie in the drawing's exact direction (19 horns: a bowed head
-then lifts the root).
+| Measure (491 frames) | live before | first pass | tied lock |
+|---|---|---|---|
+| horn frames (head within 70 deg of upright, mid-lock above 40 deg) | 28 | 13 | 0 |
+| frames with a link turning > 60 deg between 30 Hz frames | 12 | 29 | 0 |
+| largest link turn between two keys | 103 deg (30 Hz) | 112 deg | 22.9 deg (60 Hz) |
+| trail angle on the run | -14 deg | -13 deg | -10 deg (her drawing: level) |
+| straightness on the run (lower = a visible S) | 0.99 | 0.993 | 0.972 |
+
+Seen in the preview and live: the lock streams long and waving on the run, curls behind her through the flips, lies back
+after the slide, the roll, the bar dismount and the twist landing. The motion data grew to 53 KB gzipped (was 42 KB).
 
 ## Measured (live, Windows Chrome on the real GPU, Painterly High, 3 Dec 2026)
 
@@ -75,7 +89,8 @@ then lifts the root).
   main thread was blocked 3.9 s compiling (before the acrobat: 451/438/368 ms). One earlier run showed a 1.0 s gap; the
   repeat did not: boot variance, not the acrobat.
 - No page errors; three instances (first paint, gold cover, pause), 216 compositor animations; the page grew 42 KB gzipped.
-- With the reviewed ponytail (Workers 8db6cd0d): median compositor gap 7 ms, worst 437/437 ms inside the engine's 4.1 s and
-  2.4 s compile blocks (the same as before the acrobat), no page errors; the motion data grew 2.6 KB gzipped.
+- With the tied lock (Workers 53b2d33c): median compositor gap 7 ms, worst 486/424/306 ms inside the engine's 3.8 s compile
+  block (before the acrobat: 451/438/368), no page errors. A first run measured 674 ms gaps while another Chrome tab animated
+  a canvas on the same GPU (31 % 3D load): close such tabs before judging frame gaps.
 - A genuine stall in the street (a 1.6 s main-thread block): she appears during it on the vellum glow and keeps moving on
   the compositor; a 150 ms block shows nothing.
