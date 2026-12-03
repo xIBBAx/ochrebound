@@ -40,13 +40,19 @@ CHAIN_SPECS = {
     # drag: a light ribbon in a 4.7 m/s airflow settles in ~0.05 s (drag ~20/s), so it streams nearly level and droops only
     # when she slows; the ponytail is heavier (it hangs more); flutter: the travelling push that makes cloth wave
     "scarf": {"on": "chest", "len": 1.1, "links": 9, "drag": 22.0, "stiff": 0.04, "flutter": 3.0, "hz": 3.6, "twist": True},
-    # the ponytail (3 Dec 2026 review): her drawing's length (0.8 of the scarf tail, as in the approved crouch; it was 0.62 m and
-    # read as a stub), held by its tie (tie: how firmly) in the direction she is drawn with it, lowered by droop degrees for the
-    # hair's own weight (the drawing streams it in a wind), supple toward its end (stiff -> stiff_tip): it turns with her head,
-    # lags and curls through the flips, and stands up over an upright head on 13 frames of 491 (the 0.62 m rope: 28), with one
-    # link turn over 90 degrees between keys (was 4)
-    "pony": {"on": "head", "len": 0.84, "links": 10, "drag": 8.0, "stiff": 0.06, "stiff_tip": 0.003, "flutter": 0.8, "hz": 2.4,
-             "tie": 0.35, "droop": 30.0},
+    # the ponytail (3 Dec 2026 review): her drawing's length (0.8 of the scarf tail, as in the approved crouch), a tied lock of
+    # hair rather than a rope: simulate_hair, sampled at 60 Hz (the scarf and sashes stay ribbons in simulate_chain)
+    "pony": {"on": "head", "len": 0.84, "links": 10, "hair": {
+        "drag_along": 2.5, "drag_across": (10.0, 16.0),   # 1/s: light along the hair (it streams), heavy across it (no whip)
+        "bend": (0.06, 0.004),                            # per pass, tie -> tip: the root holds its S, the end is supple
+        "limit_root": (-65.0, 16.0), "limit": (-30.0, 18.0),   # deg of bend: it curls down freely, folds up only a little
+        "turn_damp": 0.22,                                # of each joint's turn since the last step
+        "wave_deg": 9.0, "wave_hz": 1.95, "wave_k": 0.88,  # the S travels down the lock while she moves (rest angles, no push)
+        "whip": 0.55,                                     # how much of the head's own turn the lock does NOT take
+        "droop": 15.0, "world_droop": 15.0, "tie_world": (0.35, 0.65), "tie_cap": 5.0,   # the tie: head frame -> world
+        "ceiling": (18.0, 34.0), "ceiling_soft": 0.45, "rise_gravity": 0.6,             # over an upright head
+        "max_turn": 24.0,                                 # rad/s for any link (under 24 degrees between 60 Hz keys)
+        "skull_at": 0.6, "skull_r": 0.105}},              # the skull: along the head from the neck (of its length), m
     "sashA": {"on": "pelvis", "len": 0.42, "links": 4, "drag": 14.0, "stiff": 0.08, "flutter": 2.0, "hz": 4.2, "twist": True},
     "sashB": {"on": "pelvis", "len": 0.36, "links": 4, "drag": 14.0, "stiff": 0.08, "flutter": 2.0, "hz": 4.6, "twist": True},
 }
@@ -237,23 +243,13 @@ def camera(x, vx, N, sigma_s=0.30):
     return c
 
 
-def simulate_chain(anchor, travel, n_seg, seg_len, drag, gravity=9.8, stiff=0.0, flutter=0.0, flutter_hz=3.5, loops=3, stiff_tip=None,
-                   host=None, root_rel=0.0, root_k=0.0):
+def simulate_chain(anchor, travel, n_seg, seg_len, drag, gravity=9.8, stiff=0.0, flutter=0.0, flutter_hz=3.5, loops=3):
     """A verlet chain hung from a moving anchor (world metres, per 30 Hz frame), in the still air she runs through: drag pulls
     each link toward the relative wind, gravity down, a little bend stiffness, and the flutter of cloth in a fast airflow (a
     transverse push travelling from the knot to the tip, growing with the airspeed squared). Simulated at 240 Hz over
     several loops (the anchor keeps travelling, one loop's distance further each time) so the last loop is the steady,
-    periodic one. Returns per frame the world angle of every link (y-up radians).
-
-    stiff_tip: the bend stiffness at the tip, eased from stiff at the root (a ponytail is held firm by its tie and is free at
-    its ends, so it curls through a flip instead of swinging up whole like a rod); None keeps one stiffness.
-    host, root_rel, root_k: the tie. host is the world angle of the bone it hangs from (per frame), root_rel the direction
-    her drawing gives the first link from that bone, root_k how firmly the tie holds it there: the root turns with her
-    head through a flip while the length lags behind it (follow-through), and a drop curls the tail instead of
-    standing it up."""
-    stiff_at = np.full(n_seg, float(stiff)) if stiff_tip is None else np.linspace(float(stiff), float(stiff_tip), n_seg)
+    periodic one. Returns per frame the world angle of every link (y-up radians)."""
     N = len(anchor)
-    hu = np.unwrap(np.asarray(host, float)) if host is not None and root_k > 0 else None
     T = N / FPS
     f_hz = max(1, round(flutter_hz * T)) / T                    # a whole number of flutters per loop: it closes
     sub = 8
@@ -269,10 +265,6 @@ def simulate_chain(anchor, travel, n_seg, seg_len, drag, gravity=9.8, stiff=0.0,
             for s_ in range(sub):
                 f = (s_ + 1) / sub
                 A = a0 * (1 - f) + a1 * f
-                if hu is not None:
-                    h1 = hu[t]; h0 = hu[t - 1] if t > 0 else hu[N - 1] - round((hu[N - 1] - hu[0]) / (2 * np.pi)) * 2 * np.pi
-                    hr = h0 * (1 - f) + h1 * f + root_rel
-                    tie = A + seg_len * np.array([math.cos(hr), math.sin(hr)])
                 time = (t + f) / FPS
                 vel = (pts - prev)
                 acc = np.zeros_like(pts)
@@ -290,24 +282,168 @@ def simulate_chain(anchor, travel, n_seg, seg_len, drag, gravity=9.8, stiff=0.0,
                 prev = pts
                 pts = newp
                 for _ in range(4):
-                    if hu is not None:
-                        pts[0] += (tie - pts[0]) * root_k
                     q = A
                     for i in range(n_seg):
                         d = pts[i] - q
                         L = np.linalg.norm(d) + 1e-9
                         pts[i] = q + d * (seg_len / L)
                         q = pts[i]
-                    if stiff_at.any():
+                    if stiff > 0:
                         for i in range(1, n_seg - 1):
                             mid = (pts[i - 1] + pts[i + 1]) * 0.5
-                            pts[i] += (mid - pts[i]) * stiff_at[i]
+                            pts[i] += (mid - pts[i]) * stiff
             q = a1
             for i in range(n_seg):
                 d = pts[i] - q
                 angles[t, i] = math.atan2(d[1], d[0])
                 q = pts[i]
     return np.unwrap(angles, axis=0), f_hz
+
+
+def _ss(e0, e1, x):
+    """smoothstep from e0 to e1 (either order)."""
+    t = min(1.0, max(0.0, (x - e0) / (e1 - e0)))
+    return t * t * (3 - 2 * t)
+
+
+def _wrap(a):
+    return (a + math.pi) % (2 * math.pi) - math.pi
+
+
+def hair_rest_curve(points_px, links):
+    """Her drawn ponytail's own S: the centreline (image px, from the tie outward) cut into links of equal length; returns
+    the first link's direction (y-up radians) and every later link's bend from the one before, positive = folding up."""
+    p = np.asarray(points_px, float) * np.array([1.0, -1.0])
+    seg = np.linalg.norm(np.diff(p, axis=0), axis=1)
+    s = np.concatenate([[0.0], np.cumsum(seg)])
+    u = np.linspace(0.0, s[-1], links + 1)
+    q = np.stack([np.interp(u, s, p[:, 0]), np.interp(u, s, p[:, 1])], 1)
+    th = np.arctan2(np.diff(q[:, 1]), np.diff(q[:, 0]))
+    bend = np.zeros(links)
+    bend[1:] = [-_wrap(th[i] - th[i - 1]) for i in range(1, links)]
+    return float(th[0]), bend
+
+
+def simulate_hair(anchor, head, off, skull, travel, n_seg, seg_len, H, rest_bend, root_rel, loops=3):
+    """Her ponytail (3 Dec 2026 review, after a consultation on the dismount horns): not a rope but a tied lock of hair.
+
+    Positions step at 240 Hz in the air she runs through, with drag split along the hair (light: it streams) and across it
+    (heavy: no whip), gravity a little heavier on hair still rising while her head is upright. Every pass then re-lays the
+    lock link by link from the tie (lengths exact): each link eases toward its rest bend (her drawing's S, plus a slow wave
+    travelling down the lock while she moves), its bend is limited (it curls down freely, folds up only a little), its turn
+    since the last step is damped, and while her head is upright the middle of the lock may rise above the level of her
+    back only softly and never past a cap. The tie's direction blends her head's frame with the world's back-and-down, and
+    the head's own turn reaches the lock only in part (a lock does not take all of a whip). The skull is a circle the lock
+    lies on, never through. Sampled at 60 Hz; the last of three loops is kept (periodic).
+
+    anchor (N, 2) world metres per 30 Hz frame; head (N,) the head bone's world angle; off (2,) the tie in the head's frame;
+    skull (2,) the skull's centre in the head's frame. Returns (2N, n_seg) world link angles at 60 Hz (index k = time k/60 s)."""
+    N = len(anchor)
+    T = N / FPS
+    sub, iters = 8, 4
+    dt = 1.0 / (FPS * sub)
+    hu = np.unwrap(np.asarray(head, float))
+    turns = round((hu[N - 1] - hu[0]) / (2 * math.pi)) * 2 * math.pi
+    rot = lambda a, v: np.array([math.cos(a) * v[0] - math.sin(a) * v[1], math.sin(a) * v[0] + math.cos(a) * v[1]])
+    i_ = np.arange(n_seg)
+    cT = H["drag_along"]
+    cN = np.linspace(H["drag_across"][0], H["drag_across"][1], n_seg)
+    stiff = H["bend"][0] * (H["bend"][1] / H["bend"][0]) ** (i_ / max(1, n_seg - 1))      # eased root -> tip
+    lo = np.radians(np.where(i_ == 0, H["limit_root"][0], H["limit"][0]))
+    hi = np.radians(np.where(i_ == 0, H["limit_root"][1], H["limit"][1]))
+    amp = np.radians(H["wave_deg"]) * np.sin(np.pi * np.clip((i_ + 0.5) / n_seg, 0, 1)) ** 0.7
+    wave_hz = max(1, round(H["wave_hz"] * T)) / T                                         # whole waves per loop: it closes
+    whip = H["whip"] * np.exp(-0.25 * i_)
+    world_root = math.pi + math.radians(H["world_droop"])
+    on, cap = math.radians(H["ceiling"][0]), math.radians(H["ceiling"][1])
+    w_om = H["max_turn"] * dt
+    pts = np.array([anchor[0] + np.array([-seg_len * (k + 1), 0.0]) for k in range(n_seg)])
+    prev = pts.copy()
+    prev_psi = np.array(rest_bend, float)
+    prev_th = np.full(n_seg, math.pi)
+    out = np.zeros((2 * N, n_seg))
+    shift = np.array([travel, 0.0])
+    for loop in range(loops):
+        for t in range(N):
+            a1 = anchor[t] + shift * loop
+            a0 = anchor[t - 1] + shift * loop if t > 0 else anchor[N - 1] + shift * (loop - 1)
+            h1 = hu[t]
+            h0 = hu[t - 1] if t > 0 else hu[N - 1] - turns
+            for s_ in range(sub):
+                f0, f1 = s_ / sub, (s_ + 1) / sub
+                Ap, A = a0 * (1 - f0) + a1 * f0, a0 * (1 - f1) + a1 * f1
+                hp, h = h0 * (1 - f0) + h1 * f0, h0 * (1 - f1) + h1 * f1
+                time = (t + f1) / FPS
+                # the head's turn reaches the lock only in part
+                prev += whip[:, None] * (rot(h, off) - rot(hp, off))[None, :]
+                # predict: drag along and across each link, gravity (heavier on rising hair over an upright head)
+                vel = (pts - prev) / dt
+                q = np.vstack([Ap, pts[:-1]])
+                tn = pts - q
+                tn /= np.linalg.norm(tn, axis=1, keepdims=True) + 1e-9
+                nn = np.stack([-tn[:, 1], tn[:, 0]], 1)
+                va = np.sum(vel * tn, 1, keepdims=True)
+                vc = np.sum(vel * nn, 1, keepdims=True)
+                acc = -(cT * va * tn + cN[:, None] * vc * nn)
+                upright = _ss(math.radians(75), math.radians(50), abs(_wrap(h - math.pi / 2)))
+                acc[:, 1] -= 9.8 * np.where(vel[:, 1] > 0, 1.0 + H["rise_gravity"] * upright, 1.0)
+                newp = pts + vel * dt + acc * dt * dt
+                prev, pts = pts, newp
+                # the tie: her head's frame blended toward the world's back-and-down as her head pitches forward
+                local = h + root_rel
+                pitch = _wrap(math.pi / 2 - h)                       # forward pitch of the head (she faces +x)
+                wb = H["tie_world"][0] + (H["tie_world"][1] - H["tie_world"][0]) * _ss(math.radians(15), math.radians(35), pitch)
+                root = local + wb * _wrap(world_root - local)
+                elev = _wrap(math.pi - root)
+                if upright > 0 and elev > math.radians(H["tie_cap"]):
+                    root += upright * (elev - math.radians(H["tie_cap"]))
+                air = min(1.25, np.linalg.norm(A - Ap) / dt / 4.7)
+                rest = np.asarray(rest_bend) + amp * air * np.sin(2 * np.pi * wave_hz * time - H["wave_k"] * i_)
+                c = A - rot(h, off) + rot(h, skull)
+                for it in range(iters):
+                    d = pts - c
+                    r = np.linalg.norm(d, axis=1)
+                    inside = r < H["skull_r"]
+                    if inside.any():
+                        pts[inside] = c + d[inside] / (r[inside, None] + 1e-9) * H["skull_r"]
+                    qq, parent = A, root
+                    for k in range(n_seg):
+                        dk = pts[k] - qq
+                        th = math.atan2(dk[1], dk[0])
+                        psi = -_wrap(th - parent)
+                        psi_new = psi - stiff[k] * (psi - rest[k])
+                        if it == 0:
+                            psi_new -= H["turn_damp"] * _wrap(psi - prev_psi[k])
+                        psi_new = min(hi[k], max(lo[k], psi_new))
+                        th_new = parent - psi_new
+                        if upright > 0 and 1 <= k <= 7:
+                            e = _wrap(math.pi - th_new)
+                            if e > on:
+                                e2 = e - upright * H["ceiling_soft"] * (e - on)
+                                if e2 > cap:
+                                    e2 = cap + (1 - upright) * (e2 - cap)
+                                th_new = math.pi - e2
+                        pts[k] = qq + seg_len * np.array([math.cos(th_new), math.sin(th_new)])
+                        qq, parent = pts[k], th_new
+                # no link turns faster than max_turn (rad/s): re-laid from the tie with the clamped angles
+                qq = A
+                ths = np.zeros(n_seg)
+                for k in range(n_seg):
+                    dk = pts[k] - qq
+                    th = math.atan2(dk[1], dk[0])
+                    dth = _wrap(th - prev_th[k])
+                    if abs(dth) > w_om:
+                        th = prev_th[k] + math.copysign(w_om, dth)
+                    pts[k] = qq + seg_len * np.array([math.cos(th), math.sin(th)])
+                    ths[k] = th
+                    qq = pts[k]
+                parents = np.concatenate([[root], ths[:-1]])
+                prev_psi = np.array([-_wrap(ths[k] - parents[k]) for k in range(n_seg)])
+                prev_th = ths
+                if loop == loops - 1 and (s_ + 1) % (sub // 2) == 0:
+                    k60 = (2 * t - 1 + (s_ + 1) // (sub // 2)) % (2 * N)
+                    out[k60] = ths
+    return np.unwrap(out, axis=0)
 
 
 def fk(B):
@@ -464,18 +600,23 @@ def export(B):
         u, w = c["at_px"][0] * g, -c["at_px"][1] * g                    # y-up, in the host bone's frame
         anchor = org[host] + np.stack([np.cos(A[host]) * u - np.sin(A[host]) * w, np.sin(A[host]) * u + np.cos(A[host]) * w], 1)
         links, link = spec["links"], spec["len"] / spec["links"]
-        root_rel = 0.0
-        if spec.get("tie"):
-            # the tie's direction: the chain's first run in her drawing, measured from her head's axis (neck to crown), y-up
-            jn, jc = P["joints_px"]["neck"], P["joints_px"]["crown"]
-            root_rel = math.radians(-c["dir0"] + spec.get("droop", 0.0)) - math.atan2(-(jc[1] - jn[1]), jc[0] - jn[0])
-        ang, hz = simulate_chain(anchor, D, links, link, drag=spec["drag"], stiff=spec["stiff"], flutter=spec["flutter"], flutter_hz=spec["hz"],
-                                 stiff_tip=spec.get("stiff_tip"), host=A[host] if spec.get("tie") else None, root_rel=root_rel,
-                                 root_k=spec.get("tie", 0.0))
-        k = 6
+        H = spec.get("hair")
+        if H:
+            # her drawn lock's own S and the direction it leaves the tie, measured from her head's axis (neck to crown)
+            th0, bend = hair_rest_curve(P["joints_px"]["pony"], links)
+            jn, jc = np.array(P["joints_px"]["neck"], float), np.array(P["joints_px"]["crown"], float)
+            root_rel = th0 - math.atan2(-(jc[1] - jn[1]), jc[0] - jn[0]) + math.radians(H["droop"])
+            skull = np.array([H["skull_at"] * np.linalg.norm(jc - jn) * g, 0.0])
+            ang = simulate_hair(anchor, A[host], np.array([u, w]), skull, D, links, link, H, bend, root_rel)
+            rate = 2
+        else:
+            ang, hz = simulate_chain(anchor, D, links, link, drag=spec["drag"], stiff=spec["stiff"], flutter=spec["flutter"], flutter_hz=spec["hz"])
+            rate = 1
+        M = N * rate
+        k = 6 * rate
         for j in range(k):                                                 # loop seam (the steady state nearly closes)
             wgt = (j + 1) / (k + 1)
-            ang[N - k + j] = ang[N - k + j] * (1 - wgt) + (ang[0] + np.round((ang[N - k + j] - ang[0]) / (2 * np.pi)) * 2 * np.pi) * wgt
+            ang[M - k + j] = ang[M - k + j] * (1 - wgt) + (ang[0] + np.round((ang[M - k + j] - ang[0]) / (2 * np.pi)) * 2 * np.pi) * wgt
         wp = np.array(c["widths_px"], float)
         wp[0] = max(wp[0], wp[1]) if wp[0] <= 0 else min(wp[0], wp[1] * 1.15)
         wp = np.maximum(wp, 0.6 / (g * PPM))
@@ -484,6 +625,8 @@ def export(B):
         wb[-1] = max(0.4, wb[-1])
         chains[n] = {"on": host, "links": links, "len": round(link * PPM, 3), "at": [round(c["at_px"][0] * g * PPM, 2), round(c["at_px"][1] * g * PPM, 2)],
                      "w": [round(float(x), 2) for x in wb]}
+        if rate > 1:
+            chains[n]["rate"] = rate
         chain_ang[n] = ang
         if spec.get("twist"):
             ii = np.arange(links)[None, :]
@@ -511,7 +654,11 @@ def export(B):
     # chains: world angles -> angles local to what each link hangs from (the host bone, then the previous link)
     for n, ang in chain_ang.items():
         loc = np.zeros_like(ang)
-        loc[:, 0] = ang[:, 0] - A[chains[n]["on"]]; loc[:, 1:] = np.diff(ang, axis=1)
+        host_a = np.unwrap(A[chains[n]["on"]])
+        if chains[n].get("rate", 1) == 2:                                  # the host's angle between frames, as the page draws it
+            nxt = np.append(host_a[1:], host_a[0] + np.round((host_a[-1] - host_a[0]) / (2 * np.pi)) * 2 * np.pi)
+            host_a = np.stack([host_a, (host_a + nxt) / 2], 1).reshape(-1)
+        loc[:, 0] = ang[:, 0] - host_a; loc[:, 1:] = np.diff(ang, axis=1)
         for i in range(ang.shape[1]):
             ch = [deg(np.unwrap(loc[:, i]))]
             if n in chain_twist:
@@ -529,7 +676,7 @@ def export(B):
         if name == "cam":
             tols = [1.0]
         keep = rdp_keys([c.astype(float) for c in chans], tols)
-        raw += N; kept += len(keep)
+        raw += len(chans[0]); kept += len(keep)
         # one flat list per track: frame deltas, then each channel's deltas (small ints pack and compress well)
         flat = np.diff(keep, prepend=0).tolist()
         for c in chans:
@@ -551,7 +698,7 @@ def export(B):
             low = [t for t in ts if B["y"][t] < 0.55]
             if low:
                 meta["slide"] = [int(low[0]), int(low[-1])]
-    return meta, dict(org=org, A=A, cam=cam, obs=obs, dust=dust, feet=feet, raw=raw, kept=kept)
+    return meta, dict(org=org, A=A, cam=cam, obs=obs, dust=dust, feet=feet, raw=raw, kept=kept, chain_ang=chain_ang)
 
 
 def main():
