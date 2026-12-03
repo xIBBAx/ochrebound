@@ -1,0 +1,343 @@
+{
+ "css": "tricks.34367043eb.css",
+ "her": [
+  {
+   "file": "trick_her0.c1f64b3642.png",
+   "w": 2044,
+   "h": 720,
+   "bytes": 53451,
+   "trick": "t1_speed_vault"
+  },
+  {
+   "file": "trick_her1.b083a1fe68.png",
+   "w": 1980,
+   "h": 864,
+   "bytes": 52356,
+   "trick": "t2_slide"
+  },
+  {
+   "file": "trick_her2.f1abc6a9a7.png",
+   "w": 1950,
+   "h": 720,
+   "bytes": 54130,
+   "trick": "t3_kong_vault"
+  },
+  {
+   "file": "trick_her3.89e98ab49a.png",
+   "w": 1900,
+   "h": 864,
+   "bytes": 55558,
+   "trick": "t5_underbar"
+  },
+  {
+   "file": "trick_her4.7a094d76bf.png",
+   "w": 2044,
+   "h": 720,
+   "bytes": 52013,
+   "trick": "t4_front_flip"
+  },
+  {
+   "file": "trick_her5.196653dfc3.png",
+   "w": 2044,
+   "h": 720,
+   "bytes": 50488,
+   "trick": "t6_dive_roll"
+  },
+  {
+   "file": "trick_her6.8df31ee974.png",
+   "w": 1960,
+   "h": 864,
+   "bytes": 68231,
+   "trick": "t7_twist_flip"
+  }
+ ],
+ "props": {
+  "file": "trick_props.cbad9a3e94.png",
+  "w": 1957,
+  "h": 1197,
+  "bytes": 21365
+ },
+ "loop_s": 36.2333,
+ "runs": [
+  [
+   0.0,
+   1.85
+  ],
+  [
+   5.0333,
+   7.1833
+  ],
+  [
+   9.8167,
+   11.9667
+  ],
+  [
+   15.1833,
+   16.9833
+  ],
+  [
+   20.3,
+   22.45
+  ],
+  [
+   25.3667,
+   27.0667
+  ],
+  [
+   29.5833,
+   31.7333
+  ],
+  [
+   34.7833,
+   36.2333
+  ]
+ ],
+ "cells": [
+  {
+   "trick": "t1_speed_vault",
+   "x": -22,
+   "y": -28,
+   "w": 142,
+   "h": 140,
+   "cols": 14
+  },
+  {
+   "trick": "t2_slide",
+   "x": -42,
+   "y": -28,
+   "w": 176,
+   "h": 140,
+   "cols": 11
+  },
+  {
+   "trick": "t3_kong_vault",
+   "x": -18,
+   "y": -28,
+   "w": 146,
+   "h": 140,
+   "cols": 13
+  },
+  {
+   "trick": "t5_underbar",
+   "x": -38,
+   "y": -28,
+   "w": 186,
+   "h": 140,
+   "cols": 10
+  },
+  {
+   "trick": "t4_front_flip",
+   "x": -10,
+   "y": -28,
+   "w": 142,
+   "h": 140,
+   "cols": 14
+  },
+  {
+   "trick": "t6_dive_roll",
+   "x": -6,
+   "y": -28,
+   "w": 142,
+   "h": 140,
+   "cols": 14
+  },
+  {
+   "trick": "t7_twist_flip",
+   "x": -8,
+   "y": -28,
+   "w": 136,
+   "h": 140,
+   "cols": 14
+  }
+ ],
+ "prop_cell": {
+  "w": 101,
+  "h": 55,
+  "cols": 19
+ },
+ "drawings": 431,
+ "timing_s": {
+  "stride_drawing": 0.05,
+  "clip_frame_run": 0.03333333333333333,
+  "clip_frame_trick": 0.03333
+ },
+ "decoded_mb": 50.4,
+ "bytes": 612100,
+ "tricks": [
+  {
+   "name": "t1_speed_vault",
+   "cut_in": [
+    39,
+    3,
+    0.826
+   ],
+   "cut_out": [
+    125,
+    2,
+    0.747
+   ],
+   "prop": [
+    24,
+    107
+   ],
+   "core": [
+    54,
+    76
+   ],
+   "drawings": 60,
+   "ones": 25,
+   "landing": 76,
+   "seconds": 3.183
+  },
+  {
+   "name": "t2_slide",
+   "cut_in": [
+    17,
+    2,
+    0.689
+   ],
+   "cut_out": [
+    100,
+    8,
+    0.716
+   ],
+   "prop": [
+    6,
+    82
+   ],
+   "core": [
+    32,
+    55
+   ],
+   "drawings": 56,
+   "ones": 31,
+   "landing": null,
+   "seconds": 2.633
+  },
+  {
+   "name": "t3_kong_vault",
+   "cut_in": [
+    26,
+    8,
+    0.806
+   ],
+   "cut_out": [
+    114,
+    3,
+    0.718
+   ],
+   "prop": [
+    22,
+    98
+   ],
+   "core": [
+    55,
+    79
+   ],
+   "drawings": 62,
+   "ones": 27,
+   "landing": 81,
+   "seconds": 3.217
+  },
+  {
+   "name": "t5_underbar",
+   "cut_in": [
+    9,
+    8,
+    0.791
+   ],
+   "cut_out": [
+    99,
+    2,
+    0.666
+   ],
+   "prop": [
+    7,
+    80
+   ],
+   "core": [
+    40,
+    56
+   ],
+   "drawings": 59,
+   "ones": 19,
+   "landing": 57,
+   "seconds": 3.317
+  },
+  {
+   "name": "t4_front_flip",
+   "cut_in": [
+    17,
+    2,
+    0.676
+   ],
+   "cut_out": [
+    95,
+    4,
+    0.5
+   ],
+   "prop": [
+    9,
+    83
+   ],
+   "core": [
+    32,
+    62
+   ],
+   "drawings": 60,
+   "ones": 33,
+   "landing": 62,
+   "seconds": 2.917
+  },
+  {
+   "name": "t6_dive_roll",
+   "cut_in": [
+    23,
+    7,
+    0.7
+   ],
+   "cut_out": [
+    89,
+    2,
+    0.702
+   ],
+   "prop": [
+    12,
+    74
+   ],
+   "core": [
+    32,
+    70
+   ],
+   "drawings": 58,
+   "ones": 41,
+   "landing": 49,
+   "seconds": 2.517
+  },
+  {
+   "name": "t7_twist_flip",
+   "cut_in": [
+    28,
+    2,
+    0.671
+   ],
+   "cut_out": [
+    110,
+    4,
+    0.599
+   ],
+   "prop": [
+    13,
+    105
+   ],
+   "core": [
+    41,
+    99
+   ],
+   "drawings": 76,
+   "ones": 61,
+   "landing": 83,
+   "seconds": 3.05
+  }
+ ]
+}

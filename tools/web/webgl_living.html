@@ -402,7 +402,7 @@
   // preload Chrome read each blob's header and cancelled, one net::ERR_ABORTED per clip). The film's own <video> is below.
   { const make = document.createElement.bind(document);
     document.createElement = function (tag, opts) { const el = make(tag, opts); if (String(tag).toLowerCase() === "video") el.preload = "auto"; return el; }; }
-  const M = /*MANIFEST*/null, FILM = /*FILM*/null, POSTER = /*POSTER*/null, GIANTS = /*GIANTS*/null, HOMEFILMS = /*HOMEFILMS*/null, MENUMUSIC = /*MENUMUSIC*/null;
+  const M = /*MANIFEST*/null, FILM = /*FILM*/null, POSTER = /*POSTER*/null, GIANTS = /*GIANTS*/null, HOMEFILMS = /*HOMEFILMS*/null, MENUMUSIC = /*MENUMUSIC*/null, TRICKS = /*TRICKS*/null;
   const $ = (id) => document.getElementById(id);
   const T = window.OchreTiers;
   const reduced = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -680,7 +680,7 @@
   // each later wait (the giants' films, the engine compiling, its first frames) is given a stretch of the line that she
   // crosses on a slow, easing compositor transition, so she keeps going even while the engine holds the page; the game
   // begins only once she has reached the end (intoGame).
-  const DL = 0.70;
+  const DL = 0.70, DLB = 0.64;     // the bytes are the first 64 % of the line; unpacking them (and a stalled tail) the rest of 70 %
   let lineK = 0;
   function loadAt(k, ms, ease) {
     k = Math.max(lineK, Math.min(1, k)); lineK = k;
@@ -690,7 +690,25 @@
     run.style.transition = "opacity 400ms, " + tr;
     run.style.transform = "translate3d(" + (k * Math.min(220, window.innerWidth * 0.4)).toFixed(1) + "px, 0, 0)";
   }
-  const progress = () => loadAt(DL * Math.min(1, got / total), 450);
+  const progress = () => { const k = DLB * Math.min(1, got / total); if (k > lineK + 0.001) loadAt(k, 450); };
+  // The pacer (3 Dec 2026, live probe: on a first visit she stood 6-22 s at the start of the line before the first byte, and
+  // ~6 s at 68 % while the download's tail finished and the 360 MB were unpacked): while the download is the wait, she keeps
+  // easing forward on her own, never more than 4 % of the line ahead of the bytes (slowing as she nears that, so she never
+  // simply stops); when the bytes are all in, she eases on through the unpacking towards 70 %. Bytes always win: a burst
+  // of them carries her straight there.
+  let pacer = 0;
+  function pace(on) {
+    clearInterval(pacer); pacer = 0;
+    if (!on) return;
+    let last = performance.now();
+    pacer = setInterval(() => {
+      const now = performance.now(), dt = Math.min(1, (now - last) / 1000); last = now;
+      const byteK = DLB * Math.min(1, got / total), done = got >= total;
+      const cap = done ? DL - 0.004 : Math.min(DL - 0.004, byteK + 0.04);
+      const k = Math.max(byteK, lineK + (cap - lineK) * (1 - Math.exp(-dt / (done ? 2.5 : 5))));
+      if (k > lineK + 0.0003) loadAt(k, 260);
+    }, 200);
+  }
   const nextFrames = () => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
   // after the first click, the build is fetched into the Cache API (a second visit is instant)
   const cached = new Map();
@@ -768,9 +786,67 @@
   }
   // nothing heavy before a choice (owner, 28 Nov 2026: the cold landing stays under 2 MB): the build, the giants and the
   // film start downloading only from the click that leads into the game
+  // Her acrobatics (3 Dec 2026, owner: "ISHIA's original spinner, that character should do [them]"): her own drawings,
+  // traced from Flow clips made from her very sprint (tools/art/shadow_tricks.py), with each trick's prop, in one compositor
+  // timeline (menu/tricks.*.css: transform and opacity only, so it keeps going while the engine holds the page). Fetched and
+  // decoded from the first click; until then, or if anything fails, she runs as she always has.
+  let tricksReady = null, tricksLoaded = false;
+  function loadTricks() {
+    // never on Reduced Motion or Eco (.still: she holds her ready crouch there), nor on a machine under 4 GB (the drawings
+    // decode to ~40 MB while the engine is being given its memory): she runs as before
+    if (tricksReady || !TRICKS || reduced || document.documentElement.classList.contains("still") || (navigator.deviceMemory && navigator.deviceMemory < 4)) return tricksReady;
+    tricksReady = (async () => {
+      const link = document.createElement("link"); link.rel = "stylesheet"; link.href = "menu/" + TRICKS.css;
+      const css = new Promise((res, rej) => { link.onload = res; link.onerror = () => rej(new Error(TRICKS.css)); });
+      document.head.appendChild(link);
+      const img = (f) => { const im = new Image(); im.alt = ""; im.decoding = "async"; im.src = "menu/" + f; return im; };
+      const tks = document.createElement("div"); tks.className = "tks"; tks.setAttribute("aria-hidden", "true");
+      const ims = TRICKS.her.map((f, k) => { const w = document.createElement("div"); w.className = "tk" + k; const im = img(f.file); w.appendChild(im); tks.appendChild(w); return im; });
+      const tpw = document.createElement("div"); tpw.className = "tpw"; tpw.setAttribute("aria-hidden", "true");
+      const tp = document.createElement("div"); tp.className = "tp"; const pim = img(TRICKS.props.file); tp.appendChild(pim); tpw.appendChild(tp);
+      await Promise.all([css, ...ims.map((im) => im.decode()), pim.decode()]);
+      const run = $("grun");
+      run.querySelector(".track").after(tpw);                           // the props behind her, in front of the walkway
+      run.querySelector(".vault").after(tks);
+      tricksLoaded = true;
+      if (leaving && !$("gold").hidden) {                              // the cover is already up: join at a stride's start
+        const a = run.querySelector(".runner i").getAnimations()[0];
+        setTimeout(armTricks, a && a.currentTime != null ? 620 - (a.currentTime % 620) : 0);
+      }
+      return true;
+    })().catch((e) => { console.warn("Ochrebound: her acrobatics did not load; she runs as before: " + e); return false; });
+    return tricksReady;
+  }
+  // the timeline starts when the cover shows (the class is added with it): 1.5 s of running, then the first trick
+  function armTricks() {
+    const run = $("grun");
+    if (!tricksLoaded || run.classList.contains("tricks") || run.classList.contains("arrived")) return;
+    run.classList.add("tricks");
+  }
+  // a moment on a plain-running stretch with `need` seconds of it left (her last steps to the end of the line never cut a
+  // trick short); resolves at once when there is no timeline
+  function runStretch(need) {
+    const run = $("grun");
+    if (!run.classList.contains("tricks")) return Promise.resolve();
+    const a = run.querySelector(".runner i").getAnimations().find((x) => x.animationName === "tk-run");
+    if (!a || a.currentTime == null) return Promise.resolve();
+    const L = TRICKS.loop_s * 1000, now = a.currentTime % L;
+    if (TRICKS.runs.some(([s0, s1]) => now >= s0 * 1000 && now <= s1 * 1000 - need * 1000)) return Promise.resolve();
+    let wait = Infinity;
+    for (const [s0] of TRICKS.runs) { let d = s0 * 1000 - now; if (d < 0) d += L; wait = Math.min(wait, d); }
+    return new Promise((r) => setTimeout(r, Math.min(wait, 4000) + 20));
+  }
+  // after the cover has gone, her drawings leave memory before the street needs it (a later cover loads them again)
+  function freeTricks() {
+    const run = $("grun");
+    run.classList.remove("tricks");
+    run.querySelectorAll(".tks, .tpw").forEach((el) => { el.querySelectorAll("img").forEach((im) => im.removeAttribute("src")); el.remove(); });
+    tricksLoaded = false; tricksReady = null;
+  }
   let prefetching = false;
   function prefetch() {
     if (prefetching) return; prefetching = true;
+    loadTricks();
     for (const f of Object.values(M)) if (f.parts) for (const p of f.parts) fetchCached(p.url).catch((e) => console.warn("Ochrebound: prefetch of " + p.url + " failed (it is fetched again when needed): " + e));
     fetchGiants();
   }
@@ -790,11 +866,12 @@
     if (gameReady) return gameReady;
     gameReady = (async () => {
       const { data, code, fw } = await fetchGame();
+      pace(false);
       loadAt(DL, 300);
-      loadAt(0.78, 6000, "cubic-bezier(.2,.6,.35,1)");                 // the giants' films and the bench
+      loadAt(0.78, 9500, "cubic-bezier(.15,.6,.3,1)");                 // the giants' films (8 s at most) and the bench (1.5 s)
       await Promise.race([fetchGiants(), new Promise((r) => setTimeout(r, 8000))]);
       await Promise.race([bench(), new Promise((r) => setTimeout(r, 1500))]);
-      loadAt(0.95, 14000, "cubic-bezier(.15,.55,.3,1)");               // the engine compiles: she keeps going meanwhile
+      loadAt(0.95, 30000, "cubic-bezier(.12,.6,.25,1)");               // the engine compiles: she keeps going meanwhile (eases, never stops)
       await nextFrames();                                               // the transition is on the compositor before the page is held
       const drawn = new Promise((res) => { window.ochreFirstFrame = res; });
       const dpr = T.canvasRatio(opt, detected().tier, window.devicePixelRatio || 1, $("cv").clientWidth || window.innerWidth);
@@ -951,9 +1028,11 @@
     if (filmFeed) { filmFeed.stop(); filmFeed = null; }                 // no new range is asked for; the one in flight completes
     $("skip").classList.remove("on"); $("skip").hidden = true;
     const gold = $("gold"); gold.hidden = false; gold.style.transition = "";
+    loadTricks(); armTricks();                                          // (a later cover loads them again: they join at a stride)
     // every way in starts her at the line's start (a second WANDER from the title would find her crouched at its end)
     { const run = $("grun"), bar = $("bar"); run.classList.remove("arrived"); lineK = 0;
       run.style.transition = bar.style.transition = "none"; run.style.transform = "translate3d(0, 0, 0)"; bar.style.transform = "scaleX(0)"; progress(); }
+    pace(true);
     await new Promise((r) => requestAnimationFrame(r));
     gold.style.opacity = 1;                                             // the film ends in its own light; the gold takes it
     await new Promise((r) => setTimeout(r, 900));
@@ -962,6 +1041,7 @@
     gold.classList.add("wait", "breathe");
     try { await bootGame(); }
     catch (e) {
+      pace(false);
       console.error(e);
       gold.classList.remove("wait", "breathe"); gold.hidden = true;
       $("lost").hidden = false; $("l-reload").focus();
@@ -969,6 +1049,7 @@
     }
     await settled(2500);                                                // the engine's first frames run smooth
     // she runs the last of the line and settles into her ready crouch at its end; only then does the game begin
+    await runStretch(1.15);                                             // never mid-trick: she lands, then runs in
     loadAt(1, 650, "cubic-bezier(.3,.1,.3,1)");
     await new Promise((r) => setTimeout(r, 700));
     $("grun").classList.add("arrived");
@@ -977,7 +1058,7 @@
     await settled(900);
     gold.classList.remove("wait");
     gold.style.transition = "opacity 1600ms cubic-bezier(.22,.61,.36,1)"; gold.style.opacity = 0;
-    goldTimer = setTimeout(() => { if (leaving) { gold.classList.remove("breathe"); gold.hidden = true; } }, 1650);
+    goldTimer = setTimeout(() => { if (leaving) { gold.classList.remove("breathe"); gold.hidden = true; freeTricks(); } }, 1650);
     $("cv").focus();
     pauseEnable(true);                                                  // from now on a real stall shows Ishia, during the stall itself
                                                                         // (the ink mark stays for the page's own actions: busy0)

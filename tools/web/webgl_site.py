@@ -79,6 +79,28 @@ def film_streams(film_dir: Path) -> dict:
     return info
 
 
+def tricks_meta(out: Path):
+    """The loader's acrobatics (tools/art/shadow_tricks.py writes tools/web/menu/tricks.json, its CSS and atlases, all
+    content-hashed because /menu/* is cached for a year): what the page needs to load them, after checking every file is in
+    the site and the CSS names every atlas. None when there are none (she runs as before)."""
+    j = Path(__file__).resolve().parent / "menu/tricks.json"
+    if not j.is_file():
+        return None
+    t = json.loads(j.read_text())
+    files = [t["css"]] + [f["file"] for f in t["her"]] + [t["props"]["file"]]
+    for f in files:
+        if not (out / "menu" / f).is_file():
+            raise SystemExit(f"tricks.json names menu/{f}, which is not in the site")
+    css = (out / "menu" / t["css"]).read_text()
+    for k in range(len(t["her"])):
+        if f".tk{k} img" not in css:
+            raise SystemExit(f"{t['css']} has no rule for her atlas {k}")
+    if "tk-run" not in css or "tk-propx" not in css:
+        raise SystemExit(f"{t['css']} is not the acrobatics' timeline")
+    return {"css": t["css"], "her": [{"file": f["file"]} for f in t["her"]], "props": {"file": t["props"]["file"]},
+            "loop_s": t["loop_s"], "runs": t["runs"]}
+
+
 def check_runner_css(html: str, r: dict):
     """The page's runner CSS is written by hand; its numbers must be runner.json's (tools/art/shadow_spinner.py)."""
     w, h, n = r["frame_w"] // 2, r["frame_h"] // 2, r["frames"]
@@ -220,6 +242,8 @@ def main():
         menu_music = "music/menu.m4a"
     # the page's own scripts and art (28 Nov 2026): the hardware probe's GPU benchmark tables (detect-gpu, served from here,
     # never from a CDN), the Folio, the fonts, the wordmark and the share card
+    for old in list((out / "menu").glob("trick_*.png")) + list((out / "menu").glob("tricks.*.css")) if (out / "menu").is_dir() else []:
+        old.unlink()                                            # an earlier build's acrobatics (their names carry their hash)
     for sub in ("vendor", "menu"):
         src_dir = Path(__file__).resolve().parent / sub
         if src_dir.is_dir():
@@ -227,7 +251,7 @@ def main():
     site = a.site_url if a.site_url.endswith("/") else a.site_url + "/"
     html = (tpl.replace("/*MANIFEST*/null", json.dumps(manifest)).replace("/*FILM*/null", json.dumps(film)).replace("/*POSTER*/null", json.dumps(poster))
                .replace("/*GIANTS*/null", json.dumps(giants)).replace("/*HOMEFILMS*/null", json.dumps(home_films)).replace("/*MUSIC*/null", json.dumps(music)).replace("/*MENUMUSIC*/null", json.dumps(menu_music))
-               .replace("/*SITEURL*/", site))
+               .replace("/*SITEURL*/", site).replace("/*TRICKS*/null", json.dumps(tricks_meta(out))))
     # Frame 0 (28 Nov 2026): nothing the first paint waits for may be a request. The tier rules (1.7 KB) are inlined in place
     # of their render-blocking <script src>, and the runner's two drawings (13 KB) are data URIs in the page's own CSS
     here = Path(__file__).resolve().parent
