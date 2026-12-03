@@ -13,8 +13,12 @@ namespace Ochrebound.Game.World
     /// from behind, settle into place and open back out into the full drawing, and only then is the sprite itself shown
     /// again: at that moment the cells are exactly the drawing, so the hand-over cannot be seen. Both are drawn with the
     /// children's own paint (Resources/Shaders/OchreStitch: their dyes and the street's 2D lights). The scarf and the
-    /// shadow under the feet go and come back with the body. Chained presses leave one cloud each (a pool of three).
-    /// Scaled time: Esc holds a stitch mid-air like everything else.
+    /// shadow under the feet go and come back with the body. Scaled time: Esc holds a stitch mid-air like everything else.
+    /// Rapid presses (3 Dec 2026, owner: "whenever she rapidly teleports this issue is caused, which should not happen at
+    /// all": a chain of presses kept both children as stacks of flat colour blocks, and every press left another such
+    /// figure standing): a press within RapidWindow of the last is a blink. Both children are drawn whole where they land
+    /// on the press frame; where they stood, the very drawing lingers a moment as a fading afterimage (never blocks); any
+    /// cloud still on its way fades out at once. A single press is the stitch as it always was.
     /// </summary>
     [DefaultExecutionOrder(1000)]   // after every drawing, scarf and body has placed itself this frame
     public sealed class StitchPixels : MonoBehaviour
@@ -24,6 +28,11 @@ namespace Ochrebound.Game.World
         public const float OutTime = 0.28f, InDelay = 0.04f, InTime = 0.26f;
         /// <summary>Share of the stitch the leaving cells travel (the arriving ones come the rest of the way).</summary>
         public const float Reach = 0.55f;
+        /// <summary>A press this soon after the last (s, scaled) is a blink: whole bodies, an afterimage, no cells.</summary>
+        public const float RapidWindow = 0.6f;
+        /// <summary>Seconds an afterimage takes to fade, its opacity at first, and the seconds a cloud on its way takes to
+        /// fade out when a rapid press comes.</summary>
+        public const float AfterTime = 0.16f, AfterAlpha = 0.55f, CloudFade = 0.1f;
         /// <summary>Cell size (m): ~8 px at the street's 132 px/m at 1080p (blocks of 2, 4 and 8 px); larger on Eco.</summary>
         public static float CellM => PerformanceGovernor.ActiveTier == QualityTier.Eco && !PerformanceGovernor.StoodDown ? 0.08f : 0.06f;
 
@@ -39,6 +48,24 @@ namespace Ochrebound.Game.World
         /// <summary>Cells in the last arriving drawing (tests: the drawing really was cut up).</summary>
         public int CellCount { get; private set; }
         public int Begun { get; private set; }
+        /// <summary>Presses drawn as blinks (rapid presses: tests).</summary>
+        public int Blinks { get; private set; }
+        /// <summary>The child is drawn whole now (no cells standing in for the drawing).</summary>
+        public bool DrawnWhole => !spriteHidden;
+        /// <summary>A leaving cloud is drawn now as block grain (tests: never while presses come quickly).</summary>
+        public bool CloudInBlocks
+        {
+            get
+            {
+                foreach (var g in outs)
+                {
+                    if (g == null || !g.On || g.Mode != 0) continue;
+                    float p = (Time.time - g.StartAt - g.Lag) / OutTime;
+                    if (p >= 0f && Mathf.Clamp01(g.Grain0 + p / 0.34f) >= 0.25f && g.Fade(Time.time) > 0.05f) return true;
+                }
+                return false;
+            }
+        }
 
         static Shader shader;
         static Material material;
@@ -49,6 +76,9 @@ namespace Ochrebound.Game.World
         {
             public GameObject Go; public Mesh Mesh; public MeshRenderer Mr; public MaterialPropertyBlock Mpb;
             public float StartAt, Lag, Grain0; public Vector2 Travel; public bool On;
+            public int Mode;                    // 0 leaving in cells, 2 the drawing's afterimage
+            public float FadeFrom = -1f;        // a rapid press: fading out from this time
+            public float Fade(float now) => FadeFrom < 0f ? 1f : Mathf.Clamp01(1f - (now - FadeFrom) / CloudFade);
             public readonly List<Vector3> V = new List<Vector3>(); public readonly List<Vector2> Uv = new List<Vector2>();
             public readonly List<Vector4> Cell = new List<Vector4>(); public readonly List<Vector4> Order = new List<Vector4>();
             public readonly List<Vector4> Duv = new List<Vector4>();
@@ -59,7 +89,7 @@ namespace Ochrebound.Game.World
         readonly Ghost[] outs = new Ghost[3];
         Ghost inG;
         int nextOut;
-        float startAt = -1f, lag;
+        float startAt = -1f, lag, lastPressAt = -10f;
         Vector2 travel;
         bool scarfHidden, spriteHidden, chained;
         // boot: every drawing of this child is cut into cells a few a frame, so a press never cuts (allocates) one
@@ -111,11 +141,23 @@ namespace Ochrebound.Game.World
         {
             if (material == null || Sprite == null || Sprite.sprite == null) return false;
             if (float.IsNaN(travelBy.x) || float.IsNaN(travelBy.y) || float.IsInfinity(travelBy.x) || float.IsInfinity(travelBy.y)) return false;
-            float grain0 = 0f;
-            if (Active) grain0 = Mathf.Clamp01(1f - (InProgress - 0.62f) / 0.33f);   // a stitch from a stitch: as grainy as it is
+            bool rapid = Time.time - lastPressAt < RapidWindow;  // the player's last press (stitched or refused), NotePress
+            if (rapid)
+            {
+                // every cloud still on its way fades out now, as it moves (nothing snaps back, no block figure stands)
+                foreach (var o in outs) if (o != null && o.On && o.FadeFrom < 0f) o.FadeFrom = Time.time;
+                // where they stood, the very drawing lingers and fades (the cells at rest ARE the drawing)
+                var a = outs[nextOut] ??= Make($"{name} stitch (leaving {nextOut})");
+                nextOut = (nextOut + 1) % outs.Length;
+                a.StartAt = Time.time; a.Lag = 0f; a.Travel = travelBy; a.Grain0 = AfterAlpha; a.Mode = 2; a.FadeFrom = -1f;
+                if (Build(a, travelBy)) { a.On = true; a.Mr.enabled = true; Props(a, 0f, 2f, AfterAlpha, 1f); } else Hide(a);
+                Finish();                                        // drawn whole where the body lands, on this frame
+                chained = false; Blinks++; Begun++;
+                return true;
+            }
             var g = outs[nextOut] ??= Make($"{name} stitch (leaving {nextOut})");
             nextOut = (nextOut + 1) % outs.Length;
-            g.StartAt = Time.time; g.Lag = delay; g.Travel = travelBy; g.Grain0 = grain0;
+            g.StartAt = Time.time; g.Lag = delay; g.Travel = travelBy; g.Grain0 = 0f; g.Mode = 0; g.FadeFrom = -1f;
             if (!Build(g, travelBy)) { Hide(g); return false; }
             g.On = true; g.Mr.enabled = true;
             inG ??= Make($"{name} stitch (arriving)");
@@ -123,6 +165,10 @@ namespace Ochrebound.Game.World
             startAt = Time.time; lag = delay; travel = travelBy; Active = true; Begun++;
             return true;
         }
+
+        /// <summary>A press happened (stitched or refused at a wall): StitchStep calls it after acting on the press, so the
+        /// next press knows whether the player is pressing quickly.</summary>
+        public void NotePress() => lastPressAt = Time.time;
 
         /// <summary>Ready every press's work at boot (StitchStep calls it): the leaving and arriving meshes and renderers made,
         /// the stitch shader drawn once (unseen) so it is compiled before the first press, every drawing in art queued to
@@ -139,7 +185,7 @@ namespace Ochrebound.Game.World
                         foreach (var d in c.Drawings)
                             if (d != null && d.Sprite != null && !toCut.Contains(d.Sprite)) toCut.Add(d.Sprite);
             // the shader's first draw compiles it (a hitch on the web): draw the arriving cells once, fully gone
-            if (Build(inG, Vector2.right)) { Props(inG, -5f, 1f, 1f); inG.Mr.enabled = true; inG.On = true; warmFrames = 2; }
+            if (Build(inG, Vector2.right)) { Props(inG, -5f, 1f, 1f, 1f); inG.Mr.enabled = true; inG.On = true; warmFrames = 2; }
         }
 
         void Update()
@@ -162,9 +208,10 @@ namespace Ochrebound.Game.World
             {
                 var g = outs[i];
                 if (g == null || !g.On) continue;
-                float p = (now - g.StartAt - g.Lag) / OutTime;
-                if (p > 1.15f) { Hide(g); continue; }
-                Props(g, p, 0f, g.Grain0);
+                float fade = g.Fade(now);
+                float p = (now - g.StartAt - g.Lag) / (g.Mode == 2 ? AfterTime : OutTime);
+                if (p > (g.Mode == 2 ? 1f : 1.15f) || fade <= 0f) { Hide(g); continue; }
+                Props(g, p, g.Mode, g.Grain0, fade);
             }
             if (!Active) return;
             float pin = (now - startAt - lag - InDelay) / InTime;
@@ -175,7 +222,7 @@ namespace Ochrebound.Game.World
             bool scarfOff = now - startAt - lag > 0.02f && pin < 0.9f;
             if (Scarf != null && scarfOff != scarfHidden) { Scarf.forceRenderingOff = scarfOff; scarfHidden = scarfOff; }
             if (Shadow != null) Shadow.Fade = Mathf.Clamp01((pin - 0.4f) / 0.6f);
-            if (Build(inG, travel)) { inG.On = true; inG.Mr.enabled = true; Props(inG, pin, 1f, chained ? 1f : 0f); CellCount = inG.V.Count / 4; }
+            if (Build(inG, travel)) { inG.On = true; inG.Mr.enabled = true; Props(inG, pin, 1f, chained ? 1f : 0f, 1f); CellCount = inG.V.Count / 4; }
             else Hide(inG);
         }
 
@@ -189,7 +236,7 @@ namespace Ochrebound.Game.World
             Hide(inG);
         }
 
-        void Props(Ghost g, float p, float mode, float grain0)
+        void Props(Ghost g, float p, float mode, float grain0, float fade)
         {
             Sprite.GetPropertyBlock(g.Mpb);                  // the child's dyes (DyeApplier), as the sprite has them now
             var sp = Sprite.sprite;
@@ -205,7 +252,7 @@ namespace Ochrebound.Game.World
                 }
             }
             g.Mpb.SetVector(StitchId, new Vector4(p, mode, grain0, CellM));
-            g.Mpb.SetVector(MoveId, new Vector4(g.Travel.x, g.Travel.y, Reach, 0f));
+            g.Mpb.SetVector(MoveId, new Vector4(g.Travel.x, g.Travel.y, Reach, fade));
             g.Mr.SetPropertyBlock(g.Mpb);
             g.Mr.sortingLayerID = Sprite.sortingLayerID;
             g.Mr.sortingOrder = Sprite.sortingOrder;

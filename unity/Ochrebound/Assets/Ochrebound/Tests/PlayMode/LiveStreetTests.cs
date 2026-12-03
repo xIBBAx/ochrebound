@@ -1155,7 +1155,8 @@ namespace Ochrebound.Tests
         /// second, jumps among them; four seconds. Every press stitches on its own frame or is refused at a wall; every
         /// frame both bodies are finite and never in a wall, and no stitch is longer than Stride. Nothing logs a warning or an
         /// error, nothing stitches after the presses stop, and once the last stitch settles both drawings, scarves and shadows
-        /// are whole and exactly as before, Kai keeps his side of her, and they walk and jump as ever.</summary>
+        /// are whole and exactly as before, Kai keeps his side of her, and they walk and jump as ever. Once the presses chain,
+        /// both children are drawn whole on every frame and no cloud of block grain is left standing (owner, 3 Dec 2026).</summary>
         [UnityTest]
         public IEnumerator AFloodOfPressesNeverBreaksThem()
         {
@@ -1198,6 +1199,13 @@ namespace Ochrebound.Tests
                     Assert.That(float.IsNaN(ishia.Position.x) || float.IsNaN(ishia.Position.y) || float.IsNaN(kai.Position.x) || float.IsNaN(kai.Position.y), Is.False, $"finite at {t:0.00} s");
                     Assert.That(ishia.Embedded(ishia.Position), Is.False, $"Ishia never in a wall ({ishia.Position}, {t:0.00} s)");
                     Assert.That(kai.Embedded(kai.Position), Is.False, $"Kai never in a wall ({kai.Position}, {t:0.00} s)");
+                    // (3 Dec 2026, owner: rapid presses must never show broken bodies) after the flood's first press has
+                    // become a chain, both children are drawn whole every frame and no cloud stands as block grain
+                    if (t > 0.2f)
+                    {
+                        Assert.That(st.IshiaPixels.DrawnWhole && st.KaiPixels.DrawnWhole, Is.True, $"both drawn whole in a chain ({t:0.00} s)");
+                        Assert.That(st.IshiaPixels.CloudInBlocks || st.KaiPixels.CloudInBlocks, Is.False, $"no block figure left standing ({t:0.00} s)");
+                    }
                     if (st.Stitches != lastSeen) { lastSeen = st.Stitches; longest = Mathf.Max(longest, Mathf.Abs(st.LastTravel.x)); Assert.That(st.LastLatencyFrames, Is.EqualTo(0), "on the press's own frame"); }
                 }
                 Release(kb.qKey, queueEventOnly: true); yield return null;
@@ -1213,6 +1221,7 @@ namespace Ochrebound.Tests
             int made = st.Stitches - s0;
             Assert.That(made, Is.GreaterThanOrEqualTo(40), $"every press stitched at once ({made} stitches, refused at walls {st.Refused - r0})");
             Assert.That(st.Coalesced, Is.GreaterThan(d0), "two devices pressing in one frame are one press");
+            Assert.That(st.IshiaPixels.Blinks, Is.GreaterThanOrEqualTo(made - 2), "a chain of presses is drawn as blinks, not cells");
             Assert.That(longest, Is.LessThanOrEqualTo(st.Stride + 1e-3f), "no stitch longer than Stride");
             Assert.That(bad, Is.Empty, "no warning or error in the flood: " + string.Join(" | ", bad));
             Assert.That(st.IshiaPixels.Active || st.KaiPixels.Active, Is.False, "no stitch still drawing");
