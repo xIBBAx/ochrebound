@@ -46,7 +46,7 @@ namespace Ochrebound.Game.World
         ScarfRibbon si, sk;
         CameraFocus focus;
         int queued, queuedDir; float queuedAt;
-        float freeFor;
+        float freeFor, walkedFor;
         static bool told;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
@@ -109,7 +109,10 @@ namespace Ochrebound.Game.World
             if (ishia == null) return;
             if (!Free()) { freeFor = 0f; queued = 0; return; }
             freeFor += Time.unscaledDeltaTime;
-            if (!told && freeFor > 6f) { told = true; Postcard.Whisper((TouchInput.Active ? "Tap the street" : "Click, or Shift") + "  ·  Noor's thimbles carry them a stitch ahead"); }
+            // the hint, once: after 2.5 s of walking (the web page's loading cover lifts long after the street is free,
+            // so time alone told it to no one), and never to a player who has already found the stitch
+            if (!told && ishia.Model != null && Mathf.Abs(ishia.Model.Velocity.X) > 0.3f) walkedFor += Time.unscaledDeltaTime;
+            if (!told && walkedFor > 2.5f) { told = true; Postcard.Whisper((TouchInput.Active ? "Tap the street" : "Click, or Shift") + "  ·  Noor's thimbles carry them a stitch ahead"); }
             int dir = 0; bool pressed = false;
             var mouse = Mouse.current;
             bool click = mouse != null && mouse.leftButton.wasPressedThisFrame;
@@ -190,7 +193,7 @@ namespace Ochrebound.Game.World
             if (si != null) si.Shift(move);
             if (kaiGoes) { kai.Blink(kTo); if (sk != null) sk.Shift(kMove); }
             if (focus != null) focus.Glide();
-            Stitches++; LastTravel = move;
+            Stitches++; LastTravel = move; told = true;
             Debug.Log($"[Ochrebound] stitch {Stitches}: Ishia {move.x:+0.00;-0.00} m to x {to.x:0.00}" + (kaiGoes ? $", Kai to x {kTo.x:0.00}" : kai != null ? ", Kai walks (no footing beside her)" : ""));
             return true;
         }

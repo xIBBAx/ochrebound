@@ -679,6 +679,28 @@ namespace Ochrebound.Tests
             for (float k = 0f; k < 0.5f; k += Time.unscaledDeltaTime) yield return null;
         }
 
+        /// <summary>(3 Dec 2026) the thimbles' one hint waits for a few seconds of walking: on the web the street is free from
+        /// boot, so a hint on a clock was said under the page's loading cover and read by no one.</summary>
+        [UnityTest]
+        public IEnumerator TheThimblesHintWaitsForAWalk()
+        {
+            yield return Street(22f);
+            yield return MenuThenWander();
+            typeof(StitchStep).GetField("told", BindingFlags.Static | BindingFlags.NonPublic).SetValue(null, false);
+            var noteField = typeof(Postcard).GetField("note", BindingFlags.Static | BindingFlags.NonPublic);
+            TextMeshProUGUI Note() => noteField.GetValue(null) as TextMeshProUGUI;
+            if (Note() != null) Note().text = "";                                   // an earlier test's walk may have said it
+            bool Said() => Note() != null && Note().text.Contains("thimbles");
+            for (float k = 0f; k < 4f; k += Time.deltaTime) yield return null;
+            Assert.That(Said(), Is.False, "standing still, the street keeps quiet however long it waits");
+            Press(kb.dKey, queueEventOnly: true);
+            float walked = 0f;
+            for (; walked < 4f && !Said(); walked += Time.deltaTime) yield return null;
+            Release(kb.dKey, queueEventOnly: true);
+            Assert.That(Said(), Is.True, "a short walk, then the hint");
+            Assert.That(walked, Is.GreaterThan(2.3f), $"after a few seconds of it, not at once ({walked:0.00} s)");
+        }
+
         [UnityTest]
         public IEnumerator TheWestEndIsThePaintingsOwnEdge()
         {
