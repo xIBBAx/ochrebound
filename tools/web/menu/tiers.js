@@ -9,6 +9,9 @@
   const SCALE = [0.65, 0.80, 0.90, 1.0];
   const PRINT = ["Off", "Still grain", "Full", "Full"];
   const MOTION = ["Minimal", "Standard", "Full", "Full"];
+  // a CHOSEN Painterly High renders at least as wide as the editor's Game view (4K UHD) and the browser scales it down:
+  // the web shows the image the owner sees in Unity (QualityTiers.cs EditorReferenceWidth; Auto never supersamples)
+  const EDITOR_WIDTH = 3840, MAX_SUPERSAMPLE = 2;
 
   // p: { cores, memMB, gpu, webTier (-1 unknown) } as the browser reports them
   function classify(p) {
@@ -70,6 +73,14 @@
     return d;
   }
 
+  // the canvas's backing-store ratio at boot, as HardwareProbe.jslib OchreSetMaxDpr sets it in play
+  function canvasRatio(opt, detected, deviceDpr, cssW) {
+    const dev = deviceDpr || 1, ceiling = maxDpr(opt, detected);
+    let d = Math.min(dev, ceiling);
+    if (opt.quality === 3 && !opt.cool_laptop) d = Math.min(Math.max(d, Math.min(MAX_SUPERSAMPLE * dev, EDITOR_WIDTH / Math.max(1, cssW || 1920))), Math.max(ceiling, dev));
+    return Math.max(0.5, d);
+  }
+
   // resolved effective settings matching Runtime/Core/Performance/QualityTiers.TierResolver.Resolve
   function resolve(opt, detected) {
     const tier = active(opt.quality, detected);
@@ -81,8 +92,9 @@
       scale = Math.min(scale, 0.8);
       dpr = Math.min(dpr, 1.25);
     }
-    return { tier, fps, scale, dpr };
+    const ss = opt.quality === 3 && !opt.cool_laptop ? EDITOR_WIDTH : 0;
+    return { tier, fps, scale, dpr, ss };
   }
 
-  root.OchreTiers = { LABEL, MAX_DPR, FPS, SCALE, PRINT, MOTION, classify, applyEnvironment, active, maxDpr, resolve };
+  root.OchreTiers = { LABEL, MAX_DPR, FPS, SCALE, PRINT, MOTION, EDITOR_WIDTH, classify, applyEnvironment, active, maxDpr, canvasRatio, resolve };
 })(typeof window !== "undefined" ? window : globalThis);

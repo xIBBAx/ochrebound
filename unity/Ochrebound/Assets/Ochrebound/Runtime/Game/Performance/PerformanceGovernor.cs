@@ -57,7 +57,7 @@ namespace Ochrebound.Game.Performance
         float budgetNow = 1f / 60f, upBudgetNow;               // the active tier's frame budget and the richer tier's (0: none)
         static readonly FrameTiming[] timings = new FrameTiming[1];
 #if UNITY_WEBGL && !UNITY_EDITOR
-        bool pageActive = true, pageHidden = false; float lastDpr = -1f;
+        bool pageActive = true, pageHidden = false; float lastDpr = -1f, lastSupersample = -1f;
 #endif
 
         [Serializable]
@@ -76,7 +76,7 @@ namespace Ochrebound.Game.Performance
 
 #if UNITY_WEBGL && !UNITY_EDITOR
         [DllImport("__Internal")] static extern void OchreSetFrameInterval(int n);
-        [DllImport("__Internal")] static extern void OchreSetMaxDpr(float x);
+        [DllImport("__Internal")] static extern void OchreSetMaxDpr(float x, float supersampleWidth);
         [DllImport("__Internal")] static extern int OchrePageActive();
         [DllImport("__Internal")] static extern int OchrePageHidden();
 #endif
@@ -239,8 +239,12 @@ namespace Ochrebound.Game.Performance
         void ApplyDpr(bool force = false)
         {
 #if UNITY_WEBGL && !UNITY_EDITOR
-            float d = Current.MaxDevicePixelRatio;
-            if (force || Mathf.Abs(d - lastDpr) > 0.001f) { lastDpr = d; try { OchreSetMaxDpr(d); } catch (Exception e) { Ochrebound.Core.Diag.Fallback("web canvas pixel ratio", e); } }
+            float d = Current.MaxDevicePixelRatio, ss = Current.SupersampleWidth;
+            if (force || Mathf.Abs(d - lastDpr) > 0.001f || Mathf.Abs(ss - lastSupersample) > 0.5f)
+            {
+                lastDpr = d; lastSupersample = ss;
+                try { OchreSetMaxDpr(d, ss); } catch (Exception e) { Ochrebound.Core.Diag.Fallback("web canvas pixel ratio", e); }
+            }
 #endif
         }
 

@@ -401,11 +401,18 @@ namespace Ochrebound.Tests
         [Test]
         public void PainterlyHighOnTheWebIsTheEditorsOwnImage()
         {
-            var s = TierResolver.Resolve(TierResolver.ActiveTier(QualityPreset.PainterlyHigh, QualityTier.Eco, 3), PerfChoices.Default);
+            var chosen = PerfChoices.Default; chosen.Preset = QualityPreset.PainterlyHigh;
+            var s = TierResolver.Resolve(TierResolver.ActiveTier(chosen.Preset, QualityTier.Eco, 3), chosen);
             Assert.That(s.Tier, Is.EqualTo(QualityTier.PainterlyHigh), "a chosen High is High on any machine, whatever the watchdog saw");
             Assert.That(s.RenderScale, Is.EqualTo(1f), "full resolution");
             Assert.That(s.Msaa, Is.EqualTo(4));
             Assert.That(s.MaxDevicePixelRatio, Is.GreaterThanOrEqualTo(3f), "the display's native pixels on any real display");
+            Assert.That(s.SupersampleWidth, Is.EqualTo(HardwareClassifier.EditorReferenceWidth), "rendered as wide as the editor's Game view (4K), scaled down by the browser");
+            var auto = TierResolver.Resolve(TierResolver.ActiveTier(QualityPreset.Auto, QualityTier.PainterlyHigh, 0), PerfChoices.Default);
+            Assert.That(auto.Tier, Is.EqualTo(QualityTier.PainterlyHigh));
+            Assert.That(auto.SupersampleWidth, Is.EqualTo(0), "Auto never supersamples (its watchdog would step a capable machine down instead)");
+            var cool = PerfChoices.Default; cool.Preset = QualityPreset.PainterlyHigh; cool.CoolLaptop = true;
+            Assert.That(TierResolver.Resolve(QualityTier.PainterlyHigh, cool).SupersampleWidth, Is.EqualTo(0), "the thermal guard never supersamples");
             var qs = UnityEditor.AssetDatabase.LoadAllAssetsAtPath("ProjectSettings/QualitySettings.asset");
             Assert.That(qs, Is.Not.Empty);
             var map = new UnityEditor.SerializedObject(qs[0]).FindProperty("m_PerPlatformDefaultQuality");

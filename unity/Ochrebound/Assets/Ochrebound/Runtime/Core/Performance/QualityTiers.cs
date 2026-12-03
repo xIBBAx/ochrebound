@@ -72,6 +72,7 @@ namespace Ochrebound.Core.Performance
         public ShadowSet Shadows;          // OchreShadowSystem
         public float CloudShadow;          // share of the painted planes' drifting cloud shadows (WorldLit _CloudShadow), 0..1
         public bool CoolLaptop;            // the thermal guard is on (Options)
+        public int SupersampleWidth;       // web canvas: render at least this many pixels wide, the browser downsamples (0 = off)
     }
 
     /// <summary>What the player chose in Options; -1 / 0 = "as the tier says" (GameSettings stores the same numbers).</summary>
@@ -109,6 +110,9 @@ namespace Ochrebound.Core.Performance
             if (c.RenderScale > 0f) s.RenderScale = Math.Max(0.5f, Math.Min(1f, c.RenderScale));
             if (c.Print >= 0 && c.Print <= 2) s.Print = (PrintMode)c.Print;
             if (c.Motion >= 0 && c.Motion <= 2) s.Motion = (MotionDensity)c.Motion;
+            // a CHOSEN Painterly High is the editor's own image: rendered at least as wide as the editor's Game view and
+            // scaled down by the browser (Auto never supersamples: its watchdog would step a capable machine down instead)
+            if (c.Preset == QualityPreset.PainterlyHigh && tier == QualityTier.PainterlyHigh) s.SupersampleWidth = HardwareClassifier.EditorReferenceWidth;
             if (c.CoolLaptop)
             {
                 s.CoolLaptop = true;
@@ -117,6 +121,7 @@ namespace Ochrebound.Core.Performance
                 s.Print = PrintMode.Off;
                 s.RenderScale = Math.Min(s.RenderScale, 0.8f);
                 s.MaxDevicePixelRatio = Math.Min(s.MaxDevicePixelRatio, 1.25f);
+                s.SupersampleWidth = 0;
                 s.CullOffscreenVideo = true;
                 if (s.Shadows > ShadowSet.Heroes) s.Shadows = ShadowSet.Heroes;
                 s.CloudShadow = Math.Min(s.CloudShadow, 0.6f);
@@ -141,6 +146,12 @@ namespace Ochrebound.Core.Performance
     {
         /// <summary>Painterly High's web canvas ceiling: the display's native pixel ratio on any real display.</summary>
         public const float NativeDpr = 4f;
+        /// <summary>The width the editor's Game view renders the street at (4K UHD, shown scaled down in its panel: 2x
+        /// supersampled on a 1080p screen). A chosen Painterly High on the web renders at least this wide and lets the
+        /// browser scale it down to the screen, so the web shows the image the owner sees in Unity (3 Dec 2026).</summary>
+        public const int EditorReferenceWidth = 3840;
+        /// <summary>The most a canvas is supersampled (a small window never renders absurdly many pixels).</summary>
+        public const float MaxSupersample = 2f;
 
         static bool Has(string s, string k) => s.IndexOf(k, StringComparison.OrdinalIgnoreCase) >= 0;
 
