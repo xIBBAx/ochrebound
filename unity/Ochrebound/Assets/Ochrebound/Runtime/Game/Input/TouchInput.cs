@@ -6,7 +6,9 @@ namespace Ochrebound.Game
     {
         public static bool Active;
         public static float X;
-        public static bool JumpHeld, JumpPressed, InteractPressed, PausePressed;
-        public static void ClearPresses() { JumpPressed = false; InteractPressed = false; PausePressed = false; }
+        public static bool JumpHeld, JumpPressed, InteractPressed, PausePressed, StitchPressed;
+        /// <summary>Where the last stitch tap touched the street (world x).</summary>
+        public static float StitchX;
+        public static void ClearPresses() { JumpPressed = false; InteractPressed = false; PausePressed = false; StitchPressed = false; }
     }
 }

@@ -117,6 +117,16 @@ namespace Ochrebound.Game
             lastDrawn = drawn; lastBody = body; lastScale = s;
         }
 
+        /// <summary>A stitch carries the scarf with the body (every point of both tails moves by d), so it lands as it
+        /// flew instead of snapping straight down behind the knot.</summary>
+        public void Shift(Vector2 d)
+        {
+            if (a == null || b == null) return;
+            Vector2 pivot = new Vector2(a.P[0].X, a.P[0].Y);
+            Carry(a, pivot, d, 1f); Carry(b, pivot, d, 1f);
+            lastDrawn += d; lastBody += d;
+        }
+
         static void Carry(VerletRope r, Vector2 pivot, Vector2 move, float k)
         {
             for (int i = 0; i < r.P.Length; i++)

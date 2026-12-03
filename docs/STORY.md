@@ -41,7 +41,8 @@ learned them early.
 2. **Only writing crosses.** Nothing with weight crosses a Seam: no person, no tool, no machine, no
    metal. Only what can be written passes: letters, numbers, code, and drawings that are written as
    text. This is why the Margin cannot simply *import* the other world's machines. It has to understand
-   them well enough to build its own from local brass, paper and timber. It is also why the real
+   them well enough to build its own from local brass, paper and timber. (Noor's thimbles, below, move a
+   person along their own page, never across it.) It is also why the real
    companies' logos are on the Pillars: an SVG logo is text, so it crossed, and a brass-smith engraved
    it exactly as it arrived (see [The real tools](#the-real-tools-and-where-they-come-from)).
 3. **A copy is not an understanding.** This is craft, not magic. A structure built from a plan nobody
@@ -73,6 +74,40 @@ The single motif that carries the whole game.
   from. Nothing it drafts is built until a person presses a thumbprint. That is the town's version of
   human review, written in its own craft.
 - The reveal is a pair of thumbprints (see [The last hour](#the-last-hour-the-reveal)).
+
+### The thimbles
+
+Added 2 Dec 2026, when the owner gave Ishia and Kai a stitch: a press that moves both of them a few strides
+along the street at once, their drawings coming apart into pixels and back. This is how it fits the rules.
+
+Every page of the Atlas is held by the binding thread, and everything on a page, stone and people alike,
+lies on it the way ink lies on paper. Idris, who found the Seam, found something smaller as well: the
+thread can be taken up one stitch at a time *along* a page. Pull a stitch tight and its two ends touch for
+a moment, so whoever stands at one end is standing at the other. Nothing crosses to another page (rule 2):
+a stitch never leaves the Margin. And it is craft, not magic (rule 3): brass, a turn of grey binding thread
+and a press of the thumb, made by two people who understood what they were holding.
+
+In their last year Noor made two **thimbles**, sized to a fourteen-year-old's thumb and a sixteen-year-old's,
+each with a turn of the thread wound inside its rim. One press, one stitch: three strides along the ground,
+never through a wall, only toward a place the wearer can see. Seen while it happens, a person shows the
+page's own grain: the drawing of them breaks into its smallest marks, the marks travel along the stitch,
+and the drawing goes back together where it ends. Nothing glows. It is quick, and it looks like exactly
+what it is: a picture being moved on its page.
+
+**How the kids got them.** Kai's drafting coat was their father's, cut down. When Noor cut it down she sewed
+a pocket into the lining, stitched it shut and pinned a tag inside in her hand: *One press, one stitch.
+Look first. N.* Kai wore the coat for three years and never found it. Ishia, mending the hem, felt
+something hard in it and unpicked the stitches. She pushed a thimble onto her thumb before she read the
+tag, pressed it, and was three strides away on the far side of the room, laughing. Kai measured it twice
+before he believed it: every stitch the same length, three of his strides. That he believes it at all is
+the first crack in his certainty that their parents' last pages were forged.
+
+**Why Noor made them.** The fire. She had seen how fast a room can close, and she made the thimbles so that
+neither of her children would ever need to be carried out of one again.
+
+**How they use them.** They always press together, so one press takes them both; Kai, who looks before he
+moves, arrives a heartbeat after her. Quick presses are quick stitches, one after another. Not on the
+dye-makers' stair, the High Parapet or indoors: a stitch wants open ground and a place you can see.
 
 ---
 
@@ -397,6 +432,7 @@ Lightweight, environmental and all within the approved Stage 0 scope. No dialogu
 | Three Pillars: one warm door, two shutters that tick and dim on approach | Upper terrace | The tools, the order, the locks |
 | *To the world, for the world.* cut into the stone lintel of the Pillar stair, worn by hands | Pillar stair | The Ochre Oath; the last line of the game |
 | Inspection one-liners that differ for Ishia and Kai | ~6 objects | Character through observation, not exposition |
+| A press (click, Shift, a tap) stitches both kids three strides on; they come apart into the page's grain and back, Kai a beat after her | The street (Hero Frame) | The binding thread; Noor's craft; the fire |
 
 Inspection lines (the only written lines in M1):
 

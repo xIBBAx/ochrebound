@@ -618,6 +618,67 @@ namespace Ochrebound.Tests
 
         /// <summary>(29 Nov 2026, owner: "they cannot go to the absolute left") the street's west end is the painting's own
         /// edge, past the print shop's front.</summary>
+        /// <summary>(2 Dec 2026, owner: "a teleportation speed power ... on multiple clicks the fast teleportation should happen
+        /// again and again ... as if the pixels of their body are deteriorating and then coming back") Noor's thimbles: Shift
+        /// takes both children a stitch along the street the way the stick points, Kai keeping his place beside her; the
+        /// drawings come apart into cells and back (the sprite hidden meanwhile, whole again after); quick presses chain;
+        /// the west end's wall stops a stitch at the painting's edge; nothing happens in the pause.</summary>
+        [UnityTest]
+        public IEnumerator ShiftStitchesThemAlongInCellsAndQuickPressesChain()
+        {
+            yield return Street(22f);
+            yield return MenuThenWander();
+            var (ishia, kai) = Kids();
+            var st = StitchStep.Instance;
+            Assert.That(st, Is.Not.Null, "the thimbles are on in the street");
+            for (float k = 0f; k < 0.5f; k += Time.deltaTime) yield return null;      // a press that closed a menu is not a stitch
+            Press(kb.dKey, queueEventOnly: true);
+            for (float k = 0f; k < 0.4f; k += Time.deltaTime) yield return null;
+            float x0 = ishia.Position.x, k0 = kai.Position.x; int s0 = st.Stitches;
+            yield return Tap(kb.leftShiftKey);
+            Assert.That(st.Stitches, Is.EqualTo(s0 + 1), "one press, one stitch");
+            Assert.That(ishia.Position.x - x0, Is.InRange(2.9f, 3.3f), "a stitch is three strides (and the few frames' walk)");
+            Assert.That(kai.Position.x - k0, Is.InRange(2.6f, 3.6f), "Kai comes along");
+            Assert.That(Mathf.Abs(ishia.Position.x - kai.Position.x), Is.GreaterThanOrEqualTo(0.84f), "and never lands in her");
+            Assert.That(ishia.Contacts.Grounded || ishia.Model.Velocity.Y <= 0f, Is.True, "set down on the stone");
+            var sr = ishia.GetComponent<CharacterAnimationDriver>().Sprite;
+            Assert.That(sr.forceRenderingOff, Is.True, "her drawing is in cells now");
+            yield return null;
+            Assert.That(st.IshiaPixels.CellCount, Is.GreaterThan(80), "cut into cells");
+            for (float k = 0f; k < 0.6f; k += Time.deltaTime) yield return null;
+            Assert.That(sr.forceRenderingOff, Is.False, "whole again");
+            Assert.That(st.IshiaPixels.Active, Is.False);
+            // quick presses: three taps two frames apart all go, one after the other
+            float x1 = ishia.Position.x; int s1 = st.Stitches;
+            for (int i = 0; i < 3; i++) { yield return Tap(kb.leftShiftKey); yield return null; }
+            for (float k = 0f; k < 1.6f; k += Time.deltaTime) yield return null;
+            Assert.That(st.Stitches, Is.EqualTo(s1 + 3), "every quick press is a stitch, in turn");
+            Assert.That(ishia.Position.x - x1, Is.GreaterThan(8.5f), "nine metres on (and the walk)");
+            Release(kb.dKey, queueEventOnly: true);
+            Assert.That(ishia.Embedded(ishia.Position), Is.False); Assert.That(kai.Embedded(kai.Position), Is.False);
+            for (float k = 0f; k < 0.8f; k += Time.deltaTime) yield return null;
+            // the west end: the painting's edge stops the stitch
+            kai.Teleport(new Vector2(4.4f, Ground(4.4f, kai))); ishia.Teleport(new Vector2(3.0f, Ground(3.0f, ishia)));
+            for (float k = 0f; k < 0.6f; k += Time.deltaTime) yield return null;
+            // (a frame between: the fixture queues a whole keyboard state per press, so two presses queued in one frame
+            // keep only the second)
+            Press(kb.aKey, queueEventOnly: true); yield return null; yield return null;
+            yield return Tap(kb.leftShiftKey);
+            Release(kb.aKey, queueEventOnly: true);
+            for (float k = 0f; k < 0.8f; k += Time.deltaTime) yield return null;
+            Assert.That(ishia.Position.x, Is.InRange(0.55f, 2.3f), $"west, as far as the edge lets her (stitches {st.Stitches}, last {st.LastTravel}, {st.LastWhy})");
+            Assert.That(ishia.Embedded(ishia.Position), Is.False, "never into the wall");
+            Assert.That(kai.Position.x - ishia.Position.x, Is.GreaterThanOrEqualTo(0.84f), "Kai on his side of her");
+            // the pause: nothing
+            yield return Tap(kb.escapeKey);
+            for (float k = 0f; k < 0.5f; k += Time.unscaledDeltaTime) yield return null;
+            int s2 = st.Stitches; float x2 = ishia.Position.x;
+            yield return Tap(kb.leftShiftKey);
+            Assert.That(st.Stitches, Is.EqualTo(s2), "no stitch in the pause"); Assert.That(ishia.Position.x, Is.EqualTo(x2));
+            yield return Tap(kb.escapeKey);
+            for (float k = 0f; k < 0.5f; k += Time.unscaledDeltaTime) yield return null;
+        }
+
         [UnityTest]
         public IEnumerator TheWestEndIsThePaintingsOwnEdge()
         {
