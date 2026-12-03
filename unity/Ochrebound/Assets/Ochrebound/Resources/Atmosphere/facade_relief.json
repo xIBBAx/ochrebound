@@ -1,0 +1,174 @@
+{
+ "about": "Facade relief (tools/art/facade_relief.py): per plate, the crop of its pockets' RGBA fields (R depth / rmax, G floor..head, B thin foreground, A back-plane depth / rmax in the outline); stone = its frames' median colour, linear RGB; rect = plate uv (x0, y0, x1, y1), y up",
+ "rmax": 1.6,
+ "plates": [
+  {
+   "texture": "Assets/Ochrebound/Art/HeroFrame/L4.png",
+   "file": "relief_L4",
+   "renderer": "L4",
+   "plane": "Plane L4",
+   "stone": [
+    0.6584,
+    0.3515,
+    0.1441
+   ],
+   "rect": [
+    0.746582,
+    0.386719,
+    0.830566,
+    0.630859
+   ],
+   "px": [
+    3058,
+    756,
+    344,
+    500
+   ]
+  },
+  {
+   "texture": "Assets/Ochrebound/Art/HeroFrame/Panel2/L4.png",
+   "file": "relief_L4_p2",
+   "renderer": "L4 (panel 2)",
+   "plane": "Plane L4",
+   "stone": [
+    0.6584,
+    0.3515,
+    0.1441
+   ],
+   "rect": [
+    0.0,
+    0.388184,
+    0.029297,
+    0.626465
+   ],
+   "px": [
+    0,
+    765,
+    120,
+    488
+   ]
+  },
+  {
+   "texture": "Assets/Ochrebound/Art/HeroFrame/Panel4/L4.png",
+   "file": "relief_L4_p4",
+   "renderer": "L4 (panel 4)",
+   "plane": "Plane L4",
+   "stone": [
+    0.3712,
+    0.1248,
+    0.0382
+   ],
+   "rect": [
+    0.118896,
+    0.384766,
+    0.14624,
+    0.470703
+   ],
+   "px": [
+    974,
+    1084,
+    224,
+    176
+   ]
+  },
+  {
+   "texture": "Assets/Ochrebound/Art/HeroFrame/L3.png",
+   "file": "relief_L3",
+   "renderer": "L3",
+   "plane": "Plane L3",
+   "stone": [
+    0.6764,
+    0.5364,
+    0.4127
+   ],
+   "rect": [
+    0.161865,
+    0.246094,
+    0.520264,
+    0.400391
+   ],
+   "px": [
+    663,
+    1228,
+    1468,
+    316
+   ]
+  }
+ ],
+ "pockets": [
+  {
+   "name": "door",
+   "plane": "L4",
+   "centre": [
+    13.867,
+    3.858
+   ],
+   "depth": 0.35,
+   "plates": [
+    "L4",
+    "L4_p2"
+   ],
+   "stone": [
+    0.6584,
+    0.3515,
+    0.1441
+   ],
+   "area_m2": 2.817
+  },
+  {
+   "name": "oven",
+   "plane": "L4",
+   "centre": [
+    45.895,
+    3.157
+   ],
+   "depth": 0.35,
+   "plates": [
+    "L4_p4"
+   ],
+   "stone": [
+    0.3712,
+    0.1248,
+    0.0382
+   ],
+   "area_m2": 0.507
+  },
+  {
+   "name": "l3a",
+   "plane": "L3",
+   "centre": [
+    3.245,
+    3.009
+   ],
+   "depth": 0.9,
+   "plates": [
+    "L3"
+   ],
+   "stone": [
+    0.6445,
+    0.5395,
+    0.4233
+   ],
+   "area_m2": 0.486
+  },
+  {
+   "name": "l3b",
+   "plane": "L3",
+   "centre": [
+    9.367,
+    2.906
+   ],
+   "depth": 0.8,
+   "plates": [
+    "L3"
+   ],
+   "stone": [
+    0.7084,
+    0.5333,
+    0.402
+   ],
+   "area_m2": 0.56
+  }
+ ],
+ "source": "7b54844c9e19"
+}

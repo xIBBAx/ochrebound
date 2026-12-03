@@ -31,6 +31,11 @@ Shader "Ochrebound/WorldLit"
         // set per parallax plane at runtime (ParallaxLayer): x, y = the plane's factor, z = how much of the cloud
         // shadow the distance's haze takes away (0 near .. 1 none)
         [HideInInspector] _ParallaxF("Parallax plane (factor xy, cloud-shadow fade z)", Vector) = (0, 0, 0, 0)
+        // the painted recesses (FacadeDepth sets these per plate; black = a wall everywhere, nothing moves)
+        _ReliefTex("Facade relief (R depth, G place, B thin, A back plane)", 2D) = "black" {}
+        [HideInInspector] _ReliefRect("Relief crop in plate uv (x0, y0, x1, y1)", Vector) = (0, 0, 0, 0)
+        [HideInInspector] _ReliefUvPerM("Relief: plate uv per metre (xy), rmax metres (z)", Vector) = (0, 0, 0, 0)
+        [HideInInspector] _ReliefStone("Relief: the frames' stone, linear rgb", Vector) = (0.6, 0.5, 0.4, 0)
 
         [HideInInspector] _Color("Tint", Color) = (1,1,1,1)
         [HideInInspector] _RendererColor("RendererColor", Color) = (1,1,1,1)
@@ -77,6 +82,7 @@ Shader "Ochrebound/WorldLit"
                 half _Saturation, _Contrast, _Lift, _Brightness, _Haze, _Mist;
                 float _MistTop, _MistBottom;
                 half _CloudShadow; float _Warp; float4 _WarpRect; float4 _ParallaxF;
+                float4 _ReliefRect, _ReliefUvPerM, _ReliefStone;
              float _Premul; CBUFFER_END
             float _OchreCloudCut;   // global, not per material: the tier's share of the cloud shadows (0 = all, 1 = none; OchreShadowSystem)
             half4 _OchreHazeColor;  // global from SceneLighting: shifts distant haze & valley mist with Hour of the Quarter
@@ -84,11 +90,33 @@ Shader "Ochrebound/WorldLit"
             // Shader-local architectural relief & localized Forge/Oven heat shimmer (Dec 2026: zero URP 2D Normal RT pre-pass)
             half _OchreReliefScale; // 0 on Eco, 0.65 Laptop Cool, 0.85 Balanced, 1.0 Painterly High (PerformanceGovernor)
             half _OchreHeatScale;   // 0 on Eco / Reduced Motion, 1 otherwise
-            float4 _OchreSunDir;
             half4 _OchreSunColor;
-            float4 _OchreHearth0, _OchreHearth1, _OchreHearth2;       // xy = world pos, z = radius, w = intensity
-            half4 _OchreHearthCol0, _OchreHearthCol1, _OchreHearthCol2;
+            float4 _OchreHearth0;                                      // the Door's warmth: xy = world pos, z = radius, w = intensity
+            half4 _OchreHearthCol0;                                    // (the forge's and oven's fires and the sun's direction: RevealedFace.hlsl)
             float4 _OchreHeat0, _OchreHeat1;                           // xy = centre above fire, z = half-width, w = half-height
+            #include "Assets/Ochrebound/Shaders/FacadeRelief.hlsl"
+
+            // CommonLitFragment (Lit2DCommon) with every texture read on the fragment's OWN uv gradients: the relief moves
+            // the uv a pixel reads from, and an implicit-gradient read would take its mip from that jump (a blurred seam
+            // along every recess). Same lighting otherwise.
+            // paint / paintMix: a made face's or a shaded stone's own paint (FacadeRelief), given to the lights as the albedo,
+            // so it is lit exactly as the painted stone around it (no ratio of light recovered from another texel)
+            half4 OchreLitFragment(Varyings input, half4 color, float2 uv, float2 dUVdx, float2 dUVdy, half3 paint, half paintMix)
+            {
+                half4 main = color * SAMPLE_TEXTURE2D_GRAD(_MainTex, sampler_MainTex, uv, dUVdx, dUVdy);
+                main.rgb = lerp(main.rgb, paint * color.rgb, paintMix);
+                const half4 mask = SAMPLE_TEXTURE2D_GRAD(_MaskTex, sampler_MaskTex, uv, dUVdx, dUVdy);
+                const half3 normalTS = UnpackNormal(SAMPLE_TEXTURE2D_GRAD(_NormalMap, sampler_NormalMap, uv, dUVdx, dUVdy));
+                SurfaceData2D surfaceData;
+                InputData2D inputData;
+                InitializeSurfaceData(main.rgb, main.a, mask, normalTS, surfaceData);
+                InitializeInputData(uv, input.lightingUV, inputData);
+            #if defined(DEBUG_DISPLAY)
+                SETUP_DEBUG_TEXTURE_DATA_2D_NO_TS(inputData, input.positionWS, input.positionCS, _MainTex);
+                surfaceData.normalWS = input.normalWS;
+            #endif
+                return CombinedShapeLightShared(surfaceData, inputData);
+            }
 
             Varyings LitVertex(Attributes input)
             {
@@ -148,11 +176,19 @@ Shader "Ochrebound/WorldLit"
 
             half4 LitFragment(Varyings input) : SV_Target
             {
+                // every derivative first, while control flow is uniform (each branch below is per pixel, and a gradient
+                // taken inside one is undefined on D3D and WebGL)
+                const float2 uv0 = input.uv;
+                const float2 dUVdx = ddx(uv0), dUVdy = ddy(uv0);
+                const float pxM = max(length(ddx(input.worldXY.xy)), 1e-6);           // world metres per screen pixel
+                const half maskFront = SAMPLE_TEXTURE2D_GRAD(_MaskTex, sampler_MaskTex, uv0, dUVdx, dUVdy).r;
+                const half maskEdge = fwidth(maskFront);                              // a painted cast shadow's edge
+                float2 warp = 0;
                 if (_Warp > 0.0)
                 {
-                    float2 q = (input.uv - _WarpRect.xy) / max(_WarpRect.zw - _WarpRect.xy, 1e-5);
+                    float2 q = (uv0 - _WarpRect.xy) / max(_WarpRect.zw - _WarpRect.xy, 1e-5);
                     float edge = smoothstep(0.0, 0.25, q.x) * smoothstep(1.0, 0.75, q.x) * smoothstep(0.0, 0.2, q.y) * smoothstep(1.0, 0.55, q.y);
-                    input.uv += HeatOffset(q, _OchreCloud.w) * _Warp * edge * (0.55 + 0.45 * q.y);
+                    warp += HeatOffset(q, _OchreCloud.w) * _Warp * edge * (0.55 + 0.45 * q.y);
                 }
                 // Localized Voronoi convective heat shimmer rising strictly above Forge & Oven hearths (auto-off on Eco / Reduced Motion)
                 if (_OchreHeatScale > 0.01 && _ParallaxF.z < 0.25)
@@ -166,10 +202,18 @@ Shader "Ochrebound/WorldLit"
                     if (hm > 0.005)
                     {
                         float2 hUv = wp * float2(0.18, 0.22);
-                        input.uv += HeatOffset(hUv, _OchreCloud.w * 1.15) * (0.0019 * hm);
+                        warp += HeatOffset(hUv, _OchreCloud.w * 1.15) * (0.0019 * hm);
                     }
                 }
-                half4 lit = CommonLitFragment(input, input.color);
+                // the painted recesses: where the eye sees into a door's reveal, a firebox, an arch (FacadeRelief.hlsl)
+                OchreRelief rel = FacadeReliefMarch(uv0, input.worldXY.xy, pxM);
+                const float2 uv = rel.uv + warp;
+                half4 lit = OchreLitFragment(input, input.color, uv, dUVdx, dUVdy, FacadeReliefPaint(rel), FacadeReliefPaintMix(rel));
+                if (rel.moved > 0.5)
+                {
+                    half sunHere = SAMPLE_TEXTURE2D_LOD(_MaskTex, sampler_MaskTex, uv, 0).r;
+                    lit.rgb = FacadeReliefShade(lit.rgb, rel, sunHere);
+                }
                 if (_Premul > 0.5) lit.rgb /= max(lit.a, 1e-3);          // grade the colour, not colour x coverage
                 half3 c = ToDisplay(lit.rgb);
                 half l = dot(c, half3(0.299, 0.587, 0.114));
@@ -178,18 +222,19 @@ Shader "Ochrebound/WorldLit"
                 c *= _Brightness;
                 // Shader-local architectural stone relief (height-derived normal/roughness from painted diffuse, zero RT pre-pass).
                 // Textured limestone, carved lintels & cobbles catch grazing sun and nearby hearth light while smooth plaster stays matte.
-                if (_OchreReliefScale > 0.01 && _ParallaxF.z < 0.42 && lit.a > 0.15)
+                if (_OchreReliefScale > 0.01 && _ParallaxF.z < 0.42 && lit.a > 0.15 && rel.moved < 0.5)
                 {
-                    float2 stepUv = max(float2(length(ddx(input.uv)), length(ddy(input.uv))) * 1.4, float2(1e-4, 1e-4));
-                    half hL = dot(SAMPLE_TEXTURE2D(_MainTex, sampler_MainTex, input.uv - float2(stepUv.x, 0)).rgb, half3(0.299, 0.587, 0.114));
-                    half hR = dot(SAMPLE_TEXTURE2D(_MainTex, sampler_MainTex, input.uv + float2(stepUv.x, 0)).rgb, half3(0.299, 0.587, 0.114));
-                    half hD = dot(SAMPLE_TEXTURE2D(_MainTex, sampler_MainTex, input.uv - float2(0, stepUv.y)).rgb, half3(0.299, 0.587, 0.114));
-                    half hU = dot(SAMPLE_TEXTURE2D(_MainTex, sampler_MainTex, input.uv + float2(0, stepUv.y)).rgb, half3(0.299, 0.587, 0.114));
+                    float2 stepUv = max(float2(length(dUVdx), length(dUVdy)) * 1.4, float2(1e-4, 1e-4));
+                    half hL = dot(SAMPLE_TEXTURE2D_GRAD(_MainTex, sampler_MainTex, uv - float2(stepUv.x, 0), dUVdx, dUVdy).rgb, half3(0.299, 0.587, 0.114));
+                    half hR = dot(SAMPLE_TEXTURE2D_GRAD(_MainTex, sampler_MainTex, uv + float2(stepUv.x, 0), dUVdx, dUVdy).rgb, half3(0.299, 0.587, 0.114));
+                    half hD = dot(SAMPLE_TEXTURE2D_GRAD(_MainTex, sampler_MainTex, uv - float2(0, stepUv.y), dUVdx, dUVdy).rgb, half3(0.299, 0.587, 0.114));
+                    half hU = dot(SAMPLE_TEXTURE2D_GRAD(_MainTex, sampler_MainTex, uv + float2(0, stepUv.y), dUVdx, dUVdy).rgb, half3(0.299, 0.587, 0.114));
                     float2 grad = float2(hL - hR, hD - hU);
-                    half stoneRough = smoothstep(0.014, 0.095, length(grad));        // matte smooth plaster -> 0, carved stone/cobbles -> 1
+                    // matte smooth plaster -> 0, carved stone/cobbles -> 1; a painted cast shadow's edge is light, not stone
+                    half stoneRough = smoothstep(0.014, 0.095, length(grad)) * saturate(1.0 - maskEdge * 24.0);
                     float3 n = normalize(float3(grad * 3.1, 1.0));
-                    half maskSun = SAMPLE_TEXTURE2D(_MaskTex, sampler_MaskTex, input.uv).r;
-                    float2 sDir = normalize(_OchreSunDir.xy + float2(1e-4, 0));
+                    half maskSun = maskFront;
+                    float2 sDir = OchreSafeNormalize(_OchreSunDir.xy, float2(0.0, 1.0));
                     half graze = lerp(0.55, 1.35, saturate(1.0 - _OchreSunDir.y * 0.95));
                     half sunRelief = dot(n.xy, sDir) * maskSun * stoneRough * graze * _OchreReliefScale * (1.0 - _ParallaxF.z * 2.0);
                     half midPin = 4.0 * saturate(l) * (1.0 - saturate(l));          // pinned in mid-tones so highlights never clip & darks never crush
@@ -199,11 +244,11 @@ Shader "Ochrebound/WorldLit"
                     float2 wp = input.worldXY.xy;
                     half3 hAccum = 0;
                     float2 d0 = wp - _OchreHearth0.xy; float a0 = _OchreHearth0.z > 0.01 ? smoothstep(_OchreHearth0.z, 0.25, length(d0)) * _OchreHearth0.w : 0.0;
-                    hAccum += _OchreHearthCol0.rgb * (max(0.0, dot(n.xy, normalize(-d0 + 1e-4)) + 0.18) * a0);
+                    hAccum += _OchreHearthCol0.rgb * (max(0.0, dot(n.xy, OchreSafeNormalize(-d0, float2(0.0, 1.0))) + 0.18) * a0);
                     float2 d1 = wp - _OchreHearth1.xy; float a1 = _OchreHearth1.z > 0.01 ? smoothstep(_OchreHearth1.z, 0.25, length(d1)) * _OchreHearth1.w : 0.0;
-                    hAccum += _OchreHearthCol1.rgb * (max(0.0, dot(n.xy, normalize(-d1 + 1e-4)) + 0.18) * a1);
+                    hAccum += _OchreHearthCol1.rgb * (max(0.0, dot(n.xy, OchreSafeNormalize(-d1, float2(0.0, 1.0))) + 0.18) * a1);
                     float2 d2 = wp - _OchreHearth2.xy; float a2 = _OchreHearth2.z > 0.01 ? smoothstep(_OchreHearth2.z, 0.25, length(d2)) * _OchreHearth2.w : 0.0;
-                    hAccum += _OchreHearthCol2.rgb * (max(0.0, dot(n.xy, normalize(-d2 + 1e-4)) + 0.18) * a2);
+                    hAccum += _OchreHearthCol2.rgb * (max(0.0, dot(n.xy, OchreSafeNormalize(-d2, float2(0.0, 1.0))) + 0.18) * a2);
                     c += hAccum * (stoneRough * _OchreReliefScale * 0.11 * midPin);
                 }
                 half3 hazeCol = lerp(_HazeColor.rgb, _OchreHazeColor.rgb, _OchreHazeShift);
@@ -219,6 +264,7 @@ Shader "Ochrebound/WorldLit"
                 half m = _Mist * saturate((_MistTop - input.worldXY.y) / max(0.001, _MistTop - _MistBottom));
                 half3 mistCol = lerp(_MistColor.rgb, _OchreHazeColor.rgb, _OchreHazeShift * 0.85);
                 c = lerp(c, mistCol, m * m * (3.0 - 2.0 * m));
+                c += rel.moved * OchreDither(input.positionCS.xy) * (1.0 / 255.0);     // no banding in a recess's dark gradients
                 return half4(ToLinear(c) * (_Premul > 0.5 ? lit.a : 1.0), lit.a);
             }
             ENDHLSL
@@ -252,6 +298,7 @@ Shader "Ochrebound/WorldLit"
                 half _Saturation, _Contrast, _Lift, _Brightness, _Haze, _Mist;
                 float _MistTop, _MistBottom;
                 half _CloudShadow; float _Warp; float4 _WarpRect; float4 _ParallaxF;
+                float4 _ReliefRect, _ReliefUvPerM, _ReliefStone;
              float _Premul; CBUFFER_END
 
             Varyings NormalsRenderingVertex(Attributes input)
@@ -300,6 +347,7 @@ Shader "Ochrebound/WorldLit"
                 half _Saturation, _Contrast, _Lift, _Brightness, _Haze, _Mist;
                 float _MistTop, _MistBottom;
                 half _CloudShadow; float _Warp; float4 _WarpRect; float4 _ParallaxF;
+                float4 _ReliefRect, _ReliefUvPerM, _ReliefStone;
              float _Premul; CBUFFER_END
 
             Varyings UnlitVertex(Attributes input)

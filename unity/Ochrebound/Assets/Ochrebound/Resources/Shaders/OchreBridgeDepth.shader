@@ -22,7 +22,7 @@ Shader "Hidden/Ochrebound/BridgeDepth"
         CBUFFER_END
         TEXTURE2D(_BandTex); SAMPLER(sampler_BandTex);
         float4 _OchreBridgeEye;      // xy: the eye in the street plane's metres, z: depth ratio k, w: march steps
-        float4 _OchreSunDir;         // SceneLighting: toward the sun
+        #include "Assets/Ochrebound/Shaders/RevealedFace.hlsl"   // the made face's material (and _OchreSunDir)
 
         half BandA(float2 q)
         {
@@ -113,6 +113,7 @@ Shader "Hidden/Ochrebound/BridgeDepth"
 
             struct Attr { float3 pos : POSITION; };
             struct Vary { float4 pos : SV_POSITION; float2 plane : TEXCOORD0; half2 lightingUV : TEXCOORD1; };
+            static const float BridgeThickness = 1.0;   // metres of stone at u = 1 (DepthRatio is per metre of it)
 
             Vary Vert(Attr v)
             {
@@ -126,6 +127,7 @@ Shader "Hidden/Ochrebound/BridgeDepth"
             half4 Frag(Vary i) : SV_Target
             {
                 float2 p = i.plane;
+                const float pxM = max(length(ddx(p)), 1e-6);   // metres per screen pixel, before any branch or discard
                 if (BandA(p) > 0.985) discard;            // the plate's stone is drawn over this pixel
                 float2 q;
                 float4 f = MarchFace(p, q);
@@ -135,8 +137,21 @@ Shader "Hidden/Ochrebound/BridgeDepth"
                 // drawn back along the ray, ran as a bright streak), softened a little along the edge
                 float2 inward = -f.zw * 0.05, tang = float2(-f.w, f.z) * 0.025;
                 half3 stone = BandRGB(q + inward) * 0.5 + (BandRGB(q + inward + tang) + BandRGB(q + inward - tang)) * 0.25;
-                stone *= lerp(0.96, 0.6, u);              // deeper in the vault, less of the sky's light reaches
-                float2 sDir = normalize(_OchreSunDir.xy + float2(1e-4, 0));
+                // the pier's own face (RevealedFace.hlsl): shade tinted by bounce and skylight, less sky deeper in, the
+                // crease at the back, the arris worn pale, runoff from the deck streaking down the piers, meso/micro
+                // tooth faded before it can alias. The sun is this shader's own (the 2D sun through mask R, below)
+                float2 n2 = OchreSafeNormalize(f.zw, float2(0.0, 1.0));
+                float2 eye = _OchreBridgeEye.xy;
+                float dtPerPx = pxM / max(_OchreBridgeEye.z * length(p - eye), 1e-4);
+                OchreFace face;
+                face.paint = stone; face.n2 = n2; face.depth = u * BridgeThickness; face.depthMax = BridgeThickness;
+                face.coord = float2(dot(q, float2(-n2.y, n2.x)), u * BridgeThickness);
+                face.footprint = float2(pxM, dtPerPx * BridgeThickness);
+                face.place = (half)saturate((q.y - _BandRect.y) / max(_BandRect.w, 0.01));   // 0 at the band's foot .. 1 under the deck
+                face.sunFront = 0.0;                      // relit below by the scene's own sun
+                face.worldPos = q; face.seed = OchreHash12(float2(floor(dot(q, n2) * 4.0), n2.x > 0.0 ? 1.0 : 0.0)); face.groundLevel = 0.0;
+                stone = OchreRevealedFace(face);
+                float2 sDir = OchreSafeNormalize(_OchreSunDir.xy, float2(0.0, 1.0));
                 half sunFace = saturate(dot(f.zw, sDir));
                 half reach = 1.0 - smoothstep(0.04, 0.65, u);   // the sun comes in from the front: only near the arris
                 half4 mask = half4(sunFace * reach * 0.55, 0, 0, 1);
