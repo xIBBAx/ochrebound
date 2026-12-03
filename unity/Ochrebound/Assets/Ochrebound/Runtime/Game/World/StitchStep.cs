@@ -11,18 +11,19 @@ namespace Ochrebound.Game.World
     /// back"; the story is docs/STORY.md, "The thimbles"). Every press is one stitch: both children are carried Stride
     /// metres along the street at once, Kai keeping his place beside her, and StitchPixels draws them coming apart into
     /// the page's grain and back together.
-    ///   Presses: at most one a frame (a click, Q, the pad's right shoulder and a tap in the same frame are one press),
-    ///   held in a ring of MaxQueued, each with its own way and its own expiry (PressLifetime): quick presses chain stitch
-    ///   after stitch, in the order and the ways they were made; in a flood past the ring the oldest waiting press gives
-    ///   way to the newest (the stitches follow the latest presses), never piled up.
+    ///   Presses (owner, 3 Dec 2026: "trigger strictly on Q KeyDown ... resolve the teleport IMMEDIATELY on that exact
+    ///   click frame"): every press stitches on the frame it is made, at once, read in Update (never a FixedUpdate later);
+    ///   a stitch still drawing is taken over in that same frame (its cells become the new leaving cloud). Nothing waits,
+    ///   so nothing fires after the presses stop. At most one press a frame (a click, Q, the pad's right shoulder and a tap
+    ///   in one frame are one press).
     ///   Which way: a click toward the side of her it lands on; Q (pad: right shoulder) the way the stick points when the
     ///   stitch goes, else the way she faces; a tap on the street on a touch screen, toward the tap.
     ///   Where: never through a wall (the box lifted WallLift: over the market terraces' 0.8 m lips, not through a
     ///   house), onto stone found within StepUpReach above and DropReach below the feet, the whole box clear, the middle of
     ///   it on stone; shorter if it has to be, at least MinStride, or not at all. From the air too: she lands on the stone
     ///   under the landing, her fall cancelled (the stride runs on at the pace she had).
-    ///   When: in the street. A rest (R) or a beckon (C) is left at the press (it unwinds as a walk would unwind it) and the
-    ///   stitch goes the moment they are free; the dye-makers' stair, the High Parapet, the laundry arch, a menu, a page, the
+    ///   When: in the street. A rest (R) or a beckon (C) is let go in the press's frame and the stitch goes in it too (the
+    ///   cells cover the change of pose); the dye-makers' stair, the High Parapet, the laundry arch, a menu, a page, the
     ///   Viewfinder or the pause take no presses at all; a press that closed a menu is not a stitch (MenuCloseGuard).
     /// Silent: no sound is added (the street's music and sounds are as they were).
     /// </summary>
@@ -33,8 +34,6 @@ namespace Ochrebound.Game.World
         public const float DefaultStride = 2.5f;
         /// <summary>The shortest stitch worth taking (m): less reads as a stumble, not a stitch.</summary>
         public const float MinStride = 0.8f;
-        /// <summary>Presses waiting at most (one stitch running, these after it).</summary>
-        public const int MaxQueued = 3;
 
         [Header("Reach")]
         [Tooltip("Metres a stitch carries them (the landing may be shorter where a wall or a drop stops it)")]
@@ -53,8 +52,6 @@ namespace Ochrebound.Game.World
         [SerializeField, Range(0.2f, 1f)] float footSpread = 0.6f;
 
         [Header("Presses")]
-        [Tooltip("A press waiting longer than this is dropped (s). It outlasts the ring: the last of three quick presses waits two stitches' rhythm (~0.36 s each) for its turn")]
-        [SerializeField, Range(0.8f, 1.5f)] float pressLifetime = 1.0f;
         [Tooltip("Presses in the first moments after the street is free again belong to the menu that just closed (s)")]
         [SerializeField, Range(0f, 0.6f)] float menuCloseGuard = 0.25f;
         [Tooltip("A click this close to her (share of the screen's width) goes the way she faces")]
@@ -83,15 +80,13 @@ namespace Ochrebound.Game.World
         public float Stride { get => strideMetres; set => strideMetres = Mathf.Clamp(value, MinStride, 3.5f); }
         public int Stitches { get; private set; }
         public int Refused { get; private set; }
-        /// <summary>Presses that gave way to newer ones while the ring was full (a flood never piles up).</summary>
-        public int Dropped { get; private set; }
-        /// <summary>Presses that waited past their lifetime (dropped).</summary>
-        public int Expired { get; private set; }
-        /// <summary>Presses waiting now.</summary>
-        public int Waiting => count;
+        /// <summary>Presses that arrived in a frame that already had one (one press a frame).</summary>
+        public int Coalesced { get; private set; }
+        /// <summary>Frames between a press and its stitch: always 0 (tests).</summary>
+        public int LastLatencyFrames { get; private set; }
         public Vector2 LastTravel { get; private set; }
-        /// <summary>How the last stitch's way was chosen (tests, the trace).</summary>
-        public string LastWhy { get; private set; } = "";
+        /// <summary>How the last stitch's way was chosen (tests, the trace); built only when read.</summary>
+        public string LastWhy => $"pressed way {whyPressed}, stick {whyStick:0.##}, facing {whyFacing} -> {whyWay}";
         public PlatformerController Ishia => ishia;
         public PlatformerController Kai => kai;
         public StitchPixels IshiaPixels => pi;
@@ -103,14 +98,10 @@ namespace Ochrebound.Game.World
         StitchPixels pi, pk;
         ScarfRibbon si, sk;
         CameraFocus focus;
-        float freeFor, walkedFor;
-        int pressedFrame = -1;
+        float freeFor, walkedFor, summaryAt;
+        int pressedFrame = -1, whyPressed, whyFacing, whyWay, summarised;
+        float whyStick;
         static bool told;
-
-        // the ring of waiting presses: way (+1, -1, or 0 = decided when it goes) and when it was made (unscaled s)
-        readonly int[] ringWay = new int[MaxQueued];
-        readonly float[] ringAt = new float[MaxQueued];
-        int head, count;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         static void ResetStatics() { Instance = null; told = false; }
@@ -128,7 +119,6 @@ namespace Ochrebound.Game.World
 
         void Awake() { Instance = this; }
         void OnDestroy() { if (Instance == this) Instance = null; }
-        void OnDisable() { Clear(); }
 
         void Start()
         {
@@ -141,6 +131,9 @@ namespace Ochrebound.Game.World
             ishiaDrawing = ishia.GetComponent<CharacterAnimationDriver>();
             pi = Attach(ishia, out si);
             if (kai != null) { pk = Attach(kai, out sk); kaiCompanion = kai.GetComponent<Companion>(); }
+            // every press's work readied now (meshes, the shader compiled, every drawing cut into cells over the next frames)
+            pi.Prewarm(ishiaDrawing != null && ishiaDrawing.Anim != null ? ishiaDrawing.Anim.Art : null);
+            if (pk != null) { var kd = kai.GetComponent<CharacterAnimationDriver>(); pk.Prewarm(kd != null && kd.Anim != null ? kd.Anim.Art : null); }
             focus = FindAnyObjectByType<CameraFocus>();
             Debug.Log($"[Ochrebound] stitch: the thimbles are on (Ishia{(kai != null ? " and Kai" : "")}), {strideMetres} m a stitch, cells {StitchPixels.CellM} m");
         }
@@ -169,52 +162,39 @@ namespace Ochrebound.Game.World
             return true;
         }
 
-        /// <summary>A stitch may go now: readable, and no rest or beckon still holding them (a press asks those to end).</summary>
-        bool Free() => Readable() && !StreetExpression.Busy;
-
-        void Clear() { head = 0; count = 0; }
-
-        void Enqueue(int way)
-        {
-            // a flood past the ring: the oldest waiting press gives way to this one, so the stitches follow the player's
-            // latest presses (a reversal shows at once) and the ring never grows
-            if (count >= MaxQueued) { Dequeue(); Dropped++; }
-            int i = (head + count) % MaxQueued;
-            ringWay[i] = way; ringAt[i] = Time.unscaledTime; count++;
-        }
-
-        int Dequeue()
-        {
-            int way = ringWay[head];
-            head = (head + 1) % MaxQueued; count--;
-            return way;
-        }
-
         void Update()
         {
             if (ishia == null) return;
-            if (!Readable()) { freeFor = 0f; Clear(); return; }
+            if (!Readable()) { freeFor = 0f; return; }
             freeFor += Time.unscaledDeltaTime;
             // the hint, once: after a few seconds of walking (the web page's loading cover lifts long after the street is
             // free, so time alone told it to no one), and never to a player who has already found the stitch
             if (!told && ishia.Model != null && Mathf.Abs(ishia.Model.Velocity.X) > walkingSpeed) walkedFor += Time.unscaledDeltaTime;
             if (!told && walkedFor > hintAfterWalking) { told = true; Postcard.Whisper((TouchInput.Active ? "Tap the street" : "Click, or Q") + "  ·  Noor's thimbles carry them a stitch ahead"); }
-            ReadPress();
-            // presses expire one by one, oldest first
-            while (count > 0 && Time.unscaledTime - ringAt[head] > pressLifetime) { Dequeue(); Expired++; }
-            if (count == 0) return;
-            if (StreetExpression.Busy) { StreetExpression.Leave(); return; }      // a rest or a beckon unwinds, then the stitch
-            if (!pi.ReadyForNext || (pk != null && pk.Active && !pk.ReadyForNext)) return;
-            int pressed = Dequeue();
+            if (!ReadPress(out int pressed)) { Summarise(); return; }
+            // the press's own frame: a rest or a beckon is let go now (the cells cover the change of pose), then the stitch
+            if (StreetExpression.Busy) StreetExpression.Leave(immediate: true);
             int way = pressed != 0 ? pressed : Facing();
-            LastWhy = $"pressed way {pressed}, stick {(GameControls.Move != null ? GameControls.Move.ReadValue<float>() : 0f):0.##}, facing {(ishiaDrawing != null ? ishiaDrawing.VisualFacing : 0)} -> {way}";
-            if (!Take(way)) { Refused++; Clear(); }
+            whyPressed = pressed; whyWay = way; whyFacing = ishiaDrawing != null ? ishiaDrawing.VisualFacing : 0;
+            whyStick = GameControls.Move != null ? GameControls.Move.ReadValue<float>() : 0f;
+            LastLatencyFrames = Time.frameCount - pressedFrame;
+            if (!Take(way)) Refused++;
+            Summarise();
         }
 
-        /// <summary>This frame's press, if any: one at most, however many devices pressed in it.</summary>
-        void ReadPress()
+        /// <summary>One line a second while they stitch (never a line per press: a flood of presses would flood the log).</summary>
+        void Summarise()
         {
-            if (pressedFrame == Time.frameCount) return;
+            if (Stitches == summarised || Time.unscaledTime - summaryAt < 1f) return;
+            Debug.Log($"[Ochrebound] stitch: {Stitches - summarised} in the last {(summarised == 0 ? 0f : Time.unscaledTime - summaryAt):0.0} s, last {LastTravel.x:+0.00;-0.00} m to x {ishia.Position.x:0.00}, refused {Refused}");
+            summarised = Stitches; summaryAt = Time.unscaledTime;
+        }
+
+        /// <summary>This frame's press, if any (way: +1, -1, or 0 = decide by the stick or her facing): one at most, however
+        /// many devices pressed in it.</summary>
+        bool ReadPress(out int way)
+        {
+            way = 0;
             int dir = 0; bool pressed = false;
             var mouse = Mouse.current;
             bool click = mouse != null && mouse.leftButton.wasPressedThisFrame;
@@ -225,9 +205,11 @@ namespace Ochrebound.Game.World
                 if (click && !TouchInput.Active) dir = ClickSide(mouse.position.ReadValue());
             }
             if (TouchInput.StitchPressed) { pressed = true; dir = Side(TouchInput.StitchX); }
-            if (!pressed || freeFor <= menuCloseGuard) return;           // the press that closed a menu is not a stitch
+            if (!pressed || freeFor <= menuCloseGuard) return false;     // the press that closed a menu is not a stitch
+            if (pressedFrame == Time.frameCount) { Coalesced++; return false; }
             pressedFrame = Time.frameCount;
-            Enqueue(dir);
+            way = dir;
+            return true;
         }
 
         int Facing()
@@ -264,11 +246,7 @@ namespace Ochrebound.Game.World
             // how far the way is open for both (Kai ahead of her on that side must not be stitched into a wall)
             float reach = Mathf.Min(stride, ishia.ClearAhead(dir, stride, wallLift));
             if (kai != null) reach = Mathf.Min(reach, kai.ClearAhead(dir, stride, wallLift) + Mathf.Max(0f, (ishia.Position.x - kai.Position.x) * dir));
-            if (!(reach >= MinStride - 1e-4f) || !Landing(ishia, dir, reach, out var to, out _) || !Finite(to))
-            {
-                Debug.Log($"[Ochrebound] stitch: no footing {dir:+0;-0} of x {ishia.Position.x:0.00}");
-                return false;
-            }
+            if (!(reach >= MinStride - 1e-4f) || !Landing(ishia, dir, reach, out var to, out _) || !Finite(to)) return false;
             Vector2 move = to - ishia.Position;
             Vector2 kTo = Vector2.zero; bool kaiGoes = false;
             if (kai != null && Finite(kai.Position))
@@ -295,7 +273,6 @@ namespace Ochrebound.Game.World
             if (kaiCompanion != null) kaiCompanion.AfterWarp();       // his stranded / hop memory starts clean
             if (focus != null) focus.Glide();
             Stitches++; LastTravel = move; told = true;
-            Debug.Log($"[Ochrebound] stitch {Stitches}: Ishia {move.x:+0.00;-0.00} m to x {to.x:0.00}" + (kaiGoes ? $", Kai to x {kTo.x:0.00}" : kai != null ? ", Kai walks (no footing beside her)" : ""));
             return true;
         }
 

@@ -21,7 +21,8 @@ Shader "Ochrebound/Stitch"
     }
 
     HLSLINCLUDE
-    // x: progress (0 .. ~1.15), y: 0 out / 1 in, z: the grain already shown when it began (0..1), w: cell size (m)
+    // x: progress (0 .. ~1.15), y: 0 out / 1 in, z: out: the grain already shown when it began (0..1); in: 1 when this
+    // arrival follows another stitch at once (chained presses: whole cells, no block grain, so they stay legible), w: cell size (m)
     float4 _Stitch;
     // xy: the stitch (world, from where they stood to where they stand), z: share of the way the leaving cells travel
     float4 _StitchMove;
@@ -71,7 +72,7 @@ Shader "Ochrebound/Stitch"
                 + perp * (seed3 - 0.5) * (0.22 + 0.08 * len) * (1.0 - e);
             scale = lerp(0.42, 1.0, e);
             alpha = (half)smoothstep(0.0, 0.35, q);
-            grain = 1.0 - saturate((P - 0.62) / 0.33);
+            grain = (1.0 - saturate(_Stitch.z)) * (1.0 - saturate((P - 0.62) / 0.33));
         }
         float2 c = centre + off;
         positionOS.xy = c + (corner - centre) * scale;

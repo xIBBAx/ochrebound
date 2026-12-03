@@ -209,12 +209,57 @@
   @keyframes wisp { 0% { transform: translate3d(0, 0, 0) scaleX(.4); opacity: 0; } 25% { opacity: 1; } 100% { transform: translate3d(-30px, 1px, 0) scaleX(1.3); opacity: 0; } }
   .runner.still i, .still .runner i { animation: none; width: 62px; background: var(--ready) 0 0 / 62px 56px no-repeat; }
   .still .run b { display: none; }
-  @media (prefers-reduced-motion: reduce) { .runner i { animation: none; width: 62px; background: var(--ready) 0 0 / 62px 56px no-repeat; } .run b, .swift { display: none; } }
-  #grun { position: absolute; left: 50%; bottom: var(--gline); margin-left: calc(min(220px, 40vw) / -2 - 31px); opacity: 0; transition: opacity 400ms; will-change: transform; }
+  /* the running scene (3 Dec 2026, owner: "stop Ishia running in place"): the walkway bridge's stones scroll under her at her
+     own pace, and every fourth stride a pair of its arches comes at her and she vaults it; dust where she lands, her scarf's
+     terracotta streaming behind. One 2480 ms loop (four strides) times the arches, the vault and the dust together; she
+     travels along the line with the download itself. Composited transform and opacity only: the scene keeps moving while the
+     engine downloads and compiles, whatever the main thread is doing. */
+  :root { --arches: url("menu/arches.png"); --titan: url("menu/titan_haze.png"); }
+  .run .track { position: absolute; left: -96px; bottom: 0; width: 230px; height: 18px; overflow: hidden; pointer-events: none;
+                -webkit-mask-image: linear-gradient(90deg, transparent, #000 24%, #000 76%, transparent); mask-image: linear-gradient(90deg, transparent, #000 24%, #000 76%, transparent); }
+  .run .stones { position: absolute; left: 0; bottom: 1px; width: 460px; height: 2px; will-change: transform;
+                 background: repeating-linear-gradient(90deg, rgba(80,48,14,.32) 0 8px, transparent 8px 12px); animation: stones 300ms linear infinite; }
+  @keyframes stones { to { transform: translate3d(-24px, 0, 0); } }
+  .run .arch { position: absolute; left: 0; bottom: 2px; width: 26px; height: 14px; background: var(--arches) 0 0 / 26px 14px no-repeat;
+               opacity: 0; will-change: transform, opacity; animation: arches 2480ms linear infinite; }
+  @keyframes arches { 0% { transform: translate3d(210px, 0, 0); opacity: 0; } 8% { opacity: .9; } 88% { opacity: .9; } 100% { transform: translate3d(12px, 0, 0); opacity: 0; } }
+  .run .vault { position: relative; width: 62px; height: 56px; will-change: transform; animation: vault 2480ms infinite; }
+  @keyframes vault { 0%, 39% { transform: translate3d(0, 0, 0); animation-timing-function: cubic-bezier(.2,.7,.4,1); }
+                     48% { transform: translate3d(0, -15px, 0); animation-timing-function: cubic-bezier(.6,0,.8,.4); }
+                     57%, 100% { transform: translate3d(0, 0, 0); } }
+  .run .dust { position: absolute; left: 22px; bottom: 0; width: 7px; height: 4px; border-radius: 50%; background: rgba(120,82,48,.5);
+               opacity: 0; will-change: transform, opacity; animation: dust 2480ms ease-out infinite; }
+  .run .dust + .dust { left: 34px; animation-name: dust2; }
+  @keyframes dust { 0%, 56% { opacity: 0; transform: translate3d(0, 0, 0) scale(.3); } 59% { opacity: .6; } 74%, 100% { opacity: 0; transform: translate3d(-15px, -3px, 0) scale(1.3); } }
+  @keyframes dust2 { 0%, 56% { opacity: 0; transform: translate3d(0, 0, 0) scale(.3); } 59% { opacity: .5; } 72%, 100% { opacity: 0; transform: translate3d(9px, -2px, 0) scale(1.1); } }
+  .run .wind { position: absolute; left: 6px; bottom: 36px; width: 14px; height: 1.5px; border-radius: 1px; background: rgba(154,59,34,.55);
+               opacity: 0; will-change: transform, opacity; animation: wind 930ms linear infinite 120ms; }
+  .run .wind + .wind { bottom: 31px; width: 10px; animation-delay: 580ms; }
+  @keyframes wind { 0% { transform: translate3d(4px, 0, 0) scaleX(.3); opacity: 0; } 22% { opacity: .9; } 100% { transform: translate3d(-36px, -2px, 0) scaleX(1.5); opacity: 0; } }
+  /* the Titan, far off in the haze above the line: barely there, breathing slowly (giant_T rest, its own matte, blurred) */
+  .titan { position: absolute; left: 50%; bottom: calc(var(--gline) + 52px); width: min(540px, 68vw); aspect-ratio: 640 / 146; pointer-events: none;
+           background: var(--titan) center / contain no-repeat; opacity: 0; transition: opacity 1200ms var(--ease); will-change: transform;
+           animation: loom 9s ease-in-out infinite alternate; }
+  @keyframes loom { from { transform: translate3d(-50%, 2px, 0) scale(.994); } to { transform: translate3d(-50%, -2px, 0) scale(1.006); } }
+  #gold.wait .titan { opacity: .085; }
+  .still .run .stones, .still .run .arch, .still .run .vault, .still .titan { animation: none; }
+  .still .run .arch, .still .run .dust, .still .run .wind { display: none; }
+  .still .titan { transform: translate3d(-50%, 0, 0); }
+  /* the genuine pause (3 Dec 2026, owner: "trigger Ishia loader on every real wait"): Ishia on a soft vellum glow in the
+     middle of the game, only while the page really stalls (the script's dead-man's switch), never on a hidden tab */
+  #pause { position: fixed; inset: 0; z-index: 7; display: grid; place-content: center; justify-items: center; pointer-events: none; opacity: 0;
+           background: radial-gradient(34% 40% at 50% 52%, rgba(246,232,206,.66), rgba(246,232,206,0) 74%); }
+  #pause.block { pointer-events: auto; cursor: progress; }
+  #pause .titan { position: absolute; top: calc(50% - 118px); bottom: auto; opacity: .07; }
+  #pause .run { position: relative; margin-top: 40px; }
+  #pause .run::after { content: ""; position: absolute; left: -60px; right: -60px; bottom: 0; height: 1px; background: rgba(80,48,14,.22); }
+  #pline { margin: 14px 0 0; min-height: 22px; font: italic 600 15px/22px var(--serif); letter-spacing: .06em; color: rgba(80,48,14,.78); text-align: center; }
+  @media (prefers-reduced-motion: reduce) { .runner i { animation: none; width: 62px; background: var(--ready) 0 0 / 62px 56px no-repeat; } .run b, .swift { display: none; }
+    .run .stones, .run .arch, .run .vault, .titan { animation: none; } .run .arch, .run .dust, .run .wind { display: none; } .titan { transform: translate3d(-50%, 0, 0); } }
+  #grun { position: absolute; left: 50%; bottom: var(--gline); margin-left: calc(min(220px, 40vw) / -2 - 31px); opacity: 0; transition: opacity 400ms, transform 450ms linear; will-change: transform; }
   #gold.wait #grun { opacity: .92; }
-  /* desktop web (owner, 29 Nov 2026: the loader in the centre): she runs in the middle of the line while it fills under her;
-     the script no longer carries her along it. Touch-only screens keep her running along the line. */
-  @media (any-pointer: fine) { #grun { margin-left: -31px; } }
+  /* 3 Dec 2026 (owner: "sync her stride/traversal with the progress edge"): the group stays in the centre of the gold, and she
+     runs along its line with the download on every screen (29 Nov had held her in the middle of it on desktop) */
   /* a Kiln-Swift, far off (the street's own ink-bird wingbeat, 7 drawings), gliding once across the upper margin while
      the visitor waits: whisper-faint, never in the way */
   .swift { position: absolute; left: 0; top: 17vh; width: 31px; height: 16px; overflow: hidden; contain: strict; opacity: 0; will-change: transform, opacity;
@@ -281,7 +326,7 @@
 <!--CFBEACON-->
 </head>
 <body>
-<div id="f0" aria-hidden="true"><div class="swift"><i></i></div><div class="run"><div class="runner"><i></i></div><b></b><b></b><b></b></div></div>
+<div id="f0" aria-hidden="true"><div class="swift"><i></i></div><div class="run"><div class="track"><span class="stones"></span><span class="arch"></span></div><div class="vault"><div class="runner"><i></i></div></div><b></b><b></b><b></b><span class="dust"></span><span class="dust"></span><span class="wind"></span><span class="wind"></span></div></div>
 <script>window.__f0At = 0; window.__f0 = setTimeout(function () { if (!window.__titleReady) { document.getElementById("f0").className = "on"; window.__f0At = Date.now(); } }, 400);</script>
 <div class="layer" id="game"><canvas id="cv" tabindex="0" aria-label="Ochrebound"></canvas></div>
 <div class="layer" id="title">
@@ -343,7 +388,8 @@
 <div class="layer" id="presenting" hidden aria-hidden="true"><div class="plate"><span>Ibrahim Sultan</span><em>presents</em><i></i><img src="menu/wordmark.svg" alt=""></div></div>
 <div class="layer" id="film" hidden><video id="vid" playsinline preload="none"></video></div>
 <button id="skip" type="button" hidden>ESC &middot; SKIP</button>
-<div class="layer" id="gold" hidden><div class="swift"><i></i></div><div class="run" id="grun"><div class="runner"><i></i></div><b></b><b></b><b></b></div><i><b id="bar"></b></i><div id="glines" aria-hidden="true"><em>Inking the Basin…</em><em>Waking the Aqueducts…</em><em>Opening the Ledger…</em></div></div>
+<div class="layer" id="gold" hidden><div class="titan"></div><div class="swift"><i></i></div><div class="run" id="grun"><div class="track"><span class="stones"></span><span class="arch"></span></div><div class="vault"><div class="runner"><i></i></div></div><b></b><b></b><b></b><span class="dust"></span><span class="dust"></span><span class="wind"></span><span class="wind"></span></div><i><b id="bar"></b></i><div id="glines" aria-hidden="true"><em>Inking the Basin…</em><em>Waking the Aqueducts…</em><em>Opening the Ledger…</em></div></div>
+<div id="pause" aria-hidden="true"><div class="titan"></div><div class="run"><div class="track"><span class="stones"></span><span class="arch"></span></div><div class="vault"><div class="runner"><i></i></div></div><b></b><b></b><b></b><span class="dust"></span><span class="dust"></span><span class="wind"></span><span class="wind"></span></div><p id="pline"></p></div>
 <div id="busy" role="status" aria-label="Working"><svg viewBox="0 0 26 26" width="26" height="26" aria-hidden="true"><path d="M13.00 2.45 L14.15 2.54 L15.27 2.76 L16.36 3.09 L17.41 3.54 L18.40 4.10 L19.32 4.77 L20.16 5.52 L20.91 6.36 L21.56 7.28 L22.11 8.26 L22.54 9.29 L22.87 10.36 L23.07 11.45 L23.15 12.56 L23.11 13.66 L22.95 14.75 L22.68 15.82 L22.29 16.85 L21.79 17.82 L21.19 18.74 L20.50 19.58 L19.72 20.33 L18.87 21.00 L17.95 21.57 L16.98 22.03 L15.96 22.39 L14.92 22.63 L13.85 22.76 L12.79 22.77 L11.73 22.66 L10.69 22.44 L9.68 22.11 L8.72 21.68 L7.81 21.14 L6.97 20.51 L6.21 19.79 L5.53 19.00 L4.94 18.14 L4.44 17.22 L4.06 16.26 L3.78 15.26 L3.60 14.24 L3.55 13.21 L3.60 12.18 L3.76 11.16 L4.03 10.17 L4.41 9.22 L4.88 8.31 L5.18 8.49 L4.75 9.37 L4.42 10.29 L4.19 11.25 L4.07 12.22 L4.06 13.20 L4.15 14.16 L4.35 15.12 L4.65 16.04 L5.05 16.92 L5.55 17.75 L6.12 18.52 L6.78 19.22 L7.51 19.84 L8.30 20.38 L9.14 20.83 L10.02 21.18 L10.94 21.43 L11.87 21.58 L12.81 21.63 L13.75 21.57 L14.67 21.41 L15.57 21.16 L16.44 20.81 L17.25 20.36 L18.01 19.84 L18.71 19.23 L19.34 18.56 L19.88 17.82 L20.34 17.03 L20.71 16.19 L20.99 15.33 L21.17 14.44 L21.25 13.54 L21.23 12.64 L21.12 11.75 L20.91 10.88 L20.60 10.04 L20.21 9.25 L19.74 8.50 L19.19 7.81 L18.57 7.19 L17.88 6.64 L17.15 6.17 L16.37 5.78 L15.55 5.49 L14.71 5.28 L13.86 5.17 L13.00 5.15 Z" fill="#1e1410" fill-opacity=".86"/><circle cx="10.77" cy="4.07" r="1.9" fill="#9a3b22"/></svg></div>
 <script>
 (() => {
@@ -596,8 +642,23 @@
     try { localStorage.setItem("ochre.options", JSON.stringify(o)); storageOk = true; } catch (e) { storageOk = false; console.warn("Ochrebound: options not kept (private window?): " + e); }
   }
   function push(o, previewOnly) { if (unity) { try { unity.SendMessage("Ochrebound Governor", previewOnly ? "PagePreview" : "PageOptions", JSON.stringify(o)); } catch (e) { console.warn("Ochrebound: options not delivered to the game: " + e); } } }
-  function preview() { push(opt, true); applyUi(); }
-  function saveOpt() { const done = busy0(); saved = Object.assign({}, opt); store(saved); push(saved); applyUi(); done(); }
+  // live, never leaving the game (3 Dec 2026): a preview goes to the game once the choices rest for 180 ms (cycling through
+  // presets does not rebuild the image at every step); SAVE applies at once and is written to storage only after two seconds
+  // of healthy frames, and never if the graphics device is lost first (the next visit then starts on the settings that worked)
+  let previewTimer = 0, storeJob = 0;
+  function preview() { clearTimeout(previewTimer); previewTimer = setTimeout(() => push(opt, true), 180); applyUi(); }
+  function storeWhenHealthy(o) {
+    const job = ++storeJob, t0 = performance.now(); let last = t0, goodSince = t0;
+    const f = (t) => {
+      if (job !== storeJob || hw.ctxLost) return;                       // a newer save, or the device was lost: not kept
+      if (t - last > 100) goodSince = t;                                // a stalled frame starts the two seconds again
+      last = t;
+      if (t - goodSince >= 2000 || t - t0 > 20000) { store(o); return; }
+      requestAnimationFrame(f);
+    };
+    requestAnimationFrame(f);
+  }
+  function saveOpt() { const done = busy0(); clearTimeout(previewTimer); saved = Object.assign({}, opt); push(saved); storeWhenHealthy(Object.assign({}, saved)); applyUi(); done(); }
   function discardOpt() { opt = Object.assign({}, saved); push(opt); applyUi(); }
   window.ochreOptionsChanged = (s) => { try { const o = Object.assign({}, OPT0, JSON.parse(s)); saved = Object.assign({}, o); opt = Object.assign({}, o); applyUi(); refreshLedger(); } catch (e) { console.warn("Ochrebound: options from the game unreadable: " + e); } };
   function applyUi() {
@@ -610,11 +671,10 @@
 
   const total = Object.values(M).reduce((a, f) => a + f.size, 0);
   let got = 0;
-  const runAlong = !fineWeb;                                            // desktop: she stays in the centre
   const progress = () => {
     const k = Math.min(1, got / total);
     $("bar").style.width = (k * 100).toFixed(1) + "%";
-    if (runAlong) $("grun").style.transform = "translate3d(" + (k * Math.min(220, window.innerWidth * 0.4)).toFixed(1) + "px, 0, 0)";   // touch: she runs along the line
+    $("grun").style.transform = "translate3d(" + (k * Math.min(220, window.innerWidth * 0.4)).toFixed(1) + "px, 0, 0)";   // she runs with the edge
   };
   // after the first click, the build is fetched into the Cache API (a second visit is instant)
   const cached = new Map();
@@ -890,7 +950,9 @@
     gold.style.transition = "opacity 1600ms cubic-bezier(.22,.61,.36,1)"; gold.style.opacity = 0;
     goldTimer = setTimeout(() => { if (leaving) { gold.classList.remove("breathe"); gold.hidden = true; } }, 1650);
     $("cv").focus();
-    stallWatch(true);                                                   // from now on a stalled frame of the game shows the ink mark
+    pauseEnable(true);                                                  // from now on a real stall shows Ishia, during the stall itself
+                                                                        // (the ink mark stays for the page's own actions: busy0)
+    if (navigator.onLine === false) pauseHold(true, "Waiting for the connection\u2026");
   }
   let pendingMode = "wander", busy = false;
 
@@ -1041,7 +1103,7 @@
   window.ochreShowMenu = () => {
     leaving = false; busy = false; page = "title";
     clearTimeout(goldTimer); goldTimer = 0;
-    stallWatch(false);
+    pauseEnable(false);                                                 // the title is up: the page's own pauses are its business
     const t = $("title"); t.hidden = false; t.style.opacity = 1; drift($("words"), true); drift($("story"), false);
     const w = $("wash"); w.getContext("2d").clearRect(0, 0, w.width, w.height);
     const g = $("gold"); g.classList.remove("wait", "breathe"); g.style.transition = ""; g.style.opacity = 0; g.hidden = true;
@@ -1211,7 +1273,7 @@
   const busyEl = $("busy");
   const markAnim = busyEl.animate ? busyEl.animate([{ opacity: 0 }, { opacity: 0, offset: 400 / 560 }, { opacity: 1 }], { duration: 560, fill: "forwards" }) : null;
   if (markAnim) { markAnim.pause(); markAnim.currentTime = 0; }
-  let utilities = 0, holdUntil = 0, fading = false, watching = false, lastFrame = 0, watchRaf = 0;
+  let utilities = 0, holdUntil = 0, fading = false, watchRaf = 0;
   const markShown = () => markAnim && markAnim.currentTime > 400;
   function markRelease(now) {                                           // shown: hold 300 ms, then fade out; hidden: rewind
     if (!markAnim) return;
@@ -1228,20 +1290,18 @@
     if (fading) {                                                       // faded out: re-arm at once (a new stall must show)
       if (markAnim.currentTime > 400) return;
       fading = false; markAnim.playbackRate = 1; markAnim.currentTime = 0;
-      if (utilities > 0 || watching) markAnim.play(); else markAnim.pause();
+      if (utilities > 0) markAnim.play(); else markAnim.pause();
       return;
     }
     if (utilities > 0) { if (markAnim.playState !== "running") markAnim.play(); return; }   // counting towards its 400 ms
-    if (watching) { markAnim.currentTime = 0; if (markAnim.playState !== "running") markAnim.play(); }
   }
-  // one frame loop, alive only while something needs it (the game's stall watch, an action, a hold, a fade)
+  // one frame loop, alive only while something needs it (an action, a hold, a fade; the game's stalls show Ishia: #pause)
   let looping = false;
   function markLoop() {
-    if (looping || !markAnim) return; looping = true; lastFrame = performance.now();
+    if (looping || !markAnim) return; looping = true;
     const f = (t) => {
-      if (watching && t - lastFrame > 400 && markShown()) markRelease(t);   // a stall just ended with the mark on screen
-      lastFrame = t; markTick(t);
-      if (watching || utilities > 0 || holdUntil || fading) watchRaf = requestAnimationFrame(f); else looping = false;
+      markTick(t);
+      if (utilities > 0 || holdUntil || fading) watchRaf = requestAnimationFrame(f); else looping = false;
     };
     watchRaf = requestAnimationFrame(f);
   }
@@ -1253,16 +1313,64 @@
     return () => { if (ended) return; ended = true; if (--utilities === 0) { markRelease(performance.now()); markLoop(); } };
   }
   window.ochreBusy = busy0;                                             // the game asks for it too (OchreShare.jslib)
-  function stallWatch(on) {
-    watching = on;
-    if (!markAnim) return;
-    if (on) { markAnim.currentTime = 0; markAnim.play(); markLoop(); }
+
+  // ---- the genuine pause (3 Dec 2026, owner: "trigger Ishia loader on EVERY real wait ... anti-flicker hysteresis") ----
+  // A dead-man's switch: a composited fade-in that waits PAUSE_DELAY is started over ten times a second while the page runs.
+  // Only a real stall of the main thread (the engine compiling, a long load) lets it play, so Ishia appears DURING the stall,
+  // not after it; once the page runs again she stays PAUSE_MIN at least, then fades, and clicks meanwhile never reach the
+  // game. A hidden tab draws nothing by design: the switch rests there. Offline, she holds until the connection is back.
+  const PAUSE_DELAY = 300, PAUSE_MIN = 500, PAUSE_REARM = 100;
+  const pauseEl = $("pause");
+  let pauseAnim = null, pauseOn = false, pauseShownAt = 0, pauseTimer = 0, pauseHolds = 0, pauseWanted = false;
+  function pauseArm() {
+    if (pauseAnim) pauseAnim.cancel();
+    pauseAnim = pauseEl.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 220, delay: pauseHolds ? 0 : PAUSE_DELAY, fill: "forwards", easing: "cubic-bezier(.22,.61,.36,1)" });
   }
+  const pauseShowing = () => !!pauseAnim && (pauseHolds > 0 || +pauseAnim.currentTime > PAUSE_DELAY);
+  function pauseHide() {
+    pauseOn = false; pauseEl.classList.remove("block");
+    const from = getComputedStyle(pauseEl).opacity;
+    if (pauseAnim) { pauseAnim.cancel(); pauseAnim = null; }
+    const out = pauseEl.animate([{ opacity: from }, { opacity: 0 }], { duration: 280, easing: "ease-out" });
+    out.onfinish = () => { if (pauseWanted && !document.hidden && !pauseAnim) pauseArm(); };
+  }
+  function pauseTick() {
+    if (!pauseWanted || document.hidden || !pauseAnim) return;
+    const now = performance.now();
+    if (pauseShowing()) {
+      if (!pauseOn) { pauseOn = true; pauseShownAt = pauseHolds ? now : now - Math.max(0, +pauseAnim.currentTime - PAUSE_DELAY); pauseEl.classList.add("block"); }
+      if (!pauseHolds && now - pauseShownAt >= PAUSE_MIN) pauseHide();
+      return;
+    }
+    pauseAnim.currentTime = 0;                                         // the page is running: the switch starts over
+  }
+  function pauseRun(on) {
+    clearInterval(pauseTimer); pauseTimer = 0;
+    if (on) { pauseArm(); pauseTimer = setInterval(pauseTick, PAUSE_REARM); }
+    else { if (pauseAnim) { pauseAnim.cancel(); pauseAnim = null; } pauseOn = false; pauseEl.classList.remove("block"); }
+  }
+  function pauseEnable(on) { pauseWanted = on; pauseRun(on && !document.hidden); }
+  function pauseHold(on, line) {
+    pauseHolds = Math.max(0, pauseHolds + (on ? 1 : -1));
+    $("pline").textContent = pauseHolds ? (line || "") : "";
+    if (!pauseWanted || document.hidden) return;
+    if (pauseHolds) { pauseArm(); pauseTick(); } else if (pauseOn) pauseHide(); else pauseArm();
+  }
+  // the clicks made while she shows (even those made during the stall, delivered after it) belong to the pause, not the game
+  for (const ev of ["pointerdown", "pointerup", "click", "mousedown", "mouseup"])
+    window.addEventListener(ev, (e) => { if (pauseWanted && pauseShowing()) { e.preventDefault(); e.stopImmediatePropagation(); } }, true);
+  document.addEventListener("visibilitychange", () => {
+    if (!pauseWanted) return;
+    if (document.hidden) pauseRun(false);
+    else setTimeout(() => { if (pauseWanted && !document.hidden && !pauseTimer) pauseRun(true); }, 1000);   // the first frames back are slow
+  });
+  window.addEventListener("offline", () => pauseHold(true, "Waiting for the connection\u2026"));
+  window.addEventListener("online", () => pauseHold(false));
   // a hidden tab draws no frames by design: the loop rests while hidden and starts clean on return
   document.addEventListener("visibilitychange", () => {
-    if (!markAnim || !(watching || utilities > 0)) return;
+    if (!markAnim || !(utilities > 0)) return;
     if (document.hidden) { cancelAnimationFrame(watchRaf); looping = false; holdUntil = 0; fading = false; markAnim.playbackRate = 1; markAnim.pause(); markAnim.currentTime = 0; }
-    else { if (watching) markAnim.play(); markLoop(); }
+    else markLoop();
   });
 
   // ---- no dead screens: mobile / X-link landing card; a narrow screen; a graphics device lost; no WebGL at all ----

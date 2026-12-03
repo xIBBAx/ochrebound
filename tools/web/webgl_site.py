@@ -237,7 +237,8 @@ def main():
     html = html.replace(tiers_tag, "<script>\n" + (here / "menu/tiers.js").read_text() + "\n</script>")
     check_runner_css(html, json.loads((here / "menu/runner.json").read_text()))
     check_font_coverage(html, here / "menu/fonts")
-    for var, f in (("--run", "runner.png"), ("--ready", "runner_ready.png"), ("--swift", "swift.png")):
+    for var, f in (("--run", "runner.png"), ("--ready", "runner_ready.png"), ("--swift", "swift.png"),
+                   ("--arches", "arches.png"), ("--titan", "titan_haze.png")):            # the loader's running scene (3 Dec 2026)
         decl = f'{var}: url("menu/{f}")'
         if decl not in html:
             raise SystemExit(f"the page no longer declares {decl} (Frame-0 inlining)")
