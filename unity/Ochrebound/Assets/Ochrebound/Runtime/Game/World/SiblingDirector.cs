@@ -43,6 +43,35 @@ namespace Ochrebound.Game.World
 
         public string CurrentBeat => current?.Name;
         public int BeatsPlayed { get; private set; }
+        public static SiblingDirector Instance { get; private set; }
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        static void ResetStatics() { Instance = null; }
+
+        void Awake() { Instance = this; }
+        void OnDestroy() { if (Instance == this) Instance = null; }
+
+        /// <summary>A stitch carries them off (3 Dec 2026, "every state: rest, beckon, talking, air"): the beat ends on the
+        /// press frame, parts not yet begun never begin (Kai would start listening to no one), and the wait starts over.</summary>
+        public void Release()
+        {
+            if (current != null) foreach (var p in current.Parts) if (p.Started) p.D.EndGestureNow();
+            current = null;
+            if (Ishia != null) Ishia.EndGestureNow();
+            if (Kai != null) Kai.EndGestureNow();
+            standingSince = -1f;
+        }
+
+        /// <summary>Begin the named beat now, if they stand ready for it (tests; the shuffle bag is not touched).</summary>
+        public bool Play(string name)
+        {
+            if (Ishia == null || Kai == null || current != null || Ishia.Gesturing || Kai.Gesturing) return false;
+            if (name.IndexOf('_') != 1 && !Paired()) return false;
+            current = Make(name); beatStart = Time.time; lastBeat = name;
+            if (standingSince < 0f) standingSince = Time.time;
+            BeatsPlayed++;
+            return true;
+        }
 
         void OnEnable()
         {
