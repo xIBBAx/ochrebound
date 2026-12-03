@@ -1,5 +1,5 @@
 {
- "css": "tricks.34367043eb.css",
+ "css": "tricks.263d3600dc.css",
  "her": [
   {
    "file": "trick_her0.c1f64b3642.png",
@@ -162,7 +162,7 @@
   "clip_frame_trick": 0.03333
  },
  "decoded_mb": 50.4,
- "bytes": 612100,
+ "bytes": 610385,
  "tricks": [
   {
    "name": "t1_speed_vault",
