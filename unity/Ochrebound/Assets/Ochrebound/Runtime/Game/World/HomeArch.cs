@@ -23,6 +23,15 @@ namespace Ochrebound.Game.World
     /// While they are in, we see them at home (owner, 2 Dec 2026: "users won't know where they went"): HomeFilm brings up
     /// short films of their room over the street, a different one each time, and S plays them gathering their things and
     /// going out of the door before they come down the alley's stair.
+    ///
+    /// Quick hands (owner, 3 Dec 2026: "when clicking on W they immediately enter ... when I immediately do S to come back
+    /// then it should react properly and instantly come back ... smooth rapid key clicks ... with every edge case covered"):
+    /// each child's way is one timeline (the street to the threshold, the turn, the stair) that runs forwards going in and
+    /// backwards coming out, so a press turns them round from exactly where they are, on its own frame: S anywhere on the
+    /// way in, W anywhere on the way out. S while their room is still coming up brings them out at once (it fades away);
+    /// from the room fully up S plays the way out, a second S skips it, W during it and they stay in. W and S on the
+    /// same frame cancel. The W that follows their coming out by a moment is kept (the street's input is handed back 0.2 s
+    /// later).
     /// </summary>
     [DefaultExecutionOrder(-40)]
     public sealed class HomeArch : MonoBehaviour
@@ -58,12 +67,12 @@ namespace Ochrebound.Game.World
         {
             public PlatformerController Body; public CharacterAnimationDriver Anim; public SpriteRenderer Sr; public GroundShadow Shadow;
             public MeshRenderer Scarf; public int Order, ScarfOrder, ShadowOrder; public SpriteRenderer ShadowSr;
-            public float Side, Lag, Lead, T, Phase; public Vector2 From, End; public int Facing = 1, LastTread = -1;
-            public bool Gone, OutFromSet;
+            public float Side, Lag, Lead, T, Phase, Wait; public Vector2 From, StreetPt; public int IdleFacing = 1, LastTread = -1;
+            public bool Gone, Moved, OnBody;                                       // OnBody: the street end is where its own body stands
         }
         Walker wi, wk;
-        float t, glyphWA, glyphSA, insideFor, oldKeepClear;
-        HomeFilm film; bool leaving;
+        float glyphWA, glyphSA, insideFor, oldKeepClear, handBackUntil = -1f;
+        HomeFilm film; bool leaving, rearm; float leaveAt = -1f;
         PlayerInput2D.IScript kaiScript; PlatformerController oldKeep;
         MaterialPropertyBlock scarfMpb;
         static readonly HoldStill Hold = new HoldStill();
@@ -94,38 +103,77 @@ namespace Ochrebound.Game.World
             if (Ishia == null || Kai == null) return;
             float dt = Time.deltaTime;
             bool free = !MenuRoot.Blocking && Time.timeScale > 0f;
+            // the press, on its own frame; W and S together cancel
+            bool pW = free && GameControls.Climb != null && GameControls.Climb.WasPressedThisFrame();
+            bool pS = free && GameControls.Descend != null && GameControls.Descend.WasPressedThisFrame();
+            if (pW && pS) pW = pS = false;
             switch (State)
             {
                 case Stage.Street:
-                    if (free && InReach() && !PlayerInput2D.Blocked)
+                    // the 0.2 s after they come out the street's input is still held: a W then is theirs too
+                    bool ours = !PlayerInput2D.Blocked || Time.unscaledTime < handBackUntil;
+                    if (free && InReach() && ours)
                     {   // a W pressed mid-step or mid-hop is kept for a moment and taken as soon as both stand on the ground
-                        if (GameControls.Climb != null && GameControls.Climb.WasPressedThisFrame()) pendingUntil = Time.unscaledTime + 0.8f;
-                        if (pendingUntil > Time.unscaledTime && BothGrounded()) { pendingUntil = -1f; BeginIn(); }
+                        if (pW) pendingUntil = Time.unscaledTime + 0.8f;
+                        if (pendingUntil > Time.unscaledTime && BothGrounded() && !PlayerInput2D.Locked) { pendingUntil = -1f; BeginIn(); }
                     }
                     else pendingUntil = -1f;
                     break;
                 case Stage.In:
-                    t += dt;
-                    if (StepIn(wi) & StepIn(wk)) { State = Stage.Inside; insideFor = 0f; if (film != null) film.Enter(); Debug.Log("[Ochrebound] home: inside"); }
+                    if (pS) { TurnBack(); goto case Stage.Out; }
+                    Advance(wi, +1, dt); Advance(wk, +1, dt);
+                    Pose(wi, +1, dt); Pose(wk, +1, dt);
+                    if (AtTop(wi) && AtTop(wk))
+                    {
+                        State = Stage.Inside; insideFor = 0f; leaving = false;
+                        if (film != null)
+                        {
+                            if (film.Armed) film.Enter();
+                            else if (rearm && film.Off) { rearm = false; film.Arm(); film.Enter(); }
+                        }
+                        Debug.Log("[Ochrebound] home: inside");
+                    }
                     break;
                 case Stage.Inside:
                     insideFor += dt;
-                    // a couple of seconds in the house before the way back is offered (the owner's "vanish a couple of seconds")
-                    // S: the room's film shows them gathering their things and going out of the door, and they come down
-                    // the alley's stair as it ends (no film showing: they come down at once)
-                    if (free && !leaving && insideFor > 1.2f && GameControls.Descend != null && GameControls.Descend.WasPressedThisFrame())
+                    // a room whose film was still fading from a moment ago comes up again once it has gone
+                    if (rearm && film != null && film.Off) { rearm = false; film.Arm(); film.Enter(); }
+                    if (pS)
                     {
-                        leaving = true;
-                        if (film == null || !film.Leave(BeginOut)) BeginOut();
+                        if (leaving)
+                        {   // a second S: no more waiting on the film of their leaving (a double tap within 0.2 s is one S)
+                            if (Time.unscaledTime - leaveAt >= 0.2f)
+                            {
+                                if (film != null) film.Dismiss();
+                                BeginOut();
+                            }
+                        }
+                        else if (film != null && film.FullyUp)
+                        {   // the room is up: the film of them gathering their things and going out of the door, then the stair
+                            leaving = true; leaveAt = Time.unscaledTime;
+                            if (!film.Leave(BeginOut)) BeginOut();
+                        }
+                        else
+                        {   // the room is not up yet (or never comes): out at once, whatever of it shows fades away
+                            if (film != null) film.Dismiss();
+                            BeginOut();
+                        }
+                    }
+                    else if (pW && leaving && film != null && film.StayIn())
+                    {   // W while the way out plays: they stay in
+                        leaving = false;
+                        Debug.Log("[Ochrebound] home: they stay in");
                     }
                     break;
                 case Stage.Out:
-                    t += dt;
-                    if (StepOut(wi) & StepOut(wk)) EndOut();
+                    if (State == Stage.Out && pW) { TurnIn(); goto case Stage.In; }
+                    Advance(wi, -1, dt); Advance(wk, -1, dt);
+                    Pose(wi, -1, dt); Pose(wk, -1, dt);
+                    if (wi.T <= 0f && wk.T <= 0f && wi.Wait <= 0f && wk.Wait <= 0f) EndOut();
                     break;
             }
             bool cueW = State == Stage.Street && free && InReach() && !PlayerInput2D.Blocked;
-            bool cueS = State == Stage.Inside && free && insideFor > 1.2f && !leaving;
+            bool cueS = State == Stage.Inside && free && insideFor > 1.2f;      // while they leave too: a second S skips it
             glyphWA = Mathf.MoveTowards(glyphWA, cueW ? 1f : 0f, dt / (cueW ? 0.6f : 0.35f));
             glyphSA = Mathf.MoveTowards(glyphSA, cueS ? 1f : 0f, dt / (cueS ? 0.8f : 0.3f));
             float breathe = 0.82f + 0.18f * Mathf.Sin(LiveClock.Time * 2f * Mathf.PI / 3.4f);
@@ -163,9 +211,12 @@ namespace Ochrebound.Game.World
         // ------------------------------------------------------------------------------------------------ in
         void BeginIn()
         {
-            State = Stage.In; t = 0f; leaving = false;
+            State = Stage.In; leaving = false;
             PlayerInput2D.Lock(this);
-            if (film != null) film.Arm();          // the first film of their room and the way out are readied as they walk in
+            // the first film of their room and the way out are readied as they walk in (one still fading from a moment ago
+            // is let go first, then readied: never cut off over the street)
+            rearm = false;
+            if (film != null) { if (film.Armed) film.Rearm(); else if (film.Off) film.Arm(); else rearm = true; }
             if (Occluder != null) Occluder.enabled = true;
             kaiScript = Kai.Input != null ? Kai.Input.Script : null;
             if (Kai.Input != null) Kai.Input.Script = Hold;
@@ -177,41 +228,100 @@ namespace Ochrebound.Game.World
                 if (w.Body.Model != null) w.Body.Model.Velocity = Ochrebound.Core.Vec2.Zero;
                 w.Body.BrakeTo = -1f;
                 w.From = Feet(w.Body);
-                float doorY = GroundAt(CentreX + w.Side, Ishia.Position.y);
-                var door = new Vector2(CentreX + w.Side, doorY);
-                w.Lead = Mathf.Max(0.14f, Mathf.Abs(door.x - w.From.x) / StreetSpeed);
-                w.Facing = Mathf.Abs(door.x - w.From.x) > 0.02f ? (door.x > w.From.x ? 1 : -1) : (w.Anim != null ? w.Anim.VisualFacing : 1);
-                w.T = 0f; w.Phase = 0f; w.LastTread = -1; w.Gone = false;
+                w.IdleFacing = w.Anim != null ? w.Anim.VisualFacing : 1;
+                SetStreet(w, w.From); w.OnBody = true;
+                w.T = 0f; w.Wait = w.Lag; w.Phase = 0f; w.LastTread = -1; w.Gone = false; w.Moved = false;
             }
             FieldLedger.Witness("home");
             Debug.Log("[Ochrebound] home: in through the laundry arch");
         }
 
-        /// <summary>One child going in: along the street to the threshold, a turn away from us, over the sill and up the
-        /// alley's stair into the shade. True once the drawing is gone.</summary>
-        bool StepIn(Walker w)
+        // One child's way as a single timeline T (seconds), the same forwards and backwards: [0, Lead) along the street
+        // between StreetPt and the threshold, [Lead, Lead + TurnSeconds) the turn away from us, then EnterSeconds up the
+        // alley's stair into the shade; at Tend the drawing is gone.
+        Vector2 DoorOf(Walker w) => new Vector2(CentreX + w.Side, GroundAt(CentreX + w.Side, Ishia.Position.y));
+        float Tend(Walker w) => w.Lead + TurnSeconds + EnterSeconds;
+        bool AtTop(Walker w) => w.Wait <= 0f && w.T >= Tend(w) - 1e-4f;
+        /// <summary>Where a child's drawing stands at x once it is theirs again: on the street's ground, raised by the street's
+        /// depth lane as their own walk draws them (Kai keeps clear of her; Ishia only if she kept clear of him). The way out
+        /// ends exactly there, so nothing moves when the drawing is handed back (it popped 0.21 m: the lane's lift).</summary>
+        float LaneAt(Walker w, float x)
         {
-            w.T = t - w.Lag;
-            if (w.Gone) return true;
-            var door = new Vector2(CentreX + w.Side, GroundAt(CentreX + w.Side, Ishia.Position.y));
-            if (w.T < 0f) { Place(w, w.From, 1f, 0f, w.Anim != null ? w.Anim.VisualFacing : 1, "idle", 1f, 0f); return false; }
+            var lane = StreetDepthLane.Instance;
+            bool keeps = w == wk || oldKeep != null;
+            return lane != null && keeps ? lane.Sample(x).y : 0f;
+        }
+        Vector2 StreetFeet(Walker w)
+        {
+            if (w.OnBody)                                                      // where its own body stands (it never moved)
+                return new Vector2(w.Body.RenderPosition.x, w.Body.RenderPosition.y + LaneAt(w, w.Body.RenderPosition.x));
+            return new Vector2(w.StreetPt.x, GroundAt(w.StreetPt.x, w.StreetPt.y) + LaneAt(w, w.StreetPt.x));
+        }
+        void SetStreet(Walker w, Vector2 pt) { w.StreetPt = pt; w.Lead = Mathf.Max(0.14f, Mathf.Abs(CentreX + w.Side - pt.x) / StreetSpeed); }
+        /// <summary>Side-on facing going in (toward the threshold) and coming out (toward where they will stand).</summary>
+        int InFacing(Walker w, Vector2 door) => Mathf.Abs(door.x - w.StreetPt.x) > 0.02f ? (door.x > w.StreetPt.x ? 1 : -1) : w.IdleFacing;
+        int OutFacing(Walker w, Vector2 door) => Mathf.Abs(w.StreetPt.x - door.x) > 0.02f ? (w.StreetPt.x > door.x ? 1 : -1) : (w == wi ? -1 : 1);
+
+        /// <summary>A child's time along the way (dir +1 in, -1 out), after any beat it waits first.</summary>
+        void Advance(Walker w, int dir, float dt)
+        {
+            w.Moved = false;
+            if (w.Wait > 0f) { w.Wait -= dt; if (w.Wait > 0f) return; dt = -w.Wait; w.Wait = 0f; }
+            float before = w.T;
+            w.T = Mathf.Clamp(w.T + dir * dt, 0f, Tend(w));
+            w.Moved = w.T != before;
+        }
+
+        /// <summary>The drawing where its time puts it: on the street walking or standing, turning, or on the alley's stair
+        /// (climb_up going in, climb_down coming out), gone at the top.</summary>
+        void Pose(Walker w, int dir, float dt)
+        {
+            if (AtTop(w) || (w.Wait > 0f && w.T >= Tend(w) - 1e-4f))
+            {   // in the house (or waiting there for its beat to come out)
+                if (!w.Gone) { w.Gone = true; Hide(w, true); }
+                return;
+            }
+            if (w.Gone) { w.Gone = false; Hide(w, false); }
+            var door = DoorOf(w);
             if (w.T < w.Lead)
             {
-                float k = w.T / Mathf.Max(0.01f, w.Lead);
-                w.Phase += StreetSpeed * Time.deltaTime;                       // metres walked: one stride cycle a metre
-                Place(w, Vector2.Lerp(w.From, door, k), 1f, w.Phase, w.Facing, "walk", 1f, 0f);
-                return false;
+                SetInside(w, false);
+                var p = Vector2.Lerp(StreetFeet(w), door, w.T / Mathf.Max(0.01f, w.Lead));
+                if (w.Moved && Mathf.Abs(door.x - w.StreetPt.x) > 0.02f)
+                {
+                    w.Phase += StreetSpeed * dt;                                   // metres walked: one stride cycle a metre
+                    Place(w, p, 1f, w.Phase, dir > 0 ? InFacing(w, door) : OutFacing(w, door), "walk", 1f, 0f);
+                }
+                else Place(w, p, 1f, 0f, dir > 0 ? (w.T <= 0f ? w.IdleFacing : InFacing(w, door)) : OutFacing(w, door), "idle", 1f, 0f);
+                return;
             }
             float tt = w.T - w.Lead;
             if (tt < TurnSeconds)
-            {   // the turn away from us, the way they were walking (the turn_away drawings, side-on -> back)
-                Place(w, door, 1f, Smooth(tt / TurnSeconds), w.Facing, "turn_away", 1f, 0f);
-                return false;
+            {   // the turn away from us (going in) or back to side-on (coming out): the turn_away drawings, side-on -> back
+                SetInside(w, false);
+                Place(w, door, 1f, Smooth(tt / TurnSeconds), dir > 0 ? InFacing(w, door) : OutFacing(w, door), "turn_away", 1f, 0f);
+                return;
             }
-            float u = Mathf.Clamp01((tt - TurnSeconds) / EnterSeconds);
-            Walk(w, door, u, +1);
-            if (u >= 1f) { w.Gone = true; Hide(w, true); }
-            return w.Gone;
+            Walk(w, door, Mathf.Clamp01((tt - TurnSeconds) / EnterSeconds), dir);
+        }
+
+        /// <summary>S on the way in: both turn round where they are, at once, and come back to where they set off from.</summary>
+        void TurnBack()
+        {
+            State = Stage.Out; leaving = false;
+            foreach (var w in new[] { wi, wk }) { w.Wait = 0f; w.LastTread = -1; }
+            Debug.Log("[Ochrebound] home: back out at once");
+        }
+
+        /// <summary>W on the way out: both turn round where they are, at once, and go in again.</summary>
+        void TurnIn()
+        {
+            State = Stage.In; leaving = false;
+            if (Occluder != null) Occluder.enabled = true;
+            // their room: still armed (never shown), or let the one fading from a moment ago go and ready it again
+            if (film != null) { if (film.Armed) film.Rearm(); else if (film.Off) film.Arm(); else rearm = true; }
+            foreach (var w in new[] { wi, wk }) { w.Wait = 0f; w.LastTread = -1; }
+            Debug.Log("[Ochrebound] home: in again at once");
         }
 
         /// <summary>The way in, u 0 (the threshold, on the street) -> 1 (high on the alley's stair, in the shade). The way
@@ -243,42 +353,19 @@ namespace Ochrebound.Game.World
         }
 
         // ------------------------------------------------------------------------------------------------ out
+        /// <summary>From the house: down the alley's stair, Kai first this time (he went in last, so he is nearer the door),
+        /// each to where they will stand in the street, Kai a step aside from her.</summary>
         void BeginOut()
         {
             if (State == Stage.Out) return;
-            State = Stage.Out; t = 0f; leaving = true;
-            foreach (var w in new[] { wi, wk }) { w.T = 0f; w.LastTread = -1; w.OutFromSet = false; Hide(w, false); }
+            State = Stage.Out; leaving = true; rearm = false;
+            foreach (var w in new[] { wi, wk })
+            {
+                float ex = w == wk ? CentreX + KaiStandAside : CentreX + w.Side;
+                SetStreet(w, new Vector2(ex, GroundAt(ex, Ishia.Position.y))); w.OnBody = false;
+                w.T = Tend(w); w.Wait = w == wk ? 0f : KaiLag; w.LastTread = -1;
+            }
             Debug.Log("[Ochrebound] home: back out to the street");
-        }
-
-        bool StepOut(Walker w)
-        {
-            // Kai comes out first this time and steps aside for her (he went in last, so he is nearer the door)
-            float lag = w == wk ? 0f : KaiLag;
-            w.T = t - lag;
-            var door = new Vector2(CentreX + w.Side, GroundAt(CentreX + w.Side, Ishia.Position.y));
-            if (w.T < 0f) { Place(w, new Vector2(CentreX + w.Side * 0.35f, StairFarY), FarScale, 0f, 1, "climb_down", 0f, 1f); return false; }
-            float u = 1f - Mathf.Clamp01(w.T / EnterSeconds);
-            if (u > 0f) { Walk(w, door, u, -1); return false; }
-            float tt = w.T - EnterSeconds;
-            // at the threshold: turn side-on again, toward where each will stand
-            if (!w.OutFromSet)
-            {
-                w.OutFromSet = true;
-                float ex = w == wk ? CentreX + KaiStandAside : door.x;
-                w.End = new Vector2(ex, GroundAt(ex, door.y));
-                w.Facing = w.End.x > door.x + 0.02f ? 1 : w.End.x < door.x - 0.02f ? -1 : (w == wi ? -1 : 1);
-            }
-            if (tt < TurnSeconds) { Place(w, door, 1f, 1f - Smooth(tt / TurnSeconds), w.Facing, "turn_away", 1f, 0f); return false; }
-            float leg = Vector2.Distance(door, w.End) / StreetSpeed, k = leg <= 0.01f ? 1f : Mathf.Clamp01((tt - TurnSeconds) / leg);
-            if (k < 1f)
-            {
-                w.Phase += StreetSpeed * Time.deltaTime;
-                Place(w, Vector2.Lerp(door, w.End, k), 1f, w.Phase, w.Facing, "walk", 1f, 0f);
-                return false;
-            }
-            Place(w, w.End, 1f, 0f, w.Facing, "idle", 1f, 0f);
-            return true;
         }
 
         void EndOut()
@@ -286,13 +373,17 @@ namespace Ochrebound.Game.World
             foreach (var w in new[] { wi, wk })
             {
                 w.Anim.ForceClip = null; w.Anim.ForceFacing = 0; w.Body.DrawOverride = null;
-                Tint(w, 1f, 0f); SetInside(w, false);
-                w.Body.Teleport(new Vector2(w.End.x, GroundAt(w.End.x, w.End.y)));    // exact street ground under drawing
+                Hide(w, false); Tint(w, 1f, 0f); SetInside(w, false);
+                // the body under its drawing: where it stood (a visit that turned back: it never moved), or the street's ground
+                if (!w.OnBody) w.Body.Teleport(new Vector2(w.StreetPt.x, GroundAt(w.StreetPt.x, w.StreetPt.y)));
             }
             Ishia.KeepClearOf = oldKeep; Kai.KeepClearOf = Ishia; Ishia.KeepClear = Kai.KeepClear = oldKeepClear;
             if (Kai.Input != null) Kai.Input.Script = kaiScript;
             if (Occluder != null) Occluder.enabled = false;
+            if (film != null && film.Armed) film.Park();                    // readied for a visit that turned back: kept a moment
+            rearm = false; leaving = false;
             PlayerInput2D.Unlock(this, 0.2f);
+            handBackUntil = Time.unscaledTime + 0.25f;
             State = Stage.Street;
             Debug.Log("[Ochrebound] home: in the street again");
         }
