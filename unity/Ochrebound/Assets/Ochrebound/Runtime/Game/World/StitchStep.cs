@@ -198,18 +198,31 @@ namespace Ochrebound.Game.World
             int dir = 0; bool pressed = false;
             var mouse = Mouse.current;
             bool click = mouse != null && mouse.leftButton.wasPressedThisFrame;
+            int sources = 0;
             if (GameControls.Stitch != null && GameControls.Stitch.WasPressedThisFrame())
             {
                 // a touch screen's taps also arrive as mouse clicks: there the tap on the street decides (below)
-                if (!(click && TouchInput.Active)) pressed = true;
+                if (!(click && TouchInput.Active)) { pressed = true; sources += PressedControls(GameControls.Stitch); }
                 if (click && !TouchInput.Active) dir = ClickSide(mouse.position.ReadValue());
             }
-            if (TouchInput.StitchPressed) { pressed = true; dir = Side(TouchInput.StitchX); }
+            if (TouchInput.StitchPressed) { pressed = true; dir = Side(TouchInput.StitchX); sources++; }
             if (!pressed || freeFor <= menuCloseGuard) return false;     // the press that closed a menu is not a stitch
-            if (pressedFrame == Time.frameCount) { Coalesced++; return false; }
+            // Q and a click (or a tap) landing in the same frame are one press: one stitch, the rest counted, never queued
+            if (sources > 1) Coalesced += sources - 1;
             pressedFrame = Time.frameCount;
             way = dir;
             return true;
+        }
+
+        /// <summary>How many of an action's buttons went down this frame (an action bound to Q and the mouse reports
+        /// one press for both; this tells them apart without allocating).</summary>
+        static int PressedControls(UnityEngine.InputSystem.InputAction action)
+        {
+            int n = 0;
+            var controls = action.controls;
+            for (int i = 0; i < controls.Count; i++)
+                if (controls[i] is UnityEngine.InputSystem.Controls.ButtonControl b && b.wasPressedThisFrame) n++;
+            return Mathf.Max(1, n);
         }
 
         int Facing()

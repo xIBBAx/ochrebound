@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Acrobat preview</title>
+<style>
+  :root { color-scheme: light; }
+  html, body { margin: 0; height: 100%; }
+  body { background: radial-gradient(120% 120% at 50% 55%, #fff4d6 0%, #f3c77a 42%, #b9792a 100%); display: grid; place-items: center; }
+  .stage { position: relative; width: 420px; height: 200px; }
+  .stage .line { position: absolute; left: 60px; right: 60px; top: 150px; height: 2px; background: rgba(80,48,14,.18); }
+  .run { position: absolute; left: 180px; top: 96px; width: 62px; height: 56px; }
+</style></head>
+<body><div class="stage"><i class="line"></i><div class="run" id="host"></div></div>
+<script src="menu/acrobat.js"></script>
+<script>
+  const q = new URLSearchParams(location.search);
+  OchreAcrobat.load("menu/acrobat.json").then(() => {
+    window.acro = OchreAcrobat.build(document.getElementById("host"), { offset: 0 });
+    if (q.has("t")) window.seek(+q.get("t"));
+    document.body.dataset.ready = "1";
+  });
+  window.seek = (sec) => { for (const a of window.acro.anims) { a.pause(); a.currentTime = sec * 1000; } };
+</script></body></html>

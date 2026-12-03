@@ -235,6 +235,17 @@ def main():
     if tiers_tag not in html:
         raise SystemExit("the page no longer loads menu/tiers.js as expected (Frame-0 inlining)")
     html = html.replace(tiers_tag, "<script>\n" + (here / "menu/tiers.js").read_text() + "\n</script>")
+    # the acrobat (3 Dec 2026): its module and its motion (tools/art/acrobat.py) inline, so the first paint already has her
+    acro_tag = '<script src="menu/acrobat.js"></script>'
+    if acro_tag not in html:
+        raise SystemExit("the page no longer loads menu/acrobat.js as expected")
+    acro_js = (here / "menu/acrobat.js").read_text()
+    if "/*ACRODATA*/null" not in acro_js:
+        raise SystemExit("menu/acrobat.js lost its /*ACRODATA*/ slot")
+    acro_data = json.loads((here / "menu/acrobat.json").read_text())
+    if not acro_data.get("parts") or len(acro_data.get("obstacles", [])) < 7:
+        raise SystemExit("menu/acrobat.json is not a full acrobat (run tools/art/acrobat.py)")
+    html = html.replace(acro_tag, "<script>\n" + acro_js.replace("/*ACRODATA*/null", json.dumps(acro_data, separators=(",", ":"))) + "\n</script>")
     check_runner_css(html, json.loads((here / "menu/runner.json").read_text()))
     check_font_coverage(html, here / "menu/fonts")
     for var, f in (("--run", "runner.png"), ("--ready", "runner_ready.png"), ("--swift", "swift.png"),
@@ -283,6 +294,9 @@ def main():
             "/StreamingAssets/*", "  Cache-Control: public, max-age=31536000, immutable",
             "/manifest.webmanifest", "  Cache-Control: public, max-age=3600"]
     (out / "_headers").write_text("\n".join(hdr) + "\n")
+    # wrangler deploys from this folder and keeps its own cache in it (.wrangler/cache/wrangler-account.json: the account's
+    # id and name) plus a temp folder while it deploys; without this list both were served as public files (found 3 Dec 2026)
+    (out / ".assetsignore").write_text(".wrangler\n.assetsignore\n")
     over = [f for f in out.rglob("*") if f.is_file() and f.stat().st_size >= 25 * 1024 * 1024]
     if over:
         raise SystemExit(f"over 25 MiB: {[str(f) for f in over]}")
