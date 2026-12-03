@@ -395,5 +395,29 @@ namespace Ochrebound.Tests
             Assert.That(changed, Is.True);
             Assert.That(adv.PressureSteps, Is.EqualTo(0));
         }
+            /// <summary>(3 Dec 2026, owner: "when someone turns on high ... the same crisp raw shown just like Unity but on web")
+        /// Painterly High is the editor's own image: full render scale, 4x MSAA, the canvas at the display's native pixels
+        /// (never upscaled), and the website's quality level is the one the editor and the Windows build use.</summary>
+        [Test]
+        public void PainterlyHighOnTheWebIsTheEditorsOwnImage()
+        {
+            var s = TierResolver.Resolve(TierResolver.ActiveTier(QualityPreset.PainterlyHigh, QualityTier.Eco, 3), PerfChoices.Default);
+            Assert.That(s.Tier, Is.EqualTo(QualityTier.PainterlyHigh), "a chosen High is High on any machine, whatever the watchdog saw");
+            Assert.That(s.RenderScale, Is.EqualTo(1f), "full resolution");
+            Assert.That(s.Msaa, Is.EqualTo(4));
+            Assert.That(s.MaxDevicePixelRatio, Is.GreaterThanOrEqualTo(3f), "the display's native pixels on any real display");
+            var qs = UnityEditor.AssetDatabase.LoadAllAssetsAtPath("ProjectSettings/QualitySettings.asset");
+            Assert.That(qs, Is.Not.Empty);
+            var map = new UnityEditor.SerializedObject(qs[0]).FindProperty("m_PerPlatformDefaultQuality");
+            int web = -1, win = -1;
+            for (int i = 0; i < map.arraySize; i++)
+            {
+                var e = map.GetArrayElementAtIndex(i);
+                string k = e.FindPropertyRelative("first").stringValue; int v = e.FindPropertyRelative("second").intValue;
+                if (k == "WebGL") web = v; else if (k == "Standalone") win = v;
+            }
+            Assert.That(web, Is.GreaterThanOrEqualTo(0)); Assert.That(win, Is.GreaterThanOrEqualTo(0));
+            Assert.That(web, Is.EqualTo(win), "the website's quality level is the editor's and the Windows build's (skin weights, filtering, particles)");
+        }
     }
 }

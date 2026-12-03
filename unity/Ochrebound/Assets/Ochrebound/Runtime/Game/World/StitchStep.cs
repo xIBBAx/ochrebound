@@ -13,7 +13,8 @@ namespace Ochrebound.Game.World
     /// the page's grain and back together.
     ///   Presses: at most one a frame (a click, Q, the pad's right shoulder and a tap in the same frame are one press),
     ///   held in a ring of MaxQueued, each with its own way and its own expiry (PressLifetime): quick presses chain stitch
-    ///   after stitch, in the order and the ways they were made; a flood past the ring is dropped, never piled up.
+    ///   after stitch, in the order and the ways they were made; in a flood past the ring the oldest waiting press gives
+    ///   way to the newest (the stitches follow the latest presses), never piled up.
     ///   Which way: a click toward the side of her it lands on; Q (pad: right shoulder) the way the stick points when the
     ///   stitch goes, else the way she faces; a tap on the street on a touch screen, toward the tap.
     ///   Where: never through a wall (the box lifted WallLift: over the market terraces' 0.8 m lips, not through a
@@ -82,7 +83,7 @@ namespace Ochrebound.Game.World
         public float Stride { get => strideMetres; set => strideMetres = Mathf.Clamp(value, MinStride, 3.5f); }
         public int Stitches { get; private set; }
         public int Refused { get; private set; }
-        /// <summary>Presses that arrived while the ring was full (dropped: a flood never piles up).</summary>
+        /// <summary>Presses that gave way to newer ones while the ring was full (a flood never piles up).</summary>
         public int Dropped { get; private set; }
         /// <summary>Presses that waited past their lifetime (dropped).</summary>
         public int Expired { get; private set; }
@@ -175,7 +176,9 @@ namespace Ochrebound.Game.World
 
         void Enqueue(int way)
         {
-            if (count >= MaxQueued) { Dropped++; return; }
+            // a flood past the ring: the oldest waiting press gives way to this one, so the stitches follow the player's
+            // latest presses (a reversal shows at once) and the ring never grows
+            if (count >= MaxQueued) { Dequeue(); Dropped++; }
             int i = (head + count) % MaxQueued;
             ringWay[i] = way; ringAt[i] = Time.unscaledTime; count++;
         }

@@ -139,6 +139,9 @@ namespace Ochrebound.Core.Performance
     /// </summary>
     public static class HardwareClassifier
     {
+        /// <summary>Painterly High's web canvas ceiling: the display's native pixel ratio on any real display.</summary>
+        public const float NativeDpr = 4f;
+
         static bool Has(string s, string k) => s.IndexOf(k, StringComparison.OrdinalIgnoreCase) >= 0;
 
         public static bool IsSoftwareRenderer(string gpu)
@@ -276,7 +279,10 @@ namespace Ochrebound.Core.Performance
                     return new TierSettings { Tier = t, FpsCap = 60, RenderScale = 0.90f, Msaa = 2, Print = PrintMode.Full, MaxDevicePixelRatio = 1.5f,
                                               Motion = MotionDensity.Full, GroundFxDensity = 1f, CullOffscreenVideo = true, Shadows = ShadowSet.Street, CloudShadow = 1f };
                 default:
-                    return new TierSettings { Tier = QualityTier.PainterlyHigh, FpsCap = 60, RenderScale = 1f, Msaa = 4, Print = PrintMode.Full, MaxDevicePixelRatio = 2f,
+                    // Painterly High is the editor's own image on the web (owner, 3 Dec 2026: "the same crisp raw ... just like
+                    // Unity"): full render scale, 4x MSAA, and the canvas at the display's native pixel ratio (4 covers every
+                    // real display; the page clamps to window.devicePixelRatio), never upscaled
+                    return new TierSettings { Tier = QualityTier.PainterlyHigh, FpsCap = 60, RenderScale = 1f, Msaa = 4, Print = PrintMode.Full, MaxDevicePixelRatio = NativeDpr,
                                               Motion = MotionDensity.Full, GroundFxDensity = 1f, CullOffscreenVideo = false, Shadows = ShadowSet.Painterly, CloudShadow = 1f };
             }
         }
