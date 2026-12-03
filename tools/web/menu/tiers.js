@@ -4,7 +4,7 @@
 (function (root) {
   "use strict";
   const LABEL = ["Eco", "Laptop Cool", "Balanced", "Painterly High"];
-  const MAX_DPR = [1.0, 1.25, 1.5, 2.0];
+  const MAX_DPR = [1.0, 1.25, 1.5, 4.0];   // Painterly High: the display's native pixels (QualityTiers.cs NativeDpr), the editor's image
   const FPS = [30, 45, 60, 60];
   const SCALE = [0.65, 0.80, 0.90, 1.0];
   const PRINT = ["Off", "Still grain", "Full", "Full"];

@@ -30,4 +30,7 @@ for (const [name, p, want] of cases) { const r = T.classify(p); const ok = r.tie
 const dpr = [T.maxDpr({ quality: -1, cool_laptop: 0 }, 0), T.maxDpr({ quality: -1, cool_laptop: 1 }, 3), T.maxDpr({ quality: 2, cool_laptop: 0 }, 0)];
 const okd = dpr[0] === 1 && dpr[1] === 1.25 && dpr[2] === 1.5; if (!okd) bad++;
 console.log(`${okd ? "ok  " : "FAIL"} canvas ceilings: Eco ${dpr[0]}, Cool laptop on Painterly High ${dpr[1]}, Balanced preset on an Eco machine ${dpr[2]}`);
+// Painterly High chosen: the display's native pixels at full scale (owner, 3 Dec 2026: High on the web is the editor's image)
+const hi = T.resolve({ quality: 3, cool_laptop: 0, fps_cap: -1, render_scale: 0 }, 0), okh = hi.dpr >= 3 && hi.scale === 1; if (!okh) bad++;
+console.log(`${okh ? "ok  " : "FAIL"} Painterly High chosen on any machine: canvas ceiling ${hi.dpr}, render scale ${hi.scale}`);
 console.log(bad ? `${bad} FAILED` : "all passed"); process.exit(bad ? 1 : 0);
