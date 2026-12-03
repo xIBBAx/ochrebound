@@ -33,4 +33,10 @@ console.log(`${okd ? "ok  " : "FAIL"} canvas ceilings: Eco ${dpr[0]}, Cool lapto
 // Painterly High chosen: the display's native pixels at full scale (owner, 3 Dec 2026: High on the web is the editor's image)
 const hi = T.resolve({ quality: 3, cool_laptop: 0, fps_cap: -1, render_scale: 0 }, 0), okh = hi.dpr >= 3 && hi.scale === 1; if (!okh) bad++;
 console.log(`${okh ? "ok  " : "FAIL"} Painterly High chosen on any machine: canvas ceiling ${hi.dpr}, render scale ${hi.scale}`);
+// the chosen High supersamples to the editor's 4K: 1080p window -> 2.0 (3840 px), 1440p -> 1.5, a 4K screen at 1x -> native,
+// a 4K screen at 2x (1920 CSS px) -> native 2.0; Auto on the same machine never supersamples; Cool laptop never does
+const hiOpt = { quality: 3, cool_laptop: 0 }, auto = { quality: -1, cool_laptop: 0 };
+const ss = [T.canvasRatio(hiOpt, 3, 1, 1920), T.canvasRatio(hiOpt, 3, 1, 2560), T.canvasRatio(hiOpt, 3, 1, 3840), T.canvasRatio(hiOpt, 3, 2, 1920), T.canvasRatio(auto, 3, 1, 1920), T.canvasRatio({ quality: 3, cool_laptop: 1 }, 3, 1, 1920)];
+const okss = ss[0] === 2 && ss[1] === 1.5 && ss[2] === 1 && ss[3] === 2 && ss[4] === 1 && ss[5] === 1; if (!okss) bad++;
+console.log(`${okss ? "ok  " : "FAIL"} chosen High renders as wide as the editor's Game view: ${ss.slice(0, 4).join(", ")}; Auto ${ss[4]}; Cool laptop ${ss[5]}`);
 console.log(bad ? `${bad} FAILED` : "all passed"); process.exit(bad ? 1 : 0);

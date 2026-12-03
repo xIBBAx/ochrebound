@@ -29,9 +29,16 @@ mergeInto(LibraryManager.library, {
     window.ochreFrameInterval = n;
   },
   // the canvas's backing-store scale: the screen's own pixel ratio, never above the tier's limit (a 4K or Retina laptop
-  // would otherwise render up to four times the pixels)
-  OchreSetMaxDpr: function (x) {
-    var d = Math.max(0.5, Math.min(window.devicePixelRatio || 1, x));
+  // would otherwise render up to four times the pixels); with a supersample width (a chosen Painterly High: the editor's
+  // 3840), at least that many pixels across, at most twice the screen's, and the browser scales it down (tiers.js canvasRatio)
+  OchreSetMaxDpr: function (x, ss) {
+    var dev = window.devicePixelRatio || 1, d = Math.min(dev, x);
+    if (ss > 0) {
+      var cv = Module.canvas, cssW = (cv && cv.clientWidth) || window.innerWidth || 1920;
+      d = Math.max(d, Math.min(2 * dev, ss / Math.max(1, cssW)));
+      d = Math.min(d, Math.max(x, dev));
+    }
+    d = Math.max(0.5, d);
     Module.devicePixelRatio = d;
     window.ochreCanvasDpr = d;
   },

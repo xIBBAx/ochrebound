@@ -717,7 +717,7 @@
       await Promise.race([fetchGiants(), new Promise((r) => setTimeout(r, 8000))]);
       await Promise.race([bench(), new Promise((r) => setTimeout(r, 1500))]);
       const drawn = new Promise((res) => { window.ochreFirstFrame = res; });
-      const dpr = Math.min(window.devicePixelRatio || 1, T.maxDpr(opt, detected().tier));
+      const dpr = T.canvasRatio(opt, detected().tier, window.devicePixelRatio || 1, $("cv").clientWidth || window.innerWidth);
       bootingWasm = true;
       try {
         unity = await createUnityInstance($("cv"), {

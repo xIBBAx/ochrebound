@@ -42,6 +42,10 @@ namespace Ochrebound.Game.World
 
         static readonly Dictionary<(Material, float, float), Material> variants = new Dictionary<(Material, float, float), Material>();
         static readonly int ParallaxFId = Shader.PropertyToID("_ParallaxF");
+        static readonly int MipBiasGLId = Shader.PropertyToID("_MipBiasGL");
+        /// <summary>The painted planes' big textures read half a mip sharper (trilinear): see BindPlaneMaterials.</summary>
+        public const float PlateMipBias = -0.5f;
+        static MaterialPropertyBlock biasBlock;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         static void ResetStatics()
@@ -108,9 +112,19 @@ namespace Ochrebound.Game.World
             float fade = Mathf.Clamp01(1f - Mathf.Sqrt(Mathf.Max(0f, 1f - Factor)));
             foreach (var r in GetComponentsInChildren<Renderer>(true))
             {
-                if (r is SpriteRenderer sr && sr.sprite != null && sr.sprite.texture is Texture2D t && t.width >= 2048
-                    && t.mipmapCount > 1 && t.filterMode != FilterMode.Trilinear)
-                { t.filterMode = FilterMode.Trilinear; t.mipMapBias = -0.5f; }
+                if (r is SpriteRenderer sr && sr.sprite != null && sr.sprite.texture is Texture2D t)
+                {
+                    if (t.width >= 2048 && t.mipmapCount > 1 && t.filterMode != FilterMode.Trilinear)
+                    { t.filterMode = FilterMode.Trilinear; t.mipMapBias = PlateMipBias; }
+                    // WebGL and GLES have no sampler bias (Unity drops Texture.mipMapBias there): WorldLit applies the
+                    // texture's own bias by gradient instead, so the web draws the painting as sharp as the editor
+                    if (t.mipMapBias != 0f && sr.sharedMaterial != null && sr.sharedMaterial.HasProperty(MipBiasGLId))
+                    {
+                        sr.GetPropertyBlock(biasBlock ??= new MaterialPropertyBlock());
+                        biasBlock.SetFloat(MipBiasGLId, t.mipMapBias);
+                        sr.SetPropertyBlock(biasBlock);
+                    }
+                }
                 if (Factor == 0f && fy == 0f) continue;                 // the street itself: world space is its space
                 var m = r.sharedMaterial;
                 if (m == null || !m.HasProperty(ParallaxFId)) continue;

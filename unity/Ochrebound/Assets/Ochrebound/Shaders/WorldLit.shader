@@ -36,6 +36,8 @@ Shader "Ochrebound/WorldLit"
         [HideInInspector] _ReliefRect("Relief crop in plate uv (x0, y0, x1, y1)", Vector) = (0, 0, 0, 0)
         [HideInInspector] _ReliefUvPerM("Relief: plate uv per metre (xy), rmax metres (z)", Vector) = (0, 0, 0, 0)
         [HideInInspector] _ReliefStone("Relief: the frames' stone, linear rgb", Vector) = (0.6, 0.5, 0.4, 0)
+        // the texture's own mip bias where the graphics API has no sampler bias (WebGL, GLES: ParallaxLayer sets it)
+        [HideInInspector] _MipBiasGL("Mip bias applied by gradient on GL (WebGL)", Float) = 0
 
         [HideInInspector] _Color("Tint", Color) = (1,1,1,1)
         [HideInInspector] _RendererColor("RendererColor", Color) = (1,1,1,1)
@@ -82,7 +84,7 @@ Shader "Ochrebound/WorldLit"
                 half _Saturation, _Contrast, _Lift, _Brightness, _Haze, _Mist;
                 float _MistTop, _MistBottom;
                 half _CloudShadow; float _Warp; float4 _WarpRect; float4 _ParallaxF;
-                float4 _ReliefRect, _ReliefUvPerM, _ReliefStone;
+                float4 _ReliefRect, _ReliefUvPerM, _ReliefStone; float _MipBiasGL;
              float _Premul; CBUFFER_END
             float _OchreCloudCut;   // global, not per material: the tier's share of the cloud shadows (0 = all, 1 = none; OchreShadowSystem)
             half4 _OchreHazeColor;  // global from SceneLighting: shifts distant haze & valley mist with Hour of the Quarter
@@ -180,8 +182,18 @@ Shader "Ochrebound/WorldLit"
                 // taken inside one is undefined on D3D and WebGL)
                 const float2 uv0 = input.uv;
                 const float2 dUVdx = ddx(uv0), dUVdy = ddy(uv0);
+                // the painted planes are sampled half a mip sharper (Texture.mipMapBias -0.5, ParallaxLayer). D3D, Vulkan and
+                // Metal put that bias in the sampler; WebGL and GLES have no sampler bias and Unity drops it there, so the web
+                // drew every plate half a mip softer than the editor (owner, 3 Dec 2026: "the same crisp raw ... on web"). On
+                // those the same bias is applied here, by scaling the gradients the reads take (2^bias): one image everywhere
+            #if defined(SHADER_API_GLES3) || defined(SHADER_API_GLES) || defined(SHADER_API_WEBGPU)
+                const float texScale = exp2(_MipBiasGL);
+            #else
+                const float texScale = 1.0;
+            #endif
+                const float2 tUVdx = dUVdx * texScale, tUVdy = dUVdy * texScale;
                 const float pxM = max(length(ddx(input.worldXY.xy)), 1e-6);           // world metres per screen pixel
-                const half maskFront = SAMPLE_TEXTURE2D_GRAD(_MaskTex, sampler_MaskTex, uv0, dUVdx, dUVdy).r;
+                const half maskFront = SAMPLE_TEXTURE2D_GRAD(_MaskTex, sampler_MaskTex, uv0, tUVdx, tUVdy).r;
                 const half maskEdge = fwidth(maskFront);                              // a painted cast shadow's edge
                 float2 warp = 0;
                 if (_Warp > 0.0)
@@ -208,7 +220,7 @@ Shader "Ochrebound/WorldLit"
                 // the painted recesses: where the eye sees into a door's reveal, a firebox, an arch (FacadeRelief.hlsl)
                 OchreRelief rel = FacadeReliefMarch(uv0, input.worldXY.xy, pxM);
                 const float2 uv = rel.uv + warp;
-                half4 lit = OchreLitFragment(input, input.color, uv, dUVdx, dUVdy, FacadeReliefPaint(rel), FacadeReliefPaintMix(rel));
+                half4 lit = OchreLitFragment(input, input.color, uv, tUVdx, tUVdy, FacadeReliefPaint(rel), FacadeReliefPaintMix(rel));
                 if (rel.moved > 0.5)
                 {
                     half sunHere = SAMPLE_TEXTURE2D_LOD(_MaskTex, sampler_MaskTex, uv, 0).r;
@@ -225,10 +237,10 @@ Shader "Ochrebound/WorldLit"
                 if (_OchreReliefScale > 0.01 && _ParallaxF.z < 0.42 && lit.a > 0.15 && rel.moved < 0.5)
                 {
                     float2 stepUv = max(float2(length(dUVdx), length(dUVdy)) * 1.4, float2(1e-4, 1e-4));
-                    half hL = dot(SAMPLE_TEXTURE2D_GRAD(_MainTex, sampler_MainTex, uv - float2(stepUv.x, 0), dUVdx, dUVdy).rgb, half3(0.299, 0.587, 0.114));
-                    half hR = dot(SAMPLE_TEXTURE2D_GRAD(_MainTex, sampler_MainTex, uv + float2(stepUv.x, 0), dUVdx, dUVdy).rgb, half3(0.299, 0.587, 0.114));
-                    half hD = dot(SAMPLE_TEXTURE2D_GRAD(_MainTex, sampler_MainTex, uv - float2(0, stepUv.y), dUVdx, dUVdy).rgb, half3(0.299, 0.587, 0.114));
-                    half hU = dot(SAMPLE_TEXTURE2D_GRAD(_MainTex, sampler_MainTex, uv + float2(0, stepUv.y), dUVdx, dUVdy).rgb, half3(0.299, 0.587, 0.114));
+                    half hL = dot(SAMPLE_TEXTURE2D_GRAD(_MainTex, sampler_MainTex, uv - float2(stepUv.x, 0), tUVdx, tUVdy).rgb, half3(0.299, 0.587, 0.114));
+                    half hR = dot(SAMPLE_TEXTURE2D_GRAD(_MainTex, sampler_MainTex, uv + float2(stepUv.x, 0), tUVdx, tUVdy).rgb, half3(0.299, 0.587, 0.114));
+                    half hD = dot(SAMPLE_TEXTURE2D_GRAD(_MainTex, sampler_MainTex, uv - float2(0, stepUv.y), tUVdx, tUVdy).rgb, half3(0.299, 0.587, 0.114));
+                    half hU = dot(SAMPLE_TEXTURE2D_GRAD(_MainTex, sampler_MainTex, uv + float2(0, stepUv.y), tUVdx, tUVdy).rgb, half3(0.299, 0.587, 0.114));
                     float2 grad = float2(hL - hR, hD - hU);
                     // matte smooth plaster -> 0, carved stone/cobbles -> 1; a painted cast shadow's edge is light, not stone
                     half stoneRough = smoothstep(0.014, 0.095, length(grad)) * saturate(1.0 - maskEdge * 24.0);
@@ -298,7 +310,7 @@ Shader "Ochrebound/WorldLit"
                 half _Saturation, _Contrast, _Lift, _Brightness, _Haze, _Mist;
                 float _MistTop, _MistBottom;
                 half _CloudShadow; float _Warp; float4 _WarpRect; float4 _ParallaxF;
-                float4 _ReliefRect, _ReliefUvPerM, _ReliefStone;
+                float4 _ReliefRect, _ReliefUvPerM, _ReliefStone; float _MipBiasGL;
              float _Premul; CBUFFER_END
 
             Varyings NormalsRenderingVertex(Attributes input)
@@ -347,7 +359,7 @@ Shader "Ochrebound/WorldLit"
                 half _Saturation, _Contrast, _Lift, _Brightness, _Haze, _Mist;
                 float _MistTop, _MistBottom;
                 half _CloudShadow; float _Warp; float4 _WarpRect; float4 _ParallaxF;
-                float4 _ReliefRect, _ReliefUvPerM, _ReliefStone;
+                float4 _ReliefRect, _ReliefUvPerM, _ReliefStone; float _MipBiasGL;
              float _Premul; CBUFFER_END
 
             Varyings UnlitVertex(Attributes input)
