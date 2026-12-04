@@ -26,8 +26,8 @@ Checks: `tools/qa/pose_test.py` (deformation at the game angle and hand grips), 
 (every drawing on one ground line). Look at real frames before calling anything done.
 
 Locomotion is drawn densely with ground-locked feet (`tools/anim/locomotion.py`: heel, flat foot and ball each
-move backward at exactly ground speed while planted) and the game picks run/walk/crouch-walk drawings by
-distance travelled, jumps by vertical speed (`CharacterAnimationDriver`). One pipeline per character:
+move backward at exactly ground speed while planted) and the game picks walk drawings by distance travelled
+(walk only — no sprinting or ducking), jumps by vertical speed (`CharacterAnimationDriver`). One pipeline per character:
 `tools/art/char_pipeline.sh <id> run,walk,...` renders, paints (3 workers) and packs. After a paint.py or
 style.json change, `tools/art/repaint.sh <id>` repaints every shipped clip from the saved passes (no render) and
 repacks. The class page `<id>_<n>_m.png` is R = paint class, G = ink coverage (imported RG16, point filtered).
@@ -60,29 +60,29 @@ The live playtest uses sshh12/windows-computer-use-mcp, installed in `D:\ochrebo
 the `windows-computer-use` MCP server for Claude Code sessions started in `/mnt/d`. The build writes the same
 telemetry columns in live play with `-ochre-telemetry FILE`.
 
-## Engine
+## Engine & Web Delivery
 
-Unity 6000.3.28f1, URP 2D, driven only through `tools/unity.sh` (the Unity CLI):
+Unity 6.6 (`6000.6.10f1`), URP 2D, driven through `tools/unity.sh` (Unity CLI) and `OchreboundBuild.WebGLLiving` for web builds:
 
 ```
 tools/unity.sh setup                     # import art, build scenes, settings
-tools/unity.sh test edit                 # EditMode tests (engine-free Core logic)
+tools/unity.sh test edit                 # EditMode tests (Core, SettingsDomain, HardwareTier, ControlsRebind)
 tools/unity.sh build                     # Windows player
-tools/unity.sh capture gate2             # deterministic 60 fps route capture + telemetry.csv
-tools/unity.sh capture gate2 gate2_kai -ochre-character kai
-tools/unity.sh capture-select            # character select, scripted
+node tools/web/tier_check.mjs            # JS <-> C# GPU/browser tier classifier parity
+tools/web/webgl_site.py                  # Package WebGL build -> dist (raw wasm, gzip .data parts, strict CSP)
+npx --yes wrangler@4 deploy --config wrangler.jsonc   # Deploy to https://ochrebound.ibrahimsultan.com/
 ```
 
 Camera: Cinemachine 3.1 (`CameraRigBuilder`): `CM_Gameplay_Wide` keeps one orthographic size for the whole level
 and follows `CameraFocus`, whose height snaps to the platform she stands on (flat-ground jumps cannot move it);
 authored shots (`CM_Pillar_Claude`, the opening) are separate cameras enabled by `CameraZone` or the director.
 
-`Ochrebound.Core` is engine-free (movement model, wind field, cloth, camera focus) and unit-tested. `Ochrebound.Game` is the
-Unity runtime; `Ochrebound.Editor` builds scenes and imports art. Ishia and Kai share one MovementTuning:
+`Ochrebound.Core` is engine-free (movement model, wind field, cloth, quality tiers, settings domains, camera focus) and unit-tested. `Ochrebound.Game` is the
+Unity runtime; `Ochrebound.Editor` builds scenes, imports art, and enforces WebGL BC7/mipmap budgets. Ishia and Kai share one MovementTuning:
 gameplay parity is absolute; personality lives in animation, silhouette and cloth.
 
 ## Git
 
-Private repo `xIBBAx/ochrebound`. Editable binaries go through Git LFS. Never commit `art/build/`,
-`captures/**/*.png`, Unity `Library/`, or the owner's maquette originals (`art/incoming/**/*.glb|.blend`,
+Private repo `xIBBAx/ochrebound` with `main` as the single active branch. Editable binaries go through Git LFS. Never commit `art/build/`,
+`captures/**/*.png`, Unity `Library/`, `.wrangler/`, or the owner's maquette originals (`art/incoming/**/*.glb|.blend`,
 kept on disk and in the owner's Drive; checksums in `art/incoming/MANIFEST.md`).

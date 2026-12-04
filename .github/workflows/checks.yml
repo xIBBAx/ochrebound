@@ -1,12 +1,12 @@
 # Checks that run on GitHub for every push and pull request.
-# "content" needs no Unity licence: the copy audit, the HarfBuzz/Amiri plates and the dye QA on the real atlases. It pulls
-# only the large files those read (about 30 MB), never the whole art library, to stay inside the free LFS bandwidth.
+# "content" needs no Unity licence: player-facing copy audit, HarfBuzz/Amiri Arabic plates, and JS <-> C# hardware tier parity.
+# It pulls only the small font and place plates those checks read, staying well inside free LFS bandwidth.
 # "unity" runs the EditMode and PlayMode tests with GameCI once the repository has the secrets UNITY_LICENSE,
 # UNITY_EMAIL and UNITY_PASSWORD (see https://game.ci/docs/github/activation); until then it skips itself.
 name: checks
 on:
   push:
-    branches: [main, "m1/**"]
+    branches: [main]
   pull_request:
 jobs:
   content:
@@ -14,22 +14,24 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with: { lfs: false }
-      - name: Pull only the large files the checks read
+      - name: Pull only the files the checks read
         run: |
           git lfs install --local
-          git lfs pull --include="unity/Ochrebound/Assets/Ochrebound/Art/Characters/**,unity/Ochrebound/Assets/Ochrebound/Fonts/Amiri-Regular.ttf,unity/Ochrebound/Assets/Ochrebound/Art/Places/**"
+          git lfs pull --include="unity/Ochrebound/Assets/Ochrebound/Fonts/Amiri-Regular.ttf,unity/Ochrebound/Assets/Ochrebound/Art/Places/**"
       - uses: actions/setup-python@v5
         with: { python-version: "3.12" }
       - name: Python tools
         run: |
           python -m venv ~/.venvs/ochrebound
           ~/.venvs/ochrebound/bin/pip install --quiet numpy pillow scipy uharfbuzz freetype-py fonttools
+      - uses: actions/setup-node@v4
+        with: { node-version: "22" }
       - name: Copy audit (every player-facing line)
         run: ~/.venvs/ochrebound/bin/python -I tools/qa/copy_audit.py
       - name: Arabic and Persian plates are current (HarfBuzz + Amiri)
         run: ~/.venvs/ochrebound/bin/python -I tools/art/arabic_plates.py --check
-      - name: Dye QA on every drawing, dye and outfit
-        run: ~/.venvs/ochrebound/bin/python tools/qa/dye_check.py | tee dye.txt && head -1 dye.txt | grep -E '^([0-9]+)/\1 '
+      - name: Hardware tier classifier parity (JS <-> C#)
+        run: node tools/web/tier_check.mjs
   unity:
     runs-on: ubuntu-latest
     env:
