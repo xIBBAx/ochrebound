@@ -25,6 +25,8 @@ Most games queue an ability behind an animation or a physics tick. The stitch do
 
 The children's real drawings are never hidden for a single frame. They are where they landed on the press frame. Everything else happens around them.
 
+<div className="ob-diagram" style={{ minHeight: "491px" }}>
+
 ```mermaid actions={false}
 %%{init: {'themeVariables': {'fontFamily': 'IBM Plex Sans', 'fontSize': '14px'}, 'flowchart': {'wrappingWidth': 240, 'nodeSpacing': 30, 'rankSpacing': 34}}}%%
 flowchart TD
@@ -33,6 +35,8 @@ flowchart TD
   S --> H["Frames 0 to 9: the husk leans, stretches and is eaten away"]
   H --> A["Frames 1 to 6: the arrival squash settles; Kai lands a beat later"]
 ```
+
+</div>
 
 | Part | Life | What it does |
 | :--- | :--- | :--- |

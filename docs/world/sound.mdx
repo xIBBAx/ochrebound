@@ -36,6 +36,8 @@ When you click **Wander**, the browser starts the music at once, under the film,
 
 The shipped handover works like a relay baton:
 
+<div className="ob-diagram" style={{ minHeight: "576px" }}>
+
 ```mermaid actions={false}
 %%{init: {'themeVariables': {'fontFamily': 'IBM Plex Sans', 'fontSize': '14px'}, 'flowchart': {'wrappingWidth': 240, 'nodeSpacing': 30, 'rankSpacing': 34}}}%%
 flowchart TD
@@ -45,6 +47,8 @@ flowchart TD
   D --> E["Locked within 3 to 16 ms"]
   E --> F["350 ms crossfade from page to engine"]
 ```
+
+</div>
 
 The page holds its volume steady for 400 ms while the engine lines up. Measured against an uninterrupted recording, the result is within 0.2 dB in loudness and 0.98 in spectral similarity: no restart, no hitch in tempo.
 

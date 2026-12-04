@@ -13,6 +13,8 @@ The fix was a rule the whole project now follows: **changing one option must nev
 
 Every setting belongs to exactly one domain. When something changes, the game announces only the set of domains whose values actually changed, as bit flags, and each system listens only to its own.
 
+<div className="ob-diagram" style={{ minHeight: "385px" }}>
+
 ```mermaid actions={false}
 %%{init: {'themeVariables': {'fontFamily': 'IBM Plex Sans', 'fontSize': '14px'}, 'flowchart': {'wrappingWidth': 240, 'nodeSpacing': 30, 'rankSpacing': 34}}}%%
 flowchart TD
@@ -20,6 +22,8 @@ flowchart TD
   S --> F["It announces only the changed domains, as flags"]
   F --> L["Each system checks for its own flag and ignores the rest"]
 ```
+
+</div>
 
 | Domain | Flag | Owns |
 | :--- | :--- | :--- |
@@ -41,6 +45,8 @@ A volume never re-resolves the quality tier. A tier change never touches the aud
 
 You can rebind keys on the title page before the engine has loaded, or in the pause menu while you play. Both are the same ledger.
 
+<div className="ob-diagram" style={{ minHeight: "322px" }}>
+
 ```mermaid actions={false}
 %%{init: {'themeVariables': {'fontFamily': 'IBM Plex Sans', 'fontSize': '14px'}, 'flowchart': {'wrappingWidth': 240, 'nodeSpacing': 30, 'rankSpacing': 34}}}%%
 flowchart TD
@@ -48,6 +54,8 @@ flowchart TD
   L <--> U["Unity Pause Options"]
   U --> G["Live key glyphs in the street"]
 ```
+
+</div>
 
 The interesting decision is in how bindings are stored. Unity can save input overrides as JSON keyed by its internal action IDs, but for actions created in code those IDs are regenerated every run, so a saved binding would not survive a restart or cross from the page to the engine. Ochrebound stores its own map keyed by stable, readable slot names (`left`, `right`, `jump`, `climb`, `descend`, `interact`, `stitch`, `rest`, `beckon`, `hour`, `viewfinder`, `ledger`, `postcard`), which both the page's JavaScript and the game's C# read and write.
 
