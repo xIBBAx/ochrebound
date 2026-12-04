@@ -3,6 +3,8 @@ title: "Build and deploy"
 description: "From a Unity WebGL build to the live site: the release build, the packager's checks, and the Cloudflare deploy with its post-deploy list."
 ---
 
+<div className="ob-diagram" style={{ minHeight: "470px" }}>
+
 ```mermaid actions={false}
 %%{init: {'themeVariables': {'fontFamily': 'IBM Plex Sans', 'fontSize': '14px'}, 'flowchart': {'wrappingWidth': 240, 'nodeSpacing': 30, 'rankSpacing': 34}}}%%
 flowchart TD
@@ -11,6 +13,8 @@ flowchart TD
   C --> D["ochrebound.ibrahimsultan.com"]
   D --> E["Post-deploy checks on the live site"]
 ```
+
+</div>
 
 ## 1. The Unity build
 
