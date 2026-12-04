@@ -172,8 +172,15 @@ namespace Ochrebound.Game
         {
             if (mesh == null) return;
             int vi = 0, ti = 0;
-            Emit(a, ref vi, ref ti, 0f);
-            Emit(b, ref vi, ref ti, 0.5f);
+            // the ropes step at the physics rate, rooted where the knot was then; the drawing is chosen and placed later,
+            // every rendered frame, and the next drawing's knot can sit 0.1-0.17 m from the last (a walk's bob, a jump's
+            // tuck, a stitch's landing). The scarf is drawn from the knot drawn NOW (4 Dec 2026, StitchFrameTests: at
+            // the physics root it stood 0.10-0.17 m off her collar on one frame in three while walking).
+            Vector2 knot = Driver.ScarfAnchorWorld();
+            float s = Body != null ? Body.DepthScale : 1f;
+            Vector2 knotB = knot + new Vector2(SecondTailOffset.x * Driver.VisualFacing, SecondTailOffset.y) * s;
+            Emit(a, knot, s, ref vi, ref ti, 0f);
+            Emit(b, knotB, s, ref vi, ref ti, 0.5f);
             mesh.Clear();
             mesh.vertices = verts;
             mesh.uv = uvs;
@@ -181,18 +188,40 @@ namespace Ochrebound.Game
             mesh.RecalculateBounds();
         }
 
-        void Emit(VerletRope r, ref int vi, ref int ti, float vOffset)
+        Vector2[] drawn;
+
+        /// <summary>One tail as a ribbon. `root` is where its knot is drawn this frame: the rope is drawn moved onto it,
+        /// fully at the knot and less and less down the first 40 % of its length (the wool is pulled at the knot, the tail
+        /// keeps its own swing, so no tail ever jumps with the drawing); a move too large for a pull (a scene teleport
+        /// before the next physics step resets the rope) carries the whole tail. The physics is never touched.</summary>
+        void Emit(VerletRope r, Vector2 root, float s, ref int vi, ref int ti, float vOffset)
         {
             int n = r.P.Length;
             int start = vi;
             Vector3 origin = transform.position;
+            if (drawn == null || drawn.Length < n) drawn = new Vector2[Mathf.Max(n, a.P.Length, b.P.Length)];
+            Vector2 lag = root - new Vector2(r.P[0].X, r.P[0].Y);
+            float pull = 0.2f * Mathf.Max(0.5f, s);
+            float rigid = Mathf.Clamp01((lag.magnitude - pull) / pull);
             for (int i = 0; i < n; i++)
             {
-                Vector2 p = new Vector2(r.P[i].X, r.P[i].Y);
+                float u = (float)i / (n - 1), k = Mathf.Clamp01(u / 0.4f);
+                float w = Mathf.Lerp(1f - k * k * (3f - 2f * k), 1f, rigid);
+                drawn[i] = new Vector2(r.P[i].X, r.P[i].Y) + lag * w;
+            }
+            // a stitch's arrival scales her whole drawing about her feet (CharacterAnimationDriver.StitchStretch): the scarf
+            // is drawn with it, about the same point, so it stays on the drawn neck (4 Dec 2026, live: at 1.2 x 0.83 the
+            // unscaled scarf stood 0.17 m above her collar, a red block for two frames). Its physics is never scaled.
+            Vector2 st = Driver != null ? Driver.StitchStretch : Vector2.one;
+            bool stretched = st != Vector2.one && Driver.Sprite != null;
+            Vector2 pivot = stretched ? (Vector2)Driver.Sprite.transform.position : Vector2.zero;
+            for (int i = 0; i < n; i++)
+            {
+                Vector2 p = drawn[i];
+                if (stretched) p = pivot + Vector2.Scale(p - pivot, st);
                 // centered tangent on interior nodes so curved folds stay smooth instead of kinking at a vertex
-                Vector2 dir = i == 0 ? new Vector2(r.P[1].X - r.P[0].X, r.P[1].Y - r.P[0].Y)
-                            : i == n - 1 ? new Vector2(r.P[n - 1].X - r.P[n - 2].X, r.P[n - 1].Y - r.P[n - 2].Y)
-                            : new Vector2(r.P[i + 1].X - r.P[i - 1].X, r.P[i + 1].Y - r.P[i - 1].Y);
+                Vector2 dir = i == 0 ? drawn[1] - drawn[0] : i == n - 1 ? drawn[n - 1] - drawn[n - 2] : drawn[i + 1] - drawn[i - 1];
+                if (stretched) dir = Vector2.Scale(dir, st);
                 dir = dir.sqrMagnitude > 1e-8f ? dir.normalized : Vector2.down;
                 Vector2 side = new Vector2(-dir.y, dir.x);
                 float u = (float)i / (n - 1);
