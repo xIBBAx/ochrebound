@@ -28,6 +28,8 @@ jobs:
         with: { node-version: "22" }
       - name: Copy audit (every player-facing line)
         run: ~/.venvs/ochrebound/bin/python -I tools/qa/copy_audit.py
+      - name: Docs, links, showcase media, anti-slop, and Unity .meta pairing
+        run: ~/.venvs/ochrebound/bin/python -I tools/qa/docs_media_audit.py
       - name: Arabic and Persian plates are current (HarfBuzz + Amiri)
         run: ~/.venvs/ochrebound/bin/python -I tools/art/arabic_plates.py --check
       - name: Hardware tier classifier parity (JS <-> C#)
