@@ -169,14 +169,14 @@ namespace Ochrebound.Game.World
         void OnEnable()
         {
             PerformanceGovernor.Changed += ApplyTier;
-            SettingsService.Changed += ApplyTier;
+            SettingsService.Changed += OnSettingsDomains;
             ApplyTier();
         }
 
         void OnDisable()
         {
             PerformanceGovernor.Changed -= ApplyTier;
-            SettingsService.Changed -= ApplyTier;
+            SettingsService.Changed -= OnSettingsDomains;
             Shader.SetGlobalFloat(AtmoScaleId, 0f);
             Shader.SetGlobalFloat(AtmoMotionId, 0f);
         }
@@ -270,6 +270,9 @@ namespace Ochrebound.Game.World
 
             beams.Add(new Sunbeam { Mr = mr, Mat = mat, BaseAlpha = alpha });
         }
+
+        /// <summary>Settings changed: acts only when its own domains did (the tier; Reduced Motion).</summary>
+        void OnSettingsDomains(Ochrebound.Core.Settings.SettingsDomain d) { if ((d & (Ochrebound.Core.Settings.SettingsDomain.Graphics | Ochrebound.Core.Settings.SettingsDomain.Accessibility)) != 0) ApplyTier(); }
 
         void ApplyTier()
         {

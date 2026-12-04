@@ -189,7 +189,7 @@ namespace Ochrebound.Game.World
             {
                 targetHour = LaunchArgs.Automated ? GameSettings.SunAfternoon : (SettingsService.Current != null ? SettingsService.Current.SunHour : GameSettings.SunAfternoon);
                 cur = PresetFor(targetHour);
-                SettingsService.Changed += OnSettingsChanged;
+                SettingsService.Changed += OnSettingsDomains;
                 BindSceneLights();
                 ApplyPreset(cur);
             }
@@ -204,12 +204,15 @@ namespace Ochrebound.Game.World
 
         void OnDisable()
         {
-            if (Application.isPlaying) SettingsService.Changed -= OnSettingsChanged;
+            if (Application.isPlaying) SettingsService.Changed -= OnSettingsDomains;
             Shader.SetGlobalFloat(HazeShiftId, 0f);
             Shader.SetGlobalVector(Hearth0Id, Vector4.zero); Shader.SetGlobalVector(Hearth1Id, Vector4.zero); Shader.SetGlobalVector(Hearth2Id, Vector4.zero);
             Shader.SetGlobalVector(Heat0Id, Vector4.zero); Shader.SetGlobalVector(Heat1Id, Vector4.zero);
             if (Instance == this) Instance = null;
         }
+
+        /// <summary>Settings changed: acts only when its own domains did (the hour of the quarter).</summary>
+        void OnSettingsDomains(Ochrebound.Core.Settings.SettingsDomain d) { if ((d & (Ochrebound.Core.Settings.SettingsDomain.World)) != 0) OnSettingsChanged(); }
 
         void OnSettingsChanged()
         {

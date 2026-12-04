@@ -136,8 +136,11 @@ namespace Ochrebound.Game.World
             drift.Snap(false);
             ApplyScale();
             if (Camera.main != null && Camera.main.GetComponent<CameraBreath>() == null) Camera.main.gameObject.AddComponent<CameraBreath>();
-            SettingsService.Changed += ApplyScale;
+            SettingsService.Changed += OnSettingsDomains;
         }
+
+        /// <summary>Settings changed: acts only when its own domains did (the interface size).</summary>
+        void OnSettingsDomains(Ochrebound.Core.Settings.SettingsDomain d) { if ((d & (Ochrebound.Core.Settings.SettingsDomain.Hud)) != 0) ApplyScale(); }
 
         void ApplyScale()
         {
@@ -146,7 +149,7 @@ namespace Ochrebound.Game.World
             sc.referenceResolution = new Vector2(1920f / k, 1080f / k);
         }
 
-        void OnDestroy() { if (Instance == this) Instance = null; SettingsService.Changed -= ApplyScale; }
+        void OnDestroy() { if (Instance == this) Instance = null; SettingsService.Changed -= OnSettingsDomains; }
 
         /// <summary>The High Parapet names itself only when the children step out onto it (DepthClimbPath).</summary>
         public static void Arrive(string id)

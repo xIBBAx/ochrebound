@@ -79,7 +79,7 @@ namespace Ochrebound.Game.World
         {
             FootstepSurfaceFX.Planted += OnFootPlanted;
             PerformanceGovernor.Changed += ApplyTier;
-            SettingsService.Changed += ApplyTier;
+            SettingsService.Changed += OnSettingsDomains;
             ApplyTier();
         }
 
@@ -87,7 +87,7 @@ namespace Ochrebound.Game.World
         {
             FootstepSurfaceFX.Planted -= OnFootPlanted;
             PerformanceGovernor.Changed -= ApplyTier;
-            SettingsService.Changed -= ApplyTier;
+            SettingsService.Changed -= OnSettingsDomains;
         }
 
         void OnDestroy()
@@ -204,6 +204,9 @@ namespace Ochrebound.Game.World
             ripples[nextRipple] = new Ripple { U = u, V = Mathf.Clamp(v, 0.25f, 0.75f), StartTime = LiveClock.Time, Strength = Mathf.Clamp(strength * 1.6f, 0.45f, 1.15f) };
             nextRipple = (nextRipple + 1) % ripples.Length;
         }
+
+        /// <summary>Settings changed: acts only when its own domains did (the tier; Reduced Motion).</summary>
+        void OnSettingsDomains(Ochrebound.Core.Settings.SettingsDomain d) { if ((d & (Ochrebound.Core.Settings.SettingsDomain.Graphics | Ochrebound.Core.Settings.SettingsDomain.Accessibility)) != 0) ApplyTier(); }
 
         void ApplyTier()
         {

@@ -72,11 +72,11 @@ namespace Ochrebound.Game.World
             moodScale = TargetMoodScale();
             dirtyWind = true;
             Ensure();
-            if (Application.isPlaying) SettingsService.Changed += OnSettingsChanged;
+            if (Application.isPlaying) SettingsService.Changed += OnSettingsDomains;
         }
         void OnDisable()
         {
-            if (Application.isPlaying) SettingsService.Changed -= OnSettingsChanged;
+            if (Application.isPlaying) SettingsService.Changed -= OnSettingsDomains;
             if (Instance == this) Instance = null;
             Shader.SetGlobalVector(WorldId, Vector4.zero);
         }
@@ -84,6 +84,9 @@ namespace Ochrebound.Game.World
         {
             if (tex != null) { Destroy(tex); tex = null; }
         }
+        /// <summary>Settings changed: acts only when its own domains did (the basin wind; Reduced Motion stills it).</summary>
+        void OnSettingsDomains(Ochrebound.Core.Settings.SettingsDomain d) { if ((d & (Ochrebound.Core.Settings.SettingsDomain.World | Ochrebound.Core.Settings.SettingsDomain.Accessibility)) != 0) OnSettingsChanged(); }
+
         void OnSettingsChanged() { dirtyWind = true; }
 
         void Ensure()

@@ -15,9 +15,13 @@ namespace Ochrebound.Game
     {
         const string LegacyKey = "ochre.settings";
         const string FileName = "settings.cfg";
-        static GameSettings current, saved;
+        static GameSettings current, saved, applied;
         public static GameSettings Current { get { if (current == null) Load(); return current; } }
-        public static event Action Changed;
+        /// <summary>The settings changed: the domains whose values changed since they were last applied. Each listener acts on
+        /// its own domains only (4 Dec 2026, owner: one option must never break, reset or rebuild an unrelated subsystem).</summary>
+        public static event Action<SettingsDomain> Changed;
+        /// <summary>The domains the last Apply acted on (None when nothing had changed); QA and the tests read it.</summary>
+        public static SettingsDomain LastApplied { get; private set; }
         /// <summary>The settings were written (Options' SAVE, or a caller outside Options): the web page keeps this copy.</summary>
         public static event Action Saved;
         /// <summary>Options shows its changes at once, but keeps them only when the player saves (owner, 28 Nov 2026:
@@ -27,7 +31,7 @@ namespace Ochrebound.Game
         public static GameSettings.LoadOutcome LastOutcome { get; private set; }
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
-        static void Boot() { Load(); Apply(); CrashLog.Install(); }
+        static void Boot() { applied = null; Load(); Apply(); CrashLog.Install(); }
 
         /// <summary>The settings' own file (28 Nov 2026), apart from the story's progress: a damaged, unreadable or newer
         /// file, or a different graphics card, can never take the story with it (and the story never touches these).</summary>
@@ -80,19 +84,29 @@ namespace Ochrebound.Game
             Saved?.Invoke();
         }
 
+        /// <summary>What changed since the last apply, and only that: the audio buses on an Audio change, the window on a
+        /// Display change, the bindings on a Controls change (reloading them mid-walk could drop a held key), then the
+        /// listeners, told which domains changed. Nothing changed: nothing is done.</summary>
         public static void Apply()
         {
             var s = Current;
-            AudioBus.Set(Bus.Ambience, s.Ambience); AudioBus.Set(Bus.World, s.World); AudioBus.Set(Bus.Interface, s.Interface);
-            AudioListener.volume = s.Master;
-            if (!Application.isEditor && Application.platform != RuntimePlatform.WebGLPlayer)
+            var d = s.DiffFrom(applied);
+            LastApplied = d;
+            if (d == SettingsDomain.None) return;
+            applied = s.Clamped();
+            if ((d & SettingsDomain.Audio) != 0)
+            {
+                AudioBus.Set(Bus.Ambience, s.Ambience); AudioBus.Set(Bus.World, s.World); AudioBus.Set(Bus.Interface, s.Interface);
+                AudioListener.volume = s.Master;
+            }
+            if ((d & SettingsDomain.Display) != 0 && !Application.isEditor && Application.platform != RuntimePlatform.WebGLPlayer)
             {
                 var mode = s.Fullscreen ? FullScreenMode.FullScreenWindow : FullScreenMode.Windowed;
                 if (s.Width > 0) Screen.SetResolution(s.Width, s.Height, mode);
                 else if (Screen.fullScreenMode != mode) Screen.fullScreenMode = mode;
             }
-            GameControls.LoadOverrides(s.Bindings);
-            Changed?.Invoke();
+            if ((d & SettingsDomain.Controls) != 0) GameControls.LoadOverrides(s.Bindings);
+            Changed?.Invoke(d);
         }
 
         /// <summary>Change, clamp, save and apply in one step (callers outside Options).</summary>
