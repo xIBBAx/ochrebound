@@ -156,7 +156,7 @@ def main():
     ap.add_argument("--menu-music", default=None, help="the title page's theme (audio/ost, approved 28 Nov 2026; encoded to AAC)")
     ap.add_argument("--no-streaming", action="store_true", help="leave StreamingAssets out (a build that plays no films from it)")
     ap.add_argument("--streaming-dirs", default="", help="only these StreamingAssets folders (comma list), e.g. giants")
-    ap.add_argument("--site-url", default="https://ochrebound.ibrahim-sultan.workers.dev/", help="the public address (share cards need absolute URLs)")
+    ap.add_argument("--site-url", default="https://ochrebound.ibrahimsultan.com/", help="the public address (share cards need absolute URLs)")
     ap.add_argument("--analytics-token", default="", help="Cloudflare Web Analytics site token (the beacon is added only with one)")
     ap.add_argument("--private", action="store_true", help="an unlisted preview: noindex, robots Disallow")
     a = ap.parse_args()
@@ -324,7 +324,33 @@ def main():
     html = html.replace("<!--CFBEACON-->", beacon)
     if a.private:
         html = html.replace('<meta charset="utf-8">', '<meta charset="utf-8">\n<meta name="robots" content="noindex, nofollow">', 1)
-    (out / "index.html").write_text(html)
+    (out / "index.html").write_text(html, encoding="utf-8", newline="\n")
+    inline_hashes = [
+        f"'sha256-{base64.b64encode(hashlib.sha256(body.encode('utf-8')).digest()).decode('ascii')}'"
+        for body in re.findall(r"<script(?![^>]*\bsrc=)[^>]*>([\s\S]*?)</script>", html)
+        if body.strip()
+    ]
+    script_src = ["'self'", "'wasm-unsafe-eval'", "blob:"] + inline_hashes
+    connect_src = ["'self'", "blob:", "data:"]
+    if a.analytics_token:
+        script_src.append("https://static.cloudflareinsights.com")
+        connect_src.append("https://cloudflareinsights.com")
+    csp = "; ".join([
+        "default-src 'self'",
+        "script-src " + " ".join(script_src),
+        "style-src 'self' 'unsafe-inline'",
+        "img-src 'self' data: blob:",
+        "font-src 'self' data:",
+        "media-src 'self' blob: data:",
+        "connect-src " + " ".join(connect_src),
+        "worker-src 'self' blob:",
+        "child-src 'self' blob:",
+        "object-src 'none'",
+        "base-uri 'self'",
+        "form-action 'self'",
+        "frame-ancestors 'none'",
+        "upgrade-insecure-requests",
+    ])
     vq = lambda rel: f"{rel}?v={hashlib.sha256((out / rel).read_bytes()).hexdigest()[:10]}"
     (out / "manifest.webmanifest").write_text(json.dumps({
         "name": "Ochrebound", "short_name": "Ochrebound", "start_url": "./", "display": "fullscreen", "orientation": "landscape",
@@ -337,7 +363,13 @@ def main():
     (out / "robots.txt").write_text("User-agent: *\nDisallow: /\n" if a.private else f"User-agent: *\nAllow: /\n\nSitemap: {site}sitemap.xml\n")
     if not a.private:
         (out / "sitemap.xml").write_text(f'<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"><url><loc>{site}</loc></url></urlset>\n')
-    hdr = ["/*", "  X-Content-Type-Options: nosniff", "  Referrer-Policy: strict-origin-when-cross-origin"]
+    hdr = [
+        "/*",
+        f"  Content-Security-Policy: {csp}",
+        "  X-Content-Type-Options: nosniff",
+        "  X-Frame-Options: DENY",
+        "  Referrer-Policy: strict-origin-when-cross-origin",
+    ]
     if a.private:
         hdr.append("  X-Robots-Tag: noindex")
     hdr += ["/", "  Cache-Control: public, max-age=0, must-revalidate", "/index.html", "  Cache-Control: public, max-age=0, must-revalidate",
@@ -348,10 +380,10 @@ def main():
             "/music/*", "  Cache-Control: public, max-age=31536000, immutable",
             "/StreamingAssets/*", "  Cache-Control: public, max-age=31536000, immutable",
             "/manifest.webmanifest", "  Cache-Control: public, max-age=3600"]
-    (out / "_headers").write_text("\n".join(hdr) + "\n")
+    (out / "_headers").write_text("\n".join(hdr) + "\n", encoding="utf-8", newline="\n")
     # wrangler deploys from this folder and keeps its own cache in it (.wrangler/cache/wrangler-account.json: the account's
     # id and name) plus a temp folder while it deploys; without this list both were served as public files (found 3 Dec 2026)
-    (out / ".assetsignore").write_text(".wrangler\n.assetsignore\n")
+    (out / ".assetsignore").write_text(".wrangler\n.assetsignore\nwrangler.jsonc\nwrangler.toml\n", encoding="utf-8", newline="\n")
     over = [f for f in out.rglob("*") if f.is_file() and f.stat().st_size >= 25 * 1024 * 1024]
     if over:
         raise SystemExit(f"over 25 MiB: {[str(f) for f in over]}")

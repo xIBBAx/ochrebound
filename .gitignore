@@ -74,3 +74,6 @@ captures/**/*.npy
 # home films: frame checks and test encodes (rebuilt by unspark.py and ffmpeg)
 cinematic/home/check/*.png
 cinematic/home/check/*.mp4
+
+# Wrangler local state/cache
+.wrangler/

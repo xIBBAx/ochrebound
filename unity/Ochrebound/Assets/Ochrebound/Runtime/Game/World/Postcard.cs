@@ -14,7 +14,7 @@ namespace Ochrebound.Game.World
     /// <summary>
     /// Keep a Postcard (owner, 28 Nov 2026): the street's view, rendered once by its own camera (no page, no name, no
     /// note over it: those are overlay canvases the camera never draws), the film print included, with a small hand-set
-    /// mark in the lower right ("Ochrebound · ochrebound.ibrahim-sultan.workers.dev", Resources/Menu/postcard_mark.png).
+    /// mark in the lower right ("Ochrebound · ochrebound.ibrahimsultan.com", Resources/Menu/postcard_mark.png).
     /// Desktop: saved as PNG to Pictures/Ochrebound. Web: handed to the browser as a download (OchreShare.jslib).
     /// From the Pause page, or P (gamepad North) in the street. On the High Parapet it keeps the open vista.
     /// Asynchronous (29 Nov 2026): the picture is taken in one frame (the camera's render and a read-back, a few ms); the
