@@ -45,6 +45,8 @@ namespace Ochrebound.Core.Performance
         public int PressureLevel;          // 0 nominal, 1 fair/moderate contention, 2 serious/heavy load, 3 critical
         public bool MemoryPressure;        // JS heap > 78% of limit or saveData on <= 4 GB
         public bool ContextLostBefore;     // session recovered from a WebGL context loss (VRAM exhaustion)
+        public bool NoBptc;                // WebGL lacks EXT_texture_compression_bptc (BC7 software-decompresses to RGBA32)
+        public bool SmallMaxTex;           // WebGL MAX_TEXTURE_SIZE < 8192 (Panel 4 L4 is 8192x2048)
     }
 
     /// <summary>Live runtime environment snapshot pushed from the browser (PagePressure) or desktop battery polling.</summary>
@@ -55,6 +57,8 @@ namespace Ochrebound.Core.Performance
         public int PressureLevel;          // 0 nominal .. 3 critical
         public bool MemoryPressure;
         public bool ContextLostBefore;
+        public bool NoBptc;
+        public bool SmallMaxTex;
     }
 
     /// <summary>Everything a tier sets (PerformanceGovernor applies it).</summary>
@@ -162,10 +166,16 @@ namespace Ochrebound.Core.Performance
                 || Has(gpu, "software adapter") || Has(gpu, "mesa offscreen") || Has(gpu, "microsoft basic");
         }
 
+        public static bool IsAppleSilicon(string gpu)
+        {
+            if (string.IsNullOrEmpty(gpu)) return false;
+            return Has(gpu, "apple m1") || Has(gpu, "apple m2") || Has(gpu, "apple m3") || Has(gpu, "apple m4") || Has(gpu, "apple m5") || Has(gpu, "apple gpu");
+        }
+
         public static bool IsIntegrated(string gpu)
         {
             if (string.IsNullOrEmpty(gpu)) return false;
-            if (Has(gpu, "intel arc") || Has(gpu, "intel(r) arc") || Has(gpu, " arc(tm)")) return false;   // Intel Arc is a dedicated card
+            if (Has(gpu, "intel arc") || Has(gpu, "intel(r) arc") || Has(gpu, " arc(tm)") || IsAppleSilicon(gpu)) return false;   // Intel Arc & Apple Silicon handled separately
             if (Has(gpu, "intel") && (Has(gpu, "hd graphics") || Has(gpu, "uhd") || Has(gpu, "iris") || Has(gpu, "xe graphics") || Has(gpu, "(r) graphics")))
                 return true;
             if (Has(gpu, "radeon(tm) graphics") || Has(gpu, "radeon graphics") || Has(gpu, "vega 3") || Has(gpu, "vega 6")
@@ -186,6 +196,7 @@ namespace Ochrebound.Core.Performance
         {
             string gpu = p.GpuName ?? "";
             QualityTier t;
+            bool webRoomyMem = p.SystemMemoryMB == 0 || p.SystemMemoryMB >= 8 * 1024;   // Firefox & Safari omit navigator.deviceMemory (0 = unknown)
             if (IsSoftwareRenderer(gpu)) { reason = "software renderer"; return QualityTier.Eco; }
             if (IsIntegrated(gpu))
             {
@@ -194,16 +205,24 @@ namespace Ochrebound.Core.Performance
                 t = weak ? QualityTier.Eco : QualityTier.LaptopCool;
                 reason = weak ? "integrated graphics, few threads or little memory" : "integrated graphics";
             }
+            else if (IsAppleSilicon(gpu))
+            {
+                bool pro = Has(gpu, "pro") || Has(gpu, "max") || Has(gpu, "ultra") || p.LogicalCores >= 10;
+                if (pro && (!p.IsWeb || webRoomyMem)) t = QualityTier.PainterlyHigh;
+                else if (p.LogicalCores >= 8 || p.LogicalCores == 0) t = QualityTier.Balanced;
+                else t = QualityTier.LaptopCool;
+                reason = "Apple Silicon graphics";
+            }
             else if (IsKnownDedicated(gpu) || (!p.IsWeb && p.GraphicsMemoryMB > 0))
             {
                 if (!p.IsWeb && p.GraphicsMemoryMB > 0 && p.GraphicsMemoryMB <= 2048) { t = QualityTier.LaptopCool; reason = "dedicated graphics, 2 GB or less"; }
-                else if ((p.IsWeb || p.GraphicsMemoryMB >= 6 * 1024 - 256) && p.LogicalCores >= 8 && (p.IsWeb ? p.SystemMemoryMB >= 8 * 1024 : p.SystemMemoryMB >= 12 * 1024 - 512))
+                else if ((p.IsWeb || p.GraphicsMemoryMB >= 6 * 1024 - 256) && p.LogicalCores >= 8 && (p.IsWeb ? webRoomyMem : p.SystemMemoryMB >= 12 * 1024 - 512))
                 { t = QualityTier.PainterlyHigh; reason = "dedicated graphics, plenty of memory and threads"; }
                 else { t = QualityTier.Balanced; reason = "dedicated graphics"; }
             }
             else
             {
-                bool roomy = p.LogicalCores >= 8 && p.SystemMemoryMB >= 8 * 1024;
+                bool roomy = p.LogicalCores >= 8 && (p.IsWeb ? webRoomyMem : p.SystemMemoryMB >= 8 * 1024);
                 t = roomy ? QualityTier.Balanced : QualityTier.LaptopCool;
                 reason = "graphics not identified";
             }
@@ -217,15 +236,26 @@ namespace Ochrebound.Core.Performance
                 BatteryKnown = p.BatteryKnown, OnBattery = p.OnBattery, LowBattery = p.LowBattery,
                 SameOriginTabs = p.SameOriginTabs, PressureLevel = p.PressureLevel,
                 MemoryPressure = p.MemoryPressure, ContextLostBefore = p.ContextLostBefore,
+                NoBptc = p.NoBptc, SmallMaxTex = p.SmallMaxTex,
             }, ref reason);
             return t;
         }
 
-        /// <summary>Applies live battery, multi-tab, browser compute-pressure, memory-pressure and WebGL context-recovery
-        /// caps on top of a baseline hardware tier. Kept in lockstep parity with tools/web/menu/tiers.js.</summary>
+        /// <summary>Applies live battery, multi-tab, browser compute-pressure, memory-pressure, GPU texture capability and
+        /// WebGL context-recovery caps on top of a baseline hardware tier. Kept in lockstep parity with tools/web/menu/tiers.js.</summary>
         public static QualityTier ApplyEnvironment(QualityTier baseTier, EnvSnapshot e, ref string reason)
         {
             var t = baseTier;
+            if (e.NoBptc && t > QualityTier.LaptopCool)
+            {
+                t = QualityTier.LaptopCool;
+                reason += ", no BC7 hardware compression";
+            }
+            if (e.SmallMaxTex && t > QualityTier.LaptopCool)
+            {
+                t = QualityTier.LaptopCool;
+                reason += ", 4K texture size limit";
+            }
             if (e.BatteryKnown && e.LowBattery && t > QualityTier.Eco)
             {
                 t = QualityTier.Eco;

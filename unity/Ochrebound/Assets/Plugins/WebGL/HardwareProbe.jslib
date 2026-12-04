@@ -7,13 +7,17 @@ mergeInto(LibraryManager.library, {
     var h = window.ochreHardware;
     if (!h) {
       h = { cores: navigator.hardwareConcurrency || 0, memory: navigator.deviceMemory || 0, dpr: window.devicePixelRatio || 1,
-            gpu: "", vendor: "", tier: -1, hz: 60, w: (window.screen && screen.width) || 0, h: (window.screen && screen.height) || 0 };
+            gpu: "", vendor: "", tier: -1, hz: 60, w: (window.screen && screen.width) || 0, h: (window.screen && screen.height) || 0,
+            noBptc: false, smallMaxTex: false, maxTex: 0 };
       try {
-        var c = document.createElement("canvas"), gl = c.getContext("webgl2") || c.getContext("webgl");
+        var c = document.createElement("canvas"), gl = c.getContext("webgl2");
         if (gl) {
           var ext = gl.getExtension("WEBGL_debug_renderer_info");
           h.gpu = String(ext ? gl.getParameter(ext.UNMASKED_RENDERER_WEBGL) : gl.getParameter(gl.RENDERER));
           h.vendor = String(ext ? gl.getParameter(ext.UNMASKED_VENDOR_WEBGL) : gl.getParameter(gl.VENDOR));
+          h.noBptc = !gl.getExtension("EXT_texture_compression_bptc");
+          h.maxTex = Number(gl.getParameter(gl.MAX_TEXTURE_SIZE)) || 0;
+          h.smallMaxTex = h.maxTex > 0 && h.maxTex < 8192;
         }
       } catch (e) { console.warn("Ochrebound: the graphics card's name is not available (masked): " + e); }
     }
@@ -52,8 +56,11 @@ mergeInto(LibraryManager.library, {
     try { s = window.localStorage.getItem("ochre.options") || ""; } catch (e) { console.warn("Ochrebound: page options unreadable: " + e); }
     var n = lengthBytesUTF8(s) + 1, b = _malloc(n); stringToUTF8(s, b, n); return b;
   },
+  // the game saved its Options: the page applies only what changed and keeps them by its own rule (a heavier picture is
+  // written only after two seconds of healthy frames, never after the graphics device was lost: 4 Dec 2026)
   OchrePageOptionsSet: function (ptr) {
     var s = UTF8ToString(ptr);
+    if (typeof window.ochreOptionsFromGame === "function") { window.ochreOptionsFromGame(s); return; }
     try { window.localStorage.setItem("ochre.options", s); } catch (e) { console.warn("Ochrebound: page options not kept: " + e); }
     if (typeof window.ochreOptionsChanged === "function") window.ochreOptionsChanged(s);
   },

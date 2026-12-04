@@ -24,6 +24,11 @@ const cases = [
   ["RTX under critical system load", { cores: 16, memMB: 8192, gpu: "ANGLE (NVIDIA, NVIDIA GeForce RTX 4080 Direct3D11)", webTier: 3, pressure: 3 }, 0],
   ["RTX under memory pressure", { cores: 16, memMB: 8192, gpu: "ANGLE (NVIDIA, NVIDIA GeForce RTX 4080 Direct3D11)", webTier: 3, memPressure: true }, 1],
   ["RTX recovering after WebGL context lost", { cores: 16, memMB: 8192, gpu: "ANGLE (NVIDIA, NVIDIA GeForce RTX 4080 Direct3D11)", webTier: 3, ctxLost: true }, 1],
+  ["Firefox RTX desktop (deviceMemory omitted)", { cores: 16, memMB: 0, gpu: "ANGLE (NVIDIA, NVIDIA GeForce RTX 4080 Direct3D11)", webTier: -1 }, 3],
+  ["Apple Silicon M3 Pro (Safari/macOS, deviceMemory omitted)", { cores: 12, memMB: 0, gpu: "Apple M3 Pro", webTier: -1 }, 3],
+  ["Apple Silicon Safari generic Apple GPU (8 cores)", { cores: 8, memMB: 0, gpu: "Apple GPU", webTier: -1 }, 2],
+  ["Desktop without EXT_texture_compression_bptc", { cores: 16, memMB: 8192, gpu: "ANGLE (NVIDIA, NVIDIA GeForce RTX 4080 Direct3D11)", webTier: 3, noBptc: true }, 1],
+  ["Desktop with 4K MAX_TEXTURE_SIZE limit", { cores: 16, memMB: 8192, gpu: "ANGLE (NVIDIA, NVIDIA GeForce RTX 4080 Direct3D11)", webTier: 3, smallMaxTex: true }, 1],
 ];
 let bad = 0;
 for (const [name, p, want] of cases) { const r = T.classify(p); const ok = r.tier === want; if (!ok) bad++; console.log(`${ok ? "ok  " : "FAIL"} ${name}: ${T.LABEL[r.tier]} (${r.why})${ok ? "" : " expected " + T.LABEL[want]}`); }
