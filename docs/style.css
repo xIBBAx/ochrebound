@@ -637,8 +637,48 @@ kbd,
 .ob-listen-holder {
   padding: 1.5rem 1rem 0.5rem;
 }
-.ob-listen-footer {
+/* the footer's own row: the music switch, and on narrow screens the way to the game */
+.ob-footer-actions {
+  display: flex;
+  align-items: center;
+  gap: 1.5rem;
   margin-right: auto;
+}
+.ob-footer-actions .ob-listen,
+.ob-play-footer {
+  white-space: nowrap;
+  text-align: left;
+}
+.ob-play-footer {
+  display: none;
+  align-items: center;
+  gap: 0.35rem;
+  font: 400 var(--ob-s) / 1.6 var(--ob-sans) !important;
+  color: var(--ob-walnut) !important;
+  text-decoration: none !important;
+}
+.ob-play-footer:hover {
+  color: var(--ob-rubric) !important;
+}
+.ob-play-footer svg {
+  width: 0.875rem;
+  height: 0.875rem;
+  flex: none;
+}
+@media (max-width: 1023px) {
+  #footer {
+    flex-wrap: wrap !important;
+    row-gap: 1.25rem !important;
+  }
+  .ob-footer-actions {
+    flex: 1 1 100%;
+    flex-wrap: wrap;
+    row-gap: 0.75rem;
+    justify-content: space-between;
+  }
+  .ob-play-footer {
+    display: inline-flex;
+  }
 }
 .ob-listen svg {
   width: 1rem;

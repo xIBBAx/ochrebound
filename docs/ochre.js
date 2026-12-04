@@ -104,6 +104,10 @@
     '<svg viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round">' +
     '<path d="M6 12.2V3.4l7-1.4v8.6"/><circle cx="4.4" cy="12.3" r="1.7"/><circle cx="11.4" cy="10.7" r="1.7"/></svg>';
 
+  var ARROW_SVG =
+    '<svg viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round">' +
+    '<path d="M5 11l6-6M6 5h5v5"/></svg>';
+
   function playing() {
     return !!audio && !audio.paused && !audio.error;
   }
@@ -251,7 +255,18 @@
     }
     var footer = document.getElementById("footer");
     if (footer && !footer.querySelector(".ob-listen")) {
-      footer.insertBefore(makeButton("footer"), footer.firstChild);
+      // the music switch, and on narrow screens (where the top bar's Play button is hidden) a way to the game
+      var actions = document.createElement("div");
+      actions.className = "ob-footer-actions";
+      actions.appendChild(makeButton("footer"));
+      var play = document.createElement("a");
+      play.className = "ob-play-footer";
+      play.href = "https://ochrebound.ibrahimsultan.com/";
+      play.target = "_blank";
+      play.rel = "noopener";
+      play.innerHTML = 'Play Ochrebound' + ARROW_SVG;
+      actions.appendChild(play);
+      footer.insertBefore(actions, footer.firstChild);
     }
     syncButtons();
   }
