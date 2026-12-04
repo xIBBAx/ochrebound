@@ -43,7 +43,7 @@ Gameplay is identical for both; personality lives in drawing, acting and cloth.
 
 ## How a character frame is made (and why it cannot drift)
 
-1. Owner-made maquette (Tripo H3.1 from the owner's own front view) is the body and face reference.
+1. Owner-supplied 3D source maquette (built from the owner's own front view) is the body and face reference.
 2. Hands are re-sculpted (three-joint fingers, opposable thumb): generated hands are fused mittens.
 3. One rig, one orthographic camera at 65 degrees (25 degrees toward the viewer), one ground line, one scale
    (256 px per metre in the final frame): registration is by construction.

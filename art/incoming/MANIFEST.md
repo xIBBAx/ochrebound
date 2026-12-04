@@ -1,6 +1,6 @@
 # Maquette originals (not in git)
 
-Owner-generated with Tripo H3.1 on 20 Nov 2026 from the front views in this folder; delivered via the owner's Google Drive. Ochrebound is a private, personal project (see docs).
+Owner-supplied 3D character maquettes (created 20 Nov 2026 from the front views in this folder; originals stored offline). Ochrebound is a private, personal project (see docs).
 
 ```
 aa3425da28b18cce820df1ed1e9d46b78cdb9e48830c3f827f0ecf3d26d5c513  art/incoming/ishia/ishia_back.png

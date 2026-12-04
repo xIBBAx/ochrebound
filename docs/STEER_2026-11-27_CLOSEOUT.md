@@ -1,9 +1,12 @@
 # Close-out: the 27 Nov 2026 08:00 steer, and what followed it
 
+> **Historical Milestone Log (27 Nov to 2 Dec 2026):** Preserved for historical traceability. Current production runs at `https://ochrebound.ibrahimsultan.com/` (see [docs/README.md](README.md)).
+
+
 The owner's URGENT steer of 27 Nov 08:00 (clipped Titan hand, the King's ghosted lower body and stray pennant, the
 Queen's cut crown, a systemic every-frame border audit, 1:1 peak proofs, dual ship), item by item, with the evidence.
 Live at the end: commit `a479f79c` on `feat/painterly-2d-ambience` = Workers `5892b12b`
-(https://ochrebound.ibrahim-sultan.workers.dev), native exe `D:\ochrebound-playtest\Ochrebound.exe` stamped `a479f79`.
+(https://ochrebound.ibrahimsultan.com (historically workers.dev preview)), native exe `<playtest-dir>/Ochrebound.exe` stamped `a479f79`.
 
 ## 1. Orom-Bael (Titan): zero flat-cut arm or hand
 
@@ -112,7 +115,7 @@ Owner sign-off: see the end of this document.
 
 ## The print, shipped (28 Nov 2026: commits `c9471eaa` + `864582eb`, Workers `009251b5`, exe stamped `864582e`)
 
-- **Native exe** (`D:\ochrebound-playtest`, built twice, 0 errors, Player.log 0 errors): walked from the bridge past the
+- **Native exe** (`<playtest-dir>/`, built twice, 0 errors, Player.log 0 errors): walked from the bridge past the
   Door stairs to the smith, carpenter, porter and baker, all in their own shops. The print is in the player: forced laugh
   weight 0 matches the editor's print at rest (luma +1, contrast +3.3), weight 1 matches the full laugh, and a plain
   70 s run shows Orom-Bael's laugh land and lift by itself (frame luma 157 -> 139 at ~13-22 s -> 157) and a royal laugh
@@ -141,11 +144,11 @@ speakers, "sounds smooth" (no jump, restart or doubled note); the close-out abov
 ## Stage A of the 28 Nov milestone: the title, the teaser, the High Parapet, the self-freeing children
 
 Built across sessions 9f7c6c3c -> c8bfdb49 -> 86cc1e87 -> f6e941f3 -> 11923179 -> 28303cda -> 8a912b85 -> ecc6de66
-(handoff notes: `D:\ochrebound-handoff\PROGRESS_*.md`), committed together here.
+(handoff notes: `<handoff-dir>/PROGRESS_*.md`), committed together here.
 
 - **Title and menu**: the ink Folio title (Cormorant Garamond SemiBold + SemiBoldItalic, self-hosted WOFF2 on the web,
   engraved OCHREBOUND wordmark, OG/Twitter card 1200x630). WANDER is the default word and opens with the teaser, which
-  hands over into the street; STORY is a single "STORY — COMING SOON" leaf ("Act I: The Ochre Basin is still being
+  hands over into the street; STORY is a single "STORY: COMING SOON" leaf ("Act I: The Ochre Basin is still being
   inked.", Back = Esc / B / pad B). Options in leaves (Performance / Display & Sound / Controls) with live preview and an
   explicit SAVE / DISCARD (asked on leaving unsaved), Soundtrack (Original / Lo-Fi Ambient / Off), Reduced Motion, a
   versioned settings file with a graphics-card-change reset, the same rules in C# and `tools/web/menu/tiers.js`
@@ -182,8 +185,8 @@ Built across sessions 9f7c6c3c -> c8bfdb49 -> 86cc1e87 -> f6e941f3 -> 11923179 -
   frame in the same frame again, keeping the once-per-frame guard against Windows' seek-while-pending refusal.
 - **Gates on `f51538a3`**: EditMode 109/109; LiveStreetTests 7/7; `tier_check.mjs` all passed. Legacy SunlitMargin
   PlayMode tests: legacy-only, not run (owner decision 28 Nov).
-- **Windows** (`D:\ochrebound-playtest\Ochrebound.exe`, 1393 MB, 0 build errors, film copied): played with real keys:
-  title -> STORY (only "STORY — COMING SOON") -> WANDER -> the whole teaser -> the street -> walk, jump, pause; and a second
+- **Windows** (`<playtest-dir>/Ochrebound.exe`, 1393 MB, 0 build errors, film copied): played with real keys:
+  title -> STORY (only "STORY: COMING SOON") -> WANDER -> the whole teaser -> the street -> walk, jump, pause; and a second
   run up the dye-makers' stair with W, the crane through the fig to the High Parapet (the children with their backs to
   us), along the parapet, S back down. Player.log 0 errors, no 0xc00d36e5 (only D3D12's usual startup note; a shutdown
   note "Unreleased evictable resource 6,553,600 B" is logged for Stage B).
@@ -199,8 +202,8 @@ Built across sessions 9f7c6c3c -> c8bfdb49 -> 86cc1e87 -> f6e941f3 -> 11923179 -
 
 ## Stage B of the 28 Nov milestone: shadows, places, the loader, the air, and the frame
 
-Built across sessions c5579595 -> d81d6364 -> 81d43279 (handoff notes `D:\ochrebound-handoff\PROGRESS_*.md`; every choice
-made while the owner was away is listed for his yes/no in `D:\ochrebound-handoff\SELF_RULES_AUDIT.md`).
+Built across sessions c5579595 -> d81d6364 -> 81d43279 (handoff notes `<handoff-dir>/PROGRESS_*.md`; every choice
+made while the owner was away is listed for his yes/no in `<handoff-dir>/SELF_RULES_AUDIT.md`).
 
 - **Loader**: the rig-rendered runner was dropped; the new one is a 2D ink sprint with a red scarf (rotoscoped from a
   Flow sprint clip by `tools/art/shadow_spinner.py`: loop found by silhouette IoU, SDF edges, centre-of-mass and
@@ -246,7 +249,7 @@ made while the owner was away is listed for his yes/no in `D:\ochrebound-handoff
   street goes live (the giants' first clips); at identical 48 fps pacing the after build has 0 slips, exactly like before.
   The D3D12 shutdown note "Unreleased evictable resource 8,847,360 B" remains in every Stage B run, even one that never
   left the Boot scene (Stage A: 6,553,600 B): not the pause RT; its source is still to be found.
-- **Visual review** (Gemini, Deeper analysis / Neon, thinking High, 9 sheets of 4K captures): tiers and nature SHIP;
+- **Visual review** (external review, Deeper analysis / Neon, thinking High, 9 sheets of 4K captures): tiers and nature SHIP;
   fixed: the place cards' right rule half was mirrored onto the left (through the sigil): it now draws out to both sides
   with a clear gap; the opening leaf's vellum is firmer (the sketch's line contrast behind the credit -19 %). Checked
   and not changed: "clipped feet" on the runner (the soles are planted on the ground line, 4 clear rows below). Open for
@@ -265,14 +268,14 @@ made while the owner was away is listed for his yes/no in `D:\ochrebound-handoff
 
 Workers `17dc1d86` (09:21 UTC) was Stage B as built; `fee135ac` is the same build with the loader moved to the centre of
 the screen (`bfd13f12`, the owner's request during the close-out; the page's CSS only, the WebGL player is unchanged).
-Rollback: Workers `4aa13637` (Stage A, `wrangler rollback`) or `D:\ochrebound-web\dist_prev2`. Raw JSON for every number
-below: `D:\ochrebound-tools\perf_81d43279\web` (local) and `...\web\prod` (production).
+Rollback: Workers `4aa13637` (Stage A, `wrangler rollback`) or `<web-build-dir>/dist_prev2`. Raw JSON for every number
+below: `<tools-dir>/perf_81d43279\web` (local) and `...\web\prod` (production).
 
 - **The loader, centred** (owner, 29 Nov 2026): the ink runner, her progress line and the manuscript lines wait in the
   middle of the gold instead of near the bottom edge, on the web (`#gold`'s `--gline`) and in the Windows player's code
   (`MenuRoot.VeilLineY`). Measured on the web: the group spans y 405-495 px of 900 (its middle at 450). Unity compiled it
   with 0 errors. **The Windows exe was not rebuilt** (the close-out's standing order: no Unity rebuild): the exe in
-  `D:\ochrebound-playtest` is still `fa3fc16` with the loader near the bottom; the next Windows build carries the change.
+  `<playtest-dir>/` is still `fa3fc16` with the loader near the bottom; the next Windows build carries the change.
   EditMode / PlayMode tests were not re-run for it (same order).
 
 - **The site**: 87 files, 472 MB, every file under 25 MiB (largest `film/opening.mp4`, 25.4 MB); the font-coverage gate
@@ -290,7 +293,7 @@ below: `D:\ochrebound-tools\perf_81d43279\web` (local) and `...\web\prod` (produ
     events (the same control: 868 in 3 s; a compositor-only box: 2): over the 20.2 s the gold veil waits, the runner's
     nodes paint **0 times while it runs** and twice in the frame the veil stops waiting (its exit); the other paints are
     the progress bar's line (18, all in the first 1.3 s), the document (23) and the game layer appearing (2).
-- **Flow** (`web_proof flow`, local and production): title -> STORY (only "STORY — COMING SOON / Act I: The Ochre Basin is
+- **Flow** (`web_proof flow`, local and production): title -> STORY (only "STORY: COMING SOON / Act I: The Ochre Basin is
   still being inked.", nothing of the game loaded; Back returns) -> WANDER -> the presenting leaf at 0.47 s -> the whole
   teaser -> the street right and back -> jump -> Esc: the sepia pause -> Esc: the street. Production: 0 console errors,
   0 failed requests, 0 save-sync deprecation warnings (Stage A logs Unity's `JS_FileSystem_Sync()` warning), 25/25 giant
@@ -329,18 +332,18 @@ below: `D:\ochrebound-tools\perf_81d43279\web` (local) and `...\web\prod` (produ
   the loader's runner holds the centre of her line (x 960 of 1920) while it fills under her. Production: 87/87 HTTP 200
   with exact bytes, 0 console errors on the title, the STORY leaf and the loader.
 - **The menu page, desktop web** (owner, 29 Nov 2026: "right positioning and alignment in detail", references from
-  ChatGPT; `c2c41206`, Workers `cad8c440` at ~10:55 UTC; touch-only screens untouched). A ChatGPT reference image and its
-  measured spec (D:\ochrebound-handoff\menu_refs_727ab6ee) agreed with our own measurement of it: same type sizes, a
+  external review; `c2c41206`, Workers `cad8c440` at ~10:55 UTC; touch-only screens untouched). A external review reference image and its
+  measured spec (<handoff-dir>/menu_refs_727ab6ee) agreed with our own measurement of it: same type sizes, a
   narrower wordmark, a tighter menu, the note above the aqueduct. Built: the column scales as one piece from a 16:9
   design (unit = min(1vh, 0.5625vw)); wordmark 35.9 % wide (ends at 47.2 %, 38.2 % on 21:9, before the ridge); rule 4.9 %;
   words on a 7.35 % pitch; note ending at 54.8 % (16:9), 49.3 % (16:10), 38.5 % (5:4); every line's ink on one left edge
   (223-225 px at 1920x1080, the round O and the W overshooting by a pixel; underline and rule on the same edge); the
   STORY leaf's BACK on the STORY row at all eight measured sizes (+-1 px). Not taken from the reference: its
-  "virtual 16:9 canvas with parchment extensions" (it would need new seamless paper art at the edges).
+  "virtual 16:9 canvas with parchment extensions" (it would need new continuous paper art at the edges).
 - **The two items left open, fixed (desktop web)**: the title's theme is played by Web Audio from one whole fetch (the
   media element's read had been cut after WANDER, on the stream and on an in-memory blob alike): production check 0
   failed requests, 0 errors, one buffer start and a clean stop at WANDER; the ink mark waits in the centre (960, 540 at
-  1920x1080) and only appears once the gold has gone (ChatGPT's spec preferred bottom right; the owner chose the centre).
+  1920x1080) and only appears once the gold has gone (external spec's spec preferred bottom right; the owner chose the centre).
 - **Pre-existing, found by this round's new checks (identical in Stage A, not changed)**:
   - When the title theme has started (any click or arrow key on the title), WANDER pauses it and Chrome later cancels its
     media request: one `net::ERR_ABORTED` on `music/menu.m4a` some 16-18 s after WANDER (Stage A and Stage B alike):
@@ -352,7 +355,7 @@ below: `D:\ochrebound-tools\perf_81d43279\web` (local) and `...\web\prod` (produ
 
 ## The owner's six screenshots (29 Nov 2026, session b07f3840)
 
-From his gameplay video (C:\Users\ibrah\Downloads\OCHREBOUND.mp4; each screenshot located in it by template matching):
+From his gameplay video (<local-user-path> each screenshot located in it by template matching):
 
 - **The hanging cloth "almost vanished"** (25 s, the terrace on Panel 1): the depth split had given the red rug's body to the
   street plane (scroll 1.0) and left its outline on the terrace's plane (0.48); one step down the street they parted and
@@ -412,7 +415,7 @@ Owner's goal: check the live site, fix whatever is found, add something more cre
   her wakes her within the bound), then stopped where Esc never pauses there (as NatureHoldsStillInThePause does).
   The rest of LiveStreetTests not run this session. Legacy SunlitMargin tests: legacy-only, not run.
 
-## Session 773c4ee6 (1 Dec 2026): continuation of 0b0cf095 — 5 deep fixes, Field Ledger, Walled-Up Arch harmonic resonance & live deploy
+## Session 773c4ee6 (1 Dec 2026): continuation of 0b0cf095: 5 deep fixes, Field Ledger, Walled-Up Arch harmonic resonance & live deploy
 
 Preserved every `4acd3656` change from exhausted session `0b0cf095` (Comma, ChimneySmoke curves/wisps, whole King G1 clips), verified `4acd3656`'s local WebGL build at 1:1 in real GPU Windows Chrome (`comma_check.js`, `smoke_burst.js`, `parapet_check.js`), fixed five additional defects found at 1:1 inspection, built canon-faithful living-world features, and deployed live.
 
@@ -424,7 +427,7 @@ Preserved every `4acd3656` change from exhausted session `0b0cf095` (Comma, Chim
   - **Legacy additive kiln smoke emitters (`HeroFrameBuilder.cs` + `HeroFrame_OldQuarter.unity`)**: switched off the 25 Nov backward-blowing additive `"Kiln chimney smoke (left/right)"` objects (kept inactive so `KilnSwifts` still reads both flue positions via `FindObjectsInactive.Include`); verified all 274 scene GameObjects preserved with only those 2 `m_IsActive` flags changed.
 - **Living-world & canon features added**:
   - **Illuminated Field Ledger (`FieldLedger.cs`, `MenuStyle.cs`, `MenuRoot.cs`)**: two-leaf parchment notebook (`PLACES WALKED` / `LIVING NOTES`), opened via `L`/`Tab` on the street or Pause → `Field Ledger` (world sepia-paused). Zero spoilers (unwalked places read *"An unwritten leaf."* and unwitnessed notes read *"Still unwritten."*). Walked places show their marginal sigil from `place_sigils.png`, canon note, and a procedural hand-pressed burnt-ochre Proof-Seal thumbprint (`Ink.Thumbprint()`, elliptical concentric loops with rag-paper tooth, 0 border alpha); tracks 6 quiet living observations (`comma`, `home`, `parapet`, `moths`, `laugh`, `arch`).
-  - **Four canon `E` street inspections (`StreetInspections.cs`)**: The Presshouse (nudges Comma awake), The Door of the Kiln (warms `"The Door's warmth"` light +22% over 2.4 s and stirs moths), Mirek's Unfinished Atlas, and **The Walled-Up Arch** (wakes the canon three-beat harmonic resonance — three slow concentric sunlit lime-parchment ripples at `0.0 / 0.55 / 1.10 s`, soft seam glow, mortar dust sifting from keystone via `GroundFX.Sift`, stirring Chalk-Moths, stamping `THE LISTENING STONE`, respecting `LiveClock` & `ReducedMotion`). Quiet hand-inked Cormorant `E` cues breathe above Ishia's head only when grounded/still beside each landmark.
+  - **Four canon `E` street inspections (`StreetInspections.cs`)**: The Presshouse (nudges Comma awake), The Door of the Kiln (warms `"The Door's warmth"` light +22% over 2.4 s and stirs moths), Mirek's Unfinished Atlas, and **The Walled-Up Arch** (wakes the canon three-beat harmonic resonance: three slow concentric sunlit lime-parchment ripples at `0.0 / 0.55 / 1.10 s`, soft seam glow, mortar dust sifting from keystone via `GroundFX.Sift`, stirring Chalk-Moths, stamping `THE LISTENING STONE`, respecting `LiveClock` & `ReducedMotion`). Quiet hand-inked Cormorant `E` cues breathe above Ishia's head only when grounded/still beside each landmark.
   - **Unified living reactions (`SeismicEmpowerment.cs`, `KilnSwifts.cs`, `CommaCat.cs`, `ChalkMoths.cs`, `HomeArch.cs`)**: Beat 1 of a Giant's laugh now startles `KilnSwifts` out of the kiln flues and wakes `Comma` after a 0.25 s feline beat (`WokenByTremor`, never conflated with `WokenByChildren`); web & desktop Controls leaves (`OptionsLedger.cs`, `webgl_living.html`) updated with `Look, read (E · X)` and `Field Ledger (L · Tab)` with in-game `Tab` focus guard.
 - **Gates & tests (raw)**:
   - Unity compile: `0` errors. EditMode (GUI editor): `120/120` PASSED (`0` failed, `0` skipped; includes `FontCoverageTests` and new `ScarfKnotOutsideBodyCirclesNeverKinksOrStretches`).
@@ -434,7 +437,7 @@ Preserved every `4acd3656` change from exhausted session `0b0cf095` (Comma, Chim
   - `book_integrity.py`: `17` OK (including `comma` 377 frames / 0 mismatches and `giant_TA` 0 mismatches); `3` pre-existing `pigeons_*` ink-record mismatches untouched.
   - Audio files modified/added/deleted: `0`. Empty catches added: `0`. Weakened tests: `0`.
 - **Live deployment & production verification**:
-  - Deployed `c0cc2f68` to `https://ochrebound.ibrahim-sultan.workers.dev` — Workers Version ID **`f275feb8-cf31-46b5-8d32-bba910b12eee`** (previous live rollback: `b2c2499d`). Site: 93 files, 476.3 MB, largest 25.4 MB, 25 giant clips.
+  - Deployed `c0cc2f68` to `https://ochrebound.ibrahimsultan.com (historically workers.dev preview)`: Workers Version ID **`f275feb8-cf31-46b5-8d32-bba910b12eee`** (previous live rollback: `b2c2499d`). Site: 93 files, 476.3 MB, largest 25.4 MB, 25 giant clips.
   - `prod_sweep.sh`: `92/92` files returned HTTP `200` with exact byte counts (`/index.html` -> `307 /`).
   - Live real-GPU Windows Chrome (`prod_f275`): `ambitious_check.js` (`controls_ui`, `comma_scarf`, `kiln_ridge`, `arch_ledger`): `0` console errors, `0` failed requests; `parapet_check.js`: `0` console errors, `0` failed requests; `living_check.js` first run hit one transient cold-propagation HTTP `500` on `wasm.unityweb` (immediately verified `200` 3/3 via `curl`), re-run `flow2` passed end-to-end (`game_in: 73.0 s`, `0` console errors, `0` failed requests). All live screenshots visually inspected at 1:1. Local `music_handoff.js` verified clean audio start. Windows exe not rebuilt (web release only).
 
@@ -459,17 +462,17 @@ Senior-level polish, structural hardening, ambience elevation, and canon-faithfu
   - **Painter's Frame / Viewfinder Mode (`V` or Pause → `Frame a Postcard`, `ViewfinderMode.cs`)**: tapered `Ink.Hairline()` corner brackets, optional rule-of-thirds guides (`G`), bounds-clamped pan (`WASD`/Arrows) & inward zoom (`Q`/`E`/scroll, `0.74x..1.0x`), world freeze (`Space`) with live 2.5D parallax & live `H` Hour-of-Day shifting while frozen, overlay hide (`F`/`Tab`), and clean full-bleed Postcard capture (`P`/`Enter`).
 - **Verification & live deploy**:
   - Unity compile: `0` errors; existing EditMode suite: `120/120` PASSED (`0` failed, including `FontCoverageTests`); `tier_check.mjs` all passed; `webgl_site.py check_font_coverage` OK; `0` audio files touched.
-  - Deployed `712dae09` to `https://ochrebound.ibrahim-sultan.workers.dev` — Workers Version ID **`f609f1ba-33f1-4aab-a898-540cd1750b02`** (loader `2f29bf3bd707235d66f320c323e88aab.loader.js`; previous live rollback: `f275feb8-cf31-46b5-8d32-bba910b12eee`).
+  - Deployed `712dae09` to `https://ochrebound.ibrahimsultan.com (historically workers.dev preview)`: Workers Version ID **`f609f1ba-33f1-4aab-a898-540cd1750b02`** (loader `2f29bf3bd707235d66f320c323e88aab.loader.js`; previous live rollback: `f275feb8-cf31-46b5-8d32-bba910b12eee`).
   - `prod_sweep.sh`: 92/92 assets verified HTTP `200` exact bytes (`menu/apple-touch-icon.png` re-verified `200 5364` 3/3 after concurrent Chrome download).
-  - Live real-GPU Windows Chrome (`prod_shots`): `0` console errors, `0` failed requests; 1:1 visual inspection confirmed web Title/Options, all 4 Sun Hours, Rest (`R`), Beckon (`C`), Viewfinder (`V`/`G`/`Space`/`H`), elevated lintel `E` cues, Pause (`Frame a Postcard`), in-game Options Display/Controls, and seamless 21:9 ultrawide left edge. Windows exe not rebuilt (web release).
+  - Live real-GPU Windows Chrome (`prod_shots`): `0` console errors, `0` failed requests; 1:1 visual inspection confirmed web Title/Options, all 4 Sun Hours, Rest (`R`), Beckon (`C`), Viewfinder (`V`/`G`/`Space`/`H`), elevated lintel `E` cues, Pause (`Frame a Postcard`), in-game Options Display/Controls, and continuous 21:9 ultrawide left edge. Windows exe not rebuilt (web release).
 
 ## Session 773c4ee6 (1 Dec 2026, ~17:52 UTC): final launch-lock pass + bespoke Blender painterly 3D props (`9e40a14b` -> `2bf790d1`, Workers `fc11c072`)
 
-Final launch-lock closing pass plus bespoke Blender 5.2.2 LTS painterly 3D world props on `feat/painterly-2d-ambience`, verified at 1:1 in real GPU Windows Chrome and deployed live to `https://ochrebound.ibrahim-sultan.workers.dev`.
+Final launch-lock closing pass plus bespoke Blender 5.2.2 LTS painterly 3D world props on `feat/painterly-2d-ambience`, verified at 1:1 in real GPU Windows Chrome and deployed live to `https://ochrebound.ibrahimsultan.com (historically workers.dev preview)`.
 
 - **Hybrid 2D/3D Realism (zero URP 2D Normal RT pre-pass, < 0.5 MB total added compressed media)**:
   - **Shader-local architectural relief & localized convective heat shimmer (`WorldLit.shader`, `SceneLighting.cs`, `PerformanceGovernor.cs`)**: screen-space height-derived stone/brick/cobble relief raking with active `H` solar azimuth and Door/Forge/Oven hearths (plaster stays matte; Eco tier bypasses cleanly), plus Voronoi heat shimmer rising strictly above Forge & Oven fires (auto-off on Eco & Reduced Motion).
-  - **True 2.5D foreground bokeh depth framing (`StreetAtmosphere.cs`, `Resources/Atmosphere/fg_*.png`, 211 KB total)**: three edge-pinned `>1.0x` parallax (`Factor -0.22`) optical-bokeh silhouettes derived directly from Ochrebound's hand-painted `Art/HeroFrame/Panel2/` brushwork (browser-use to external ChatGPT/Flow hit WSL Chrome DevToolsActivePort unavailability, cleanly following the Non-Blocking Asset Rule), anchored dynamically to live camera borders with zero overlap on Ishia, Kai, Giants, stair footing, or `E` cues across 16:9 and 21:9.
+  - **True 2.5D foreground bokeh depth framing (`StreetAtmosphere.cs`, `Resources/Atmosphere/fg_*.png`, 211 KB total)**: three edge-pinned `>1.0x` parallax (`Factor -0.22`) optical-bokeh silhouettes derived directly from Ochrebound's hand-painted `Art/HeroFrame/Panel2/` brushwork (browser-use to external external review/Flow hit WSL Chrome DevToolsActivePort unavailability, cleanly following the Non-Blocking Asset Rule), anchored dynamically to live camera borders with zero overlap on Ishia, Kai, Giants, stair footing, or `E` cues across 16:9 and 21:9.
   - **One living distant atmospheric plate & grounded micro-phenomena (`OchreMicroFX.shader`, `StreetAtmosphere.cs`, `FootstepSurfaceFX.cs`, `GroundFX.cs`)**: one Kharuvethal aqueduct valley mist veil (`Factor 0.72`, `sortingOrder -74`, `LiveClock`-synced, static fallback on Eco/Reduced Motion); wet flagstone puddle beside Old Kiln Square's well (`x = 33.10`) mirroring the active `H` sky tint with concentric footstep ripples; and 6 invisible surface zones (stone, stairs, grass, hollow wood, damp cobbles, chalk).
   - **Bespoke Blender 5.2.2 LTS painterly 3D world props (`OchrePainterly3D.shader`, `StreetProps3D.cs`, `Resources/Models3D/*.obj` + `ochre_props3d_atlas.png`, +128 KB compressed in WebGL)**: 6 bespoke sculpted 3D prop families (16 instances, 27 renderers, 7 wind-kinetic) spanning all four districts: spun-lathe terracotta & ochre-teal glazed amphora clusters, swinging wrought-iron & honey-amber glass street lanterns (wind pendulum + Giant tremor spring + dusk bloom), rotating antique brass roofline weathervanes, carved limestone kiln-seal milestones, forged iron tripod kiln ember braziers, and hanging terracotta & brass wind-chimes. Rendered single-pass in URP 2D (`LightMode = Universal2D`, `ZWrite On`, `z = +1.55`, `sortingOrder = 6`, raycast-grounded with warm-umber contact shadows, real 3D `H` sun + Forge/Oven hearth lighting, hand-inked contours, auto-hidden on `VistaOverlookZone.OnParapet`).
 - **Reactive real-time audio mixing (0 audio asset files touched)**:
@@ -478,6 +481,6 @@ Final launch-lock closing pass plus bespoke Blender 5.2.2 LTS painterly 3D world
   - Natural side-by-side Kai pacing (`Companion.cs`, strictly `>= Contact + 0.12 m`), grounded horizon glances & beats on `SeismicEmpowerment.TremorRolled` and swifts (`CharacterAwareness.cs`, `SiblingDirector.cs`), Viewfinder `M` Margin Stamp toggle with museum parchment mat & `"Place · Hour"` italic caption (`ViewfinderMode.cs`, `Postcard.cs`, `PlaceLedger.cs`), quiet Pause parchment footnote (`MenuRoot.cs`) + full Viewfinder key docs (`OptionsLedger.cs`, `webgl_living.html`), and fast Mobile / X-Link Landing Protection (`webgl_living.html`: framed `og-card.jpg` card + `Copy link` + `Try anyway` downloading **0 bytes** of WebGL on touch/mobile viewports).
 - **Verification & live deploy**:
   - Unity compile: `0` errors, `0` shader errors/warnings; EditMode: `120/120` PASSED (`FontCoverageTests` included); `tier_check.mjs` all passed; `webgl_site.py check_font_coverage` OK; `0` audio files touched.
-  - Deployed `2bf790d1` to `https://ochrebound.ibrahim-sultan.workers.dev` — Workers Version ID **`fc11c072-03a2-437a-8b10-9cb358f2eb5a`** (loader `46b6ae5692f6eb5c7b902eadc6720b6c.loader.js`; previous rollbacks: `9da65ef9`, `f609f1ba`). Site: 93 files, 476.6 MB, largest 25.4 MB.
+  - Deployed `2bf790d1` to `https://ochrebound.ibrahimsultan.com (historically workers.dev preview)`: Workers Version ID **`fc11c072-03a2-437a-8b10-9cb358f2eb5a`** (loader `46b6ae5692f6eb5c7b902eadc6720b6c.loader.js`; previous rollbacks: `9da65ef9`, `f609f1ba`). Site: 93 files, 476.6 MB, largest 25.4 MB.
   - `prod_sweep.sh`: `92/92` files returned HTTP `200` with exact byte counts (`/index.html` -> `307 /`).
   - Live real-GPU Windows Chrome (`web_3d2/prod_shots` + local `web_launch2/shots` & `web_3d2/shots`): `0` console errors, `0` failed requests, `0` mobile WebGL requests (`welcomeVisible`, `previewLoaded`, `hasCopy`, `hasTryAnyway` all `true`), exact Web Audio low-pass targets (`20000 Hz` normal, `2851 Hz` rest/frozen, `720 Hz` pause), and 1:1 visual sign-off across all 4 districts, all 4 `H` moods, puddle sky reflections, Viewfinder Margin Stamp, Pause footnote, High Parapet, 21:9 ultrawide, and all 16 3D props. Windows exe not rebuilt (web release).

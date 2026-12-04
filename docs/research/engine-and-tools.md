@@ -1,5 +1,8 @@
 # Engine and tools research: Ochrebound
 
+> **Historical Milestone 1 research (20 Nov 2026):** Written when evaluating Unity 6.3. Ochrebound now ships on Unity 6.6 (`6000.6.10f1`). See [docs/architecture/ARCHITECTURE.md](../architecture/ARCHITECTURE.md).
+
+
 Researched 2026-11-20. Every claim below links to a page I read on that date, or is marked as verified locally.
 **UNVERIFIED** means I could not confirm it from a primary source, so treat it as an open question.
 Interpretations of legal text are mine. They are labelled as interpretations and are not legal advice.
@@ -13,7 +16,7 @@ Interpretations of legal text are mine. They are labelled as interpretations and
   - Newest supported non-LTS: 6000.6.10f1. Beta: 6000.7.0b10. Alpha: 7000.0.0a20.
   - Installed here: **6000.3.28f1**, with an assigned Unity Personal licence.
 - Also verified locally on 2026-11-20 by reading the editor's own package manifest at
-  `/mnt/d/Unity/Editors/6000.3.28f1-user/Editor/Data/Resources/PackageManager/Editor/manifest.json`.
+  `<unity-editor-dir>/Editor/Data/Resources/PackageManager/Editor/manifest.json`.
   Section 2 uses the versions from this file.
 
 ---
@@ -377,7 +380,7 @@ The article gives no frame counts.
 ## 8. Open questions (UNVERIFIED)
 1. The release date of Unity 6.7 LTS (expected before Unity 7's Q1 2027 release; no official date).
 2. Which release ships Physics Core 2D, the RenderSprite APIs and the 2D profiler.
-3. Whether URP 17.3 has the 2D Light Texture node, and whether `ScriptableRenderPass2D` and `Universal2DResourceData` are available in 6.3.
+3. Whether URP 17.3 has the 2D Light Texture node, and whether `ScriptableRenderPass2D` and `Universal2DResourceData` are available in Unity 6.3 (resolved on Unity 6.6 `6000.6.10f1`).
 4. Whether agent-driven batchmode Unity on a Personal seat counts as Build Server use (Editor Terms §2.5 and §4). Ask Unity in writing.
 5. The Celeste jump-buffer duration.
 6. Swink's numeric perception thresholds (later chapters not read).

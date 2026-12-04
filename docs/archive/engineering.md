@@ -15,13 +15,13 @@
 
 ---
 
-Shipping a multi-plane, hand-illustrated 2D game at native desktop sharpness inside a browser — without making players wait half a minute on a blank loading bar or crashing integrated-GPU laptops — required treating the Unity engine, custom HLSL shaders, and static edge shell as one system.
+Shipping a multi-plane, hand-illustrated 2D game at native desktop sharpness inside a browser (without making players wait half a minute on a blank loading bar or crashing integrated-GPU laptops) required treating the Unity engine, custom HLSL shaders, and static edge shell as one system.
 
 ## System Architecture
 
 <p align="center">
   <img src="../media/engineering/architecture_diagram.png" alt="Architecture diagram showing Ochrebound.Core engine-free C#, Ochrebound.Game Unity 6.6 URP 2D runtime, WebGL Shell on Cloudflare Workers, and the four-stage build and verification pipeline." width="100%" /><br />
-  <sub><em><strong>Clean Assembly Split</strong> — Simulation, cloth, tier classification, settings domains, control rebinding, and save hardening live in engine-free C# (<code>Ochrebound.Core</code>), independent of Unity scenes.</em></sub>
+  <sub><em><strong>Clean Assembly Split:</strong> Simulation, cloth, tier classification, settings domains, control rebinding, and save hardening live in engine-free C# (<code>Ochrebound.Core</code>), independent of Unity scenes.</em></sub>
 </p>
 
 ---
@@ -30,7 +30,7 @@ Shipping a multi-plane, hand-illustrated 2D game at native desktop sharpness ins
 
 <p align="center">
   <img src="../media/engineering/boot_timeline_diagram.png" alt="Bar chart comparing before and shipped production measurements: Post-Film Boot Wait 30.8s to 3.0s, WebAssembly binary 44.6 MB to 22.4 MB, and Street Sprite VRAM 96.5 MB to 19.7 MB." width="100%" /><br />
-  <sub><em><strong>Verified Live Benchmarks</strong> — Profiled directly against production deployment <code>c4d5645a438b</code> at <code>ochrebound.ibrahimsultan.com</code>.</em></sub>
+  <sub><em><strong>Verified Live Benchmarks:</strong> Profiled directly against production deployment <code>c4d5645a438b</code> at <code>ochrebound.ibrahimsultan.com</code>.</em></sub>
 </p>
 
 ### 1. Streaming Raw `.wasm` Behind the Opening Film (`30.8 s → 3.0 s`)
@@ -47,14 +47,14 @@ Shipping a multi-plane, hand-illustrated 2D game at native desktop sharpness ins
 
 ### 4. Universal Four-Tier Hardware Adaptation (`Eco` → `Painterly High`)
 - A shared hardware classifier runs in verified JS↔C# lockstep (`26/26` test vectors in `tools/web/tier_check.mjs`) covering discrete desktop GPUs, Apple Silicon Safari, Firefox without `deviceMemory`, low-memory integrated laptops, battery state, multi-tab contention, software renderers (SwiftShader), missing `EXT_texture_compression_bptc`, and `4K MAX_TEXTURE_SIZE` ceilings.
-- At runtime, `PerformanceGovernor` monitors rolling frame times and steps quality down cleanly if background machine load spikes — while keeping a user-chosen `Painterly High` crisp at native display resolution.
+- At runtime, `PerformanceGovernor` monitors rolling frame times and steps quality down cleanly if background machine load spikes, while keeping a user-chosen `Painterly High` crisp at native display resolution.
 
 ### 5. Frame-0 Desktop-First Mobile Gate
 - Phones and tablets are intercepted on Frame 0 before Unity, `.wasm`, or `.data` chunks are requested (`0 MB` downloaded on mobile), presenting a handcrafted portrait/landscape parchment card with one-tap copy and native share actions.
 
 <p align="center">
   <img src="../media/ui_mobile_gate.jpg" alt="Handcrafted Desktop Edition gate shown side by side in portrait and landscape mobile viewports before any WebGL asset downloads." width="94%" /><br />
-  <sub><em><strong>Frame-0 Mobile Gate</strong> — Portrait and landscape layouts verified across 12 live handheld viewport checks.</em></sub>
+  <sub><em><strong>Frame-0 Mobile Gate:</strong> Portrait and landscape layouts verified across 12 live handheld viewport checks.</em></sub>
 </p>
 
 ---

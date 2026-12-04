@@ -1,5 +1,8 @@
 # Ochrebound: cinematic direction, the research
 
+> **Historical Milestone 1 research (20 Nov 2026):** Background research for [CINEMATIC_DIRECTION.md](../CINEMATIC_DIRECTION.md) (Unity 6.3 references superseded by Unity 6.6 `6000.6.10f1`).
+
+
 The research behind [../CINEMATIC_DIRECTION.md](../CINEMATIC_DIRECTION.md), written 2026-11-20 (moved here on 21 Nov when the
 spec was trimmed to what is built). Section numbers are kept so older references ("3.3.2", "3.7.1") still resolve here.
 Tags: `[S#]` web sources read on 2026-11-20, `[R#]` repository files, `[L#]` verified locally (listed in section 7).
@@ -217,7 +220,7 @@ Every row below is a STORY.md scene, listed under its chapter name.
 | 5.2 | The kids fight for real | A | Body language is the scene | One widening two-shot; Kai's coat hem in front | Workroom | Held / cut to silence | No score; −6 dB | Rupture |
 | 5.3 | They check it; the crossed-out line | A with insert | Method and clue | Macro on the line | Page at 2–3× density | Focus pull / held | Silence | Unease |
 | 5.4 | Proof-Seals; the second Pillar tunes | A | Ritual, mastery | Locked; **thumb-cut 1** | Seal, Pillar | Thumb-cut / play | The oath, no music | Earned |
-| 6.1 | **Chapters 6–9: The second channel and the third**: the Codex Pillar opens | A | Mechanical, present | Low lateral | Pillar, mark per [brands-and-legal.md](research/brands-and-legal.md) | Play / play | Shutter ticks | New channel |
+| 6.1 | **Chapters 6–9: The second channel and the third**: the Second Pillar opens | A | Mechanical, present | Low lateral | Pillar, mark per [brands-and-legal.md](brands-and-legal.md) | Play / play | Shutter ticks | New channel |
 | 6.2 | OpenCode opens; Noor's note "the only kind of copy worth making" | A plus insert | Readable source | Wide, then Atlas insert | Noor's Atlas note | Lamp match / ink-wash | Room tone | Understanding |
 | 6.3 | Orrin starts to help | A | Turn shown in action | Tool before words | Press room | Held / play | No score | Thaw |
 | 6.4 | Stage 3: the town writes its own small tools | B work-lapse | Compressed time | Lateral truck (not 2.5's move) | Workshops, named workers | Ink-wash / track | Score | Momentum |
@@ -793,17 +796,17 @@ which Addressables version to adopt [S21][L1].
 ## 7. Sources
 
 **Repository and local**
-- R1: [STORY.md](STORY.md)
-- R2: [research/craft-story-type.md](research/craft-story-type.md) (Bordwell, animation craft, type, GAG;
+- R1: [STORY.md](../STORY.md)
+- R2: [craft-story-type.md](craft-story-type.md) (Bordwell, animation craft, type, GAG;
   cites TIME, Unity's Hollow Knight case study and Game*Spark)
-- R3: [research/engine-and-tools.md](research/engine-and-tools.md)
+- R3: [engine-and-tools.md](engine-and-tools.md)
 - R4: `unity/Ochrebound/Packages/manifest.json`
 - R5: `unity/Ochrebound/Packages/packages-lock.json`
 - R6: `ProjectSettings/ProjectVersion.txt`; the four `.asmdef` files; `WindField.cs`, `WindService.cs`,
   `FollowCamera.cs`, `PlayerInput2D.cs`, `PlatformerController.cs`, `CaptureDriver.cs`,
   `GateRoomBuilder.cs`; `ishia_atlas.json`; `art/spec/style.json`; `tools/art/gen_textures.py`; `README.md`
 - L1: the editor's bundled package manifest,
-  `/mnt/d/Unity/Editors/6000.3.28f1-user/Editor/Data/Resources/PackageManager/Editor/manifest.json`
+  `<unity-editor-dir>/Editor/Data/Resources/PackageManager/Editor/manifest.json`
 - L2: Unity package registry metadata (`https://packages.unity.com/<package>`) and the `.asmdef` names in
   the published Cinemachine 3.1.7, Timeline 1.8.13 and PSD Importer 12.0.2 archives
 

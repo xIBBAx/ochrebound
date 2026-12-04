@@ -1,4 +1,4 @@
-# IV. Behind the Ink — Visual Production
+# IV. Behind the Ink: Visual Production
 
 <p align="center">
   <a href="../../README.md">Entrance</a> &nbsp;&middot;&nbsp;
@@ -15,7 +15,7 @@
 
 ---
 
-Ochrebound's visual rule is straightforward: the player should see gouache washes on cotton-rag paper, dip-pen ink with purposeful line weight, warm golden-ochre sun from the upper left, and cool indigo-violet shade — never raw CGI polygons, plastic specular highlights, or bloom halos. Below is how flat painted plates are broken apart, lit, given physical recess depth, and unified into one frame.
+Ochrebound's visual rule is straightforward: the player should see gouache washes on cotton-rag paper, dip-pen ink with purposeful line weight, warm golden-ochre sun from the upper left, and cool indigo-violet shade, never raw CGI polygons, plastic specular highlights, or bloom halos. Below is how flat painted plates are broken apart, lit, given physical recess depth, and unified into one frame.
 
 ---
 
@@ -25,7 +25,7 @@ Each of the four Old Quarter panels starts as a unified painted plate and is sep
 
 <p align="center">
   <img src="../media/pipeline/parallax_6plane_exploded.jpg" alt="Six-plane parallax decomposition splitting Hero Frame Panel I from L0 Sky, L1 Mountains, L2 Aqueducts, L3 Mid-Town, and L4 Play Street into the assembled street." width="100%" /><br />
-  <sub><em><strong>Panel I Depth Stack</strong> — <code>L0</code> Sky (<code>0.04</code>), <code>L1</code> Mountains &amp; Titan (<code>0.12</code>), <code>L2</code> Aqueducts &amp; Giants (<code>0.24</code>), <code>L3</code> Mid-Town Terraces (<code>0.48</code>), <code>L4</code> Play Street (<code>1.00</code>), and the assembled Hero Frame composite.</em></sub>
+  <sub><em><strong>Panel I Depth Stack:</strong> <code>L0</code> Sky (<code>0.04</code>), <code>L1</code> Mountains &amp; Titan (<code>0.12</code>), <code>L2</code> Aqueducts &amp; Giants (<code>0.24</code>), <code>L3</code> Mid-Town Terraces (<code>0.48</code>), <code>L4</code> Play Street (<code>1.00</code>), and the assembled Hero Frame composite.</em></sub>
 </p>
 
 ### Eliminating Parallax Seams (`reveal_before` vs. `reveal_v8`)
@@ -34,7 +34,7 @@ Whenever a foreground plane scrolls faster than the plane behind it, previously 
 
 <p align="center">
   <img src="../media/pipeline/parallax_reveal_before_after.jpg" alt="Parallax reveal diagnostic maps comparing exposed red camera-edge washes before repair against after v8 gap-fill across L0 through L4." width="100%" /><br />
-  <sub><em><strong>Gap-Fill Diagnostic</strong> — Green marks original plate paint, gold marks filled behind-layer paint, and red marks exposed washes. Across eight passes, exposed red washes fell from <code>359,600 px</code> to <code>144 px</code> on <code>L0</code> while extending <code>L4</code> cleanly across all four panels.</em></sub>
+  <sub><em><strong>Gap-Fill Diagnostic:</strong> Green marks original plate paint, gold marks filled behind-layer paint, and red marks exposed washes. Across eight passes, exposed red washes fell from <code>359,600 px</code> to <code>144 px</code> on <code>L0</code> while extending <code>L4</code> cleanly across all four panels.</em></sub>
 </p>
 
 ---
@@ -45,14 +45,14 @@ Because URP 2D hearth lights (the Door's glow, the blacksmith's forge, the brick
 
 <p align="center">
   <img src="../media/pipeline/normal_maps_overview.jpg" alt="Side-by-side comparison of hand-painted gouache play planes L4 for Panels I and II against their paired tangent-space normal maps L4_n." width="100%" /><br />
-  <sub><em><strong>Panels I &amp; II Albedo vs. Normals</strong> — Stone ashlar joints, timber rafters, roof tiles, and brick arches catch warm hearth bounces without breaking painted ink edges.</em></sub>
+  <sub><em><strong>Panels I &amp; II Albedo vs. Normals:</strong> Stone ashlar joints, timber rafters, roof tiles, and brick arches catch warm hearth bounces without breaking painted ink edges.</em></sub>
 </p>
 
 ---
 
 ## 3. Painted Recesses with Real Depth (`FacadeRelief.hlsl`)
 
-Painted doorways and oven mouths normally stay flat as the camera passes. To give key openings real 3D reveal depth without turning the street into 3D geometry, four openings — **the Door of the Kiln**, **the bakery oven firebox**, **the west mid-town arcade arch**, and **the tall mid-town arch** — are ray-marched inside `FacadeRelief.hlsl` and `RevealedFace.hlsl`.
+Painted doorways and oven mouths normally stay flat as the camera passes. To give key openings real 3D reveal depth without turning the street into 3D geometry, four openings (**the Door of the Kiln**, **the bakery oven firebox**, **the west mid-town arcade arch**, and **the tall mid-town arch**) are ray-marched inside `FacadeRelief.hlsl` and `RevealedFace.hlsl`.
 
 - **Rigid back planes, never rubber-sheeted depth:** Continuous monocular depth maps smeared painted interiors; each opening uses one rigid cel back plane (`0.35 m` on the street, `0.80–0.90 m` in mid-town) with painted reveal ramps only where the illustrator actually drew a jamb reveal.
 - **Material truth on revealed masonry:** Newly exposed stone faces take coursing colour from three taps along the frame's own edge, blended with warm paving bounce under soffits, cool skylight on sills, rain runoff streaks below drip edges, rising damp near the ground, and hearth soot above real fire mouths (`_OchreHearth1/2`).
@@ -60,7 +60,7 @@ Painted doorways and oven mouths normally stay flat as the camera passes. To giv
 
 <p align="center">
   <img src="../media/pipeline/facade_relief_pockets.jpg" alt="Four-row technical sheet for FacadeRelief showing painted openings, segmentation masks, rigid depth maps, and vertical reveal gradients for the Door, bakery oven, and two mid-town arches." width="100%" /><br />
-  <sub><em><strong>Relief Pocket Review Sheet (<code>ArtDirection/relief/review/pockets.jpg</code>)</strong> — Columns left to right: painted plate, segmentation mask, rigid depth map, and reveal ramp gradient.</em></sub>
+  <sub><em><strong>Relief Pocket Review Sheet (<code>ArtDirection/relief/review/pockets.jpg</code>):</strong> Columns left to right: painted plate, segmentation mask, rigid depth map, and reveal ramp gradient.</em></sub>
 </p>
 
 ---
@@ -71,7 +71,7 @@ To let Ishia and Kai step *into* the Laundry Arch, walk *behind* the stone well 
 
 <p align="center">
   <img src="../media/pipeline/home_arch_occluder_layers.jpg" alt="Three foreground occluder verification sheets: the Laundry Arch stone ring and oil jar cutout, Old Kiln Square well pass check, and Dye-Makers' Stair balustrade occlusion check." width="100%" /><br />
-  <sub><em><strong>Passable 2.5D Props</strong> — <code>O_home_arch.png</code> (stone ring, oil jar, and leaning sticks), Old Kiln Square well occlusion pass, and the Dye-Makers' Stair balustrade verification.</em></sub>
+  <sub><em><strong>Passable 2.5D Props:</strong> <code>O_home_arch.png</code> (stone ring, oil jar, and leaning sticks), Old Kiln Square well occlusion pass, and the Dye-Makers' Stair balustrade verification.</em></sub>
 </p>
 
 ---
@@ -97,8 +97,8 @@ Every letterform in Ochrebound was measured at `1000 px/em` before selection (`t
 - **Arabic & Persian:** Amiri 1.003 shaped offline via HarfBuzz (`tools/art/arabic_plates.py`).
 
 <p align="center">
-  <img src="../media/pipeline/wordmark_hand_engraved.jpg" alt="Ochrebound typographic specimen showing Ibrahim Sultan presents OCHREBOUND — To the world, for the world, with Iron-gall, Walnut, Rubric, and Vellum ink values." width="92%" /><br />
-  <sub><em><strong>Manuscript Ink Palette &amp; Bookplate</strong> — Iron-gall <code>#2A1B12</code>, Walnut <code>#583F30</code>, Terracotta Rubric <code>#9A3B22</code>, and Cotton-Rag Vellum <code>#F3E9DC</code>.</em></sub>
+  <img src="../media/pipeline/wordmark_hand_engraved.jpg" alt="Ochrebound typographic specimen showing Ibrahim Sultan presents OCHREBOUND: To the world, for the world, with Iron-gall, Walnut, Rubric, and Vellum ink values." width="92%" /><br />
+  <sub><em><strong>Manuscript Ink Palette &amp; Bookplate:</strong> Iron-gall <code>#2A1B12</code>, Walnut <code>#583F30</code>, Terracotta Rubric <code>#9A3B22</code>, and Cotton-Rag Vellum <code>#F3E9DC</code>.</em></sub>
 </p>
 
 ---
