@@ -14,20 +14,6 @@
     "href": "/"
   },
   "favicon": "/brand/mark.svg",
-  "fonts": {
-    "heading": {
-      "family": "Cormorant Garamond",
-      "source": "/brand/fonts/cormorant-garamond-latin-700-normal.woff2",
-      "format": "woff2",
-      "weight": 700
-    },
-    "body": {
-      "family": "IBM Plex Sans",
-      "source": "/brand/fonts/ibm-plex-sans-latin-400-normal.woff2",
-      "format": "woff2",
-      "weight": 400
-    }
-  },
   "appearance": {
     "default": "system"
   },
