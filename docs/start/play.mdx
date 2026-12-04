@@ -1,0 +1,93 @@
+---
+title: "Play and controls"
+description: "What you need, every default key, how rebinding works in both menus, and how the game picks a quality tier for your machine."
+---
+
+<Card title="Open ochrebound.ibrahimsultan.com" icon="footprints" href="https://ochrebound.ibrahimsultan.com/" horizontal>
+  The Wander edition, free in the browser.
+</Card>
+
+## What you need
+
+| | |
+| :--- | :--- |
+| **Device** | A desktop or laptop computer on Windows, macOS or Linux |
+| **Input** | A physical keyboard, or a standard controller |
+| **Browser** | A current browser with WebGL 2 and WebAssembly (Chrome, Edge, Firefox or Safari) |
+| **Network** | The first visit downloads the game while its opening film plays; later visits reuse the copy your browser keeps |
+
+<Note>
+  Phones and tablets are stopped on the very first frame with a hand-drawn card that offers to copy or share the link for later. Nothing heavy is downloaded. Windows laptops with touch screens are recognised as computers and play normally. [How the gate decides](/web/browsers).
+</Note>
+
+## Default controls
+
+All thirteen play actions can be rebound. Pause is fixed on <kbd>Esc</kbd> (or <kbd>Start</kbd>) so nobody can lock themselves out of the menus.
+
+| Action | Keyboard | Alternate | Controller |
+| :--- | :--- | :--- | :--- |
+| Walk left / right | <kbd>A</kbd> / <kbd>D</kbd> | Arrow keys | Left stick or D-pad |
+| Jump | <kbd>Space</kbd> | | <kbd>A</kbd> / Cross |
+| Climb, enter | <kbd>W</kbd> | <kbd>↑</kbd> | D-pad up |
+| Come down, leave | <kbd>S</kbd> | <kbd>↓</kbd> | D-pad down |
+| Look, read | <kbd>E</kbd> | | <kbd>X</kbd> / Square |
+| Stitch ahead | <kbd>Q</kbd> | Left click | Right bumper |
+| Rest, gaze | <kbd>R</kbd> | | |
+| Beckon | <kbd>C</kbd> | | |
+| Hour of day | <kbd>H</kbd> | | |
+| Viewfinder | <kbd>V</kbd> | | |
+| Field Ledger | <kbd>L</kbd> | <kbd>Tab</kbd> | |
+| Keep a postcard | <kbd>P</kbd> | | <kbd>Y</kbd> / Triangle |
+| Pause (fixed) | <kbd>Esc</kbd> | | Start / Options |
+
+## Rebinding, in either menu
+
+The same ledger of keys appears in two places, and a change in one shows up in the other.
+
+<Tabs>
+  <Tab title="Web Title Options">
+    Open **Options** on the Title Folio before the engine has even loaded. Choose an action, press the new key, and it is saved in the browser at once.
+
+    <Frame caption="The Controls ledger on the title page: binding Jump to a key that Stitch already uses swaps the two.">
+      <img src="/media/ui_controls_web.jpg" alt="The web Title Options controls ledger showing an atomic swap between Jump and Stitch ahead." width="1080" height="675" decoding="async" />
+    </Frame>
+  </Tab>
+  <Tab title="Unity Pause Options">
+    Press <kbd>Esc</kbd> on the street, open **Options**, then **Controls**. The same rows, drawn by the game itself over the paused, sepia-washed street.
+
+    <Frame caption="The in-game Controls ledger over the paused Old Quarter.">
+      <img src="/media/ui_controls_ingame.jpg" alt="The in-game pause menu controls ledger over the sepia-washed street." width="1080" height="675" loading="lazy" decoding="async" />
+    </Frame>
+  </Tab>
+</Tabs>
+
+What the rebinding takes care of, so you do not have to:
+
+- **Conflicts swap.** Give Jump the key Stitch was using and the two trade places in one step. Nothing is ever left unbound.
+- **Reserved keys are refused.** Shift, Caps Lock, the Windows and Command keys and other system shortcuts cannot be bound. Pressing Shift five times opens Windows' Sticky Keys prompt, which is also why the stitch is not on Shift.
+- **Your layout is respected.** Keys are stored by position and labelled for the layout you type on, so AZERTY and QWERTZ players see their own letters.
+- **The world follows.** The small key hints that appear in the street (at a door, a stair, a thing to read) redraw with your new keys at once.
+- **Leaving cancels.** Switching windows in the middle of a rebind cancels it cleanly instead of catching the wrong key.
+
+## Quality tiers
+
+On first launch the game reads your graphics card, memory, threads and battery, and picks one of four tiers. You can override it in Options at any time.
+
+| Tier | Frame cap | Render scale | Film print | Who gets it by default |
+| :--- | :--- | :--- | :--- | :--- |
+| Eco | 30 | 0.65 | Off | Software renderers, small integrated graphics, low battery |
+| Laptop Cool | 45 | 0.80 | Still grain | Integrated graphics, laptops on battery |
+| Balanced | 60 | 0.90 | Full | Dedicated graphics, most Apple Silicon |
+| Painterly High | 60 | 1.00 at native pixels | Full | Dedicated graphics with plenty of memory and threads |
+
+The classifier exists twice, once in the page's JavaScript and once in the game's C#, and a test runs 26 machine profiles through both to prove they always agree. [The full story of the tiers](/web/textures).
+
+<Accordion title="Every option in the menus">
+  **Picture:** quality tier, frame cap (30, 45, 60 or VSync, never uncapped), render scale, film print (full, still grain, off), motion density, a Cool Laptop mode that holds 45 fps and lighter effects.
+
+  **Sound:** master, ambience, world and interface volumes; soundtrack (Original Score, Lo-Fi Ambient, or off); sound captions with a size from 100 to 200 percent.
+
+  **World:** Hour of the Quarter and Basin Wind (Still, Gentle, Brisk, Mountain Gusts).
+
+  **Interface and access:** interface scale from 90 to 130 percent, Reduced Motion, and the controls ledger.
+</Accordion>

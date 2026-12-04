@@ -1,0 +1,18 @@
+# The Ochrebound Field Guide (Mintlify) publishes only the files whitelisted below.
+# Everything else in docs/ (guides, archive exhibits, story canon, milestone logs, research)
+# stays GitHub reading and is never built, searched, or reachable by URL on the site.
+/*
+!/docs.json
+!/index.mdx
+!/style.css
+!/ochre.js
+!/brand/
+!/media/
+!/start/
+!/world/
+!/craft/
+!/web/
+!/contribute/
+
+# Font licences travel with the fonts in Git; the site does not serve them.
+/brand/fonts/*.txt

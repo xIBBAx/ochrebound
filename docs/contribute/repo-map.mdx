@@ -1,0 +1,119 @@
+---
+title: "Repository map"
+description: "Where everything lives in the Ochrebound repository, folder by folder. Open any folder to see inside."
+---
+
+The repository holds the Unity project, the art and web pipelines, the QA tools, and every document, including the source of this guide. Open a folder below to see what it holds.
+
+<Tree>
+  <Tree.Folder name="unity/Ochrebound" defaultOpen>
+    <Tree.Folder name="Assets/Ochrebound" defaultOpen>
+      <Tree.Folder name="Runtime/Core">
+        <Tree.File name="Movement, wind, Verlet cloth, camera focus" />
+        <Tree.File name="Quality tiers, settings domains, saves" />
+        <Tree.File name="No engine references allowed" />
+      </Tree.Folder>
+      <Tree.Folder name="Runtime/Game">
+        <Tree.File name="PlatformerController, ScarfRibbon" />
+        <Tree.File name="World/StitchStep, World/StitchInk" />
+        <Tree.File name="Input/GameControls (13 actions)" />
+        <Tree.File name="Performance/PerformanceGovernor, TextureBudget" />
+        <Tree.File name="Rendering/CinemaPrint, OchreShadowSystem" />
+      </Tree.Folder>
+      <Tree.Folder name="Editor">
+        <Tree.File name="HeroFrameBuilder, MenuBuilder" />
+        <Tree.File name="OchreboundBuild (release settings, BC7 rules)" />
+        <Tree.File name="WebShaderStripping, TypographyAudit" />
+      </Tree.Folder>
+      <Tree.Folder name="Shaders">
+        <Tree.File name="FacadeRelief.hlsl, RevealedFace.hlsl" />
+        <Tree.File name="CinemaPrint.shader, WorldLit.shader" />
+        <Tree.File name="SpriteLitDye.shader, GiantHaze.shader" />
+      </Tree.Folder>
+      <Tree.Folder name="Resources/Shaders">
+        <Tree.File name="OchreStitchHusk, OchreStitchInk" />
+        <Tree.File name="OchreShadowCoverage, OchreShadowComposite" />
+      </Tree.Folder>
+      <Tree.Folder name="Art">
+        <Tree.File name="HeroFrame plates L0 to L5, normals, relief" />
+        <Tree.File name="Character sheets: colour, normals, dye masks" />
+      </Tree.Folder>
+      <Tree.Folder name="Scenes">
+        <Tree.File name="HeroFrame_OldQuarter.unity (shipped)" />
+      </Tree.Folder>
+      <Tree.Folder name="Tests">
+        <Tree.File name="EditMode: 22 files, 156 tests" />
+        <Tree.File name="PlayMode: StitchFrameTests, LiveStreetTests" />
+      </Tree.Folder>
+      <Tree.File name="Fonts: Cormorant Garamond, Newsreader, IBM Plex Sans, Amiri" />
+    </Tree.Folder>
+  </Tree.Folder>
+  <Tree.Folder name="tools">
+    <Tree.Folder name="web">
+      <Tree.File name="webgl_living.html (the page shell)" />
+      <Tree.File name="webgl_site.py (the packager)" />
+      <Tree.File name="tier_check.mjs, loader_check.cjs" />
+      <Tree.File name="menu/tiers.js, menu/tricks.*.css" />
+    </Tree.Folder>
+    <Tree.Folder name="qa">
+      <Tree.File name="docs_media_audit.py, copy_audit.py" />
+      <Tree.File name="motion_gate.py, dye_check.py, type_check.py" />
+      <Tree.File name="border_clip_audit.py, reveal_map.py, release_check.py" />
+    </Tree.Folder>
+    <Tree.Folder name="art">
+      <Tree.File name="paint.py, pack_unity.py, facade_relief.py" />
+      <Tree.File name="shadow_tricks.py, arabic_plates.py" />
+    </Tree.Folder>
+    <Tree.Folder name="anim">
+      <Tree.File name="locomotion.py, retarget.py, ishia_moves.py, kai_moves.py" />
+    </Tree.Folder>
+    <Tree.Folder name="blender">
+      <Tree.File name="maquette_rig.py, render_frames.py" />
+    </Tree.Folder>
+    <Tree.File name="unity.sh (setup, tests, builds from the command line)" />
+    <Tree.File name="verify_all.sh (the full local gate)" />
+  </Tree.Folder>
+  <Tree.Folder name="art">
+    <Tree.File name="spec: JSON for style, characters, places, lighting" />
+    <Tree.File name="source: character rigs and world scenes" />
+    <Tree.File name="incoming: canonical turnarounds and checksums" />
+  </Tree.Folder>
+  <Tree.Folder name="ArtDirection">
+    <Tree.File name="Painted plates, relief sources, occluders" />
+    <Tree.File name="Giants, Titans, acrobat frames, ledgers" />
+  </Tree.Folder>
+  <Tree.Folder name="audio">
+    <Tree.File name="ost: the three themes" />
+    <Tree.File name="MANIFEST.json: CC0 foley provenance" />
+  </Tree.Folder>
+  <Tree.Folder name="captures">
+    <Tree.File name="QA reports and motion telemetry" />
+  </Tree.Folder>
+  <Tree.Folder name="docs">
+    <Tree.File name="This guide: docs.json and the start, world, craft, web, contribute pages" />
+    <Tree.File name="media: 88 curated showcase stills and loops" />
+    <Tree.File name="guides, architecture, archive, story canon" />
+  </Tree.Folder>
+  <Tree.File name="wrangler.jsonc (the game's Worker)" />
+</Tree>
+
+## Three art folders, three jobs
+
+People mix these up, so it is worth saying plainly:
+
+| Folder | Holds | Edit it? |
+| :--- | :--- | :--- |
+| `art/` | Specifications (JSON), rigs, canonical turnarounds | Yes, then re-run the pipeline |
+| `ArtDirection/` | Painted plates, sources for relief and occluders, per-feature ledgers | Yes, it is the authoring space |
+| `unity/.../Art/` | Packed, imported runtime sprites, normals and flipbooks | No. It is generated |
+| `docs/media/` | Compressed showcase stills and loops for the docs and this guide | Only with its manifest |
+
+## Assembly boundaries
+
+| Assembly | Engine | Responsibility |
+| :--- | :--- | :--- |
+| `Ochrebound.Core` | None, by rule | Simulation maths, cloth, tiers, settings, saves, Arabic shaping |
+| `Ochrebound.Game` | URP 2D, Input System, Cinemachine, Timeline | Everything that runs in the scene |
+| `Ochrebound.Editor` | Editor only | Scene builders, importers, the release build |
+| `Ochrebound.Tests.EditMode` | Editor only | Fast tests, mostly against Core |
+| `Ochrebound.Tests.PlayMode` | Runtime | Live street, stitch frames, player-facing checks |

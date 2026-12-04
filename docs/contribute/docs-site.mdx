@@ -1,0 +1,44 @@
+---
+title: "About this guide"
+description: "How the field guide is built, where its pages live, and the rules its writing follows."
+---
+
+This guide is a Mintlify site built from the `docs/` folder of the repository. It reuses the curated images in `docs/media/` directly, so no picture is stored twice.
+
+## What gets published
+
+`docs/.mintignore` works as a whitelist. Only these are published:
+
+| Path | What it is |
+| :--- | :--- |
+| `docs.json` | Navigation, theme, colours, fonts and logos |
+| `index.mdx` | The welcome page |
+| `start/`, `world/`, `craft/`, `web/`, `contribute/` | The five sections |
+| `style.css` | The Ochrebound palette, type and paper texture |
+| `ochre.js` | The hour key, the walked-page thumbprints and the guide's music |
+| `brand/` | The wordmark, the mark and the self-hosted fonts |
+| `media/` | The curated stills and loops, the web copy of the title theme, and the guide's music |
+
+Everything else in `docs/` (the guides, the archive exhibits, the story canon and the milestone logs) is GitHub reading only. It is never built, searched or reachable on the site.
+
+## Preview and check locally
+
+```bash
+npm i -g mint
+cd docs
+mint dev           # local preview on http://localhost:3000
+mint validate      # strict build: fails on errors
+mint broken-links  # every internal link resolves
+```
+
+A push to `main` publishes the site.
+
+## The house style
+
+- **Two colour families, three shades each.** Paper and ink (vellum, walnut, iron-gall) and ochre (wash, burnt ochre, rubric), taken from the game's own manuscript palette.
+- **Four type sizes, two weights.** Cormorant Garamond Bold for page and section titles, IBM Plex Sans for reading, IBM Plex Mono for code and paths. Regular and Bold only.
+- **No motion.** Nothing animates except the game's own captured loops.
+- **Quiet sound, on the reader's terms.** The guide's music fades in only after the reader's first click or key press (browsers never allow sound before that, and a scroll does not count), sits low, pauses in a hidden tab, and stays off once turned off.
+- **Plain words.** No em dashes, no stock marketing phrases, no emoji lists. The same prose audit that guards the repository's Markdown covers these pages.
+- **Spoiler-light.** The guide explains how the world was made and leaves the story for the street.
+- **Every number has a source.** Figures come from the code, the test suites and measurements of the live site.

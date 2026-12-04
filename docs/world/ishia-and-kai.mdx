@@ -1,0 +1,72 @@
+---
+title: "Ishia and Kai"
+description: "Two siblings with identical controls and different souls: how they are drawn, how they walk, and why neither ever moves better than the other."
+---
+
+<Columns cols={2}>
+  <Frame caption="**Ishia Sahar, 14.** Leads with her head and hands and notices every altered sign.">
+    <img src="/media/children/ishia_canonical_sheet.jpg" alt="Ishia's reference sheet: front, side and back views in a teal embroidered tunic, brass goggles and a vermilion scarf, with two face studies." width="1400" height="788" decoding="async" />
+  </Frame>
+  <Frame caption="**Kai Sahar, 16.** Settles his weight first, watches, then turns.">
+    <img src="/media/children/kai_canonical_sheet.jpg" alt="Kai's reference sheet: front, side and back views in a deep-indigo drafting coat and rust scarf, with two face studies." width="1400" height="788" loading="lazy" decoding="async" />
+  </Frame>
+</Columns>
+
+## One body plan, two people
+
+Ishia and Kai share a single movement tuning: the same ground speed of 1.5 metres a second, the same jump arc, the same response to your keys. That is a hard rule of the project. Personality is never allowed to leak into physics, because a player should never feel punished for choosing who to watch.
+
+Everything that tells them apart lives in drawing, timing and cloth.
+
+| | Ishia | Kai |
+| :--- | :--- | :--- |
+| **Height** | 1.50 m | 1.64 m |
+| **Silhouette** | Twin buns with red ribbons, brass goggles, puffed bloomers, two leather pouches, her mother's knitted vermilion scarf | Upright, his father's cut-down deep-indigo drafting coat to mid-calf, a scroll tube, a rust scarf, brass spectacles |
+| **Cadence** | 180 steps a minute, 0.50 m stride | 168 steps a minute, 0.535 m stride |
+| **Habit** | Touches before she reads the label | Maps before he walks |
+| **Cloth** | A live scarf that trails her and whips back when she stitches | Long coat panels that swing with his stride |
+
+## Walking on the ground, not on a clock
+
+Most 2D walk cycles play their drawings at a fixed rate, which makes feet slide whenever speed changes. Here each walk drawing is chosen by how far the child has actually travelled along the ground. While a foot is planted, heel, flat and ball move backward at exactly the walking speed, so the foot stays put on the stone. Measured drift at runtime is at most 0.019 pixels.
+
+<Columns cols={2}>
+  <Frame caption="Ishia: idle, contact, passing and jump apex, on one baseline.">
+    <img src="/media/children/ishia_locomotion_strip.jpg" alt="Four of Ishia's shipped drawings: idle stance, walk contact, walk passing and jump apex." width="1270" height="1151" loading="lazy" decoding="async" />
+  </Frame>
+  <Frame caption="Kai: the same four beats, longer stride, upright coat.">
+    <img src="/media/children/kai_locomotion_strip.jpg" alt="Four of Kai's shipped drawings: idle stance, walk contact, walk passing and jump apex." width="1270" height="858" loading="lazy" decoding="async" />
+  </Frame>
+</Columns>
+
+## From a clay maquette to ink
+
+3D exists in Ochrebound only as a drawing aid. Each child began as a posable maquette, drawn over from a fixed orthographic camera so proportions and costume never drift across hundreds of drawings. The maquettes needed real repair first: their fused hands were replaced with articulated three-joint hands, and their skinning was audited at extreme arm swings until sleeves and coat skirts stopped tearing.
+
+<Frame caption="Kai's maquette in clay, checked pose by pose for tearing at the elbows and the coat skirt before a single drawing was made.">
+  <img src="/media/children/kai_maquette_clay.jpg" alt="Clay renders of Kai's maquette comparing coat and sleeve skinning before and after weight cleanup." width="1400" height="840" loading="lazy" decoding="async" />
+</Frame>
+
+## Three sheets for every drawing
+
+Each child ships as three matching sprite sheets:
+
+1. **Colour**: the gouache painting itself.
+2. **Normals**: so the forge, the oven and the hanging lanterns light the folds of their clothes as they pass.
+3. **Paint class and ink**: a two-channel mask that separates each garment from the pen line, so a dye can recolour a tunic without ever tinting the ink outline.
+
+<Frame caption="Ishia's shipped sheets: colour, normals, and the paint-class and ink mask.">
+  <img src="/media/children/ishia_sprite_breakdown.jpg" alt="Ishia's three sprite atlases: gouache colour, a normal map, and a red and green paint-class and ink mask." width="1376" height="548" loading="lazy" decoding="async" />
+</Frame>
+
+<Note>
+  Kai's coat was first painted in a brown so dark that his own ink lines vanished into it. It was lifted to a true deep indigo, `#2E3A60`, so the drawing inside the coat reads again.
+</Note>
+
+## Together on the street
+
+In the first prototype you chose one sibling and the other stayed off-screen. In the shipped street they walk together: Kai follows Ishia step for step, pauses when she gazes, answers her beckon, and goes home beside her.
+
+<Frame caption="Home film A: Ishia holds up her sketchbook of the aqueducts to a laughing Kai.">
+  <img src="/media/cinematics/anim_home_sketchbook.gif" alt="Animated loop from a home film: Ishia holds up her aqueduct sketchbook and Kai laughs." width="520" height="293" loading="lazy" decoding="async" />
+</Frame>

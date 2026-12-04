@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  
+  <defs>
+    <clipPath id="counter"><ellipse cx="256" cy="258" rx="120" ry="200"/></clipPath>
+  </defs>
+  <rect x="12" y="12" width="488" height="488" rx="64" fill="#f3e9dc"/>
+  <rect x="26" y="26" width="460" height="460" rx="52" fill="none" stroke="#2a1b12" stroke-width="6"/>
+  <path fill="#2a1b12" fill-rule="evenodd"
+        d="M256 44a186 214 0 1 0 0.01 0Z M256 58a120 200 0 1 1 -0.01 0Z"/>
+  <g clip-path="url(#counter)">
+    <circle cx="256" cy="176" r="38" fill="#9a3b22"/>
+    
+    <rect x="100" y="236" width="312" height="190" fill="#2a1b12"/>
+    <path fill="#f3e9dc" d="M159 430V284a25 25 0 0 1 50 0V430Z M231 430V284a25 25 0 0 1 50 0V430Z M303 430V284a25 25 0 0 1 50 0V430Z"/>
+    <path fill="#2a1b12" d="M137 279h26v6h-26Z M205 279h30v6h-30Z M277 279h30v6h-30Z M349 279h26v6h-26Z"/>
+    <path fill="#f3e9dc" d="M40 366C140 374 200 360 256 350C312 340 380 332 472 338L472 520L40 520Z"/>
+    <path fill="#2a1b12" d="M40 352C140 360 200 346 256 336C312 326 380 318 472 324L472 338C380 332 312 340 256 350C200 360 140 374 40 366Z"/>
+  </g>
+</svg>

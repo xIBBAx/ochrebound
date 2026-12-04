@@ -1,0 +1,51 @@
+---
+title: "Six planes of paint"
+description: "How one flat painting becomes a valley with depth: six layers, parallax that never makes you queasy, normal maps for the firelight, and an audit for every hidden gap."
+---
+
+Hand-drawn animated films found the trick long ago: paint the scene on separate sheets of glass, stack them at different distances from the camera, and move them at different speeds. Ochrebound does the same thing with painted plates, then adds two problems the old multiplane camera never had: a player who can stop anywhere, and screens of every shape.
+
+## The stack
+
+Each of the four street panels starts as one painting and is separated into six planes. Each plane scrolls at its own rate relative to the street the children walk on.
+
+<Frame caption="Panel I, taken apart from the sky down to the street, then put back together.">
+  <img src="/media/pipeline/parallax_6plane_exploded.jpg" alt="Six-plane decomposition of Panel I: sky, mountains and Titan, aqueducts and giants, mid-town terraces, the play street, and the assembled frame." width="1376" height="642" decoding="async" />
+</Frame>
+
+| Plane | What it holds | Speed relative to the street |
+| :--- | :--- | :--- |
+| **L0** | Sky | 0.04 |
+| **L1** | Mountains and the Titans | 0.12 |
+| **L2** | Aqueducts and the giants | 0.24 |
+| **L3** | Mid-town terraces | 0.48 |
+| **L4** | The play street | 1.00, locked to the floor |
+| **L5** | Foreground stone and leaves | A little faster than the street, capped at 1.25 |
+
+The cap on the foreground is deliberate. Foreground layers that race past the camera are the fastest way to make a side-scroller feel seasick, so the nearest stone is allowed only a gentle lead over the street.
+
+Distant planes are also drawn smaller, because a layer that moves slowly needs much less painted width to cover the whole walk. A mist and value band on each plane separates near from far the way air does in a real valley.
+
+## Painting what the camera might reveal
+
+Whenever a nearer plane slides faster than the one behind it, it uncovers paint that was never meant to be seen. On a wide monitor, at the very end of the street, that can be a bare patch of nothing.
+
+An automated sweep walked the camera across the entire street at wide aspect ratios and coloured every exposed gap red, so the missing paint behind each layer could be filled. Over eight passes, the exposed area on the sky plane fell from 359,600 pixels to 144, while the street plane was extended cleanly across all four panels.
+
+<Frame caption="Green is original paint, gold is filled-in paint behind the layers, red is an exposed gap. Before and after eight passes.">
+  <img src="/media/pipeline/parallax_reveal_before_after.jpg" alt="Parallax reveal maps comparing exposed red gaps before repair against the filled plates after eight passes." width="1362" height="907" loading="lazy" decoding="async" />
+</Frame>
+
+## Firelight on flat paint
+
+The street has real light sources: the glowing Door, the smith's forge, the bakery's oven, hanging lanterns. They light the children and the stone as you pass. Flat paint cannot catch light, so every street plate carries a matching normal map that tells the renderer which way each painted surface faces. Stone joints, timber rafters, roof tiles and brick arches catch warm bounce light without the ink lines ever breaking.
+
+<Frame caption="Panels I and II: the painted plates and their normal maps.">
+  <img src="/media/pipeline/normal_maps_overview.jpg" alt="Hand-painted play planes for panels I and II beside their tangent-space normal maps." width="1322" height="796" loading="lazy" decoding="async" />
+</Frame>
+
+## Dye without touching the ink
+
+The same idea runs through the clothing. Each character drawing carries a small mask that marks every garment by class and marks the pen line separately. A dye recolours a garment by value transfer, keeping its painted shading, and leaves the ink untouched. The shader samples the mask with four point taps, so the edge between cloth and line stays clean even when the drawing is scaled.
+
+Next: what happens inside the painted doors. [Painted relief and the print](/craft/facade-relief).
