@@ -58,6 +58,12 @@
   --ob-sans: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
   --ob-mono: "IBM Plex Mono", ui-monospace, Menlo, Consolas, monospace;
 
+  /* Mintlify's own font variables point at the self-hosted faces above (same origin, no third-party request) */
+  --default-font-family: var(--ob-sans);
+  --default-mono-font-family: var(--ob-mono);
+  --font-family-body-custom: var(--ob-sans);
+  --font-family-headings-custom: var(--ob-serif);
+
   --sidebar-width: 18.5rem;
   --content-width: 46rem;
 }
