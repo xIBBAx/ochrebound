@@ -56,6 +56,14 @@ namespace Ochrebound.Game.World
             return strength > 0f;
         }
 
+        /// <summary>A stitch sets the body down (World.StitchInk): the ground's own dust, kicked back the way it came
+        /// (toward: +1 it landed going right). strength 0..1 (above 0.7, a puff each side).</summary>
+        public void Kick(float strength, int toward)
+        {
+            if (Dust == null || Body == null) return;
+            if (GroundAt(out var tint, out float s)) Dust.Emit(Body.Position + new Vector2(0f, Body.DepthY), Mathf.Clamp01(strength) * s, toward >= 0 ? 1 : -1, tint);
+        }
+
         void LateUpdate()
         {
             if (Dust == null || Body == null || Body.Model == null || Anim == null || Driver == null) return;

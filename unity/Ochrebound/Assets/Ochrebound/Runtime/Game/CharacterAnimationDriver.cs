@@ -48,6 +48,9 @@ namespace Ochrebound.Game
         public bool Gesturing => gesture != null;
         /// <summary>A scripted path drives the drawing (DepthClimbPath): this clip at this frame, facing this way, instead of
         /// the walk/stand logic (the depth scale and the facing are still applied as always). Null: the normal logic.</summary>
+        /// <summary>A stitch's arrival (World.StitchInk): the whole drawing scaled about her feet, x along the street and y
+        /// up, (1,1) at rest. Set before this LateUpdate; the drawing is never cut or reshaped, only scaled.</summary>
+        [System.NonSerialized] public Vector2 StitchStretch = Vector2.one;
         [System.NonSerialized] public string ForceClip;
         [System.NonSerialized] public float ForceFrame;
         [System.NonSerialized] public int ForceFacing;
@@ -285,7 +288,7 @@ namespace Ochrebound.Game
             float k = 1f - Mathf.Exp(-dt * 9f);
             turnNow += (Mathf.Clamp01(Mathf.Abs(steer) / 0.6f) * 0.035f - turnNow) * k;
             leanNow += (-Mathf.Sign(Body != null && Body.Model != null ? Body.Model.Velocity.X : 0f) * Mathf.Clamp01(Mathf.Abs(steer) / 0.6f) * 1.5f - leanNow) * k;
-            Sprite.transform.localScale = new Vector3(baseScaleX * squeeze * ds * (1f - turnNow), (baseScaleY == 0f ? ls.y : baseScaleY) * ds, ls.z);
+            Sprite.transform.localScale = new Vector3(baseScaleX * squeeze * ds * (1f - turnNow) * StitchStretch.x, (baseScaleY == 0f ? ls.y : baseScaleY) * ds * StitchStretch.y, ls.z);
             Sprite.transform.localRotation = Quaternion.Euler(0f, 0f, leanNow);
             Sprite.flipX = shownFacing < 0;
         }

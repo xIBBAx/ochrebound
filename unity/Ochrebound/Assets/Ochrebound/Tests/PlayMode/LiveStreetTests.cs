@@ -877,11 +877,12 @@ namespace Ochrebound.Tests
         /// edge, past the print shop's front.</summary>
         /// <summary>(2 Dec 2026, owner: "a teleportation speed power ... on multiple clicks the fast teleportation should happen
         /// again and again ... as if the pixels of their body are deteriorating and then coming back") Noor's thimbles: Q
-        /// takes both children a stitch along the street the way the stick points (Stride: 2.5 m since 3 Dec, "slightly shorter"), Kai keeping his place beside her; the
-        /// drawings come apart into cells and back (the sprite hidden meanwhile, whole again after); quick presses chain;
+        /// takes both children a stitch along the street the way the stick points (Stride: 2.5 m since 3 Dec, "slightly shorter"), Kai keeping his place beside her; (4 Dec
+        /// 2026, the cells replaced: StitchInk) where they stood an ink husk is left and a seam snaps shut, with one impact
+        /// frame, while their drawings are whole where they land on the press frame and never hidden; quick presses chain;
         /// the west end's wall stops a stitch at the painting's edge; nothing happens in the pause.</summary>
         [UnityTest]
-        public IEnumerator QStitchesThemAlongInCellsAndQuickPressesChain()
+        public IEnumerator QStitchesThemAlongAndQuickPressesChain()
         {
             yield return Street(22f);
             yield return MenuThenWander();
@@ -901,14 +902,16 @@ namespace Ochrebound.Tests
             Assert.That(Mathf.Abs(ishia.Position.x - kai.Position.x), Is.GreaterThanOrEqualTo(0.84f), "and never lands in her");
             Assert.That(ishia.Contacts.Grounded || ishia.Model.Velocity.Y <= 0f, Is.True, "set down on the stone");
             var sr = ishia.GetComponent<CharacterAnimationDriver>().Sprite;
-            Assert.That(st.IshiaPixels.LiveHidden && sr.color.a == 0f, Is.True, "her drawing is in cells now (the live drawing hidden by its alpha)");
-            Assert.That(sr.forceRenderingOff, Is.False, "never taken out of rendering: shown again it drew a stale sheet page (4 Dec 2026)");
+            Assert.That(sr.forceRenderingOff || sr.color.a < 1f, Is.False, "her drawing is whole where she landed, never hidden");
+            Assert.That(st.IshiaInk.HusksShown, Is.GreaterThanOrEqualTo(1), "the husk of the pose she left");
+            Assert.That(st.IshiaInk.PopFrames, Is.GreaterThanOrEqualTo(1), "one impact frame");
             yield return null;
-            Assert.That(st.IshiaPixels.CellCount, Is.GreaterThan(80), "cut into cells");
+            Assert.That(st.IshiaInk.PopShown, Is.False, "the impact frame is one frame");
             for (float k = 0f; k < 0.6f; k += Time.deltaTime) yield return null;
-            Assert.That(sr.forceRenderingOff || st.IshiaPixels.LiveHidden, Is.False, "whole again");
-            Assert.That(sr.color.a, Is.EqualTo(1f), "her own alpha back exactly");
-            Assert.That(st.IshiaPixels.Active, Is.False);
+            Assert.That(sr.forceRenderingOff || sr.color.a < 1f, Is.False, "whole");
+            Assert.That(st.IshiaInk.HusksShown + st.IshiaInk.SeamsShown, Is.EqualTo(0), "the husk and the seam are gone");
+            Assert.That(st.IshiaInk.Stretch, Is.EqualTo(Vector2.one), "her drawing at rest");
+            Assert.That(st.IshiaInk.Active, Is.False);
             // quick presses: three taps two frames apart all go, one after the other
             float x1 = ishia.Position.x; int s1 = st.Stitches;
             for (int i = 0; i < 3; i++) { yield return Tap(kb.qKey); yield return null; }
@@ -1433,7 +1436,7 @@ namespace Ochrebound.Tests
             Application.logMessageReceived += Hook;
             try
             {
-                int f = 0;
+                int f = 0; bool popLast = false;
                 for (float t = 0f; t < 4f; t += Time.deltaTime, f++)
                 {
                     bool same = t < 1.5f;                                        // phase 1: Q and a click in the same frame
@@ -1457,20 +1460,21 @@ namespace Ochrebound.Tests
                     Assert.That(float.IsNaN(ishia.Position.x) || float.IsNaN(ishia.Position.y) || float.IsNaN(kai.Position.x) || float.IsNaN(kai.Position.y), Is.False, $"finite at {t:0.00} s");
                     Assert.That(ishia.Embedded(ishia.Position), Is.False, $"Ishia never in a wall ({ishia.Position}, {t:0.00} s)");
                     Assert.That(kai.Embedded(kai.Position), Is.False, $"Kai never in a wall ({kai.Position}, {t:0.00} s)");
-                    // (3 Dec 2026, owner: rapid presses must never show broken bodies) after the flood's first press has
-                    // become a chain, both children are drawn whole every frame and no cloud stands as block grain
-                    if (t > 0.2f)
-                    {
-                        Assert.That(st.IshiaPixels.DrawnWhole && st.KaiPixels.DrawnWhole, Is.True, $"both drawn whole in a chain ({t:0.00} s)");
-                        Assert.That(st.IshiaPixels.CloudInBlocks || st.KaiPixels.CloudInBlocks, Is.False, $"no block figure left standing ({t:0.00} s)");
-                    }
+                    // (3 Dec 2026, owner: rapid presses must never show broken bodies; 4 Dec: the cells replaced) from the
+                    // flood's first frame both children are drawn whole every frame (never hidden, never in pieces), the
+                    // husks and seams stay within their pools, and no two impact frames come one after the other
+                    Assert.That(isr.forceRenderingOff || ksr.forceRenderingOff || isr.color.a < 1f || ksr.color.a < 1f, Is.False, $"both drawn whole in a chain ({t:0.00} s)");
+                    Assert.That(st.IshiaInk.HusksShown <= StitchInk.Husks && st.KaiInk.HusksShown <= StitchInk.Husks
+                                && st.IshiaInk.SeamsShown <= StitchInk.Seams && st.KaiInk.SeamsShown <= StitchInk.Seams, Is.True, $"never more husks or seams than the pools hold ({t:0.00} s)");
+                    Assert.That(st.IshiaInk.PopShown && popLast, Is.False, $"never two impact frames in a row ({t:0.00} s)");
+                    popLast = st.IshiaInk.PopShown;
                     if (st.Stitches != lastSeen) { lastSeen = st.Stitches; longest = Mathf.Max(longest, Mathf.Abs(st.LastTravel.x)); Assert.That(st.LastLatencyFrames, Is.EqualTo(0), "on the press's own frame"); }
                 }
                 Release(kb.qKey, queueEventOnly: true); yield return null;
                 Release(mouse.leftButton, queueEventOnly: true); Release(kb.spaceKey, queueEventOnly: true);
                 // no press waits: only the last stitch's cells settle, and nothing stitches after the presses stop
                 atRelease = st.Stitches;
-                for (tail = 0f; tail < 4f && (st.IshiaPixels.Active || st.KaiPixels.Active); tail += Time.deltaTime) yield return null;
+                for (tail = 0f; tail < 4f && (st.IshiaInk.Active || st.KaiInk.Active); tail += Time.deltaTime) yield return null;
                 for (float k = 0f; k < 0.3f; k += Time.deltaTime) yield return null;
             }
             finally { Application.logMessageReceived -= Hook; }
@@ -1479,11 +1483,12 @@ namespace Ochrebound.Tests
             int made = st.Stitches - s0;
             Assert.That(made, Is.GreaterThanOrEqualTo(40), $"every press stitched at once ({made} stitches, refused at walls {st.Refused - r0})");
             Assert.That(st.Coalesced, Is.GreaterThan(d0), "two devices pressing in one frame are one press");
-            Assert.That(st.IshiaPixels.Blinks, Is.GreaterThanOrEqualTo(made - 2), "a chain of presses is drawn as blinks, not cells");
+            Assert.That(st.IshiaInk.Begun, Is.GreaterThanOrEqualTo(made), "every stitch left its husk and seam");
             Assert.That(longest, Is.LessThanOrEqualTo(st.Stride + 1e-3f), "no stitch longer than Stride");
             Assert.That(bad, Is.Empty, "no warning or error in the flood: " + string.Join(" | ", bad));
-            Assert.That(st.IshiaPixels.Active || st.KaiPixels.Active, Is.False, "no stitch still drawing");
-            Assert.That(isr.forceRenderingOff || ksr.forceRenderingOff || st.IshiaPixels.LiveHidden || st.KaiPixels.LiveHidden, Is.False, "both drawings whole");
+            Assert.That(st.IshiaInk.Active || st.KaiInk.Active, Is.False, "no stitch still drawing");
+            Assert.That(isr.forceRenderingOff || ksr.forceRenderingOff, Is.False, "both drawings whole");
+            Assert.That(st.IshiaInk.Stretch == Vector2.one && st.KaiInk.Stretch == Vector2.one, Is.True, "both drawings at rest");
             Assert.That(isr.sharedMaterial == iMat && ksr.sharedMaterial == kMat && isr.color == iCol && ksr.color == kCol, Is.True, "their paint exactly as before");
             foreach (var sc in Object.FindObjectsByType<ScarfRibbon>())
             {
@@ -1529,7 +1534,7 @@ namespace Ochrebound.Tests
             for (float k = 0f; k < 0.8f; k += Time.deltaTime) yield return null;
             Assert.That(ishia.Model.Phase, Is.EqualTo(MovePhase.Grounded), "standing");
             var drv = ishia.GetComponent<CharacterAnimationDriver>();
-            Assert.That(drv.Sprite.forceRenderingOff || StitchStep.Instance.IshiaPixels.LiveHidden, Is.False, "whole");
+            Assert.That(drv.Sprite.forceRenderingOff, Is.False, "whole");
             Assert.That(drv.Sprite.color.a, Is.EqualTo(1f), "her own alpha back exactly");
             Assert.That(drv.Mode, Does.Not.Contain("jump").And.Not.Contain("fall").And.Not.Contain("air"), $"not left in a jump drawing ({drv.Mode})");
             Assert.That(ishia.Embedded(ishia.Position) || kai.Embedded(kai.Position), Is.False);

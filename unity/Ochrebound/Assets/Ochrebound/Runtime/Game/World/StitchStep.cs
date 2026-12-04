@@ -9,11 +9,12 @@ namespace Ochrebound.Game.World
     /// Noor's thimbles (2 Dec 2026, owner: "give ishia and kai a teleportation speed power ... on multiple clicks the fast
     /// teleportation should happen again and again ... as if the pixels of their body are deteriorating and then coming
     /// back"; the story is docs/STORY.md, "The thimbles"). Every press is one stitch: both children are carried Stride
-    /// metres along the street at once, Kai keeping his place beside her, and StitchPixels draws them coming apart into
-    /// the page's grain and back together.
+    /// metres along the street at once, Kai keeping his place beside her, and StitchInk draws the stitch around them: the
+    /// ink husk of the pose they left, the seam that snaps shut behind them, their arrival (their drawings are never
+    /// hidden: they are where they landed on the press frame).
     ///   Presses (owner, 3 Dec 2026: "trigger strictly on Q KeyDown ... resolve the teleport IMMEDIATELY on that exact
     ///   click frame"): every press stitches on the frame it is made, at once, read in Update (never a FixedUpdate later);
-    ///   a stitch still drawing is taken over in that same frame (its cells become the new leaving cloud). Nothing waits,
+    ///   a stitch still drawing is taken over in that same frame (its seam snaps shut, a new husk is left). Nothing waits,
     ///   so nothing fires after the presses stop. At most one press a frame (a click, Q, the pad's right shoulder and a tap
     ///   in one frame are one press).
     ///   Which way: a click toward the side of her it lands on; Q (pad: right shoulder) the way the stick points when the
@@ -23,7 +24,7 @@ namespace Ochrebound.Game.World
     ///   it on stone; shorter if it has to be, at least MinStride, or not at all. From the air too: she lands on the stone
     ///   under the landing, her fall cancelled (the stride runs on at the pace she had).
     ///   When: in the street. A rest (R) or a beckon (C) is let go in the press's frame and the stitch goes in it too (the
-    ///   cells cover the change of pose); the dye-makers' stair, the High Parapet, the laundry arch, a menu, a page, the
+    ///   husk keeps the pose they left); the dye-makers' stair, the High Parapet, the laundry arch, a menu, a page, the
     ///   Viewfinder or the pause take no presses at all; a press that closed a menu is not a stitch (MenuCloseGuard).
     /// Silent: no sound is added (the street's music and sounds are as they were).
     /// </summary>
@@ -34,6 +35,8 @@ namespace Ochrebound.Game.World
         public const float DefaultStride = 2.5f;
         /// <summary>The shortest stitch worth taking (m): less reads as a stumble, not a stitch.</summary>
         public const float MinStride = 0.8f;
+        /// <summary>How hard a stitch yanks the scarf back the way they came (m/s at the tails' tips).</summary>
+        public const float ScarfWhip = 5.5f;
 
         [Header("Reach")]
         [Tooltip("Metres a stitch carries them (the landing may be shorter where a wall or a drop stops it)")]
@@ -62,8 +65,8 @@ namespace Ochrebound.Game.World
         [SerializeField, Range(0.05f, 0.9f)] float stickDeadZone = 0.3f;
 
         [Header("Kai")]
-        [Tooltip("Kai's cells leave this long after hers (s)")]
-        [SerializeField, Range(0f, 0.3f)] float kaiBeat = 0.07f;
+        [Tooltip("Kai's seam, arrival and dust come this long after hers (s); his husk is left at once")]
+        [SerializeField, Range(0f, 0.3f)] float kaiBeat = 0.05f;
         [Tooltip("Kai's landing is looked for this far either side of his place, a step at a time (m)")]
         [SerializeField, Range(0.05f, 0.4f)] float kaiSearchStep = 0.15f;
         [Tooltip("Steps either side tried for Kai's landing")]
@@ -89,13 +92,13 @@ namespace Ochrebound.Game.World
         public string LastWhy => $"pressed way {whyPressed}, stick {whyStick:0.##}, facing {whyFacing} -> {whyWay}";
         public PlatformerController Ishia => ishia;
         public PlatformerController Kai => kai;
-        public StitchPixels IshiaPixels => pi;
-        public StitchPixels KaiPixels => pk;
+        public StitchInk IshiaInk => pi;
+        public StitchInk KaiInk => pk;
 
         PlatformerController ishia, kai;
         CharacterAnimationDriver ishiaDrawing, kaiDrawing;
         Companion kaiCompanion;
-        StitchPixels pi, pk;
+        StitchInk pi, pk;
         ScarfRibbon si, sk;
         CameraFocus focus;
         float freeFor, walkedFor, summaryAt;
@@ -129,25 +132,26 @@ namespace Ochrebound.Game.World
             }
             if (ishia == null) { Debug.LogWarning("[Ochrebound] stitch: Ishia is not in the street"); enabled = false; return; }
             ishiaDrawing = ishia.GetComponent<CharacterAnimationDriver>();
-            pi = Attach(ishia, out si);
-            if (kai != null) { pk = Attach(kai, out sk); kaiCompanion = kai.GetComponent<Companion>(); kaiDrawing = kai.GetComponent<CharacterAnimationDriver>(); }
-            // every press's work readied now (meshes, the shader compiled, every drawing cut into cells over the next frames)
+            pi = Attach(ishia, out si, true);
+            if (kai != null) { pk = Attach(kai, out sk, false); kaiCompanion = kai.GetComponent<Companion>(); kaiDrawing = kai.GetComponent<CharacterAnimationDriver>(); }
+            pi.Partner = pk; if (pk != null) pk.Partner = pi;              // the seams are drawn behind both children
+            // every press's work readied now (pools, both shaders compiled, every drawing measured over the next frames)
             pi.Prewarm(ishiaDrawing != null && ishiaDrawing.Anim != null ? ishiaDrawing.Anim.Art : null);
             if (pk != null) { var kd = kai.GetComponent<CharacterAnimationDriver>(); pk.Prewarm(kd != null && kd.Anim != null ? kd.Anim.Art : null); }
             focus = FindAnyObjectByType<CameraFocus>();
-            Debug.Log($"[Ochrebound] stitch: the thimbles are on (Ishia{(kai != null ? " and Kai" : "")}), {strideMetres} m a stitch, cells {StitchPixels.CellM} m");
+            Debug.Log($"[Ochrebound] stitch: the thimbles are on (Ishia{(kai != null ? " and Kai" : "")}), {strideMetres} m a stitch");
         }
 
-        StitchPixels Attach(PlatformerController b, out ScarfRibbon scarf)
+        StitchInk Attach(PlatformerController b, out ScarfRibbon scarf, bool lead)
         {
             scarf = null;
             foreach (var s in FindObjectsByType<ScarfRibbon>(FindObjectsInactive.Exclude)) if (s != null && s.Body == b) scarf = s;
-            var p = b.GetComponent<StitchPixels>() ?? b.gameObject.AddComponent<StitchPixels>();
-            p.Body = b;
+            var p = b.GetComponent<StitchInk>() ?? b.gameObject.AddComponent<StitchInk>();
+            p.Body = b; p.Lead = lead;
             var d = b.GetComponent<CharacterAnimationDriver>();
+            p.Driver = d;
             p.Sprite = d != null ? d.Sprite : b.GetComponentInChildren<SpriteRenderer>();
-            p.Scarf = scarf != null ? scarf.GetComponent<MeshRenderer>() : null;
-            p.Shadow = b.GetComponentInChildren<GroundShadow>(true);
+            p.Dust = b.GetComponent<FootDust>() ?? b.GetComponentInChildren<FootDust>(true);
             return p;
         }
 
@@ -173,7 +177,7 @@ namespace Ochrebound.Game.World
             if (!told && walkedFor > hintAfterWalking) { told = true; Postcard.Whisper((TouchInput.Active ? "Tap the street" : "Click, or Q") + "  ·  Noor's thimbles carry them a stitch ahead"); }
             if (!ReadPress(out int pressed)) { Summarise(); return; }
             // the press's own frame: a rest or a beckon is let go now, and so is a beat between them (her talking with her
-            // hands, his nod): the cells cover the change of pose; then the stitch
+            // hands, his nod): the husk keeps the pose they left; then the stitch
             if (StreetExpression.Busy) StreetExpression.Leave(immediate: true);
             if (SiblingDirector.Instance != null) SiblingDirector.Instance.Release();
             else { if (ishiaDrawing != null) ishiaDrawing.EndGestureNow(); if (kaiDrawing != null) kaiDrawing.EndGestureNow(); }
@@ -182,7 +186,6 @@ namespace Ochrebound.Game.World
             whyStick = GameControls.Move != null ? GameControls.Move.ReadValue<float>() : 0f;
             LastLatencyFrames = Time.frameCount - pressedFrame;
             if (!Take(way)) Refused++;
-            pi.NotePress(); if (pk != null) pk.NotePress();      // a quick next press is a blink (StitchPixels.RapidWindow)
             Summarise();
         }
 
@@ -280,13 +283,13 @@ namespace Ochrebound.Game.World
                     if (Footing(kai, new Vector2(x, kai.Position.y + move.y), out kTo) && Finite(kTo)) kaiGoes = true;
                 }
             }
-            // the cells leave from where each is drawn now; then the bodies are where the stitch put them
+            // the husks are left where each was drawn last frame; then the bodies are where the stitch put them, this frame
             pi.Begin(move, 0f);
             Vector2 kMove = kaiGoes ? kTo - kai.Position : Vector2.zero;
-            if (kaiGoes) pk.Begin(kMove, kaiBeat);                   // Kai a beat after her
+            if (kaiGoes) pk.Begin(kMove, kaiBeat);                   // Kai's seam and arrival a beat after hers
             ishia.Blink(to);
-            if (si != null) si.Shift(move);
-            if (kaiGoes) { kai.Blink(kTo); if (sk != null) sk.Shift(kMove); }
+            if (si != null) { si.Shift(move); si.Whip(move, ScarfWhip); }
+            if (kaiGoes) { kai.Blink(kTo); if (sk != null) { sk.Shift(kMove); sk.Whip(kMove, ScarfWhip * 0.8f); } }
             if (kaiCompanion != null) kaiCompanion.AfterWarp();       // his stranded / hop memory starts clean
             if (focus != null) focus.Glide();
             Stitches++; LastTravel = move; told = true;
