@@ -106,7 +106,7 @@ namespace Ochrebound.Game
         }
 
         /// <summary>A stitch (World.StitchStep, the thimbles): the body is at p at once, still walking at the pace it
-        /// had (the stride runs on where it lands), nothing carried over vertically. The drawing goes with it; StitchPixels
+        /// had (the stride runs on where it lands), nothing carried over vertically. The drawing goes with it; StitchInk
         /// draws the way between.</summary>
         public void Blink(Vector2 p)
         {

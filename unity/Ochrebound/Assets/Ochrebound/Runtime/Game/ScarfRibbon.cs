@@ -127,6 +127,25 @@ namespace Ochrebound.Game
             lastDrawn += d; lastBody += d;
         }
 
+        /// <summary>A stitch yanks the scarf (World.StitchInk): both tails are given a velocity back the way she came,
+        /// strongest at the tips (m/s at the tip); the ropes' own physics swings them home. Call after Shift.</summary>
+        public void Whip(Vector2 travel, float tipSpeed)
+        {
+            if (a == null || b == null || !(travel.sqrMagnitude > 1e-6f) || !(tipSpeed > 0f)) return;
+            Vector2 v = -travel.normalized * Mathf.Min(tipSpeed, 12f) * Time.fixedDeltaTime;
+            Fling(a, v); Fling(b, v * 0.85f);
+        }
+
+        static void Fling(VerletRope r, Vector2 v)
+        {
+            int n = r.P.Length;
+            for (int i = 1; i < n; i++)
+            {
+                float w = i / (float)Mathf.Max(1, n - 1);
+                r.Prev[i] = new Vec2(r.Prev[i].X - v.x * w, r.Prev[i].Y - v.y * w);
+            }
+        }
+
         static void Carry(VerletRope r, Vector2 pivot, Vector2 move, float k)
         {
             for (int i = 0; i < r.P.Length; i++)

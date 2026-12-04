@@ -2,7 +2,7 @@
 // vignette). It treats the painting, Ishia and Kai, and the giants' video as ONE photographed place:
 //   0  prefilter: the brightest light only (the Door, the forge, lamps, sunlit edges), a quarter of the frame's size
 //   1  blur across, 2  blur down (about 4 px of the full frame: film halation is a narrow bleed, not a bloom)
-//   3  the print: halation spills only onto what is DARKER than the light around it (so lit walls never burn and the
+//   3  the print (first, while a stitch draws, the picture parted along its seam: World.StitchInk): halation spills only onto what is DARKER than the light around it (so lit walls never burn and the
 //      children keep their edges), a print density curve (ends pinned: no white is pushed to clip and no black is
 //      crushed), the giants' laugh felt in the frame (CinemaPrint.Dread: colour drains, the shadows cool, the corners
 //      close in), then fine 35 mm grain at 24 changes a second, strongest in the mid-tones, as a print carries it.
@@ -28,6 +28,30 @@ Shader "Hidden/Ochrebound/CinemaPrint"
         float4 _PrintDread;         // x: giant laugh 0..1, y: Eastern Scar dry air 0..1, z: Sun Hour warmth (-1..+1), w: Sun Hour clarity (-1..+1)
         TEXTURE2D(_PrintHalo);
         TEXTURE2D(_PrintGrain);
+        // a stitch's tear in the air (World.StitchInk sets these globally; x of B is 0 when no stitch is drawing):
+        // A = the seam's two ends (screen uv), B = x: how far each side is parted (px at 1080p, negative as it snaps
+        // shut), y: the reach either side (px at 1080p)
+        float4 _PrintRiftA;
+        float4 _PrintRiftB;
+
+        // the picture either side of the seam parted along its normal, nothing at its ends or on the seam itself
+        float2 RiftWarp(float2 uv)
+        {
+            float k = _PrintScreen.y / 1080.0;
+            float2 p = uv * _PrintScreen.xy;
+            float2 a = _PrintRiftA.xy * _PrintScreen.xy, b = _PrintRiftA.zw * _PrintScreen.xy;
+            float2 seg = b - a;
+            float len2 = max(dot(seg, seg), 1.0);
+            float s = saturate(dot(p - a, seg) / len2);
+            float2 n = normalize(float2(-seg.y, seg.x));
+            float side = dot(p - a, n);
+            float dist = abs(side);
+            float reach = max(_PrintRiftB.y * k, 1.0);
+            float taper = pow(saturate(sin(3.14159265 * s)), 0.6);
+            float prof = smoothstep(0.0, 1.5 * k, dist) * exp(-dist / reach);
+            float push = _PrintRiftB.x * k * prof * taper;
+            return (p - n * sign(side) * push) / _PrintScreen.xy;
+        }
 
         float Luma(float3 c) { return dot(c, float3(0.2126, 0.7152, 0.0722)); }
 
@@ -59,6 +83,7 @@ Shader "Hidden/Ochrebound/CinemaPrint"
         float4 FragPrint(Varyings i) : SV_Target
         {
             float2 uv = i.texcoord;
+            if (_PrintRiftB.x != 0.0) uv = RiftWarp(uv);
             float4 src = SAMPLE_TEXTURE2D_X(_BlitTexture, sampler_LinearClamp, uv);
             float3 lin = src.rgb;
             float dread = _PrintDread.x;
@@ -84,7 +109,7 @@ Shader "Hidden/Ochrebound/CinemaPrint"
             d *= 1 - 0.09 * dread;
             float Lc = saturate(Luma(d));
             d += float3(-0.016, 0, 0.026) * (dread * (1 - Lc) * (1 - Lc));
-            float2 p = (uv - 0.5) * 2; p.x *= _PrintScreen.w;
+            float2 p = (i.texcoord - 0.5) * 2; p.x *= _PrintScreen.w;
             float r = length(p) / sqrt(_PrintScreen.w * _PrintScreen.w + 1);
             d *= 1 - 0.26 * dread * smoothstep(0.45, 1.0, r);
 
@@ -125,7 +150,7 @@ Shader "Hidden/Ochrebound/CinemaPrint"
             }
 
             // grain: screen pixels -> grain texels (the grain keeps its size against the frame's height)
-            float2 gp = uv * _PrintScreen.xy * _PrintScreen.z + _PrintGrainOffset.xy;
+            float2 gp = i.texcoord * _PrintScreen.xy * _PrintScreen.z + _PrintGrainOffset.xy;   // on the print, never in the picture: unparted
             float4 g = (SAMPLE_TEXTURE2D(_PrintGrain, sampler_LinearRepeat, gp / 256.0) - 0.5) / 0.156;
             float Lg = saturate(Luma(d));
             float resp = _PrintGrainOffset.z + (1 - _PrintGrainOffset.z) * pow(saturate(4 * Lg * (1 - Lg)), 0.7);
