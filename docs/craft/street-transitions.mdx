@@ -1,0 +1,65 @@
+---
+title: "No Shift, no slide"
+description: "How the children go home, climb to the top of the valley and come back, with no loading screens, no sliding panels and no keys that fight the operating system."
+---
+
+Two rules shape every way in and out of the street.
+
+<Warning>
+  **No Shift bindings.** Pressing Shift five times on Windows opens the Sticky Keys prompt over the game. The stitch lives on <kbd>Q</kbd>, left click or the right bumper, and Shift cannot be bound at all.
+
+  **No slide transitions.** Nothing in Ochrebound wipes, slides or dissolves into squares like a presentation. The Title Folio uses a plain crossfade, and every threshold in the street is a real movement inside the painting.
+</Warning>
+
+## The secret of the arch and the stair
+
+When Ishia and Kai go home or climb the dye-makers' stair, their **bodies never leave the street**. Physics, colliders and the camera all stay exactly where they were. Only their drawings walk away: over the sill, up the alley, tread by tread, each step drawn a little smaller as it goes deeper into the picture.
+
+That one decision removes a whole class of bugs. There is no second level to load, no physics state to rebuild, no camera to re-seat, and nothing to resynchronise when they come back.
+
+```mermaid actions={false}
+%%{init: {'themeVariables': {'fontFamily': 'IBM Plex Sans', 'fontSize': '14px'}, 'flowchart': {'wrappingWidth': 240, 'nodeSpacing': 30, 'rankSpacing': 34}}}%%
+flowchart TD
+  S["The street keeps the bodies, physics and camera"] --> W["Press W at the arch or the stair"]
+  W --> D["Only the drawings walk away, tread by tread, into the picture"]
+  D --> F["Home: a film of their room. Parapet: a crane up through the fig tree"]
+  F --> R["Press S: the drawings walk back to bodies that never moved"]
+```
+
+## Going home
+
+A small inked <kbd>W</kbd> breathes on the sill when Ishia stands under the laundry arch. Press it and each child walks to the threshold, turns away from you, steps over the sill and climbs the alley stair into the shade under the houses. From the moment their feet cross the sill, the arch's stone ring, the oil jar and the sticks leaning on the jamb are drawn in front of them. Then one of three short films of their room comes up.
+
+<Frame caption="The way home, live.">
+  <img src="/media/living/anim_way_home.gif" alt="Ishia and Kai turning into the laundry arch, climbing the shaded alley steps and fading into their sunlit room." width="560" height="315" decoding="async" />
+</Frame>
+
+## Climbing to the parapet
+
+Nothing marks the dye-makers' stair, except that when Ishia comes close a small inked <kbd>W</kbd> appears near the bottom step and the stair's fireflies gather. Up they go, Kai a couple of steps behind and to her right, fine mortar dust lifting from each tread.
+
+At the top, the camera does one physical move: it rises and tilts down. Every painted plane moves by its own parallax, the street most and the sky least. The rise goes up through the crown of a fig tree, whose nearest leaves sweep past the lens and cover the frame for a moment. Behind that cover the street's painting gives way to the parapet's own, so the valley opens without a cut. The far planes, the aqueduct, the giants and the Titans are the same living objects throughout and never jump.
+
+<Frame caption="Thirteen treads, then the whole Basin.">
+  <img src="/media/living/anim_high_parapet_climb.gif" alt="Ishia and Kai climbing the dye-makers' stair through fig leaves onto the High Parapet." width="560" height="315" loading="lazy" decoding="async" />
+</Frame>
+
+On the parapet the children stand with their backs to you, looking out. Walk left or right and they turn side-on first, then step; stand still and they turn back to the view.
+
+## Quick hands
+
+Each child's way in and way out is a single timeline that can run in either direction. That is what makes rapid presses safe:
+
+- <kbd>S</kbd> anywhere on the way up brings them straight back down from exactly where they are, on the press's own frame.
+- <kbd>W</kbd> anywhere on the way back down turns them round again.
+- <kbd>W</kbd> and <kbd>S</kbd> on the same frame cancel each other.
+- At home, a second <kbd>S</kbd> skips the walk out.
+- <kbd>Esc</kbd> freezes them mid-step, because everything runs on the game's scaled time.
+
+## Walking behind things
+
+The street also has passable depth on the flat. Foreground cut-outs of stone sit above the play plane and sort over the children at exact depths, so they can pass behind the well in Old Kiln Square and climb behind the stair's balustrade without popping. A stone is only drawn over a child while that child is actually behind it, which fixed an early bug where the balustrade's edge cut a straight line through Ishia's hair on the lower flight.
+
+<Frame caption="The occluders that make the arch, the well and the stair passable.">
+  <img src="/media/pipeline/home_arch_occluder_layers.jpg" alt="Three occluder sheets: the laundry arch stone ring and oil jar, the Old Kiln Square well, and the dye-makers' stair balustrade." width="1376" height="635" loading="lazy" decoding="async" />
+</Frame>

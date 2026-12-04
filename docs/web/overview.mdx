@@ -1,0 +1,58 @@
+---
+title: "Web engineering at a glance"
+description: "The measured before and after of shipping a hand-painted Unity game to desktop browsers."
+---
+
+Ochrebound's web edition carries about 370 MB of painted plates, sprite sheets and giant loops. The job was to make that feel instant on a good desktop, stay safe on a modest laptop, and never punish a phone with a download it cannot use. Every figure below was measured against the live site.
+
+## Before and after
+
+<Columns cols={2}>
+  <Card title="30.8 s → 3.0 s" icon="timer">
+    Wait after the opening film on a cold first visit, Painterly High. [Boot](/web/boot)
+  </Card>
+  <Card title="44.6 MB → 22.4 MB" icon="package">
+    The compiled engine, raw. About 8.0 MB on the wire with zstd from Cloudflare's edge. [Boot](/web/boot)
+  </Card>
+  <Card title="96.5 MB → 19.7 MB" icon="image">
+    Video memory for ten painted street plates after BC7 compression was unlocked. [Textures](/web/textures)
+  </Card>
+  <Card title="0 stalls" icon="sliders-horizontal">
+    Loader freezes caused by changing an option, after settings were split into domains. [Settings](/web/settings)
+  </Card>
+  <Card title="4 tiers, 26 of 26" icon="cpu">
+    Quality tiers chosen identically by the page and the engine across 26 machine profiles. [Textures and tiers](/web/textures)
+  </Card>
+  <Card title="0 MB on phones" icon="smartphone">
+    Phones and tablets are stopped on the first frame, before any engine file is requested. [Browsers](/web/browsers)
+  </Card>
+</Columns>
+
+## The whole path, in one picture
+
+```mermaid actions={false}
+%%{init: {'themeVariables': {'fontFamily': 'IBM Plex Sans', 'fontSize': '14px'}, 'flowchart': {'wrappingWidth': 240, 'nodeSpacing': 30, 'rankSpacing': 34}}}%%
+flowchart TD
+  U["Unity 6.6 build: raw wasm, data, loader"] --> P["Packager: data split into 14 gzip parts, CSP hashes, headers"]
+  P --> E["Cloudflare Workers static assets: zstd or brotli at the edge"]
+  E --> G["Frame 0: the mobile gate decides"]
+  G --> T["Title Folio and the shadow loader, on the compositor"]
+  T --> W["WebGL 2 canvas: compiled while the film plays"]
+```
+
+## The principles
+
+1. **Never make the player wait twice.** Anything that can happen during the film happens during the film.
+2. **Ask the browser to do what it is best at.** Edge compression, streaming compilation, native decompression, compositor animation.
+3. **One option changes one thing.** A volume slider cannot touch the graphics; a graphics change cannot touch your keys.
+4. **Decide on the first frame.** The tier, the canvas size and the phone gate are all settled before the engine loads.
+5. **Measure on the live site.** Every number on these pages was taken from production, not from a local build.
+
+## Pages in this section
+
+<Columns cols={2}>
+  <Card title="Booting behind the film" href="/web/boot">Raw wasm, gzip parts, Cache Storage, and the per-tier timings.</Card>
+  <Card title="Textures and tiers" href="/web/textures">BC7 on odd-sized plates, the mip budget, and the hardware classifier.</Card>
+  <Card title="Settings and controls" href="/web/settings">Seven settings domains and the two-way controls ledger.</Card>
+  <Card title="Browsers, phones and safety" href="/web/browsers">The Frame-0 gate, fallbacks, and the content security policy.</Card>
+</Columns>

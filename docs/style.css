@@ -1,0 +1,837 @@
+/* The Ochrebound Field Guide: the game's own manuscript palette and type on top of Mintlify's Maple theme.
+   Two colour families, three shades each:
+     paper and ink   ground / walnut / ink
+     ochre           wash / burnt ochre / rubric (the scarf's terracotta)
+   Four type sizes (14, 16, 24, 36 px), two weights (400, 700). No motion. */
+
+@font-face {
+  font-family: "IBM Plex Sans";
+  src: url("/brand/fonts/ibm-plex-sans-latin-400-normal.woff2") format("woff2");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "IBM Plex Sans";
+  src: url("/brand/fonts/ibm-plex-sans-latin-700-normal.woff2") format("woff2");
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "IBM Plex Sans";
+  src: url("/brand/fonts/ibm-plex-sans-latin-400-italic.woff2") format("woff2");
+  font-weight: 400;
+  font-style: italic;
+  font-display: swap;
+}
+@font-face {
+  font-family: "IBM Plex Mono";
+  src: url("/brand/fonts/ibm-plex-mono-latin-400-normal.woff2") format("woff2");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Cormorant Garamond";
+  src: url("/brand/fonts/cormorant-garamond-latin-700-normal.woff2") format("woff2");
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+}
+
+:root {
+  --ob-ground: #f3e9dc;
+  --ob-walnut: #5e4636;
+  --ob-ink: #2a1b12;
+  --ob-wash: #eadbc3;
+  --ob-ochre: #a8612a;
+  --ob-rubric: #9a3b22;
+  --ob-sun: rgba(214, 160, 80, 0.2);
+
+  --ob-s: 0.875rem;  /* 14 px: navigation, tables, code, captions */
+  --ob-m: 1rem;      /* 16 px: reading text, small headings */
+  --ob-l: 1.5rem;    /* 24 px: section headings */
+  --ob-xl: 2.25rem;  /* 36 px: page titles */
+
+  --ob-serif: "Cormorant Garamond", Georgia, "Times New Roman", serif;
+  --ob-sans: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --ob-mono: "IBM Plex Mono", ui-monospace, Menlo, Consolas, monospace;
+
+  --sidebar-width: 18.5rem;
+  --content-width: 46rem;
+}
+
+html.dark {
+  --ob-ground: #17120e;
+  --ob-walnut: #b9a78f;
+  --ob-ink: #ece1cf;
+  --ob-wash: #271e17;
+  --ob-ochre: #c98a43;
+  --ob-rubric: #e2b56e;
+  --ob-sun: rgba(201, 138, 67, 0.1);
+}
+
+/* ---------- Ambience: paper tooth and a low sun from the upper left (static, never animated) ---------- */
+
+html {
+  background-color: var(--ob-ground) !important;
+}
+body {
+  background: transparent !important;
+}
+
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background:
+    radial-gradient(70rem 42rem at 6% -12%, var(--ob-sun), transparent 62%),
+    url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='240' height='240'><filter id='t'><feTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 0.35  0 0 0 0 0.25  0 0 0 0 0.15  0 0 0 0.07 0'/></filter><rect width='240' height='240' filter='url(%23t)'/></svg>");
+}
+
+html.dark body::before {
+  background:
+    radial-gradient(70rem 42rem at 6% -12%, var(--ob-sun), transparent 62%),
+    url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='240' height='240'><filter id='t'><feTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 0.9  0 0 0 0 0.8  0 0 0 0 0.6  0 0 0 0.035 0'/></filter><rect width='240' height='240' filter='url(%23t)'/></svg>");
+}
+
+#sidebar,
+#navbar > div,
+#navbar [class*="bg-background"] {
+  background-color: transparent !important;
+}
+
+/* ---------- Motion: soft and short, and none at all for readers who ask for less ---------- */
+
+@media (prefers-reduced-motion: no-preference) {
+  html {
+    scroll-behavior: smooth;
+  }
+  #content-area a,
+  #sidebar a,
+  #table-of-contents a,
+  .nav-tabs a,
+  #pagination a,
+  .ob-listen,
+  #search-bar-entry,
+  [role="tab"],
+  #content-area summary,
+  #content-area .card {
+    transition: color 0.2s ease, background-color 0.2s ease, border-color 0.2s ease, opacity 0.2s ease !important;
+  }
+  /* the hour key: afternoon and night cross-fade instead of snapping */
+  html.ob-hour,
+  html.ob-hour body,
+  html.ob-hour *,
+  html.ob-hour *::before {
+    transition: background-color 0.45s ease, color 0.45s ease, border-color 0.45s ease, fill 0.45s ease, stroke 0.45s ease !important;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition: none !important;
+    animation: none !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* pictures keep their shape before they arrive, so nothing below them jumps */
+#content-area img {
+  height: auto;
+  max-width: 100%;
+}
+
+/* the paper sits on its own compositor layer, so scrolling never repaints it */
+body::before {
+  transform: translateZ(0);
+}
+
+/* ---------- Type: families, four sizes, two weights ---------- */
+
+body,
+#content-area,
+#sidebar,
+#navbar,
+#table-of-contents,
+#footer {
+  font-family: var(--ob-sans) !important;
+  color: var(--ob-ink);
+}
+
+code,
+kbd,
+pre,
+pre *,
+[data-component-part="code-block-root"] *,
+.font-mono {
+  font-family: var(--ob-mono) !important;
+}
+
+#content-area *,
+#sidebar *,
+#navbar *,
+#table-of-contents *,
+#footer *,
+#header * {
+  font-weight: 400 !important;
+}
+
+h1,
+h2,
+h3,
+h4,
+h5,
+h6,
+strong,
+b,
+th,
+dt,
+#page-title,
+#content-area h1 *,
+#content-area h2 *,
+#content-area h3 *,
+#content-area h4 *,
+#content-area strong,
+#content-area th,
+#content-area th * {
+  font-weight: 700 !important;
+}
+
+#page-title {
+  font-family: var(--ob-serif) !important;
+  font-size: var(--ob-xl) !important;
+  line-height: 1.15 !important;
+  letter-spacing: 0 !important;
+  color: var(--ob-ink) !important;
+  word-break: normal !important;
+  overflow-wrap: break-word !important;
+}
+
+#content-area h2,
+#content-area h2 * {
+  font-family: var(--ob-serif) !important;
+  font-size: var(--ob-l) !important;
+  line-height: 1.25 !important;
+  letter-spacing: 0 !important;
+  color: var(--ob-ink) !important;
+}
+
+#content-area h3,
+#content-area h3 *,
+#content-area h4,
+#content-area h4 *,
+#content-area h5,
+#content-area h6 {
+  font-family: var(--ob-sans) !important;
+  font-size: var(--ob-m) !important;
+  line-height: 1.5 !important;
+  letter-spacing: 0 !important;
+  color: var(--ob-ink) !important;
+}
+
+#content-area,
+#content-area p,
+#content-area li,
+#content-area .prose,
+#header p,
+#header div {
+  font-size: var(--ob-m) !important;
+  line-height: 1.7 !important;
+}
+
+#header p,
+#header div:not(:has(h1)) {
+  color: var(--ob-walnut) !important;
+}
+
+#content-area p,
+#content-area li,
+#content-area td,
+#content-area dd,
+#content-area .prose {
+  color: var(--ob-ink) !important;
+}
+
+/* small text: navigation, tables, code, captions, keys */
+#sidebar,
+#sidebar *,
+#navbar,
+#navbar *,
+#table-of-contents,
+#table-of-contents *,
+#footer,
+#footer *,
+#content-area table,
+#content-area table *,
+#content-area code,
+#content-area pre,
+#content-area pre *,
+#content-area figcaption,
+#content-area kbd,
+kbd,
+[data-component-part="code-block-root"],
+[data-component-part="code-block-root"] *,
+#search-bar-entry,
+#search-bar-entry * {
+  font-size: var(--ob-s) !important;
+  line-height: 1.6 !important;
+}
+
+#content-area h2 code,
+#content-area h3 code {
+  font-size: inherit !important;
+}
+
+/* eyebrow above the title */
+#header [class*="eyebrow"],
+#header .text-primary,
+#header span {
+  font-size: var(--ob-s) !important;
+}
+
+/* ---------- Colour ---------- */
+
+#content-area a,
+#content-area a * {
+  color: var(--ob-rubric) !important;
+  text-decoration-color: var(--ob-ochre) !important;
+}
+
+#content-area .card,
+#content-area .card * {
+  text-decoration: none !important;
+}
+
+#sidebar a,
+#sidebar a *,
+#sidebar li,
+#table-of-contents a,
+#table-of-contents li,
+#navbar a,
+#navbar a *,
+#footer,
+#footer * {
+  color: var(--ob-walnut) !important;
+}
+
+#sidebar a[aria-current="page"],
+#sidebar a[aria-current="page"] *,
+#sidebar li[data-active="true"] *,
+#table-of-contents a[aria-current="true"],
+#table-of-contents a[data-active="true"],
+#table-of-contents .text-primary,
+#table-of-contents [class*="text-primary"],
+#navbar a[aria-current="page"],
+#navbar a[aria-current="page"] *,
+#navbar [data-active="true"],
+#navbar [data-active="true"] * {
+  color: var(--ob-rubric) !important;
+}
+
+#sidebar h5,
+#sidebar [class*="sidebar-group-header"],
+#sidebar [data-component-part="sidebar-group-header"] {
+  color: var(--ob-ink) !important;
+  font-weight: 700 !important;
+}
+
+/* hairlines: one shade, used sparingly */
+#sidebar,
+#navbar,
+#navbar *,
+#footer,
+#content-area table,
+#content-area tr,
+#content-area td,
+#content-area th,
+[role="tablist"] {
+  border-color: var(--ob-wash) !important;
+}
+
+#sidebar {
+  border-right-color: transparent !important;
+}
+
+/* inline code and keys */
+#content-area :not(pre) > code,
+kbd,
+#search-bar-entry kbd,
+#search-bar-entry span.text-xs {
+  background: var(--ob-wash) !important;
+  color: var(--ob-ink) !important;
+  border: 0 !important;
+  border-radius: 3px !important;
+  padding: 0.05em 0.35em !important;
+  box-shadow: none !important;
+}
+
+/* code blocks: paper wash, ink type, no syntax rainbow */
+[data-component-part="code-block-root"],
+[data-component-part="code-block-root"] > div,
+#content-area pre,
+.code-block-background {
+  background: var(--ob-wash) !important;
+  border: 0 !important;
+  border-radius: 6px !important;
+  box-shadow: none !important;
+}
+[data-component-part="code-block-root"] span,
+#content-area pre code,
+#content-area pre code span {
+  color: var(--ob-ink) !important;
+}
+
+/* cards: a slip of paper, no shadow, square-cornered like a page */
+#content-area .card {
+  background: var(--ob-wash) !important;
+  border: 1px solid transparent !important;
+  border-radius: 6px !important;
+  box-shadow: none !important;
+}
+#content-area a.card:hover,
+#content-area .card:hover {
+  border-color: var(--ob-ochre) !important;
+}
+#content-area .card h2,
+#content-area .card h3,
+#content-area .card [data-component-part="card-title"],
+#content-area .card [data-component-part="card-title"] * {
+  font-family: var(--ob-sans) !important;
+  font-size: var(--ob-m) !important;
+  font-weight: 700 !important;
+  color: var(--ob-ink) !important;
+}
+#content-area .card p,
+#content-area .card [data-component-part="card-content"],
+#content-area .card [data-component-part="card-content"] * {
+  color: var(--ob-walnut) !important;
+}
+
+/* callouts: wash ground, one rule on the left; rubric for the hard invariants */
+#content-area .callout,
+#content-area [data-callout-type] {
+  background: var(--ob-wash) !important;
+  border: 0 !important;
+  border-left: 3px solid var(--ob-ochre) !important;
+  border-radius: 0 6px 6px 0 !important;
+}
+#content-area [data-callout-type="warning"],
+#content-area [data-callout-type="danger"] {
+  border-left-color: var(--ob-rubric) !important;
+}
+#content-area .callout *,
+#content-area [data-callout-type] * {
+  color: var(--ob-ink) !important;
+}
+#content-area [data-callout-type] svg,
+#content-area [data-component-part="callout-icon"] svg {
+  color: var(--ob-ochre) !important;
+}
+#content-area [data-callout-type="warning"] svg,
+#content-area [data-callout-type="danger"] svg {
+  color: var(--ob-rubric) !important;
+}
+
+/* accordions and trees */
+#content-area details,
+#content-area .accordion,
+#content-area .accordion-group {
+  background: transparent !important;
+  border-color: var(--ob-wash) !important;
+  border-radius: 6px !important;
+}
+#content-area details summary,
+#content-area details summary * {
+  color: var(--ob-ink) !important;
+}
+
+/* tabs */
+[role="tablist"] [role="tab"] *,
+[data-component-part="tabs-list"] * {
+  color: var(--ob-walnut) !important;
+}
+[role="tablist"] [role="tab"][aria-selected="true"] *,
+[data-component-part="tabs-list"] [aria-selected="true"] * {
+  color: var(--ob-rubric) !important;
+}
+
+/* search entry and theme switch: rectangles, not pills */
+#search-bar-entry,
+#search-bar-entry-mobile {
+  background: transparent !important;
+  border-radius: 6px !important;
+  box-shadow: inset 0 0 0 1px var(--ob-wash) !important;
+  --tw-ring-color: transparent !important;
+}
+#search-bar-entry,
+#search-bar-entry * {
+  color: var(--ob-walnut) !important;
+}
+[role="group"][aria-label="Theme preference"],
+[role="group"][aria-label="Theme preference"] * {
+  border-radius: 4px !important;
+}
+[role="group"][aria-label="Theme preference"] {
+  border-color: var(--ob-wash) !important;
+}
+
+/* figures: the painted plates sit square on the page */
+#content-area img,
+#content-area video {
+  border-radius: 4px !important;
+}
+#content-area figure figcaption,
+#content-area [data-component-part="frame-caption"],
+#content-area [data-component-part="frame-caption"] * {
+  color: var(--ob-walnut) !important;
+}
+#content-area [data-name="frame"],
+#content-area .frame {
+  background: transparent !important;
+  border-color: var(--ob-wash) !important;
+  border-radius: 6px !important;
+}
+
+/* Mermaid: drawn in the street's own ink and ochre, in both hours */
+[data-component-name="mermaid-container"] svg .node rect,
+[data-component-name="mermaid-container"] svg .node polygon,
+[data-component-name="mermaid-container"] svg .node circle,
+[data-component-name="mermaid-container"] svg .node path,
+[data-component-name="mermaid-container"] svg .cluster rect {
+  fill: var(--ob-wash) !important;
+  stroke: var(--ob-ochre) !important;
+  stroke-width: 1px !important;
+}
+[data-component-name="mermaid-container"] svg .cluster rect {
+  fill: transparent !important;
+}
+[data-component-name="mermaid-container"] svg .nodeLabel,
+[data-component-name="mermaid-container"] svg .nodeLabel *,
+[data-component-name="mermaid-container"] svg .label,
+[data-component-name="mermaid-container"] svg .label *,
+[data-component-name="mermaid-container"] svg .cluster-label *,
+[data-component-name="mermaid-container"] svg text {
+  color: var(--ob-ink) !important;
+  fill: var(--ob-ink) !important;
+  font-weight: 400 !important;
+}
+[data-component-name="mermaid-container"] svg .flowchart-link,
+[data-component-name="mermaid-container"] svg .edgePath path,
+[data-component-name="mermaid-container"] svg path.relation,
+[data-component-name="mermaid-container"] svg line {
+  stroke: var(--ob-ochre) !important;
+}
+[data-component-name="mermaid-container"] svg marker path,
+[data-component-name="mermaid-container"] svg .arrowheadPath,
+[data-component-name="mermaid-container"] svg .arrowMarkerPath {
+  fill: var(--ob-ochre) !important;
+  stroke: var(--ob-ochre) !important;
+}
+[data-component-name="mermaid-container"] svg .edgeLabel,
+[data-component-name="mermaid-container"] svg .edgeLabel *,
+[data-component-name="mermaid-container"] svg .labelBkg {
+  background-color: var(--ob-ground) !important;
+  fill: var(--ob-ground) !important;
+  color: var(--ob-walnut) !important;
+}
+
+/* ---------- The Field Ledger: pages you have walked carry a small ochre thumbprint ---------- */
+
+.ob-print {
+  display: inline-block;
+  flex: none;
+  width: 0.7rem;
+  height: 0.8rem;
+  margin: 0.4rem 0 0 auto;
+  background: var(--ob-ochre);
+  -webkit-mask: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 16'><g fill='none' stroke='black' stroke-width='1.1' stroke-linecap='round'><path d='M7 1.2c3 0 5.3 2.6 5.3 6.3 0 3.4-1.7 6.6-5.3 7.3'/><path d='M7 3.4c1.9 0 3.3 1.7 3.3 4.1 0 2.6-1.2 4.6-3.3 5.1'/><path d='M7 5.6c.9 0 1.3.9 1.3 1.9 0 1.5-.6 2.6-1.6 2.9'/><path d='M7 1.2C4 1.2 1.7 3.8 1.7 7.5c0 2.2.6 4 1.8 5.4'/><path d='M7 3.4C5.1 3.4 3.7 5.1 3.7 7.5c0 1.6.4 2.9 1.2 3.8'/><path d='M5.7 7.5c0-.9.5-1.6 1.3-1.9'/></g></svg>") center / contain no-repeat;
+  mask: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 16'><g fill='none' stroke='black' stroke-width='1.1' stroke-linecap='round'><path d='M7 1.2c3 0 5.3 2.6 5.3 6.3 0 3.4-1.7 6.6-5.3 7.3'/><path d='M7 3.4c1.9 0 3.3 1.7 3.3 4.1 0 2.6-1.2 4.6-3.3 5.1'/><path d='M7 5.6c.9 0 1.3.9 1.3 1.9 0 1.5-.6 2.6-1.6 2.9'/><path d='M7 1.2C4 1.2 1.7 3.8 1.7 7.5c0 2.2.6 4 1.8 5.4'/><path d='M7 3.4C5.1 3.4 3.7 5.1 3.7 7.5c0 1.6.4 2.9 1.2 3.8'/><path d='M5.7 7.5c0-.9.5-1.6 1.3-1.9'/></g></svg>") center / contain no-repeat;
+}
+
+/* sidebar rail: only the page you are on keeps its rule */
+#sidebar a {
+  border-left-color: transparent !important;
+  text-shadow: none !important;
+}
+#sidebar a[aria-current="page"],
+#sidebar li[data-active="true"] > a {
+  border-left-color: var(--ob-rubric) !important;
+}
+#sidebar li[data-active="true"] > a,
+#sidebar li[data-active="true"] > a * {
+  color: var(--ob-rubric) !important;
+}
+
+/* ---------- The Basin theme (opt-in music while reading) ---------- */
+
+.ob-listen {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  font: 400 var(--ob-s) / 1.6 var(--ob-sans) !important;
+  color: var(--ob-walnut) !important;
+  background: transparent;
+  border: 0;
+  padding: 0.25rem 0;
+  cursor: pointer;
+}
+.ob-listen:hover,
+.ob-listen[aria-pressed="true"] {
+  color: var(--ob-rubric) !important;
+}
+.ob-listen:focus-visible {
+  outline: 2px solid var(--ob-ochre);
+  outline-offset: 2px;
+}
+.ob-listen-holder {
+  padding: 1.5rem 1rem 0.5rem;
+}
+.ob-listen-footer {
+  margin-right: auto;
+}
+.ob-listen svg {
+  width: 1rem;
+  height: 1rem;
+  flex: none;
+}
+
+/* ---------- Focus stays visible everywhere ---------- */
+
+a:focus-visible,
+button:focus-visible,
+[role="tab"]:focus-visible,
+summary:focus-visible {
+  outline: 2px solid var(--ob-ochre) !important;
+  outline-offset: 2px !important;
+}
+
+/* ---------- Stragglers: top tabs, table heads, bold text, step numbers, the TOC label ---------- */
+
+.nav-tabs a,
+.nav-tabs a * {
+  color: var(--ob-walnut) !important;
+  font-size: var(--ob-s) !important;
+  font-weight: 400 !important;
+}
+.nav-tabs a[aria-current="page"],
+.nav-tabs a[aria-current="page"] *,
+.nav-tabs a[data-active="true"],
+.nav-tabs a[data-active="true"] *,
+.nav-tabs a.text-primary,
+.nav-tabs a.text-primary * {
+  color: var(--ob-rubric) !important;
+}
+.nav-tabs a [class*="bg-primary"],
+.nav-tabs a span[class*="absolute"][class*="bottom"] {
+  background-color: var(--ob-rubric) !important;
+}
+
+#content-area strong,
+#content-area b,
+#content-area th,
+#content-area th * {
+  color: var(--ob-ink) !important;
+}
+
+[data-component-part="step-number"],
+[data-component-part="step-number"] *,
+[data-component-part="step-indicator"],
+[data-component-part="step-indicator"] * {
+  font-size: var(--ob-s) !important;
+  font-weight: 700 !important;
+  color: var(--ob-ink) !important;
+}
+[data-component-part="step-indicator"] {
+  background: var(--ob-wash) !important;
+  border-color: transparent !important;
+}
+[data-component-part="step-line"],
+.steps [class*="bg-gray"] {
+  background-color: var(--ob-wash) !important;
+}
+
+#table-of-contents h2,
+#table-of-contents h2 *,
+#table-of-contents button,
+#table-of-contents button * {
+  color: var(--ob-ink) !important;
+  font-family: var(--ob-sans) !important;
+  font-size: var(--ob-s) !important;
+  font-weight: 700 !important;
+}
+
+[id^="tree-folder-title"],
+[id^="tree-folder-title"] *,
+#content-area [role="tree"] *,
+#content-area [data-component-name="tree"] * {
+  color: var(--ob-ink) !important;
+}
+#navbar button,
+#navbar button * {
+  color: var(--ob-ink) !important;
+}
+
+/* the sidebar's foot: the title theme sits above "Play Ochrebound" */
+.ob-listen-li {
+  list-style: none;
+  padding: 0.25rem 0 0.25rem 0;
+}
+#sidebar > ul {
+  background: var(--ob-ground) !important;
+  border-color: var(--ob-wash) !important;
+}
+
+/* frames: the painting sits flush, no grid, no tray */
+#content-area [data-name="frame"] {
+  padding: 0 !important;
+  background: transparent !important;
+  border: 0 !important;
+  border-radius: 4px !important;
+  box-shadow: none !important;
+}
+#content-area [data-name="frame"] > div.absolute {
+  display: none !important;
+}
+#content-area [data-name="frame"] > div {
+  border-radius: 4px !important;
+}
+
+/* previous and next: plain text links, no tray */
+#pagination {
+  background: transparent !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+}
+#pagination a {
+  border-radius: 0 !important;
+  border-color: var(--ob-wash) !important;
+}
+#pagination a,
+#pagination a * {
+  color: var(--ob-rubric) !important;
+  background: transparent !important;
+}
+
+/* diagram labels keep the size Mermaid measured them at */
+#content-area [data-component-name="mermaid-container"] svg p,
+#content-area [data-component-name="mermaid-container"] svg span,
+#content-area [data-component-name="mermaid-container"] svg div {
+  font-size: var(--ob-s) !important;
+  line-height: 1.5 !important;
+  margin: 0 !important;
+}
+[data-component-name="mermaid-container"] svg {
+  display: block;
+  margin: 0 auto;
+}
+
+/* ---------- Long text: wrap cleanly, never push past the column ---------- */
+
+/* tables: every column may shrink and wrap, so a table fits its column instead of scrolling sideways */
+#content-area table {
+  table-layout: auto !important;
+  width: 100% !important;
+  min-width: 0 !important;
+}
+#content-area table th,
+#content-area table td {
+  min-width: 0 !important;
+  white-space: normal !important;
+  overflow-wrap: break-word;
+  vertical-align: top;
+}
+@media (max-width: 640px) {
+  #content-area table th,
+  #content-area table td {
+    padding-left: 0.35rem !important;
+    padding-right: 0.35rem !important;
+  }
+  #content-area table th:first-child,
+  #content-area table td:first-child {
+    padding-left: 0 !important;
+  }
+}
+
+/* inline code and long names break inside narrow boxes rather than overflowing them */
+#content-area :not(pre) > code {
+  white-space: normal !important;
+  overflow-wrap: anywhere;
+}
+#content-area p,
+#content-area li,
+#content-area td,
+#content-area [data-callout-type] div {
+  overflow-wrap: break-word;
+}
+
+/* tabs wrap onto a second line on narrow screens instead of running off the edge */
+[data-component-part="tabs-list"],
+#content-area [role="tablist"] {
+  flex-wrap: wrap !important;
+  overflow: visible !important;
+  row-gap: 0.25rem;
+}
+
+/* captions read left to right under their picture, like the text around them */
+#content-area [data-component-part="frame-caption"],
+#content-area figcaption {
+  text-align: left !important;
+  margin-left: 0 !important;
+  margin-right: 0 !important;
+  max-width: none !important;
+}
+
+/* headings break into even lines; paragraphs avoid a single stranded word */
+#page-title,
+#content-area h2,
+#content-area h3 {
+  text-wrap: balance;
+}
+#content-area p,
+#content-area li {
+  text-wrap: pretty;
+}
+
+/* the street's elevation: on a phone it keeps its height and you swipe along the street */
+.ob-pano {
+  width: 100%;
+}
+@media (max-width: 640px) {
+  .ob-pano {
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+  .ob-pano img {
+    height: 200px !important;
+    width: auto !important;
+    max-width: none !important;
+  }
+}
+
+/* captions line up with the left edge of their picture */
+#content-area figcaption,
+#content-area [data-component-part="frame-caption"] {
+  padding-left: 0 !important;
+  padding-right: 0 !important;
+}
+
+/* inline code keeps its padding on both pieces when a long name breaks across lines */
+#content-area :not(pre) > code {
+  padding: 0.05em 0.25em !important;
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+}
+
+/* inline code: the chip's side margin is drawn, not laid out, so a broken name ends exactly at the column edge */
+#content-area :not(pre) > code {
+  padding: 0.05em 0 !important;
+  box-shadow: 0 0 0 0.22em var(--ob-wash) !important;
+  border-radius: 2px !important;
+}

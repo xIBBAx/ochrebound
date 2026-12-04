@@ -14,6 +14,11 @@ Validates:
    - Strict low em-dash budget (<= 2 per doc)
    - Zero banned AI clichés, personal machine paths, or AI vendor names
 4. Unity .meta pairing across tracked files and directories under unity/Ochrebound/Assets/
+5. The Ochrebound Field Guide (the Mintlify site rooted at docs/, published through docs/.mintignore):
+   - Every page in docs/docs.json exists and is published by the .mintignore whitelist
+   - The same anti-slop rules on every guide page, with a zero em-dash budget; vendor names and personal paths in
+     its pages, scripts and styles
+   - Every /media/ reference exists, every image has alt text, every internal link resolves to a page
 """
 import hashlib
 import json
@@ -162,6 +167,122 @@ def check_unity_meta_pairing(errors: list[str]) -> tuple[int, int]:
     return len(tracked), missing + orphans
 
 
+GUIDE_SECTIONS = ["start", "world", "craft", "web", "contribute"]
+GUIDE_EXTRA = ["index.mdx", "docs.json", "style.css", "ochre.js"]
+MAX_EMDASHES_GUIDE = 0
+
+
+def guide_published(rel: str, rules: list[tuple[bool, str]]) -> bool:
+    """Apply docs/.mintignore (gitignore-style, last matching rule wins) to a path relative to docs/."""
+    import fnmatch
+
+    parts = rel.split("/")
+
+    def matches(pat: str) -> bool:
+        anchored = pat.startswith("/")
+        body = pat.strip("/")
+        if pat.endswith("/"):
+            if anchored:
+                return rel.startswith(body + "/")
+            return body in parts[:-1]
+        if anchored:
+            # a pattern that matches a leading directory excludes everything inside it
+            return any(fnmatch.fnmatch("/".join(parts[: i + 1]), body) for i in range(len(parts)))
+        return fnmatch.fnmatch(parts[-1], body)
+
+    ignored = False
+    for negate, pat in rules:
+        if matches(pat):
+            ignored = not negate
+    return not ignored
+
+
+def audit_field_guide(errors: list[str], referenced_media: set[Path]) -> int:
+    """The Field Guide: navigation, publication, prose hygiene, media references, alt text and internal links."""
+    docs = ROOT / "docs"
+    cfg_path = docs / "docs.json"
+    if not cfg_path.exists():
+        return 0
+    cfg = json.loads(cfg_path.read_text(encoding="utf-8"))
+    ignore_path = docs / ".mintignore"
+    rules: list[tuple[bool, str]] = []
+    if ignore_path.exists():
+        for line in ignore_path.read_text(encoding="utf-8").splitlines():
+            line = line.strip()
+            if not line or line.startswith("#"):
+                continue
+            rules.append((line.startswith("!"), line.lstrip("!")))
+    else:
+        errors.append("Field Guide: docs/.mintignore is missing, so every internal doc would be published")
+
+    def nav_pages(node) -> list[str]:
+        out = []
+        if isinstance(node, dict):
+            for k, v in node.items():
+                if k == "pages" and isinstance(v, list):
+                    for item in v:
+                        out.extend([item] if isinstance(item, str) else nav_pages(item))
+                else:
+                    out.extend(nav_pages(v))
+        elif isinstance(node, list):
+            for item in node:
+                out.extend(nav_pages(item))
+        return out
+
+    pages = nav_pages(cfg.get("navigation", {}))
+    page_set = set(pages)
+    for pg in pages:
+        f = docs / f"{pg}.mdx"
+        if not f.exists():
+            errors.append(f"Field Guide: navigation page '{pg}' has no {pg}.mdx")
+        elif rules and not guide_published(f"{pg}.mdx", rules):
+            errors.append(f"Field Guide: navigation page '{pg}.mdx' is excluded by docs/.mintignore")
+
+    files = [docs / x for x in GUIDE_EXTRA if (docs / x).exists()]
+    for sec in GUIDE_SECTIONS:
+        if (docs / sec).exists():
+            files.extend(sorted((docs / sec).rglob("*.mdx")))
+    for f in files:
+        rel = f.relative_to(ROOT).as_posix()
+        text = f.read_text(encoding="utf-8")
+        for pat in FORBIDDEN_PATHS:
+            if pat in text:
+                errors.append(f"Personal path '{pat}' found in {rel}")
+        for m in FORBIDDEN_VENDORS.finditer(text):
+            errors.append(f"Vendor name '{m.group(0)}' found in {rel}")
+        for m in re.finditer(r"""["'(](/media/[^"')\s]+)""", text):
+            target = docs / m.group(1).lstrip("/")
+            if not target.exists():
+                errors.append(f"Field Guide: missing media '{m.group(1)}' referenced in {rel}")
+            else:
+                referenced_media.add(target.resolve())
+        if f.suffix != ".mdx":
+            continue
+        if f.relative_to(docs).as_posix().split("/")[0] in GUIDE_SECTIONS or f.name == "index.mdx":
+            slug = f.relative_to(docs).with_suffix("").as_posix()
+            if slug not in page_set:
+                errors.append(f"Field Guide: {rel} is not in docs.json navigation")
+        em = text.count("\u2014") + text.count("&mdash;")
+        if em > MAX_EMDASHES_GUIDE:
+            errors.append(f"Field Guide: em-dash count ({em} > {MAX_EMDASHES_GUIDE}) in {rel}")
+        for pat, label in BANNED_CLICHES:
+            m = re.search(pat, text, flags=re.I)
+            if m:
+                errors.append(f"Banned cliché '{label}' ('{m.group(0)}') found in {rel}")
+        no_code = strip_code(text)
+        for m in re.finditer(r"<img\b([^>]+)>", no_code, flags=re.I | re.S):
+            alt = re.search(r'\balt="([^"]*)"', m.group(1))
+            if not alt or not alt.group(1).strip():
+                errors.append(f"Field Guide: image without alt text in {rel}")
+        for m in re.finditer(r"(?<!!)\[[^\]]+\]\((/[^)\s#]*)(#[^)\s]*)?\)|href=\"(/[^\"#]*)(#[^\"]*)?\"", no_code):
+            link = (m.group(1) or m.group(3) or "").rstrip("/")
+            if link.startswith("/media/") or link == "":
+                continue
+            if link.lstrip("/") not in page_set:
+                errors.append(f"Field Guide: broken internal link '{link}' in {rel}")
+    return len(files)
+
+
 def main():
     errors: list[str] = []
     warnings: list[str] = []
@@ -244,6 +365,9 @@ def main():
             if not target.exists():
                 errors.append(f"Broken relative link '{h}' in {rel_doc}")
 
+    # 2b. The Field Guide (Mintlify) pages, config, script and style
+    guide_files = audit_field_guide(errors, referenced_media)
+
     # 3. Inspect every file in docs/media/
     media_files = sorted(p for p in MEDIA_DIR.rglob("*") if p.is_file()) if MEDIA_DIR.exists() else []
     by_sha: dict[str, list[str]] = defaultdict(list)
@@ -300,7 +424,7 @@ def main():
     unity_entries, meta_issues = check_unity_meta_pairing(errors)
 
     print(
-        f"Docs audited: {len(all_docs)} (em-dashes: {total_emdashes}) | "
+        f"Docs audited: {len(all_docs)} (em-dashes: {total_emdashes}) | Field Guide files: {guide_files} | "
         f"Media files: {len(media_files)} ({total_bytes/1024/1024:.2f} MB, referenced: {len(referenced_media)}) | "
         f"Unity tracked Assets entries: {unity_entries} (meta issues: {meta_issues})"
     )

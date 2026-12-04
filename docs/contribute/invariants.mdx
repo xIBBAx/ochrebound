@@ -1,0 +1,62 @@
+---
+title: "The hard rules"
+description: "The invariants every change must keep. Each one exists because breaking it once cost something real."
+---
+
+<Warning>
+  These are not style preferences. A change that breaks one of them does not ship, however good it looks.
+</Warning>
+
+<AccordionGroup>
+  <Accordion title="Ishia and Kai move identically" defaultOpen>
+    One shared movement tuning for both children. Personality belongs in drawing, cadence, silhouette and cloth, never in physics.
+  </Accordion>
+  <Accordion title="No Shift, no slide transitions">
+    The stitch stays on <kbd>Q</kbd>, left click or the right bumper; Shift is never bindable, because five presses open Windows' Sticky Keys. Nothing wipes, slides or pixel-dissolves; the Title Folio keeps its plain crossfade.
+  </Accordion>
+  <Accordion title="One option, one domain">
+    Changing an option notifies only its own settings domain. A volume never re-resolves the tier; a tier never touches audio or keys.
+  </Accordion>
+  <Accordion title="Core stays engine-free">
+    `Ochrebound.Core` has no engine references. Unity types stay out of `Runtime/Core/`.
+  </Accordion>
+  <Accordion title="WebGL 2 safe, budget aware">
+    Street shaders compile for WebGL 2: no compute shaders, explicit texture levels inside loops whose exit varies. Respect the BC7 rules and keep the children's sheets exempt from the mip budget.
+  </Accordion>
+  <Accordion title="Every .meta has its asset, every asset its .meta">
+    Never move or rename Unity assets outside the editor without moving their `.meta` files with them. CI checks every pair.
+  </Accordion>
+  <Accordion title="Bindings are stored by stable slot names">
+    Never persist Unity's runtime action IDs. The page and the game share one map keyed by readable slot names.
+  </Accordion>
+  <Accordion title="Nothing in view is ever cut in half">
+    No giant, flipbook or prop silhouette may end in a flat cut at a frame or plane edge.
+  </Accordion>
+  <Accordion title="Generated art is regenerated, not hand-edited">
+    Change the specification in `art/spec/` and re-run the pipeline.
+  </Accordion>
+  <Accordion title="Plain words for players">
+    Player-facing copy is short, plain and checked. No stock marketing language, no placeholders, no shouting.
+  </Accordion>
+  <Accordion title="Never weaken a check to pass it">
+    No skipped tests, relaxed thresholds, silenced errors or empty catch blocks. An error that is caught is logged. Fix the cause.
+  </Accordion>
+</AccordionGroup>
+
+## Before a pull request
+
+```bash
+python3 -I tools/qa/docs_media_audit.py
+python3 -I tools/qa/copy_audit.py
+python3 -I tools/art/arabic_plates.py --check
+node tools/web/tier_check.mjs
+```
+
+If you touched C#, shaders, scenes or anything under `unity/Ochrebound/`, also run:
+
+```bash
+tools/unity.sh test edit
+tools/unity.sh test play
+```
+
+Keep pull requests to one fix, one system or one documentation change, and understand every line you submit.

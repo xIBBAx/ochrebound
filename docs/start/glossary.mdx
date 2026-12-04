@@ -1,0 +1,50 @@
+---
+title: "Glossary"
+description: "The words you will meet in the game and in this guide, from the Basin's own names to the engine's."
+---
+
+## In the world
+
+| Word | Meaning |
+| :--- | :--- |
+| **The Ochre Basin** | The valley where the game is set, ringed by mountains and crossed by two tiers of aqueduct |
+| **The Old Quarter** | The playable stretch of town: four painted panels of street, about sixty metres end to end |
+| **Ishia Sahar** | Fourteen, curious, leads with her head and hands; wears her mother's vermilion scarf and brass goggles |
+| **Kai Sahar** | Sixteen, watchful, measures before he steps; wears his father's cut-down indigo drafting coat |
+| **Comma** | A cat at the presshouse who sleeps on whichever page matters most |
+| **The colossi** | Two giants along the aqueducts (the King and the Queen) and two Titans in the mountains (Orom-Bael and Ashkar-Dun) |
+| **Ochrebound** | Someone who has learned a thing properly and sworn to teach it. [The full story](/start/name) |
+| **The thumbprint** | The ochre mark that shows a person has checked a piece of work |
+| **Noor's thimbles** | Two small brass thimbles that let Ishia and Kai stitch along the street |
+| **The Field Ledger** | The children's notebook of places walked, opened with <kbd>L</kbd> |
+| **The Title Folio** | The quiet sepia title page that opens every visit |
+| **The golden breath** | The warm fade between the opening film and the first step on the street |
+| **Wander** | The open, story-free edition that is playable today |
+
+## In the paint
+
+| Word | Meaning |
+| :--- | :--- |
+| **Plate** | One painted panel of the street, separated into depth layers |
+| **Planes L0 to L5** | The six depth layers of a plate, from sky (L0) to foreground stone (L5). [Six planes of paint](/craft/six-planes) |
+| **Occluder** | A cut-out of foreground stone that sorts in front of the children so they can walk behind it |
+| **Relief** | Real recessed depth inside four painted openings. [Painted relief](/craft/facade-relief) |
+| **The print** | `CinemaPrint`, the final pass that makes paint, drawings and giants read as one photographed place |
+| **Husk** | The ink-and-ochre shell a stitch leaves where a child stood. [The stitch](/craft/stitch-ink) |
+| **Seam** | The jagged ink line a stitch draws between where a child was and where they landed |
+
+## In the engine
+
+| Word | Meaning |
+| :--- | :--- |
+| `HeroFrame_OldQuarter` | The shipped Unity scene that holds the whole street |
+| `Ochrebound.Core` | The engine-free C# assembly for movement maths, cloth, quality tiers, settings and saves |
+| `Ochrebound.Game` | The Unity runtime: characters, world, shaders, menus, audio |
+| `SettingsDomain` | The flags that keep one changed option from disturbing unrelated systems. [Settings](/web/settings) |
+| `StitchStep` / `StitchInk` | What a stitch does and what a stitch looks like |
+| `FacadeRelief.hlsl` | The shader that ray-marches depth inside painted openings |
+| `OchreShadowSystem` | One merged shadow pass for every figure, so shadows never double up |
+| `TextureBudget` | Per-tier texture memory rules for the web build. [Textures](/web/textures) |
+| Tier | One of four quality levels: Eco, Laptop Cool, Balanced, Painterly High |
+| BC7 | A GPU block-compression format that keeps painted plates at a quarter of their raw memory |
+| `.wasm` / `.data` | The compiled engine and the packed game content the browser downloads |

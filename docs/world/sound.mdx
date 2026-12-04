@@ -1,0 +1,58 @@
+---
+title: "Sound and score"
+description: "Three original themes, one shared loudness, a music handover locked to within milliseconds, and real recorded foley timed to the drawings."
+---
+
+The sound follows the same restraint as the paint: warm acoustic instruments, real recordings, and nothing louder than it needs to be.
+
+## Listen
+
+This is the title theme, **The Colossus Rests**, as it plays on the Title Folio. A lighter web copy is used here; the game streams its own.
+
+<audio controls preload="none" aria-label="The Colossus Rests, the Ochrebound title theme">
+  <source src="/media/audio/the_colossus_rests.mp4" type="audio/mp4" />
+  <source src="/media/audio/the_colossus_rests.webm" type="audio/webm" />
+</audio>
+
+The guide has quiet music of its own as well. It fades in on your first click or key press and plays on while you read and scroll; **Music** at the foot of the sidebar (or the page, on a phone) turns it off, and the guide remembers.
+
+## The themes
+
+| Theme | Where it plays | Length | Loudness |
+| :--- | :--- | :--- | :--- |
+| **The Colossus Rests** | The Title Folio and Options | 2:38, loops at 2:37.8 | -16.5 LUFS, peak -4.7 dBTP, 0 clipped samples |
+| **The Old Quarter** | The street | 2:38, loops at 2:35.9 | -16.5 LUFS, peak -3.4 dBTP, 0 clipped samples |
+| **Beyond the Cloud Citadel** | The opening teaser | 1:00, plays once | Full dynamic bed, fading into the street |
+
+All three are mastered to one shared loudness, so moving from the title to the film to the street never makes you reach for the volume. Loop points were cut by hand with a five-millisecond fade in and an eighty-millisecond fade out, so neither loop clicks when it comes round. There is also a Lo-Fi Ambient soundtrack option in the menu for players who prefer it.
+
+<Frame caption="Peak and RMS envelopes decoded from the three shipped masters.">
+  <img src="/media/audio/ost_waveform_lufs.png" alt="Waveform envelopes of The Colossus Rests, The Old Quarter and Beyond the Cloud Citadel." width="1360" height="620" decoding="async" />
+</Frame>
+
+## The handover nobody hears
+
+When you click **Wander**, the browser starts the music at once, under the film, long before the game engine exists. Later the engine wakes up and has to take the music over. Early builds simply restarted it from the top, and you could hear the seam.
+
+The shipped handover works like a relay baton:
+
+```mermaid actions={false}
+%%{init: {'themeVariables': {'fontFamily': 'IBM Plex Sans', 'fontSize': '14px'}, 'flowchart': {'wrappingWidth': 240, 'nodeSpacing': 30, 'rankSpacing': 34}}}%%
+flowchart TD
+  A["The page plays the theme with Web Audio"] --> B["The engine decodes its own copy, silently"]
+  B --> C["The page sends its exact playback position"]
+  C --> D["The engine aligns its playhead in up to four steps"]
+  D --> E["Locked within 3 to 16 ms"]
+  E --> F["350 ms crossfade from page to engine"]
+```
+
+The page holds its volume steady for 400 ms while the engine lines up. Measured against an uninterrupted recording, the result is within 0.2 dB in loudness and 0.98 in spectral similarity: no restart, no hitch in tempo.
+
+## Foley
+
+Every real-world sound is a CC0 recording, with its source, author and exact trim points kept in the repository's audio manifest.
+
+- **Three buses.** Ambience (a valley wind bed that rises with the wind), World (footsteps on stone and timber, the press lever, a mallet, lantern creaks, the colossi's distant footfalls around 50 Hz) and Interface (paper-and-ink menu cues). Each has its own slider.
+- **Footsteps on the drawing.** A footstep sound plays on the exact drawing where a boot meets the ground, not on a timer.
+- **Wind you can hear arrive.** A hanging lantern creaks only when a gust actually reaches its position in the street.
+- **No added noise for spectacle.** The stitch is silent. Its look carries it.

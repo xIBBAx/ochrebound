@@ -1,0 +1,63 @@
+---
+title: "The shadow acrobat"
+description: "The waiting screen's seven tricks: 431 ink drawings of Ishia, played by the browser's compositor so they never stutter while the engine compiles."
+---
+
+<Frame caption="Speed vault, front flip and twist flip, under the breathing Titan.">
+  <img src="/media/live_acrobat_loader.gif" alt="The shadow Ishia loader performing a speed vault, a front flip and a twist flip on the warm ochre waiting screen." width="520" height="260" decoding="async" />
+</Frame>
+
+Most of the time you never see it: the engine is ready before the opening film ends. When a slower machine needs longer, a small ink shadow of Ishia runs along a walkway and clears whatever is in her way. The hard part is not drawing her. It is keeping her moving while the browser is busy compiling a 22 MB game engine on the same page.
+
+## Seven obstacles, seven tricks
+
+| Obstacle | Trick |
+| :--- | :--- |
+| A parapet | Speed vault |
+| A baker's table | Slide |
+| A stone bench | Kong vault |
+| A trough | Running front flip |
+| An iron bar | Underbar swing |
+| A potter's cart | Dive and roll |
+| A pile of rubble | Twist flip |
+
+The whole loop runs 36.2 seconds: a stretch of running, then a trick, then running again, and never the same trick twice in a row.
+
+## Her own drawing, not a stick figure
+
+The first loader was a geometric acrobat with rigid limbs and a stiff ponytail. It was rejected for not being Ishia. The shipped acrobat starts from her approved runner, a twelve-drawing stride, and every trick was developed from that same sprint. That keeps the figure, her ponytail and her terracotta scarf the same drawing throughout, at exactly twice the runner's resolution.
+
+Every frame of every trick goes through one cleanup pipeline:
+
+1. Separate ink from scarf, with a strict ink curve so the props' dark bricks never merge into her.
+2. Turn the shape into a distance map (every pixel knows how far it is from her outline), then cut it back to a clean edge with one pixel of smoothing, so every edge is crisp.
+3. Keep only two colours: iron-gall ink and terracotta.
+4. Match the runner's own scale, ground line, 28 degree lean and centre column.
+
+Cuts between running and a trick land late, just before take-off, on whichever stride drawing matches best. Two blended drawings each way smooth the join, at blend weights chosen so that no limb ever thins away mid-step.
+
+## Timed to the display, not the page
+
+Each drawing is held for whole display refreshes, which is the difference between smooth and jittery on a 60 Hz screen:
+
+| Phase | Each drawing lasts |
+| :--- | :--- |
+| The run's stride | 50 ms (3 refreshes) |
+| The approach | 66.7 ms (4 refreshes, drawn on twos) |
+| The trick itself | 33.3 ms (2 refreshes, drawn on ones) |
+| Hang time at the top | 50 ms on the three highest drawings |
+| The landing | 66.7 ms |
+
+## The secret: the compositor does the work
+
+Every part of the scene (her drawings, the stones, the obstacles, the dust, her shadow) is a Web Animation that changes only `transform` and `opacity`, all locked to one start time. Browsers can run that kind of animation on the compositor thread, away from the main thread. So when the engine takes over the main thread to compile, Ishia keeps running at the display's own refresh rate.
+
+<Info>
+  A related trap that was found and fixed: animation layers parked at opacity zero can be culled or stacked into a faint "ghost runner". No layer is ever hidden by opacity. An idle one shows an empty cell or steps off its window instead.
+</Info>
+
+## Considerate by default
+
+- **Reduced Motion.** If your system asks for less motion, she holds her ready crouch instead of flipping.
+- **Small machines.** Her 431 drawings decode to about 50 MB of image memory, so on a machine reporting under 4 GB she simply runs, as she always has.
+- **Never restarted by an option.** The loader sits in its own sandbox. Changing a volume or a key on the title page cannot freeze or restart her ([why](/web/settings)). A live check of 17 cases, run under the site's strict content security policy, guards it.

@@ -1,0 +1,173 @@
+{
+  "$schema": "https://mintlify.com/docs.json",
+  "theme": "maple",
+  "name": "Ochrebound Field Guide",
+  "description": "The field guide to Ochrebound: a hand-painted 2D adventure in the sunlit Old Quarter of the Ochre Basin. How to play, how the world was painted, and how it runs in a browser.",
+  "colors": {
+    "primary": "#9A3B22",
+    "light": "#E2B56E",
+    "dark": "#9A3B22"
+  },
+  "logo": {
+    "light": "/brand/wordmark-light.svg",
+    "dark": "/brand/wordmark-dark.svg",
+    "href": "/"
+  },
+  "favicon": "/brand/mark.svg",
+  "fonts": {
+    "heading": {
+      "family": "Cormorant Garamond",
+      "source": "/brand/fonts/cormorant-garamond-latin-700-normal.woff2",
+      "format": "woff2",
+      "weight": 700
+    },
+    "body": {
+      "family": "IBM Plex Sans",
+      "source": "/brand/fonts/ibm-plex-sans-latin-400-normal.woff2",
+      "format": "woff2",
+      "weight": 400
+    }
+  },
+  "appearance": {
+    "default": "system"
+  },
+  "background": {
+    "color": {
+      "light": "#F3E9DC",
+      "dark": "#17120E"
+    }
+  },
+  "icons": {
+    "library": "lucide"
+  },
+  "styling": {
+    "eyebrows": "section",
+    "codeblocks": "system"
+  },
+  "navbar": {
+    "primary": {
+      "type": "button",
+      "label": "Play Ochrebound",
+      "href": "https://ochrebound.ibrahimsultan.com/"
+    }
+  },
+  "navigation": {
+    "tabs": [
+      {
+        "tab": "Start here",
+        "groups": [
+          {
+            "group": "Start here",
+            "pages": [
+              "index",
+              "start/tour",
+              "start/play",
+              "start/name",
+              "start/glossary"
+            ]
+          }
+        ]
+      },
+      {
+        "tab": "The world",
+        "groups": [
+          {
+            "group": "The Basin",
+            "pages": [
+              "world/street",
+              "world/ishia-and-kai",
+              "world/colossi",
+              "world/hours"
+            ]
+          },
+          {
+            "group": "Film and sound",
+            "pages": [
+              "world/films",
+              "world/sound"
+            ]
+          },
+          {
+            "group": "Field notes",
+            "pages": [
+              "world/before",
+              "world/postmortem"
+            ]
+          }
+        ]
+      },
+      {
+        "tab": "Behind the ink",
+        "groups": [
+          {
+            "group": "Gameplay",
+            "pages": [
+              "craft/stitch-ink",
+              "craft/street-transitions",
+              "craft/loader"
+            ]
+          },
+          {
+            "group": "Paint and light",
+            "pages": [
+              "craft/six-planes",
+              "craft/facade-relief"
+            ]
+          },
+          {
+            "group": "Margins",
+            "pages": [
+              "craft/secrets"
+            ]
+          }
+        ]
+      },
+      {
+        "tab": "Web engineering",
+        "groups": [
+          {
+            "group": "Web engineering",
+            "pages": [
+              "web/overview",
+              "web/boot",
+              "web/textures",
+              "web/settings",
+              "web/browsers"
+            ]
+          }
+        ]
+      },
+      {
+        "tab": "Contributors",
+        "groups": [
+          {
+            "group": "Contributors",
+            "pages": [
+              "contribute/repo-map",
+              "contribute/setup",
+              "contribute/build-deploy",
+              "contribute/testing",
+              "contribute/invariants",
+              "contribute/docs-site"
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "footer": {
+    "socials": {
+      "website": "https://ibrahimsultan.com/"
+    }
+  },
+  "search": {
+    "prompt": "Search the field guide"
+  },
+  "errors": {
+    "404": {
+      "redirect": false,
+      "title": "This page was never inked",
+      "description": "The street goes on without it. Try [search](/) or start again at the [field guide](/)."
+    }
+  }
+}

@@ -1,9 +1,9 @@
 {
   "repository": "xIBBAx/ochrebound",
   "generated_utc": "2026-12-04",
-  "asset_count": 88,
-  "total_bytes": 43630540,
-  "total_mb": 41.61,
+  "asset_count": 92,
+  "total_bytes": 49312732,
+  "total_mb": 47.03,
   "assets": [
     {
       "path": "docs/media/hero_street.jpg",
@@ -972,6 +972,54 @@
       "width": 1280,
       "height": 340,
       "size_bytes": 31698
+    },
+    {
+      "path": "docs/media/audio/the_colossus_rests.mp4",
+      "exhibit": "field-guide",
+      "title": "The Colossus Rests (title theme), web copy for the Field Guide's Sound page",
+      "provenance": "Transcoded from audio/ost/ochrebound_menu_theme.ogg (AAC 64 kbps, metadata stripped)",
+      "status": "shipped",
+      "media_type": "audio",
+      "width": 0,
+      "height": 0,
+      "duration_s": 157.8,
+      "size_bytes": 1302535
+    },
+    {
+      "path": "docs/media/audio/field_guide_ambience.mp4",
+      "exhibit": "field-guide",
+      "title": "Ochre and Stone, the Field Guide's own ambient reading music",
+      "provenance": "Original instrumental cue generated for the Field Guide from a written Ochrebound brief, chosen by measured listening, then levelled, faded for looping and encoded (AAC 64 kbps)",
+      "status": "shipped",
+      "media_type": "audio",
+      "width": 0,
+      "height": 0,
+      "duration_s": 176.0,
+      "size_bytes": 1450258
+    },
+    {
+      "path": "docs/media/audio/the_colossus_rests.webm",
+      "exhibit": "field-guide",
+      "title": "The Colossus Rests (title theme), Opus web copy for browsers without AAC",
+      "provenance": "Transcoded from audio/ost/ochrebound_menu_theme.ogg (Opus 64 kbps, metadata stripped)",
+      "status": "shipped",
+      "media_type": "audio",
+      "width": 0,
+      "height": 0,
+      "duration_s": 157.81,
+      "size_bytes": 1467188
+    },
+    {
+      "path": "docs/media/audio/field_guide_ambience.webm",
+      "exhibit": "field-guide",
+      "title": "Ochre and Stone, Opus copy of the Field Guide's reading music for browsers without AAC",
+      "provenance": "The same levelled cue as field_guide_ambience.mp4, encoded to Opus 56 kbps",
+      "status": "shipped",
+      "media_type": "audio",
+      "width": 0,
+      "height": 0,
+      "duration_s": 176.01,
+      "size_bytes": 1462211
     }
   ]
 }

@@ -1,0 +1,61 @@
+---
+title: "Postmortem"
+description: "What went right and what went wrong, written in the shape game developers have long used to look back on a release."
+---
+
+For decades game developers have written up their releases the same way: a box of project facts, five things that went right, five things that went wrong. It is an honest format, because it forces the second list. This is Ochrebound's, at the Wander edition.
+
+| Project data | |
+| :--- | :--- |
+| **Developer** | Ibrahim Sultan, independent |
+| **Edition** | Wander, live on the web |
+| **Platform** | Desktop and laptop browsers with WebGL 2 |
+| **Engine** | Unity 6.6, 2D Universal Render Pipeline, custom HLSL |
+| **Delivery** | Static files on Cloudflare Workers |
+| **Built across** | 20 November to 4 December 2026, 186 commits to this build |
+| **Visual rebuilds** | Four, before the shipped street |
+| **Automated tests** | 156 EditMode tests, PlayMode street suites, and content checks on every push |
+
+## What went right
+
+<Steps>
+  <Step title="Measuring instead of squinting">
+    The things that make a 2D game feel cheap are usually invisible in a single screenshot: a foot that skates, a seam that shows at one screen width, a giant whose hand is cut flat at the frame edge. Each got a number and a check. Foot drift is held under 0.02 pixels. An audit swept the camera across the street at wide aspect ratios and drove exposed gaps behind the paint from 359,600 pixels down to 144.
+  </Step>
+  <Step title="One rule for light">
+    A warm sun from the upper left, cool indigo shade, gouache on paper. Every plate, every drawing and every giant obeys it, and one final film-print pass binds three different art pipelines into one photographed place.
+  </Step>
+  <Step title="Keeping the engine out of the maths">
+    Movement, cloth, quality tiers, settings and saves live in a C# assembly that is not allowed to reference the engine at all. That is why most of the tests run without loading a single scene.
+  </Step>
+  <Step title="Hiding the wait inside the film">
+    Instead of a loading bar after the film, the game downloads and compiles during it. The wait after the film fell from 30.8 seconds to about 3.
+  </Step>
+  <Step title="Saying no">
+    A whole working prototype town was deleted because it looked sterile. A finished pixel teleport was thrown away because it looked like a slide transition. The daylight title page was cut because it spent the street's colour too early.
+  </Step>
+</Steps>
+
+## What went wrong
+
+<Steps>
+  <Step title="Four rebuilds in ten days">
+    The look changed four times before it settled. Each rebuild taught something real. One painted reference frame, agreed before any building, would have shortened the road.
+  </Step>
+  <Step title="Expecting scripts to paint">
+    Two whole eras tried to make the town procedurally. Procedural paint proved the depth model and still lacked a human hand. The street only came alive when it was illustrated.
+  </Step>
+  <Step title="Giants walking through stone">
+    Mountain-sized figures behind arcades and in front of ridges broke depth in ways that only showed on certain frames. The border and occlusion audits that now guard every giant asset should have existed before the first one was imported.
+  </Step>
+  <Step title="Platforms that fail quietly">
+    The engine silently left ten painted plates uncompressed in the web build (96.5 MB of video memory instead of 19.7). Pressing Shift five times opened a Windows accessibility prompt. Browser automation reported a hidden tab as visible. None of these threw an error; each was found by measuring.
+  </Step>
+  <Step title="The story ran ahead of the game">
+    The full story is written, with its chapters, its lessons and its ending. The game you can play today is the street. Closing that gap is the next chapter of work.
+  </Step>
+</Steps>
+
+<Note>
+  Every number on this page comes from the project's own audits and live measurements. The full chronology, with captures from each era, is in [Worlds that came before](/world/before).
+</Note>
