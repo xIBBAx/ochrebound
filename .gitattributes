@@ -17,6 +17,8 @@
 *.otf     filter=lfs diff=lfs merge=lfs -text
 *.fbx     filter=lfs diff=lfs merge=lfs -text
 *.glb     filter=lfs diff=lfs merge=lfs -text
+# README showcase media stays directly in Git so GitHub renders it without spending LFS bandwidth.
+docs/media/** !filter !diff !merge -text
 # Unity YAML merges as text.
 *.unity   text eol=lf merge=unityyamlmerge
 *.prefab  text eol=lf merge=unityyamlmerge
