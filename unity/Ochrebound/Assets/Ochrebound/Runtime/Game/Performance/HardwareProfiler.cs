@@ -56,7 +56,8 @@ namespace Ochrebound.Game.Performance
             public bool batteryKnown, onBattery, lowBattery;
             public int tabs = 1;
             public int pressure;
-            public bool memPressure, ctxLost;
+            public bool memPressure, ctxLost, noBptc, smallMaxTex;
+            public int maxTex;
         }
 
 #if UNITY_WEBGL && !UNITY_EDITOR
@@ -82,6 +83,7 @@ namespace Ochrebound.Game.Performance
                 BatteryKnown = w.batteryKnown, OnBattery = w.onBattery, LowBattery = w.lowBattery,
                 SameOriginTabs = Math.Max(1, w.tabs), PressureLevel = Math.Max(0, Math.Min(3, w.pressure)),
                 MemoryPressure = w.memPressure, ContextLostBefore = w.ctxLost,
+                NoBptc = w.noBptc, SmallMaxTex = w.smallMaxTex,
             };
             hz = w.hz > 20f && w.hz < 400f ? w.hz : 60f;
             cpu = w.cores > 0 ? $"{w.cores} threads" : "unknown";
@@ -109,6 +111,7 @@ namespace Ochrebound.Game.Performance
                 BatteryKnown = profile.BatteryKnown, OnBattery = profile.OnBattery, LowBattery = profile.LowBattery,
                 SameOriginTabs = profile.SameOriginTabs, PressureLevel = profile.PressureLevel,
                 MemoryPressure = profile.MemoryPressure, ContextLostBefore = profile.ContextLostBefore,
+                NoBptc = profile.NoBptc, SmallMaxTex = profile.SmallMaxTex,
             };
             // Baseline hardware tier without transient environment contention (allows PressureAdvisor to step back up when load clears)
             var baseProfile = profile;

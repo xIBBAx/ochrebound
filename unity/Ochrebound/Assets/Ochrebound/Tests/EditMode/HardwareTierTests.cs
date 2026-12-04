@@ -308,6 +308,21 @@ namespace Ochrebound.Tests
 
             var lost = rtx; lost.ContextLostBefore = true;
             Assert.That(HardwareClassifier.Classify(lost), Is.EqualTo(QualityTier.LaptopCool), "recovering from WebGL context loss caps cooler");
+
+            var noBptc = rtx; noBptc.NoBptc = true;
+            Assert.That(HardwareClassifier.Classify(noBptc), Is.EqualTo(QualityTier.LaptopCool), "missing EXT_texture_compression_bptc caps Auto at Laptop Cool");
+
+            var smallTex = rtx; smallTex.SmallMaxTex = true;
+            Assert.That(HardwareClassifier.Classify(smallTex), Is.EqualTo(QualityTier.LaptopCool), "4K MAX_TEXTURE_SIZE caps Auto at Laptop Cool");
+
+            // Firefox & Safari omit navigator.deviceMemory (SystemMemoryMB == 0): must not falsely penalize dedicated / Apple Silicon
+            Assert.That(HardwareClassifier.Classify(Web("ANGLE (NVIDIA, NVIDIA GeForce RTX 4080 Direct3D11)", 16, 0, -1)), Is.EqualTo(QualityTier.PainterlyHigh), "Firefox RTX without deviceMemory stays Painterly High");
+            Assert.That(HardwareClassifier.Classify(Web("Apple M3 Pro", 12, 0, -1)), Is.EqualTo(QualityTier.PainterlyHigh), "Apple M3 Pro without deviceMemory gets Painterly High");
+            Assert.That(HardwareClassifier.Classify(Web("Apple GPU", 8, 0, -1)), Is.EqualTo(QualityTier.Balanced), "Safari Apple GPU (8 cores) gets Balanced");
+
+            Assert.That(Ochrebound.Game.Performance.TextureBudget.LimitFor(QualityTier.PainterlyHigh, noBptc: true), Is.EqualTo(1), "missing BC7 forces mipmap limit 1 to neutralize 4x RGBA32 fallback");
+            Assert.That(Ochrebound.Game.Performance.TextureBudget.LimitFor(QualityTier.PainterlyHigh, smallMaxTex: true), Is.EqualTo(1), "4K max texture limit forces mipmap limit 1 so 8192 planes fit");
+            Assert.That(Ochrebound.Game.Performance.TextureBudget.LimitFor(QualityTier.PainterlyHigh), Is.EqualTo(0), "capable desktop keeps full mip 0 on Painterly High");
         }
 
         [Test]

@@ -13,24 +13,31 @@
   // the web shows the image the owner sees in Unity (QualityTiers.cs EditorReferenceWidth; Auto never supersamples)
   const EDITOR_WIDTH = 3840, MAX_SUPERSAMPLE = 2;
 
-  // p: { cores, memMB, gpu, webTier (-1 unknown) } as the browser reports them
+  // p: { cores, memMB, gpu, webTier (-1 unknown), noBptc, smallMaxTex } as the browser reports them
   function classify(p) {
     const g = String(p.gpu || "").toLowerCase(), has = (k) => g.indexOf(k) >= 0;
     if (has("swiftshader") || has("llvmpipe") || has("softpipe") || has("basic render") || has("software adapter") || has("mesa offscreen") || has("microsoft basic"))
       return { tier: 0, why: "software renderer" };
     const arc = has("intel arc") || has("intel(r) arc") || has(" arc(tm)");
-    const integrated = !arc && ((has("intel") && (has("hd graphics") || has("uhd") || has("iris") || has("xe graphics") || has("(r) graphics")))
+    const apple = has("apple m1") || has("apple m2") || has("apple m3") || has("apple m4") || has("apple m5") || has("apple gpu");
+    const integrated = !arc && !apple && ((has("intel") && (has("hd graphics") || has("uhd") || has("iris") || has("xe graphics") || has("(r) graphics")))
       || has("radeon(tm) graphics") || has("radeon graphics") || has("vega 3") || has("vega 6") || has("vega 8") || has("vega 10") || has("vega 11") || has("radeon(tm) r"));
     const dedicated = has("geforce") || has("rtx") || has("gtx") || has("quadro") || has("radeon rx") || has("radeon pro") || arc || (has("nvidia") && !has("tegra"));
+    const roomyMem = p.memMB === 0 || p.memMB >= 8192;   // Firefox & Safari omit navigator.deviceMemory (0 = unknown, not < 8 GB)
     let tier, why;
     if (integrated) {
       const weak = (p.cores > 0 && p.cores <= 4) || (p.memMB > 0 && p.memMB <= 4096);
       tier = weak ? 0 : 1; why = weak ? "integrated graphics, few threads or little memory" : "integrated graphics";
+    } else if (apple) {
+      const pro = has("pro") || has("max") || has("ultra") || p.cores >= 10;
+      if (pro && roomyMem) { tier = 3; why = "Apple Silicon graphics"; }
+      else if (p.cores >= 8 || p.cores === 0) { tier = 2; why = "Apple Silicon graphics"; }
+      else { tier = 1; why = "Apple Silicon graphics"; }
     } else if (dedicated) {
-      if (p.cores >= 8 && p.memMB >= 8192) { tier = 3; why = "dedicated graphics, plenty of memory and threads"; }
+      if (p.cores >= 8 && roomyMem) { tier = 3; why = "dedicated graphics, plenty of memory and threads"; }
       else { tier = 2; why = "dedicated graphics"; }
     } else {
-      tier = p.cores >= 8 && p.memMB >= 8192 ? 2 : 1; why = "graphics not identified";
+      tier = p.cores >= 8 && roomyMem ? 2 : 1; why = "graphics not identified";
     }
     if (p.webTier >= 0) {
       const cap = Math.max(0, Math.min(3, p.webTier));
@@ -39,10 +46,12 @@
     return applyEnvironment(tier, why, p);
   }
 
-  // Live battery, open-tab, Compute Pressure / LoAF contention, heap pressure & context-recovery caps
+  // Live battery, open-tab, Compute Pressure / LoAF contention, heap pressure, GPU texture capability & context-recovery caps
   // (lockstep parity with Runtime/Core/Performance/QualityTiers.cs HardwareClassifier.ApplyEnvironment).
   function applyEnvironment(tier, why, p) {
     let t = tier, r = why || "";
+    if (p.noBptc && t > 1) { t = 1; r += ", no BC7 hardware compression"; }
+    if (p.smallMaxTex && t > 1) { t = 1; r += ", 4K texture size limit"; }
     if (p.batteryKnown && p.lowBattery && t > 0) { t = 0; r += ", low battery"; }
     else if (p.batteryKnown && p.onBattery && t > 1) { t = 1; r += ", on battery"; }
     const tabs = p.tabs | 0;

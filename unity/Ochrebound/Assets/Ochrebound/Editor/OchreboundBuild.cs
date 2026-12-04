@@ -155,15 +155,38 @@ namespace Ochrebound.EditorTools
                 var t = AssetDatabase.LoadAssetAtPath<Texture2D>(path);
                 Debug.Log($"Ochrebound web plane {path.Substring(path.IndexOf("HeroFrame"))}: {t.width}x{t.height} {t.format}");
             }
-            PlayerSettings.WebGL.compressionFormat = WebGLCompressionFormat.Gzip;
-            PlayerSettings.WebGL.decompressionFallback = true;
-            PlayerSettings.WebGL.dataCaching = true;
+            WebTextures();
+            // The release player (4 Dec 2026, Unity's "Deploy a Web application" and "Optimize your Web build"; measured on
+            // the host first): no decompression fallback (the loader then never decompresses on the main thread, and the
+            // engine's code is compiled by the page with WebAssembly.compileStreaming and handed over by instantiateWasm).
+            // The files come out uncompressed and tools/web/webgl_site.py packs them for the host: Cloudflare's edge encodes
+            // the engine's code itself (zstd for Chrome, brotli otherwise; measured: it double-encodes any file that was
+            // already compressed, whatever Content-Encoding _headers sets), and the data goes up as gzip parts the page
+            // inflates with the browser's own DecompressionStream (which offers no brotli in Chrome 158). Disk Size with LTO,
+            // the IL2CPP size code generation, High managed stripping (the game's assemblies kept whole by link.xml: the page
+            // calls them by name), engine code stripped, no debug symbols, WebAssembly 2023 (native exceptions, no
+            // overhead; Chrome 91+, Firefox 89+, Safari 16.4+). The page keeps the build in Cache Storage itself, so the
+            // loader's own IndexedDB cache is off.
+            PlayerSettings.WebGL.compressionFormat = WebGLCompressionFormat.Disabled;
+            PlayerSettings.WebGL.decompressionFallback = false;
+            PlayerSettings.WebGL.dataCaching = false;
             PlayerSettings.WebGL.nameFilesAsHashes = true;
             PlayerSettings.WebGL.exceptionSupport = WebGLExceptionSupport.ExplicitlyThrownExceptionsOnly;
+            PlayerSettings.WebGL.debugSymbolMode = WebGLDebugSymbolMode.Off;
+            PlayerSettings.WebGL.wasm2023 = true;
+            PlayerSettings.stripEngineCode = true;
+            var web = UnityEditor.Build.NamedBuildTarget.WebGL;
+            PlayerSettings.SetManagedStrippingLevel(web, ManagedStrippingLevel.High);
+            PlayerSettings.SetIl2CppCodeGeneration(web, UnityEditor.Build.Il2CppCodeGeneration.OptimizeSize);
+            WebCodeOptimization("DiskSizeLTO");
+            EditorUserBuildSettings.development = false;
             PlayerSettings.WebGL.initialMemorySize = 256;
             PlayerSettings.WebGL.maximumMemorySize = 4096;
             PlayerSettings.WebGL.memoryGrowthMode = WebGLMemoryGrowthMode.Geometric;
             PlayerSettings.WebGL.template = "APPLICATION:Minimal";
+            Debug.Log($"Ochrebound web player: compression {PlayerSettings.WebGL.compressionFormat}, fallback {PlayerSettings.WebGL.decompressionFallback}, " +
+                      $"stripping {PlayerSettings.GetManagedStrippingLevel(web)}, il2cpp {PlayerSettings.GetIl2CppCodeGeneration(web)}, wasm2023 {PlayerSettings.WebGL.wasm2023}, " +
+                      $"symbols {PlayerSettings.WebGL.debugSymbolMode}, exceptions {PlayerSettings.WebGL.exceptionSupport}");
             var r = BuildPipeline.BuildPlayer(new BuildPlayerOptions
             {
                 scenes = new[] { HeroFrameBuilder.ScenePath },
@@ -173,6 +196,88 @@ namespace Ochrebound.EditorTools
             });
             Debug.Log($"Ochrebound WebGL living build: {r.summary.result}, {r.summary.totalSize / (1024 * 1024)} MB, {r.summary.totalTime}");
             if (r.summary.result != BuildResult.Succeeded) EditorApplication.Exit(1);
+        }
+
+        /// <summary>The web player's code optimization (UnityEditor.WebGL.UserBuildSettings.codeOptimization, in the WebGL
+        /// platform's own editor assembly): set by name, so this file compiles whatever platform the editor targets.</summary>
+        static void WebCodeOptimization(string level)
+        {
+            var t = System.Type.GetType("UnityEditor.WebGL.UserBuildSettings, UnityEditor.WebGL.Extensions");
+            var p = t?.GetProperty("codeOptimization", System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Static);
+            if (p == null) { Debug.LogError("Ochrebound web player: UserBuildSettings.codeOptimization not found (is the WebGL platform installed?)"); EditorApplication.Exit(1); return; }
+            p.SetValue(null, System.Enum.Parse(p.PropertyType, level));
+            Debug.Log($"Ochrebound web player: code optimization {p.GetValue(null)}");
+        }
+
+        /// <summary>The street's painted sprites that the web build would upload uncompressed (RGBA32 — including NPOT sprites
+        /// where DefaultTexturePlatform is CompressedHQ + Automatic, which Unity's automatic importer leaves raw RGBA32 unless
+        /// WebGL explicitly requests a block format) are block-compressed with BC7 at best quality, as the painted planes already
+        /// are (WorldPainterly.WebFormat): a quarter of the memory and upload. Only where a block format can go on the web (both
+        /// sides a multiple of 4); never a texture read as data (masks, dye classes, normal or flow fields, relief and depth maps).
+        /// Hero character sheets (Ishia and Kai) also opt out of globalTextureMipmapLimit so Eco/Laptop Cool slash background
+        /// VRAM without softening the children's ink linework.</summary>
+        static void WebTextures()
+        {
+            var deps = AssetDatabase.GetDependencies(HeroFrameBuilder.ScenePath, true);
+            int changed = 0, left = 0, heroes = 0;
+            long bytesBefore = 0, bytesAfter = 0;
+            foreach (var path in deps)
+            {
+                if (!path.StartsWith("Assets/Ochrebound/Art/") && !path.StartsWith("Assets/Ochrebound/Resources/Atmosphere/")) continue;
+                if (!(AssetImporter.GetAtPath(path) is TextureImporter ti)) continue;
+                if (ti.textureType != TextureImporterType.Sprite && ti.textureType != TextureImporterType.Default) continue;
+                string name = System.IO.Path.GetFileNameWithoutExtension(path).ToLowerInvariant();
+                bool isData = System.Text.RegularExpressions.Regex.IsMatch(name, @"(^|_)(m|n)$|mask|flow|motion|relief|depth|normal|noise|class");
+                // Keep hero character sheets sharp under Eco/Laptop Cool's globalTextureMipmapLimit = 1 (small VRAM cost, crisp faces/ink)
+                if ((path.StartsWith("Assets/Ochrebound/Art/Characters/Ishia/") || path.StartsWith("Assets/Ochrebound/Art/Characters/Kai/"))
+                    && !name.EndsWith("_m"))
+                {
+                    if (!ti.ignoreMipmapLimit)
+                    {
+                        ti.ignoreMipmapLimit = true;
+                        ti.SaveAndReimport();
+                        heroes++;
+                    }
+                    continue;
+                }
+                if (isData) continue;
+                var w = ti.GetPlatformTextureSettings("WebGL");
+                // Skip explicit non-BC7 WebGL overrides (e.g. DXT5Crunched, RG16, RGBA32 data maps)
+                if (w.overridden && w.format != TextureImporterFormat.BC7) continue;
+                var tex = AssetDatabase.LoadAssetAtPath<Texture2D>(path);
+                if (tex == null) continue;
+                bool raw = tex.format == TextureFormat.RGBA32 || tex.format == TextureFormat.ARGB32
+                    || tex.format == TextureFormat.RGB24 || tex.format == TextureFormat.BGRA32
+                    || ti.textureCompression == TextureImporterCompression.Uncompressed;
+                if (!raw) continue;
+                ti.GetSourceTextureWidthAndHeight(out int tw, out int th);
+                if (tw * th < 256 * 256) continue;
+                if (tw % 4 != 0 || th % 4 != 0)
+                {
+                    left++;
+                    Debug.Log($"Ochrebound web textures: {path} {tw}x{th} ({tex.format}) stays uncompressed (a block format needs both sides a multiple of 4)");
+                    continue;
+                }
+                long before = UnityEngine.Profiling.Profiler.GetRuntimeMemorySizeLong(tex);
+                var def = ti.GetDefaultPlatformTextureSettings();
+                bool isPot = (tw & (tw - 1)) == 0 && (th & (th - 1)) == 0;
+                // Unity WebGL refuses to block-compress mipmapped NPOT textures (lower mips leave multiples of 4) and silently
+                // falls back to RGBA32 (5.3x larger). These 2D painted sprites render near 1:1, so disabling mipmaps on NPOT
+                // multiple-of-4 textures unlocks real hardware BC7 without altering aspect ratio or dimensions.
+                if (!isPot && ti.mipmapEnabled) ti.mipmapEnabled = false;
+                w.overridden = true;
+                w.format = TextureImporterFormat.BC7;
+                w.compressionQuality = 100;
+                w.maxTextureSize = Mathf.Max(def.maxTextureSize, ti.maxTextureSize);
+                ti.SetPlatformTextureSettings(w);
+                ti.SaveAndReimport();
+                var afterTex = AssetDatabase.LoadAssetAtPath<Texture2D>(path);
+                long after = afterTex != null ? UnityEngine.Profiling.Profiler.GetRuntimeMemorySizeLong(afterTex) : before / 4;
+                bytesBefore += before; bytesAfter += after;
+                changed++;
+                Debug.Log($"Ochrebound web textures: {path} {tw}x{th} {tex.format} -> {(afterTex != null ? afterTex.format.ToString() : "BC7")} ({before / 1048576.0:F1} -> {after / 1048576.0:F1} MB)");
+            }
+            Debug.Log($"Ochrebound web textures: {changed} painted sprites block-compressed for the web ({bytesBefore / 1048576.0:F1} -> {bytesAfter / 1048576.0:F1} MB, saved {(bytesBefore - bytesAfter) / 1048576.0:F1} MB), {left} left uncompressed (non-multiple-of-4 sizes), {heroes} hero character sheets exempt from mip limit");
         }
     }
 }
