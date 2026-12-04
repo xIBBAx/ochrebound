@@ -101,7 +101,23 @@ namespace Ochrebound.Tests
                 var s = k.Ink.Stretch;
                 Assert.That(Mathf.Abs(s.x * s.y - 1f), Is.LessThan(1e-3f), $"{label} f{f}: {k.Name}'s arrival keeps the drawing's area ({s})");
                 Assert.That(s.x >= 0.8f && s.x <= 1.25f && s.y >= 0.8f && s.y <= 1.25f, Is.True, $"{label} f{f}: {k.Name}'s arrival within its keys ({s})");
-                if (k.Scarf != null) Assert.That(k.Scarf.forceRenderingOff, Is.False, $"{label} f{f}: {k.Name}'s scarf is never hidden");
+                if (k.Scarf != null)
+                {
+                    Assert.That(k.Scarf.forceRenderingOff, Is.False, $"{label} f{f}: {k.Name}'s scarf is never hidden");
+                    // the scarf is drawn on the drawn neck, on every frame: its root at the knot of the drawing shown now, under
+                    // the same arrival stretch about the same feet (4 Dec 2026, live: unstretched, it stood 0.17 m above her
+                    // collar on the press frame; rooted at the physics step's knot, 0.10-0.17 m off it one walking frame in three)
+                    var drv = k.Body.GetComponent<CharacterAnimationDriver>();
+                    var mesh = k.Scarf.GetComponent<MeshFilter>().sharedMesh;
+                    if (drv != null && mesh != null && mesh.vertexCount >= 2)
+                    {
+                        var v = mesh.vertices;
+                        Vector2 root = ((Vector2)(v[0] + v[1]) * 0.5f) + (Vector2)k.Scarf.transform.position;
+                        Vector2 pivot = drv.Sprite.transform.position;
+                        Vector2 knot = pivot + Vector2.Scale(drv.ScarfAnchorWorld() - pivot, drv.StitchStretch);
+                        Assert.That(Vector2.Distance(root, knot), Is.LessThan(0.005f), $"{label} f{f}: {k.Name}'s scarf on the drawn neck (root {root}, knot {knot}, stretch {drv.StitchStretch})");
+                    }
+                }
                 line.Append($" | {k.Name} {k.Sr.sprite.name}@{k.Sr.sprite.texture.name} husks {copies} seams {k.Ink.SeamsShown} pop {k.Ink.PopShown} s {s.x:0.000},{s.y:0.000}");
             }
             if (!string.IsNullOrEmpty(dir))

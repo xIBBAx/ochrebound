@@ -1,5 +1,5 @@
 // The stitch's husk (4 Dec 2026, World.StitchInk): where a child stood, the very drawing the player saw, drained to a
-// lifeless ink-and-ochre shell, held a moment, then yanked toward where the child landed: it leans (its top leads), is
+// lifeless ink-and-ochre shell, slumping for a frame or two, then yanked toward where the child landed: it leans (its top leads), is
 // drawn out along the stitch and squeezed into one line at its chest while its back is eaten forward, until nothing is
 // left. It never fades: it only gets thinner and shorter.
 // One quad over the drawing, reaching along the stitch. Every fragment maps back into the drawing's own pixels on ITS
@@ -54,7 +54,9 @@ Shader "Ochrebound/StitchHusk"
             half4 Frag(Varyings i) : SV_Target
             {
                 float t = _HuskP.x;
-                float e = t * t;                                     // held a moment, then yanked
+                // a gentle slump for its first frames, then yanked: whipped away and gone by 85 % of its life (4 Dec 2026, live:
+                // a pull that only bit late left the husk standing for 8 frames like a grey ghost)
+                float e = 0.12 * smoothstep(0.0, 0.25, t) + 0.88 * smoothstep(0.18, 0.85, t);
                 float2 dir = _HuskDir.xy, perp = float2(-dir.y, dir.x);
                 float2 rel = i.local - _HuskC.xy;
                 float along = dot(rel, dir), across = dot(rel, perp);

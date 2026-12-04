@@ -9,9 +9,9 @@ namespace Ochrebound.Game.World
     /// space". Noor's thimbles pull the children through the page as a needle pulls thread. The body is where the stitch
     /// put it on the press frame and its drawing is NEVER hidden; everything here happens around it:
     ///   The husk: where the child stood, the very drawing the player saw last frame (bound to its own sheet page), drained
-    ///   to a lifeless ink-and-ochre shell. It holds a moment, then is yanked toward where the child landed: it leans
+    ///   to a lifeless ink-and-ochre shell. It slumps for a frame or two, then is yanked toward where the child landed: it leans
     ///   (its top leads), is drawn out along the stitch and squeezed into one line at its chest while its back is eaten
-    ///   away, until nothing is left of it (~0.17 s). It never fades: it gets thinner and shorter until it is gone. A few
+    ///   away, until nothing is left of it (~0.13 s). It never fades: it gets thinner and shorter until it is gone. A few
     ///   ink threads run out of it toward the landing and are pulled through after it.
     ///   The seam: a lightning-jagged ink filament edged in burnt gold, chest to chest (midpoint displacement, forked),
     ///   re-drawn every other frame (it crackles), snapping shut toward the child in ~0.1 s. On the press frame alone it
@@ -28,8 +28,8 @@ namespace Ochrebound.Game.World
     [DefaultExecutionOrder(1000)]   // after every drawing, scarf and body has placed itself this frame
     public sealed class StitchInk : MonoBehaviour
     {
-        /// <summary>The husk's life: from the press until it has been pulled away (~10 frames at 60 fps).</summary>
-        public const float HuskLife = 0.17f;
+        /// <summary>The husk's life: from the press until it has been pulled away (~9 frames at 60 fps; gone by 85 % of it).</summary>
+        public const float HuskLife = 0.15f;
         /// <summary>The seam's life: from its first frame until it has snapped shut against the child (~6 frames).</summary>
         public const float SeamLife = 0.1f;
         /// <summary>The arrival's stretch and squash (~6 frames).</summary>
@@ -430,7 +430,7 @@ namespace Ochrebound.Game.World
         void Age(Husk h, float t)
         {
             // x: the husk's age 0..1, y: its opacity (a shell: a little lighter than the body)
-            h.Mpb.SetVector(HuskP, new Vector4(t, 0.8f * Mathf.Clamp01(shownAlpha), 0f, 0f));
+            h.Mpb.SetVector(HuskP, new Vector4(t, 0.9f * Mathf.Clamp01(shownAlpha), 0f, 0f));
             h.Mr.SetPropertyBlock(h.Mpb);
             if (h.Threads != null && h.Threads.On) InkProps(h.Threads, Ink, Lead ? Gold : Umber, 0f, 0.5f, t, true);
         }
