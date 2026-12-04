@@ -70,12 +70,48 @@ namespace Ochrebound.Game.World
         static Shader shader;
         static Material material;
         static readonly int StitchId = Shader.PropertyToID("_Stitch"), MoveId = Shader.PropertyToID("_StitchMove");
-        static readonly int MainTexId = Shader.PropertyToID("_MainTex");
+        static readonly int MainTexId = Shader.PropertyToID("_MainTex"), DyeTexelId = Shader.PropertyToID("_DyeTexel");
+
+        /// <summary>The live drawing is hidden by its colour's alpha, never by forceRenderingOff (4 Dec 2026, caught on the
+        /// live GPU and in the editor frame by frame): a SpriteRenderer kept out of rendering while the walk changes its
+        /// drawing from one sheet page to the other draws, once shown again, the new drawing's uvs on the page it last took
+        /// while hidden, for up to 7 frames (a patchwork of other drawings) until a visible page change rebinds it. At alpha
+        /// 0 it keeps rendering, so its page is always its own; and the cast shadow, which follows the drawing's alpha
+        /// (OchreShadowSystem, like a child fading into the shade at the home arch), leaves and comes back with the body.</summary>
+        public bool LiveHidden => spriteHidden;
+        float shownAlpha = 1f;
+        Color BodyColor { get { var c = Sprite.color; if (spriteHidden) c.a = shownAlpha; return c; } }
+        /// <summary>Tests: the sheet page each drawn copy samples, and the page its mesh's uvs belong to, for every copy drawn now.</summary>
+        public IEnumerable<(Texture bound, Texture built)> DrawnCopies()
+        {
+            foreach (var g in outs) if (g != null && g.On && g.Mr != null && g.Mr.enabled) yield return (g.Mpb.GetTexture(MainTexId), g.Built != null ? g.Built.texture : null);
+            if (inG != null && inG.On && inG.Mr != null && inG.Mr.enabled) yield return (inG.Mpb.GetTexture(MainTexId), inG.Built != null ? inG.Built.texture : null);
+        }
+
+        void HideLive()
+        {
+            if (spriteHidden || Sprite == null) return;
+            var c = Sprite.color; shownAlpha = c.a; c.a = 0f; Sprite.color = c; spriteHidden = true;
+        }
+
+        void ShowLive()
+        {
+            if (!spriteHidden) return;
+            spriteHidden = false;
+            if (Sprite == null) return;
+            // a scripted path (the home arch, the stair) owns the drawing's colour from here: it sets it every frame
+            if (Body != null && Body.DrawOverride != null) return;
+            var c = Sprite.color; c.a = shownAlpha; Sprite.color = c;
+        }
 
         sealed class Ghost
         {
             public GameObject Go; public Mesh Mesh; public MeshRenderer Mr; public MaterialPropertyBlock Mpb;
             public float StartAt, Lag, Grain0; public Vector2 Travel; public bool On;
+            /// <summary>The drawing this mesh was cut from: its uvs are on THAT drawing's sheet page, so the page, the normal
+            /// and class textures and the dye texel bound to it are always this drawing's (4 Dec 2026: binding the drawing
+            /// the walk shows now put page-1 uvs on page 0, a squashed patchwork of other drawings).</summary>
+            public Sprite Built;
             public int Mode;                    // 0 leaving in cells, 2 the drawing's afterimage
             public float FadeFrom = -1f;        // a rapid press: fading out from this time
             public float Fade(float now) => FadeFrom < 0f ? 1f : Mathf.Clamp01(1f - (now - FadeFrom) / CloudFade);
@@ -215,11 +251,14 @@ namespace Ochrebound.Game.World
             }
             if (!Active) return;
             float pin = (now - startAt - lag - InDelay) / InTime;
-            if (pin >= 1f) { Finish(); return; }
+            // done, or a scripted path (the home arch, the stair) has taken the body: the drawing is its own again
+            if (pin >= 1f || (Body != null && Body.DrawOverride != null)) { Finish(); return; }
             // the live drawing is the arriving one: hidden, and drawn in cells instead (rebuilt each frame from the
             // drawing the animator shows now, where the body stands now)
-            if (!spriteHidden && Sprite != null) { Sprite.forceRenderingOff = true; spriteHidden = true; }
-            bool scarfOff = now - startAt - lag > 0.02f && pin < 0.9f;
+            HideLive();
+            // the scarf goes with the body from the press frame: Shift() set it down where the body lands, and a scarf
+            // shown there while the drawing still stands where it was hung in the air on its own (4 Dec 2026, live GPU)
+            bool scarfOff = pin < 0.9f;
             if (Scarf != null && scarfOff != scarfHidden) { Scarf.forceRenderingOff = scarfOff; scarfHidden = scarfOff; }
             if (Shadow != null) Shadow.Fade = Mathf.Clamp01((pin - 0.4f) / 0.6f);
             if (Build(inG, travel)) { inG.On = true; inG.Mr.enabled = true; Props(inG, pin, 1f, chained ? 1f : 0f, 1f); CellCount = inG.V.Count / 4; }
@@ -229,9 +268,9 @@ namespace Ochrebound.Game.World
         void Finish()
         {
             Active = false;
-            if (Sprite != null && spriteHidden) Sprite.forceRenderingOff = false;
+            ShowLive();
             if (Scarf != null && scarfHidden) Scarf.forceRenderingOff = false;
-            spriteHidden = scarfHidden = false;
+            scarfHidden = false;
             if (Shadow != null) Shadow.Fade = 1f;
             Hide(inG);
         }
@@ -239,10 +278,13 @@ namespace Ochrebound.Game.World
         void Props(Ghost g, float p, float mode, float grain0, float fade)
         {
             Sprite.GetPropertyBlock(g.Mpb);                  // the child's dyes (DyeApplier), as the sprite has them now
-            var sp = Sprite.sprite;
+            // the textures of the drawing the mesh was cut from, never the one the walk shows now (another sheet page)
+            var sp = g.Built != null ? g.Built : Sprite.sprite;
             if (sp != null)
             {
-                g.Mpb.SetTexture(MainTexId, sp.texture);
+                var tex = sp.texture;
+                g.Mpb.SetTexture(MainTexId, tex);
+                if (tex != null) g.Mpb.SetVector(DyeTexelId, new Vector4(1f / tex.width, 1f / tex.height, 0f, 0f));
                 int n = sp.GetSecondaryTextureCount();
                 if (n > 0)
                 {
@@ -271,8 +313,9 @@ namespace Ochrebound.Game.World
             int cellKey = Mathf.RoundToInt(Mathf.Log(CellM / scaleY) / Mathf.Log(1.05f));
             if (!templates.TryGetValue((sp, cellKey), out var t)) templates[(sp, cellKey)] = t = Cut(sp, Mathf.Pow(1.05f, cellKey));
             if (t == null || t.Centre.Length == 0) return false;
+            g.Built = sp;
             float fx = Sprite.flipX ? -1f : 1f;
-            var col = Sprite.color;
+            var col = BodyColor;                                  // her own colour, never the alpha that hides her
             Vector2 dir = trav.sqrMagnitude > 1e-6f ? trav.normalized : Vector2.right;
             g.V.Clear(); g.Uv.Clear(); g.Cell.Clear(); g.Order.Clear(); g.Duv.Clear(); g.Col.Clear(); g.N.Clear(); g.T.Clear(); g.Tri.Clear();
             float h = t.Half, lo = float.PositiveInfinity, hi = float.NegativeInfinity;

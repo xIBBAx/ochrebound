@@ -901,11 +901,13 @@ namespace Ochrebound.Tests
             Assert.That(Mathf.Abs(ishia.Position.x - kai.Position.x), Is.GreaterThanOrEqualTo(0.84f), "and never lands in her");
             Assert.That(ishia.Contacts.Grounded || ishia.Model.Velocity.Y <= 0f, Is.True, "set down on the stone");
             var sr = ishia.GetComponent<CharacterAnimationDriver>().Sprite;
-            Assert.That(sr.forceRenderingOff, Is.True, "her drawing is in cells now");
+            Assert.That(st.IshiaPixels.LiveHidden && sr.color.a == 0f, Is.True, "her drawing is in cells now (the live drawing hidden by its alpha)");
+            Assert.That(sr.forceRenderingOff, Is.False, "never taken out of rendering: shown again it drew a stale sheet page (4 Dec 2026)");
             yield return null;
             Assert.That(st.IshiaPixels.CellCount, Is.GreaterThan(80), "cut into cells");
             for (float k = 0f; k < 0.6f; k += Time.deltaTime) yield return null;
-            Assert.That(sr.forceRenderingOff, Is.False, "whole again");
+            Assert.That(sr.forceRenderingOff || st.IshiaPixels.LiveHidden, Is.False, "whole again");
+            Assert.That(sr.color.a, Is.EqualTo(1f), "her own alpha back exactly");
             Assert.That(st.IshiaPixels.Active, Is.False);
             // quick presses: three taps two frames apart all go, one after the other
             float x1 = ishia.Position.x; int s1 = st.Stitches;
@@ -1481,7 +1483,7 @@ namespace Ochrebound.Tests
             Assert.That(longest, Is.LessThanOrEqualTo(st.Stride + 1e-3f), "no stitch longer than Stride");
             Assert.That(bad, Is.Empty, "no warning or error in the flood: " + string.Join(" | ", bad));
             Assert.That(st.IshiaPixels.Active || st.KaiPixels.Active, Is.False, "no stitch still drawing");
-            Assert.That(isr.forceRenderingOff || ksr.forceRenderingOff, Is.False, "both drawings whole");
+            Assert.That(isr.forceRenderingOff || ksr.forceRenderingOff || st.IshiaPixels.LiveHidden || st.KaiPixels.LiveHidden, Is.False, "both drawings whole");
             Assert.That(isr.sharedMaterial == iMat && ksr.sharedMaterial == kMat && isr.color == iCol && ksr.color == kCol, Is.True, "their paint exactly as before");
             foreach (var sc in Object.FindObjectsByType<ScarfRibbon>())
             {
@@ -1527,7 +1529,8 @@ namespace Ochrebound.Tests
             for (float k = 0f; k < 0.8f; k += Time.deltaTime) yield return null;
             Assert.That(ishia.Model.Phase, Is.EqualTo(MovePhase.Grounded), "standing");
             var drv = ishia.GetComponent<CharacterAnimationDriver>();
-            Assert.That(drv.Sprite.forceRenderingOff, Is.False, "whole");
+            Assert.That(drv.Sprite.forceRenderingOff || StitchStep.Instance.IshiaPixels.LiveHidden, Is.False, "whole");
+            Assert.That(drv.Sprite.color.a, Is.EqualTo(1f), "her own alpha back exactly");
             Assert.That(drv.Mode, Does.Not.Contain("jump").And.Not.Contain("fall").And.Not.Contain("air"), $"not left in a jump drawing ({drv.Mode})");
             Assert.That(ishia.Embedded(ishia.Position) || kai.Embedded(kai.Position), Is.False);
         }
