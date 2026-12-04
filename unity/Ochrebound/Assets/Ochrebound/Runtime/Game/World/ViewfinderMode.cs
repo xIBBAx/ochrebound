@@ -62,15 +62,22 @@ namespace Ochrebound.Game.World
         {
             Instance = this;
             BuildOverlay();
-            SettingsService.Changed += OnSettingsChanged;
+            SettingsService.Changed += OnSettingsDomains;
             ApplyScale();
         }
 
         void OnDestroy()
         {
-            SettingsService.Changed -= OnSettingsChanged;
+            SettingsService.Changed -= OnSettingsDomains;
             if (active) CloseImmediate();
             if (Instance == this) Instance = null;
+        }
+
+        /// <summary>Settings changed: acts only when its own domains did (the interface size or custom key bindings).</summary>
+        void OnSettingsDomains(Ochrebound.Core.Settings.SettingsDomain d)
+        {
+            if ((d & Ochrebound.Core.Settings.SettingsDomain.Hud) != 0) ApplyScale();
+            if ((d & (Ochrebound.Core.Settings.SettingsDomain.Hud | Ochrebound.Core.Settings.SettingsDomain.Controls | Ochrebound.Core.Settings.SettingsDomain.World)) != 0 && active) RefreshFooter();
         }
 
         void OnSettingsChanged()
@@ -262,7 +269,8 @@ namespace Ochrebound.Game.World
             string hour = SceneLighting.HourName(SettingsService.Current != null ? SettingsService.Current.SunHour : GameSettings.SunAfternoon);
             string timeWord = worldFrozen ? "Frozen" : "Freeze";
             string stampWord = marginStamp ? "Stamped" : "Margin";
-            string text = $"WASD Pan  \u00B7  Q / E Zoom  \u00B7  Space {timeWord}  \u00B7  H {hour}  \u00B7  G Guides  \u00B7  M {stampWord}  \u00B7  P Keep  \u00B7  Esc Back";
+            string jKey = GameControls.KeyShort("jump"), hKey = GameControls.KeyShort("hour"), pKey = GameControls.KeyShort("postcard");
+            string text = $"WASD Pan  \u00B7  Q / E Zoom  \u00B7  {jKey} {timeWord}  \u00B7  {hKey} {hour}  \u00B7  G Guides  \u00B7  M {stampWord}  \u00B7  {pKey} Keep  \u00B7  Esc Back";
             if (stampPreviewText != null) stampPreviewText.text = StampCaption();
             if (text == lastFooter) return;
             lastFooter = text;
@@ -286,18 +294,21 @@ namespace Ochrebound.Game.World
                 var mouse = Mouse.current;
                 var pad = Gamepad.current;
 
-                bool exit = (kb != null && (kb.escapeKey.wasPressedThisFrame || kb.vKey.wasPressedThisFrame))
+                bool exit = (kb != null && kb.escapeKey.wasPressedThisFrame)
+                            || (GameControls.Viewfinder != null && GameControls.Viewfinder.WasPressedThisFrame())
                             || (pad != null && pad.buttonEast.wasPressedThisFrame);
                 if (exit) { CloseImmediate(); return; }
 
                 // Freeze / unfreeze world time cleanly (SceneLighting still shifts live while frozen!)
-                if ((kb != null && kb.spaceKey.wasPressedThisFrame) || (pad != null && pad.buttonWest.wasPressedThisFrame))
+                if ((GameControls.Jump != null && GameControls.Jump.WasPressedThisFrame())
+                    || (kb != null && kb.spaceKey.wasPressedThisFrame)
+                    || (pad != null && pad.buttonWest.wasPressedThisFrame))
                 {
                     worldFrozen = !worldFrozen;
                     Time.timeScale = worldFrozen ? 0f : 1f;
                     RefreshFooter();
                 }
-                if (kb != null && kb.hKey.wasPressedThisFrame)
+                if (GameControls.Hour != null && GameControls.Hour.WasPressedThisFrame())
                 {
                     StreetExpression.CycleSunHour();
                     RefreshFooter();
@@ -306,7 +317,8 @@ namespace Ochrebound.Game.World
                 if (kb != null && kb.mKey.wasPressedThisFrame) { marginStamp = !marginStamp; RefreshFooter(); }
                 if (kb != null && (kb.fKey.wasPressedThisFrame || kb.tabKey.wasPressedThisFrame)) frameHidden = !frameHidden;
 
-                if ((kb != null && (kb.pKey.wasPressedThisFrame || kb.enterKey.wasPressedThisFrame || kb.numpadEnterKey.wasPressedThisFrame))
+                if ((GameControls.Postcard != null && GameControls.Postcard.WasPressedThisFrame())
+                    || (kb != null && (kb.enterKey.wasPressedThisFrame || kb.numpadEnterKey.wasPressedThisFrame))
                     || (pad != null && (pad.buttonNorth.wasPressedThisFrame || pad.buttonSouth.wasPressedThisFrame)))
                 {
                     shutterAlpha = 1f;

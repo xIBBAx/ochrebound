@@ -63,13 +63,24 @@ namespace Ochrebound.Game.Menu
             slipText.textWrappingMode = TextWrappingModes.Normal; slipText.lineSpacing = -6f;
             MenuUi.At((RectTransform)slipText.transform, new Vector2(0, 1), new Vector2(36f, -48f), new Vector2(540f, 110f));
             slipHint = MenuUi.Text(slip, "Hint", serif, 13f, Ink.A(Ink.Brown, 0.55f), TextAlignmentOptions.BottomRight); slipHint.characterSpacing = 14f;
-            slipHint.text = "E  ·  TURN THE PAGE";
+            RefreshHint();
             MenuUi.At((RectTransform)slipHint.transform, new Vector2(1, 0), new Vector2(-18f, 10f), new Vector2(300f, 20f));
 
             GiantDirector.LaughBegan += OnLaugh;
+            SettingsService.Changed += OnSettingsDomains;
         }
 
-        void OnDestroy() { GiantDirector.LaughBegan -= OnLaugh; }
+        void OnDestroy() { GiantDirector.LaughBegan -= OnLaugh; SettingsService.Changed -= OnSettingsDomains; }
+
+        void OnSettingsDomains(Ochrebound.Core.Settings.SettingsDomain d)
+        {
+            if ((d & Ochrebound.Core.Settings.SettingsDomain.Controls) != 0) RefreshHint();
+        }
+
+        void RefreshHint()
+        {
+            if (slipHint != null) slipHint.text = $"{GameControls.KeyShort("interact")}  \u00B7  TURN THE PAGE";
+        }
 
         void OnLaugh(GiantActor g, Transform who)
         {
@@ -100,7 +111,8 @@ namespace Ochrebound.Game.Menu
             bool story = Session.Mode == PlayMode.Story && table != null;
             bool blocked = MenuRoot.Blocking;
             var k = Keyboard.current;
-            bool turn = k != null && (k.eKey.wasPressedThisFrame || k.enterKey.wasPressedThisFrame || k.numpadEnterKey.wasPressedThisFrame) && !blocked;
+            bool turn = !blocked && ((GameControls.Interact != null && GameControls.Interact.WasPressedThisFrame())
+                        || (k != null && (k.enterKey.wasPressedThisFrame || k.numpadEnterKey.wasPressedThisFrame)));
 
             if (story && !blocked && actAt > 0f && now >= actAt) { actOn = true; actAt = -1f; actUntil = now + 5.5f; }
             if (actOn && (now > actUntil || turn || !story)) { actOn = false; nextAllowed = now + 3f; turn = false; }

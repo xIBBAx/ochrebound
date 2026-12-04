@@ -88,8 +88,23 @@ namespace Ochrebound.Game.World
             // their room, while they are in it (HomeFilm: the films of the two at home, and the way out)
             film = GetComponent<HomeFilm>();
             if (film == null) film = gameObject.AddComponent<HomeFilm>();
+            SettingsService.Changed += OnSettingsDomains;
+            RefreshKeyGlyphs();
         }
-        void OnDestroy() { PlayerInput2D.Unlock(this); if (Instance == this) Instance = null; }
+        void OnDestroy() { SettingsService.Changed -= OnSettingsDomains; PlayerInput2D.Unlock(this); if (Instance == this) Instance = null; }
+
+        void OnSettingsDomains(Ochrebound.Core.Settings.SettingsDomain d)
+        {
+            if ((d & Ochrebound.Core.Settings.SettingsDomain.Controls) != 0) RefreshKeyGlyphs();
+        }
+
+        void RefreshKeyGlyphs()
+        {
+            string w = GameControls.KeyShort("climb"), s = GameControls.KeyShort("descend");
+            if (GlyphW != null && !string.IsNullOrEmpty(w)) GlyphW.text = w;
+            if (GlyphS != null && !string.IsNullOrEmpty(s)) GlyphS.text = s;
+            if (film != null) film.RefreshKeyGlyph();
+        }
 
         float pendingUntil = -1f;
         /// <summary>Within reach of the arch: anywhere within ReachHalf of its middle, walking or standing.</summary>

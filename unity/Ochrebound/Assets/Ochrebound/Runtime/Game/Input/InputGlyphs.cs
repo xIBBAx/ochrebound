@@ -30,6 +30,8 @@ namespace Ochrebound.Game
             if (path.EndsWith("buttonEast")) return ps ? "Circle" : "B";
             if (path.EndsWith("buttonWest")) return ps ? "Square" : "X";
             if (path.EndsWith("buttonNorth")) return ps ? "Triangle" : "Y";
+            if (path.EndsWith("rightShoulder")) return ps ? "R1" : "RB";
+            if (path.EndsWith("leftShoulder")) return ps ? "L1" : "LB";
             if (path.EndsWith("start")) return ps ? "Options" : "Start";
             if (path.Contains("dpad")) return "D-pad";
             if (path.Contains("leftStick")) return "Left stick";
@@ -49,8 +51,17 @@ namespace Ochrebound.Game
                 case "nav": return pad ? "D-pad" : "↑ ↓";
                 case "pause": return touch ? "Pause" : pad ? Pad("start") : "Esc";
                 case "skip": return touch ? "Hold a finger" : pad ? Pad("buttonEast") : "Esc";
-                case "interact": return touch ? "Look" : pad ? GameControls.PadName(GameControls.Interact) : GameControls.Interact.GetBindingDisplayString(0);
-                case "jump": return touch ? "Jump" : pad ? GameControls.PadName(GameControls.Jump) : GameControls.Jump.GetBindingDisplayString(0);
+                case "interact": return touch ? "Look" : pad ? GameControls.PadName(GameControls.Interact) : GameControls.KeyShort("interact");
+                case "jump": return touch ? "Jump" : pad ? GameControls.PadName(GameControls.Jump) : GameControls.KeyShort("jump");
+                case "climb": return touch ? "Climb" : pad ? GameControls.PadName(GameControls.Climb) : GameControls.KeyShort("climb");
+                case "descend": return touch ? "Back" : pad ? GameControls.PadName(GameControls.Descend) : GameControls.KeyShort("descend");
+                case "stitch": return touch ? "Stitch" : pad ? GameControls.PadName(GameControls.Stitch) : GameControls.KeyShort("stitch");
+                case "rest": return GameControls.KeyShort("rest");
+                case "beckon": return GameControls.KeyShort("beckon");
+                case "hour": return GameControls.KeyShort("hour");
+                case "viewfinder": return GameControls.KeyShort("viewfinder");
+                case "ledger": return GameControls.KeyShort("ledger");
+                case "postcard": return pad ? GameControls.PadName(GameControls.Postcard) : GameControls.KeyShort("postcard");
             }
             return name;
         }

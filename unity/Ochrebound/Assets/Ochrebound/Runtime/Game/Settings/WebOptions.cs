@@ -20,6 +20,7 @@ namespace Ochrebound.Game
             public int sun_hour = 0, wind_mood = 1;
             public float render_scale, ui_scale = 1f, master = 1f;
             public string gpu = "";
+            public string bindings = "";
         }
 
 #if UNITY_WEBGL && !UNITY_EDITOR
@@ -51,6 +52,7 @@ namespace Ochrebound.Game
                 s.CoolLaptop = o.cool_laptop != 0; s.UiScale = o.ui_scale; s.Master = o.master;
                 s.Soundtrack = o.soundtrack; s.ReducedMotion = o.reduced_motion != 0;
                 s.SunHour = o.sun_hour; s.WindMood = o.wind_mood;
+                s.Bindings = o.bindings ?? "";
             });
             applying = false;
         }
@@ -62,14 +64,26 @@ namespace Ochrebound.Game
             var o = new Opt { quality = s.Quality, fps_cap = s.FpsCap, render_scale = s.RenderScale, print = s.Print, motion = s.Motion,
                               cool_laptop = s.CoolLaptop ? 1 : 0, ui_scale = s.UiScale, master = s.Master,
                               soundtrack = s.Soundtrack, reduced_motion = s.ReducedMotion ? 1 : 0,
-                              sun_hour = s.SunHour, wind_mood = s.WindMood, gpu = s.Gpu };
+                              sun_hour = s.SunHour, wind_mood = s.WindMood, gpu = s.Gpu, bindings = s.Bindings ?? "" };
             try { OchrePageOptionsSet(JsonUtility.ToJson(o)); } catch (Exception e) { Ochrebound.Core.Diag.Fallback("page options write", e); }
         }
 
         public static void StoryProgress(int notes) { try { OchreStoryProgress(notes); } catch (Exception e) { Ochrebound.Core.Diag.Fallback("page story progress", e); } }
+
+        /// <summary>The quality the page's Options hold (what the game will be told after its scene loads), or null when the
+        /// page keeps none: read before the first scene loads, so the textures' budget follows the page's choice.</summary>
+        public static int? PageQuality()
+        {
+            string json = null;
+            try { json = OchrePageOptionsGet(); } catch (Exception e) { Ochrebound.Core.Diag.Fallback("page options read (texture budget)", e); }
+            if (string.IsNullOrEmpty(json)) return null;
+            try { var o = JsonUtility.FromJson<Opt>(json); return o != null ? o.quality : (int?)null; }
+            catch (Exception e) { Ochrebound.Core.Diag.Fallback("page options parse (texture budget)", e); return null; }
+        }
 #else
         public static void FromPage(string json, bool preview = false) { }
         public static void StoryProgress(int notes) { }
+        public static int? PageQuality() => null;
 #endif
     }
 }

@@ -109,14 +109,14 @@ namespace Ochrebound.Game.Performance
             advisor.Seed(initSteps, initSteps > 0 ? HardwareProfiler.Reason : "");
             PressureSteps = advisor.PressureSteps;
             PressureReason = advisor.ActiveReason;
-            SettingsService.Changed += Apply;
+            SettingsService.Changed += OnSettingsDomains;
             SceneManager.sceneLoaded += OnScene;
             Apply();
         }
 
         void OnDestroy()
         {
-            SettingsService.Changed -= Apply;
+            SettingsService.Changed -= OnSettingsDomains;
             SceneManager.sceneLoaded -= OnScene;
             if (Instance == this) Instance = null;
 #if UNITY_EDITOR
@@ -149,6 +149,19 @@ namespace Ochrebound.Game.Performance
             var s = SettingsService.Current;
             return new PerfChoices { Preset = (QualityPreset)s.Quality, FpsCap = s.FpsCap, RenderScale = s.RenderScale, Print = s.Print, Motion = s.Motion, CoolLaptop = s.CoolLaptop };
         }
+
+        /// <summary>Settings changed: acts only when its own domains did (the tier and its overrides; Reduced Motion gates the
+        /// heat shimmer). A volume, the interface size, the hour or a key binding never re-resolves the tier, resets the
+        /// watchdog or touches a render target (4 Dec 2026).</summary>
+        void OnSettingsDomains(Ochrebound.Core.Settings.SettingsDomain d)
+        {
+            if ((d & (Ochrebound.Core.Settings.SettingsDomain.Graphics | Ochrebound.Core.Settings.SettingsDomain.Accessibility)) == 0) return;
+            SettingsApplies++;
+            Apply();
+            if ((d & Ochrebound.Core.Settings.SettingsDomain.Graphics) != 0) TextureBudget.Apply(ActiveTier, "the picture was changed");
+        }
+        /// <summary>How many settings changes re-resolved the picture (the tests read it: a volume or the hour never does).</summary>
+        public static int SettingsApplies { get; private set; }
 
         /// <summary>Re-resolve and apply now (Options call it through SettingsService.Changed; immediate, no reload).</summary>
         public void Apply()
@@ -293,8 +306,16 @@ namespace Ochrebound.Game.Performance
         public void PageOptions(string json) => WebOptions.FromPage(json, false);
         /// <summary>Web: the page's ledger is showing a change that is not saved yet (applied, never written).</summary>
         public void PagePreview(string json) => WebOptions.FromPage(json, true);
+        /// <summary>Web: the page's film plays over the street (1) or has ended (0): the street rests at SleepFps meanwhile, so
+        /// an engine started behind the film never competes with it for the graphics card (4 Dec 2026).</summary>
+        public void PageBackdrop(string on) { backdrop = on == "1"; }
+        bool backdrop;
         /// <summary>Web: window blurred or tab hidden (clear held input state immediately so keys never stick).</summary>
-        public void PageBlur(string _) => Ochrebound.Game.InputGuard.TriggerFocusReset("page blur");
+        public void PageBlur(string _)
+        {
+            Ochrebound.Game.InputGuard.TriggerFocusReset("page blur");
+            Ochrebound.Game.Menu.MenuRoot.Instance?.CancelRebindListen();
+        }
         /// <summary>Web: browser DPR or display zoom changed (re-apply canvas DPR ceiling).</summary>
         public void PageDpr(string _) => ApplyDpr(force: true);
         /// <summary>Web: display refresh rate re-measured (e.g. window moved across monitors).</summary>
@@ -320,6 +341,7 @@ namespace Ochrebound.Game.Performance
                     BatteryKnown = m.batteryKnown, OnBattery = m.onBattery, LowBattery = m.lowBattery,
                     SameOriginTabs = Math.Max(1, m.tabs), PressureLevel = Math.Max(0, Math.Min(3, m.pressure)),
                     MemoryPressure = m.memPressure, ContextLostBefore = m.ctxLost,
+                    NoBptc = HardwareProfiler.Profile.NoBptc, SmallMaxTex = HardwareProfiler.Profile.SmallMaxTex,
                 };
                 hasLiveEnv = true;
             }
@@ -332,7 +354,7 @@ namespace Ochrebound.Game.Performance
 #if UNITY_WEBGL && !UNITY_EDITOR
             try { pageActive = OchrePageActive() != 0; } catch (Exception e) { Ochrebound.Core.Diag.Fallback("page focus", e); pageActive = true; }
             try { pageHidden = OchrePageHidden() != 0; } catch (Exception e) { Ochrebound.Core.Diag.Fallback("page visibility", e); pageHidden = false; }
-            bool sleep = !pageActive;
+            bool sleep = !pageActive || backdrop;
             bool hiddenSleep = pageHidden;
 #elif UNITY_EDITOR
             bool sleep = false;                                   // the editor's Game view loses focus to every inspector click
@@ -358,6 +380,7 @@ namespace Ochrebound.Game.Performance
                 HiddenSleeping = hiddenSleep;
                 ApplyFrameRate();
                 Debug.Log(hiddenSleep ? $"[Ochrebound] tab hidden: {HiddenSleepFps} fps deep rest until visible"
+                    : sleep && backdrop ? $"[Ochrebound] behind the page's film: {SleepFps} fps until it ends"
                     : sleep ? $"[Ochrebound] out of focus: {SleepFps} fps until you come back"
                     : "[Ochrebound] back in focus: " + HardwareClassifier.Label(ActiveTier));
                 dog.Reset();

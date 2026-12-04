@@ -70,7 +70,7 @@ namespace Ochrebound.Game.Menu
         // Contextual Drift (MenuUi.Drift): the title's words, the Story leaf and the pause each come and go element by element
         readonly Drift titleDrift = new Drift(), storyDrift = new Drift(), pauseDrift = new Drift();
         CanvasGroup storyGroup; WordList storyWords;
-        TextMeshProUGUI placesLine, keptLine; float keptT = -99f;
+        TextMeshProUGUI placesLine, keptLine, pauseFoot; float keptT = -99f;
         RectTransform titleRt, creedRt, ruleRt;
         float veilTarget, t;
         bool padStick;
@@ -124,14 +124,14 @@ namespace Ochrebound.Game.Menu
             chronicle = gameObject.AddComponent<StoryChronicle>();
             chronicle.Init(canvasRt, style);
             SceneManager.sceneLoaded += OnScene;
-            SettingsService.Changed += ApplyUiScale;
+            SettingsService.Changed += OnSettingsDomains;
             ApplyUiScale();
         }
 
         void OnDestroy()
         {
             SceneManager.sceneLoaded -= OnScene;
-            SettingsService.Changed -= ApplyUiScale;
+            SettingsService.Changed -= OnSettingsDomains;
             options?.Dispose();
             if (frozen) Freeze(false);
             // torn down mid-film (a scene change, the editor leaving Play, a test's tear-down): the film's hold on the
@@ -189,6 +189,29 @@ namespace Ochrebound.Game.Menu
                 DontDestroyOnLoad(es);
             }
         }
+
+        /// <summary>Settings changed: acts only when its own domains did (the interface size or custom key bindings).</summary>
+        void OnSettingsDomains(Ochrebound.Core.Settings.SettingsDomain d)
+        {
+            if ((d & Ochrebound.Core.Settings.SettingsDomain.Hud) != 0) ApplyUiScale();
+            if ((d & Ochrebound.Core.Settings.SettingsDomain.Controls) != 0) RefreshControlLabels();
+        }
+
+        void RefreshControlLabels()
+        {
+            string h = GameControls.KeyShort("hour"), r = GameControls.KeyShort("rest"), c = GameControls.KeyShort("beckon"),
+                   v = GameControls.KeyShort("viewfinder"), l = GameControls.KeyShort("ledger"), p = GameControls.KeyShort("postcard");
+            if (pauseFoot != null) pauseFoot.text = $"{h} Light  \u00B7  {r} Rest  \u00B7  {c} Beckon  \u00B7  {v} Frame  \u00B7  {l} Ledger";
+            if (pauseWords != null && pauseWords.Items.Count >= 4)
+            {
+                pauseWords.Items[1].Note = $"Places walked and quiet notes from the street ({l})";
+                pauseWords.Items[2].Note = $"Compose a clean frame, freeze the air, or shift the light ({v})";
+                pauseWords.Items[3].Note = $"A clean picture of this view, saved for you ({p})";
+            }
+        }
+
+        void OnApplicationFocus(bool hasFocus) { if (!hasFocus) options?.CancelListen(); }
+        public void CancelRebindListen() => options?.CancelListen();
 
         void ApplyUiScale()
         {
@@ -413,10 +436,10 @@ namespace Ochrebound.Game.Menu
             keptLine = MenuUi.Text(pb, "Postcard kept", Italic, 20f, Ink.A(Walnut, 0f), TextAlignmentOptions.TopLeft);
             keptLine.textWrappingMode = TextWrappingModes.Normal;
             MenuUi.At((RectTransform)keptLine.transform, new Vector2(0, 1), new Vector2(4f, -812f), new Vector2(760f, 60f));
-            var foot = MenuUi.Text(pb, "Quiet keys", Italic, 15.5f, Ink.A(Walnut, 0.78f), TextAlignmentOptions.BottomLeft);
-            foot.text = "H Light  \u00B7  R Rest  \u00B7  C Beckon  \u00B7  V Frame  \u00B7  L Ledger";
-            foot.characterSpacing = 1.6f;
-            var fr = (RectTransform)foot.transform;
+            pauseFoot = MenuUi.Text(pb, "Quiet keys", Italic, 15.5f, Ink.A(Walnut, 0.78f), TextAlignmentOptions.BottomLeft);
+            pauseFoot.characterSpacing = 1.6f;
+            RefreshControlLabels();
+            var fr = (RectTransform)pauseFoot.transform;
             fr.anchorMin = fr.anchorMax = fr.pivot = new Vector2(0f, 0f);
             fr.anchoredPosition = new Vector2(4f, 52f); fr.sizeDelta = new Vector2(680f, 26f);
             pauseDrift.Add((RectTransform)pauseWords.Note.transform, () => 0f).Add(fr, () => 0.4f);
@@ -791,6 +814,17 @@ namespace Ochrebound.Game.Menu
 #endif
         }
 
+        /// <summary>Web: the engine started behind the page's film (4 Dec 2026): the street waits frozen under it, its input
+        /// locked and its music held, as under the page's title, until PageMode sends it on. Never on a street in play.</summary>
+        public void PageHold(string _)
+        {
+            if (page != Page.None) return;
+            page = Page.PageMenu;
+            Freeze(true);
+            if (StreetMusic.Instance != null) StreetMusic.Instance.Hold(true);
+            Debug.Log("[Ochrebound] page: the street waits under the film until the page sends it on");
+        }
+
         /// <summary>Web: the page's title chose (story-new, story, continue, wander). The street resumes in that mode.</summary>
         public void PageMode(string m)
         {
@@ -855,6 +889,9 @@ namespace Ochrebound.Game.Menu
             }
             if (!busy)
             {
+                bool vfKey = GameControls.Viewfinder != null && GameControls.Viewfinder.WasPressedThisFrame();
+                bool ledgerKey = GameControls.Ledger != null && GameControls.Ledger.WasPressedThisFrame();
+                bool cardKey = (GameControls.Postcard != null && GameControls.Postcard.WasPressedThisFrame());
                 switch (page)
                 {
                     case Page.Title:
@@ -870,23 +907,24 @@ namespace Ochrebound.Game.Menu
                         if (nav != 0) pauseWords.Move(nav);
                         if (confirm) pauseWords.Confirm();
                         else if (back) Resume();
-                        else if (postcard) KeepPostcard();
-                        else if (k != null && k.vKey.wasPressedThisFrame) OpenViewfinderFromPause();
-                        else if (k != null && k.lKey.wasPressedThisFrame) OpenLedger(Page.Pause);
+                        else if (cardKey || postcard) KeepPostcard();
+                        else if (vfKey) OpenViewfinderFromPause();
+                        else if (ledgerKey) OpenLedger(Page.Pause);
                         break;
                     case Page.Options:
-                        if (nav != 0 || change != 0 || confirm || back || leaf != 0) options.Keys(nav, change, confirm, back, leaf);
+                        if (options.Listening) options.TickListen();
+                        else if (nav != 0 || change != 0 || confirm || back || leaf != 0) options.Keys(nav, change, confirm, back, leaf);
                         break;
                     case Page.Ledger:
-                        bool closeKey = back || (k != null && k.lKey.wasPressedThisFrame);
+                        bool closeKey = back || ledgerKey;
                         if (change != 0 || leaf != 0 || confirm || closeKey) ledger.Keys(change, leaf, confirm, closeKey);
                         break;
                     case Page.None:
                         if (ViewfinderMode.Active) break;                                 // Viewfinder owns Esc / P / V while framing
                         if (back && SceneManager.GetActiveScene().name == StreetScene) StartCoroutine(PauseIn());
-                        else if (k != null && k.vKey.wasPressedThisFrame && SceneManager.GetActiveScene().name == StreetScene && !PlayerInput2D.Blocked) ViewfinderMode.Open();
-                        else if (k != null && (k.lKey.wasPressedThisFrame || k.tabKey.wasPressedThisFrame) && SceneManager.GetActiveScene().name == StreetScene && !PlayerInput2D.Blocked) StartCoroutine(PauseIn(Page.Ledger));
-                        else if (postcard && SceneManager.GetActiveScene().name == StreetScene && !PlayerInput2D.Blocked) Postcard.KeepQuietly();
+                        else if (vfKey && SceneManager.GetActiveScene().name == StreetScene && !PlayerInput2D.Blocked) ViewfinderMode.Open();
+                        else if (ledgerKey && SceneManager.GetActiveScene().name == StreetScene && !PlayerInput2D.Blocked) StartCoroutine(PauseIn(Page.Ledger));
+                        else if (cardKey && SceneManager.GetActiveScene().name == StreetScene && !PlayerInput2D.Blocked) Postcard.KeepQuietly();
                         break;
                 }
             }

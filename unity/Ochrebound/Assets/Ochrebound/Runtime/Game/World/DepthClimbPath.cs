@@ -70,12 +70,29 @@ namespace Ochrebound.Game.World
         static readonly HoldStill Hold = new HoldStill();
         sealed class HoldStill : PlayerInput2D.IScript { public MoveInput Sample(int step) => default; }
 
-        void Awake() { Instance = this; SetOccluders(false); }
+        void Awake()
+        {
+            Instance = this; SetOccluders(false);
+            SettingsService.Changed += OnSettingsDomains;
+            RefreshKeyGlyph();
+        }
         void OnDestroy()
         {
+            SettingsService.Changed -= OnSettingsDomains;
             PlayerInput2D.Unlock(this);
             if (State != Stage.Street) CameraFocus.XOverride = null;
             if (Instance == this) Instance = null;
+        }
+
+        void OnSettingsDomains(Ochrebound.Core.Settings.SettingsDomain d)
+        {
+            if ((d & Ochrebound.Core.Settings.SettingsDomain.Controls) != 0) RefreshKeyGlyph();
+        }
+
+        void RefreshKeyGlyph()
+        {
+            string w = GameControls.KeyShort("climb");
+            if (Glyph != null && !string.IsNullOrEmpty(w)) Glyph.text = w;
         }
 
         void SetOccluders(bool on) { if (Occluders != null) foreach (var o in Occluders) if (o != null) o.enabled = on; }
