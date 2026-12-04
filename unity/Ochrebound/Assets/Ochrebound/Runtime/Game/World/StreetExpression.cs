@@ -115,18 +115,17 @@ namespace Ochrebound.Game.World
             if (beckonCooldown > 0f) beckonCooldown = Mathf.Max(0f, beckonCooldown - dt);
             if (beckonTimer > 0f) beckonTimer = Mathf.Max(0f, beckonTimer - dt);
 
-            var kb = Keyboard.current;
-            if (kb != null && !MenuRoot.Blocking && !ViewfinderMode.Active && Time.timeScale > 0f)
+            if (!MenuRoot.Blocking && !ViewfinderMode.Active && Time.timeScale > 0f)
             {
-                if (kb.hKey.wasPressedThisFrame) CycleSunHour();
+                if (GameControls.Hour != null && GameControls.Hour.WasPressedThisFrame()) CycleSunHour();
 
                 bool free = CanActOnStreet();
-                if (free && kb.rKey.wasPressedThisFrame)
+                if (free && GameControls.Rest != null && GameControls.Rest.WasPressedThisFrame())
                 {
                     if (restState == RestPhase.None && Mathf.Abs(ishia.Model.Velocity.X) < 0.7f) BeginRest();
                     else if (restState == RestPhase.TurningAway || restState == RestPhase.Holding) BeginUnwindRest();
                 }
-                else if (free && kb.cKey.wasPressedThisFrame && beckonCooldown <= 0f && Mathf.Abs(ishia.Model.Velocity.X) < 0.7f)
+                else if (free && GameControls.Beckon != null && GameControls.Beckon.WasPressedThisFrame() && beckonCooldown <= 0f && Mathf.Abs(ishia.Model.Velocity.X) < 0.7f)
                 {
                     if (restState != RestPhase.None) ReleaseRestImmediate();
                     TriggerBeckon();

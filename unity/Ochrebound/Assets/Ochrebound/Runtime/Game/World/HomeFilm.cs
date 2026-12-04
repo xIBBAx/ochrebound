@@ -214,6 +214,16 @@ namespace Ochrebound.Game.World
             glyphShade.fontSharedMaterial = shadeMat;
             glyphShade.UpdateMeshPadding();
             glyph = MakeS(cgo.transform, "S", style, new Color(0.97f, 0.93f, 0.85f, 0f));
+            RefreshKeyGlyph();
+        }
+
+        /// <summary>Keep the room's exit glyph matched to the active Descend key binding.</summary>
+        public void RefreshKeyGlyph()
+        {
+            string s = GameControls.KeyShort("descend");
+            if (string.IsNullOrEmpty(s)) s = "S";
+            if (glyph != null) glyph.text = s;
+            if (glyphShade != null) glyphShade.text = s;
         }
 
         static TextMeshProUGUI MakeS(Transform parent, string name, MenuStyle style, Color c)

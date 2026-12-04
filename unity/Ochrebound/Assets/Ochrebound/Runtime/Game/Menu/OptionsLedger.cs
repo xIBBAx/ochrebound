@@ -5,6 +5,7 @@ using Ochrebound.Core.Settings;
 using Ochrebound.Game.Performance;
 using TMPro;
 using UnityEngine;
+using UnityEngine.InputSystem;
 using UnityEngine.UI;
 
 namespace Ochrebound.Game.Menu
@@ -26,7 +27,8 @@ namespace Ochrebound.Game.Menu
     {
         sealed class Row
         {
-            public string Label, Note; public Func<string> Value; public Action<int> Change; public bool Static;
+            public string Label, Note; public Func<string> Value; public Action<int> Change; public bool Static, ActionOnly;
+            public GameControls.Row Control;
             public RectTransform Rt; public TextMeshProUGUI L, V, Right; public RawImage Rule; public float Lit, LabelW;
         }
 
@@ -44,12 +46,15 @@ namespace Ochrebound.Game.Menu
         public readonly Drift Frame = new Drift(), Leaf = new Drift();
         int tab, sel;            // sel -1 = the leaf names; rows.Count.. = the footer's words
         bool asking;             // Esc with unsaved changes: the footer asks
+        int listeningRow = -1, listenArmedFrame = -1;
+        string listenFeedback; float listenFeedbackT;
         static readonly string[] TabNames = { "Performance", "Display & Sound", "Controls" };
         const float PanelW = 1180f, PanelH = 820f, RowH = 50f;
         float rowsTop, curRowH = RowH, curFont = 25f;
 
         public bool Open => Group.alpha > 0.01f && Group.blocksRaycasts;
         public bool Asking => asking;
+        public bool Listening => listeningRow >= 0;
         public int Tab => tab;
 
         public OptionsLedger(RectTransform canvas, MenuStyle style)
@@ -115,15 +120,89 @@ namespace Ochrebound.Game.Menu
             Frame.Snap(false);
             SetTab(0);
             PerformanceGovernor.Changed += Refresh;
-            SettingsService.Changed += Refresh;
+            SettingsService.Changed += OnSettingsDomains;
         }
 
         /// <summary>Release global event subscriptions when MenuRoot tears down.</summary>
         public void Dispose()
         {
+            CancelListen();
             PerformanceGovernor.Changed -= Refresh;
-            SettingsService.Changed -= Refresh;
+            SettingsService.Changed -= OnSettingsDomains;
             GameControls.CancelRebind();
+        }
+
+        /// <summary>Abort any active key capture cleanly (on Esc, focus loss, tab switch, or menu close).</summary>
+        public void CancelListen()
+        {
+            if (listeningRow < 0) return;
+            listeningRow = -1;
+            listenArmedFrame = -1;
+            Refresh();
+        }
+
+        void BeginListen(int rowIndex)
+        {
+            if (rowIndex < 0 || rowIndex >= rows.Count || rows[rowIndex].Control == null) return;
+            sel = rowIndex;
+            listeningRow = rowIndex;
+            listenArmedFrame = Time.frameCount;
+            listenFeedback = null;
+            listenFeedbackT = 0f;
+            Refresh();
+        }
+
+        /// <summary>Frame-exact keyboard capture while listening for a custom keybind; called from MenuRoot before menu nav.</summary>
+        public void TickListen()
+        {
+            if (listeningRow < 0 || listeningRow >= rows.Count) { listeningRow = -1; return; }
+            if (Time.frameCount <= listenArmedFrame) return; // skip the Enter/Space frame that opened listening
+            var pad = Gamepad.current;
+            if (pad != null && (pad.buttonEast.wasPressedThisFrame || pad.startButton.wasPressedThisFrame))
+            {
+                CancelListen();
+                listenFeedback = "Kept previous key."; listenFeedbackT = 2.0f;
+                return;
+            }
+            var mouse = Mouse.current;
+            if (mouse != null && mouse.rightButton.wasPressedThisFrame)
+            {
+                CancelListen();
+                listenFeedback = "Kept previous key."; listenFeedbackT = 2.0f;
+                return;
+            }
+            var kb = Keyboard.current;
+            if (kb == null) return;
+            if (kb.escapeKey.wasPressedThisFrame)
+            {
+                CancelListen();
+                listenFeedback = "Kept previous key."; listenFeedbackT = 2.0f;
+                return;
+            }
+            var all = kb.allKeys;
+            for (int i = 0; i < all.Count; i++)
+            {
+                var key = all[i];
+                if (key == null || !key.wasPressedThisFrame) continue;
+                var gcRow = rows[listeningRow].Control;
+                string path = "<Keyboard>/" + key.name;
+                if (!GameControls.TryBind(gcRow, path, out string swapped, out string reject))
+                {
+                    listenFeedback = reject;
+                    listenFeedbackT = 4.5f;
+                    return;
+                }
+                listeningRow = -1;
+                listenArmedFrame = -1;
+                string newKey = GameControls.KeyName(gcRow);
+                SettingsService.Preview(s => s.Bindings = GameControls.SaveOverrides());
+                listenFeedback = !string.IsNullOrEmpty(swapped)
+                    ? $"{gcRow.Label} set to {newKey}  \u00B7  swapped with {swapped}."
+                    : $"{gcRow.Label} set to {newKey}  \u00B7  Save to keep.";
+                listenFeedbackT = 3.5f;
+                Refresh();
+                return;
+            }
         }
 
         static void FrameLines(RectTransform p, float inset, float w, float a)
@@ -161,14 +240,16 @@ namespace Ochrebound.Game.Menu
 
         void SetTab(int t)
         {
+            CancelListen();
+            listenFeedback = null; listenFeedbackT = 0f;
             tab = (t + 3) % 3;
             Leaf.Clear();
             foreach (Transform c in body) UnityEngine.Object.Destroy(c.gameObject);
             rows.Clear();
             card.gameObject.SetActive(tab == 0); cardHead.gameObject.SetActive(tab == 0);
-            rowsTop = tab == 0 ? -282f : tab == 2 ? -156f : -162f;
-            curRowH = tab == 2 ? 44f : tab == 1 ? 48f : RowH;
-            curFont = tab == 2 ? 23f : 25f;
+            rowsTop = tab == 0 ? -282f : tab == 2 ? -146f : -162f;
+            curRowH = tab == 2 ? 36f : tab == 1 ? 48f : RowH;
+            curFont = tab == 2 ? 20f : 25f;
             if (tab == 0)
             {
                 Add("Quality", "Auto fits this machine and steps down quietly if the frame rate struggles.",
@@ -212,17 +293,33 @@ namespace Ochrebound.Game.Menu
             }
             else
             {
-                AddStatic("Walk", "Walking only. Kai keeps close to Ishia.", "A / D   ·   ← / →   ·   Stick");
-                AddStatic("Jump", "A short hop over a step or a gap.", "Space   ·   A");
-                AddStatic("Climb / Descend", "Up or down a stair, path or arch where one invites you.", "W / S   ·   ↑ / ↓   ·   D-pad");
-                AddStatic("Look, read", "Inspect a quiet mark, press stack or sealed stone.", "E   ·   X");
-                AddStatic("Rest, gaze", "Pause to turn and look out over the quarter together.", "R");
-                AddStatic("Beckon", "Call softly to birds, moths and Comma on the sheets.", "C");
-                AddStatic("Hour of Day", "Cycle the sunlight over the quarter without breaking stride.", "H");
-                AddStatic("Viewfinder", "Frame & compose: WASD pan, Q / E zoom, Space freeze, H light, G guides, M margin, F hide, P keep.", "V");
-                AddStatic("Field Ledger", "Open Ishia and Kai\u2019s street notebook of places walked and quiet notes.", "L   ·   Tab");
-                AddStatic("Keep a Postcard", "A clean picture of the view, saved for you.", "P   ·   Y");
-                AddStatic("Pause", "Pause the world and open this ledger.", "Esc   ·   Start");
+                var gcRows = GameControls.Rows;
+                for (int i = 0; i < gcRows.Length; i++)
+                {
+                    int idx = i;
+                    var gc = gcRows[i];
+                    var row = MakeRow(gc.Label, gc.Note + " Click or press Enter to rebind.",
+                        () => listeningRow == idx ? "<color=#9A3B22>Press a key\u2026</color>" : GameControls.RowValueDisplay(gc),
+                        _ => BeginListen(idx), false, actionOnly: true, control: gc);
+                    rows.Add(row);
+                }
+                rows.Add(MakeRow("Reset controls", "Restore all play keys to defaults (Pause stays on Esc \u00B7 Start).",
+                    () => GameControls.AllDefault() ? "Defaults" : "Restore defaults",
+                    _ =>
+                    {
+                        CancelListen();
+                        if (GameControls.AllDefault())
+                        {
+                            listenFeedback = "All controls are already at defaults.";
+                            listenFeedbackT = 2.4f;
+                        }
+                        else
+                        {
+                            SettingsService.Preview(s => s.Bindings = "");
+                            listenFeedback = "Controls restored to defaults  \u00B7  Save to keep.";
+                            listenFeedbackT = 3.2f;
+                        }
+                    }, false, actionOnly: true));
             }
             for (int i = 0; i < 3; i++) tabs[i].color = i == tab ? Ink.Rubric : Ink.A(Ink.Brown, 0.75f);
             tabs[tab].ForceMeshUpdate();
@@ -240,9 +337,9 @@ namespace Ochrebound.Game.Menu
         void Add(string label, string noteText, Func<string> value, Action<int> change) => rows.Add(MakeRow(label, noteText, value, change, false));
         void AddStatic(string label, string noteText, string value) => rows.Add(MakeRow(label, noteText, () => value, null, true));
 
-        Row MakeRow(string label, string noteText, Func<string> value, Action<int> change, bool isStatic)
+        Row MakeRow(string label, string noteText, Func<string> value, Action<int> change, bool isStatic, bool actionOnly = false, GameControls.Row control = null)
         {
-            var r = new Row { Label = label, Note = noteText, Value = value, Change = change, Static = isStatic };
+            var r = new Row { Label = label, Note = noteText, Value = value, Change = change, Static = isStatic, ActionOnly = actionOnly, Control = control };
             int index = rows.Count;
             r.Rt = MenuUi.At(MenuUi.Rect(label, body), new Vector2(0.5f, 1f), new Vector2(0f, rowsTop - index * curRowH), new Vector2(PanelW - 160f, curRowH));
             r.L = MenuUi.Text(r.Rt, "Label", style.Serif, curFont, Ink.A(Ink.Black, 0.85f), TextAlignmentOptions.Left); r.L.text = label;
@@ -252,19 +349,23 @@ namespace Ochrebound.Game.Menu
             var vr = MenuUi.Stretch((RectTransform)r.V.transform); vr.offsetMax = new Vector2(isStatic ? 0f : -34f, 0f);
             if (!isStatic)
             {
-                r.Right = MenuUi.Text(r.Rt, "More", style.Serif, 20f, Ink.A(Ink.Brown, 0f), TextAlignmentOptions.Right); r.Right.text = "→";
+                r.Right = MenuUi.Text(r.Rt, "More", style.Serif, actionOnly ? 17f : 20f, Ink.A(Ink.Brown, 0f), TextAlignmentOptions.Right); r.Right.text = "→";
                 MenuUi.At((RectTransform)r.Right.transform, new Vector2(1, 0.5f), new Vector2(0, 0), new Vector2(26f, curRowH));
                 MenuUi.HitArea((RectTransform)r.Right.transform, () => Focus(index), () => { Focus(index); r.Change?.Invoke(1); Refresh(); });
             }
             r.Rule = MenuUi.Raw(r.Rt, "Rule", Ink.Hairline(), Ink.A(Ink.Rubric, 0.8f));
-            var rr = (RectTransform)r.Rule.transform; rr.anchorMin = rr.anchorMax = new Vector2(0, 0); rr.pivot = new Vector2(0, 0.5f); rr.anchoredPosition = new Vector2(-2f, 5f);
-            MenuUi.HitArea(r.Rt, () => Focus(index), () => { Focus(index); if (!r.Static) { r.Change?.Invoke(1); Refresh(); } }, d => { Focus(index); if (!r.Static) { r.Change?.Invoke(d); Refresh(); } });
+            var rr = (RectTransform)r.Rule.transform; rr.anchorMin = rr.anchorMax = new Vector2(0, 0); rr.pivot = new Vector2(0, 0.5f); rr.anchoredPosition = new Vector2(-2f, 4f);
+            MenuUi.HitArea(r.Rt, () => Focus(index), () => { Focus(index); if (!r.Static) { r.Change?.Invoke(1); Refresh(); } },
+                d => { Focus(index); if (!r.Static && !r.ActionOnly) { r.Change?.Invoke(d); Refresh(); } });
             return r;
         }
 
-        void Focus(int i) { if (!asking) sel = i; }
+        void Focus(int i) { if (!asking && !Listening) sel = i; }
 
         bool Visible(int action) => action < 2 || asking;
+
+        /// <summary>Settings changed: acts only when its own domains did (every value it shows).</summary>
+        void OnSettingsDomains(Ochrebound.Core.Settings.SettingsDomain d) { if (d != Ochrebound.Core.Settings.SettingsDomain.None) Refresh(); }
 
         public void Refresh()
         {
@@ -288,6 +389,8 @@ namespace Ochrebound.Game.Menu
 
         public void Show(bool on)
         {
+            CancelListen();
+            listenFeedback = null; listenFeedbackT = 0f;
             MenuUi.Show(Group, on);
             asking = false;
             if (on) { sel = Mathf.Min(sel, rows.Count - 1); if (sel < 0 && rows.Count > 0) sel = 0; Refresh(); }
@@ -297,6 +400,7 @@ namespace Ochrebound.Game.Menu
 
         void Act(int k)
         {
+            CancelListen();
             switch (k)
             {
                 case 0:   // the ink mark shows only if a save ever takes > 400 ms
@@ -311,6 +415,7 @@ namespace Ochrebound.Game.Menu
         /// <summary>Close (Esc / B): straight away when nothing is unsaved, otherwise ask once.</summary>
         public void RequestClose()
         {
+            if (Listening) { CancelListen(); return; }
             if (asking) { Act(2); return; }                  // Esc while asking = keep editing
             if (!SettingsService.Dirty) { Closed?.Invoke(); return; }
             asking = true; sel = rows.Count;                 // the footer asks; SAVE is chosen
@@ -319,6 +424,7 @@ namespace Ochrebound.Game.Menu
         /// <summary>Keys while open. leaf: -1 / +1 turns the leaf.</summary>
         public void Keys(int nav, int change, bool confirm, bool back, int leaf)
         {
+            if (Listening) return;
             if (back) { RequestClose(); return; }
             int footer = rows.Count, last = footer + (asking ? 2 : 1);
             if (asking)
@@ -338,6 +444,11 @@ namespace Ochrebound.Game.Menu
             }
             var r = rows[sel];
             if (r.Static) return;
+            if (r.ActionOnly)
+            {
+                if (confirm) { r.Change?.Invoke(1); Refresh(); }
+                return;
+            }
             if (change != 0) { r.Change?.Invoke(change); Refresh(); }
             else if (confirm) { r.Change?.Invoke(1); Refresh(); }
         }
@@ -350,16 +461,18 @@ namespace Ochrebound.Game.Menu
             // street's largest garbage (~5.5 KB and 70 allocations a frame, measured 29 Nov 2026). The first frame the page
             // is asked for runs it all again before anything shows.
             if (Group.alpha <= 0f && alphaTarget <= 0f) return;
+            if (listenFeedbackT > 0f) { listenFeedbackT -= dt; if (listenFeedbackT <= 0f) listenFeedback = null; }
             Frame.Tick(dt); Leaf.Tick(dt);
             for (int i = 0; i < rows.Count; i++)
             {
                 var r = rows[i];
-                r.Lit = Mathf.MoveTowards(r.Lit, i == sel ? 1f : 0f, dt * 5f);
+                bool isLit = Listening ? i == listeningRow : i == sel;
+                r.Lit = Mathf.MoveTowards(r.Lit, isLit ? 1f : 0f, dt * 5f);
                 float e = MenuUi.Ease(r.Lit);
                 r.L.color = Color.Lerp(Ink.A(Ink.Black, 0.85f), Ink.Rubric, r.Static ? 0f : e);
                 ((RectTransform)r.Rule.transform).sizeDelta = new Vector2(r.LabelW * e, 8f);
                 r.Rule.uvRect = new Rect(0, 0, Mathf.Max(0.001f, e), 1);
-                if (r.Right != null) r.Right.color = Ink.A(Ink.Rubric, 0.85f * e);
+                if (r.Right != null) r.Right.color = Ink.A(Ink.Rubric, (Listening && i == listeningRow) ? 0f : 0.85f * e);
             }
             bool dirty = SettingsService.Dirty;
             for (int i = 0; i < 3; i++)
@@ -367,7 +480,7 @@ namespace Ochrebound.Game.Menu
                 bool vis = Visible(i);
                 actions[i].gameObject.SetActive(vis);
                 if (!vis) continue;
-                bool chosen = sel == rows.Count + i;
+                bool chosen = !Listening && sel == rows.Count + i;
                 actionLit[i] = Mathf.MoveTowards(actionLit[i], chosen ? 1f : 0f, dt * 5f);
                 float e = MenuUi.Ease(actionLit[i]);
                 float rest = i < 2 ? (dirty ? 0.85f : 0.35f) : 0.85f;            // SAVE and DISCARD stay faint when there is nothing to keep
@@ -376,7 +489,10 @@ namespace Ochrebound.Game.Menu
                 actionRules[i].uvRect = new Rect(0, 0, Mathf.Max(0.001f, e), 1);
             }
             for (int i = 0; i < 3; i++) tabs[i].color = i == tab ? (sel < 0 ? Ink.Rubric : Ink.A(Ink.Rubric, 0.8f)) : Ink.A(Ink.Brown, 0.75f);
-            note.text = asking ? "Keep the changes you made?"
+            note.text = Listening
+                ? (!string.IsNullOrEmpty(listenFeedback) ? listenFeedback : $"Press a key for {rows[listeningRow].Label}  \u00B7  Esc cancels.")
+                : !string.IsNullOrEmpty(listenFeedback) ? listenFeedback
+                : asking ? "Keep the changes you made?"
                 : sel >= 0 && sel < rows.Count ? rows[sel].Note
                 : sel == rows.Count ? (dirty ? "Keep these settings." : "Nothing to save.")
                 : sel == rows.Count + 1 ? (dirty ? "Return to the settings you saved." : "Nothing to discard.")

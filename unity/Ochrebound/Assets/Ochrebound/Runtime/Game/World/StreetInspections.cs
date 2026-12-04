@@ -98,8 +98,9 @@ namespace Ochrebound.Game.World
             BuildSites(style);
             BuildSlip(style);
             BuildArchResonance();
-            SettingsService.Changed += ApplyScale;
+            SettingsService.Changed += OnSettingsDomains;
             ApplyScale();
+            RefreshKeyGlyphs();
         }
 
         void Start()
@@ -126,7 +127,7 @@ namespace Ochrebound.Game.World
 
         void OnDestroy()
         {
-            SettingsService.Changed -= ApplyScale;
+            SettingsService.Changed -= OnSettingsDomains;
             DoorPulseBoost = 0f;
             if (doorLight != null && doorBaseIntensity >= 0f && SceneLighting.Instance == null) doorLight.intensity = doorBaseIntensity;
             for (int i = 0; i < ownedAssets.Count; i++) if (ownedAssets[i] != null) Destroy(ownedAssets[i]);
@@ -279,6 +280,22 @@ namespace Ochrebound.Game.World
             sp.hideFlags = HideFlags.HideAndDontSave;
             ownedAssets.Add(tex); ownedAssets.Add(sp);
             return sp;
+        }
+
+        /// <summary>Settings changed: acts only when its own domains did (the interface size or custom key bindings).</summary>
+        void OnSettingsDomains(Ochrebound.Core.Settings.SettingsDomain d)
+        {
+            if ((d & Ochrebound.Core.Settings.SettingsDomain.Hud) != 0) ApplyScale();
+            if ((d & Ochrebound.Core.Settings.SettingsDomain.Controls) != 0) RefreshKeyGlyphs();
+        }
+
+        void RefreshKeyGlyphs()
+        {
+            string k = GameControls.KeyShort("interact");
+            if (string.IsNullOrEmpty(k)) k = "E";
+            for (int i = 0; i < Sites.Count; i++)
+                if (Sites[i].Cue != null) Sites[i].Cue.text = k;
+            if (slipHint != null) slipHint.text = $"{k}  \u00B7  CLOSE";
         }
 
         void ApplyScale()

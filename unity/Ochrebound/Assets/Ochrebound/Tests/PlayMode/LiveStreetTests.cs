@@ -418,6 +418,60 @@ namespace Ochrebound.Tests
             Assert.That(PerformanceGovernor.ActiveTier, Is.EqualTo((QualityTier)(int)p), $"{p} applied");
         }
 
+        /// <summary>Settings by domain (4 Dec 2026, owner: "changing ONE option must never break ANY unrelated subsystem"): in
+        /// the street, a volume, the interface size and the wind never re-resolve the picture; an unchanged set applies
+        /// nothing; the picture never touches the sound; each change is told once, by its own domain only.</summary>
+        [UnityTest]
+        public IEnumerator EachSettingTouchesOnlyItsOwnDomain()
+        {
+            yield return Street(36f);
+            yield return MenuThenWander();
+            var heard = new List<Ochrebound.Core.Settings.SettingsDomain>();
+            System.Action<Ochrebound.Core.Settings.SettingsDomain> listen = d => heard.Add(d);
+            SettingsService.Changed += listen;
+            int picture = PerformanceGovernor.SettingsApplies;
+            var tier = PerformanceGovernor.ActiveTier;
+            try
+            {
+                SettingsService.Preview(s => s.Master = 0.37f);
+                yield return Frames(2);
+                Assert.That(SettingsService.LastApplied, Is.EqualTo(Ochrebound.Core.Settings.SettingsDomain.Audio), "a volume is Audio");
+                Assert.That(AudioListener.volume, Is.EqualTo(0.37f).Within(1e-4f), "the volume applied");
+                Assert.That(PerformanceGovernor.SettingsApplies, Is.EqualTo(picture), "a volume never re-resolves the picture");
+                SettingsService.Preview(s => s.UiScale = 1.15f);
+                yield return Frames(2);
+                Assert.That(SettingsService.LastApplied, Is.EqualTo(Ochrebound.Core.Settings.SettingsDomain.Hud));
+                Assert.That(PerformanceGovernor.SettingsApplies, Is.EqualTo(picture), "the interface size never re-resolves the picture");
+                SettingsService.Preview(s => s.WindMood = Ochrebound.Core.Settings.GameSettings.WindBrisk);
+                yield return Frames(2);
+                Assert.That(SettingsService.LastApplied, Is.EqualTo(Ochrebound.Core.Settings.SettingsDomain.World));
+                Assert.That(PerformanceGovernor.SettingsApplies, Is.EqualTo(picture), "the wind never re-resolves the picture");
+                SettingsService.Preview(s => s.Master = 0.37f);
+                yield return Frames(2);
+                Assert.That(SettingsService.LastApplied, Is.EqualTo(Ochrebound.Core.Settings.SettingsDomain.None), "nothing changed: nothing applied");
+                SettingsService.Preview(s => s.Quality = tier == QualityTier.Eco ? (int)QualityPreset.Balanced : (int)QualityPreset.Eco);
+                yield return Frames(2);
+                Assert.That(SettingsService.LastApplied, Is.EqualTo(Ochrebound.Core.Settings.SettingsDomain.Graphics));
+                Assert.That(PerformanceGovernor.SettingsApplies, Is.EqualTo(picture + 1), "the picture re-resolved once");
+                Assert.That(PerformanceGovernor.ActiveTier, Is.Not.EqualTo(tier), "the tier changed");
+                Assert.That(AudioListener.volume, Is.EqualTo(0.37f).Within(1e-4f), "the picture never touches the sound");
+                SettingsService.Preview(s => s.ReducedMotion = !s.ReducedMotion);
+                yield return Frames(2);
+                Assert.That(SettingsService.LastApplied, Is.EqualTo(Ochrebound.Core.Settings.SettingsDomain.Accessibility));
+                Assert.That(heard, Is.EqualTo(new[] { Ochrebound.Core.Settings.SettingsDomain.Audio, Ochrebound.Core.Settings.SettingsDomain.Hud,
+                    Ochrebound.Core.Settings.SettingsDomain.World, Ochrebound.Core.Settings.SettingsDomain.Graphics, Ochrebound.Core.Settings.SettingsDomain.Accessibility }),
+                    "each change told once, by its own domain");
+            }
+            finally
+            {
+                SettingsService.Changed -= listen;
+                SettingsService.Revert();
+            }
+            yield return Frames(2);
+            Assert.That(SettingsService.Dirty, Is.False, "Discard: back to the saved settings");
+            Assert.That(PerformanceGovernor.ActiveTier, Is.EqualTo(tier), "and to the saved picture");
+        }
+
         /// <summary>Eco, Painterly High, Discard and Save, round and round: each tier draws its own shadow set and nature,
         /// Eco keeps no shadow target, the targets never pile up (released on every change), Discard returns to the saved
         /// tier and Save keeps the one on screen.</summary>
@@ -1684,6 +1738,52 @@ namespace Ochrebound.Tests
             Object.Destroy(on); Object.Destroy(off); rt.Release(); Object.Destroy(rt);
             Assert.That(outside, Is.EqualTo(0), $"a wall moved: {outside} px outside every crop, first at {firstOut}");
             Assert.That(inDoor, Is.GreaterThan(40), "the Door stands back in its pillar");
+        }
+
+        [UnityTest]
+        public IEnumerator RebindingStitchKeyMovesStitchAndUpdatesGlyphs()
+        {
+            yield return Street(10f);
+            var ishia = Session.Lead();
+            Assert.That(ishia, Is.Not.Null);
+            yield return Frames(6);
+
+            int govBefore = PerformanceGovernor.SettingsApplies;
+            var stitchRow = GameControls.FindRow("stitch");
+            var interactRow = GameControls.FindRow("interact");
+            Assert.That(GameControls.TryBind(stitchRow, "<Keyboard>/f", out _, out _), Is.True);
+            Assert.That(GameControls.TryBind(interactRow, "<Keyboard>/j", out _, out _), Is.True);
+            string customJson = GameControls.SaveOverrides();
+            SettingsService.Preview(s => s.Bindings = customJson);
+
+            Assert.That(SettingsService.LastApplied, Is.EqualTo(Ochrebound.Core.Settings.SettingsDomain.Controls),
+                "rebinding keys must only fire SettingsDomain.Controls");
+            Assert.That(PerformanceGovernor.SettingsApplies, Is.EqualTo(govBefore),
+                "rebinding keys must never re-resolve PerformanceGovernor");
+
+            // World inspection cue glyphs update live to "J"
+            var insp = Object.FindAnyObjectByType<StreetInspections>();
+            if (insp != null && insp.Sites.Count > 0 && insp.Sites[0].Cue != null)
+                Assert.That(insp.Sites[0].Cue.text, Is.EqualTo("J"), "inspection world glyph updates to rebound Interact key");
+
+            // Old Q key no longer triggers stitch
+            float x0 = ishia.Position.x;
+            yield return Tap(kb.qKey);
+            yield return Frames(4);
+            Assert.That(Mathf.Abs(ishia.Position.x - x0), Is.LessThan(0.15f), "old Q key must not trigger stitch after rebinding to F");
+
+            // New F key triggers stitch on its own frame
+            float x1 = ishia.Position.x;
+            yield return Tap(kb.fKey);
+            yield return Frames(4);
+            Assert.That(Mathf.Abs(ishia.Position.x - x1), Is.GreaterThan(1.2f), "rebound F key must trigger stitch immediately");
+
+            // Revert restores Q and world glyph E
+            SettingsService.Revert();
+            Assert.That(GameControls.KeyShort("stitch"), Is.EqualTo("Q"));
+            Assert.That(GameControls.KeyShort("interact"), Is.EqualTo("E"));
+            if (insp != null && insp.Sites.Count > 0 && insp.Sites[0].Cue != null)
+                Assert.That(insp.Sites[0].Cue.text, Is.EqualTo("E"), "reverting restores inspection world glyph back to E");
         }
     }
 }
