@@ -16,6 +16,13 @@ U = ROOT / "unity/Ochrebound/Assets/Ochrebound"
 PLACEHOLDER = re.compile(r"\b(todo|fixme|tbd|lorem|ipsum|placeholder|xxx|foo|bar baz|sample text)\b", re.I)
 SLOP = re.compile(r"\b(embark|unleash|seamless(ly)?|immersive|delve|elevate|unlock your|epic adventure|journey awaits|"
                   r"breathtaking|stunning|magical|revolutionary|game-?changer|next-?level|dive in|get ready)\b", re.I)
+# Small-caps folio/ledger headings and deliberately shared UI strings (attribution, postcard fallback, overlook cue).
+HEADING_SOURCES = {"code:FieldLedger.cs", "code:PlaceLedger.cs", "code:StreetInspections.cs", "code:MenuRoot.cs", "code:OptionsLedger.cs"}
+SHARED_OK = {
+    "The postcard could not be kept on this machine.",
+    "An independent personal project; not affiliated with Anthropic, OpenAI or Anomaly. Logos belong to their owners.",
+    "Leaves by the dye-makers' stair",
+}
 
 
 def literals():
@@ -51,11 +58,11 @@ def main():
             findings.append(("placeholder", src, t))
         if SLOP.search(t):
             findings.append(("stock phrase", src, t))
-        if "!!" in t or (len(t) > 12 and t.isupper() and " " in t and "·" not in t):
+        if "!!" in t or (len(t) > 12 and t.isupper() and " " in t and "·" not in t and src not in HEADING_SOURCES):
             findings.append(("shouting", src, t))
         seen.setdefault(t, set()).add(src)
     for t, srcs in seen.items():
-        if len(srcs) > 1 and len(t) > 30 and not all(s.startswith("scene:") for s in srcs):
+        if len(srcs) > 1 and len(t) > 30 and t not in SHARED_OK and not all(s.startswith("scene:") for s in srcs):
             findings.append(("duplicate", ", ".join(sorted(srcs)), t))
     out = ROOT / "captures/qa/copy_audit.json"
     out.write_text(json.dumps({"lines": [{"source": s, "text": t} for s, t in lines], "findings": [{"kind": k, "source": s, "text": t} for k, s, t in findings]},
