@@ -13,6 +13,8 @@ Two orphans, Ishia and Kai, live beneath towering aqueducts and mountain-scale c
 
 <h3><a href="https://ochrebound.ibrahimsultan.com/">Enter the Basin: Play Live at ochrebound.ibrahimsultan.com</a></h3>
 
+<p><strong><a href="https://docs.ochrebound.ibrahimsultan.com">Read the Field Guide at docs.ochrebound.ibrahimsultan.com</a></strong>: how to play, how the street was painted, and how it runs in a browser.</p>
+
 <p>
 <sub>Playable <strong>Wander</strong> edition &middot; Windows, macOS, and Linux desktop or laptop browsers &middot; Physical keyboard or controller</sub><br />
 <sub>Unity 6.6 URP 2D &nbsp;&middot;&nbsp; WebGL 2 &nbsp;&middot;&nbsp; HLSL &nbsp;&middot;&nbsp; Cloudflare Workers</sub>
@@ -27,6 +29,7 @@ Two orphans, Ishia and Kai, live beneath towering aqueducts and mountain-scale c
 <a href="docs/archive/living-world.md">A Living World</a> &nbsp;&middot;&nbsp;
 <a href="docs/archive/engineering.md">Engineering</a> &nbsp;&middot;&nbsp;
 <a href="docs/archive/sound.md">Sound</a> &nbsp;&middot;&nbsp;
+<a href="https://docs.ochrebound.ibrahimsultan.com">Field Guide</a> &nbsp;&middot;&nbsp;
 <a href="docs/README.md">Developer Docs</a>
 </p>
 
@@ -234,6 +237,7 @@ Every figure below was profiled against the live deployment at [`ochrebound.ibra
 
 | Guide / Folder | Contents |
 | :--- | :--- |
+| [Field Guide](https://docs.ochrebound.ibrahimsultan.com) | The public guide, built from `docs/`: playing, the world, the craft, the web build, and contributing |
 | [Documentation Index](docs/README.md) | Master map of guides, architecture docs, story canon, licenses, and archive exhibits |
 | [System Architecture](docs/architecture/ARCHITECTURE.md) | Unity assembly split, URP 2D shaders, `StitchInk`, `SettingsDomain`, `GameControls`, and web delivery pipeline |
 | [Development Setup](docs/guides/DEVELOPMENT.md) | Prerequisites (`Unity 6000.6.10f1`, Python 3.12, Node 22), LFS setup, and local run instructions |

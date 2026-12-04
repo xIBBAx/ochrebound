@@ -2,6 +2,10 @@
 
 Navigation index for Ochrebound's engineering guides, system architecture, story canon, licensing records, and illustrated development archive.
 
+## Field Guide
+
+The public Field Guide is live at [docs.ochrebound.ibrahimsultan.com](https://docs.ochrebound.ibrahimsultan.com). It is a Mintlify site built from this folder, and [`.mintignore`](.mintignore) decides what it publishes: `docs.json`, `index.mdx`, `style.css`, `ochre.js`, `brand/`, `media/`, and the `start/`, `world/`, `craft/`, `web/` and `contribute/` sections. Everything else listed on this page stays GitHub reading only. A push to `main` publishes the guide.
+
 ## Developer Guides
 
 | Document | Contents |
