@@ -40,6 +40,45 @@
   font-display: swap;
 }
 
+/* While the guide's own fonts load, text is set in a local face scaled to the same widths and line
+   heights (numbers measured from the font files), so nothing re-wraps or jumps when they arrive. */
+@font-face {
+  font-family: "Ochre Sans Fallback";
+  src: local("Arial"), local("ArialMT"), local("Liberation Sans"), local("LiberationSans");
+  font-weight: 400;
+  size-adjust: 101.2%;
+  ascent-override: 101.29%;
+  descent-override: 27.17%;
+  line-gap-override: 0%;
+}
+@font-face {
+  font-family: "Ochre Sans Fallback";
+  src: local("Arial Bold"), local("Arial-BoldMT"), local("Liberation Sans Bold"), local("LiberationSans-Bold");
+  font-weight: 700;
+  size-adjust: 98.43%;
+  ascent-override: 104.13%;
+  descent-override: 27.94%;
+  line-gap-override: 0%;
+}
+@font-face {
+  font-family: "Ochre Serif Fallback";
+  src: local("Times New Roman Bold"), local("TimesNewRomanPS-BoldMT"), local("Liberation Serif Bold"), local("LiberationSerif-Bold");
+  font-weight: 700;
+  size-adjust: 92.42%;
+  ascent-override: 99.98%;
+  descent-override: 31.06%;
+  line-gap-override: 0%;
+}
+@font-face {
+  font-family: "Ochre Mono Fallback";
+  src: local("Courier New"), local("CourierNewPSMT"), local("Liberation Mono"), local("LiberationMono");
+  font-weight: 400;
+  size-adjust: 99.98%;
+  ascent-override: 102.52%;
+  descent-override: 27.5%;
+  line-gap-override: 0%;
+}
+
 :root {
   --ob-ground: #f3e9dc;
   --ob-walnut: #5e4636;
@@ -54,9 +93,9 @@
   --ob-l: 1.5rem;    /* 24 px: section headings */
   --ob-xl: 2.25rem;  /* 36 px: page titles */
 
-  --ob-serif: "Cormorant Garamond", Georgia, "Times New Roman", serif;
-  --ob-sans: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
-  --ob-mono: "IBM Plex Mono", ui-monospace, Menlo, Consolas, monospace;
+  --ob-serif: "Cormorant Garamond", "Ochre Serif Fallback", Georgia, "Times New Roman", serif;
+  --ob-sans: "IBM Plex Sans", "Ochre Sans Fallback", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --ob-mono: "IBM Plex Mono", "Ochre Mono Fallback", ui-monospace, Menlo, Consolas, monospace;
 
   /* Mintlify's own font variables point at the self-hosted faces above (same origin, no third-party request) */
   --default-font-family: var(--ob-sans);
@@ -826,6 +865,18 @@ summary:focus-visible {
 #content-area [data-component-part="frame-caption"] {
   padding-left: 0 !important;
   padding-right: 0 !important;
+}
+
+/* a picture narrower than the column: its figure shrinks to the picture, so the caption starts and wraps under it */
+#content-area figure[data-name="frame"] {
+  width: fit-content !important;
+  max-width: 100% !important;
+  margin-left: auto !important;
+  margin-right: auto !important;
+}
+#content-area figure[data-name="frame"] > [data-component-part="frame-caption"] {
+  width: 0 !important;
+  min-width: 100% !important;
 }
 
 /* inline code keeps its padding on both pieces when a long name breaks across lines */
