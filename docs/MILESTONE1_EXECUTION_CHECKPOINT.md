@@ -1,14 +1,17 @@
 # Milestone 1: execution checkpoint (resume from here)
 
+> **Historical Milestone Log (22 to 23 Nov 2026):** Preserved for historical traceability. Current production runs at `https://ochrebound.ibrahimsultan.com/` (see [docs/README.md](README.md)).
+
+
 Branch `m1/repair-m1`. The owner's directive of 22 Nov ("Final production, storage recovery & Milestone 1 completion")
-is in force. **Story boundary:** the game ends when the Claude Code Pillar door opens. Nothing beyond it.
+is in force. **Story boundary:** the game ends when the First Pillar Pillar door opens. Nothing beyond it.
 
 ## Done and verified
-- **Storage.** D: went from 15.0 GB to 120.9 GB free; Cloudflare `ochrebound-seedance-refs` is deleted
+- **Storage.** D: went from 15.0 GB to 120.9 GB free; Cloudflare `ochrebound-cine-refs` is deleted
   (docs/STORAGE_CLEANUP_2026-11-22.md). WSL caches were cleaned (−16 GB inside the disk). C: still needs the owner to
   compact the .vhdx.
 - **Videos.** All 13 generated videos are inventoried, hashed and decode-checked, each with a role
-  (`cinematic/edit/VIDEO_USAGE_MANIFEST.json`). The masters stay untouched in `/mnt/d`. Inserts B to E were never
+  (`cinematic/edit/VIDEO_USAGE_MANIFEST.json`). The masters stay untouched in `<workspace-root>`. Inserts B to E were never
   generated, so they are rebuilt locally.
 - **Earlier work.** EditMode 82/82, PlayMode 17/17, motion gate 104/104 and dye QA 158/158 passed before the meadow
   revamp. Re-run them after the current changes.
@@ -19,7 +22,7 @@ is in force. **Story boundary:** the game ends when the Claude Code Pillar door 
   -2.3 dBTP (earshot). Every distinct video has a player-reachable use (catalog test).
 - **The game.** The Meadow Light world is exported (375 tiles, 851 .meta untouched). The films are in the game:
   `FilmPlayer` (first run, the chosen one's morning, Recollections on the pause menu). The threshold ending is at the
-  Claude Code door (`ThresholdEnding`).
+  First Pillar door (`ThresholdEnding`).
 - **Tests.** EditMode 86/86 and PlayMode 19/19 (threshold, films, flow).
 - **The real Windows build** (`unity/Ochrebound/Builds/Windows`):
   - The first-run flow plays: title, opening film, skip, choice, Ishia's morning, The Unchecked Page, play
@@ -35,7 +38,7 @@ is in force. **Story boundary:** the game ends when the Claude Code Pillar door 
 2. Sound for the edit: real CC0 recordings, no dialogue.
 3. Unity: the prologue video player (first run, skip, replay); the branch film after the choice; Recollections
    (archive) on the title and pause menus; WebGL streaming from StreamingAssets.
-4. The door endpoint: the Claude Code Pillar door opens, the camera holds, fade to the end card (return to title /
+4. The door endpoint: the First Pillar Pillar door opens, the camera holds, fade to the end card (return to title /
    replay / resume before the door). Nothing is shown beyond the door.
 5. The meadow world export into Unity:
    `world_export.py --src frames_meadow --keep-meta --look meadow`. Never run it without `--keep-meta`.
@@ -57,18 +60,18 @@ AmbienceDirector.cs and AudioBankBuilder.cs (Meadow Light). Commit them after a 
   (`style.json world_shadow_tint`, `paint.py`), tiered citadels + dense far town + spires, Presshouse masonry and
   counter, bridge piers/trusses/abutments, Drafting Tower masonry/windows/braced balconies, carved serif motto, grass
   and wildflower tufts (props), awnings/sheets as wind props, folded banners, foreground balustrades and boughs, worker
-  garb in story colours with doubled in-betweens. Render chain: `/mnt/d/ochrebound-web/render_all.sh` then
+  garb in story colours with doubled in-betweens. Render chain: `<web-build-dir>/render_all.sh` then
   `render_tail.sh` (fore + props from the rebuilt .blend, then `world_repaint.sh frames_meadow2`).
 - **Unity side ready:** `Ochrebound/SpriteLitWind` (URP Sprite-Lit base + sway, global `_OchreWind` from WindService),
   wind props placed by name (`prop_wind_grass_*`, `_cloth_*`, `_paper_*`), banners/cloths on the wind, Orrin's counter,
   far/mid CamYRef 3.2, refined shafts behind the street, market murmur, wind fuller with height.
 - **Next:** `world_export.py --src frames_meadow2 --keep-meta --look meadow`, prune stale tiles, WorldBuilder.Build in the
-  live editor (`/mnt/d/ochrebound-tools/um.sh`), full-route panorama (`um/pano.cs`), fix, Windows + WebGL builds,
-  commit, push, merge, deploy (`wrangler deploy --name ochrebound --assets .` from D:/ochrebound-web/dist).
+  live editor (`<tools-dir>/um.sh`), full-route panorama (`um/pano.cs`), fix, Windows + WebGL builds,
+  commit, push, merge, deploy (`wrangler deploy --name ochrebound --assets .` from <web-build-dir>/dist).
 
 
 ## Painterly 2D environment revamp (owner's PDF, 22 Nov 16:24; done 23 Nov in session 336b63a4)
-The owner's last order in the exhausted session was `D:\Ochrebound Painterly 2D Environment Revamp.pdf`. It
+The owner's last order in the exhausted session was `Ochrebound Painterly 2D Environment Revamp.pdf`. It
 supersedes the cobalt / chalk-white specifics of Meadow Light. The method and the plane table are in
 docs/PAINTERLY_PIPELINE.md.
 
@@ -78,16 +81,16 @@ docs/PAINTERLY_PIPELINE.md.
 - **Blender planes:** near, play and props, re-rendered with the bible's sun and random ashlar walls, then painted
   unlit with sun masks: `world_repaint.sh frames_painterly`, then
   `world_export.py --src frames_painterly --keep-meta --look painterly --layers near,play,props --no-sky` (also re-cuts
-  the Claude door leaves).
+  the First Pillar door leaves).
 - **Living actors:** `tools/art/figure_painter.py`, then `CutoutRig`, `Townsfolk`, `RooftopRunner`, `GiantStride` and
   `CameraNudge`, built by `WorldLife`. The colossus's footfall is `audio giant_step` (CC0 fs-191657).
 - **Unity:** `WorldLit`, `GiantHaze`, `SceneLighting`, `WorldPainterly`; blend styles 2 (sun, mask R) and 3 (rim,
   mask G) are enforced by `ProjectSetup`.
-- **Live-editor stills:** `/mnt/d/ochrebound-tools/um/shot2.cs`. It sets the parallax transforms explicitly; editor
+- **Live-editor stills:** `<tools-dir>/um/shot2.cs`. It sets the parallax transforms explicitly; editor
   `SendMessage` to `LateUpdate` was not reliable.
 
 ## Next concrete action
-1. The WebGL candidate (sync to `/mnt/d/ochrebound-web/Ochrebound`, build, `webgl_site.py`), then headed Chrome with
+1. The WebGL candidate (sync to `<web-build-dir>/Ochrebound`, build, `webgl_site.py`), then headed Chrome with
    `web_play.js`: films (autoplay after the first key), Recollections, the threshold, crouch, save, reopen.
 2. Perf (`-ochre-perf`), type audit, copy audit, opening_check, release_check.
 3. The remaining motion items and the audit-ID ledger (docs/MILESTONE_1_EXECUTION_STATUS.md), then the final report.

@@ -1,5 +1,8 @@
 # Storage cleanup, 22 Nov 2026 (owner-authorised)
 
+> **Historical Milestone Log (22 Nov 2026):** Preserved for historical traceability.
+
+
 ## D: drive (where the project lives)
 
 | | Free |
@@ -8,7 +11,7 @@
 | After | 113G (120906928128 bytes) |
 | **Reclaimed** | **99G** |
 
-Measured with `df -B1 /mnt/d` before and after.
+Measured with `df -B1 <workspace-root>` before and after.
 
 ### What was removed (all git-ignored build output or reproducible intermediates)
 
@@ -24,20 +27,20 @@ Measured with `df -B1 /mnt/d` before and after.
 
 - **`art/build/world/passes` (about 51 GB).** The saved Cycles passes. They let the town be repainted in any palette in about an hour of CPU instead of hours of GPU re-rendering, and the Meadow Light look is still being polished. It is the next candidate if space is needed again.
 - **`art/build/{ishia,kai}` (3.4 GB).** The character passes for repaints and dyes.
-- **`/mnt/d/ochrebound-web` (6.9 GB).** The WebGL build copy of the Unity project, its Library, and the baseline efb0893 builds used for before/after evidence.
+- **`<workspace-root>/ochrebound-web` (6.9 GB).** The WebGL build copy of the Unity project, its Library, and the baseline efb0893 builds used for before/after evidence.
 - **`unity/Ochrebound/Library`.** The working Unity cache.
-- **Everything else:** every generated film and insert MP4, all source art, Tripo models, Blender files, scripts, docs and git history.
+- **Everything else:** every generated film and insert MP4, all source art, 3D source models, Blender files, scripts, docs and git history.
 
 ## Cloudflare
 
-- **Deleted.** Only `ochrebound-seedance-refs` was deleted, with `wrangler pages project delete ochrebound-seedance-refs`, after all 13 hosted PNGs were verified locally by SHA-256 (`cinematic/seedance/{plates,refs}` and `pages_refs`) and nothing in the game or tools referenced the URLs.
-- **Listings.** Before: ochrebound-seedance-refs, lampstill, ibrahim-sultan, jhanki. After: lampstill, ibrahim-sultan, jhanki.
+- **Deleted.** Only `ochrebound-cine-refs` was deleted, with `wrangler pages project delete ochrebound-cine-refs`, after all 13 hosted PNGs were verified locally by SHA-256 (`cinematic/refs/{plates,refs}` and `pages_refs`) and nothing in the game or tools referenced the URLs.
+- **Listings.** Before: ochrebound-cine-refs, lampstill, ibrahim-sultan, jhanki. After: lampstill, ibrahim-sultan, jhanki.
 - **Checked by fetching.** The old image URLs now answer HTTP 530 (no project behind them). lampstill, ibrahim-sultan and jhanki .pages.dev still answer 200.
 - **Catbox.** The earlier anonymous uploads cannot be deleted: Catbox only deletes files that belong to an account's userhash, and these had none. They are not removed.
 
 ## WSL (its virtual disk is on C:, not D:)
 
-- **The disk file.** WSL's disk is `C:\Users\<you>\AppData\Local\wsl\{fc36e752-5914-41eb-9f53-9a5ba718c5b5}\ext4.vhdx` (Ubuntu, WSL 3.0.5). It is a 204.8 GB file, while Linux uses only about 102 GB of it. C: is at 99% (5.5 GB free).
+- **The disk file.** WSL's disk is `<local-user-path>` (Ubuntu, WSL 3.0.5). It is a 204.8 GB file, while Linux uses only about 102 GB of it. C: is at 99% (5.5 GB free).
 - **Cleaned inside Linux:**
   - npm cache (11 GB) and cached npx tools (2.4 GB);
   - pip (0.7 GB) and uv (2.3 GB).
@@ -47,10 +50,10 @@ Measured with `df -B1 /mnt/d` before and after.
 - **Not done.** The space only returns to Windows when the .vhdx is compacted, and that needs WSL shut down, which ends this session. The steps are in the session report and below:
 
   ```
-  # PowerShell as Administrator, after closing Claude Code:
+  # PowerShell as Administrator, after closing the local session:
   wsl --shutdown
   diskpart
-    select vdisk file="C:\Users\<you>\AppData\Local\wsl\{fc36e752-5914-41eb-9f53-9a5ba718c5b5}\ext4.vhdx"
+    select vdisk file="<local-user-path>"
     attach vdisk readonly
     compact vdisk
     detach vdisk

@@ -1,4 +1,4 @@
-# Ochrebound — Story Bible
+# Ochrebound: Story Bible
 
 This is the canon. Every scene, building, object and line in the game should be traceable to something
 on this page. If a new idea contradicts a rule below, either the idea changes or this page does, in a
@@ -22,7 +22,7 @@ through a seam in the binding of the worlds, to another world, ours, where peopl
 read and write alongside a person and wait for that person's say-so. The parents left the channel open
 and left the kids one instruction: *learn from them, don't believe them blindly, and teach everyone.*
 
-Ishia and Kai learn those tools one at a time: Claude Code, then Codex, then OpenCode. Each thing they
+Ishia and Kai learn those tools one at a time across the three Pillars (the First Pillar, the Second Pillar, and the Open-Source Pillar). Each thing they
 understand, they carry into the town and teach, and the town builds with it. In the end the Margin
 builds its own assistant, the Gloss, out of everything it learned. It shows where every word came from
 and builds nothing until a person has checked it. With it, the town can finally take the Copyhouse
@@ -228,14 +228,13 @@ invented them, and the game never pretends otherwise.
 In the Printed World, people founded companies and open communities that built software that reads and
 writes code alongside a person:
 
-- **OpenAI**, founded in 2015 in San Francisco, built **Codex**.
-- **Anthropic**, founded in 2021 in San Francisco, built **Claude** and **Claude Code**.
-- **OpenCode** is an open-source coding agent built in the open, so anyone can read its source.
+- **The First Pillar** (Reading-Room Rotunda): tuned to an interactive terminal coding assistant built to explain edits before applying them.
+- **The Second Pillar** (Octagonal Spire): tuned to a second independent coding assistant from another engineering studio, showing how different designs solve the same task differently.
+- **The Third Pillar** (Open Timber Frame): tuned to an open-source coding agent built in the open, so anyone in the Margin can read its source.
 
-The exact one-line facts, product descriptions and sources live in
-[research/brands-and-legal.md](research/brands-and-legal.md), and the in-game "About the real tools"
-card uses only those sourced lines. The game is independent and is not affiliated with or endorsed by
-any of these companies. The title screen, credits and every Pillar inspection card say so.
+The mark-handling checklist and retired Milestone-1 plaque rules live in
+[research/brands-and-legal.md](research/brands-and-legal.md). The game is an independent personal project and is not affiliated with or endorsed by
+any third-party software studio.
 
 **How each tool got into the Margin**, in story terms: Idris's first message through the Seam reached a
 screen in the Printed World. Over a year of letters the Sahars learned that the people there had built
@@ -247,10 +246,10 @@ They built three **Pillars** on the terrace above the Presshouse, one receiving 
 tuned to a different channel through the Seam, and each wears its maker's mark, engraved from the SVG
 text that crossed.
 
-- **The Claude Code Pillar** is the one the Sahars finished before the fire. Its channel is tuned. Its
+- **The First Pillar (Reading-Room Rotunda)** is the one the Sahars finished before the fire. Its channel is tuned. Its
   door opens onto the Listening Desk. (In Milestone 1, the door says, in the town's own printed notice,
   that the path inside is not yet written in this build.)
-- **The Codex Pillar** and **the OpenCode Pillar** were built but never tuned. Tuning a channel needs
+- **The Second Pillar (Octagonal Spire)** and **the Third Pillar (Open Timber Frame)** were built but never tuned. Tuning a channel needs
   the understanding that the first channel teaches, which in game terms means **Proof-Seals**. Their
   shutters stay closed.
 
@@ -292,7 +291,7 @@ always nearby in the story, just not under the player's hands.
   is warm, two are shuttered.
 - **Why it makes sense:** this is the Margin before the kids change anything: capable, careful, wary.
   The Pillars have stood since before the fire. Everyone walks past them.
-- **What the player does:** runs, jumps, explores, inspects. The Claude Code Pillar's door shows the
+- **What the player does:** runs, jumps, explores, inspects. The First Pillar's door shows the
   town's printed notice: the path inside is not written in this build. The other two stay shut.
 
 ### Chapter 1: The Desk wakes (M2+)
@@ -301,7 +300,7 @@ always nearby in the story, just not under the player's hands.
   following her, finds his father's handwriting on its frame. They type. Something answers.
 - **Why it makes sense:** the channel was tuned by their parents (Pillar 1). It answers now because,
   for the first time in three years, someone on the other page is writing too: the player (rule 4).
-- **What the player does:** the first real Claude Code lesson. The kids learn what the tool is, how it
+- **What the player does:** the first real Listening Desk lesson. The kids learn what the tool is, how it
   asks before changing anything, and how to read what it proposes.
 
 ### Chapters 2–4: Things that hold weight (M2+)
@@ -317,7 +316,7 @@ always nearby in the story, just not under the player's hands.
 - **Last Hour folio found:** *"We sealed the shutters. It is still copying."* (the last thing the
   parents wrote)
 
-### Chapter 5: The smooth page (M2+, end of the Claude path)
+### Chapter 5: The smooth page (M2+, end of the First Pillar path)
 
 - **What happens:** a smooth page turns up claiming to be in Noor's hand, dated after the fire. Ishia
   wants it to be real. Kai says it's a forgery. The kids fight, the first time we see them disagree for
@@ -327,13 +326,13 @@ always nearby in the story, just not under the player's hands.
 - **Why it makes sense:** the Copyhouse forges handwriting perfectly (it smooths prints, not ink). The
   crossed-out line is the first clue that someone inside the Copyhouse wrote it deliberately so it
   would survive copying.
-- **What the player earns:** the Claude path's Proof-Seals. Those tune the second Pillar.
+- **What the player earns:** the First Pillar path's Proof-Seals. Those tune the second Pillar.
 
 ### Chapters 6–9: The second channel and the third (M3+)
 
-- **What happens:** the Codex Pillar's channel opens, then OpenCode's. The kids learn that tools from
+- **What happens:** the Second Pillar's channel opens, then the Third Pillar's. The kids learn that tools from
   different makers think differently, and that the skill is knowing when to use which, and checking all
-  of them. OpenCode matters to the story for a specific reason: its source is open, so the Margin can
+  of them. The Third Pillar matters to the story for a specific reason: its source is open, so the Margin can
   *read how it works*. Noor's notes in the Atlas call that "the only kind of copy worth making."
 - **Why it makes sense:** this is the Margin's real education. Not one oracle but several tools, all of
   which need a person's judgement.
@@ -386,7 +385,7 @@ their parents' "to help". Next to them are two new prints, Ishia's and Kai's. No
 work is finished by the people it was left to.
 
 Nothing in the reveal contradicts an earlier scene. Every clue (the crossed-out line, the doubled
-thumbprints on the Claude Pillar's door frame, Kai's guarded memory, the smooth paper from one high
+thumbprints on the First Pillar's door frame, Kai's guarded memory, the smooth paper from one high
 window) is in the world from the beginning, most of it already in Milestone 1.
 
 ### Ending: whatever you learn, you lend
@@ -422,7 +421,7 @@ Lightweight, environmental and all within the approved Stage 0 scope. No dialogu
 
 | Detail | Where | What it plants |
 | --- | --- | --- |
-| Ochre thumbprints on bridge posts; one pair, large and small, on the Claude Pillar's door frame | Bridges, Pillar | The thumbprint motif; the final reveal |
+| Ochre thumbprints on bridge posts; one pair, large and small, on the First Pillar's door frame | Bridges, Pillar | The thumbprint motif; the final reveal |
 | Notice board with a smooth page stamped `UNCHECKED · NO PRINT` | Market terrace | Smooth pages, the Copyhouse threat |
 | Hesper tapping planks and chalking ticks | Main bridge, background | Rule 3: check before you trust |
 | Orrin pulling the press lever; fresh notices pegged to dry | Presshouse window | The press, the printed notice on the Pillar |
@@ -442,6 +441,6 @@ Inspection lines (the only written lines in M1):
 | Smooth page on the board | "No print anywhere. It's too clean to be real." | "Perfect lines, no thumbprint. Copyhouse paper." |
 | Comma | "She's on the bridge plans again." | "She has excellent taste in paperwork." |
 | Hesper's chalk ticks | "She listens to the wood. I want to learn that." | "One tick per plank. She's tested every one." |
-| Claude Code Pillar door | "It's warm. Something in there is waiting." | "Tuned. The others aren't. Why this one first?" |
-| Codex / OpenCode shutters | "Locked. I hate locked." | "Untuned. Whatever opens these, we don't have it yet." |
+| First Pillar door | "It's warm. Something in there is waiting." | "Tuned. The others aren't. Why this one first?" |
+| Second / Third Pillar shutters | "Locked. I hate locked." | "Untuned. Whatever opens these, we don't have it yet." |
 | The lintel: *To the world, for the world.* | "Mum used to say it every time she pressed a print." | "Everyone says it. Nobody says what it costs." |

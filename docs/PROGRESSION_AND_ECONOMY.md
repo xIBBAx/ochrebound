@@ -8,7 +8,7 @@ Code: `Ochrebound.Core.Progress` (Economy.cs, SaveStore.cs). Tests: `Tests/EditM
   tokens on the Stage 0 route, 5 each). Only cosmetics cost Inkmarks.
 - **Proof-Seals**: earned once per mandatory chapter, never spent, never bought. They are the only thing a
   Pillar requires. (No chapter exists in Milestone 1, so no seal is earnable in play; the catalog holds the
-  planned Claude, Codex and OpenCode seals so the rules and tests are real.)
+  planned First, Second, and Third Pillar seals so the rules and tests are real.)
 
 No real money, no randomness, no loot.
 
@@ -68,7 +68,7 @@ The previous save becomes `.bak` only if it was itself good, so a damaged file c
 damaged save is moved aside as `.corrupt-<utc>` (the three newest are kept), never deleted. Loading, in order: a fully
 written `.tmp` that extends the save (a crash between writing and replacing: the newest progress is finished, not
 lost), the save, the backup, a fresh start, always with the reason. Whatever loads is exactly a ledger the game wrote
-and the rules accept. A save that parses but describes an impossible ledger (Codex without Claude seals, a token
+and the rules accept. A save that parses but describes an impossible ledger (Second Pillar without First Pillar seals, a token
 claimed twice, a negative balance) is refused, and the game refuses to write one.
 
 | Damage (`SaveHardeningTests`, real files) | Outcome |

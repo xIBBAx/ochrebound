@@ -1,12 +1,14 @@
 # The painterly world: how the Sunlit Margin is drawn and lit
 
+> **Historical Era-3 spec (22 to 23 Nov 2026):** Documents the painterly 2D revamp that evolved into the shipped Hero Frame Old Quarter (`docs/architecture/ARCHITECTURE.md`).
+
 The owner's brief, *Ochrebound Painterly 2D Environment Revamp* (22 Nov), replaced the flat "MS Paint" look:
 uniform outlines, chalk-white on every plane, a flat cobalt sky, pasted airbrush streaks, rigid boxes. This file
 is how it is built now, so any new asset drops straight in.
 
 ## The boundary
 
-Only **Ishia, Kai and the interactive doors** come out of 3D: Tripo maquettes, rigged and rendered in Blender, then
+Only **Ishia, Kai and the interactive doors** come out of 3D: owner-supplied 3D maquettes, rigged and rendered in Blender, then
 painted into sprites. Everything else is 2D painterly:
 
 - the sky, the far citadel and the mid aqueduct city, painted in 2D by `tools/art/plane_painter.py`;
@@ -56,10 +58,10 @@ One sorting layer (Default); order decides depth.
 | 2 Far | ridges in dusty haze, ochre strata cliffs, the plateau town, the Copyhouse on its crag | 15 % | 0.85 | −60 | 65–80 % | WorldLit_far |
 | 2½ Giants | the colossus hauling its monolith, its dust | 25 % | 0.75 | −58 … −55 | (haze shader) | GiantHaze |
 | 3 Mid | upper town, aqueduct (arches cut through to the far plane), Āsbād, hanji glasshouses, rooftop runners | 40 % | 0.60 | −50 (runners −49 …) | 40–65 % | WorldLit_mid |
-| 4 Near | the lower town on its rock shelf | 75 % | 0.25 | −40 | — | WorldLit_near |
-| (air) | sun shafts at the bible's angle | — | — | −38 | additive | GodRay |
+| 4 Near | the lower town on its rock shelf | 75 % | 0.25 | −40 | - | WorldLit_near |
+| (air) | sun shafts at the bible's angle | - | - | −38 | additive | GodRay |
 | 5 Play | terraces (random ashlar), bridge, stairs, Pillars, stalls, props, workers | 100 % (floor-locked) | 0 | −10 … −3 | 20–85 % | WorldLit_play, Sprite-Lit, SpriteLitWind |
-| 5 Townsfolk | merchants, shoppers, talkers, a carrier (Back-Active, behind the traveller) | 100 % | 0 | −40 … +30 in 8-wide bands per figure, all under the heroes' 10 | — | Sprite-Lit |
+| 5 Townsfolk | merchants, shoppers, talkers, a carrier (Back-Active, behind the traveller) | 100 % | 0 | −40 … +30 in 8-wide bands per figure, all under the heroes' 10 | - | Sprite-Lit |
 | 5 Heroes | Ishia, Kai | 100 % | 0 | 10 | full | SpriteLitDye |
 | 6 Fore | dark, pre-blurred low walls, tufts, boughs and arch corners at the frame's edges | 118 % (cap 125 %) | −0.18, no vertical | 40 | 10–40 % | WorldLit_fore |
 

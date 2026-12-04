@@ -1,5 +1,7 @@
 # World design: the Sunlit Margin, Stage 0
 
+> **Historical Milestone 1 spec:** Documents the Stage 0 Sunlit Margin prototype. The shipped live edition is the illustrated Old Quarter (`HeroFrame_OldQuarter`; see [docs/architecture/ARCHITECTURE.md](architecture/ARCHITECTURE.md) and [docs/archive/world.md](archive/world.md)).
+
 The playable world of Milestone 1, read left to right. Canon is docs/STORY.md; this file is the
 level's geography, its names, and the rules the art and collision follow. Layout numbers live in
 `art/spec/world/margin_stage0.json`; Blender models from that file and Unity builds colliders from it.
@@ -44,11 +46,11 @@ Arabic, Persian and Mediterranean worlds do, in its own materials:
 
 | Element | Word | Meaning | In the town |
 |---|---|---|---|
-| Flat roofs with parapets, roof beams poking through the wall | — | earth roofs laid on timber | every house; parapets plain, rounded or stepped |
+| Flat roofs with parapets, roof beams poking through the wall | - | earth roofs laid on timber | every house; parapets plain, rounded or stepped |
 | Wind-catcher | بادگیر *bādgīr* (Persian) | "wind-catcher" (*bād*, wind + *gīr*, catching) | the taller houses: a tower with slots that pulls cool air down |
 | Timber lattice oriel | مشربية *mashrabiya* (Arabic) | commonly derived from *sh-r-b*, to drink (a cool place for water jars); the derivation is debated | latticed windows and corbelled oriels on the lower town |
-| Pointed and horseshoe arches | — | two-centred arches | doors, windows, cellar niches in the terrace walls |
-| Paper hung to dry on rooftop lines | — | — | a paper town works on its roofs |
+| Pointed and horseshoe arches | - | two-centred arches | doors, windows, cellar niches in the terrace walls |
+| Paper hung to dry on rooftop lines | - | - | a paper town works on its roofs |
 | Hanji glasshouses | 한지 *hanji* (Korean) | mulberry paper | barrel vaults of paper and glass panes, Saba's dye plants inside |
 
 Variety is structural, not decorative: every house draws its width, storeys, setback, parapet, openings, oriel,
@@ -68,7 +70,7 @@ brass flues. Nothing grows on it, no lamp is lit, its gate is chained, and one h
 | 30–46 | Hesper's Qanṭara | timber-and-vellum bridge over the gorge; thumbprints on the posts; Hesper's chalk ticks; the Sāqiya turning below | 16 m deck that flexes underfoot; falling respawns at the bridge head |
 | 46–64 | Kārgāh Row | workshops, half-built scaffolds, chalk outlines of future foundations, empty wall brackets | open run; optional climb of the Drafting Tower ledges to Comma |
 | 64–68 | Darb al-Aʿmida | three stairs under an arch; *To the world, for the world.* cut in the lintel | stairs up to the Pillar terrace |
-| 68–106 | the Pillar terrace | Claude Code Pillar (warm door), Codex and OpenCode Pillars (shuttered) | inspect; the Claude door shows the printed notice; the others stay shut |
+| 68–106 | the Pillar terrace | First Pillar (warm door), Second and Third Pillars (shuttered) | inspect; the First Pillar door shows the printed notice; the others stay shut |
 
 Far behind everything, on its own cliff, the Copyhouse is the only unlit building. Now and then a single
 smooth page leaves its high window and rides the wind across the sky.
@@ -104,11 +106,11 @@ Three buildings by three different hands, each in the town's materials and none 
 
 | Pillar | Form | Door | Stage 0 rule |
 |---|---|---|---|
-| Claude Code | a round reading-room rotunda, limewash and stone ribs under a copper dome and lantern | warm, open-signalled: lamp breathing, two ochre thumbprints on the frame (a large one and a small one) | the camera blends to an authored framing shot (`CM_Pillar_Claude`); the town's printed notice says the path inside is not written in this build; nobody enters |
-| Codex (OpenAI) | a tall octagonal spire in three stone tiers banded with teal tile | a lancet doorway shut by two slatted iron leaves | locked; the leaves shudder and creak (metal) when someone comes near, the lamp dims; no entry, no unlock |
-| OpenCode | an open frame: a square timber-framed tower on a stepped plinth, paper panels and lattice screens, an open belvedere under a pyramid roof | barred behind a sliding timber grille | locked; the grille shudders and creaks (timber) on approach; no entry, no unlock |
+| First Pillar (Rotunda) | a round reading-room rotunda, limewash and stone ribs under a copper dome and lantern | warm, open-signalled: lamp breathing, two ochre thumbprints on the frame (a large one and a small one) | the camera blends to an authored framing shot (`CM_Pillar_Claude`); the town's printed notice says the path inside is not written in this build; nobody enters |
+| Second Pillar (Spire) | a tall octagonal spire in three stone tiers banded with teal tile | a lancet doorway shut by two slatted iron leaves | locked; the leaves shudder and creak (metal) when someone comes near, the lamp dims; no entry, no opening path |
+| Third Pillar (Timber Frame) | an open frame: a square timber-framed tower on a stepped plinth, paper panels and lattice screens, an open belvedere under a pyramid roof | barred behind a sliding timber grille | locked; the grille shudders and creaks (timber) on approach; no entry, no opening path |
 
-Each plaque carries the tool's official mark unaltered and the independence footnote (`docs/ASSET_LICENSES.md`).
+Plaque independence conditions are recorded in `docs/ASSET_LICENSES.md`.
 
 ## Clues in the world (docs/STORY.md, Prologue)
 
@@ -118,8 +120,8 @@ Each plaque carries the tool's official mark unaltered and the independence foot
 | Thumbprints: a pair on the first bridge post (one tiny), single prints on the others | Hesper's Qanṭara | yes (first post) |
 | Hesper's chalk ticks, one per tested plank | bridge deck | yes |
 | Comma asleep on the plans | Drafting Tower table | yes |
-| Smooth pages leaving the Copyhouse's open shutter | far sky | — |
-| Half-built scaffold, chalked foundation, empty lamp brackets | Kārgāh Row | — |
+| Smooth pages leaving the Copyhouse's open shutter | far sky | - |
+| Half-built scaffold, chalked foundation, empty lamp brackets | Kārgāh Row | - |
 | Chalk outlines of buildings still to come | Kārgāh Row terrace wall; the east end of the Pillar terrace | yes |
 
 Ishia and Kai each have their own line for every inspectable clue (`InspectPoint.LineFor`).
