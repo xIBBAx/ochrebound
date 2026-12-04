@@ -1,4 +1,4 @@
-"""The postcard's corner mark (owner, 28 Nov 2026: "Keep a Postcard"): "Ochrebound · ochrebound.ibrahim-sultan.workers.dev"
+"""The postcard's corner mark (owner, 28 Nov 2026: "Keep a Postcard"): "Ochrebound · ochrebound.ibrahimsultan.com"
 set in Cormorant Garamond SemiBold Italic, iron-gall ink (#2A1B12) with a soft vellum halo so it reads on light and dark
 corners, rendered once at 4x and downsampled for clean edges. Output: Resources/Menu/postcard_mark.png (premultiplied by
 nothing: straight alpha), and the web copy tools/web/menu/postcard_mark.png.
@@ -11,7 +11,7 @@ from PIL import Image, ImageDraw, ImageFont, ImageFilter
 ROOT = Path("/mnt/d/ochrebound")
 FONT = ROOT / "unity/Ochrebound/Assets/Ochrebound/Fonts/CormorantGaramond-SemiBoldItalic.otf"
 OUTS = [ROOT / "unity/Ochrebound/Assets/Ochrebound/Resources/Menu/postcard_mark.png", ROOT / "tools/web/menu/postcard_mark.png"]
-TEXT = "Ochrebound  ·  ochrebound.ibrahim-sultan.workers.dev"
+TEXT = "Ochrebound  ·  ochrebound.ibrahimsultan.com"
 S = 4                      # supersampling
 SIZE = 26                  # final cap height-ish in px at 1920 wide
 INK = (0x2A, 0x1B, 0x12)

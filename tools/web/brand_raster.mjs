@@ -46,7 +46,7 @@ try {
       <div class="mark">${svg}</div>
       <div class="creed">To the world, for the world.</div><i class="rule"></i>
       <div class="line">Walk the sunlit quarter of the Ochre Basin, beneath the Giants.</div>
-      <div class="url">ochrebound.ibrahim-sultan.workers.dev</div></body></html>`;
+      <div class="url">ochrebound.ibrahimsultan.com</div></body></html>`;
     await page.setContent(html, { waitUntil: "load" });
     await page.evaluate(() => document.fonts.ready);
     await page.screenshot({ path: path.join(MENU, "og-card.jpg"), type: "jpeg", quality: 88 });
