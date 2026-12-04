@@ -298,8 +298,11 @@ namespace Ochrebound.Game.World
 
         sealed class NoteFader : MonoBehaviour
         {
-            void OnEnable() { SettingsService.Changed += ApplyScale; ApplyScale(); }
-            void OnDisable() { SettingsService.Changed -= ApplyScale; }
+            void OnEnable() { SettingsService.Changed += OnSettingsDomains; ApplyScale(); }
+            void OnDisable() { SettingsService.Changed -= OnSettingsDomains; }
+            /// <summary>Settings changed: acts only when its own domains did (the interface size).</summary>
+            void OnSettingsDomains(Ochrebound.Core.Settings.SettingsDomain d) { if ((d & (Ochrebound.Core.Settings.SettingsDomain.Hud)) != 0) ApplyScale(); }
+
             void ApplyScale()
             {
                 if (noteScaler == null) return;

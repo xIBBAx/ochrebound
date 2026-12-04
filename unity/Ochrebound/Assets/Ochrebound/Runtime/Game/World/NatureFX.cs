@@ -80,7 +80,7 @@ namespace Ochrebound.Game.World
             BuildChalk();
             lastFronts = SeismicEmpowerment.Fronts;
             PerformanceGovernor.Changed += Apply;
-            SettingsService.Changed += Apply;
+            SettingsService.Changed += OnSettingsDomains;
             Apply();
             Debug.Log($"[Ochrebound] nature: fog {(fog != null)}, {smokes.Count} chimneys, {leaves.Count} leaf sites, embers {(embers != null)}, chalk {(chalk != null)}");
         }
@@ -88,7 +88,7 @@ namespace Ochrebound.Game.World
         void OnDestroy()
         {
             PerformanceGovernor.Changed -= Apply;
-            SettingsService.Changed -= Apply;
+            SettingsService.Changed -= OnSettingsDomains;
             if (fog != null) Destroy(fog.gameObject);
             foreach (var o in smokes) Restore(o);                       // the authored smoke, exactly as it was
             foreach (var m in new[] { smokeMat, fogMat, leafMat, chalkMat }) if (m != null) Destroy(m);
@@ -263,6 +263,9 @@ namespace Ochrebound.Game.World
         bool appliedReduced;
 
         // ---- tiers + World Life option ----
+        /// <summary>Settings changed: acts only when its own domains did (the tier and motion density; Reduced Motion).</summary>
+        void OnSettingsDomains(Ochrebound.Core.Settings.SettingsDomain d) { if ((d & (Ochrebound.Core.Settings.SettingsDomain.Graphics | Ochrebound.Core.Settings.SettingsDomain.Accessibility)) != 0) Apply(); }
+
         void Apply()
         {
             var tier = PerformanceGovernor.ActiveTier;

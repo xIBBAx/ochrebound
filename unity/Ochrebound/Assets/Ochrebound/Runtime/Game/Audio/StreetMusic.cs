@@ -105,7 +105,7 @@ namespace Ochrebound.Game.Audio
         }
 
         void Awake() { Instance = this; }
-        void OnDestroy() { if (Instance == this) Instance = null; SettingsService.Changed -= OnSettings; }
+        void OnDestroy() { if (Instance == this) Instance = null; SettingsService.Changed -= OnSettingsDomains; }
 
         void Start()
         {
@@ -113,7 +113,7 @@ namespace Ochrebound.Game.Audio
             // no 45 s fallback); this component decides what sounds
             if (web != null) web.WebFallbackSeconds = 0f;
             if (lofi != null && !started) { lofi.volume = 0f; if (lofi.isPlaying) lofi.Pause(); }
-            SettingsService.Changed += OnSettings;
+            SettingsService.Changed += OnSettingsDomains;
         }
 
         static int Choice => SettingsService.Current.Soundtrack;
@@ -140,6 +140,9 @@ namespace Ochrebound.Game.Audio
             if (src.clip != null && src.clip.loadState == AudioDataLoadState.Unloaded) src.clip.LoadAudioData();
             if (fromTop || !src.isPlaying) { src.time = 0f; src.Play(); }
         }
+
+        /// <summary>Settings changed: acts only when its own domains did (the volumes and the soundtrack).</summary>
+        void OnSettingsDomains(Ochrebound.Core.Settings.SettingsDomain d) { if ((d & (Ochrebound.Core.Settings.SettingsDomain.Audio)) != 0) OnSettings(); }
 
         void OnSettings()
         {

@@ -75,9 +75,12 @@ namespace Ochrebound.Game.Menu
             var img = MenuUi.Raw(root, "Brush ring", RingTexture(), Color.white);
             ring = (RectTransform)img.transform;
             ring.anchorMin = ring.anchorMax = ring.pivot = new Vector2(0.5f, 0.5f); ring.anchoredPosition = Vector2.zero; ring.sizeDelta = new Vector2(Size, Size);
-            SettingsService.Changed += ApplyScale;
+            SettingsService.Changed += OnSettingsDomains;
             ApplyScale();
         }
+
+        /// <summary>Settings changed: acts only when its own domains did (the interface size).</summary>
+        void OnSettingsDomains(Ochrebound.Core.Settings.SettingsDomain d) { if ((d & (Ochrebound.Core.Settings.SettingsDomain.Hud)) != 0) ApplyScale(); }
 
         void ApplyScale()
         {
@@ -86,7 +89,7 @@ namespace Ochrebound.Game.Menu
             scaler.referenceResolution = new Vector2(1920f / k, 1080f / k);
         }
 
-        void OnDestroy() { SettingsService.Changed -= ApplyScale; if (instance == this) instance = null; }
+        void OnDestroy() { SettingsService.Changed -= OnSettingsDomains; if (instance == this) instance = null; }
 
         void Update()
         {

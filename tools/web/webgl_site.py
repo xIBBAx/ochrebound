@@ -173,21 +173,63 @@ def main():
     if out.exists():
         shutil.rmtree(out)
     (out / "Build").mkdir(parents=True)
+    # The build as the browser takes it (4 Dec 2026, measured on Cloudflare Workers static assets): the edge encodes every
+    # response of a compressible type itself (zstd for Chrome, brotli otherwise) and double-encodes any file that was already
+    # compressed, whatever Content-Encoding _headers sets (no-transform included). So the engine's code (application/wasm,
+    # in parts under the host's 25 MiB per file, each a .wasm so it keeps that type) and its framework (javascript) go up
+    # RAW and the edge compresses them; the browser decodes them natively and the page compiles the code with
+    # WebAssembly.compileStreaming. The data (~96 % BC7, which nothing compresses; served as application/octet-stream,
+    # which the edge leaves alone) goes up as one gzip stream (level 9, no timestamp: the same build gives the same parts)
+    # cut into parts, which the page inflates with the browser's own DecompressionStream. Unity's output is read whatever
+    # its compression (none, gzip/.unityweb or brotli).
+    import gzip as gz
+
+    def raw_bytes(src: Path) -> bytes:
+        b = src.read_bytes()
+        if b[:2] == b"\x1f\x8b":
+            return gz.decompress(b)
+        if src.name.endswith(".br"):
+            import brotli
+            return brotli.decompress(b)
+        return b
+
+    def bare(fn: str) -> str:
+        for suf in (".unityweb", ".gz", ".br"):
+            if fn.endswith(suf):
+                fn = fn[: -len(suf)]
+        return fn
+
     manifest = {}
     for key, fn in names.items():
-        src = build / "Build" / fn
-        data = src.read_bytes()
-        if len(data) <= PART:
-            shutil.copy(src, out / "Build" / fn)
-            manifest[key] = {"url": "Build/" + fn, "size": len(data)}
-        else:
+        raw, base = raw_bytes(build / "Build" / fn), bare(fn)
+        if key == "dataUrl":
+            packed = gz.compress(raw, compresslevel=9, mtime=0)
             parts = []
-            for i in range(0, len(data), PART):
-                chunk = data[i:i + PART]
-                pn = f"{fn}.{hashlib.sha256(chunk).hexdigest()[:12]}.part"
+            for i in range(0, len(packed), PART):
+                chunk = packed[i:i + PART]
+                pn = f"{base}.gz.{hashlib.sha256(chunk).hexdigest()[:12]}.part"
                 (out / "Build" / pn).write_bytes(chunk)
                 parts.append({"url": "Build/" + pn, "size": len(chunk)})
-            manifest[key] = {"parts": parts, "size": len(data)}
+            manifest[key] = {"parts": parts, "size": len(packed), "raw": len(raw)}
+            print(f"data: {len(raw) / 2**20:.1f} MB raw -> {len(packed) / 2**20:.1f} MB gzip in {len(parts)} parts")
+        elif key == "codeUrl" and len(raw) > PART:
+            parts = []
+            n = -(-len(raw) // PART)
+            step = -(-len(raw) // n)
+            for i in range(n):
+                chunk = raw[i * step:(i + 1) * step]
+                pn = f"{base[:-len('.wasm')]}.{i}.{hashlib.sha256(chunk).hexdigest()[:12]}.wasm"
+                (out / "Build" / pn).write_bytes(chunk)
+                parts.append({"url": "Build/" + pn, "size": len(chunk)})
+            manifest[key] = {"parts": parts, "size": len(raw)}
+            print(f"code: {len(raw) / 2**20:.1f} MB raw in {n} parts (the edge compresses them)")
+        else:
+            if len(raw) > PART:
+                raise SystemExit(f"{base} is {len(raw)} bytes raw, over the host's limit, and is not split")
+            (out / "Build" / base).write_bytes(raw)
+            manifest[key] = {"url": "Build/" + base, "size": len(raw)}
+    # the build's own name (the page's Cache Storage is one cache per build, and evicts the others)
+    manifest["build"] = hashlib.sha256(json.dumps({k: v for k, v in manifest.items()}, sort_keys=True).encode()).hexdigest()[:12]
     # the films stream from StreamingAssets (VideoPlayer URLs), never through the bundle; each stays under the host's limit
     sa = build / ("StreamingAssets" if not a.no_streaming else "__none__")
     giants, home_films = [], []
@@ -315,7 +357,7 @@ def main():
         raise SystemExit(f"over 25 MiB: {[str(f) for f in over]}")
     total = sum(f.stat().st_size for f in out.rglob("*") if f.is_file())
     big = max(f.stat().st_size for f in out.rglob("*") if f.is_file())
-    print(json.dumps({k: (v.get("size"), len(v.get("parts", [])) or 1) for k, v in manifest.items()}))
+    print(json.dumps({k: (v.get("size"), len(v.get("parts", [])) or 1) if isinstance(v, dict) else v for k, v in manifest.items()}))
     print(f"site: {sum(1 for f in out.rglob('*') if f.is_file())} files, {total / 1e6:.1f} MB, largest {big / 1e6:.1f} MB")
 
 

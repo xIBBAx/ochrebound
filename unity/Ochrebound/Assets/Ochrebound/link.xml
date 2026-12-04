@@ -1,0 +1,11 @@
+<!--
+  The web build strips managed code at the High level (4 Dec 2026, Unity's web optimization): engine and package code
+  nothing calls is removed. The game's own two assemblies are kept whole, because the page reaches the game by name
+  (SendMessage "Ochrebound Governor" PageOptions / PagePreview / PageBackdrop / PageBlur / PageDpr, "Ochrebound Menu"
+  PageMode / PageHold, "Lo-fi music" Begin, ...): the linker cannot see those calls, and stripping them would cut the
+  page off from the game without a single error. They are small; the savings are in the engine.
+-->
+<linker>
+  <assembly fullname="Ochrebound.Core" preserve="all"/>
+  <assembly fullname="Ochrebound.Game" preserve="all"/>
+</linker>

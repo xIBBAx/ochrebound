@@ -6,6 +6,32 @@ using System.Text;
 namespace Ochrebound.Core.Settings
 {
     /// <summary>
+    /// The settings' independent domains (4 Dec 2026, owner: "changing ONE option must never break ANY unrelated
+    /// subsystem"). A change is told to the game as the set of domains whose values changed, and each listener acts only
+    /// on its own: a volume never re-resolves the quality tier, a tier never touches the audio buses or the key bindings.
+    /// </summary>
+    [Flags]
+    public enum SettingsDomain
+    {
+        None = 0,
+        /// <summary>The volumes and the soundtrack.</summary>
+        Audio = 1,
+        /// <summary>The quality tier and its overrides (frame cap, render scale, print, motion density, cool laptop, the card).</summary>
+        Graphics = 2,
+        /// <summary>The window: full screen and resolution (desktop).</summary>
+        Display = 4,
+        /// <summary>The key bindings.</summary>
+        Controls = 8,
+        /// <summary>The interface's size.</summary>
+        Hud = 16,
+        /// <summary>The quarter's hour and wind (the world's own atmosphere).</summary>
+        World = 32,
+        /// <summary>Reduced Motion and the sound captions.</summary>
+        Accessibility = 64,
+        All = Audio | Graphics | Display | Controls | Hud | World | Accessibility,
+    }
+
+    /// <summary>
     /// The player's settings (engine-free, unit-tested): what the pause menu changes and the game applies. Stored as
     /// plain key=value lines; reading is tolerant (unknown keys ignored, damaged values fall back to their defaults, every
     /// number clamped), so a broken settings file can never break the game.
@@ -86,6 +112,26 @@ namespace Ochrebound.Core.Settings
                 && Math.Abs(UiScale - o.UiScale) < 1e-4f
                 && Soundtrack == o.Soundtrack && SunHour == o.SunHour && WindMood == o.WindMood
                 && string.Equals(Gpu ?? "", o.Gpu ?? "", StringComparison.Ordinal);
+        }
+
+        /// <summary>The domains whose values differ from `o` (all of them when there is nothing to compare with). Field by field
+        /// with the same tolerances as SameAs; every field belongs to exactly one domain (SettingsDomainTests).</summary>
+        public SettingsDomain DiffFrom(GameSettings o)
+        {
+            if (o == null) return SettingsDomain.All;
+            var d = SettingsDomain.None;
+            static bool F(float a, float b) => Math.Abs(a - b) >= 1e-4f;
+            if (F(Master, o.Master) || F(Ambience, o.Ambience) || F(World, o.World) || F(Interface, o.Interface) || Soundtrack != o.Soundtrack)
+                d |= SettingsDomain.Audio;
+            if (Quality != o.Quality || FpsCap != o.FpsCap || F(RenderScale, o.RenderScale) || Print != o.Print || Motion != o.Motion
+                || CoolLaptop != o.CoolLaptop || !string.Equals(Gpu ?? "", o.Gpu ?? "", StringComparison.Ordinal))
+                d |= SettingsDomain.Graphics;
+            if (Fullscreen != o.Fullscreen || Width != o.Width || Height != o.Height) d |= SettingsDomain.Display;
+            if (!string.Equals(Bindings ?? "", o.Bindings ?? "", StringComparison.Ordinal)) d |= SettingsDomain.Controls;
+            if (F(UiScale, o.UiScale)) d |= SettingsDomain.Hud;
+            if (SunHour != o.SunHour || WindMood != o.WindMood) d |= SettingsDomain.World;
+            if (ReducedMotion != o.ReducedMotion || SoundCaptions != o.SoundCaptions || F(CaptionScale, o.CaptionScale)) d |= SettingsDomain.Accessibility;
+            return d;
         }
 
         public string Serialize()

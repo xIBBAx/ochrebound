@@ -87,7 +87,7 @@ namespace Ochrebound.Game.World
             Seed();
             lastFronts = SeismicEmpowerment.Fronts;
             PerformanceGovernor.Changed += Apply;
-            SettingsService.Changed += Apply;
+            SettingsService.Changed += OnSettingsDomains;
             Apply();
             Debug.Log($"[Ochrebound] fireflies: {count} at the dye-makers' stair (foot {path.FootX:0.00}, reach {path.ReachHalf:0.00})");
         }
@@ -95,7 +95,7 @@ namespace Ochrebound.Game.World
         void OnDestroy()
         {
             PerformanceGovernor.Changed -= Apply;
-            SettingsService.Changed -= Apply;
+            SettingsService.Changed -= OnSettingsDomains;
             if (mesh != null) Destroy(mesh);
             if (mat != null) Destroy(mat);
             if (tex != null) Destroy(tex);
@@ -148,6 +148,9 @@ namespace Ochrebound.Game.World
                 flies[i] = f;
             }
         }
+
+        /// <summary>Settings changed: acts only when its own domains did (the tier, Reduced Motion and the hour).</summary>
+        void OnSettingsDomains(Ochrebound.Core.Settings.SettingsDomain d) { if ((d & (Ochrebound.Core.Settings.SettingsDomain.Graphics | Ochrebound.Core.Settings.SettingsDomain.Accessibility | Ochrebound.Core.Settings.SettingsDomain.World)) != 0) Apply(); }
 
         void Apply()
         {
