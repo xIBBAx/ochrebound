@@ -109,7 +109,11 @@ Shader "Ochrebound/WorldLit"
             {
                 half4 main = color * SAMPLE_TEXTURE2D_GRAD(_MainTex, sampler_MainTex, uv, dUVdx, dUVdy);
                 main.rgb = lerp(main.rgb, paint * color.rgb, paintMix);
-                const half4 mask = SAMPLE_TEXTURE2D_GRAD(_MaskTex, sampler_MaskTex, uv, dUVdx, dUVdy);
+                half4 mask = SAMPLE_TEXTURE2D_GRAD(_MaskTex, sampler_MaskTex, uv, dUVdx, dUVdy);
+                // the children's rim light (blend style 3, mask G) is theirs alone: a figure drawn without a mask (a worker on
+                // the night shift, a prop) read its default white G and took a pale halo whenever they stood near (round 4,
+                // the reader on her bench). At night no painted thing takes it; by day exactly as before
+                mask.g *= 1.0 - _OchreNight;
                 const half3 normalTS = UnpackNormal(SAMPLE_TEXTURE2D_GRAD(_NormalMap, sampler_NormalMap, uv, dUVdx, dUVdy));
                 SurfaceData2D surfaceData;
                 InputData2D inputData;
@@ -277,7 +281,7 @@ Shader "Ochrebound/WorldLit"
                 // colour at that height, so the far range, its clouds and the far city meet the night sky without an edge
                 // and from the street the middle town (L3) takes a little of it too: its painted daylight haze otherwise
                 // read as a pale fog bank between the street and the night (round 3; on the High Parapet it is the view's)
-                half farShare = max(smoothstep(0.45, 0.88, _ParallaxF.x), 0.35 * smoothstep(0.30, 0.60, _ParallaxF.x) * _OchreNightStreet);
+                half farShare = max(smoothstep(0.45, 0.88, _ParallaxF.x), 0.80 * smoothstep(0.30, 0.60, _ParallaxF.x) * _OchreNightStreet);
                 c = lerp(c, airCol, 0.72 * _OchreNight * farShare);
                 if (_CloudShadow > 0.0)
                 {   // a cloud's shadow drifting over sunlit stone: dims, then the sun comes back a touch brighter
@@ -291,7 +295,15 @@ Shader "Ochrebound/WorldLit"
                 half3 mistCol = lerp(_MistColor.rgb, airCol, _OchreHazeShift * 0.85);
                 c = lerp(c, mistCol, m * m * (3.0 - 2.0 * m));
                 c += rel.moved * OchreDither(input.positionCS.xy) * (1.0 / 255.0);     // no banding in a recess's dark gradients
-                return half4(ToLinear(c) * (_Premul > 0.5 ? lit.a : 1.0), lit.a);
+                // at night the painted edges against the sky (round 4: a pale line round every roof): a plate's soft outer
+                // texels hold the daylight haze it was painted against (light grey at a third to two thirds coverage), a
+                // halo on the night sky. On the near planes (street, middle town, foreground) that faint rim goes; what keeps
+                // the object's own colour (about three quarters covered and more) stays. The far planes keep their soft
+                // edges (they sink into the night air anyway); by day exactly as before
+                half aOut = lit.a;
+                half nearPlane = 1.0 - smoothstep(0.60, 0.75, _ParallaxF.x);
+                aOut = lerp(aOut, aOut * smoothstep(0.62, 0.95, aOut), _OchreNight * nearPlane);
+                return half4(ToLinear(c) * (_Premul > 0.5 ? aOut : 1.0), aOut);
             }
             ENDHLSL
         }

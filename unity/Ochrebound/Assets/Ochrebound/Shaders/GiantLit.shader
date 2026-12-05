@@ -335,6 +335,10 @@ Shader "Ochrebound/GiantLit"
                 // a giant stands in the far night air as the far city does: moonlit as the street is (the rods, half the
                 // colour), with as much of the night sky's air between as the aqueduct he stands behind, so he is of the
                 // night, never a pale figure laid over it (round 3)
+                // a solid figure under the moon (round 4, owner: "real figures"): lit from above, the lower body in the
+                // town's shadow, and as a whole a little under the clouds' light, never a glowing veil
+                half topLit = lerp(0.58, 1.0, smoothstep(0.08, 0.9, uv.y));
+                c = lerp(c, c * topLit * 0.86, _OchreNight);
                 c = lerp(c, GiantMoonlit(c), 0.8 * _OchreNight);
                 c = lerp(c, air, 0.38 * _OchreNight);
                 return half4(ToLinear(c) * (_Premul > 0.5 ? lit.a : 1.0), lit.a);

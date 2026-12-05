@@ -1817,12 +1817,20 @@ namespace Ochrebound.Tests
             Assert.That(biggest, Is.LessThan(0.2f), "eased: no frame jumps the night more than a fifth");
             Assert.That(GiantDirector.Curfew, Is.True);
             Assert.That(Shader.GetGlobalFloat("_OchreNight"), Is.GreaterThan(0.99f), "every lit shader sees the night");
+            int nightShift = 0;
             for (int i = 0; i < night.Retire.Length; i++)
             {
+                if (night.RetireNight[i] == null)
+                {   // the night shift (the baker, the reader under the big lantern) works on
+                    nightShift++;
+                    Assert.That(night.Retire[i].NightHide, Is.EqualTo(0f), $"{night.Retire[i].name} works the night shift");
+                    Assert.That(night.Retire[i].name.Contains("baker") || night.Retire[i].name.Contains("reader"), Is.True, $"{night.Retire[i].name} is on the night shift");
+                    continue;
+                }
                 Assert.That(night.Retire[i].NightHide, Is.GreaterThan(0.99f), $"{night.Retire[i].name} has gone home");
-                Assert.That(night.RetireNight[i], Is.Not.Null, $"{night.Retire[i].name} leaves an empty stall");
                 Assert.That(night.RetireNight[i].enabled && night.RetireNight[i].color.a > 0.99f, Is.True, $"{night.Retire[i].name}'s empty stall is drawn");
             }
+            Assert.That(nightShift, Is.EqualTo(2), "two keep working through the night, eight go home");
             // the giants: each turns to its night loop where its day loop ends, and nobody laughs under the curfew
             var giants = Object.FindObjectsByType<GiantActor>(FindObjectsSortMode.None);
             Assert.That(giants.Length, Is.EqualTo(4), "the King, the Queen, Orom-Bael and Ashkar-Dun");

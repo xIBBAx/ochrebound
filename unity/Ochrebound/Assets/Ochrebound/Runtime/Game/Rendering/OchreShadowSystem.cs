@@ -75,7 +75,7 @@ namespace Ochrebound.Game.Rendering
             public readonly List<Color32> C = new List<Color32>(64), HC = new List<Color32>(64);
             public readonly List<int> I = new List<int>(96);
         }
-        struct Hearth { public Vector2 At; public float Radius; }
+        struct Hearth { public Vector2 At; public float Radius; public Transform T; public bool NightOnly; }
         /// <summary>A drawing's mesh as the sprite describes it (local units around the pivot) and its page, read once: in a
         /// player Sprite.texture builds a new managed wrapper on a call (measured 29 Nov 2026: ~2 x 24 B a frame).</summary>
         sealed class Geo { public Vector2[] V, U; public ushort[] T; public Texture2D Tex; }
@@ -225,6 +225,10 @@ namespace Ochrebound.Game.Rendering
                 string n = l.gameObject.name;
                 if (n == "Forge fire" || n == "Oven fire" || n == "The Door's warmth")
                     hearths.Add(new Hearth { At = l.transform.position, Radius = Mathf.Max(2.4f, l.pointLightOuterRadius * 1.25f) });
+                // the street's lanterns throw the children's shadows too, but only at night, when they are the light (round
+                // 4); they hang on swinging chains, so the lantern's own transform is followed
+                else if (n == "Lantern flame")
+                    hearths.Add(new Hearth { At = l.transform.position, Radius = 5.5f, T = l.transform, NightOnly = true });
             }
             // the warm rims: the forge and the oven (the Door's warmth is a soft glow, its shade stays cool)
             int k = 0;
@@ -480,23 +484,37 @@ namespace Ochrebound.Game.Rendering
             float own = c.From == ShadowSet.Heroes ? c.Sr.color.a : 1f;
             byte a = (byte)Mathf.RoundToInt(255f * Mathf.Clamp01(c.Strength * fade * own * sunScale));
             // the hearth that reaches this figure most (Street and up)
-            int hi = -1; float hk = 0f;
+            int hi = -1; float hk = 0f; Vector2 hAt = Vector2.zero;
+            float night = Ochrebound.Game.World.SceneLighting.Night;
             if (set >= ShadowSet.Street)
                 for (int h = 0; h < hearths.Count; h++)
                 {
-                    float d = Vector2.Distance(new Vector2(m.m03, feet), hearths[h].At);
-                    float k = 1f - d / hearths[h].Radius;
-                    if (k > hk) { hk = k; hi = h; }
+                    var hh = hearths[h];
+                    if (hh.NightOnly && night <= 0f) continue;                  // by day exactly the three fires as before
+                    var at = hh.T != null ? (Vector2)hh.T.position : hh.At;
+                    float d = Vector2.Distance(new Vector2(m.m03, feet), at);
+                    float k = (1f - d / hh.Radius) * (hh.NightOnly ? night : 1f);
+                    if (k > hk) { hk = k; hi = h; hAt = at; }
                 }
             for (int i = 0; i < c.V.Count; i++)
             {
                 var w = c.V[i];
                 float up = w.y - ground;
                 if (hi >= 0)
-                {   // thrown away from the fire and enlarged on the wall behind
-                    var L = hearths[hi].At;
-                    c.HV.Add(new Vector3(w.x + (w.x - L.x) * HearthMagnify, w.y + (w.y - L.y) * HearthMagnify, 0f));
-                    c.HC.Add(new Color32(255, 255, 255, (byte)Mathf.RoundToInt(255f * Mathf.Clamp01(HearthStrength * hk * hk * fade * own))));
+                {
+                    var L = hAt;
+                    if (hearths[hi].NightOnly)
+                    {   // a lantern hangs overhead, in front of the wall: the figure's shadow lies on the wall just behind it,
+                        // pushed aside away from the lamp and a touch lower, feet kept to the ground (round 4); a gentler
+                        // falloff than a fire's, as a lamp's light reaches further
+                        c.HV.Add(new Vector3(w.x + (w.x - L.x) * 0.85f, ground + up * 1.04f, 0f));
+                        c.HC.Add(new Color32(255, 255, 255, (byte)Mathf.RoundToInt(255f * Mathf.Clamp01(HearthStrength * 2.3f * hk * fade * own))));
+                    }
+                    else
+                    {   // thrown away from the fire and enlarged on the wall behind
+                        c.HV.Add(new Vector3(w.x + (w.x - L.x) * HearthMagnify, w.y + (w.y - L.y) * HearthMagnify, 0f));
+                        c.HC.Add(new Color32(255, 255, 255, (byte)Mathf.RoundToInt(255f * Mathf.Clamp01(HearthStrength * hk * hk * fade * own))));
+                    }
                 }
                 c.V[i] = new Vector3(w.x + up * skew, ground + up * Flatten, 0f);
                 c.C.Add(new Color32(255, 255, 255, a));

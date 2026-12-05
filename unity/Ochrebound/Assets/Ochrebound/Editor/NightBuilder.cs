@@ -22,6 +22,10 @@ namespace Ochrebound.EditorTools
         const string Dir = ProjectSetup.Root + "/Art/Night";
         const string LightsJson = "../../../art/spec/world/night_lights.json";
         const float PoolReach = 1.7f, PoolGain = 1.6f, MothSize = 0.075f;
+        /// <summary>Who keeps working through the night (round 4, owner: "real figures"): the baker (bread is baked at night
+        /// for the morning; her oven is the street's brightest fire) and the reader on the bench under the big lantern. The
+        /// rest go home behind their empty stalls.</summary>
+        public static readonly string[] NightShift = { "baker", "reader" };
         static readonly string[] Workers = { "press", "market", "balcony", "smith", "carpenter", "baker", "scribe", "potter", "binder", "reader" };
 
         [System.Serializable] class LightJ { public string name, plane; public float x, y, w, h, alpha = 0.6f; public string kind = "window"; public float r = 0f, intensity = 0f; public float[] tint; }
@@ -60,7 +64,8 @@ namespace Ochrebound.EditorTools
             // the far range on L1 starts at -93
             night.Wash = Sprite(lt, "Night (sky wash)", "night_wash.png", unlit, -98, lb.center, z);
             Fit(night.Wash, lb.size * 1.02f);
-            var starsMat = StarsMat();     // NightGlow with _MoonHole: no star shines through the moon's disk
+            var starsMat = StarsMat();     // NightGlow with _MoonHole: no star shines through the moon's disk, nor a cloud
+            BakeStarMask(skyRs, lt, lb, starsMat);
             night.StarsSteady = Tiled(lt, "Night (stars, steady)", "stars_a.png", starsMat, -96, lb, z, 0.85f);
             night.StarsBreath = Tiled(lt, "Night (stars, breathing)", "stars_b.png", starsMat, -95, lb, z, 0.85f);
             // tonight's moon (round 2): the Moon's real face (tools/art/night_moon.py, NASA LRO) lit with the real phase by
@@ -185,7 +190,7 @@ namespace Ochrebound.EditorTools
                 SpriteRenderer nsr = null;
                 string np = $"{Dir}/stalls/{key}.png";
                 var still = fa.transform.Find("Still");
-                if (File.Exists(np) && still != null)
+                if (File.Exists(np) && still != null && !NightShift.Contains(key))
                 {
                     var ssr = still.GetComponent<SpriteRenderer>();
                     ImportStall(np, ssr.sprite);
@@ -374,6 +379,75 @@ namespace Ochrebound.EditorTools
                 return stops;
             }
             finally { Object.DestroyImmediate(t); }
+        }
+
+        /// <summary>Where the painted sky is clear (round 4: stars shone through the painted clouds): the sky plane's own
+        /// panels (not its drifting cloud sprites) read into a mask in the plane's coordinates, 16 px a metre, 1 where the
+        /// daylight painting is blue sky, 0 where it is cloud (white or cream: no bluer than it is red), softened a little. Saved as Art/Night/star_mask.png and handed to the stars' material.</summary>
+        static void BakeStarMask(SpriteRenderer[] skyRs, Transform l0, Bounds lb, Material starsMat)
+        {
+            const float ppm = 16f;
+            int W = Mathf.CeilToInt(lb.size.x * ppm), H = Mathf.CeilToInt(lb.size.y * ppm);
+            var clear = new float[W * H]; for (int i = 0; i < clear.Length; i++) clear[i] = 1f;
+            var cache = new Dictionary<string, Texture2D>();
+            try
+            {
+                foreach (var sr in skyRs.Where(r => !r.name.StartsWith("Cloud") && !r.name.StartsWith("Night (")).OrderBy(r => r.sortingOrder))
+                {
+                    string path = AssetDatabase.GetAssetPath(sr.sprite.texture);
+                    if (string.IsNullOrEmpty(path) || !File.Exists(path)) continue;
+                    if (!cache.TryGetValue(path, out var tex)) { tex = new Texture2D(2, 2); tex.LoadImage(File.ReadAllBytes(path)); cache[path] = tex; }
+                    var rect = sr.sprite.rect; var px = tex.GetPixels32(); int tw = tex.width, th = tex.height;
+                    Vector3 bmin = l0.InverseTransformPoint(sr.bounds.min), bmax = l0.InverseTransformPoint(sr.bounds.max);
+                    for (int y = 0; y < H; y++)
+                    {
+                        float ly = lb.min.y + (y + 0.5f) / ppm; float v = (ly - bmin.y) / Mathf.Max(1e-4f, bmax.y - bmin.y);
+                        if (v < 0f || v >= 1f) continue;
+                        for (int x = 0; x < W; x++)
+                        {
+                            float lx = lb.min.x + (x + 0.5f) / ppm; float u = (lx - bmin.x) / Mathf.Max(1e-4f, bmax.x - bmin.x);
+                            if (u < 0f || u >= 1f) continue;
+                            if (sr.flipX ^ (sr.transform.lossyScale.x < 0f)) u = 1f - u;     // the mirrored backstops
+                            int tx = Mathf.Clamp((int)(rect.x + u * rect.width), 0, tw - 1), ty = Mathf.Clamp((int)(rect.y + v * rect.height), 0, th - 1);
+                            var c = px[ty * tw + tx];
+                            if (c.a < 128) continue;
+                            // blue sky is bluer than it is red, even pale by the horizon; a cloud is white or cream
+                            float blue = (c.b - c.r) / 255f;
+                            clear[y * W + x] = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0.02f, 0.07f, blue));
+                        }
+                    }
+                }
+            }
+            finally { foreach (var t in cache.Values) Object.DestroyImmediate(t); }
+            // soften by a few pixels (a star near a cloud's edge thins out, never cuts off)
+            var soft = new float[W * H];
+            for (int y = 0; y < H; y++) for (int x = 0; x < W; x++)
+            {
+                float sum = 0f; int n = 0;
+                for (int dy = -2; dy <= 2; dy++) for (int dx = -2; dx <= 2; dx++)
+                {
+                    int xx = x + dx, yy = y + dy; if (xx < 0 || yy < 0 || xx >= W || yy >= H) continue;
+                    sum += clear[yy * W + xx]; n++;
+                }
+                soft[y * W + x] = sum / n;
+            }
+            var mask = new Texture2D(W, H, TextureFormat.RGBA32, false, true);
+            var outPx = new Color32[W * H];
+            for (int i = 0; i < outPx.Length; i++) { byte b = (byte)Mathf.RoundToInt(255f * Mathf.Clamp01(soft[i])); outPx[i] = new Color32(b, b, b, 255); }
+            mask.SetPixels32(outPx); mask.Apply();
+            string mp = $"{Dir}/star_mask.png";
+            File.WriteAllBytes(mp, mask.EncodeToPNG()); Object.DestroyImmediate(mask);
+            AssetDatabase.ImportAsset(mp, ImportAssetOptions.ForceSynchronousImport);
+            var ti = AssetImporter.GetAtPath(mp) as TextureImporter;
+            if (ti != null)
+            {
+                ti.textureType = TextureImporterType.Default; ti.sRGBTexture = false; ti.mipmapEnabled = false; ti.alphaSource = TextureImporterAlphaSource.None;
+                ti.wrapMode = TextureWrapMode.Clamp; ti.filterMode = FilterMode.Bilinear; ti.textureCompression = TextureImporterCompression.Uncompressed;
+                ti.npotScale = TextureImporterNPOTScale.None; ti.SaveAndReimport();
+            }
+            starsMat.SetTexture("_StarMask", AssetDatabase.LoadAssetAtPath<Texture2D>(mp));
+            starsMat.SetVector("_StarMaskRect", new Vector4(lb.min.x, lb.min.y, lb.size.x, lb.size.y));
+            EditorUtility.SetDirty(starsMat);
         }
 
         static Material MoonMat()
