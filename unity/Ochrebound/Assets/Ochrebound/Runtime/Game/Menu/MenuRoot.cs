@@ -458,7 +458,7 @@ namespace Ochrebound.Game.Menu
             var sb = MenuUi.Rect("Words block", root);
             sb.anchorMin = sb.anchorMax = new Vector2(0.115f, 1f); sb.pivot = new Vector2(0f, 1f); sb.anchoredPosition = Vector2.zero; sb.sizeDelta = new Vector2(900f, 1080f);
             var head = MenuUi.Text(sb, "Heading", Serif, 40f, IronGall, TextAlignmentOptions.TopLeft);
-            head.text = "STORY \u2014 COMING SOON"; head.characterSpacing = 12f;
+            head.text = "STORY: COMING SOON"; head.characterSpacing = 12f;
             MenuUi.At((RectTransform)head.transform, new Vector2(0, 1), new Vector2(0f, -150f), new Vector2(1000f, 56f));
             var rule = MenuUi.Raw(sb, "Rubric rule", Ink.Hairline(), Ink.A(Ink.Rubric, 0.7f));
             MenuUi.At((RectTransform)rule.transform, new Vector2(0, 1), new Vector2(4f, -216f), new Vector2(118f, 7f));
@@ -916,7 +916,10 @@ namespace Ochrebound.Game.Menu
                         else if (nav != 0 || change != 0 || confirm || back || leaf != 0) options.Keys(nav, change, confirm, back, leaf);
                         break;
                     case Page.Ledger:
-                        bool closeKey = back || ledgerKey;
+                        // a key that turns a leaf (Tab, E, Q) turns it, even when it is also the Field Ledger's own key (Tab
+                        // became the ledger's second key with the customizable controls, and then shut the book under the
+                        // reader instead of turning to Living Notes: 5 Dec 2026, LiveStreetTests); L and Esc still close it
+                        bool closeKey = back || (ledgerKey && leaf == 0);
                         if (change != 0 || leaf != 0 || confirm || closeKey) ledger.Keys(change, leaf, confirm, closeKey);
                         break;
                     case Page.None:

@@ -98,6 +98,7 @@ Shader "Ochrebound/WorldLit"
             float4 _OchreHeat0, _OchreHeat1;                           // xy = centre above fire, z = half-width, w = half-height
             #include "Assets/Ochrebound/Shaders/FacadeRelief.hlsl"
             #include "Assets/Ochrebound/Shaders/NightVision.hlsl"   // _OchreNight and the moonlight's colour drain
+            #include "Assets/Ochrebound/Shaders/NightAir.hlsl"      // at night the air is the night sky's own colour
 
             // CommonLitFragment (Lit2DCommon) with every texture read on the fragment's OWN uv gradients: the relief moves
             // the uv a pixel reads from, and an implicit-gradient read would take its mip from that jump (a blurred seam
@@ -266,13 +267,18 @@ Shader "Ochrebound/WorldLit"
                     hAccum += _OchreHearthCol2.rgb * (max(0.0, dot(n.xy, OchreSafeNormalize(-d2, float2(0.0, 1.0))) + 0.18) * a2);
                     c += hAccum * (stoneRough * _OchreReliefScale * 0.11 * midPin);
                 }
-                half3 hazeCol = lerp(_HazeColor.rgb, _OchreHazeColor.rgb, _OchreHazeShift);
+                // the hour's air; at night the colour of the sky behind this very height (NightAir.hlsl), so nothing far
+                // stands out of the sky as a pale shape (0 by night weight: the hour's haze exactly)
+                half3 airCol = lerp(_OchreHazeColor.rgb, OchreNightAir(input.worldXY.y, _OchreHazeColor.rgb), _OchreNight);
+                half3 hazeCol = lerp(_HazeColor.rgb, airCol, _OchreHazeShift);
                 c = lerp(c, hazeCol, _Haze);
-                // at night the painting's pale daylight distance sinks into the moonlit night air: the farther the plane, the
-                // more (sky and far range most, the mid town a little, the street not at all). The air is lighter than the
-                // street, so the far city stands as a moonlit silhouette behind it (5 Dec 2026: at 0.72 of an air as dark as
-                // the street the planes merged into one grey)
-                c = lerp(c, _OchreHazeColor.rgb, 0.60 * _OchreNight * smoothstep(0.45, 0.88, _ParallaxF.x));
+                // at night the painting's pale daylight distance sinks into the night air: the farther the plane, the more
+                // (sky and far range most, the mid town a little, the street not at all), and the air is the sky's own
+                // colour at that height, so the far range, its clouds and the far city meet the night sky without an edge
+                // and from the street the middle town (L3) takes a little of it too: its painted daylight haze otherwise
+                // read as a pale fog bank between the street and the night (round 3; on the High Parapet it is the view's)
+                half farShare = max(smoothstep(0.45, 0.88, _ParallaxF.x), 0.35 * smoothstep(0.30, 0.60, _ParallaxF.x) * _OchreNightStreet);
+                c = lerp(c, airCol, 0.72 * _OchreNight * farShare);
                 if (_CloudShadow > 0.0)
                 {   // a cloud's shadow drifting over sunlit stone: dims, then the sun comes back a touch brighter
                     float2 cp = input.worldXY.zw * _OchreCloud.x + _OchreCloud.yz * _OchreCloud.w;
@@ -282,7 +288,7 @@ Shader "Ochrebound/WorldLit"
                     c *= 1.0 + _CloudShadow * (1.0 - _OchreCloudCut) * (1.0 - _ParallaxF.z) * (0.3 - shade);   // distance's haze softens it; the tier's share (OchreShadowSystem)
                 }
                 half m = _Mist * saturate((_MistTop - input.worldXY.y) / max(0.001, _MistTop - _MistBottom));
-                half3 mistCol = lerp(_MistColor.rgb, _OchreHazeColor.rgb, _OchreHazeShift * 0.85);
+                half3 mistCol = lerp(_MistColor.rgb, airCol, _OchreHazeShift * 0.85);
                 c = lerp(c, mistCol, m * m * (3.0 - 2.0 * m));
                 c += rel.moved * OchreDither(input.positionCS.xy) * (1.0 / 255.0);     // no banding in a recess's dark gradients
                 return half4(ToLinear(c) * (_Premul > 0.5 ? lit.a : 1.0), lit.a);

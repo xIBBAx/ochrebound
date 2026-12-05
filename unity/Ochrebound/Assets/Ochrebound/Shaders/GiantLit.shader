@@ -146,6 +146,7 @@ Shader "Ochrebound/GiantLit"
                 return lerp(mono.xxx * half3(0.80, 0.91, 1.15), c * half3(0.88, 0.96, 1.10), 0.5);
             }
             half4 _OchreHazeColor;  // the hour's air (at night, moonlit blue)
+            #include "Assets/Ochrebound/Shaders/NightAir.hlsl"      // at night the air is the night sky's own colour
             float _OchreWorldTime;                // the world's clock (WorldPauseClock): stops with the pause
             TEXTURE2D(_OchreCloudTex); SAMPLER(sampler_OchreCloudTex);
             TEXTURE2D(_NextTex); SAMPLER(sampler_NextTex);
@@ -176,6 +177,28 @@ Shader "Ochrebound/GiantLit"
                     if (d < best) { best = d; vec = r; }
                 }
                 return vec;
+            }
+
+            // coverage at a point of the frame (the clip's own when it plays, else the drawing's): the night's edge reads it
+            half CovAt(float2 uv)
+            {
+                half inBox = step(0.0, uv.x) * step(uv.x, 1.0) * step(0.0, uv.y) * step(uv.y, 1.0);
+                float2 vu = float2(clamp(uv.x, _VideoTexel.x, 1.0 - _VideoTexel.x), clamp(uv.y, 2.0 * _VideoTexel.y, 1.0 - 2.0 * _VideoTexel.y));
+                half va = SAMPLE_TEXTURE2D_LOD(_VideoTex, sampler_VideoTex, float2(vu.x, 0.5 * vu.y), 0).g;
+                half a = SAMPLE_TEXTURE2D_LOD(_MainTex, sampler_MainTex, uv, 0).a;
+                return lerp(a, va, (half)saturate(_VideoMix)) * inBox;
+            }
+            // the least coverage on a ring r clip texels round a point (six taps): near the matte's outline it falls
+            half CoverRing(float2 uv, float r)
+            {
+                float2 t = r * float2(max(_VideoTexel.x, 1.0 / 2048.0), 2.0 * max(_VideoTexel.y, 1.0 / 4096.0));
+                half m = CovAt(uv + float2(t.x, 0.0));
+                m = min(m, CovAt(uv - float2(t.x, 0.0)));
+                m = min(m, CovAt(uv + float2(0.5 * t.x, 0.866 * t.y)));
+                m = min(m, CovAt(uv + float2(-0.5 * t.x, 0.866 * t.y)));
+                m = min(m, CovAt(uv + float2(0.5 * t.x, -0.866 * t.y)));
+                m = min(m, CovAt(uv + float2(-0.5 * t.x, -0.866 * t.y)));
+                return m;
             }
 
             half4 LitFragment(Varyings input) : SV_Target
@@ -258,6 +281,12 @@ Shader "Ochrebound/GiantLit"
                     half r = smoothstep(nr - 0.28, nr + 0.28, _Reveal * 1.56 - 0.28);
                     acov *= r;
                 }
+                // at night (5 Dec 2026, round 3, owner: "some kind of borderline is being seen ... they should not look
+                // forcefully fitted"): the soft outermost texels of a matte hold the clip's own daylight sky, a pale hairline
+                // against the night sky; at night that faint edge goes (the night clips' sky pieces themselves are cut out
+                // of their mattes by tools/art/giant_night_edge.py)
+                if (_OchreNight > 0.0)
+                    acov *= lerp(1.0, smoothstep(0.05, 0.6, CoverRing(uv, 2.5)), (half)_OchreNight);
                 if (_Premul > 0.5) tex.rgb *= acov / max(a0, 1e-3);
                 tex.a = acov;
                 const half4 mainc = input.color * tex;
@@ -274,7 +303,10 @@ Shader "Ochrebound/GiantLit"
                 half nk = 1.0 - 0.85 * _OchreNight;                       // at night the band sinks with the light, the haze turns to moonlit air
                 c = (c - 0.5 * nk) * _Contrast + 0.5 * nk + _Lift * nk;
                 c *= _Brightness;
-                c = lerp(c, lerp(_HazeColor.rgb, _OchreHazeColor.rgb, _OchreNight), _Haze);
+                // the air: the hour's, and at night the night sky's own colour at this height (NightAir.hlsl; exactly the
+                // hour's haze by day)
+                half3 air = lerp(_OchreHazeColor.rgb, OchreNightAir(input.worldXY.y, _OchreHazeColor.rgb), _OchreNight);
+                c = lerp(c, lerp(_HazeColor.rgb, air, _OchreNight), _Haze);
                 if (_CloudShadow > 0.0)
                 {   // a cloud's shadow drifting over sunlit stone: dims, then the sun comes back a touch brighter
                     float2 cp = input.worldXY * _OchreCloud.x + _OchreCloud.yz * _OchreCloud.w;
@@ -284,7 +316,7 @@ Shader "Ochrebound/GiantLit"
                     c *= 1.0 + _CloudShadow * (0.3 - shade);
                 }
                 half m = _Mist * saturate((_MistTop - input.worldXY.y) / max(0.001, _MistTop - _MistBottom));
-                c = lerp(c, lerp(_MistColor.rgb, _OchreHazeColor.rgb, 0.85 * _OchreNight), m * m * (3.0 - 2.0 * m));
+                c = lerp(c, lerp(_MistColor.rgb, air, 0.85 * _OchreNight), m * m * (3.0 - 2.0 * m));
                 if (_Rim > 0.0 && _VideoMix < 1.0)
                 {   // warm rim where the relief faces the sun (upper left): the slope of the depth toward the light. The
                     // rest drawing's relief only: over a clip's frame its slopes lie under other features (25 Nov 2026,
@@ -299,11 +331,12 @@ Shader "Ochrebound/GiantLit"
                 }
                 // the far air's even haze only: edges and the waist thin out in coverage, never in a pale tint (a
                 // tinted half-transparent edge read as a pale band with a straight lower line, 25 Nov 2026)
-                c = lerp(c, lerp(_VeilColor.rgb, _OchreHazeColor.rgb, _OchreNight), _Veil);
-                // a giant stands in the far night air: moonlit as the street is, and only a little of the air between (5 Dec
-                // 2026: at 42 % of the night haze the King and the Queen were pale ghosts, owner: "make the things more visible")
+                c = lerp(c, lerp(_VeilColor.rgb, air, _OchreNight), _Veil);
+                // a giant stands in the far night air as the far city does: moonlit as the street is (the rods, half the
+                // colour), with as much of the night sky's air between as the aqueduct he stands behind, so he is of the
+                // night, never a pale figure laid over it (round 3)
                 c = lerp(c, GiantMoonlit(c), 0.8 * _OchreNight);
-                c = lerp(c, _OchreHazeColor.rgb, 0.20 * _OchreNight);
+                c = lerp(c, air, 0.38 * _OchreNight);
                 return half4(ToLinear(c) * (_Premul > 0.5 ? lit.a : 1.0), lit.a);
             }
             ENDHLSL

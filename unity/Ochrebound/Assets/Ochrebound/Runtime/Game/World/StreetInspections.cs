@@ -30,6 +30,8 @@ namespace Ochrebound.Game.World
         public sealed class Site
         {
             public string Id, Title, Note;
+            /// <summary>What the same place says at night (Night of the Basin, round 3); empty: the day's note.</summary>
+            public string NightNote;
             public float X, Reach;
             public Vector2 CuePos;
             public TextMeshPro Cue;
@@ -138,9 +140,9 @@ namespace Ochrebound.Game.World
         void BuildSites(MenuStyle style)
         {
             var haloSp = SoftGlowSprite(64);
-            void Add(string id, string title, string note, float x, float reach, Vector2 cuePos)
+            void Add(string id, string title, string note, float x, float reach, Vector2 cuePos, string night = null)
             {
-                var s = new Site { Id = id, Title = title, Note = note, X = x, Reach = reach, CuePos = cuePos };
+                var s = new Site { Id = id, Title = title, Note = note, NightNote = night, X = x, Reach = reach, CuePos = cuePos };
                 var hGo = new GameObject($"E halo ({id})"); hGo.transform.SetParent(transform, false);
                 hGo.transform.position = new Vector3(cuePos.x, cuePos.y, 0f);
                 hGo.transform.localScale = new Vector3(0.32f, 0.32f, 1f);
@@ -166,16 +168,20 @@ namespace Ochrebound.Game.World
 
             Add("press", "THE PRESSHOUSE",
                 "Fresh sheets warming beside the platen. Comma sleeps on whichever page matters most.",
-                4.46f, 1.15f, new Vector2(4.46f, 4.35f));
+                4.46f, 1.15f, new Vector2(4.46f, 4.35f),
+                "The platen is cold and tomorrow\u2019s sheets are stacked to dry. Comma has claimed the warmest one, as always.");
             Add("door", "THE DOOR OF THE KILN",
                 "Cut into the lintel and worn smooth by palms: To the world, for the world.",
-                13.70f, 1.15f, new Vector2(13.70f, 4.78f));
+                13.70f, 1.15f, new Vector2(13.70f, 4.78f),
+                "Too dark to read the lintel now, but a hand finds the words easily: To the world, for the world.");
             Add("mirek", "THE UNFINISHED ATLAS",
-                "Bridge-load notes in two hands \u2014 one cautious, one hurried in the margin. Both carry an ochre thumbprint.",
-                49.55f, 1.25f, new Vector2(49.55f, 4.45f));
+                "Bridge-load notes in two hands: one cautious, one hurried in the margin. Both carry an ochre thumbprint.",
+                49.55f, 1.25f, new Vector2(49.55f, 4.45f),
+                "By lantern light the hurried hand is easier to follow. It stops mid-line, as if its writer was called away.");
             Add("arch", "THE WALLED-UP ARCH",
                 "Behind the mortar, a dry draught of paper-dust and a faint three-beat hum, slow as a mountain\u2019s pulse.",
-                59.95f, 1.45f, new Vector2(59.95f, 4.60f));
+                59.95f, 1.45f, new Vector2(59.95f, 4.60f),
+                "At night the hum is plainer, or the street is quieter. Three beats, then a long rest, like something breathing in its sleep.");
         }
 
         void BuildSlip(MenuStyle style)
@@ -383,7 +389,7 @@ namespace Ochrebound.Game.World
             s.Inspected++;
             shownSite = s;
             slipTitle.text = s.Title;
-            slipBody.text = s.Note;
+            slipBody.text = SceneLighting.Night > 0.5f && !string.IsNullOrEmpty(s.NightNote) ? s.NightNote : s.Note;
             slipBody.ForceMeshUpdate();
             float h = Mathf.Max(140f, 68f + slipBody.preferredHeight + 28f);
             slipRt.sizeDelta = new Vector2(620f, h);

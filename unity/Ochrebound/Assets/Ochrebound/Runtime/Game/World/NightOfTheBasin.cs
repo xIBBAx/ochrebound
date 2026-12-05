@@ -30,6 +30,9 @@ namespace Ochrebound.Game.World
         public float StreakLength = 3f, StreakMinGap = 26f, StreakMaxGap = 70f;
         [Tooltip("The moon's face takes tonight's real phase (NightMoon shader); its disk is half the sprite's height")]
         public bool RealMoon = true;
+        [Tooltip("The night sky's colour (display) at 0, 0.55, 0.85 and 1 of the wash's height (read from night_wash.png by " +
+                 "the builder): far things fade at night into the sky behind them (Shaders/NightAir.hlsl)")]
+        public Color[] AirStops;
 
         [Header("The town's warm lights (fade in with the night; candles flicker)")]
         public SpriteRenderer[] Glows;
@@ -90,6 +93,8 @@ namespace Ochrebound.Game.World
         float lastApplied = -1f, nextStreak = -1f, streakT = -1f, streakSpeed = 1f, skyCheckedAt = -1e9f, moonShow = 1f;
         MaterialPropertyBlock moonMpb;
         static readonly int PhaseId = Shader.PropertyToID("_Phase"), MoonWorldId = Shader.PropertyToID("_OchreMoonWorld");
+        static readonly int AirYId = Shader.PropertyToID("_OchreNightAirY"), NightStreetId = Shader.PropertyToID("_OchreNightStreet");
+        static readonly int[] AirIds = { Shader.PropertyToID("_OchreNightAir0"), Shader.PropertyToID("_OchreNightAir1"), Shader.PropertyToID("_OchreNightAir2"), Shader.PropertyToID("_OchreNightAir3") };
         float[] groupLife;
         Vector3 streakFrom, streakTo;
         uint rng = 2654435761u;
@@ -97,7 +102,22 @@ namespace Ochrebound.Game.World
         float Rand() { rng ^= rng << 13; rng ^= rng >> 17; rng ^= rng << 5; return (rng & 0xFFFFFF) / 16777216f; }
 
         void OnEnable() { Instance = this; }
-        void OnDisable() { if (Instance == this) Instance = null; }
+        void OnDisable()
+        {
+            if (Instance == this) Instance = null;
+            Shader.SetGlobalVector(AirYId, Vector4.zero); Shader.SetGlobalVector(MoonWorldId, Vector4.zero);
+        }
+
+        /// <summary>The night sky's colour down its height, where the wash hangs in the world now (it travels with the sky
+        /// plane): every far thing's night air (Shaders/NightAir.hlsl).</summary>
+        void PublishAir()
+        {
+            if (Wash == null || AirStops == null || AirStops.Length < 4) { Shader.SetGlobalVector(AirYId, Vector4.zero); return; }
+            var b = Wash.bounds;
+            Shader.SetGlobalFloat(NightStreetId, street);
+            for (int i = 0; i < 4; i++) Shader.SetGlobalColor(AirIds[i], AirStops[i]);
+            Shader.SetGlobalVector(AirYId, new Vector4(b.max.y, b.min.y, 1f, 0f));
+        }
 
         void Start()
         {
@@ -249,6 +269,7 @@ namespace Ochrebound.Game.World
                     float r = RealMoon && moonShow > 0.5f ? Moon.bounds.extents.y * 0.5f : 0f;
                     Shader.SetGlobalVector(MoonWorldId, new Vector4(mp.x, mp.y, r, 0f));
                 }
+                PublishAir();
                 // the second star field breathes (two slow waves that never line up); the steady field holds
                 if (StarsBreath != null) Alpha(StarsBreath, w * (calm ? 0.75f : 0.55f + 0.45f * (0.6f * Mathf.Sin(now * 0.9f) + 0.4f * Mathf.Sin(now * 2.3f + 1.1f))));
                 Flicker(w, now, calm);
@@ -260,6 +281,7 @@ namespace Ochrebound.Game.World
                 if (streakT >= 0f) { streakT = -1f; Alpha(Streak, 0f); }
                 if (Moths != null) for (int i = 0; i < Moths.Length; i++) Alpha(Moths[i], 0f);
                 Shader.SetGlobalVector(MoonWorldId, Vector4.zero);
+                Shader.SetGlobalVector(AirYId, Vector4.zero);
             }
             VistaLights(w, now, calm);
         }
@@ -321,7 +343,17 @@ namespace Ochrebound.Game.World
                     var ps = Quiet[i]; if (ps == null) continue;
                     float keep = QuietKeep != null && i < QuietKeep.Length ? QuietKeep[i] : 0f;
                     var em = ps.emission;
-                    if (keep <= 0f) { bool on = w < 0.5f; if (em.enabled != on) em.enabled = on; continue; }   // the ones in the air die out naturally
+                    if (keep <= 0f)
+                    {   // the ones in the air die out naturally, and their light goes with the sun (round 3: sunlit bokeh
+                        // discs lingered for seconds as pale circles in the night sky)
+                        bool on = w < 0.5f; if (em.enabled != on) em.enabled = on;
+                        if (quietGlow[i] >= 0f && quietR[i] != null)
+                        {
+                            mpb ??= new MaterialPropertyBlock();
+                            quietR[i].GetPropertyBlock(mpb); mpb.SetFloat(IntensityId, quietGlow[i] * (1f - w)); quietR[i].SetPropertyBlock(mpb);
+                        }
+                        continue;
+                    }
                     em.rateOverTimeMultiplier = quietRate[i] * Mathf.Lerp(1f, keep, w);
                     if (quietGlow[i] >= 0f && quietR[i] != null)
                     {   // additive smoke would glow like a lamp in the dark: it dims with the moonlight

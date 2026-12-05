@@ -33,6 +33,12 @@ namespace Ochrebound.Game.World
         public Vector4[] WardenRound;
         public float WardenSpeed = 0.2f, WardenAlpha = 0.85f;
 
+        [Header("Fireflies in the greenery (children of Plane L4): the real flash, not a twinkle")]
+        public SpriteRenderer[] Flies;
+        [Tooltip("Where each firefly keeps to (local to its parent): the tree by the Door, the vines on the long walls")]
+        public Vector3[] FlyHome;
+        public float FlyAlpha = 0.9f;
+
         public static NightCreatures Instance { get; private set; }
         /// <summary>QA: cats whose eyes show now; wardens walking now.</summary>
         public int CatsShowing { get; private set; }
@@ -76,6 +82,7 @@ namespace Ochrebound.Game.World
         {
             if (allOff) return;
             if (CatEyes != null) foreach (var e in CatEyes) Alpha(e, 0f);
+            if (Flies != null) foreach (var f in Flies) Alpha(f, 0f);
             if (Wardens != null) foreach (var w in Wardens) Alpha(w, 0f);
             CatsShowing = 0; WardensWalking = 0; allOff = true;
         }
@@ -106,6 +113,7 @@ namespace Ochrebound.Game.World
             bool calm = SettingsService.Current != null && SettingsService.Current.ReducedMotion;
             Cats(now, dt, come, calm);
             Watch(now, dt, come, calm);
+            Fireflies(now, come, calm);
         }
 
         void Cats(float now, float dt, float come, bool calm)
@@ -168,6 +176,28 @@ namespace Ochrebound.Game.World
                 Alpha(l, a); Alpha(r, a);
             }
             CatsShowing = showing;
+        }
+
+        /// <summary>Fireflies (round 3): each keeps to its patch of greenery on a slow wandering flight and flashes the way the
+        /// common eastern firefly does, about half a second of light every five to seven seconds, climbing as it glows (the
+        /// "J"), dark between. Under Reduced Motion they hold still with a faint steady glow.</summary>
+        void Fireflies(float now, float come, bool calm)
+        {
+            if (Flies == null || FlyHome == null) return;
+            for (int i = 0; i < Flies.Length && i < FlyHome.Length; i++)
+            {
+                var f = Flies[i]; if (f == null) continue;
+                var h = FlyHome[i];
+                if (calm) { f.transform.localPosition = h; Alpha(f, FlyAlpha * come * 0.3f); continue; }
+                float ph = i * 1.37f, per = 5.2f + (i % 4) * 0.55f;
+                float t = now * 0.23f + ph;
+                var p = h + new Vector3(0.35f * Mathf.Sin(t * 1.1f) + 0.12f * Mathf.Sin(t * 2.7f + 1.3f), 0.22f * Mathf.Sin(t * 0.9f + 0.7f) + 0.06f * Mathf.Sin(t * 3.1f), 0f);
+                float u = Mathf.Repeat(now + ph * 3.1f, per);
+                float g = u < 0.55f ? Mathf.Sin(u / 0.55f * Mathf.PI) : 0f;
+                if (u < 0.55f) p.y += 0.06f * (u / 0.55f);
+                f.transform.localPosition = p;
+                Alpha(f, FlyAlpha * come * (0.05f + 0.95f * g * g));
+            }
         }
 
         void Watch(float now, float dt, float come, bool calm)

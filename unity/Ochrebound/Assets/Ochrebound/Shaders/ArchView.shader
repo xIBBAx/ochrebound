@@ -79,6 +79,8 @@ Shader "Ochrebound/ArchView"
             float _OchreVistaRise;      // the High Parapet crane's rise (VistaOverlookZone): planes drop (1 - f) R, so the view shifts by its depth's share
             float4 _OchreCloud;
             TEXTURE2D(_OchreCloudTex); SAMPLER(sampler_OchreCloudTex);
+            #include "Assets/Ochrebound/Shaders/NightVision.hlsl"   // _OchreNight and the moonlit eye
+            #include "Assets/Ochrebound/Shaders/NightAir.hlsl"      // at night the air is the night sky's own colour
 
             Varyings ViewVertex(Attributes input)
             {
@@ -179,6 +181,13 @@ Shader "Ochrebound/ArchView"
                     half shade = smoothstep(0.42, 0.7, n);
                     c *= 1.0 + _CloudShadow * (1.0 - _OchreCloudCut) * (1.0 - _ViewFade) * (0.3 - shade);
                 }
+                // at night the valley behind the arcade is moonlit, and from the street (through the far aqueduct) it sinks
+                // into the night sky's own air at its height as far as the far range does (5 Dec 2026, round 3: through the
+                // arches it stayed a bright daylight valley). On the High Parapet it is part of the painted view itself (the
+                // town below it is lit by the same moon, not by air): moonlight only, so the two meet without a seam
+                // (_OchreNightStreet: NightOfTheBasin, 0 on the parapet). Both terms are 0 by day: the view exactly as it was
+                c = lerp(c, OchreMoonlit(c), 0.8 * _OchreNight);
+                c = lerp(c, OchreNightAir(input.worldXY.y, _OchreHazeColor.rgb), 0.62 * _OchreNight * _OchreNightStreet);
                 return half4(ToLinear(c), lit.a);
             }
             ENDHLSL

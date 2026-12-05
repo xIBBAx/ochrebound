@@ -215,17 +215,17 @@ namespace Ochrebound.Game
             }
             if (IsOsShortcut(n))
             {
-                reason = "Shift and Num Lock are reserved by the system (Sticky / Toggle Keys) \u2014 choose another key.";
+                reason = "Shift and Num Lock are reserved by the system (Sticky and Toggle Keys). Choose another key.";
                 return true;
             }
             if (string.Equals(n, "<Keyboard>/capsLock", StringComparison.OrdinalIgnoreCase) || string.Equals(n, "<Keyboard>/scrollLock", StringComparison.OrdinalIgnoreCase))
             {
-                reason = "Lock keys cannot be bound \u2014 choose another key.";
+                reason = "Lock keys cannot be bound. Choose another key.";
                 return true;
             }
             if (BrowserReservedKeys.Contains(n))
             {
-                reason = "That key is reserved by the browser or system \u2014 choose another key.";
+                reason = "That key is reserved by the browser or the system. Choose another key.";
                 return true;
             }
             return false;

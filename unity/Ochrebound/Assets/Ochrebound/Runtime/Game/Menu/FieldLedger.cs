@@ -57,7 +57,7 @@ namespace Ochrebound.Game.Menu
             {
                 Id = "laugh",
                 Title = "THE MOUNTAIN\u2019S LAUGH",
-                Text = "The pigeons and kiln-swifts lift first. Then the indigo vat rings. Only the street shakes \u2014 never the stone above."
+                Text = "The pigeons and kiln-swifts lift first. Then the indigo vat rings. Only the street shakes, never the stone above."
             },
             new Note
             {
@@ -72,7 +72,7 @@ namespace Ochrebound.Game.Menu
         {
             { "bridge", "Fresh prints drying beside the press; Comma owns the top sheet." },
             { "door", "Cut into the lintel, worn smooth by palms: To the world, for the world." },
-            { "lane", "Forge smoke, planed timber and sparks \u2014 every trade works in the open." },
+            { "lane", "Forge smoke, planed timber and sparks: every trade works in the open." },
             { "square", "Warm loaves, dipped quills and clay turning under a sunlit well." },
             { "steps", "Indigo vats at the foot; thirteen worn treads climbing into the fig crown." },
             { "parapet", "The whole quarter falls away below the coping, under both Titans\u2019 gaze." },
@@ -265,7 +265,7 @@ namespace Ochrebound.Game.Menu
 
             caption.text = tab == 0
                 ? "Places introduce themselves only when you walk into them. Every walked place carries an ochre thumbprint."
-                : "Quiet things noticed along the street \u2014 left blank until Ishia and Kai witness them.";
+                : "Quiet things noticed along the street, left blank until Ishia and Kai witness them.";
             tally.text = $"{PlaceLedger.SeenCount} OF {PlaceLedger.Places.Count} PLACES   \u00B7   {WitnessedCount} OF {Notes.Count} NOTES";
 
             var serif = style != null ? style.Serif : null;
