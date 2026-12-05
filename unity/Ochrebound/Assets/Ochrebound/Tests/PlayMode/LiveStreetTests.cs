@@ -1847,6 +1847,10 @@ namespace Ochrebound.Tests
             Assert.That(NightCreatures.Instance, Is.Not.Null, "the night's cats and wardens");
             Assert.That(SurveyLantern.Instance, Is.Not.Null, "the Giant Survey Lantern");
             Assert.That(NightCreatures.Instance.Flies.Length, Is.GreaterThanOrEqualTo(8), "fireflies in the greenery");
+            // Comma sleeps by the warm kiln at night: the press's stack is hers by day only
+            Assert.That(night.CommaNight != null && night.CommaNight.enabled && night.CommaNight.color.a > 0.99f, Is.True, "Comma asleep on the Door of the Kiln's step");
+            foreach (var c in night.CommaDay) Assert.That(c.enabled, Is.False, "the press's stack without her at night");
+            Assert.That(CommaCat.Current, Is.SameAs(night.CommaNight.GetComponent<CommaCat>()), "the street's Comma now is the one by the kiln");
             Assert.That(Shader.GetGlobalVector("_OchreNightAirY").z, Is.EqualTo(1f), "the night air is the night sky's own colour");
             if (StreetInspections.Instance != null)
                 foreach (var site in StreetInspections.Instance.Sites)
@@ -1903,6 +1907,9 @@ namespace Ochrebound.Tests
             Assert.That(Shader.GetGlobalVector("_OchreMoonWorld").z, Is.EqualTo(0f), "no moon hides a star by day");
             Assert.That(Shader.GetGlobalVector("_OchreNightAirY").z, Is.EqualTo(0f), "by day the far air is the hour's own haze");
             foreach (var f in NightCreatures.Instance.Flies) Assert.That(f.enabled, Is.False, "no fireflies in the day");
+            Assert.That(night.CommaNight.enabled, Is.False, "by day Comma is not by the kiln");
+            foreach (var c in night.CommaDay) Assert.That(c.enabled && c.color.a > 0.99f, Is.True, "by day she sleeps on the press's stack again");
+            Assert.That(CommaCat.Current, Is.SameAs(CommaCat.Day), "the street's Comma by day is the press's");
             for (float k = 0f; k < 2.5f; k += Time.unscaledDeltaTime) yield return null;
             if (Ochrebound.Game.Audio.WorldSoundscape.Instance != null)
                 Assert.That(Ochrebound.Game.Audio.WorldSoundscape.Instance.NightBedVolume, Is.LessThan(0.002f), "the night's air has gone with it");

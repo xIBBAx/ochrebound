@@ -116,8 +116,8 @@ namespace Ochrebound.Game.World
                 doorLight = dw.GetComponent<Light2D>();
                 if (doorLight != null) doorBaseIntensity = doorLight.intensity;
             }
-            // align the Presshouse landmark to Comma's exact measured middle
-            var cat = FindAnyObjectByType<CommaCat>();
+            // align the Presshouse landmark to Comma's exact measured middle (the press's own Comma, not the night's)
+            var cat = CommaCat.Day;
             if (cat != null && Sites.Count > 0)
             {
                 Sites[0].X = cat.CentreX;
@@ -403,8 +403,8 @@ namespace Ochrebound.Game.World
 
             if (s.Id == "press")
             {
-                var cat = FindAnyObjectByType<CommaCat>();
-                if (cat != null) cat.NudgeFromChild();
+                var cat = CommaCat.Day;
+                if (cat != null && SceneLighting.Night < 0.5f) cat.NudgeFromChild();    // at night she sleeps by the kiln door
             }
             else if (s.Id == "door")
             {

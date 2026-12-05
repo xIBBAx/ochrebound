@@ -268,6 +268,13 @@ namespace Ochrebound.Tests
             var nb = System.AppDomain.CurrentDomain.GetAssemblies().Select(x => x.GetType("Ochrebound.EditorTools.NightBuilder")).FirstOrDefault(t => t != null);
             Assert.IsNotNull(nb, "the night builder");
             CollectionAssert.AreEquivalent(new[] { "baker", "reader" }, (string[])nb.GetField("NightShift").GetValue(null));
+            // Comma by the warm kiln: her own drawings, both loops, cut from the press's stack (tools/art/comma_night.py)
+            var cj = Path.Combine(Assets, "Ochrebound/Art/Night/comma/comma_night.json");
+            Assert.IsTrue(File.Exists(cj), "Comma's night drawings");
+            Assert.IsTrue(File.Exists(Path.Combine(Root, "tools/art/comma_night.py")), "they are reproducible");
+            Assert.AreEqual(188, Directory.GetFiles(Path.Combine(Assets, "Ochrebound/Art/Night/comma/a"), "*.png").Length, "her sleep loop");
+            Assert.AreEqual(188, Directory.GetFiles(Path.Combine(Assets, "Ochrebound/Art/Night/comma/b"), "*.png").Length, "her waking loop");
+            StringAssert.Contains("m_Name: Night (Comma by the kiln door)", File.ReadAllText(Path.Combine(Assets, "Ochrebound/Scenes/HeroFrame_OldQuarter.unity")));
         }
 
         static int Regex(string s, string pattern) => System.Text.RegularExpressions.Regex.Matches(s, pattern).Count;
