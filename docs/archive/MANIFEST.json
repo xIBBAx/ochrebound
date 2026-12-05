@@ -1,9 +1,9 @@
 {
   "repository": "xIBBAx/ochrebound",
   "generated_utc": "2026-12-04",
-  "asset_count": 92,
-  "total_bytes": 49312732,
-  "total_mb": 47.03,
+  "asset_count": 93,
+  "total_bytes": 49441965,
+  "total_mb": 47.15,
   "assets": [
     {
       "path": "docs/media/hero_street.jpg",
@@ -1020,6 +1020,17 @@
       "height": 0,
       "duration_s": 176.01,
       "size_bytes": 1462211
+    },
+    {
+      "path": "docs/media/field_guide_card_fb39068e.jpg",
+      "exhibit": "field-guide",
+      "title": "Field Guide link picture",
+      "provenance": "Live production capture (ochrebound.ibrahimsultan.com, 4 Dec 2026) set beside the guide's own type",
+      "status": "shipped",
+      "media_type": "still",
+      "width": 1200,
+      "height": 630,
+      "size_bytes": 129233
     }
   ]
 }
