@@ -136,6 +136,29 @@ namespace Ochrebound.EditorTools
                 }
             }
             night.Moths = moths.ToArray(); night.MothCentre = mothC.ToArray();
+            // the town's lit windows in the High Parapet vista (art/spec/world/night_vista_windows.json, picked on the
+            // painting): children of the painted vista, so they go wherever it goes and are shown only with it
+            var vg = new List<SpriteRenderer>(); var va = new List<float>();
+            var vistaGo = GameObject.Find("The High Parapet (painted)");
+            string vj = Path.GetFullPath(Path.Combine(Application.dataPath, "../../../art/spec/world/night_vista_windows.json"));
+            if (vistaGo != null && File.Exists(vj))
+            {
+                var vsr = vistaGo.GetComponent<SpriteRenderer>();
+                float ppm = vsr.sprite.pixelsPerUnit, hpx = vsr.sprite.rect.height;
+                var wins = JsonUtility.FromJson<VistaWinsJ>(File.ReadAllText(vj));
+                var amber = new Color(1f, 0.58f, 0.24f, 0f);
+                foreach (var wr in wins.windows)
+                {
+                    var c = new Vector3(wr.v[0] / ppm, (hpx - wr.v[1]) / ppm, 0f);
+                    var halo = Sprite(vistaGo.transform, "Night (vista window glow)", "glow.png", add, vsr.sortingOrder + 1, c, 0f);
+                    Fit(halo, new Vector2(wr.v[2] / ppm * 3.2f, wr.v[3] / ppm * 2.2f)); halo.color = amber; halo.enabled = false;
+                    var pane = Sprite(vistaGo.transform, "Night (vista window)", "window.png", add, vsr.sortingOrder + 1, c, 0f);
+                    Fit(pane, new Vector2(wr.v[2] / ppm, wr.v[3] / ppm)); pane.color = amber; pane.enabled = false;
+                    vg.Add(halo); va.Add(0.30f); vg.Add(pane); va.Add(0.55f);
+                }
+                night.VistaPainting = vsr;
+            }
+            night.VistaGlows = vg.ToArray(); night.VistaGlowAlpha = va.ToArray();
             night.Pools = pools.ToArray(); night.PoolIntensity = poolI.ToArray();
 
             // 3. The street goes home: the boxed workers retire, the walkers and the day's birds leave
@@ -168,6 +191,10 @@ namespace Ochrebound.EditorTools
             foreach (var sd in l0.GetComponentsInChildren<SkyDrift>(true))                         // the unlit cloud wisps would glow
                 if (sd.GetComponent<SpriteRenderer>() is SpriteRenderer wr && wr.sharedMaterial != null && wr.sharedMaterial.shader.name.Contains("Unlit")) day.Add(sd.gameObject);
             var glint = GameObject.Find("Potter's wheel glint"); if (glint != null) day.Add(glint);   // a sunlit glint
+            // the sky-ships moor at night (5 Dec 2026, the live walk: a pale sail drifting across the night sky read as a
+            // daylight cut-out left in the dark)
+            foreach (var sd in Object.FindObjectsByType<SkyDrift>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+                if (sd.name.StartsWith("Plate ship_")) day.Add(sd.gameObject);
             night.DayOnly = day.Distinct().ToArray();
             // the day's particles: what the sun lit stops, the chimneys thin
             var quiet = new List<ParticleSystem>(); var keep = new List<float>();
@@ -186,9 +213,11 @@ namespace Ochrebound.EditorTools
             EditorSceneManager.SaveScene(scene);
             return $"night: sky over {skyRs.Length} sky sprites ({lb.size.x:F1} x {lb.size.y:F1} m local), {glows.Count} glows, {pools.Count} pools, " +
                    $"{retire.Count} workers to retire ({withNight} with an empty night stall), {night.DayOnly.Length} day-only walkers and birds, {quiet.Count} day particles quieted, " +
-                   $"{moths.Count} moths; giants: {giantsNote}";
+                   $"{moths.Count} moths, {vg.Count / 2} vista windows; giants: {giantsNote}";
         }
 
+        [System.Serializable] class VistaWinJ { public float[] v; }
+        [System.Serializable] class VistaWinsJ { public VistaWinJ[] windows; }
         [System.Serializable] class GLoopJ { public string key, file; public bool laugh; public int frames; }
         [System.Serializable] class GVideoJ { public string name; public GLoopJ[] loops; }
 

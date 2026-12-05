@@ -35,6 +35,10 @@ namespace Ochrebound.Game.World
         public float[] GlowPhase;
         public Light2D[] Pools;
         public float[] PoolIntensity;
+        [Tooltip("Lit windows across the town in the High Parapet vista: shown only while the painted vista is (VistaPainting)")]
+        public SpriteRenderer VistaPainting;
+        public SpriteRenderer[] VistaGlows;
+        public float[] VistaGlowAlpha;
         [Tooltip("Moths at the street lanterns (the canon's chalk-moths): tiny warm specks circling each flame, local positions in MothCentre")]
         public SpriteRenderer[] Moths;
         public Vector3[] MothCentre;
@@ -113,11 +117,18 @@ namespace Ochrebound.Game.World
             bool on = a > 0.002f; if (sr.enabled != on) sr.enabled = on;
         }
 
+        // the street's own lights (window glows, lantern pools, moths) are the street's: while the High Parapet's painted
+        // vista has taken its place they go (5 Dec 2026, the live climb: two street window glows drew over the vista)
+        float street = 1f;
+
         void LateUpdate()
         {
             if (!Application.isPlaying) return;
             float w = SceneLighting.Night;
-            Apply(w, false);
+            float st = VistaOverlookZone.Instance != null && VistaOverlookZone.Instance.OnParapet ? 0f : 1f;
+            bool streetChanged = st != street; street = st;
+            Apply(w, streetChanged);
+            if (streetChanged && Glows != null && w <= 0.002f) for (int i = 0; i < Glows.Length; i++) Alpha(Glows[i], 0f);
             float now = LiveClock.Time;
             bool calm = SettingsService.Current != null && SettingsService.Current.ReducedMotion;
             if (w > 0.002f)
@@ -139,6 +150,7 @@ namespace Ochrebound.Game.World
                 if (streakT >= 0f) { streakT = -1f; Alpha(Streak, 0f); }
                 if (Moths != null) for (int i = 0; i < Moths.Length; i++) Alpha(Moths[i], 0f);
             }
+            VistaLights(w, now, calm);
         }
 
         void Apply(float w, bool force)
@@ -180,8 +192,8 @@ namespace Ochrebound.Game.World
                 for (int i = 0; i < Pools.Length; i++)
                     if (Pools[i] != null)
                     {
-                        Pools[i].intensity = PoolIntensity[i] * w;
-                        bool on = w > 0.002f; if (Pools[i].enabled != on) Pools[i].enabled = on;
+                        Pools[i].intensity = PoolIntensity[i] * w * street;
+                        bool on = w * street > 0.002f; if (Pools[i].enabled != on) Pools[i].enabled = on;
                     }
             if (w <= 0.002f && Glows != null) for (int i = 0; i < Glows.Length; i++) Alpha(Glows[i], 0f);
             if (Shades != null) for (int i = 0; i < Shades.Length; i++) Alpha(Shades[i], ShadeAlpha[i] * w);
@@ -201,6 +213,21 @@ namespace Ochrebound.Game.World
                 }
         }
 
+        /// <summary>The town's windows seen from the High Parapet: warm, each with its own slow candle breath, only while
+        /// the painted vista is on screen (it is off on the street, where its plane is not in view).</summary>
+        void VistaLights(float w, float now, bool calm)
+        {
+            if (VistaGlows == null) return;
+            bool shown = VistaPainting != null && VistaPainting.enabled && VistaPainting.gameObject.activeInHierarchy;
+            for (int i = 0; i < VistaGlows.Length; i++)
+            {
+                var g = VistaGlows[i]; if (g == null) continue;
+                float a = VistaGlowAlpha != null && i < VistaGlowAlpha.Length ? VistaGlowAlpha[i] : 0.5f;
+                float breath = calm ? 1f : 0.86f + 0.14f * Mathf.Sin(now * (1.3f + 0.21f * (i % 5)) + i * 2.17f);
+                Alpha(g, shown ? w * a * breath : 0f);
+            }
+        }
+
         /// <summary>The moths: each its own figure-of-eight round the flame (a speed, a reach and a phase of its own, a
         /// quick wing flicker in its brightness), fading in with the night; under Reduced Motion none fly.</summary>
         void Flutter(float w, float now, bool calm)
@@ -209,7 +236,7 @@ namespace Ochrebound.Game.World
             for (int i = 0; i < Moths.Length && i < MothCentre.Length; i++)
             {
                 var m = Moths[i]; if (m == null) continue;
-                if (calm || w < 0.5f) { Alpha(m, 0f); continue; }
+                if (calm || w < 0.5f || street < 0.5f) { Alpha(m, 0f); continue; }
                 float k = i * 2.399f, sp = 1.3f + 0.17f * (i % 5), rx = 0.16f + 0.05f * (i % 3), ry = 0.10f + 0.03f * ((i + 1) % 3);
                 float a = now * sp + k;
                 m.transform.localPosition = MothCentre[i] + new Vector3(Mathf.Cos(a) * rx, Mathf.Sin(2f * a) * ry + 0.04f * Mathf.Sin(now * 7.1f + k), 0f);
@@ -226,7 +253,7 @@ namespace Ochrebound.Game.World
                 float ph = GlowPhase != null && i < GlowPhase.Length ? GlowPhase[i] : i * 1.618f;
                 int k = Mathf.RoundToInt(ph / 1.618f);
                 float f = calm ? 1f : 0.90f + 0.06f * Mathf.Sin(now * (2.1f + 0.37f * (k % 5)) + ph) + 0.04f * Mathf.Sin(now * (5.3f + 0.6f * (k % 3)) + ph * 2.3f);
-                Alpha(Glows[i], GlowAlpha[i] * w * f);
+                Alpha(Glows[i], GlowAlpha[i] * w * f * street);
             }
         }
 
