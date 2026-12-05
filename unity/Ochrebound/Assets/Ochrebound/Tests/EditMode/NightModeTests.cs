@@ -237,6 +237,22 @@ namespace Ochrebound.Tests
             StringAssert.Contains("Night (creatures)", scene, "the cats and the wardens");
             Assert.AreEqual(18, Regex(scene, "m_Name: Night \\(cat eye\\)"), "nine nooks, two eyes each");
             Assert.AreEqual(2, Regex(scene, "m_Name: Night \\(warden's lantern\\)"), "two wardens on the far aqueduct");
+            Assert.AreEqual(11, Regex(scene, "m_Name: Night \\(firefly\\)"), "fireflies in the greenery");
+        }
+
+        [Test]
+        public void GiantsAndTheFarWorldFadeIntoTheNightSkyNotOverIt()
+        {
+            // round 3 (owner: the giants "should not look someone forcefully fitted in this world"): everything far takes
+            // the night sky's own colour at its height (NightAir.hlsl), never one fixed haze lighter than the sky
+            var sh = Path.Combine(Assets, "Ochrebound/Shaders");
+            foreach (var f in new[] { "WorldLit.shader", "GiantLit.shader", "ArchView.shader" })
+                StringAssert.Contains("NightAir.hlsl", File.ReadAllText(Path.Combine(sh, f)), f);
+            // the King's and the Queen's night clips no longer carry their own daylight sky round the silhouette
+            Assert.IsTrue(File.Exists(Path.Combine(Root, "tools/art/giant_night_edge.py")), "the edge cut is reproducible");
+            var gs = Path.Combine(Assets, "StreamingAssets/giants");
+            foreach (var clip in new[] { "G1_night_vigil.mp4", "G2_night_watch.mp4" })
+                Assert.Less(new FileInfo(Path.Combine(gs, clip)).Length, 25L * 1024 * 1024, clip);
         }
 
         static int Regex(string s, string pattern) => System.Text.RegularExpressions.Regex.Matches(s, pattern).Count;

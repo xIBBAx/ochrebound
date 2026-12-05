@@ -42,6 +42,7 @@ def smooth_noise(h, w, scale, octaves=4):
 
 
 # 1. The night wash: 1024 x 512, stretched across the sky's width (tiles horizontally: the grain wraps)
+WASH_GAIN = 1.3
 H, W = 512, 1024
 y = np.linspace(0, 1, H)[:, None]                                  # 0 top .. 1 horizon
 top = np.array([0.043, 0.067, 0.157])                              # obsidian Prussian blue
@@ -58,6 +59,9 @@ col = np.broadcast_to(col, (H, W, 3)).copy()
 grain = smooth_noise(H, W, 64) - 0.5
 fine = smooth_noise(H, W, 6, 2) - 0.5
 col *= (1 + 0.10 * grain[..., None] + 0.035 * fine[..., None])
+# a moonlit sky, a third lighter than the first night's (5 Dec 2026, round 3): the far range, the far city and the giants
+# now fade at night into this very colour (Shaders/NightAir.hlsl), so it is the night's air as well as its sky
+col *= WASH_GAIN
 wash = np.dstack([col, np.ones((H, W), np.float32)])
 save('night_wash.png', wash)
 

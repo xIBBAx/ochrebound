@@ -142,6 +142,10 @@ namespace Ochrebound.Tests
         public IEnumerator SeismicShakesTheTownButNeverTheGiants()
         {
             yield return Street(38.6f);
+            // the shudder is motion: Reduced Motion rightly keeps the street still, so this test sets its own precondition
+            // (motion on) instead of reading whatever the editor last saved (5 Dec 2026: it failed only on a saved RM 1)
+            bool rm = SettingsService.Current.ReducedMotion;
+            SettingsService.Preview(s => s.ReducedMotion = false);
             var se = SeismicEmpowerment.Instance;
             Assert.That(se, Is.Not.Null, "the street feels its Giants");
             var cam = Camera.main.transform;
@@ -191,6 +195,7 @@ namespace Ochrebound.Tests
             Assert.That(SeismicEmpowerment.Tremor, Is.EqualTo(Vector2.zero), "and settles");
             Assert.That(leftPerch, Is.GreaterThan(0), $"the pigeons lift before the town feels it ({perchedBefore} flocks perched before)");
             Assert.That(motesAfter, Is.GreaterThan(0), "dust and mortar sift off the eaves in view");
+            SettingsService.Preview(s => s.ReducedMotion = rm);
         }
 
         [UnityTest]
@@ -1833,6 +1838,11 @@ namespace Ochrebound.Tests
             foreach (var lf in flames) Assert.That(lf.NightGain, Is.GreaterThan(1.5f), $"{lf.transform.parent.name} carries further at night");
             Assert.That(NightCreatures.Instance, Is.Not.Null, "the night's cats and wardens");
             Assert.That(SurveyLantern.Instance, Is.Not.Null, "the Giant Survey Lantern");
+            Assert.That(NightCreatures.Instance.Flies.Length, Is.GreaterThanOrEqualTo(8), "fireflies in the greenery");
+            Assert.That(Shader.GetGlobalVector("_OchreNightAirY").z, Is.EqualTo(1f), "the night air is the night sky's own colour");
+            if (StreetInspections.Instance != null)
+                foreach (var site in StreetInspections.Instance.Sites)
+                    Assert.That(string.IsNullOrEmpty(site.NightNote), Is.False, $"{site.Title} has its own night note");
             // home at night: W under the arch, the room's own night films, S out again
             var home = HomeArch.Instance; var (ishia, kai) = Kids();
             ishia.Teleport(new Vector2(home.CentreX, Ground(home.CentreX, ishia)));
@@ -1883,6 +1893,8 @@ namespace Ochrebound.Tests
             foreach (var w in NightCreatures.Instance.Wardens) Assert.That(w.enabled, Is.False, "the night watch has left the aqueduct");
             Assert.That(SurveyLantern.Instance.LightOn || SurveyLantern.Instance.Shaft.enabled, Is.False, "no survey lantern by day");
             Assert.That(Shader.GetGlobalVector("_OchreMoonWorld").z, Is.EqualTo(0f), "no moon hides a star by day");
+            Assert.That(Shader.GetGlobalVector("_OchreNightAirY").z, Is.EqualTo(0f), "by day the far air is the hour's own haze");
+            foreach (var f in NightCreatures.Instance.Flies) Assert.That(f.enabled, Is.False, "no fireflies in the day");
             for (float k = 0f; k < 2.5f; k += Time.unscaledDeltaTime) yield return null;
             if (Ochrebound.Game.Audio.WorldSoundscape.Instance != null)
                 Assert.That(Ochrebound.Game.Audio.WorldSoundscape.Instance.NightBedVolume, Is.LessThan(0.002f), "the night's air has gone with it");

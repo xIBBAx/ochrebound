@@ -22,7 +22,7 @@ namespace Ochrebound.Game.World
         [Tooltip("How far either side of straight down the sweep reaches (degrees)")]
         public float HalfSpan = 31f;
         public float Seconds = 12.5f, FadeSeconds = 1.6f, MinGap = 55f, MaxGap = 115f, FirstMin = 14f, FirstMax = 30f;
-        public float Intensity = 0.95f, ShaftAlpha = 0.13f;
+        public float Intensity = 0.75f, ShaftAlpha = 0.13f;
 
         public static SurveyLantern Instance { get; private set; }
         /// <summary>QA: sweeps since play began, whether one is crossing now, and where its light falls (world x on the street).</summary>

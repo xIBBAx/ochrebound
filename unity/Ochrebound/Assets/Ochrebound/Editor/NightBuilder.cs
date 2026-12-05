@@ -69,6 +69,7 @@ namespace Ochrebound.EditorTools
             night.Moon = Sprite(lt, "Night (moon)", "moon_face.png", MoonMat(), -94, new Vector3(lb.min.x + lb.size.x * 0.3f, lb.max.y - lb.size.y * 0.22f, z), z);
             night.Moon.transform.localScale = Vector3.one * (0.84f / Mathf.Max(0.01f, night.Moon.sprite.bounds.size.y * lt.lossyScale.y));
             night.RealMoon = true;
+            night.AirStops = WashStops();
             night.Streak = Sprite(lt, "Night (shooting star)", "streak.png", add, -94, lb.center, z);
             night.Streak.transform.localScale = Vector3.one * (1.6f / Mathf.Max(0.01f, night.Streak.sprite.bounds.size.x));   // a 1.6 m tail
             foreach (var sr in new[] { night.Wash, night.StarsSteady, night.StarsBreath, night.Moon, night.Streak }) { var c = sr.color; c.a = 0f; sr.color = c; sr.enabled = false; }
@@ -282,6 +283,12 @@ namespace Ochrebound.EditorTools
         };
         // the far aqueduct's deck on Plane L2 (plane-local, from the L2 plates' own alpha: the deck top rises to 6.27 m mid-span
         // and falls to 6.0 m at 21 m), each warden's lantern a few centimetres over it
+        static readonly Vector2[] FlyHomes =
+        {
+            new Vector2(8.6f, 3.1f), new Vector2(9.5f, 3.7f), new Vector2(12.4f, 3.6f), new Vector2(13.1f, 4.5f), new Vector2(14.8f, 3.9f),
+            new Vector2(15.6f, 4.8f), new Vector2(51.2f, 3.4f), new Vector2(52.0f, 4.3f), new Vector2(57.6f, 3.8f), new Vector2(58.4f, 4.6f),
+            new Vector2(59.6f, 3.3f),
+        };
         static readonly Vector4[] WardenRounds = { new Vector4(13.4f, 17.6f, 6.21f, 6.32f), new Vector4(18.6f, 20.9f, 6.28f, 6.02f) };
 
         static string BuildLife(Material add)
@@ -317,6 +324,19 @@ namespace Ochrebound.EditorTools
                     wardens.Add(g);
                 }
             nc.Wardens = wardens.ToArray(); nc.WardenRound = l2 != null ? WardenRounds : new Vector4[0];
+            // fireflies in the greenery (round 3): the tree and ivy by the Door, the vines on the white wall at the Shared
+            // Bridge and on the long wall at the Eastern Scar (the dye-makers' stair keeps its own, StairFireflies)
+            var flies = new List<SpriteRenderer>(); var homes = new List<Vector3>();
+            if (l4 != null)
+                foreach (var hm in FlyHomes)
+                {
+                    var c = l4.transform.InverseTransformPoint(new Vector3(hm.x, hm.y, 0f)); c.z = 0f;
+                    var fl = Sprite(l4.transform, "Night (firefly)", "eye.png", add, -22, c, 0f);
+                    Fit(fl, new Vector2(0.05f, 0.05f));
+                    fl.color = new Color(0.78f, 1.0f, 0.42f, 0f); fl.enabled = false;
+                    flies.Add(fl); homes.Add(c);
+                }
+            nc.Flies = flies.ToArray(); nc.FlyHome = homes.ToArray();
 
             // the Giant Survey Lantern: a Light2D cone and its beam in the air, both turned by SurveyLantern
             var sl = new GameObject("Night (survey lantern)").AddComponent<SurveyLantern>();
@@ -325,12 +345,35 @@ namespace Ochrebound.EditorTools
             light.pointLightOuterRadius = 17f; light.pointLightInnerRadius = 6f; light.pointLightInnerAngle = 7f; light.pointLightOuterAngle = 19f;
             light.falloffIntensity = 0.5f; light.color = new Color(1f, 0.74f, 0.42f); light.intensity = 0f; light.enabled = false;
             sl.Light = light;
+            sl.Intensity = 0.75f;      // round 3: at 0.95 a near wall in the shaft read almost as daylight; a lantern, not a searchlight
             var beam = Sprite(sl.transform, "Night (survey lantern, beam)", "survey_beam.png", add, 20, Vector3.zero, 0f);
             float len = 13f, half = 7f * Mathf.Deg2Rad;
             Fit(beam, new Vector2(2f * len * Mathf.Tan(half), len));
             beam.color = new Color(1f, 0.80f, 0.52f, 0f); beam.enabled = false;
             sl.Shaft = beam;
-            return $"{nooks.Count} cat nooks, {wardens.Count} wardens, the survey lantern";
+            return $"{nooks.Count} cat nooks, {wardens.Count} wardens, {flies.Count} fireflies, the survey lantern";
+        }
+
+        /// <summary>The wash's colour (display, as stored) at 0, 0.55, 0.85 and 1 of its height, each the mean of a few rows
+        /// across its width (the grain averages out): the night air of NightAir.hlsl.</summary>
+        static Color[] WashStops()
+        {
+            var t = new Texture2D(2, 2);
+            try
+            {
+                t.LoadImage(File.ReadAllBytes($"{Dir}/night_wash.png"));
+                var px = t.GetPixels32(); int w = t.width, h = t.height;
+                var stops = new Color[4]; var fs = new[] { 0f, 0.55f, 0.85f, 1f };
+                for (int k = 0; k < 4; k++)
+                {
+                    int row = Mathf.Clamp(Mathf.RoundToInt((1f - fs[k]) * (h - 1)), 2, h - 3);   // texture rows count up from the bottom
+                    double r = 0, g = 0, bl = 0; int n = 0;
+                    for (int y = row - 2; y <= row + 2; y++) for (int x = 0; x < w; x++) { var c = px[y * w + x]; r += c.r; g += c.g; bl += c.b; n++; }
+                    stops[k] = new Color((float)(r / n / 255.0), (float)(g / n / 255.0), (float)(bl / n / 255.0), 1f);
+                }
+                return stops;
+            }
+            finally { Object.DestroyImmediate(t); }
         }
 
         static Material MoonMat()

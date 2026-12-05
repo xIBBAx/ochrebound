@@ -422,7 +422,7 @@
         <p class="mg-desc">Phones and tablets are not supported. The Old Quarter loads desktop-scale painted streets and WebGL graphics beyond mobile browser memory, and is played with a physical keyboard.</p>
         <div class="mg-spec">
           <span class="mg-spec-k">Preferred</span>
-          <span class="mg-spec-v">Windows, macOS, or Linux desktop or laptop &mdash; Chrome, Edge, Firefox, or Safari with keyboard controls (WASD, Space, Q).</span>
+          <span class="mg-spec-v">A Windows, macOS or Linux desktop or laptop, with Chrome, Edge, Firefox or Safari and a keyboard (WASD, Space, Q).</span>
         </div>
         <nav class="mg-actions" aria-label="Open on your computer">
           <button class="mg-btn" id="mg-copy" type="button">Copy link for your computer</button>
@@ -477,7 +477,7 @@
     <p class="note d" id="note" style="--i:0;--o:0"></p>
   </div>
   <div class="block gone" id="story" aria-label="Story">
-    <h2 class="d" style="--i:5;--o:5">STORY &mdash; COMING SOON</h2>
+    <h2 class="d" style="--i:5;--o:5">STORY: COMING SOON</h2>
     <i class="rubric d" style="--i:4;--o:4"></i>
     <p class="act d" style="--i:2;--o:3">Act I: The Ochre Basin is still being inked.</p>
     <nav id="storymenu" aria-label="Story">
@@ -557,7 +557,7 @@
       try {
         await copyText(canonical);
         copyBtn.textContent = "Copied";
-        if (status) { status.textContent = "Link copied — open on your computer"; status.classList.add("ok"); }
+        if (status) { status.textContent = "Link copied. Open it on your computer."; status.classList.add("ok"); }
         setTimeout(() => { copyBtn.textContent = "Copy link for your computer"; }, 2600);
       } catch (e) {
         console.warn("Ochrebound: the clipboard refused the link: " + e);
@@ -568,7 +568,7 @@
     if (shareBtn && typeof navigator.share === "function") {
       shareBtn.hidden = false;
       shareBtn.addEventListener("click", async () => {
-        try { await navigator.share({ title: "Ochrebound", text: "Ochrebound — open on a desktop or laptop computer.", url: canonical }); }
+        try { await navigator.share({ title: "Ochrebound", text: "Ochrebound: open it on a desktop or laptop computer.", url: canonical }); }
         catch (e) { if (!e || e.name !== "AbortError") console.warn("Ochrebound: share sheet unavailable: " + e); }
       });
     }
@@ -2018,20 +2018,20 @@
     const code = e.code || "";
     if (code === "Escape" || e.key === "Escape") { cancelListen("Kept previous key."); return; }
     if (OS_STICKY_CODES.has(code)) {
-      setListenNote("Shift and Num Lock are reserved by the system (Sticky / Toggle Keys) — choose another key.", 4500);
+      setListenNote("Shift and Num Lock are reserved by the system (Sticky and Toggle Keys). Choose another key.", 4500);
       markRows(); return;
     }
     if (LOCK_CODES.has(code)) {
-      setListenNote("Lock keys cannot be bound — choose another key.", 4500);
+      setListenNote("Lock keys cannot be bound. Choose another key.", 4500);
       markRows(); return;
     }
     if (BROWSER_RESERVED_CODES.has(code)) {
-      setListenNote("That key is reserved by the browser or system — choose another key.", 4500);
+      setListenNote("That key is reserved by the browser or the system. Choose another key.", 4500);
       markRows(); return;
     }
     const path = codeToUnityPath(code);
     if (!path || RESERVED_UNITY.has(path.toLowerCase())) {
-      setListenNote("That key cannot be bound here — choose another keyboard key, or press Esc.", 4500);
+      setListenNote("That key cannot be bound here. Choose another keyboard key, or press Esc.", 4500);
       markRows(); return;
     }
     const slot = CTRL_SLOTS[listeningRow];
