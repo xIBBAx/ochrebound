@@ -4,6 +4,7 @@ using System.Reflection;
 using NUnit.Framework;
 using Ochrebound.Core.Movement;
 using Ochrebound.Core.Performance;
+using Ochrebound.Core.Settings;
 using Ochrebound.Game;
 using Ochrebound.Game.Audio;
 using Ochrebound.Game.Menu;
@@ -1784,6 +1785,97 @@ namespace Ochrebound.Tests
             Assert.That(GameControls.KeyShort("interact"), Is.EqualTo("E"));
             if (insp != null && insp.Sites.Count > 0 && insp.Sites[0].Cue != null)
                 Assert.That(insp.Sites[0].Cue.text, Is.EqualTo("E"), "reverting restores inspection world glyph back to E");
+        }
+
+        /// <summary>Night of the Basin (5 Dec 2026, owner: "a completely alive ... nocturnal world"): H into Night eases the
+        /// whole street there (no jump); the workers go home behind their empty stalls; every giant turns to its own night
+        /// loop at the end of what it was doing and nobody laughs under the curfew; W at the laundry arch opens the room's
+        /// NIGHT films and S brings them out; quick Q still stitches on the press's frame; H on to the afternoon brings the
+        /// day back whole, every night weight at exactly 0.</summary>
+        [UnityTest]
+        public IEnumerator NightFallsOnTheWholeStreetAndTheDayComesBackWhole()
+        {
+            yield return Street(16.8f);
+            yield return MenuThenWander();
+            var night = NightOfTheBasin.Instance; var sl = SceneLighting.Instance;
+            Assert.That(night, Is.Not.Null, "the night is built into the street");
+            Assert.That(sl.NightWeight, Is.EqualTo(0f), "by day the night weighs nothing");
+            Assert.That(night.Retire.Length, Is.EqualTo(10), "ten workers can go home");
+            foreach (var fa in night.Retire) Assert.That(fa.NightHide, Is.EqualTo(0f), $"{fa.name} at work by day");
+            SettingsService.Preview(s => s.SunHour = GameSettings.SunOvercast);
+            yield return Frames(60);
+            yield return Tap(kb.hKey);
+            Assert.That(SettingsService.Current.SunHour, Is.EqualTo(GameSettings.SunNight), "H after Silver Overcast is Night");
+            float prev = sl.NightWeight, biggest = 0f;
+            for (int i = 0; i < 300 && sl.NightWeight < 0.999f; i++) { yield return null; biggest = Mathf.Max(biggest, sl.NightWeight - prev); prev = sl.NightWeight; }
+            Assert.That(sl.NightWeight, Is.GreaterThanOrEqualTo(0.999f), "night has fallen");
+            Assert.That(biggest, Is.LessThan(0.2f), "eased: no frame jumps the night more than a fifth");
+            Assert.That(GiantDirector.Curfew, Is.True);
+            Assert.That(Shader.GetGlobalFloat("_OchreNight"), Is.GreaterThan(0.99f), "every lit shader sees the night");
+            for (int i = 0; i < night.Retire.Length; i++)
+            {
+                Assert.That(night.Retire[i].NightHide, Is.GreaterThan(0.99f), $"{night.Retire[i].name} has gone home");
+                Assert.That(night.RetireNight[i], Is.Not.Null, $"{night.Retire[i].name} leaves an empty stall");
+                Assert.That(night.RetireNight[i].enabled && night.RetireNight[i].color.a > 0.99f, Is.True, $"{night.Retire[i].name}'s empty stall is drawn");
+            }
+            // the giants: each turns to its night loop where its day loop ends, and nobody laughs under the curfew
+            var giants = Object.FindObjectsByType<GiantActor>(FindObjectsSortMode.None);
+            Assert.That(giants.Length, Is.EqualTo(4), "the King, the Queen, Orom-Bael and Ashkar-Dun");
+            int laughsAtNight = 0;
+            System.Action<GiantActor, Transform> onLaugh = (g, t) => { if (GiantDirector.Curfew) laughsAtNight++; };
+            GiantDirector.LaughBegan += onLaugh;
+            for (float k = 0f; k < 45f && !System.Array.TrueForAll(giants, g => g.IsNight(g.Current)); k += Time.deltaTime) yield return null;
+            foreach (var g in giants) Assert.That(g.IsNight(g.Current), Is.True, $"{g.DisplayName} keeps its night loop ({g.Loops[g.Current].Key})");
+            // home at night: W under the arch, the room's own night films, S out again
+            var home = HomeArch.Instance; var (ishia, kai) = Kids();
+            ishia.Teleport(new Vector2(home.CentreX, Ground(home.CentreX, ishia)));
+            kai.Teleport(new Vector2(home.CentreX - 1.2f, Ground(home.CentreX - 1.2f, kai)));
+            yield return Frames(40);
+            yield return Tap(kb.wKey);
+            for (int i = 0; i < 900 && home.State != HomeArch.Stage.Inside; i++) yield return null;
+            Assert.That(home.State, Is.EqualTo(HomeArch.Stage.Inside), "W took them home at night too");
+            var film = HomeFilm.Instance;
+            Assert.That(film.NightVisit, Is.True, "a visit begun at night plays the room at night");
+            for (float k = 0f; k < 12f && film.Visible < 0.999f; k += Time.unscaledDeltaTime) yield return null;
+            Assert.That(film.Visible, Is.GreaterThanOrEqualTo(0.999f), "the night room is up over the street");
+            Assert.That(film.CurrentRest, Is.GreaterThanOrEqualTo(0), "one of the night's room films plays");
+            for (int i = 0; i < 300 && !home.GlyphS.enabled; i++) yield return null;
+            yield return Tap(kb.sKey);
+            for (float k = 0f; k < 25f && home.State != HomeArch.Stage.Street; k += Time.unscaledDeltaTime) yield return null;
+            Assert.That(home.State, Is.EqualTo(HomeArch.Stage.Street), "S brought them back to the night street");
+            Assert.That(film.Visible, Is.EqualTo(0f));
+            yield return Frames(30);
+            // quick Q at night: every press a stitch, on its own frame
+            var st = StitchStep.Instance; (ishia, kai) = Kids();
+            Press(kb.dKey, queueEventOnly: true);
+            for (float k = 0f; k < 0.4f; k += Time.deltaTime) yield return null;
+            int s0 = st.Stitches;
+            for (int i = 0; i < 3; i++) { yield return Tap(kb.qKey); yield return null; }
+            for (float k = 0f; k < 1.6f; k += Time.deltaTime) yield return null;
+            Release(kb.dKey, queueEventOnly: true);
+            Assert.That(st.Stitches, Is.EqualTo(s0 + 3), "three quick presses, three stitches, at night");
+            Assert.That(st.LastLatencyFrames, Is.EqualTo(0), "on the frame of the press");
+            Assert.That(ishia.Embedded(ishia.Position) || kai.Embedded(kai.Position), Is.False);
+            // H on: the afternoon, the day back whole
+            yield return Tap(kb.hKey);
+            Assert.That(SettingsService.Current.SunHour, Is.EqualTo(GameSettings.SunAfternoon), "H after Night is the afternoon again");
+            for (int i = 0; i < 400 && sl.NightWeight > 0f; i++) yield return null;
+            Assert.That(sl.NightWeight, Is.EqualTo(0f), "the night is gone, exactly");
+            yield return Frames(3);      // the street's night (NightOfTheBasin) reads the light's weight in its own LateUpdate
+            Assert.That(Shader.GetGlobalFloat("_OchreNight"), Is.EqualTo(0f), "the day's shaders are the day's exactly");
+            Assert.That(GiantDirector.Curfew, Is.False);
+            foreach (var fa in night.Retire)
+            {
+                Assert.That(fa.NightHide, Is.EqualTo(0f), $"{fa.name} back at work");
+                var still = fa.transform.Find("Still");
+                if (still != null) Assert.That(still.GetComponent<SpriteRenderer>().color.a, Is.GreaterThan(0.99f), $"{fa.name}'s drawing whole");
+            }
+            foreach (var n in night.RetireNight) if (n != null) Assert.That(n.enabled, Is.False, "the empty stalls are put away");
+            for (float k = 0f; k < 2.5f; k += Time.unscaledDeltaTime) yield return null;
+            if (Ochrebound.Game.Audio.WorldSoundscape.Instance != null)
+                Assert.That(Ochrebound.Game.Audio.WorldSoundscape.Instance.NightBedVolume, Is.LessThan(0.002f), "the night's air has gone with it");
+            GiantDirector.LaughBegan -= onLaugh;
+            Assert.That(laughsAtNight, Is.EqualTo(0), "nobody began to laugh under the curfew");
         }
     }
 }

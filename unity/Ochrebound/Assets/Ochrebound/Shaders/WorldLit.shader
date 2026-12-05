@@ -97,6 +97,7 @@ Shader "Ochrebound/WorldLit"
             half4 _OchreHearthCol0;                                    // (the forge's and oven's fires and the sun's direction: RevealedFace.hlsl)
             float4 _OchreHeat0, _OchreHeat1;                           // xy = centre above fire, z = half-width, w = half-height
             #include "Assets/Ochrebound/Shaders/FacadeRelief.hlsl"
+            #include "Assets/Ochrebound/Shaders/NightVision.hlsl"   // _OchreNight and the moonlight's colour drain
 
             // CommonLitFragment (Lit2DCommon) with every texture read on the fragment's OWN uv gradients: the relief moves
             // the uv a pixel reads from, and an implicit-gradient read would take its mip from that jump (a blurred seam
@@ -230,8 +231,10 @@ Shader "Ochrebound/WorldLit"
                 half3 c = ToDisplay(lit.rgb);
                 half l = dot(c, half3(0.299, 0.587, 0.114));
                 c = lerp(l.xxx, c, _Saturation);
-                c = (c - 0.5) * _Contrast + 0.5 + _Lift;
+                half nk = 1.0 - 0.85 * _OchreNight;                       // at night the band's lift and pivot sink with the light
+                c = (c - 0.5 * nk) * _Contrast + 0.5 * nk + _Lift * nk;
                 c *= _Brightness;
+                c = OchreNightVision(c, input.lightingUV);
                 // Shader-local architectural stone relief (height-derived normal/roughness from painted diffuse, zero RT pre-pass).
                 // Textured limestone, carved lintels & cobbles catch grazing sun and nearby hearth light while smooth plaster stays matte.
                 if (_OchreReliefScale > 0.01 && _ParallaxF.z < 0.42 && lit.a > 0.15 && rel.moved < 0.5)
@@ -265,6 +268,9 @@ Shader "Ochrebound/WorldLit"
                 }
                 half3 hazeCol = lerp(_HazeColor.rgb, _OchreHazeColor.rgb, _OchreHazeShift);
                 c = lerp(c, hazeCol, _Haze);
+                // at night the painting's pale daylight distance sinks into the night air: the farther the plane, the more
+                // (sky and far range most, the mid town a little, the street not at all)
+                c = lerp(c, _OchreHazeColor.rgb, 0.72 * _OchreNight * smoothstep(0.45, 0.88, _ParallaxF.x));
                 if (_CloudShadow > 0.0)
                 {   // a cloud's shadow drifting over sunlit stone: dims, then the sun comes back a touch brighter
                     float2 cp = input.worldXY.zw * _OchreCloud.x + _OchreCloud.yz * _OchreCloud.w;

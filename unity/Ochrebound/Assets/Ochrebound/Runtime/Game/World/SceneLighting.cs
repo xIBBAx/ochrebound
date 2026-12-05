@@ -12,8 +12,11 @@ namespace Ochrebound.Game.World
     /// (both Ishia's and Kai's, tracking the children and the true solar azimuth across the full 64 m street), the
     /// camera-tracked directional key light for normal-mapped stone relief, the hearths' cohesive warmth, and the shader
     /// globals read by WorldLit, LightShaft, OchreShadowSystem, and CinemaPrint.
-    /// Supports the four painterly Hours of the Quarter (0 Golden Afternoon [authored default], 1 Early Morning,
-    /// 2 Amber Dusk, 3 Silver Overcast), gliding smoothly across all lights, shafts, shadows, distant haze, and film stock.
+    /// Supports the five Hours of the Quarter (0 Golden Afternoon [authored default], 1 Early Morning, 2 Amber Dusk,
+    /// 3 Silver Overcast, 4 Night), gliding smoothly across all lights, shafts, shadows, distant haze, and film stock.
+    /// Night (master narrative, Act I Scene 3) is moonlight and shelter: a cool moon key, the children rimmed in cool light
+    /// so they always read, every hearth and lamp carrying the warmth; <see cref="NightWeight"/> eases the rest of the
+    /// night (sky, windows, the street going home, sound) in and out with the light.
     /// </summary>
     [ExecuteAlways]
     public sealed class SceneLighting : MonoBehaviour
@@ -38,11 +41,16 @@ namespace Ochrebound.Game.World
         public float PrintWarmShift { get; private set; }
         public float PrintAirShift { get; private set; }
         public int CurrentHour => targetHour;
+        /// <summary>How far into Night the quarter is (0 day .. 1 night), eased with the light: every night system reads it.</summary>
+        public float NightWeight { get; private set; }
+        /// <summary>The night weight wherever the scene lighting is (0 if none, as in tests and the editor's stills).</summary>
+        public static float Night => Instance != null && Application.isPlaying ? Instance.NightWeight : 0f;
 
         static readonly int SunId = Shader.PropertyToID("_OchreSunColor");
         static readonly int SunDirId = Shader.PropertyToID("_OchreSunDir");
         static readonly int HazeId = Shader.PropertyToID("_OchreHazeColor");
         static readonly int HazeShiftId = Shader.PropertyToID("_OchreHazeShift");
+        static readonly int NightId = Shader.PropertyToID("_OchreNight");   // 0 day .. 1 night: the plane bands' lift and haze follow it
         static readonly int RimId = Shader.PropertyToID("_OchreRimColor");
         static readonly int Hearth0Id = Shader.PropertyToID("_OchreHearth0"), Hearth1Id = Shader.PropertyToID("_OchreHearth1"), Hearth2Id = Shader.PropertyToID("_OchreHearth2");
         static readonly int HearthCol0Id = Shader.PropertyToID("_OchreHearthCol0"), HearthCol1Id = Shader.PropertyToID("_OchreHearthCol1"), HearthCol2Id = Shader.PropertyToID("_OchreHearthCol2");
@@ -56,6 +64,7 @@ namespace Ochrebound.Game.World
             GameSettings.SunMorning => "Early Morning",
             GameSettings.SunDusk => "Amber Dusk",
             GameSettings.SunOvercast => "Silver Overcast",
+            GameSettings.SunNight => "Night",
             _ => "Golden Afternoon",
         };
 
@@ -151,6 +160,22 @@ namespace Ochrebound.Game.World
                         ShadowCool = new Color(0.26f, 0.28f, 0.34f), ShadowHot = new Color(0.34f, 0.24f, 0.18f),
                         PrintWarm = -0.58f, PrintAir = -0.45f, HearthBoost = 1.30f,
                     };
+                case GameSettings.SunNight:
+                    // Moonlight from high on the right, about three stops under the afternoon and blue; the warmth all comes
+                    // from the town's own fires and lamps, and the children keep a cool moon rim so they always read
+                    return new HourPreset
+                    {
+                        Ambient = new Color(0.42f, 0.52f, 1.00f), AmbientStr = 0.20f,
+                        Sun = new Color(0.62f, 0.70f, 1.00f), SunStr = 0.17f,
+                        Rim = new Color(0.66f, 0.78f, 1.00f), RimStr = 1.30f,
+                        Haze = new Color(0.17f, 0.19f, 0.30f), HazeShift = 1.00f,
+                        SunDir = new Vector3(0.42f, 0.80f, 0.42f),
+                        KeyColor = new Color(0.64f, 0.74f, 1.00f), KeyMul = 0.45f,
+                        Shaft = new Color(0.66f, 0.74f, 0.96f), ShaftStr = 0.0f, ShaftBias = -10f,
+                        ShadowSkew = -0.30f, ShadowAlpha = 0.50f,
+                        ShadowCool = new Color(0.05f, 0.06f, 0.14f), ShadowHot = new Color(0.10f, 0.08f, 0.14f),
+                        PrintWarm = -0.70f, PrintAir = -0.20f, HearthBoost = 2.20f,
+                    };
                 default:
                     return authored;
             }
@@ -189,6 +214,8 @@ namespace Ochrebound.Game.World
             {
                 targetHour = LaunchArgs.Automated ? GameSettings.SunAfternoon : (SettingsService.Current != null ? SettingsService.Current.SunHour : GameSettings.SunAfternoon);
                 cur = PresetFor(targetHour);
+                NightWeight = targetHour == GameSettings.SunNight ? 1f : 0f;
+                Shader.SetGlobalFloat(NightId, NightWeight);
                 SettingsService.Changed += OnSettingsDomains;
                 BindSceneLights();
                 ApplyPreset(cur);
@@ -196,6 +223,7 @@ namespace Ochrebound.Game.World
             else
             {
                 Shader.SetGlobalFloat(HazeShiftId, 0f);
+                Shader.SetGlobalFloat(NightId, 0f);
                 Apply();
             }
         }
@@ -206,6 +234,7 @@ namespace Ochrebound.Game.World
         {
             if (Application.isPlaying) SettingsService.Changed -= OnSettingsDomains;
             Shader.SetGlobalFloat(HazeShiftId, 0f);
+            Shader.SetGlobalFloat(NightId, 0f);
             Shader.SetGlobalVector(Hearth0Id, Vector4.zero); Shader.SetGlobalVector(Hearth1Id, Vector4.zero); Shader.SetGlobalVector(Hearth2Id, Vector4.zero);
             Shader.SetGlobalVector(Heat0Id, Vector4.zero); Shader.SetGlobalVector(Heat1Id, Vector4.zero);
             if (Instance == this) Instance = null;
@@ -262,6 +291,9 @@ namespace Ochrebound.Game.World
             float udt = Mathf.Min(Time.unscaledDeltaTime, 0.05f);
             float blend = 1f - Mathf.Exp(-udt * 3.0f);
             cur = Lerp(cur, goal, blend);
+            NightWeight = Mathf.Lerp(NightWeight, targetHour == GameSettings.SunNight ? 1f : 0f, blend);
+            if (NightWeight < 1e-4f) NightWeight = 0f; else if (NightWeight > 0.9999f) NightWeight = 1f;
+            Shader.SetGlobalFloat(NightId, NightWeight);
             ApplyPreset(cur);
             UpdateDynamicLights();
         }

@@ -77,10 +77,11 @@ mergeInto(LibraryManager.library, {
       var now = ctx.currentTime, active = paused ? 0 : Math.max(0, Math.min(1, masterGain));
       var w = Math.max(0, Math.min(2.2, windLevel));
       var intimate = Math.max(0, Math.min(1, intimacy));
-      // Hour acoustic contour: Morning crisp (+110 Hz), Afternoon balanced, Dusk warm (-110 Hz), Overcast hushed (-160 Hz)
-      var hourShift = hourIndex === 1 ? 110 : hourIndex === 2 ? -110 : hourIndex === 3 ? -160 : 0;
+      // Hour acoustic contour: Morning crisp (+110 Hz), Afternoon balanced, Dusk warm (-110 Hz), Overcast hushed (-160 Hz),
+      // Night low and quiet (-210 Hz, 0.6 of the air: the night's own bed of crickets and far water carries the hour)
+      var hourShift = hourIndex === 1 ? 110 : hourIndex === 2 ? -110 : hourIndex === 3 ? -160 : hourIndex === 4 ? -210 : 0;
       var baseHz = (240 + w * 180 + hourShift) * (1 - 0.34 * intimate);
-      var wGain = active * Math.min(0.085, w * 0.036) * (1 - 0.35 * intimate) * (hourIndex === 3 ? 0.85 : 1.0);
+      var wGain = active * Math.min(0.085, w * 0.036) * (1 - 0.35 * intimate) * (hourIndex === 3 ? 0.85 : hourIndex === 4 ? 0.6 : 1.0);
       var rGain = active * Math.max(0, (w - 0.85) * 0.014) * (1 - 0.55 * intimate);
       var hGain = active * Math.max(0, Math.min(1, hearthNear)) * (hourIndex === 2 ? 0.026 : 0.015) * (1 - 0.25 * intimate);
       s.windBp.frequency.setTargetAtTime(Math.max(120, Math.min(1400, baseHz)), now, 0.22);

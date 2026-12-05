@@ -342,6 +342,10 @@ def pack(*args):
     kv = dict(a.split("=", 1) for a in args)
     ref_name = kv.pop("ref", "T2_magenta1.png")
     json_only = kv.pop("json_only", "0") == "1"      # the clips are packed already: only the json again (same box)
+    # only=a,b (Night of the Basin, 5 Dec 2026): the box is still measured over EVERY clip given, but only these loops are
+    # keyed, encoded and added; the shipped loops' videos, the rest drawing and the json's other loops stay as they are,
+    # and the run refuses if the box would differ from the shipped json's (then every loop must be packed again)
+    only = [x for x in kv.pop("only", "").split(",") if x]
     clips = kv
     o = json.loads((D / "orom.json").read_text())
     CW, CH = o["crop_size"]; x0c, y0c = o["crop_canvas_x0"], o["crop_canvas_y0"]
@@ -387,7 +391,22 @@ def pack(*args):
     w_, h_ = x1 - x0, y1 - y0
     wp, hp = -(-w_ // 16) * 16, -(-h_ // 16) * 16
     OUT.mkdir(parents=True, exist_ok=True); SA.mkdir(parents=True, exist_ok=True)
-    if not json_only:
+    if only:
+        shipped = json.loads((OUT / "giant_T_video.json").read_text())
+        want = [int(x0 - PADX), int(y0 - TOPX), int(w_), int(h_)]
+        sb = shipped["box"]
+        d = max(abs(sb[0] - want[0]), abs(sb[1] - want[1]), abs((sb[0] + sb[2]) - (want[0] + want[2])), abs((sb[1] + sb[3]) - (want[1] + want[3])))
+        if d > MARGIN // 4 or drop != shipped.get("drop_px", drop):
+            raise SystemExit(f"only={only}: box {want} (drop {drop}) is {d} px from the shipped {sb} (drop {shipped.get('drop_px')}): pack every loop")
+        # within a quarter of the air margin: the new loop is laid in the SHIPPED box (its border gate still refuses a
+        # frame that would touch an edge), so the shipped loops, rest drawing and json stay exactly as they are
+        x0, y0 = sb[0] + PADX, sb[1] + TOPX
+        w_, h_ = sb[2], sb[3]
+        x1, y1 = x0 + w_, y0 + h_
+        wp, hp = shipped["tex"][0], shipped["tex"][1]
+        print(f"only={only}: laid in the shipped box {sb} (measured {want}, {d} px away)", flush=True)
+        clips = {k: p for k, p in clips.items() if k in only}
+    if not json_only and not only:
         for old in list(SA.glob("T_*.mp4")) + list(SA.glob("T_*.mp4.meta")):
             old.unlink()
     jobs = []
@@ -395,7 +414,7 @@ def pack(*args):
     for i, (k, p) in enumerate(clips.items()):
         tmps[k] = Path(tempfile.mkdtemp(prefix=f"orom_{k}_", dir="/tmp/claude-1000"))
         jobs.append((k, p, ref_name, "write", {"box": (x0, y0, x1, y1), "drop": drop, "fade": str(fp), "tex": (wp, hp, w_, h_),
-                                                 "tmp": str(tmps[k]), "rest": str(OUT / "rest.png") if i == 0 else None}))
+                                                 "tmp": str(tmps[k]), "rest": str(OUT / "rest.png") if i == 0 and not only else None}))
     if json_only:
         res_w = [(k, int(subprocess.run(["ffprobe", "-v", "error", "-select_streams", "v:0", "-count_frames", "-show_entries",
                                           "stream=nb_read_frames", "-of", "csv=p=0", str(SA / f"T_{k}.mp4")],
@@ -403,7 +422,8 @@ def pack(*args):
     else:
         with ProcessPoolExecutor(max_workers=min(5, len(clips))) as ex:
             res_w = list(ex.map(_key_clip, jobs))
-        hg.edge_premultiply(OUT / "rest.png")
+        if not only:
+            hg.edge_premultiply(OUT / "rest.png")
     # the neck (look pivot): where the head meets the forearms, from the rest drawing
     ra = np.asarray(Image.open(OUT / "rest.png"))[..., 3][hp - h_:, :w_] > 128
     rx0 = int(0.72 * w_)
@@ -436,6 +456,9 @@ def pack(*args):
         res["loops"].append({"key": k, "laugh": k.startswith("laugh"), "file": f"giants/{dst.name}", "frames": n,
                              "src": [1920, 1080], "bytes": dst.stat().st_size})
         print(f"T {k}: {n} frames -> {wp}x{hp} (x2 packed), {dst.stat().st_size // 1024} KB", flush=True)
+    if only:      # the shipped json with these loops added (or replaced); nothing else in it changes
+        done = {l["key"] for l in res["loops"]}
+        res = dict(shipped, loops=[l for l in shipped["loops"] if l["key"] not in done] + res["loops"])
     res["loops"].sort(key=lambda l: l["key"])
     (OUT / "giant_T_video.json").write_text(json.dumps(res, indent=1))
     print("box", res["box"], "tex", res["tex"], "local_m", np.round(res["local_m"], 3).tolist(), "top", top_px, "drop", drop)

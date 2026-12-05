@@ -281,9 +281,9 @@ namespace Ochrebound.Game.Menu
                 Add("Volume", "The overall loudness of the game.", () => Pct(S.Master), d => Edit(s => s.Master = GameSettings.StepVolume(s.Master, d)));
                 Add("Soundtrack", "The original score, the calm lo-fi track, or no music.",
                     () => TrackName(S.Soundtrack), d => Edit(s => s.Soundtrack = Cycle(new[] { GameSettings.SoundtrackOriginal, GameSettings.SoundtrackLoFi, GameSettings.SoundtrackOff }, s.Soundtrack, d)));
-                Add("Hour of Day", "Shift the sunlight over the Old Quarter — also cycles live with H.",
+                Add("Hour of Day", "The light over the Old Quarter, from early morning to night. H cycles it as you walk.",
                     () => Ochrebound.Game.World.SceneLighting.HourName(S.SunHour),
-                    d => Edit(s => s.SunHour = Cycle(new[] { GameSettings.SunAfternoon, GameSettings.SunMorning, GameSettings.SunDusk, GameSettings.SunOvercast }, s.SunHour, d)));
+                    d => Edit(s => s.SunHour = Cycle(GameSettings.SunHours, s.SunHour, d)));
                 Add("Basin Wind", "How briskly the mountain air carries cloth, leaves and chimney smoke.",
                     () => Ochrebound.Game.World.GlobalWindField.MoodName(S.WindMood),
                     d => Edit(s => s.WindMood = Cycle(new[] { GameSettings.WindStill, GameSettings.WindGentle, GameSettings.WindBrisk, GameSettings.WindGusts }, s.WindMood, d)));

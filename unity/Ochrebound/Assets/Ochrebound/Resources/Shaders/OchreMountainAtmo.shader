@@ -54,6 +54,9 @@ Shader "Hidden/Ochrebound/MountainAtmo"
             float4 _OchreSunDir;
             half4 _OchreSunColor;
             half4 _OchreHazeColor;
+            half _OchreNight;       // SceneLighting's night weight (0 by day: exact identity)
+            // moonlit cloud: the same forms, three stops down and blue (linear multiply)
+            #define OCHRE_NIGHT_CLOUD(col) ((col) * lerp(half3(1.0, 1.0, 1.0), half3(0.16, 0.19, 0.30), _OchreNight))
             half _OchreHazeShift;
             half4 _OchreShCool;
             float4 _OchreCloud;
@@ -123,7 +126,7 @@ Shader "Hidden/Ochrebound/MountainAtmo"
                     // Sunlit atmospheric scatter tint following the active Hour of the Quarter (Linear color space)
                     half3 sunWarm = saturate(_OchreSunColor.rgb * 1.45 + half3(0.18, 0.14, 0.08));
                     half3 col = lerp(_OchreHazeColor.rgb, sunWarm, 0.55) * _Tint.rgb;
-                    return half4(saturate(col), a);
+                    return half4(saturate(OCHRE_NIGHT_CLOUD(col)), a);
                 }
 
                 // ---- Mode 0: Hand-painted gouache mountain clouds & orographic ridge mist ----
@@ -162,7 +165,7 @@ Shader "Hidden/Ochrebound/MountainAtmo"
                 half baseMask = smoothstep(0.55, 0.0, uv.y) * _BaseHaze;
                 col = lerp(col, lerp(_OchreHazeColor.rgb, half3(0.86, 0.80, 0.72), 0.30), baseMask * 0.42);
 
-                return half4(col, saturate(a));
+                return half4(OCHRE_NIGHT_CLOUD(col), saturate(a));
             }
             ENDHLSL
         }

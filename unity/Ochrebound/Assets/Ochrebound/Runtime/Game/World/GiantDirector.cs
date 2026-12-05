@@ -12,6 +12,10 @@ namespace Ochrebound.Game.World
     /// laughs (one of its laughs, never the one it used last), then settles back and goes on helping with a different
     /// action. The Titan sits veiled in the far air until it laughs: then the air clears all at once.
     /// Deterministic for a given seed and the same movements of the targets, so stills can be shot at any time.
+    /// Night of the Basin (5 Dec 2026): at Night the curfew holds. Each giant plays only its night loops (the King's
+    /// vigil over the roofs, the Queen's cold watch, the Titans breathing under the stars), nobody notices anyone and
+    /// nobody laughs; a laugh already under way plays out. A giant with no night loop keeps its day helping. The switch
+    /// happens at the shared drawing that ends the current loop, so nothing cuts.
     /// </summary>
     [ExecuteAlways]
     public sealed class GiantDirector : MonoBehaviour, ILiveStep
@@ -42,6 +46,10 @@ namespace Ochrebound.Game.World
         readonly List<GiantActor> noticeCands = new List<GiantActor>(4);
         readonly List<float> noticeWeights = new List<float>(4);
         readonly Dictionary<GiantActor, List<int>> bags = new Dictionary<GiantActor, List<int>>();
+        readonly Dictionary<GiantActor, List<int>> nightBags = new Dictionary<GiantActor, List<int>>();
+
+        /// <summary>The town is under curfew: the hour has turned to Night (past half of SceneLighting's eased weight).</summary>
+        public static bool Curfew => SceneLighting.Night > 0.5f;
 
         void Update() { if (Application.isPlaying) LiveStep(LiveClock.Time, Time.deltaTime); }
 
@@ -54,7 +62,7 @@ namespace Ochrebound.Game.World
                 StartStagger = new Vector2(0.2f, 1.6f); WorkerChance = 0f; TitanWeight = 1f;
             }
             rng = new System.Random(Seed);
-            nextNotice = FirstGap; lastT = -1f; bags.Clear();
+            nextNotice = FirstGap; lastT = -1f; bags.Clear(); nightBags.Clear();
             if (Giants == null) return;
             int order = 0;
             foreach (var g in Giants) if (g != null)
@@ -73,14 +81,17 @@ namespace Ochrebound.Game.World
         float U(float a, float b) => a + (float)rng.NextDouble() * (b - a);
 
         int NextHelp(GiantActor g)
-        {   // a shuffle bag of the helping loops: every one plays before any repeats, never twice in a row
-            if (!bags.TryGetValue(g, out var bag) || bag.Count == 0)
+        {   // a shuffle bag of the helping loops: every one plays before any repeats, never twice in a row. At Night the
+            // bag holds the night loops alone (if the giant has any); by day the night loops never play
+            bool night = Curfew && g.HasNight;
+            var store = night ? nightBags : bags;
+            if (!store.TryGetValue(g, out var bag) || bag.Count == 0)
             {
                 bag = new List<int>();
-                for (int i = 0; i < g.Loops.Length; i++) if (!g.Loops[i].Laugh) bag.Add(i);
+                for (int i = 0; i < g.Loops.Length; i++) if (!g.Loops[i].Laugh && g.IsNight(i) == night) bag.Add(i);
                 for (int i = bag.Count - 1; i > 0; i--) { int j = rng.Next(i + 1); (bag[i], bag[j]) = (bag[j], bag[i]); }
                 if (bag.Count > 1 && bag[0] == g.LastHelp) (bag[0], bag[bag.Count - 1]) = (bag[bag.Count - 1], bag[0]);
-                bags[g] = bag;
+                store[g] = bag;
             }
             int k = bag[0]; bag.RemoveAt(0);
             return k;
@@ -132,6 +143,11 @@ namespace Ochrebound.Game.World
             var cam = Camera.main;
             bool anyEngaged = false;
             foreach (var g in Giants) if (g != null && g.State != GiantActor.Phase.Help) anyEngaged = true;
+            if (Curfew)
+            {   // night: nobody notices anyone, and a notice still waiting for its laugh is let go (a laugh under way plays out)
+                if (t >= nextNotice) nextNotice = t + U(Gap.x, Gap.y);
+                foreach (var g in Giants) if (g != null && g.State == GiantActor.Phase.Notice) { g.State = GiantActor.Phase.Help; g.Target = null; }
+            }
             if (!anyEngaged && t >= nextNotice)
             {   // one of those on screen notices someone small
                 var cands = noticeCands; var wts = noticeWeights; cands.Clear(); wts.Clear(); float sum = 0f;   // reused lists

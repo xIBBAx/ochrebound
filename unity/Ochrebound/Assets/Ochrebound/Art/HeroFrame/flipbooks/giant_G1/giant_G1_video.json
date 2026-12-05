@@ -112,6 +112,18 @@
    ],
    "bytes": 2934080,
    "border_px": 0
+  },
+  {
+   "key": "night_vigil",
+   "laugh": false,
+   "file": "giants/G1_night_vigil.mp4",
+   "frames": 190,
+   "src": [
+    1920,
+    1080
+   ],
+   "bytes": 2388650,
+   "border_px": 0
   }
  ]
 }

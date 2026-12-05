@@ -154,30 +154,47 @@ namespace Ochrebound.Game.World
             return root.Contains("://") ? root + "/" + file : Path.Combine(root, file);
         }
 
+        bool nightBuilt;
+
         void EnsurePlayers()
         {
             if (players != null) return;
             players = new Player[Loops.Length];
+            // Night of the Basin (5 Dec 2026): a night loop gets no decoder, no render texture and no download until the
+            // night first falls (EnsureNight), so a visit that never sees Night costs nothing; until then it waits unbuilt
+            // (not prepared, not failed: were it ever chosen early he would hold his rest drawing, as for any late clip)
             for (int i = 0; i < Loops.Length; i++)
-            {
-                var P = new Player();
-                players[i] = P;
-                if (string.IsNullOrEmpty(Loops[i].File)) { P.Failed = true; continue; }
-                var go = new GameObject($"{DisplayName} video {Loops[i].Key}") { hideFlags = HideFlags.DontSave };
-                go.transform.SetParent(transform, false);
-                P.Rt = new RenderTexture(VideoSize.x, VideoSize.y, 0, RenderTextureFormat.ARGB32, RenderTextureReadWrite.sRGB)
-                { name = $"{DisplayName} {Loops[i].Key}", wrapMode = TextureWrapMode.Clamp, filterMode = FilterMode.Bilinear, useMipMap = false };
-                P.Rt.Create();
-                var vp = go.AddComponent<VideoPlayer>();
-                vp.playOnAwake = false; vp.source = VideoSource.Url; vp.renderMode = VideoRenderMode.RenderTexture; vp.targetTexture = P.Rt;
-                vp.audioOutputMode = VideoAudioOutputMode.None; vp.isLooping = false; vp.skipOnDrop = true; vp.waitForFirstFrame = true;
-                vp.prepareCompleted += _ => P.Prepared = true;
-                vp.loopPointReached += _ => P.Finished = true;
-                vp.errorReceived += (_, msg) => { P.Failed = true; Debug.LogWarning($"[giant] {DisplayName} {go.name}: {msg}"); };
-                vp.url = UrlFor(Loops[i].File);
-                vp.Prepare();
-                P.Vp = vp;
-            }
+                if (IsNight(i)) players[i] = new Player(); else Build(i);
+        }
+
+        /// <summary>The night loops' players, built once the night begins (SceneLighting's eased weight leaves 0), well
+        /// before the curfew (weight past half) lets the director choose them.</summary>
+        void EnsureNight()
+        {
+            if (nightBuilt || players == null || SceneLighting.Night <= 0.01f) return;
+            nightBuilt = true;
+            for (int i = 0; i < Loops.Length; i++) if (IsNight(i)) Build(i);
+        }
+
+        void Build(int i)
+        {
+            var P = new Player();
+            players[i] = P;
+            if (string.IsNullOrEmpty(Loops[i].File)) { P.Failed = true; return; }
+            var go = new GameObject($"{DisplayName} video {Loops[i].Key}") { hideFlags = HideFlags.DontSave };
+            go.transform.SetParent(transform, false);
+            P.Rt = new RenderTexture(VideoSize.x, VideoSize.y, 0, RenderTextureFormat.ARGB32, RenderTextureReadWrite.sRGB)
+            { name = $"{DisplayName} {Loops[i].Key}", wrapMode = TextureWrapMode.Clamp, filterMode = FilterMode.Bilinear, useMipMap = false };
+            P.Rt.Create();
+            var vp = go.AddComponent<VideoPlayer>();
+            vp.playOnAwake = false; vp.source = VideoSource.Url; vp.renderMode = VideoRenderMode.RenderTexture; vp.targetTexture = P.Rt;
+            vp.audioOutputMode = VideoAudioOutputMode.None; vp.isLooping = false; vp.skipOnDrop = true; vp.waitForFirstFrame = true;
+            vp.prepareCompleted += _ => P.Prepared = true;
+            vp.loopPointReached += _ => P.Finished = true;
+            vp.errorReceived += (_, msg) => { P.Failed = true; Debug.LogWarning($"[giant] {DisplayName} {go.name}: {msg}"); };
+            vp.url = UrlFor(Loops[i].File);
+            vp.Prepare();
+            P.Vp = vp;
         }
 
         /// <summary>Has the current loop played out (the director moves on only then; a clip that starts late is never cut).</summary>
@@ -231,6 +248,7 @@ namespace Ochrebound.Game.World
                 bool inView = InView(0.02f);
                 if (players == null && !InView(0.5f)) { mix = 0f; return; }     // never near yet: only the rest drawing, no decoder at all
                 EnsurePlayers();
+                EnsureNight();
                 if (!inView)
                 {   // out of view: the playing clip waits on its frame and its clock waits with it (so it is never judged stalled)
                     for (int i = 0; i < players.Length; i++)
@@ -253,6 +271,7 @@ namespace Ochrebound.Game.World
                 culledNow = false;
             }
             EnsurePlayers();
+            EnsureNight();
             int cur = Mathf.Clamp(Current, 0, players.Length - 1);
             var P = players[cur];
             if (runLoop != Current || runStart != LoopStart)
@@ -300,6 +319,10 @@ namespace Ochrebound.Game.World
         public float Duration(int i) => Loops == null || i < 0 || i >= Loops.Length ? 1f
             : Loops[i].Frames > 0 ? Loops[i].Frames / 24f : Loops[i].Keys != null && Loops[i].Keys.Length > 0 ? Loops[i].Keys.Length / KeyFps : 1f;
         public bool IsLaugh(int i) => Loops != null && i >= 0 && i < Loops.Length && Loops[i].Laugh;
+        /// <summary>Night of the Basin (5 Dec 2026): a loop whose key begins "night" is acted for the night only (the King's
+        /// vigil, the Queen's watch, the Titans breathing under the stars); every other loop is the day's.</summary>
+        public bool IsNight(int i) => Loops != null && i >= 0 && i < Loops.Length && Loops[i].Key != null && Loops[i].Key.StartsWith("night", StringComparison.Ordinal);
+        public bool HasNight { get { if (Loops != null) for (int i = 0; i < Loops.Length; i++) if (IsNight(i)) return true; return false; } }
 
         /// <summary>The point the giant looks from (its neck), in world space, for aiming at a target.</summary>
         public Vector3 NeckWorld()

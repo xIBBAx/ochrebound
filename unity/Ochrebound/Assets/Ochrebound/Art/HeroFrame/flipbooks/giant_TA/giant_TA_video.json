@@ -94,6 +94,17 @@
     1080
    ],
    "bytes": 711959
+  },
+  {
+   "key": "night_watch",
+   "laugh": false,
+   "file": "giants/TA_night_watch.mp4",
+   "frames": 190,
+   "src": [
+    1920,
+    1080
+   ],
+   "bytes": 749617
   }
  ],
  "local_m": [
@@ -158,6 +169,12 @@
     "sky_tab_texels": 39871,
     "border_texels_max": 0,
     "bytes": 711959
+   },
+   "night_watch": {
+    "frames": 190,
+    "sky_tab_texels": 34775,
+    "border_texels_max": 0,
+    "bytes": 749617
    }
   }
  }

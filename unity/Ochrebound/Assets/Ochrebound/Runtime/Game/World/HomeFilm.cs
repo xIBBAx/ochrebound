@@ -43,9 +43,9 @@ namespace Ochrebound.Game.World
         const float FadeIn = 0.8f, Cross = 0.6f, FadeOut = 0.9f, PrepareTimeout = 8f;
         static readonly Vector2Int Size = new Vector2Int(1920, 1080);
         static int lastRest = -1;
-        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)] static void ResetStatics() { Instance = null; lastRest = -1; }
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)] static void ResetStatics() { Instance = null; lastRest = -1; lastRestNight = -1; }
 
-        [Serializable] class ListJ { public string[] rest; public string leave; }
+        [Serializable] class ListJ { public string[] rest; public string leave; public string[] night_rest; public string night_leave; }
         sealed class Slot
         {
             public VideoPlayer Vp; public RenderTexture Rt; public RawImage Img; public int Clip = -1;
@@ -54,6 +54,12 @@ namespace Ochrebound.Game.World
         enum Phase { Off, Armed, Rest, Leaving }
 
         string[] rest; string leave;
+        // Night of the Basin (5 Dec 2026): the room at night (lamplight, the moon in the window, a colossal shadow passing
+        // outside) has films of its own; a visit begun at Night plays them, any other visit the day's
+        string[] dayRest, nightRest; string dayLeave, nightLeave;
+        static int lastRestNight = -1;
+        /// <summary>QA: the films of the visit now readied or showing are the night's.</summary>
+        public bool NightVisit { get; private set; }
         readonly Slot[] slots = new Slot[3];      // 0, 1: the room's films in turn; 2: the way out
         int cur = -1, next = -1;
         Phase phase;
@@ -66,7 +72,12 @@ namespace Ochrebound.Game.World
         {
             Instance = this;
             var j = Resources.Load<TextAsset>("Home/home_films");
-            if (j != null) { var l = JsonUtility.FromJson<ListJ>(j.text); rest = l.rest; leave = l.leave; }
+            if (j != null)
+            {
+                var l = JsonUtility.FromJson<ListJ>(j.text);
+                dayRest = l.rest; dayLeave = l.leave; nightRest = l.night_rest; nightLeave = l.night_leave;
+                rest = dayRest; leave = dayLeave;
+            }
             rng = new System.Random(Environment.TickCount);
         }
 
@@ -103,13 +114,22 @@ namespace Ochrebound.Game.World
         public void Arm()
         {
             Stop();
+            // the hour decides the visit's films, once, as they walk in (a visit never changes its films half way)
+            bool night = GiantDirector.Curfew && nightRest != null && nightRest.Length > 0;
+            if (night != NightVisit)
+            {   // the other set: its own "last shown" (indices belong to one list)
+                int keep = lastRest; lastRest = lastRestNight; lastRestNight = keep;
+            }
+            NightVisit = night;
+            rest = night ? nightRest : dayRest;
+            leave = night ? (string.IsNullOrEmpty(nightLeave) ? dayLeave : nightLeave) : dayLeave;
             if (rest == null || rest.Length == 0) return;
             Build();
             int first = PickRest(lastRest, -1);
             Load(0, first, rest[first]);
             if (!string.IsNullOrEmpty(leave)) Load(2, -1, leave); else slots[2].Failed = true;
             cur = -1; next = 0; phase = Phase.Armed; armedFor = 0f; enterAt = -1f; RestShown = 0;
-            Debug.Log($"[Ochrebound] home film: {rest.Length} room films, first {rest[first]}");
+            Debug.Log($"[Ochrebound] home film: {rest.Length} {(night ? "night" : "day")} room films, first {rest[first]}");
         }
 
         /// <summary>A visit that turned back before the room came up: the film stays readied for the next W (its players are

@@ -138,6 +138,8 @@ Shader "Ochrebound/GiantLit"
             // the world's slow sky (GlobalWindField): _OchreCloud = (scale per metre, drift x, drift y, clock);
             // _OchreCloudTex is a soft tileable noise (two octaves sampled here make the dapple)
             float4 _OchreCloud;
+            half _OchreNight;       // SceneLighting's night weight (0 by day: exact identity)
+            half4 _OchreHazeColor;  // the hour's air (at night, moonlit blue)
             float _OchreWorldTime;                // the world's clock (WorldPauseClock): stops with the pause
             TEXTURE2D(_OchreCloudTex); SAMPLER(sampler_OchreCloudTex);
             TEXTURE2D(_NextTex); SAMPLER(sampler_NextTex);
@@ -263,9 +265,10 @@ Shader "Ochrebound/GiantLit"
                 half3 c = ToDisplay(lit.rgb);
                 half l = dot(c, half3(0.299, 0.587, 0.114));
                 c = lerp(l.xxx, c, _Saturation);
-                c = (c - 0.5) * _Contrast + 0.5 + _Lift;
+                half nk = 1.0 - 0.85 * _OchreNight;                       // at night the band sinks with the light, the haze turns to moonlit air
+                c = (c - 0.5 * nk) * _Contrast + 0.5 * nk + _Lift * nk;
                 c *= _Brightness;
-                c = lerp(c, _HazeColor.rgb, _Haze);
+                c = lerp(c, lerp(_HazeColor.rgb, _OchreHazeColor.rgb, _OchreNight), _Haze);
                 if (_CloudShadow > 0.0)
                 {   // a cloud's shadow drifting over sunlit stone: dims, then the sun comes back a touch brighter
                     float2 cp = input.worldXY * _OchreCloud.x + _OchreCloud.yz * _OchreCloud.w;
@@ -275,7 +278,7 @@ Shader "Ochrebound/GiantLit"
                     c *= 1.0 + _CloudShadow * (0.3 - shade);
                 }
                 half m = _Mist * saturate((_MistTop - input.worldXY.y) / max(0.001, _MistTop - _MistBottom));
-                c = lerp(c, _MistColor.rgb, m * m * (3.0 - 2.0 * m));
+                c = lerp(c, lerp(_MistColor.rgb, _OchreHazeColor.rgb, 0.85 * _OchreNight), m * m * (3.0 - 2.0 * m));
                 if (_Rim > 0.0 && _VideoMix < 1.0)
                 {   // warm rim where the relief faces the sun (upper left): the slope of the depth toward the light. The
                     // rest drawing's relief only: over a clip's frame its slopes lie under other features (25 Nov 2026,
@@ -285,11 +288,13 @@ Shader "Ochrebound/GiantLit"
                     half du = SAMPLE_TEXTURE2D(_ReliefTex, sampler_ReliefTex, uv + float2(0, _ReliefTexel.y)).r;
                     half dd = SAMPLE_TEXTURE2D(_ReliefTex, sampler_ReliefTex, uv - float2(0, _ReliefTexel.y)).r;
                     half facing = saturate(((dr - dl) * 0.8 + (dd - du) * 0.6) * -6.0);
-                    c = lerp(c, max(c, _RimColor.rgb), facing * _Rim * saturate(dep * 2.0) * (1.0 - _VideoMix));
+                    half3 rimCol = _RimColor.rgb * lerp(half3(1.0, 1.0, 1.0), half3(0.30, 0.36, 0.52), _OchreNight);   // the moon's rim at night
+                    c = lerp(c, max(c, rimCol), facing * _Rim * saturate(dep * 2.0) * (1.0 - _VideoMix));
                 }
                 // the far air's even haze only: edges and the waist thin out in coverage, never in a pale tint (a
                 // tinted half-transparent edge read as a pale band with a straight lower line, 25 Nov 2026)
-                c = lerp(c, _VeilColor.rgb, _Veil);
+                c = lerp(c, lerp(_VeilColor.rgb, _OchreHazeColor.rgb, _OchreNight), _Veil);
+                c = lerp(c, _OchreHazeColor.rgb, 0.42 * _OchreNight);      // a giant stands in the far night air: a moonlit presence
                 return half4(ToLinear(c) * (_Premul > 0.5 ? lit.a : 1.0), lit.a);
             }
             ENDHLSL

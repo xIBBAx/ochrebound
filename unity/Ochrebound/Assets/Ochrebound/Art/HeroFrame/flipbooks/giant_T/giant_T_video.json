@@ -83,6 +83,17 @@
     1080
    ],
    "bytes": 4287889
+  },
+  {
+   "key": "night_breath",
+   "laugh": false,
+   "file": "giants/T_night_breath.mp4",
+   "frames": 190,
+   "src": [
+    1920,
+    1080
+   ],
+   "bytes": 3538567
   }
  ],
  "layer_factor": 0.88,
