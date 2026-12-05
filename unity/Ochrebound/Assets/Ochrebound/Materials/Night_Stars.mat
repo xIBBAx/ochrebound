@@ -27,10 +27,15 @@ Material:
         m_Texture: {fileID: 0}
         m_Scale: {x: 1, y: 1}
         m_Offset: {x: 0, y: 0}
+    - _StarMask:
+        m_Texture: {fileID: 2800000, guid: e735f2b731df96141b5aafa73ded1ef7, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
     m_Ints: []
     m_Floats:
     - _Intensity: 1
     - _MoonHole: 1
-    m_Colors: []
+    m_Colors:
+    - _StarMaskRect: {r: -19.536478, g: -0.8583689, b: 97.84549, a: 9.339972}
   m_BuildTextureStacks: []
   m_AllowLocking: 1

@@ -54,6 +54,7 @@ Shader "Ochrebound/Sprite-Lit-Dye"
             };
 
             #include "Packages/com.unity.render-pipelines.universal/Shaders/2D/Include/Lit2DCommon.hlsl"
+            #include "Assets/Ochrebound/Shaders/NightVision.hlsl"   // _OchreNight and the moonlit eye
 
             // NOTE: Do not ifdef the properties here as SRP batcher can not handle different layouts.
             CBUFFER_START(UnityPerMaterial)
@@ -114,6 +115,8 @@ Shader "Ochrebound/Sprite-Lit-Dye"
                 acc += DyeTap(SAMPLE_TEXTURE2D(_ClassTex, sampler_ClassTex, uv + float2( o.x,  o.y)).rg, c, yc, inkC, yi);
                 return acc * 0.25;
             }
+            half3 DyeToDisplay(half3 c) { c = max(c, 0); return lerp(1.055 * pow(c, 1.0 / 2.4) - 0.055, c * 12.92, step(c, 0.0031308)); }
+            half3 DyeToLinear(half3 c) { c = saturate(c); return lerp(pow((c + 0.055) / 1.055, 2.4), c / 12.92, step(c, 0.04045)); }
             half4 LitFragment(Varyings input) : SV_Target
             {
                 half4 main = input.color * SAMPLE_TEXTURE2D(_MainTex, sampler_MainTex, input.uv);
@@ -124,7 +127,15 @@ Shader "Ochrebound/Sprite-Lit-Dye"
                 InputData2D inputData;
                 InitializeSurfaceData(main.rgb, main.a, mask, normalTS, surfaceData);
                 InitializeInputData(input.uv, input.lightingUV, inputData);
-                return CombinedShapeLightShared(surfaceData, inputData);
+                half4 lit = CombinedShapeLightShared(surfaceData, inputData);
+                // at night the children stand under the same moon as the street (round 4: their full daylight colour read as
+                // painted on top of the night): a light share of the night eye, nothing where a lamp reaches them; 0 by day
+                if (_OchreNight > 0.0)
+                {
+                    half3 d = DyeToDisplay(lit.rgb);
+                    lit.rgb = DyeToLinear(lerp(d, OchreNightVision(d, input.lightingUV), 0.42));
+                }
+                return lit;
             }
             ENDHLSL
         }

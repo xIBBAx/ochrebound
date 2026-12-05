@@ -67,6 +67,13 @@ Shader "Ochrebound/SpriteLitRipple"
                 input.uv = uv;
                 half4 o = CommonLitFragment(input, input.color);
                 o.rgb = OchreNightVision(o.rgb, input.lightingUV);
+                // smoke at night (round 4): the pale daylight plume stood out over the dark town like a lamp; at night it is a
+                // thinner, moonlit grey (0 by day: exactly as before)
+                if (_Rise > 0.5)
+                {
+                    o.rgb *= lerp(half3(1.0, 1.0, 1.0), half3(0.36, 0.40, 0.47), _OchreNight);
+                    o.a *= lerp(1.0, 0.8, _OchreNight);
+                }
                 return o;
             }
             ENDHLSL

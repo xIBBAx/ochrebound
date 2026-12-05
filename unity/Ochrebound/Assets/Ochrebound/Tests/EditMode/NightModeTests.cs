@@ -255,6 +255,21 @@ namespace Ochrebound.Tests
                 Assert.Less(new FileInfo(Path.Combine(gs, clip)).Length, 25L * 1024 * 1024, clip);
         }
 
+        [Test]
+        public void NoStarShinesThroughACloudAndTheNightHasItsPeople()
+        {
+            // round 4: the stars keep to the painted sky's clear parts (a mask baked from the sky plane's own painting)
+            Assert.IsTrue(File.Exists(Path.Combine(Assets, "Ochrebound/Art/Night/star_mask.png")), "the clear-sky mask");
+            var stars = UnityEditor.AssetDatabase.LoadAssetAtPath<Material>("Assets/Ochrebound/Materials/Night_Stars.mat");
+            Assert.IsNotNull(stars);
+            Assert.IsNotNull(stars.GetTexture("_StarMask"), "the stars' material reads the mask");
+            Assert.Greater(stars.GetVector("_StarMaskRect").z, 50f, "the mask spans the whole sky plane");
+            // the night shift: the baker and the reader keep working; the others go home
+            var nb = System.AppDomain.CurrentDomain.GetAssemblies().Select(x => x.GetType("Ochrebound.EditorTools.NightBuilder")).FirstOrDefault(t => t != null);
+            Assert.IsNotNull(nb, "the night builder");
+            CollectionAssert.AreEquivalent(new[] { "baker", "reader" }, (string[])nb.GetField("NightShift").GetValue(null));
+        }
+
         static int Regex(string s, string pattern) => System.Text.RegularExpressions.Regex.Matches(s, pattern).Count;
     }
 }

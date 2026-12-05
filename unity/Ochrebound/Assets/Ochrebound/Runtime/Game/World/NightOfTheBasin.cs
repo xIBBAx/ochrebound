@@ -93,7 +93,7 @@ namespace Ochrebound.Game.World
         float lastApplied = -1f, nextStreak = -1f, streakT = -1f, streakSpeed = 1f, skyCheckedAt = -1e9f, moonShow = 1f;
         MaterialPropertyBlock moonMpb;
         static readonly int PhaseId = Shader.PropertyToID("_Phase"), MoonWorldId = Shader.PropertyToID("_OchreMoonWorld");
-        static readonly int AirYId = Shader.PropertyToID("_OchreNightAirY"), NightStreetId = Shader.PropertyToID("_OchreNightStreet");
+        static readonly int AirYId = Shader.PropertyToID("_OchreNightAirY"), NightStreetId = Shader.PropertyToID("_OchreNightStreet"), SkyOriginId = Shader.PropertyToID("_OchreSkyOrigin");
         static readonly int[] AirIds = { Shader.PropertyToID("_OchreNightAir0"), Shader.PropertyToID("_OchreNightAir1"), Shader.PropertyToID("_OchreNightAir2"), Shader.PropertyToID("_OchreNightAir3") };
         float[] groupLife;
         Vector3 streakFrom, streakTo;
@@ -115,6 +115,7 @@ namespace Ochrebound.Game.World
             if (Wash == null || AirStops == null || AirStops.Length < 4) { Shader.SetGlobalVector(AirYId, Vector4.zero); return; }
             var b = Wash.bounds;
             Shader.SetGlobalFloat(NightStreetId, street);
+            if (Wash.transform.parent != null) Shader.SetGlobalVector(SkyOriginId, Wash.transform.parent.position);   // the stars' cloud mask rides with the sky
             for (int i = 0; i < 4; i++) Shader.SetGlobalColor(AirIds[i], AirStops[i]);
             Shader.SetGlobalVector(AirYId, new Vector4(b.max.y, b.min.y, 1f, 0f));
         }
