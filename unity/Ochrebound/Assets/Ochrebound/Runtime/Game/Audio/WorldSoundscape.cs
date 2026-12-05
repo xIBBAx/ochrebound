@@ -34,6 +34,14 @@ namespace Ochrebound.Game.Audio
 
         float nextPush;
         float intimacy;
+        // Night of the Basin (5 Dec 2026): the night's air (Resources/Audio/night_bed.ogg, tools/audio/night_bed.py: a lone
+        // cricket, far water down the channel, a soft breeze; CC0 field recordings, -30 LUFS), loaded when the night first
+        // falls and faded with SceneLighting's night weight, so it rises and goes with the light and never jumps
+        AudioSource nightBed;
+        bool nightBedTried;
+        public const float NightBedGain = 0.9f;
+        /// <summary>QA: the night bed's volume now (0 by day).</summary>
+        public float NightBedVolume => nightBed != null ? nightBed.volume : 0f;
         readonly Vector2[] hearths = { new Vector2(13.54f, 4.07f), new Vector2(18.8f, 3.0f), new Vector2(30.8f, 3.0f) };
         bool hearthsFound;
 
@@ -102,6 +110,7 @@ namespace Ochrebound.Game.Audio
             float udt = Mathf.Min(Time.unscaledDeltaTime, 0.05f);
             bool wantIntimate = !MenuRoot.Blocking && (StreetExpression.Resting || ViewfinderMode.Frozen);
             intimacy = Mathf.MoveTowards(intimacy, wantIntimate ? 1f : 0f, udt / (wantIntimate ? 0.65f : 0.40f));
+            StepNightBed();
 
             if (Time.unscaledTime < nextPush) return;
             nextPush = Time.unscaledTime + 0.08f;
@@ -128,6 +137,27 @@ namespace Ochrebound.Game.Audio
                 }
             }
 #endif
+        }
+
+        void StepNightBed()
+        {
+            float night = SceneLighting.Night;
+            if (nightBed == null)
+            {
+                if (night <= 0.001f || nightBedTried) return;
+                nightBedTried = true;
+                var clip = Resources.Load<AudioClip>("Audio/night_bed");
+                if (clip == null) { Debug.LogWarning("[Ochrebound] night bed: Resources/Audio/night_bed is missing; the night keeps the day's air"); return; }
+                nightBed = gameObject.AddComponent<AudioSource>();
+                nightBed.clip = clip; nightBed.loop = true; nightBed.playOnAwake = false; nightBed.spatialBlend = 0f; nightBed.volume = 0f;
+            }
+            var s = SettingsService.Current;
+            float ambVol = s != null ? s.Master * s.Ambience : 0.8f;
+            bool paused = MenuRoot.Blocking || AudioListener.pause;
+            float target = paused ? 0f : NightBedGain * ambVol * MenuUi.Ease(night) * (1f - 0.3f * intimacy);
+            nightBed.volume = Mathf.MoveTowards(nightBed.volume, target, Mathf.Min(Time.unscaledDeltaTime, 0.05f) * 1.5f);
+            if (nightBed.volume > 0.0005f) { if (!nightBed.isPlaying) nightBed.Play(); }
+            else if (nightBed.isPlaying && target <= 0f) nightBed.Pause();
         }
 
         void OnStep(PlatformerController body, Vector2 at, FootstepSurfaceFX.Surface surface, FootstepSurfaceFX.Extra extra, float strength)

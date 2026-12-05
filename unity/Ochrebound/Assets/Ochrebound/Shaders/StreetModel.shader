@@ -73,6 +73,7 @@ Shader "Ochrebound/StreetModel"
             CBUFFER_END
             float4 _OchreSunDir;
             half4 _OchreSunColor;
+            half _OchreNight;       // SceneLighting's night weight (0 by day: exact identity)
             float4 _OchreHearth0, _OchreHearth1, _OchreHearth2;
             half4 _OchreHearthCol0, _OchreHearthCol1, _OchreHearthCol2;
 
@@ -144,7 +145,7 @@ Shader "Ochrebound/StreetModel"
                 half rim = 1.0 - saturate(abs(n.z));
                 half ink = smoothstep(0.62, 0.97, rim) * _Ink;
                 c = lerp(c, c * half3(0.42, 0.32, 0.24), ink);
-                c = 1.0 - (1.0 - c) * (1.0 - _Lift);                // gouache never goes to black: the darks lifted as the plates' are
+                c = 1.0 - (1.0 - c) * (1.0 - _Lift * (1.0 - 0.85 * _OchreNight));   // gouache never goes to black: the darks lifted as the plates' are
                 return half4(ToLinear(c), 1.0);
             }
             ENDHLSL

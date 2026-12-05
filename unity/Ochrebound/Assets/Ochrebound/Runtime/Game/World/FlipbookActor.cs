@@ -24,6 +24,8 @@ namespace Ochrebound.Game.World
         public ParticleSystem Burst;
         public Light2D Flash;
         public int BurstCount = 12;
+        /// <summary>Night of the Basin: how far this worker has gone home (set by NightOfTheBasin); past half, no sparks and no flash.</summary>
+        [System.NonSerialized] public float NightHide;
         [Header("Several loops (v2 books): Frames holds them one after another; all share their first drawing")]
         public int[] LoopStarts, LoopLengths;
         [Tooltip("Seed of the loop order and of each pass's pace, so no two actors (and no two passes) repeat in step")]
@@ -199,7 +201,7 @@ namespace Ochrebound.Game.World
             // the blow: sparks off the iron and the forge's flash on the frames the hammer lands
             if (f != lastFrame && BurstFrames != null)
                 foreach (var b in BurstFrames)
-                    if (b == f) { if (Burst != null) Burst.Emit(BurstCount); flash = 1f; }
+                    if (b == f && NightHide < 0.5f) { if (Burst != null) Burst.Emit(BurstCount); flash = 1f; }
             lastFrame = f;
             if (Flash != null)
             {   // the forge answers a blow with a little more glow, swelling and settling (25 Nov 2026, the live audit D-12:

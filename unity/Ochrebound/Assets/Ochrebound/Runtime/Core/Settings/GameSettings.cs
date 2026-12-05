@@ -57,7 +57,7 @@ namespace Ochrebound.Core.Settings
         // 1 Lo-Fi Ambient (the street's original lo-fi track everywhere), 2 Off
         public int Soundtrack;
         // Atmosphere (creative controls, Dec 2026): Hour of the Quarter & Basin Wind — defaults match authored painting 1:1
-        public int SunHour;                      // 0 Golden Afternoon, 1 Early Morning, 2 Amber Dusk, 3 Silver Overcast
+        public int SunHour;                      // 0 Golden Afternoon, 1 Early Morning, 2 Amber Dusk, 3 Silver Overcast, 4 Night
         public int WindMood = 1;                 // 0 Still, 1 Gentle (default), 2 Brisk, 3 Mountain Gusts
         /// <summary>The graphics device these settings were chosen on (a different card resets the performance choices).</summary>
         public string Gpu = "";
@@ -65,7 +65,9 @@ namespace Ochrebound.Core.Settings
         /// <summary>The settings file's layout: 1 = before 28 Nov 2026 (no version line), 2 = Soundtrack, Gpu, the line itself.</summary>
         public const int SchemaVersion = 2;
         public const int SoundtrackOriginal = 0, SoundtrackLoFi = 1, SoundtrackOff = 2;
-        public const int SunAfternoon = 0, SunMorning = 1, SunDusk = 2, SunOvercast = 3;
+        public const int SunAfternoon = 0, SunMorning = 1, SunDusk = 2, SunOvercast = 3, SunNight = 4;
+        /// <summary>The hours in the order H and the Options picker step through them.</summary>
+        public static readonly int[] SunHours = { SunAfternoon, SunMorning, SunDusk, SunOvercast, SunNight };
         public const int WindStill = 0, WindGentle = 1, WindBrisk = 2, WindGusts = 3;
 
         public static readonly float[] CaptionScales = { 1f, 1.25f, 1.5f, 1.75f, 2f };
@@ -90,7 +92,7 @@ namespace Ochrebound.Core.Settings
             c.Motion = Motion < -1 || Motion > 2 ? -1 : Motion;
             c.UiScale = float.IsNaN(UiScale) ? 1f : Math.Max(0.9f, Math.Min(1.3f, UiScale));
             c.Soundtrack = Soundtrack < 0 || Soundtrack > 2 ? SoundtrackOriginal : Soundtrack;
-            c.SunHour = SunHour < 0 || SunHour > 3 ? SunAfternoon : SunHour;
+            c.SunHour = SunHour < 0 || SunHour > SunNight ? SunAfternoon : SunHour;
             c.WindMood = WindMood < 0 || WindMood > 3 ? WindGentle : WindMood;
             c.Gpu = Gpu ?? "";
             return c;

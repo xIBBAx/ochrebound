@@ -33,6 +33,9 @@ namespace Ochrebound.Game.Audio
         public static bool FilmLead;
         public const float CrossSeconds = 4f, RiseSeconds = 2.5f;
         public const float OpenHz = 22000f, MuffledHz = 720f, IntimateHz = 2850f, MuffleQ = 1f, MuffleTrimDb = -2.5f, IntimateTrimDb = -1.1f;
+        /// <summary>Night of the Basin (5 Dec 2026): under the curfew the score is hushed, eased with the night itself
+        /// (SceneLighting's weight, about a second), so H never jumps the level.</summary>
+        public const float NightTrimDb = -7f;
         public const float MuffleDownSeconds = 0.45f, MuffleUpSeconds = 0.25f;
 
         AudioSource lofi, theme;
@@ -197,7 +200,8 @@ namespace Ochrebound.Game.Audio
             intimacy = Mathf.MoveTowards(intimacy, wantIntimate ? 1f : 0f, dt / (wantIntimate ? 0.65f : 0.40f));
             float pauseTrim = Mathf.Lerp(1f, Mathf.Pow(10f, MuffleTrimDb / 20f), MenuUi.Ease(muffle));
             float restTrim = Mathf.Lerp(1f, Mathf.Pow(10f, IntimateTrimDb / 20f), MenuUi.Ease(intimacy));
-            float trim = Mathf.Min(pauseTrim, restTrim);
+            float nightTrim = Mathf.Lerp(1f, Mathf.Pow(10f, NightTrimDb / 20f), MenuUi.Ease(Ochrebound.Game.World.SceneLighting.Night));
+            float trim = Mathf.Min(pauseTrim, restTrim) * nightTrim;
             theme.volume = level * MenuUi.Ease(themeVol) * trim;
             lofi.volume = level * MenuUi.Ease(lofiVol) * trim;
             if (themeVol <= 0f && wantTheme <= 0f && theme.isPlaying) theme.Stop();

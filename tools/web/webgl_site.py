@@ -232,7 +232,7 @@ def main():
     manifest["build"] = hashlib.sha256(json.dumps({k: v for k, v in manifest.items()}, sort_keys=True).encode()).hexdigest()[:12]
     # the films stream from StreamingAssets (VideoPlayer URLs), never through the bundle; each stays under the host's limit
     sa = build / ("StreamingAssets" if not a.no_streaming else "__none__")
-    giants, home_films = [], []
+    giants, home_films, night_films = [], [], []
     if sa.is_dir():
         for f in sorted(sa.rglob("*")):
             if f.is_file() and f.suffix != ".meta":
@@ -244,6 +244,13 @@ def main():
                 dst.parent.mkdir(parents=True, exist_ok=True)
                 shutil.copy(f, dst)
                 rel = f.relative_to(sa).as_posix()
+                if f.suffix == ".mp4" and (f.name.startswith("night_") or f.name.split("_", 1)[-1].startswith("night_")):
+                    # Night of the Basin (5 Dec 2026): the night's giant loops and room films are fetched last, at low
+                    # priority, after the street is up and the day's room films are in; never with the day's giants
+                    # before the engine starts. Until one is here, its player streams it from StreamingAssets
+                    night_films.append({"file": rel, "url": "StreamingAssets/" + rel + "?v=" + hashlib.sha256(f.read_bytes()).hexdigest()[:12],
+                                        "size": f.stat().st_size})
+                    continue
                 if rel.startswith("giants/") and f.suffix == ".mp4":
                     # the page holds every giant clip in memory before the game starts (25 Nov 2026): the players read
                     # blob URLs, never the network; the hash in the query makes a new deploy's clip a new fetch
@@ -292,7 +299,7 @@ def main():
             shutil.copytree(src_dir, out / sub, dirs_exist_ok=True)
     site = a.site_url if a.site_url.endswith("/") else a.site_url + "/"
     html = (tpl.replace("/*MANIFEST*/null", json.dumps(manifest)).replace("/*FILM*/null", json.dumps(film)).replace("/*POSTER*/null", json.dumps(poster))
-               .replace("/*GIANTS*/null", json.dumps(giants)).replace("/*HOMEFILMS*/null", json.dumps(home_films)).replace("/*MUSIC*/null", json.dumps(music)).replace("/*MENUMUSIC*/null", json.dumps(menu_music))
+               .replace("/*GIANTS*/null", json.dumps(giants)).replace("/*HOMEFILMS*/null", json.dumps(home_films)).replace("/*NIGHTFILMS*/null", json.dumps(night_films)).replace("/*MUSIC*/null", json.dumps(music)).replace("/*MENUMUSIC*/null", json.dumps(menu_music))
                .replace("/*SITEURL*/", site).replace("/*TRICKS*/null", json.dumps(tricks_meta(out))))
     # Frame 0 (28 Nov 2026): nothing the first paint waits for may be a request. The tier rules (1.7 KB) are inlined in place
     # of their render-blocking <script src>, and the runner's two drawings (13 KB) are data URIs in the page's own CSS

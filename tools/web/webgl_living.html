@@ -526,7 +526,7 @@
   // preload Chrome read each blob's header and cancelled, one net::ERR_ABORTED per clip). The film's own <video> is below.
   { const make = document.createElement.bind(document);
     document.createElement = function (tag, opts) { const el = make(tag, opts); if (String(tag).toLowerCase() === "video") el.preload = "auto"; return el; }; }
-  const M = /*MANIFEST*/null, FILM = /*FILM*/null, POSTER = /*POSTER*/null, GIANTS = /*GIANTS*/null, HOMEFILMS = /*HOMEFILMS*/null, MENUMUSIC = /*MENUMUSIC*/null, TRICKS = /*TRICKS*/null;
+  const M = /*MANIFEST*/null, FILM = /*FILM*/null, POSTER = /*POSTER*/null, GIANTS = /*GIANTS*/null, HOMEFILMS = /*HOMEFILMS*/null, NIGHTFILMS = /*NIGHTFILMS*/null, MENUMUSIC = /*MENUMUSIC*/null, TRICKS = /*TRICKS*/null;
   const $ = (id) => document.getElementById(id);
   const deviceInfo = window.__ochreDevice || { isMobile: false };
   window.ochreDeviceGate = () => Object.assign({}, deviceInfo);
@@ -1144,7 +1144,9 @@
   let homeJob = null;
   function fetchHomeFilms() {
     if (!homeJob) homeJob = (async () => {
-      for (const g of (HOMEFILMS || [])) {
+      // then the night's own clips (Night of the Basin, 5 Dec 2026), last of all: a giant or a room film asked for before
+      // its copy is here streams from StreamingAssets, and the giant holds his rest drawing until it can play
+      for (const g of (HOMEFILMS || []).concat(NIGHTFILMS || [])) {
         try {
           const res = await fetch(g.url, { priority: "low" });
           if (res.ok) window.ochreGiantUrls[g.file] = URL.createObjectURL(new Blob([await res.arrayBuffer()], { type: "video/mp4" })) + "#" + g.file;
@@ -1870,8 +1872,8 @@
       ["Volume", "The overall loudness of the game.", () => pct(opt.master == null ? 1 : opt.master), (d) => { opt.master = Math.round(Math.max(0, Math.min(1, (opt.master == null ? 1 : opt.master) + 0.1 * d)) * 10) / 10; }],
       ["Soundtrack", "The original score, the calm lo-fi track, or no music.", () => ["Original Score", "Lo-Fi Ambient", "Off"][opt.soundtrack || 0],
         (d) => { opt.soundtrack = cyc([0, 1, 2], opt.soundtrack || 0, d); if (opt.soundtrack === 2) menuTheme(false); else if (!busy) menuTheme(true); }],
-      ["Hour of Day", "Tune the sun and valley air across the Old Quarter (H in Wander).", () => ["Golden Afternoon", "Early Morning", "Amber Dusk", "Silver Overcast"][opt.sun_hour || 0],
-        (d) => { opt.sun_hour = cyc([0, 1, 2, 3], opt.sun_hour || 0, d); }],
+      ["Hour of Day", "The light over the Old Quarter, from early morning to night (H in Wander).", () => ["Golden Afternoon", "Early Morning", "Amber Dusk", "Silver Overcast", "Night"][opt.sun_hour || 0],
+        (d) => { opt.sun_hour = cyc([0, 1, 2, 3, 4], opt.sun_hour || 0, d); }],
       ["Basin Wind", "How briskly the air moves cloth, leaves, plumes and paper.", () => ["Still", "Gentle", "Brisk", "Mountain Gusts"][opt.wind_mood == null ? 1 : opt.wind_mood],
         (d) => { opt.wind_mood = cyc([0, 1, 2, 3], opt.wind_mood == null ? 1 : opt.wind_mood, d); }],
       ["Reduced Motion", "Calmer menus, wind and camera: no drifting, swaying or shaking.", () => opt.reduced_motion ? "On" : "Off", () => { opt.reduced_motion = opt.reduced_motion ? 0 : 1; }],

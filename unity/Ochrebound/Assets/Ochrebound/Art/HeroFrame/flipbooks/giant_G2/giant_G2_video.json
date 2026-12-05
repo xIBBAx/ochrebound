@@ -112,6 +112,18 @@
    ],
    "bytes": 3046892,
    "border_px": 0
+  },
+  {
+   "key": "night_watch",
+   "laugh": false,
+   "file": "giants/G2_night_watch.mp4",
+   "frames": 190,
+   "src": [
+    1920,
+    1080
+   ],
+   "bytes": 1957273,
+   "border_px": 0
   }
  ]
 }

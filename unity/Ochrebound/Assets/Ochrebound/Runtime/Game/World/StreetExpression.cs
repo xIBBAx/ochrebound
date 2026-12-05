@@ -98,11 +98,11 @@ namespace Ochrebound.Game.World
                    && ishia.DrawOverride == null && ishia.Model.Phase == MovePhase.Grounded;
         }
 
-        /// <summary>Cycle Hour of the Quarter (0..3) smoothly and persist via SettingsService.</summary>
+        /// <summary>Cycle Hour of the Quarter (Golden Afternoon, Early Morning, Amber Dusk, Silver Overcast, Night) smoothly and persist via SettingsService.</summary>
         public static void CycleSunHour()
         {
             int cur = SettingsService.Current != null ? SettingsService.Current.SunHour : GameSettings.SunAfternoon;
-            int next = (cur + 1) % 4;
+            int next = (cur + 1) % GameSettings.SunHours.Length;
             SettingsService.Set(s => s.SunHour = next);
             Postcard.Whisper("Hour of the Quarter  \u00B7  " + SceneLighting.HourName(next));
             Debug.Log($"[Ochrebound] hour of the quarter: {SceneLighting.HourName(next)}");

@@ -1,5 +1,14 @@
 {
- "about": "HomeFilm.cs: the films of Kai and Ishia's room (StreamingAssets/home), silent; 'rest' play at random while they are in, never the one just shown, each starting and ending on the same painting so they join without a seam; 'leave' plays on S (they gather their things and go out of the door). Sources, prompts and checks: cinematic/home/LEDGER.md",
- "rest": ["home/rest_a.mp4", "home/rest_b.mp4", "home/rest_c.mp4"],
- "leave": "home/leave.mp4"
+ "about": "HomeFilm.cs: the films of Kai and Ishia's room (StreamingAssets/home), silent; 'rest' play at random while they are in, never the one just shown, each starting and ending on the same painting so they join without a seam; 'leave' plays on S (they gather their things and go out of the door). Sources, prompts and checks: cinematic/home/LEDGER.md. At Night (Night of the Basin) a visit plays 'night_rest' and leaves by 'night_leave': the same room by lamplight under the moon (a giant's survey lantern sweeping past the window; Kai dozing while Ishia tucks him in).",
+ "rest": [
+  "home/rest_a.mp4",
+  "home/rest_b.mp4",
+  "home/rest_c.mp4"
+ ],
+ "leave": "home/leave.mp4",
+ "night_rest": [
+  "home/night_rest_a.mp4",
+  "home/night_rest_b.mp4"
+ ],
+ "night_leave": "home/night_leave.mp4"
 }
