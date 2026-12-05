@@ -20,6 +20,10 @@ namespace Ochrebound.Game.Rendering
         public static Ochrebound.Core.Performance.PrintMode Mode = Ochrebound.Core.Performance.PrintMode.Full;
 
         public const float HalationStrength = 0.55f, HalationFrom = 0.80f, HalationTo = 0.98f;
+        /// <summary>At night (SceneLighting.Night) the lamps, windows and fires are the brightest things in the frame by far
+        /// and the eye is open wide: the halation keys lower and spills further, so every light glows into the dark air
+        /// around it (5 Dec 2026, owner: "make the things more visible at night").</summary>
+        public const float NightHalationStrength = 0.80f, NightHalationFrom = 0.56f, NightHalationTo = 0.88f;
         public static readonly Color HalationTint = new Color(1f, 0.55f, 0.30f);
         public const float PrintS = 0.22f;
         public const float GrainAmp = 0.018f, GrainColour = 0.2f, GrainFloor = 0.3f, GrainRate = 24f;

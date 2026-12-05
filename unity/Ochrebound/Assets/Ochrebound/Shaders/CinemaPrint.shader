@@ -21,7 +21,7 @@ Shader "Hidden/Ochrebound/CinemaPrint"
 
         float4 _PrintSrcTexel;      // 1/w, 1/h of the texture being read
         float4 _PrintScreen;        // w, h of the frame, grain pixels per screen pixel, aspect
-        float4 _PrintKey;           // halation key: from, to (display luminance)
+        float4 _PrintKey;           // halation key: from, to (display luminance); z: the night's weight (SceneLighting.Night, 0 by day)
         float4 _PrintParams;        // halation strength, print S, grain amplitude, grain colour share
         float4 _PrintTint;          // halation colour (film's red layer bleeds first)
         float4 _PrintGrainOffset;   // this 24th of a second's grain offset (grain texels), floor of the grain response
@@ -102,6 +102,20 @@ Shader "Hidden/Ochrebound/CinemaPrint"
             float lim = max(m0, min(m0 + 0.5 * (1 - m0), 253.0 / 255.0));   // and never into the clip band it was not already in
             float k = min(Ln / max(L, 1e-4), max(1, lim / max(m0, 1e-4)));
             d *= k;
+
+            // the night printed for the eye (5 Dec 2026, owner: "make the things more visible at night"): around the night's
+            // own low mid-grey, the deep shadow sinks a little and the moonlit stone and the lamps lift, so the street's
+            // planes part instead of sitting in one grey. Ends pinned (black stays black, white white); 0 by day
+            float nw = _PrintKey.z;
+            if (nw > 1e-4)
+            {
+                float Lt = saturate(Luma(d));
+                const float piv = 0.22;
+                float Lo = Lt < piv ? piv * pow(Lt / piv, 1.16) : 1 - (1 - piv) * pow(saturate((1 - Lt) / (1 - piv)), 1.30);
+                float mN = max(d.r, max(d.g, d.b));
+                float kN = min(Lo / max(Lt, 1e-4), max(1, (253.0 / 255.0) / max(mN, 1e-4)));
+                d *= lerp(1.0, kN, nw);
+            }
 
             // a giant laughs: a shadow passes over the street (the light dips, the contrast deepens, some colour drains,
             // the shadows cool, the frame's corners close in); heavier, not greyer

@@ -60,8 +60,10 @@ namespace Ochrebound.Game.Rendering
                     d.Mat = Mat; d.Pass = passIndex; d.Src = src; d.Halo = halo; d.Grain = Grain;
                     d.SrcTexel = new Vector4(1f / srcSize.x, 1f / srcSize.y, srcSize.x, srcSize.y);
                     d.Screen = screen; d.GrainOffset = grainOffset; d.Dread = new Vector4(dread, air, hWarm, hClarity);
-                    d.Key = new Vector4(CinemaPrint.HalationFrom, CinemaPrint.HalationTo, 0, 0);
-                    d.Params = new Vector4(CinemaPrint.HalationStrength, CinemaPrint.PrintS, grainOffset.w, CinemaPrint.GrainColour);
+                    float nw = Application.isPlaying ? Ochrebound.Game.World.SceneLighting.Night : 0f;   // 0 by day: the print exactly as it was
+                    d.Key = new Vector4(Mathf.Lerp(CinemaPrint.HalationFrom, CinemaPrint.NightHalationFrom, nw),
+                                        Mathf.Lerp(CinemaPrint.HalationTo, CinemaPrint.NightHalationTo, nw), nw, 0);
+                    d.Params = new Vector4(Mathf.Lerp(CinemaPrint.HalationStrength, CinemaPrint.NightHalationStrength, nw), CinemaPrint.PrintS, grainOffset.w, CinemaPrint.GrainColour);
                     d.Tint = CinemaPrint.HalationTint;
                     b.UseTexture(src, AccessFlags.Read);
                     if (halo.IsValid()) b.UseTexture(halo, AccessFlags.Read);

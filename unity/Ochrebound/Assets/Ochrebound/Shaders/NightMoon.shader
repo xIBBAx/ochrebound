@@ -1,0 +1,74 @@
+// Night of the Basin: tonight's moon (5 Dec 2026, round 2). The face is the Moon's real near side (NASA's LRO colour map,
+// tools/art/night_moon.py, in the middle half of the square); NightOfTheBasin gives it the real age of the Moon for the
+// player's date (_Phase: 0 new, 0.25 first quarter, 0.5 full, 0.75 last quarter). Lit as the Moon is lit (Lommel-Seeliger:
+// a full moon is a flat bright disk, not a shaded ball), the terminator soft with the Moon's own relief and tilted so the
+// lit limb points down toward where the sun went; the dark part keeps a faint grey-blue earthshine (strongest at a thin
+// crescent, as it is in the sky); a halo in the air round it, as bright as the moon is full. Light that adds, faded by the
+// SpriteRenderer's colour (Unity 6 passes it as unity_SpriteColor). The stars behind the disk are hidden by NightGlow.
+Shader "Ochrebound/NightMoon"
+{
+    Properties
+    {
+        [PerRendererData] _MainTex ("Moon face (disk in the middle half)", 2D) = "black" {}
+        _Phase ("Age of the moon (0 new .. 0.5 full .. 1)", Range(0, 1)) = 0.2
+        _Tilt ("Terminator tilt (radians)", Float) = -0.45
+        _Earth ("Earthshine", Range(0, 0.3)) = 0.09
+        _Bright ("Brightness", Range(0, 3)) = 1.15
+        _Halo ("Halo", Range(0, 2)) = 1
+    }
+    SubShader
+    {
+        Tags { "Queue" = "Transparent" "RenderType" = "Transparent" "RenderPipeline" = "UniversalPipeline" "IgnoreProjector" = "True" "PreviewType" = "Plane" }
+        Blend One One
+        Cull Off ZWrite Off
+        Pass
+        {
+            Tags { "LightMode" = "Universal2D" }
+            HLSLPROGRAM
+            #pragma vertex vert
+            #pragma fragment frag
+            #include "Packages/com.unity.render-pipelines.universal/Shaders/2D/Include/Core2D.hlsl"
+            TEXTURE2D(_MainTex); SAMPLER(sampler_MainTex);
+            CBUFFER_START(UnityPerMaterial) half _Phase, _Tilt, _Earth, _Bright, _Halo; CBUFFER_END
+            struct A { float3 positionOS : POSITION; half4 c : COLOR; float2 uv : TEXCOORD0; UNITY_VERTEX_INPUT_INSTANCE_ID };
+            struct V { float4 p : SV_POSITION; half4 c : COLOR; float2 uv : TEXCOORD0; UNITY_VERTEX_OUTPUT_STEREO };
+            V vert(A v)
+            {
+                V o;
+                UNITY_SETUP_INSTANCE_ID(v);
+                UNITY_INITIALIZE_VERTEX_OUTPUT_STEREO(o);
+                SetUpSpriteInstanceProperties();
+                v.positionOS = UnityFlipSprite(v.positionOS, unity_SpriteProps.xy);
+                o.p = TransformObjectToHClip(v.positionOS);
+                o.c = v.c * unity_SpriteColor;
+                o.uv = v.uv;
+                return o;
+            }
+            half4 frag(V i) : SV_Target
+            {
+                float2 p = (i.uv - 0.5) * 4.0;                       // the disk's own coordinates: radius 1
+                float r2 = dot(p, p);
+                half4 face = SAMPLE_TEXTURE2D(_MainTex, sampler_MainTex, i.uv);
+                // the sun as the moon sees it: behind it at new moon, behind us at full, to the right while it waxes
+                float th = 6.2831853 * _Phase;
+                float3 s = float3(sin(th), 0.0, -cos(th));
+                float tilt = _Tilt * (s.x >= 0.0 ? 1.0 : -1.0);
+                s.xy = float2(cos(tilt) * s.x, sin(tilt) * s.x);
+                float z = sqrt(saturate(1.0 - r2));
+                float mu0 = dot(float3(p, z), s);
+                float lit = smoothstep(-0.025, 0.07, mu0);
+                float ls = saturate(mu0) / max(saturate(mu0) + z, 1e-3) * 2.0;                 // Lommel-Seeliger, 1 at the full moon's centre
+                float bright = lerp(lit, ls, 0.7) * lit;
+                half k = 0.5 - 0.5 * cos(th);                                                   // the lit fraction
+                half3 earth = half3(0.62, 0.74, 1.0) * (_Earth * pow(1.0 - k, 1.5));           // earthshine on the dark part
+                half3 moon = face.rgb * (bright * _Bright + earth * (1.0 - lit));
+                // the halo: the air round the moon lit by it (a tight glow and a wide faint one), as bright as it is full
+                float d = max(sqrt(r2) - 1.0, 0.0);
+                half halo = _Halo * pow(k, 0.8) * (0.16 * exp(-d * 3.2) + 0.05 * exp(-d * 0.9)) * smoothstep(2.0, 1.4, sqrt(r2));
+                half3 col = moon * face.a + half3(0.80, 0.86, 1.0) * halo;
+                return half4(col * i.c.rgb * i.c.a, 0);
+            }
+            ENDHLSL
+        }
+    }
+}

@@ -268,9 +268,11 @@ Shader "Ochrebound/WorldLit"
                 }
                 half3 hazeCol = lerp(_HazeColor.rgb, _OchreHazeColor.rgb, _OchreHazeShift);
                 c = lerp(c, hazeCol, _Haze);
-                // at night the painting's pale daylight distance sinks into the night air: the farther the plane, the more
-                // (sky and far range most, the mid town a little, the street not at all)
-                c = lerp(c, _OchreHazeColor.rgb, 0.72 * _OchreNight * smoothstep(0.45, 0.88, _ParallaxF.x));
+                // at night the painting's pale daylight distance sinks into the moonlit night air: the farther the plane, the
+                // more (sky and far range most, the mid town a little, the street not at all). The air is lighter than the
+                // street, so the far city stands as a moonlit silhouette behind it (5 Dec 2026: at 0.72 of an air as dark as
+                // the street the planes merged into one grey)
+                c = lerp(c, _OchreHazeColor.rgb, 0.60 * _OchreNight * smoothstep(0.45, 0.88, _ParallaxF.x));
                 if (_CloudShadow > 0.0)
                 {   // a cloud's shadow drifting over sunlit stone: dims, then the sun comes back a touch brighter
                     float2 cp = input.worldXY.zw * _OchreCloud.x + _OchreCloud.yz * _OchreCloud.w;
