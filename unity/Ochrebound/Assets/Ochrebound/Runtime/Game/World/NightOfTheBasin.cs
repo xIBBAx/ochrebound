@@ -22,19 +22,31 @@ namespace Ochrebound.Game.World
         public SpriteRenderer Wash;
         [Range(0f, 1f)] public float WashAlpha = 0.9f;
         public SpriteRenderer StarsSteady, StarsBreath, Moon, Streak;
-        [Tooltip("Where the moon hangs in the view (viewport 0..1): it is as far as anything can be, so it never parallaxes")]
-        public Vector2 MoonViewport = new Vector2(0.82f, 0.905f);
+        [Tooltip("Where the moon hangs in the view (viewport 0..1): it is as far as anything can be, so it never parallaxes. High " +
+                 "on the right: the far range leaves open sky there in nine views of ten along the street (the left is mountains)")]
+        public Vector2 MoonViewport = new Vector2(0.85f, 0.935f);
         [Tooltip("Where a shooting star may start, in the view (viewport 0..1), and how far it travels in the sky plane (m)")]
         public Rect StreakArea = new Rect(0.12f, 0.66f, 0.76f, 0.24f);
         public float StreakLength = 3f, StreakMinGap = 26f, StreakMaxGap = 70f;
+        [Tooltip("The moon's face takes tonight's real phase (NightMoon shader); its disk is half the sprite's height")]
+        public bool RealMoon = true;
 
         [Header("The town's warm lights (fade in with the night; candles flicker)")]
         public SpriteRenderer[] Glows;
         public float[] GlowAlpha;
         [Tooltip("Each glow's flicker phase: a pane and its spill share one, so they breathe together")]
         public float[] GlowPhase;
+        [Tooltip("Each glow's window (index into the town's lights): someone passes the lamp, a lamp goes out and is lit again")]
+        public int[] GlowGroup;
+        [Tooltip("Per window: 1 where people live behind it (windows, doors), 0 for banked embers and the like")]
+        public float[] GroupLives;
         public Light2D[] Pools;
         public float[] PoolIntensity;
+        [Tooltip("Each pool's window (index into the town's lights): the pool dims with its window")]
+        public int[] PoolGroup;
+        [Tooltip("The street's lanterns (their flames' Light2D, lit by day too): at night they carry further and brighter")]
+        public Light2D[] Lanterns;
+        public float LanternNightGain = 1.6f, LanternNightReach = 1.55f;
         [Tooltip("Lit windows across the town in the High Parapet vista: shown only while the painted vista is (VistaPainting)")]
         public SpriteRenderer VistaPainting;
         public SpriteRenderer[] VistaGlows;
@@ -59,14 +71,26 @@ namespace Ochrebound.Game.World
         /// <summary>QA: shooting stars shown since play began, and whether one is crossing now.</summary>
         public int StreaksShown { get; private set; }
         public bool StreakActive => streakT >= 0f;
+        /// <summary>The moon's age tonight (0 new, 0.5 full, 1 new again) and how much of it is lit (0..1).</summary>
+        public float MoonAge { get; private set; }
+        public float MoonLit => 0.5f - 0.5f * Mathf.Cos(2f * Mathf.PI * MoonAge);
+        /// <summary>The meteor shower the sky is in tonight ("" none) and how strong it is (1 at its peak).</summary>
+        public string Shower { get; private set; } = "";
+        public float ShowerActivity { get; private set; }
+        /// <summary>QA: shooting stars that belonged to a shower.</summary>
+        public int ShowerStreaks { get; private set; }
 
+        LightFlicker[] lanternFlick;         // each lantern's flame (it sets the light every frame; the night scales it there)
         SpriteRenderer[] retireSr, retireStill;
         float[] retireA, retireStillA;      // their authored alphas: by day exactly these (the night only ever scales them)
         float[] quietRate, quietGlow; ParticleSystemRenderer[] quietR; MaterialPropertyBlock mpb;
         static readonly int IntensityId = Shader.PropertyToID("_Intensity");
         SpriteRenderer[][] dayRenderers;
         float[][] dayAlpha;
-        float lastApplied = -1f, nextStreak = -1f, streakT = -1f;
+        float lastApplied = -1f, nextStreak = -1f, streakT = -1f, streakSpeed = 1f, skyCheckedAt = -1e9f, moonShow = 1f;
+        MaterialPropertyBlock moonMpb;
+        static readonly int PhaseId = Shader.PropertyToID("_Phase"), MoonWorldId = Shader.PropertyToID("_OchreMoonWorld");
+        float[] groupLife;
         Vector3 streakFrom, streakTo;
         uint rng = 2654435761u;
 
@@ -88,6 +112,9 @@ namespace Ochrebound.Game.World
                 retireA[i] = retireSr[i] != null ? retireSr[i].color.a : 1f;
                 retireStillA[i] = retireStill[i] != null ? retireStill[i].color.a : 1f;
             }
+            int nl = Lanterns != null ? Lanterns.Length : 0;
+            lanternFlick = new LightFlicker[nl];
+            for (int i = 0; i < nl; i++) if (Lanterns[i] != null) lanternFlick[i] = Lanterns[i].GetComponent<LightFlicker>();
             int d = DayOnly != null ? DayOnly.Length : 0;
             dayRenderers = new SpriteRenderer[d][]; dayAlpha = new float[d][];
             for (int i = 0; i < d; i++)
@@ -107,7 +134,86 @@ namespace Ochrebound.Game.World
                 var m = quietR[i] != null ? quietR[i].sharedMaterial : null;
                 quietGlow[i] = m != null && m.HasProperty(IntensityId) ? m.GetFloat(IntensityId) : -1f;
             }
+            int ng = GroupLives != null ? GroupLives.Length : 0;
+            groupLife = new float[ng]; for (int i = 0; i < ng; i++) groupLife[i] = 1f;
+            ReadSky();
             Apply(SceneLighting.Night, true);
+        }
+
+        // ---- tonight's sky: the real moon and the real meteor showers --------------------------------------------------
+
+        /// <summary>The moon's age (0..1 of a synodic month) at a moment: a mean new moon (6 Jan 2000, 18:14 UTC) and the
+        /// mean synodic month; within about half a day of the true phase, which the eye cannot tell.</summary>
+        public static float MoonAgeAt(System.DateTime utc)
+        {
+            const double Synodic = 29.530588853;
+            double days = (utc - new System.DateTime(2000, 1, 6, 18, 14, 0, System.DateTimeKind.Utc)).TotalDays;
+            double a = days / Synodic;
+            return (float)(a - System.Math.Floor(a));
+        }
+
+        struct MeteorShower { public string Name; public int Month, Day; public float Width, Gain, Speed; public Vector2 Radiant; }
+        // the year's strong showers: peak (month, day), how many days either side it runs (a Gaussian width), how much it
+        // adds to the sky's own sporadic meteors at its peak, how fast its meteors are (Geminids slow, Leonids very fast),
+        // and where its radiant sits relative to the view (viewport, above the top for most: they rain down and outward)
+        static readonly MeteorShower[] Showers =
+        {
+            new MeteorShower { Name = "Quadrantids", Month = 1, Day = 3, Width = 0.7f, Gain = 5f, Speed = 1.05f, Radiant = new Vector2(0.22f, 1.35f) },
+            new MeteorShower { Name = "Lyrids", Month = 4, Day = 22, Width = 1.2f, Gain = 1.5f, Speed = 1.1f, Radiant = new Vector2(0.78f, 1.30f) },
+            new MeteorShower { Name = "Eta Aquariids", Month = 5, Day = 6, Width = 3.0f, Gain = 2.5f, Speed = 1.3f, Radiant = new Vector2(0.92f, 1.05f) },
+            new MeteorShower { Name = "Perseids", Month = 8, Day = 12, Width = 2.5f, Gain = 7f, Speed = 1.3f, Radiant = new Vector2(0.86f, 1.40f) },
+            new MeteorShower { Name = "Orionids", Month = 10, Day = 21, Width = 2.5f, Gain = 2.5f, Speed = 1.35f, Radiant = new Vector2(0.12f, 1.15f) },
+            new MeteorShower { Name = "Leonids", Month = 11, Day = 17, Width = 1.0f, Gain = 1.5f, Speed = 1.5f, Radiant = new Vector2(0.30f, 1.20f) },
+            new MeteorShower { Name = "Geminids", Month = 12, Day = 14, Width = 1.6f, Gain = 8f, Speed = 0.85f, Radiant = new Vector2(0.18f, 1.45f) },
+            new MeteorShower { Name = "Ursids", Month = 12, Day = 22, Width = 0.7f, Gain = 1.5f, Speed = 0.8f, Radiant = new Vector2(0.50f, 1.55f) },
+        };
+        int showerIdx = -1;
+
+        void ReadSky()
+        {
+            var now = System.DateTime.UtcNow;
+            var forced = LaunchArgs.Value("ochre-moon-age");                // QA stills: a fixed phase (0..1)
+            MoonAge = forced != null && float.TryParse(forced, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var f)
+                ? Mathf.Repeat(f, 1f) : MoonAgeAt(now);
+            // a moon within a day and a half of new is lost in the sun's glare: it is not in the night sky at all
+            moonShow = Mathf.Clamp01((MoonLit - 0.015f) / 0.02f);
+            if (Moon != null && RealMoon)
+            {
+                moonMpb ??= new MaterialPropertyBlock();
+                Moon.GetPropertyBlock(moonMpb); moonMpb.SetFloat(PhaseId, MoonAge); Moon.SetPropertyBlock(moonMpb);
+            }
+            // the showers: the strongest one active tonight
+            var forcedShower = LaunchArgs.Value("ochre-meteor-shower");     // QA: a shower's name at its peak
+            showerIdx = ShowerIndex(now, forcedShower, out float act);
+            ShowerActivity = act; Shower = showerIdx >= 0 ? Showers[showerIdx].Name : "";
+        }
+
+        /// <summary>The meteor shower active at a moment ("" if none) and how strong it is (1 at its peak).</summary>
+        public static string ShowerOn(System.DateTime utc, out float activity)
+        {
+            int i = ShowerIndex(utc, null, out activity);
+            return i >= 0 ? Showers[i].Name : "";
+        }
+
+        // today's distance (days) from each shower's peak; the one adding most meteors counts (a trace under 2 % is none)
+        static int ShowerIndex(System.DateTime utc, string forced, out float activity)
+        {
+            int best = -1; activity = 0f; float bestAdd = 0f;
+            for (int i = 0; i < Showers.Length; i++)
+            {
+                var sh = Showers[i];
+                float act;
+                if (forced != null) act = forced == sh.Name ? 1f : 0f;
+                else
+                {
+                    var peak = new System.DateTime(utc.Year, sh.Month, sh.Day, 0, 0, 0, System.DateTimeKind.Utc);
+                    double d = (utc - peak).TotalDays;
+                    if (d > 182.6) d -= 365.25; else if (d < -182.6) d += 365.25;      // the nearer peak, this year or the next
+                    act = Mathf.Exp(-(float)(d * d) / (sh.Width * sh.Width));
+                }
+                if (act > 0.02f && act * sh.Gain > bestAdd) { best = i; activity = act; bestAdd = act * sh.Gain; }
+            }
+            return best;
         }
 
         static void Alpha(SpriteRenderer sr, float a)
@@ -131,6 +237,7 @@ namespace Ochrebound.Game.World
             if (streetChanged && Glows != null && w <= 0.002f) for (int i = 0; i < Glows.Length; i++) Alpha(Glows[i], 0f);
             float now = LiveClock.Time;
             bool calm = SettingsService.Current != null && SettingsService.Current.ReducedMotion;
+            if (now - skyCheckedAt > 60f) { skyCheckedAt = now; ReadSky(); lastApplied = -1f; }
             if (w > 0.002f)
             {
                 var cam = Camera.main;
@@ -138,6 +245,9 @@ namespace Ochrebound.Game.World
                 {
                     var mp = cam.ViewportToWorldPoint(new Vector3(MoonViewport.x, MoonViewport.y, 10f));
                     Moon.transform.position = new Vector3(mp.x, mp.y, Moon.transform.position.z);
+                    // the stars behind the moon's disk are hidden (NightGlow, the stars' material): its centre and radius
+                    float r = RealMoon && moonShow > 0.5f ? Moon.bounds.extents.y * 0.5f : 0f;
+                    Shader.SetGlobalVector(MoonWorldId, new Vector4(mp.x, mp.y, r, 0f));
                 }
                 // the second star field breathes (two slow waves that never line up); the steady field holds
                 if (StarsBreath != null) Alpha(StarsBreath, w * (calm ? 0.75f : 0.55f + 0.45f * (0.6f * Mathf.Sin(now * 0.9f) + 0.4f * Mathf.Sin(now * 2.3f + 1.1f))));
@@ -149,6 +259,7 @@ namespace Ochrebound.Game.World
             {
                 if (streakT >= 0f) { streakT = -1f; Alpha(Streak, 0f); }
                 if (Moths != null) for (int i = 0; i < Moths.Length; i++) Alpha(Moths[i], 0f);
+                Shader.SetGlobalVector(MoonWorldId, Vector4.zero);
             }
             VistaLights(w, now, calm);
         }
@@ -162,7 +273,7 @@ namespace Ochrebound.Game.World
             lastApplied = w;
             Alpha(Wash, w * WashAlpha);
             Alpha(StarsSteady, w);
-            Alpha(Moon, w);
+            Alpha(Moon, w * (RealMoon ? moonShow : 1f));
             if (w <= 0.002f) Alpha(StarsBreath, 0f);
             float day = 1f - w;
             if (Retire != null)
@@ -192,8 +303,15 @@ namespace Ochrebound.Game.World
                 for (int i = 0; i < Pools.Length; i++)
                     if (Pools[i] != null)
                     {
-                        Pools[i].intensity = PoolIntensity[i] * w * street;
+                        Pools[i].intensity = PoolIntensity[i] * w * street * Life(PoolGroup, i);
                         bool on = w * street > 0.002f; if (Pools[i].enabled != on) Pools[i].enabled = on;
+                    }
+            if (lanternFlick != null)
+                for (int i = 0; i < lanternFlick.Length; i++)
+                    if (lanternFlick[i] != null)
+                    {   // exactly 1 by day (w 0)
+                        lanternFlick[i].NightGain = w <= 0f ? 1f : 1f + (LanternNightGain - 1f) * w;
+                        lanternFlick[i].NightReach = w <= 0f ? 1f : 1f + (LanternNightReach - 1f) * w;
                     }
             if (w <= 0.002f && Glows != null) for (int i = 0; i < Glows.Length; i++) Alpha(Glows[i], 0f);
             if (Shades != null) for (int i = 0; i < Shades.Length; i++) Alpha(Shades[i], ShadeAlpha[i] * w);
@@ -244,41 +362,84 @@ namespace Ochrebound.Game.World
             }
         }
 
+        float Life(int[] groups, int i) => groups != null && i < groups.Length && groupLife != null && groups[i] >= 0 && groups[i] < groupLife.Length ? groupLife[groups[i]] : 1f;
+
+        /// <summary>Life behind the windows (round 2): now and then someone crosses in front of the lamp (the window dims
+        /// for a breath and comes back), and now and then a lamp is put out and, after a while, lit again; each window on
+        /// its own clock, never all at once. Embers and lanterns keep burning. Under Reduced Motion the windows hold steady.</summary>
+        void WindowLife(float now, bool calm)
+        {
+            if (groupLife == null) return;
+            for (int k = 0; k < groupLife.Length; k++)
+            {
+                if (calm || GroupLives == null || GroupLives[k] < 0.5f) { groupLife[k] = 1f; continue; }
+                float period = 17f + 4.3f * (k % 5) + 1.7f * (k % 3);
+                float tp = Mathf.Repeat(now + k * 7.31f, period);
+                float pass = tp < 1.6f ? Mathf.Sin(tp / 1.6f * Mathf.PI) : 0f;                     // a figure crossing the lamp
+                float dip = 1f - 0.5f * pass * pass;
+                float p2 = 150f + 29f * (k % 7);
+                float t2 = Mathf.Repeat(now + k * 53.9f, p2);
+                float dark = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(t2 / 1.8f)) * Mathf.SmoothStep(0f, 1f, Mathf.Clamp01((34f - t2) / 2.4f));   // out for half a minute
+                groupLife[k] = dip * (1f - 0.9f * dark);
+            }
+        }
+
         void Flicker(float w, float now, bool calm)
         {
             if (Glows == null) return;
+            WindowLife(now, calm);
             for (int i = 0; i < Glows.Length; i++)
             {
                 if (Glows[i] == null) continue;
                 float ph = GlowPhase != null && i < GlowPhase.Length ? GlowPhase[i] : i * 1.618f;
                 int k = Mathf.RoundToInt(ph / 1.618f);
                 float f = calm ? 1f : 0.90f + 0.06f * Mathf.Sin(now * (2.1f + 0.37f * (k % 5)) + ph) + 0.04f * Mathf.Sin(now * (5.3f + 0.6f * (k % 3)) + ph * 2.3f);
-                Alpha(Glows[i], GlowAlpha[i] * w * f * street);
+                Alpha(Glows[i], GlowAlpha[i] * w * f * street * Life(GlowGroup, i));
             }
+            if (Pools != null && w * street > 0.002f)
+                for (int i = 0; i < Pools.Length; i++)
+                    if (Pools[i] != null) Pools[i].intensity = PoolIntensity[i] * w * street * Life(PoolGroup, i);
         }
 
         void Shooting(float w, float now, bool calm)
         {
             if (Streak == null) return;
             if (calm || w < 0.85f) { if (streakT >= 0f) { streakT = -1f; Alpha(Streak, 0f); } return; }
-            if (nextStreak < 0f) nextStreak = now + Mathf.Lerp(8f, 20f, Rand());      // the first one comes soon after night falls
+            // a shower adds its meteors to the sky's own: at the Geminids' peak about one every five to nine seconds
+            float rate = 1f + (showerIdx >= 0 ? Showers[showerIdx].Gain * ShowerActivity : 0f);
+            if (nextStreak < 0f) nextStreak = now + Mathf.Lerp(8f, 20f, Rand()) / Mathf.Sqrt(rate);     // the first one comes soon after night falls
             if (streakT < 0f && now >= nextStreak)
             {
                 var cam = Camera.main;
                 if (cam == null) return;
                 streakT = 0f; StreaksShown++;
                 float vx = StreakArea.x + Rand() * StreakArea.width, vy = StreakArea.y + Rand() * StreakArea.height;
-                float dir = vx > 0.5f ? -1f : 1f, slope = Mathf.Lerp(0.18f, 0.42f, Rand());   // it crosses toward the middle of the view
                 var wp = cam.ViewportToWorldPoint(new Vector3(vx, vy, 10f));
-                var lp = Streak.transform.parent != null ? Streak.transform.parent.InverseTransformPoint(wp) : wp;
+                Vector3 wEnd;
+                bool member = showerIdx >= 0 && Rand() < Showers[showerIdx].Gain * ShowerActivity / rate;
+                if (member)
+                {   // a shower's meteors all fly away from its radiant
+                    var rp = cam.ViewportToWorldPoint(new Vector3(Showers[showerIdx].Radiant.x, Showers[showerIdx].Radiant.y, 10f));
+                    var d = new Vector2(wp.x - rp.x, wp.y - rp.y).normalized;
+                    wEnd = wp + new Vector3(d.x, d.y, 0f) * StreakLength * Mathf.Lerp(0.7f, 1.1f, Rand());
+                    streakSpeed = Showers[showerIdx].Speed; ShowerStreaks++;
+                }
+                else
+                {
+                    float dir = vx > 0.5f ? -1f : 1f, slope = Mathf.Lerp(0.18f, 0.42f, Rand());   // a sporadic one crosses toward the middle of the view
+                    wEnd = wp + new Vector3(dir * StreakLength, -slope * StreakLength, 0f);
+                    streakSpeed = 1f;
+                }
+                var par = Streak.transform.parent;
+                var lp = par != null ? par.InverseTransformPoint(wp) : wp; var le = par != null ? par.InverseTransformPoint(wEnd) : wEnd;
                 streakFrom = new Vector3(lp.x, lp.y, Streak.transform.localPosition.z);
-                streakTo = streakFrom + new Vector3(dir * StreakLength, -slope * StreakLength, 0f);
+                streakTo = new Vector3(le.x, le.y, Streak.transform.localPosition.z);
                 Streak.transform.localRotation = Quaternion.Euler(0f, 0f, Mathf.Atan2(streakTo.y - streakFrom.y, streakTo.x - streakFrom.x) * Mathf.Rad2Deg);
-                nextStreak = now + Mathf.Lerp(StreakMinGap, StreakMaxGap, Rand());
+                nextStreak = now + Mathf.Lerp(StreakMinGap, StreakMaxGap, Rand()) / rate;
             }
             if (streakT >= 0f)
             {
-                streakT += Mathf.Min(Time.deltaTime, 0.05f) / 0.85f;                    // 0.85 s across the sky
+                streakT += Mathf.Min(Time.deltaTime, 0.05f) * streakSpeed / 0.85f;      // 0.85 s across the sky (a shower's own speed)
                 if (streakT >= 1f) { streakT = -1f; Alpha(Streak, 0f); return; }
                 float e = 1f - (1f - streakT) * (1f - streakT);
                 Streak.transform.localPosition = Vector3.Lerp(streakFrom, streakTo, e);

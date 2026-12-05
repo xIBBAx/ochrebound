@@ -166,5 +166,79 @@ namespace Ochrebound.Tests
             Assert.IsNotNull(Resources.Load<AudioClip>("Audio/night_bed"));
             Assert.IsTrue(File.Exists(Path.Combine(Root, "tools/audio/night_bed.py")), "the bed is reproducible");
         }
+
+        // ---- round 2 (5 Dec 2026): a night you can see, and its small lives --------------------------------------------
+
+        [Test]
+        public void TonightsMoonIsTheRealMoon()
+        {
+            // two eclipses fix the true phase to the minute: the sun's (new moon, 8 Apr 2024 18:21 UTC) and the moon's
+            // (full moon, 18 Sep 2024 02:34 UTC); the mean month stays within about half a day (0.02 of a month)
+            float AgeOff(float age, float want) { float d = Mathf.Abs(age - want); return Mathf.Min(d, 1f - d); }
+            Assert.Less(AgeOff(NightOfTheBasin.MoonAgeAt(new System.DateTime(2024, 4, 8, 18, 21, 0, System.DateTimeKind.Utc)), 0f), 0.02f, "new at the solar eclipse");
+            Assert.Less(AgeOff(NightOfTheBasin.MoonAgeAt(new System.DateTime(2024, 9, 18, 2, 34, 0, System.DateTimeKind.Utc)), 0.5f), 0.02f, "full at the lunar eclipse");
+            Assert.Less(AgeOff(NightOfTheBasin.MoonAgeAt(new System.DateTime(2025, 3, 14, 6, 58, 0, System.DateTimeKind.Utc)), 0.5f), 0.02f, "full at the March 2025 lunar eclipse");
+            var face = Path.Combine(Assets, "Ochrebound/Art/Night/moon_face.png");
+            Assert.IsTrue(File.Exists(face), "the Moon's own face (tools/art/night_moon.py, NASA LRO)");
+            Assert.IsTrue(File.Exists(Path.Combine(Root, "tools/art/night_moon.py")), "the face is reproducible");
+            var t = new Texture2D(2, 2);
+            try
+            {
+                Assert.IsTrue(t.LoadImage(File.ReadAllBytes(face)));
+                Assert.AreEqual(512, t.width); Assert.AreEqual(512, t.height);
+                Assert.Greater(t.GetPixel(256, 256).a, 0.99f, "the disk at the centre");
+                Assert.Less(t.GetPixel(256 + 140, 256).a, 0.01f, "nothing past the disk's radius (128 px): the halo is the shader's");
+                Assert.Less(t.GetPixel(4, 4).a, 0.01f);
+            }
+            finally { Object.DestroyImmediate(t); }
+            Assert.IsNotNull(Shader.Find("Ochrebound/NightMoon"), "the moon is lit with its phase");
+            StringAssert.Contains("Public domain", File.ReadAllText(Path.Combine(Assets, "Ochrebound/Art/Night/CREDITS.json")), "the face is credited");
+        }
+
+        [Test]
+        public void TheShootingStarsKeepTheRealCalendar()
+        {
+            // the small hours (UTC) of each peak's own date: the table keeps a peak at 00:00 UTC of its day
+            System.DateTime D(int m, int d) => new System.DateTime(2026, m, d, 3, 0, 0, System.DateTimeKind.Utc);
+            Assert.AreEqual("Geminids", NightOfTheBasin.ShowerOn(D(12, 14), out float g)); Assert.Greater(g, 0.9f, "the Geminids at their peak");
+            Assert.AreEqual("Perseids", NightOfTheBasin.ShowerOn(D(8, 12), out float p)); Assert.Greater(p, 0.9f);
+            Assert.AreEqual("Quadrantids", NightOfTheBasin.ShowerOn(new System.DateTime(2027, 1, 3, 12, 0, 0, System.DateTimeKind.Utc), out _), "the year turns over");
+            Assert.AreEqual("", NightOfTheBasin.ShowerOn(D(3, 1), out float none), "an ordinary night: the sky's own few");
+            Assert.AreEqual(0f, none);
+        }
+
+        [Test]
+        public void TheNightLightsTheStreetAndTheDayIsUntouched()
+        {
+            // the lanterns: a new flame burns exactly its day's light until the night scales it
+            var go = new GameObject("flame");
+            try
+            {
+                var f = go.AddComponent<LightFlicker>();
+                Assert.AreEqual(1f, f.NightGain); Assert.AreEqual(1f, f.NightReach);
+            }
+            finally { Object.DestroyImmediate(go); }
+            // the print: at night the lamps glow wider (a lower halation key) and stronger
+            Assert.Less(Ochrebound.Game.Rendering.CinemaPrint.NightHalationFrom, Ochrebound.Game.Rendering.CinemaPrint.HalationFrom);
+            Assert.Greater(Ochrebound.Game.Rendering.CinemaPrint.NightHalationStrength, Ochrebound.Game.Rendering.CinemaPrint.HalationStrength);
+            // the moonlit colour keeps half the paint's colour (the first night kept 30 %: one grey street)
+            var nv = File.ReadAllText(Path.Combine(Assets, "Ochrebound/Shaders/NightVision.hlsl"));
+            StringAssert.Contains("c * half3(0.88, 0.96, 1.10), 0.5)", nv);
+            foreach (var f in new[] { "survey_beam.png", "eye.png" })
+                Assert.IsTrue(File.Exists(Path.Combine(Assets, "Ochrebound/Art/Night", f)), f);
+            Assert.IsTrue(File.Exists(Path.Combine(Root, "tools/art/night_round2.py")), "the beam and the eyes are reproducible");
+        }
+
+        [Test]
+        public void TheNightsSmallLivesAreBuiltIntoTheStreet()
+        {
+            var scene = File.ReadAllText(Path.Combine(Assets, "Ochrebound/Scenes/HeroFrame_OldQuarter.unity"));
+            StringAssert.Contains("Night (survey lantern)", scene, "the Giant Survey Lantern");
+            StringAssert.Contains("Night (creatures)", scene, "the cats and the wardens");
+            Assert.AreEqual(18, Regex(scene, "m_Name: Night \\(cat eye\\)"), "nine nooks, two eyes each");
+            Assert.AreEqual(2, Regex(scene, "m_Name: Night \\(warden's lantern\\)"), "two wardens on the far aqueduct");
+        }
+
+        static int Regex(string s, string pattern) => System.Text.RegularExpressions.Regex.Matches(s, pattern).Count;
     }
 }

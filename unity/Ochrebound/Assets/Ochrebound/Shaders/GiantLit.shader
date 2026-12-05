@@ -139,6 +139,12 @@ Shader "Ochrebound/GiantLit"
             // _OchreCloudTex is a soft tileable noise (two octaves sampled here make the dapple)
             float4 _OchreCloud;
             half _OchreNight;       // SceneLighting's night weight (0 by day: exact identity)
+            // the night eye on a giant (as NightVision.hlsl's OchreMoonlit for the street: rods, the colour half kept, cooled)
+            half3 GiantMoonlit(half3 c)
+            {
+                half mono = lerp(dot(c, half3(0.299, 0.587, 0.114)), dot(c, half3(0.08, 0.52, 0.40)), 0.6);
+                return lerp(mono.xxx * half3(0.80, 0.91, 1.15), c * half3(0.88, 0.96, 1.10), 0.5);
+            }
             half4 _OchreHazeColor;  // the hour's air (at night, moonlit blue)
             float _OchreWorldTime;                // the world's clock (WorldPauseClock): stops with the pause
             TEXTURE2D(_OchreCloudTex); SAMPLER(sampler_OchreCloudTex);
@@ -294,7 +300,10 @@ Shader "Ochrebound/GiantLit"
                 // the far air's even haze only: edges and the waist thin out in coverage, never in a pale tint (a
                 // tinted half-transparent edge read as a pale band with a straight lower line, 25 Nov 2026)
                 c = lerp(c, lerp(_VeilColor.rgb, _OchreHazeColor.rgb, _OchreNight), _Veil);
-                c = lerp(c, _OchreHazeColor.rgb, 0.42 * _OchreNight);      // a giant stands in the far night air: a moonlit presence
+                // a giant stands in the far night air: moonlit as the street is, and only a little of the air between (5 Dec
+                // 2026: at 42 % of the night haze the King and the Queen were pale ghosts, owner: "make the things more visible")
+                c = lerp(c, GiantMoonlit(c), 0.8 * _OchreNight);
+                c = lerp(c, _OchreHazeColor.rgb, 0.20 * _OchreNight);
                 return half4(ToLinear(c) * (_Premul > 0.5 ? lit.a : 1.0), lit.a);
             }
             ENDHLSL

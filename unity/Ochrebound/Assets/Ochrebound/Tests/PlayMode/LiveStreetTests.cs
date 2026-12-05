@@ -1826,6 +1826,13 @@ namespace Ochrebound.Tests
             GiantDirector.LaughBegan += onLaugh;
             for (float k = 0f; k < 45f && !System.Array.TrueForAll(giants, g => g.IsNight(g.Current)); k += Time.deltaTime) yield return null;
             foreach (var g in giants) Assert.That(g.IsNight(g.Current), Is.True, $"{g.DisplayName} keeps its night loop ({g.Loops[g.Current].Key})");
+            // round 2: tonight's moon in the sky, the lanterns carrying further, the night's small lives in the street
+            if (night.MoonLit > 0.03f) Assert.That(night.Moon.enabled && night.Moon.color.a > 0.9f, Is.True, "tonight's moon is in the sky");
+            var flames = System.Array.FindAll(Object.FindObjectsByType<LightFlicker>(FindObjectsSortMode.None), f => f.name == "Lantern flame");
+            Assert.That(flames.Length, Is.GreaterThanOrEqualTo(4), "the street's lanterns");
+            foreach (var lf in flames) Assert.That(lf.NightGain, Is.GreaterThan(1.5f), $"{lf.transform.parent.name} carries further at night");
+            Assert.That(NightCreatures.Instance, Is.Not.Null, "the night's cats and wardens");
+            Assert.That(SurveyLantern.Instance, Is.Not.Null, "the Giant Survey Lantern");
             // home at night: W under the arch, the room's own night films, S out again
             var home = HomeArch.Instance; var (ishia, kai) = Kids();
             ishia.Teleport(new Vector2(home.CentreX, Ground(home.CentreX, ishia)));
@@ -1871,6 +1878,11 @@ namespace Ochrebound.Tests
                 if (still != null) Assert.That(still.GetComponent<SpriteRenderer>().color.a, Is.GreaterThan(0.99f), $"{fa.name}'s drawing whole");
             }
             foreach (var n in night.RetireNight) if (n != null) Assert.That(n.enabled, Is.False, "the empty stalls are put away");
+            foreach (var lf in flames) Assert.That(lf.NightGain, Is.EqualTo(1f), "the lanterns burn the day's light exactly");
+            foreach (var e in NightCreatures.Instance.CatEyes) Assert.That(e.enabled, Is.False, "no eyes in the dark by day");
+            foreach (var w in NightCreatures.Instance.Wardens) Assert.That(w.enabled, Is.False, "the night watch has left the aqueduct");
+            Assert.That(SurveyLantern.Instance.LightOn || SurveyLantern.Instance.Shaft.enabled, Is.False, "no survey lantern by day");
+            Assert.That(Shader.GetGlobalVector("_OchreMoonWorld").z, Is.EqualTo(0f), "no moon hides a star by day");
             for (float k = 0f; k < 2.5f; k += Time.unscaledDeltaTime) yield return null;
             if (Ochrebound.Game.Audio.WorldSoundscape.Instance != null)
                 Assert.That(Ochrebound.Game.Audio.WorldSoundscape.Instance.NightBedVolume, Is.LessThan(0.002f), "the night's air has gone with it");

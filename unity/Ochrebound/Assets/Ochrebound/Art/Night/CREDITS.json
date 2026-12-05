@@ -1,0 +1,10 @@
+{
+ "note": "Night of the Basin: what the night is made from that is not drawn or computed here.",
+ "moon_face.png": {
+  "what": "the Moon's near side, projected and painted by tools/art/night_moon.py",
+  "source": "NASA Scientific Visualization Studio, CGI Moon Kit: lroc_color_poles_2k.tif (Lunar Reconnaissance Orbiter colour map)",
+  "url": "https://svs.gsfc.nasa.gov/4720",
+  "license": "Public domain (NASA); credited anyway",
+  "credit": "NASA's Scientific Visualization Studio; LRO data NASA/GSFC/Arizona State University"
+ }
+}

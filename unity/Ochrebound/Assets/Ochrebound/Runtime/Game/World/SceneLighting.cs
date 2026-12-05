@@ -161,20 +161,24 @@ namespace Ochrebound.Game.World
                         PrintWarm = -0.58f, PrintAir = -0.45f, HearthBoost = 1.30f,
                     };
                 case GameSettings.SunNight:
-                    // Moonlight from high on the right, about three stops under the afternoon and blue; the warmth all comes
-                    // from the town's own fires and lamps, and the children keep a cool moon rim so they always read
+                    // Moonlight from high on the right, where the moon hangs (the only open sky over the far range, in nine
+                    // views of ten), about two stops under the afternoon and blue; the moonlit faces stand well clear of the
+                    // shadow so the street reads (5 Dec 2026, owner: "make the things more visible at night": the first
+                    // night's moon was barely brighter than its shadow and the street read as one grey). The warmth all comes
+                    // from the town's own fires and lamps, and the children keep a cool moon rim on the moon's side so they
+                    // always read.
                     return new HourPreset
                     {
-                        Ambient = new Color(0.42f, 0.52f, 1.00f), AmbientStr = 0.20f,
-                        Sun = new Color(0.62f, 0.70f, 1.00f), SunStr = 0.17f,
-                        Rim = new Color(0.66f, 0.78f, 1.00f), RimStr = 1.30f,
-                        Haze = new Color(0.17f, 0.19f, 0.30f), HazeShift = 1.00f,
-                        SunDir = new Vector3(0.42f, 0.80f, 0.42f),
-                        KeyColor = new Color(0.64f, 0.74f, 1.00f), KeyMul = 0.45f,
+                        Ambient = new Color(0.46f, 0.56f, 1.00f), AmbientStr = 0.24f,
+                        Sun = new Color(0.70f, 0.78f, 1.00f), SunStr = 0.40f,
+                        Rim = new Color(0.70f, 0.82f, 1.00f), RimStr = 1.50f,
+                        Haze = new Color(0.20f, 0.245f, 0.37f), HazeShift = 1.00f,
+                        SunDir = new Vector3(0.52f, 0.72f, 0.46f),
+                        KeyColor = new Color(0.66f, 0.76f, 1.00f), KeyMul = 0.65f,
                         Shaft = new Color(0.66f, 0.74f, 0.96f), ShaftStr = 0.0f, ShaftBias = -10f,
-                        ShadowSkew = -0.30f, ShadowAlpha = 0.50f,
-                        ShadowCool = new Color(0.05f, 0.06f, 0.14f), ShadowHot = new Color(0.10f, 0.08f, 0.14f),
-                        PrintWarm = -0.70f, PrintAir = -0.20f, HearthBoost = 2.20f,
+                        ShadowSkew = -0.40f, ShadowAlpha = 0.62f,
+                        ShadowCool = new Color(0.04f, 0.05f, 0.13f), ShadowHot = new Color(0.09f, 0.07f, 0.13f),
+                        PrintWarm = -0.70f, PrintAir = -0.10f, HearthBoost = 2.60f,
                     };
                 default:
                     return authored;

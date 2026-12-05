@@ -21,6 +21,7 @@ namespace Ochrebound.EditorTools
     {
         const string Dir = ProjectSetup.Root + "/Art/Night";
         const string LightsJson = "../../../art/spec/world/night_lights.json";
+        const float PoolReach = 1.7f, PoolGain = 1.6f, MothSize = 0.075f;
         static readonly string[] Workers = { "press", "market", "balcony", "smith", "carpenter", "baker", "scribe", "potter", "binder", "reader" };
 
         [System.Serializable] class LightJ { public string name, plane; public float x, y, w, h, alpha = 0.6f; public string kind = "window"; public float r = 0f, intensity = 0f; public float[] tint; }
@@ -59,19 +60,23 @@ namespace Ochrebound.EditorTools
             // the far range on L1 starts at -93
             night.Wash = Sprite(lt, "Night (sky wash)", "night_wash.png", unlit, -98, lb.center, z);
             Fit(night.Wash, lb.size * 1.02f);
-            night.StarsSteady = Tiled(lt, "Night (stars, steady)", "stars_a.png", add, -96, lb, z, 0.85f);
-            night.StarsBreath = Tiled(lt, "Night (stars, breathing)", "stars_b.png", add, -95, lb, z, 0.85f);
-            // the moon high on the right of the street's sky, where it rims the town from the right (SceneLighting Night key)
-            night.Moon = Sprite(lt, "Night (moon)", "moon.png", add, -94, new Vector3(lb.min.x + lb.size.x * 0.62f, lb.max.y - lb.size.y * 0.22f, z), z);
-            night.Moon.transform.localScale = Vector3.one * Mathf.Max(0.05f, lb.size.y * 0.30f / Mathf.Max(0.01f, night.Moon.sprite.bounds.size.y));
+            var starsMat = StarsMat();     // NightGlow with _MoonHole: no star shines through the moon's disk
+            night.StarsSteady = Tiled(lt, "Night (stars, steady)", "stars_a.png", starsMat, -96, lb, z, 0.85f);
+            night.StarsBreath = Tiled(lt, "Night (stars, breathing)", "stars_b.png", starsMat, -95, lb, z, 0.85f);
+            // tonight's moon (round 2): the Moon's real face (tools/art/night_moon.py, NASA LRO) lit with the real phase by
+            // NightMoon; high on the right, in the open sky over the far range (NightOfTheBasin.MoonViewport pins it in the
+            // view). Its disk is half the sprite: 0.42 m across in the world (about 60 px of a 1080 p frame)
+            night.Moon = Sprite(lt, "Night (moon)", "moon_face.png", MoonMat(), -94, new Vector3(lb.min.x + lb.size.x * 0.3f, lb.max.y - lb.size.y * 0.22f, z), z);
+            night.Moon.transform.localScale = Vector3.one * (0.84f / Mathf.Max(0.01f, night.Moon.sprite.bounds.size.y * lt.lossyScale.y));
+            night.RealMoon = true;
             night.Streak = Sprite(lt, "Night (shooting star)", "streak.png", add, -94, lb.center, z);
             night.Streak.transform.localScale = Vector3.one * (1.6f / Mathf.Max(0.01f, night.Streak.sprite.bounds.size.x));   // a 1.6 m tail
             foreach (var sr in new[] { night.Wash, night.StarsSteady, night.StarsBreath, night.Moon, night.Streak }) { var c = sr.color; c.a = 0f; sr.color = c; sr.enabled = false; }
 
             // 2. The town's warm lights (authored per plane in night_lights.json): a lit pane and its spill on the wall flicker
             // together (one phase per light); a closed shutter only seeps; a banked oven glows low and red
-            var glows = new List<SpriteRenderer>(); var glowA = new List<float>(); var glowP = new List<float>();
-            var pools = new List<Light2D>(); var poolI = new List<float>();
+            var glows = new List<SpriteRenderer>(); var glowA = new List<float>(); var glowP = new List<float>(); var glowG = new List<int>();
+            var pools = new List<Light2D>(); var poolI = new List<float>(); var poolG = new List<int>(); var lives = new List<float>();
             string lp = Path.GetFullPath(Path.Combine(Application.dataPath, LightsJson));
             int li = 0;
             if (File.Exists(lp))
@@ -82,13 +87,14 @@ namespace Ochrebound.EditorTools
                     var plane = GameObject.Find(l.plane);
                     if (plane == null) continue;
                     var tint = l.tint != null && l.tint.Length >= 3 ? new Color(l.tint[0], l.tint[1], l.tint[2]) : new Color(1f, 0.56f, 0.22f);   // amber glass, never white
-                    float phase = li++ * 1.618f;
+                    int group = li; float phase = li++ * 1.618f;
+                    lives.Add(l.kind == "embers" ? 0f : 1f);           // people live behind windows, doors and shutters
                     void Glow(string file, float w, float h, float a, int order)
                     {
                         var g = Sprite(plane.transform, $"Night ({l.name})", file, add, order, new Vector3(l.x, l.y, 0f), 0f);
                         Fit(g, new Vector2(w, h));
                         g.color = new Color(tint.r, tint.g, tint.b, 0f); g.enabled = false;
-                        glows.Add(g); glowA.Add(a); glowP.Add(phase);
+                        glows.Add(g); glowA.Add(a); glowP.Add(phase); glowG.Add(group);
                     }
                     switch (l.kind)
                     {
@@ -97,17 +103,20 @@ namespace Ochrebound.EditorTools
                         default: Glow("glow.png", l.w * 2.6f, l.h * 1.8f, l.alpha * 0.28f, -26); Glow("window.png", l.w, l.h, l.alpha, -26); break;
                     }
                     if (l.r > 0f && l.intensity > 0f)
-                    {
+                    {   // the pool reaches further and burns brighter than the json's first values (5 Dec 2026, round 2: a 1 to
+                        // 1.6 m pool of a third of a light read as a smudge; a lit window lights the wall and paving around it)
                         var go = new GameObject($"Night ({l.name}, pool)"); go.transform.SetParent(plane.transform, false);
                         go.transform.localPosition = new Vector3(l.x, l.y - l.h * 0.35f, 0f);
                         var lt2 = go.AddComponent<Light2D>(); lt2.lightType = Light2D.LightType.Point; lt2.blendStyleIndex = 0;
-                        lt2.pointLightOuterRadius = l.r; lt2.pointLightInnerRadius = l.r * 0.12f; lt2.color = tint; lt2.intensity = 0f; lt2.falloffIntensity = 0.7f;
+                        float r = l.r * PoolReach;
+                        lt2.pointLightOuterRadius = r; lt2.pointLightInnerRadius = r * 0.10f; lt2.color = tint; lt2.intensity = 0f; lt2.falloffIntensity = 0.62f;
                         lt2.enabled = false;
-                        pools.Add(lt2); poolI.Add(l.intensity);
+                        pools.Add(lt2); poolI.Add(l.intensity * PoolGain); poolG.Add(group);
                     }
                 }
             }
             night.Glows = glows.ToArray(); night.GlowAlpha = glowA.ToArray(); night.GlowPhase = glowP.ToArray();
+            night.GlowGroup = glowG.ToArray(); night.GroupLives = lives.ToArray();
             // the bridge face falls into the night (the moon is high; the arches' painted daylight valley would glow pale):
             // a fade from clear at the deck's lip (y 1.15) to deep blue at the bridge's foot, over the whole street
             var shades = new List<SpriteRenderer>(); var shadeA = new List<float>();
@@ -130,12 +139,15 @@ namespace Ochrebound.EditorTools
                 for (int k = 0; k < 5; k++)
                 {
                     var m = Sprite(lf.transform.parent, "Night (moth)", "glow.png", add, 12, c, 0f);
-                    Fit(m, new Vector2(0.05f, 0.05f));
+                    Fit(m, new Vector2(MothSize, MothSize));
                     m.color = new Color(1f, 0.86f, 0.62f, 0f); m.enabled = false;
                     moths.Add(m); mothC.Add(c);
                 }
             }
             night.Moths = moths.ToArray(); night.MothCentre = mothC.ToArray();
+            night.Lanterns = Object.FindObjectsByType<Light2D>(FindObjectsInactive.Include, FindObjectsSortMode.None)
+                .Where(lf => lf != null && lf.name == "Lantern flame").OrderBy(lf => lf.transform.position.x).ToArray();
+            night.MoonViewport = new Vector2(0.85f, 0.935f);
             // the town's lit windows in the High Parapet vista (art/spec/world/night_vista_windows.json, picked on the
             // painting): children of the painted vista, so they go wherever it goes and are shown only with it
             var vg = new List<SpriteRenderer>(); var va = new List<float>();
@@ -159,7 +171,8 @@ namespace Ochrebound.EditorTools
                 night.VistaPainting = vsr;
             }
             night.VistaGlows = vg.ToArray(); night.VistaGlowAlpha = va.ToArray();
-            night.Pools = pools.ToArray(); night.PoolIntensity = poolI.ToArray();
+            night.Pools = pools.ToArray(); night.PoolIntensity = poolI.ToArray(); night.PoolGroup = poolG.ToArray();
+            string lifeNote = BuildLife(add);
 
             // 3. The street goes home: the boxed workers retire, the walkers and the day's birds leave
             var retire = new List<FlipbookActor>(); var retireNight = new List<SpriteRenderer>(); int withNight = 0;
@@ -213,7 +226,7 @@ namespace Ochrebound.EditorTools
             EditorSceneManager.SaveScene(scene);
             return $"night: sky over {skyRs.Length} sky sprites ({lb.size.x:F1} x {lb.size.y:F1} m local), {glows.Count} glows, {pools.Count} pools, " +
                    $"{retire.Count} workers to retire ({withNight} with an empty night stall), {night.DayOnly.Length} day-only walkers and birds, {quiet.Count} day particles quieted, " +
-                   $"{moths.Count} moths, {vg.Count / 2} vista windows; giants: {giantsNote}";
+                   $"{moths.Count} moths, {vg.Count / 2} vista windows; {lifeNote}; giants: {giantsNote}";
         }
 
         [System.Serializable] class VistaWinJ { public float[] v; }
@@ -254,6 +267,89 @@ namespace Ochrebound.EditorTools
                 notes.Add($"{ga.DisplayName} +{added} ({ga.Loops.Count(l => l.Key != null && l.Key.StartsWith("night"))} night of {ga.Loops.Length})");
             }
             return string.Join(", ", notes);
+        }
+
+        // ---- round 2 (5 Dec 2026): the night's small lives and the survey lantern ----------------------------------------
+
+        // the darkest nooks of the street at ground level (world = Plane L4 local), measured on night captures (L* under 30)
+        // and checked clear of any occluder in front: under the press's counter, among the rocks by the Door's steps, the
+        // smith's corner, under the bread table, the scribe's, the potter's, the binder's table, under the reader's bench,
+        // and among the pots at the walled-up arch
+        static readonly Vector2[] CatNooks =
+        {
+            new Vector2(3.0f, 2.13f), new Vector2(10.8f, 2.22f), new Vector2(22.6f, 2.2f), new Vector2(28.8f, 2.15f), new Vector2(31.9f, 2.2f),
+            new Vector2(38.3f, 2.2f), new Vector2(50.1f, 2.13f), new Vector2(54.3f, 2.14f), new Vector2(56.9f, 2.2f),
+        };
+        // the far aqueduct's deck on Plane L2 (plane-local, from the L2 plates' own alpha: the deck top rises to 6.27 m mid-span
+        // and falls to 6.0 m at 21 m), each warden's lantern a few centimetres over it
+        static readonly Vector4[] WardenRounds = { new Vector4(13.4f, 17.6f, 6.21f, 6.32f), new Vector4(18.6f, 20.9f, 6.28f, 6.02f) };
+
+        static string BuildLife(Material add)
+        {
+            // the cats' eyes: two per nook, green-gold (a cat's eyeshine), children of the street's plane, over the stalls'
+            // night drawings (-24/-25) and under everything the children stand in front of
+            var l4 = GameObject.Find("Plane L4");
+            var l2 = GameObject.Find("Plane L2");
+            var go = new GameObject("Night (creatures)");
+            var nc = go.AddComponent<NightCreatures>();
+            var eyes = new List<SpriteRenderer>(); var nooks = new List<Vector3>();
+            if (l4 != null)
+                foreach (var n in CatNooks)
+                {
+                    var c = l4.transform.InverseTransformPoint(new Vector3(n.x, n.y, 0f)); c.z = 0f;
+                    for (int k = 0; k < 2; k++)
+                    {
+                        var e = Sprite(l4.transform, "Night (cat eye)", "eye.png", add, -23, c, 0f);
+                        Fit(e, new Vector2(0.042f, 0.042f));
+                        e.color = new Color(0.80f, 1.0f, 0.46f, 0f); e.enabled = false;
+                        eyes.Add(e);
+                    }
+                    nooks.Add(c);
+                }
+            nc.CatEyes = eyes.ToArray(); nc.CatNook = nooks.ToArray();
+            var wardens = new List<SpriteRenderer>();
+            if (l2 != null)
+                foreach (var r in WardenRounds)
+                {
+                    var g = Sprite(l2.transform, "Night (warden's lantern)", "glow.png", add, -77, new Vector3(r.x, r.z, 0f), 0f);
+                    Fit(g, new Vector2(0.075f, 0.075f));
+                    g.color = new Color(1f, 0.66f, 0.30f, 0f); g.enabled = false;
+                    wardens.Add(g);
+                }
+            nc.Wardens = wardens.ToArray(); nc.WardenRound = l2 != null ? WardenRounds : new Vector4[0];
+
+            // the Giant Survey Lantern: a Light2D cone and its beam in the air, both turned by SurveyLantern
+            var sl = new GameObject("Night (survey lantern)").AddComponent<SurveyLantern>();
+            var lg = new GameObject("Night (survey lantern, light)"); lg.transform.SetParent(sl.transform, false);
+            var light = lg.AddComponent<Light2D>(); light.lightType = Light2D.LightType.Point; light.blendStyleIndex = 0;
+            light.pointLightOuterRadius = 17f; light.pointLightInnerRadius = 6f; light.pointLightInnerAngle = 7f; light.pointLightOuterAngle = 19f;
+            light.falloffIntensity = 0.5f; light.color = new Color(1f, 0.74f, 0.42f); light.intensity = 0f; light.enabled = false;
+            sl.Light = light;
+            var beam = Sprite(sl.transform, "Night (survey lantern, beam)", "survey_beam.png", add, 20, Vector3.zero, 0f);
+            float len = 13f, half = 7f * Mathf.Deg2Rad;
+            Fit(beam, new Vector2(2f * len * Mathf.Tan(half), len));
+            beam.color = new Color(1f, 0.80f, 0.52f, 0f); beam.enabled = false;
+            sl.Shaft = beam;
+            return $"{nooks.Count} cat nooks, {wardens.Count} wardens, the survey lantern";
+        }
+
+        static Material MoonMat()
+        {
+            string p = ProjectSetup.Materials + "/Night_Moon.mat";
+            var m = AssetDatabase.LoadAssetAtPath<Material>(p);
+            if (m != null) return m;
+            m = new Material(Shader.Find("Ochrebound/NightMoon"));
+            AssetDatabase.CreateAsset(m, p);
+            return m;
+        }
+
+        static Material StarsMat()
+        {
+            string p = ProjectSetup.Materials + "/Night_Stars.mat";
+            var m = AssetDatabase.LoadAssetAtPath<Material>(p);
+            if (m == null) { m = new Material(Shader.Find("Ochrebound/NightGlow")); AssetDatabase.CreateAsset(m, p); }
+            m.SetFloat("_MoonHole", 1f); EditorUtility.SetDirty(m);
+            return m;
         }
 
         static Material GlowMat()
@@ -306,7 +402,7 @@ namespace Ochrebound.EditorTools
 
         static void ImportTextures()
         {
-            foreach (var f in new[] { "night_wash.png", "stars_a.png", "stars_b.png", "moon.png", "streak.png", "glow.png", "shade_v.png", "window.png" })
+            foreach (var f in new[] { "night_wash.png", "stars_a.png", "stars_b.png", "moon.png", "streak.png", "glow.png", "shade_v.png", "window.png", "moon_face.png", "survey_beam.png", "eye.png" })
             {
                 string p = $"{Dir}/{f}";
                 AssetDatabase.ImportAsset(p, ImportAssetOptions.ForceSynchronousImport);
@@ -318,9 +414,12 @@ namespace Ochrebound.EditorTools
                 ti.wrapMode = tiled ? TextureWrapMode.Repeat : TextureWrapMode.Clamp;
                 ti.filterMode = FilterMode.Bilinear;
                 var ts = new TextureImporterSettings(); ti.ReadTextureSettings(ts);
-                ts.spriteMeshType = SpriteMeshType.FullRect; ts.spriteAlignment = (int)SpriteAlignment.Center; ti.SetTextureSettings(ts);
-                // the stars are single pixels of light: block compression would smear them, so they stay uncompressed
-                ti.textureCompression = tiled ? TextureImporterCompression.Uncompressed : TextureImporterCompression.Compressed;
+                // the survey lantern's beam turns about the lantern: its pivot is the top of the wedge
+                ts.spriteMeshType = SpriteMeshType.FullRect; ts.spriteAlignment = (int)(f == "survey_beam.png" ? SpriteAlignment.TopCenter : SpriteAlignment.Center); ti.SetTextureSettings(ts);
+                // the stars are single pixels of light, the moon's face is fine detail and an eye is a few pixels: block
+                // compression would smear them, so they stay uncompressed
+                bool exact = tiled || f == "moon_face.png" || f == "eye.png";
+                ti.textureCompression = exact ? TextureImporterCompression.Uncompressed : TextureImporterCompression.Compressed;
                 ti.SaveAndReimport();
             }
         }
