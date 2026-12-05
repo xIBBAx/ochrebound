@@ -250,7 +250,7 @@ def audit_field_guide(errors: list[str], referenced_media: set[Path]) -> int:
                 errors.append(f"Personal path '{pat}' found in {rel}")
         for m in FORBIDDEN_VENDORS.finditer(text):
             errors.append(f"Vendor name '{m.group(0)}' found in {rel}")
-        for m in re.finditer(r"""["'(](/media/[^"')\s]+)""", text):
+        for m in re.finditer(r"""(?:["'(]|https://docs\.ochrebound\.ibrahimsultan\.com)(/media/[^"')\s]+)""", text):
             target = docs / m.group(1).lstrip("/")
             if not target.exists():
                 errors.append(f"Field Guide: missing media '{m.group(1)}' referenced in {rel}")

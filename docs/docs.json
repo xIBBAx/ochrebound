@@ -149,6 +149,15 @@
   "search": {
     "prompt": "Search the field guide"
   },
+  "seo": {
+    "metatags": {
+      "og:image": "https://docs.ochrebound.ibrahimsultan.com/media/field_guide_card_fb39068e.jpg",
+      "og:image:width": "1200",
+      "og:image:height": "630",
+      "og:image:alt": "Ochrebound field guide: Ishia and Kai on the stone bridge of the Old Quarter, captured from the live game.",
+      "twitter:image": "https://docs.ochrebound.ibrahimsultan.com/media/field_guide_card_fb39068e.jpg"
+    }
+  },
   "errors": {
     "404": {
       "redirect": false,
