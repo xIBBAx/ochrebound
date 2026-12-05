@@ -66,6 +66,10 @@ namespace Ochrebound.Game.World
         [Tooltip("Each retiring actor's empty night drawing (null: the actor stays at work)")]
         public SpriteRenderer[] RetireNight;
         public GameObject[] DayOnly;
+        [Tooltip("Comma on the press's stack (her drawing and its still): by day only")]
+        public SpriteRenderer[] CommaDay;
+        [Tooltip("Comma asleep on the warm threshold of the Door of the Kiln: by night only (the Night mandate: 'Comma by the warm kiln')")]
+        public SpriteRenderer CommaNight;
         [Tooltip("The day's particles: sunlit motes, petals, sawdust and sparks stop at night (keep 0); chimney smoke thins (keep 0..1)")]
         public ParticleSystem[] Quiet;
         public float[] QuietKeep;
@@ -84,6 +88,7 @@ namespace Ochrebound.Game.World
         public int ShowerStreaks { get; private set; }
 
         LightFlicker[] lanternFlick;         // each lantern's flame (it sets the light every frame; the night scales it there)
+        float[] commaDayA;                   // the press's Comma's authored alphas (the night only ever scales them)
         SpriteRenderer[] retireSr, retireStill;
         float[] retireA, retireStillA;      // their authored alphas: by day exactly these (the night only ever scales them)
         float[] quietRate, quietGlow; ParticleSystemRenderer[] quietR; MaterialPropertyBlock mpb;
@@ -136,6 +141,9 @@ namespace Ochrebound.Game.World
             int nl = Lanterns != null ? Lanterns.Length : 0;
             lanternFlick = new LightFlicker[nl];
             for (int i = 0; i < nl; i++) if (Lanterns[i] != null) lanternFlick[i] = Lanterns[i].GetComponent<LightFlicker>();
+            int nc = CommaDay != null ? CommaDay.Length : 0;
+            commaDayA = new float[nc];
+            for (int i = 0; i < nc; i++) commaDayA[i] = CommaDay[i] != null ? CommaDay[i].color.a : 1f;
             int d = DayOnly != null ? DayOnly.Length : 0;
             dayRenderers = new SpriteRenderer[d][]; dayAlpha = new float[d][];
             for (int i = 0; i < d; i++)
@@ -313,6 +321,11 @@ namespace Ochrebound.Game.World
                     // (a worker who stood free of the stall) the street behind shows once the night is in
                     if (retireStill[i] != null) Alpha(retireStill[i], retireStillA[i] * (1f - w * w));
                 }
+            // Comma goes from the press's stack to the warm step of the Door of the Kiln, a step behind the light (no moment
+            // with two cats): the press's fades out in the first half of the fall, the kiln's comes in the second
+            if (CommaDay != null)
+                for (int i = 0; i < CommaDay.Length; i++) Alpha(CommaDay[i], commaDayA[i] * Mathf.Clamp01(1f - 2f * w));
+            Alpha(CommaNight, Mathf.Clamp01(2f * w - 1f));
             if (DayOnly != null)
                 for (int i = 0; i < DayOnly.Length; i++)
                 {

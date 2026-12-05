@@ -1094,7 +1094,7 @@ namespace Ochrebound.EditorTools
             var meta = JsonUtility.FromJson<MetaJ>(File.ReadAllText(Dir + "/hero_frame.json"));
             ppm = meta.ppm; pad = meta.pad_px; plateW = meta.plate_px[0]; plateH = meta.plate_px[1];
             string r = CommaParts();
-            var cat = UnityEngine.Object.FindAnyObjectByType<CommaCat>();
+            var cat = CommaCat.Day;                               // the press's Comma (never the night's copy by the kiln door)
             int eyes = 0;
             if (cat != null)
                 foreach (var e in UnityEngine.Object.FindObjectsByType<CharacterAwareness>(FindObjectsSortMode.None))

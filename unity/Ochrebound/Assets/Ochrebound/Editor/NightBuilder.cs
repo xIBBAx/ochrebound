@@ -179,6 +179,7 @@ namespace Ochrebound.EditorTools
             night.VistaGlows = vg.ToArray(); night.VistaGlowAlpha = va.ToArray();
             night.Pools = pools.ToArray(); night.PoolIntensity = poolI.ToArray(); night.PoolGroup = poolG.ToArray();
             string lifeNote = BuildLife(add);
+            string commaNote = BuildComma(night);
 
             // 3. The street goes home: the boxed workers retire, the walkers and the day's birds leave
             var retire = new List<FlipbookActor>(); var retireNight = new List<SpriteRenderer>(); int withNight = 0;
@@ -232,7 +233,7 @@ namespace Ochrebound.EditorTools
             EditorSceneManager.SaveScene(scene);
             return $"night: sky over {skyRs.Length} sky sprites ({lb.size.x:F1} x {lb.size.y:F1} m local), {glows.Count} glows, {pools.Count} pools, " +
                    $"{retire.Count} workers to retire ({withNight} with an empty night stall), {night.DayOnly.Length} day-only walkers and birds, {quiet.Count} day particles quieted, " +
-                   $"{moths.Count} moths, {vg.Count / 2} vista windows; {lifeNote}; giants: {giantsNote}";
+                   $"{moths.Count} moths, {vg.Count / 2} vista windows; {lifeNote}; {commaNote}; giants: {giantsNote}";
         }
 
         [System.Serializable] class VistaWinJ { public float[] v; }
@@ -448,6 +449,83 @@ namespace Ochrebound.EditorTools
             starsMat.SetTexture("_StarMask", AssetDatabase.LoadAssetAtPath<Texture2D>(mp));
             starsMat.SetVector("_StarMaskRect", new Vector4(lb.min.x, lb.min.y, lb.size.x, lb.size.y));
             EditorUtility.SetDirty(starsMat);
+        }
+
+        [System.Serializable] class CommaNightJ { public int[] size_px; public float[] pivot; public float fps; public string[] a, b; }
+        /// <summary>The Door of the Kiln's top step, left of the door (Plane L4 = world): where Comma sleeps at night.</summary>
+        static readonly Vector2 CommaStep = new Vector2(13.12f, 2.78f);
+
+        /// <summary>Comma by the warm kiln (round 5; the Night mandate): her own drawings, both loops, cut free of the press's
+        /// stack by tools/art/comma_night.py, imported as her day drawings are (their pixels per unit, compression and
+        /// platform settings), asleep on her sheet on the Door of the Kiln's top step in the Door's warm light, with her own
+        /// CommaCat (she wakes and looks when a child stops beside her, as she does by day). NightOfTheBasin shows her at
+        /// night and the press's Comma by day.</summary>
+        static string BuildComma(NightOfTheBasin night)
+        {
+            var day = CommaCat.Day;
+            string jp = $"{Dir}/comma/comma_night.json";
+            if (day == null || day.Frames == null || day.Frames.Length == 0 || !File.Exists(jp)) return "comma: no night drawings";
+            var j = JsonUtility.FromJson<CommaNightJ>(File.ReadAllText(jp));
+            var like = day.Frames[day.Frames.Length / 2];
+            var likeTi = AssetImporter.GetAtPath(AssetDatabase.GetAssetPath(like.texture)) as TextureImporter;
+            if (likeTi == null) return "comma: no day import to copy";
+            var files = j.a.Concat(j.b).Select(f => $"{Dir}/comma/{f}").ToArray();
+            AssetDatabase.Refresh();
+            var pivot = new Vector2(j.pivot[0], j.pivot[1]);
+            AssetDatabase.StartAssetEditing();
+            try
+            {
+                foreach (var p in files)
+                {
+                    var ti = AssetImporter.GetAtPath(p) as TextureImporter;
+                    if (ti == null) continue;
+                    if (ti.textureType == TextureImporterType.Sprite && Mathf.Approximately(ti.spritePixelsPerUnit, like.pixelsPerUnit) && ti.spritePivot == pivot) continue;
+                    var ts = new TextureImporterSettings(); likeTi.ReadTextureSettings(ts);
+                    ts.spriteMode = (int)SpriteImportMode.Single; ts.spriteAlignment = (int)SpriteAlignment.Custom; ts.spritePivot = pivot;
+                    ts.spriteMeshType = SpriteMeshType.FullRect; ts.spritePixelsPerUnit = like.pixelsPerUnit;
+                    ti.SetTextureSettings(ts);
+                    foreach (var plat in new[] { "WebGL", "Standalone" })
+                    {
+                        var ps = likeTi.GetPlatformTextureSettings(plat);
+                        if (ps.overridden) { ps.name = plat; ti.SetPlatformTextureSettings(ps); }
+                    }
+                    ti.SaveAndReimport();
+                }
+            }
+            finally { AssetDatabase.StopAssetEditing(); }
+            var sprites = files.Select(p => AssetDatabase.LoadAssetAtPath<Sprite>(p)).ToArray();
+            if (sprites.Any(sp => sp == null)) return "comma: night drawings did not import";
+            var l4 = GameObject.Find("Plane L4");
+            if (l4 == null) return "comma: no street plane";
+            var go = new GameObject("Night (Comma by the kiln door)"); go.transform.SetParent(l4.transform, false);
+            go.transform.position = new Vector3(CommaStep.x, CommaStep.y, 0f);
+            var sr = go.AddComponent<SpriteRenderer>();
+            var daySr = day.GetComponent<SpriteRenderer>();
+            sr.sprite = sprites[0]; sr.sharedMaterial = daySr.sharedMaterial; sr.sortingLayerID = daySr.sortingLayerID;
+            // in the Door's grass: over its back tufts (6), under its front tuft (11) and the children (9, 10)
+            sr.sortingOrder = 8;
+            sr.color = new Color(1f, 1f, 1f, 0f); sr.enabled = false;
+            var cc = go.AddComponent<CommaCat>();
+            cc.NightCopy = true;
+            cc.Frames = sprites; cc.LoopStarts = new[] { 0, j.a.Length }; cc.LoopLengths = new[] { j.a.Length, j.b.Length };
+            cc.Fps = j.fps > 0f ? j.fps : day.Fps; cc.SleepRestFrames = day.SleepRestFrames;
+            cc.NoticeRadius = day.NoticeRadius; cc.NoticeAfter = day.NoticeAfter; cc.Cooldown = day.Cooldown; cc.OwnWake = day.OwnWake;
+            cc.Seed = day.Seed + 7; cc.CentreOffset = 0f;
+            cc.LiveReset();
+            var still = day.transform.Find("Still");
+            night.CommaDay = still != null ? new[] { daySr, still.GetComponent<SpriteRenderer>() } : new[] { daySr };
+            night.CommaNight = sr;
+            // the Door's light spilling across its threshold: it warms her, the step and the grass she lies in (the Door's
+            // own glow is a sprite drawn under the grass, so it never reached her). A night pool like the windows' (no life)
+            var spill = new GameObject("Night (the Door's light on its step)"); spill.transform.SetParent(l4.transform, false);
+            spill.transform.position = new Vector3(CommaStep.x + 0.15f, CommaStep.y + 0.35f, 0f);
+            var sl = spill.AddComponent<Light2D>(); sl.lightType = Light2D.LightType.Point; sl.blendStyleIndex = 0;
+            sl.pointLightOuterRadius = 1.0f; sl.pointLightInnerRadius = 0.12f; sl.falloffIntensity = 0.6f;
+            sl.color = new Color(1f, 0.72f, 0.42f); sl.intensity = 0f; sl.enabled = false;
+            night.Pools = (night.Pools ?? new Light2D[0]).Concat(new[] { sl }).ToArray();
+            night.PoolIntensity = (night.PoolIntensity ?? new float[0]).Concat(new[] { 0.75f }).ToArray();
+            night.PoolGroup = (night.PoolGroup ?? new int[0]).Concat(new[] { -1 }).ToArray();
+            return $"Comma by the kiln door ({sprites.Length} drawings)";
         }
 
         static Material MoonMat()

@@ -36,6 +36,19 @@ namespace Ochrebound.Game.World
         [Tooltip("Drawings of the sleep loop (0-based, within it) that are her resting pose exactly (the book stores no change for "
                  + "them): the wake loop may begin at any of these, not only at the loop's end")]
         public int[] SleepRestFrames;
+        [Tooltip("The night's Comma (asleep by the Door of the Kiln, shown by NightOfTheBasin): the street's own lookups of the " +
+                 "press's cat never take her")]
+        public bool NightCopy;
+
+        /// <summary>The press's Comma (by day she sleeps on its stack); and the one the street shows now (at night the copy
+        /// by the Door of the Kiln, round 5).</summary>
+        public static CommaCat Day => Find(false);
+        public static CommaCat Current => (SceneLighting.Night > 0.5f ? Find(true) : null) ?? Find(false);
+        static CommaCat Find(bool night)
+        {
+            foreach (var c in FindObjectsByType<CommaCat>(FindObjectsSortMode.None)) if (c.NightCopy == night) return c;
+            return null;
+        }
 
         SpriteRenderer sr;
         PlatformerController[] kids; float[] kidLast; float linger;

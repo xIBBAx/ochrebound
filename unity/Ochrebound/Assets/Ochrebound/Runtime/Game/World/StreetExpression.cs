@@ -82,7 +82,7 @@ namespace Ochrebound.Game.World
                 if (pc.GetComponent<Companion>() == null) { ishia = pc; ishiaAnim = anim; }
                 else { kai = pc; kaiAnim = anim; }
             }
-            comma = FindAnyObjectByType<CommaCat>();
+            comma = CommaCat.Day;
             flocks = FindObjectsByType<PigeonFlock>();
             perchedBirds = FindObjectsByType<PerchedBird>();
             mothSwarms = FindObjectsByType<ChalkMoths>();
@@ -284,7 +284,8 @@ namespace Ochrebound.Game.World
             float ix = ishia.RenderPosition.x;
             int answered = 0;
 
-            if (comma != null && Mathf.Abs(comma.CentreX - ix) < 10f) { comma.NudgeFromChild(); answered++; }
+            var cat = SceneLighting.Night > 0.5f ? CommaCat.Current : comma;   // the Comma the street shows now
+            if (cat != null && Mathf.Abs(cat.CentreX - ix) < 10f) { cat.NudgeFromChild(); answered++; }
             if (flocks != null)
             {
                 for (int i = 0; i < flocks.Length; i++)
