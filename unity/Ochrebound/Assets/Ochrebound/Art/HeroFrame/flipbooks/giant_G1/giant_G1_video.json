@@ -2,127 +2,91 @@
  "version": 4,
  "kind": "giant",
  "fps": 24,
- "scale": 0.94,
+ "scale": 0.690295,
  "plane": "L2",
  "name": "the King",
  "size_px": [
-  1600,
-  900
+  1920,
+  1080
  ],
- "canvas_x0": 2350,
- "canvas_y0": 230,
+ "canvas_x0": 1798,
+ "canvas_y0": -15,
  "neck_px": [
-  686.7372792362769,
-  210.51999999999998
+  1245.96,
+  476.78
  ],
- "deck_y_px": 295.0,
+ "deck_y_px": 539.72,
  "box": [
-  67,
-  -48,
-  1375,
-  948
+  549,
+  43,
+  1567,
+  1414
  ],
  "tex": [
-  1296,
-  896,
-  1292,
-  891
+  1088,
+  976,
+  1081,
+  976
  ],
  "loops": [
   {
    "key": "help_bread",
    "laugh": false,
    "file": "giants/G1_help_bread.mp4",
-   "frames": 190,
+   "frames": 94,
    "src": [
     1920,
     1080
    ],
-   "bytes": 3542769,
-   "border_px": 0
-  },
-  {
-   "key": "help_shade",
-   "laugh": false,
-   "file": "giants/G1_help_shade.mp4",
-   "frames": 190,
-   "src": [
-    1920,
-    1080
-   ],
-   "bytes": 2436805,
+   "bytes": 4454787,
    "border_px": 0
   },
   {
    "key": "help_water",
    "laugh": false,
    "file": "giants/G1_help_water.mp4",
-   "frames": 190,
+   "frames": 94,
    "src": [
     1920,
     1080
    ],
-   "bytes": 3989452,
+   "bytes": 4561582,
    "border_px": 0
   },
   {
    "key": "idle",
    "laugh": false,
    "file": "giants/G1_idle.mp4",
-   "frames": 143,
+   "frames": 94,
    "src": [
     1920,
     1080
    ],
-   "bytes": 1454511,
+   "bytes": 2814741,
    "border_px": 0
   },
   {
    "key": "laugh",
    "laugh": true,
    "file": "giants/G1_laugh.mp4",
-   "frames": 190,
+   "frames": 94,
    "src": [
     1920,
     1080
    ],
-   "bytes": 2343067,
-   "border_px": 0
-  },
-  {
-   "key": "laugh_ear",
-   "laugh": true,
-   "file": "giants/G1_laugh_ear.mp4",
-   "frames": 190,
-   "src": [
-    1920,
-    1080
-   ],
-   "bytes": 2727151,
-   "border_px": 0
-  },
-  {
-   "key": "laugh_lean",
-   "laugh": true,
-   "file": "giants/G1_laugh_lean.mp4",
-   "frames": 190,
-   "src": [
-    1920,
-    1080
-   ],
-   "bytes": 2934080,
+   "bytes": 4271828,
    "border_px": 0
   },
   {
    "key": "night_vigil",
    "laugh": false,
    "file": "giants/G1_night_vigil.mp4",
-   "frames": 190,
+   "frames": 150,
    "src": [
     1920,
     1080
    ],
-   "bytes": 2388650,
+   "bytes": 4577343,
    "border_px": 0
   }
  ]

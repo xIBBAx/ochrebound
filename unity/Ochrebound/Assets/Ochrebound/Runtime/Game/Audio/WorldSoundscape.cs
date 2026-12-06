@@ -139,13 +139,7 @@ namespace Ochrebound.Game.Audio
                     windLp.cutoffFrequency = Mathf.Clamp((360f + wind * 200f + hourShift) * (1f - 0.35f * intimacy), 140f, 1600f);
                 }
             }
-            if (rainSrc != null)
-            {
-                float rainTarget = paused ? 0f : 0.036f * ambVol * MenuUi.Ease(SceneLighting.Night) * (1f - 0.45f * intimacy);
-                rainSrc.volume = Mathf.MoveTowards(rainSrc.volume, rainTarget, 0.02f);
-                if (rainSrc.volume > 0.0005f) { if (!rainSrc.isPlaying) rainSrc.Play(); }
-                else if (rainSrc.isPlaying && rainTarget <= 0f) rainSrc.Pause();
-            }
+            if (rainSrc != null && rainSrc.isPlaying) rainSrc.Pause();
 #endif
         }
 
@@ -198,7 +192,7 @@ namespace Ochrebound.Game.Audio
             if (worldGain <= 0.005f) return;
 
             int sid = 0; // 0 stone, 1 stairs, 2 grass, 3 wood, 4 damp/puddle, 5 chalk
-            if ((extra & FootstepSurfaceFX.Extra.Damp) != 0 || (SceneLighting.Night > 0.5f && surface == FootstepSurfaceFX.Surface.Stone && (extra & FootstepSurfaceFX.Extra.Wood) == 0)) sid = 4;
+            if ((extra & FootstepSurfaceFX.Extra.Damp) != 0) sid = 4;
             else if (surface == FootstepSurfaceFX.Surface.Stairs) sid = 1;
             else if (surface == FootstepSurfaceFX.Surface.Grass) sid = 2;
             else if ((extra & FootstepSurfaceFX.Extra.Wood) != 0) sid = 3;

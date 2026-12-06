@@ -57,8 +57,8 @@ Shader "Hidden/Ochrebound/MountainAtmo"
             half _OchreNight;       // SceneLighting's night weight (0 by day: exact identity)
             half _OchreLightning;   // NightStorm distant sheet lightning pulse (0..1; 0 by day)
             float _OchreLightningX; // World x of active distant storm cell
-            // Deep storm-indigo clouds in LINEAR space (0.022..0.072 linear = dark brooding sRGB ~0.16..0.29, never chalky grey)
-            #define OCHRE_NIGHT_CLOUD(col) ((col) * lerp(half3(1.0, 1.0, 1.0), half3(0.020, 0.030, 0.074), _OchreNight))
+            // Luminous midnight cumulus clouds in LINEAR space: deep royal-indigo bellies rising to crisp silver-blue moonlit crests
+            #define OCHRE_NIGHT_CLOUD(col) ((col) * lerp(half3(1.0, 1.0, 1.0), half3(0.052, 0.095, 0.245), _OchreNight))
             half _OchreHazeShift;
             half4 _OchreShCool;
             float4 _OchreCloud;
@@ -171,11 +171,14 @@ Shader "Hidden/Ochrebound/MountainAtmo"
                 half3 outCol = OCHRE_NIGHT_CLOUD(col);
                 if (_OchreNight > 0.001)
                 {
-                    // Distant sheet lightning illuminates nearby storm-cloud bellies & ridges in cold silver-indigo
-                    half stormProx = exp(-abs(i.worldXY.x - _OchreLightningX) * 0.045);
-                    half edgeTrans = saturate((1.0 - tex.a * 0.55) * (0.45 + 0.55 * sunTop));
-                    outCol += half3(0.09, 0.13, 0.24) * (_OchreLightning * _OchreNight * (0.35 + 0.65 * stormProx) * edgeTrans);
-                    a *= lerp(1.0, 0.78, _OchreNight);
+                    // Velvety translucent moonlit clouds cradling Orom-Bael & Ashkar-Dun (Midnight Watch Over the Aqueduct):
+                    // deep royal-indigo cloud bellies rising into subtle cool silver-blue moonlit upper crests.
+                    half crest = smoothstep(0.28, 0.86, uv.y) * smoothstep(0.32, 0.82, luma);
+                    half3 bellyCol = half3(0.008, 0.018, 0.064);
+                    half3 crestCol = half3(0.036, 0.068, 0.168);
+                    half3 moonCloud = lerp(bellyCol, crestCol, saturate(crest * 0.85 + 0.12));
+                    outCol = lerp(outCol, moonCloud, _OchreNight * 0.86);
+                    a *= lerp(1.0, 0.58, _OchreNight);
                 }
                 return half4(outCol, saturate(a));
             }

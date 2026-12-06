@@ -20,10 +20,9 @@ namespace Ochrebound.Game.Rendering
         public static Ochrebound.Core.Performance.PrintMode Mode = Ochrebound.Core.Performance.PrintMode.Full;
 
         public const float HalationStrength = 0.55f, HalationFrom = 0.80f, HalationTo = 0.98f;
-        /// <summary>At night (SceneLighting.Night) the lamps, windows and fires carry crisp 35 mm nocturnal halation
-        /// keyed strictly to true flame/window highlights (0.68..0.94) so walls and characters stay razor-sharp without
-        /// burnt Gaussian halo spill.</summary>
-        public const float NightHalationStrength = 0.62f, NightHalationFrom = 0.68f, NightHalationTo = 0.94f;
+        /// <summary>At night (SceneLighting.Night) true candle, lantern, and Door highlights carry crisp narrow 35 mm
+        /// halation (0.74..0.96) while moonlit plaster walls, roofs, and both children stay razor-clean.</summary>
+        public const float NightHalationStrength = 0.62f, NightHalationFrom = 0.74f, NightHalationTo = 0.96f;
         public static readonly Color HalationTint = new Color(1f, 0.55f, 0.30f);
         public const float PrintS = 0.22f;
         public const float GrainAmp = 0.018f, GrainColour = 0.2f, GrainFloor = 0.3f, GrainRate = 24f;

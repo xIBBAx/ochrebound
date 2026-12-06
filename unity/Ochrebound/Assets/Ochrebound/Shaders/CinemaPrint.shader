@@ -103,23 +103,22 @@ Shader "Hidden/Ochrebound/CinemaPrint"
             float k = min(Ln / max(L, 1e-4), max(1, lim / max(m0, 1e-4)));
             d *= k;
 
-            // Deep nocturnal film-print curve: velvet midnight shadows with subtle Prussian-indigo coolness while warm
-            // lantern & window sanctuaries stay luminous and crisp (ends pinned, never lifting unlit stone into dusk).
-            // Subtle outer atmospheric vignette gives the curfew night a vast, watchful depth. Exact 0 by day.
+            // Luminous nocturnal film-print curve (Midnight Watch Over the Aqueduct): preserves rich Prussian-indigo shadow
+            // depth and glowing silver moonlit stone & valley mist without crushing shadows into mud. Exact 0 by day.
             float nw = _PrintKey.z;
             if (nw > 1e-4)
             {
                 float Lt = saturate(Luma(d));
-                const float piv = 0.34;
-                float Lo = Lt < piv ? piv * pow(Lt / piv, 1.24) : 1 - (1 - piv) * pow(saturate((1 - Lt) / (1 - piv)), 1.12);
+                const float piv = 0.38;
+                float Lo = Lt < piv ? piv * pow(Lt / piv, 1.07) : 1 - (1 - piv) * pow(saturate((1 - Lt) / (1 - piv)), 1.05);
                 float mN = max(d.r, max(d.g, d.b));
                 float kN = min(Lo / max(Lt, 1e-4), max(1, (253.0 / 255.0) / max(mN, 1e-4)));
                 d *= lerp(1.0, kN, nw);
                 float shN = (1.0 - Lt) * (1.0 - Lt);
-                d += float3(-0.012, -0.002, 0.022) * (nw * shN);
+                d += float3(-0.006, 0.002, 0.024) * (nw * shN);
                 float2 pn = (i.texcoord - 0.5) * 2; pn.x *= _PrintScreen.w;
                 float rn = length(pn) / sqrt(_PrintScreen.w * _PrintScreen.w + 1);
-                d *= 1.0 - 0.16 * nw * smoothstep(0.42, 1.0, rn);
+                d *= 1.0 - 0.075 * nw * smoothstep(0.48, 1.0, rn);
             }
 
             // a giant laughs: a shadow passes over the street (the light dips, the contrast deepens, some colour drains,

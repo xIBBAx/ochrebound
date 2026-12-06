@@ -90,7 +90,7 @@ mergeInto(LibraryManager.library, {
       var wGain = active * Math.min(0.085, w * 0.036) * (1 - 0.35 * intimate) * (hourIndex === 3 ? 0.85 : hourIndex === 4 ? 0.6 : 1.0);
       var rGain = active * Math.max(0, (w - 0.85) * 0.014) * (1 - 0.55 * intimate);
       var hGain = active * Math.max(0, Math.min(1, hearthNear)) * (hourIndex === 2 ? 0.026 : hourIndex === 4 ? 0.024 : 0.015) * (1 - 0.25 * intimate);
-      var rainLvl = hourIndex === 4 ? active * 0.032 * (0.78 + 0.22 * Math.min(1.2, w)) * (1 - 0.45 * intimate) : 0;
+      var rainLvl = 0;
       s.windBp.frequency.setTargetAtTime(Math.max(120, Math.min(1400, baseHz)), now, 0.22);
       s.windGain.gain.setTargetAtTime(wGain, now, 0.22);
       s.rustleGain.gain.setTargetAtTime(rGain, now, 0.25);

@@ -105,11 +105,12 @@ namespace Ochrebound.EditorTools
                         g.color = new Color(tint.r, tint.g, tint.b, 0f); g.enabled = false;
                         glows.Add(g); glowA.Add(a); glowP.Add(phase); glowG.Add(group);
                     }
+                    int baseOrder = l.plane == "Plane L3" ? -58 : l.plane == "Plane L2" ? -77 : -26;
                     switch (l.kind)
                     {
-                        case "shutter": Glow("glow.png", l.w * 2.0f, l.h * 1.6f, l.alpha * 0.40f, -26); Glow("window.png", l.w, l.h, l.alpha * 0.22f, -26); break;
-                        case "embers": Glow("glow.png", l.w * 1.3f, l.h * 1.15f, l.alpha, -26); break;
-                        default: Glow("glow.png", l.w * 2.6f, l.h * 1.8f, l.alpha * 0.28f, -26); Glow("window.png", l.w, l.h, l.alpha, -26); break;
+                        case "shutter": Glow("glow.png", l.w * 2.0f, l.h * 1.6f, l.alpha * 0.40f, baseOrder); Glow("window.png", l.w, l.h, l.alpha * 0.22f, baseOrder); break;
+                        case "embers": Glow("glow.png", l.w * 1.3f, l.h * 1.15f, l.alpha, baseOrder); break;
+                        default: Glow("glow.png", l.w * 2.6f, l.h * 1.8f, l.alpha * 0.28f, baseOrder); Glow("window.png", l.w, l.h, l.alpha, baseOrder); break;
                     }
                     if (l.r > 0f && l.intensity > 0f)
                     {   // the pool reaches further and burns brighter than the json's first values (5 Dec 2026, round 2: a 1 to
@@ -156,7 +157,7 @@ namespace Ochrebound.EditorTools
             night.Moths = moths.ToArray(); night.MothCentre = mothC.ToArray();
             night.Lanterns = Object.FindObjectsByType<Light2D>(FindObjectsInactive.Include, FindObjectsSortMode.None)
                 .Where(lf => lf != null && lf.name == "Lantern flame").OrderBy(lf => lf.transform.position.x).ToArray();
-            night.MoonViewport = new Vector2(0.85f, 0.935f);
+            night.MoonViewport = new Vector2(0.735f, 0.905f);
             // the town's lit windows in the High Parapet vista (art/spec/world/night_vista_windows.json, picked on the
             // painting): children of the painted vista, so they go wherever it goes and are shown only with it
             var vg = new List<SpriteRenderer>(); var va = new List<float>();
@@ -167,15 +168,24 @@ namespace Ochrebound.EditorTools
                 var vsr = vistaGo.GetComponent<SpriteRenderer>();
                 float ppm = vsr.sprite.pixelsPerUnit, hpx = vsr.sprite.rect.height;
                 var wins = JsonUtility.FromJson<VistaWinsJ>(File.ReadAllText(vj));
-                var amber = new Color(1f, 0.58f, 0.24f, 0f);
+                var spillCol = new Color(1.00f, 0.56f, 0.20f, 0f);
+                var midCol   = new Color(1.00f, 0.72f, 0.30f, 0f);
+                var coreCol  = new Color(1.00f, 0.90f, 0.62f, 0f);
                 foreach (var wr in wins.windows)
                 {
                     var c = new Vector3(wr.v[0] / ppm, (hpx - wr.v[1]) / ppm, 0f);
-                    var halo = Sprite(vistaGo.transform, "Night (vista window glow)", "glow.png", add, vsr.sortingOrder + 1, c, 0f);
-                    Fit(halo, new Vector2(wr.v[2] / ppm * 3.2f, wr.v[3] / ppm * 2.2f)); halo.color = amber; halo.enabled = false;
+                    float wm = wr.v[2] / ppm, hm = wr.v[3] / ppm;
+                    bool farTiny = wr.v[2] < 22f;
+                    // 3 layered candlelit shells: soft warm plaster wall spill + golden amber pane + warm cream-gold heart
+                    var halo = Sprite(vistaGo.transform, "Night (vista window spill)", "glow.png", add, vsr.sortingOrder + 1, c, 0f);
+                    Fit(halo, new Vector2(wm * 4.2f, hm * 3.0f)); halo.color = spillCol; halo.enabled = false;
                     var pane = Sprite(vistaGo.transform, "Night (vista window)", "window.png", add, vsr.sortingOrder + 1, c, 0f);
-                    Fit(pane, new Vector2(wr.v[2] / ppm, wr.v[3] / ppm)); pane.color = amber; pane.enabled = false;
-                    vg.Add(halo); va.Add(0.30f); vg.Add(pane); va.Add(0.55f);
+                    Fit(pane, new Vector2(wm * 1.15f, hm * 1.15f)); pane.color = midCol; pane.enabled = false;
+                    var core = Sprite(vistaGo.transform, "Night (vista window core)", "window.png", add, vsr.sortingOrder + 1, c, 0f);
+                    Fit(core, new Vector2(wm * 0.74f, hm * 0.74f)); core.color = coreCol; core.enabled = false;
+                    vg.Add(halo); va.Add(farTiny ? 0.22f : 0.28f);
+                    vg.Add(pane); va.Add(farTiny ? 0.44f : 0.58f);
+                    vg.Add(core); va.Add(farTiny ? 0.48f : 0.66f);
                 }
                 night.VistaPainting = vsr;
             }
@@ -236,7 +246,7 @@ namespace Ochrebound.EditorTools
             EditorSceneManager.SaveScene(scene);
             return $"night: sky over {skyRs.Length} sky sprites ({lb.size.x:F1} x {lb.size.y:F1} m local), {glows.Count} glows, {pools.Count} pools, " +
                    $"{retire.Count} workers to retire ({withNight} with an empty night stall), {night.DayOnly.Length} day-only walkers and birds, {quiet.Count} day particles quieted, " +
-                   $"{moths.Count} moths, {vg.Count / 2} vista windows; {lifeNote}; {commaNote}; giants: {giantsNote}";
+                   $"{moths.Count} moths, {vg.Count / 3} vista windows; {lifeNote}; {commaNote}; giants: {giantsNote}";
         }
 
         [System.Serializable] class VistaWinJ { public float[] v; }
