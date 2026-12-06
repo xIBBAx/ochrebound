@@ -26,10 +26,11 @@ namespace Ochrebound.Game.Audio
 #if UNITY_WEBGL && !UNITY_EDITOR
         [DllImport("__Internal")] static extern void OchreSoundscapeUpdate(float windLevel, int hourIndex, float intimacy, float hearthNear, float masterGain, int paused);
         [DllImport("__Internal")] static extern void OchreFoleyStep(int surfaceId, float strength, float gain);
+        [DllImport("__Internal")] static extern void OchreThunderRoll(float strength, float pan, float gain);
 #else
-        AudioSource windSrc;
+        AudioSource windSrc, thunderSrc, rainSrc;
         AudioLowPassFilter windLp;
-        AudioClip windClip;
+        AudioClip windClip, thunderClip, rainClip;
 #endif
 
         float nextPush;
@@ -77,6 +78,8 @@ namespace Ochrebound.Game.Audio
             catch (Exception e) { Ochrebound.Core.Diag.Fallback("soundscape teardown", e); }
 #else
             if (windClip != null) { Destroy(windClip); windClip = null; }
+            if (thunderClip != null) { Destroy(thunderClip); thunderClip = null; }
+            if (rainClip != null) { Destroy(rainClip); rainClip = null; }
 #endif
             if (Instance == this) Instance = null;
         }
@@ -132,9 +135,36 @@ namespace Ochrebound.Game.Audio
                 windSrc.volume = Mathf.MoveTowards(windSrc.volume, targetVol, 0.03f);
                 if (windLp != null)
                 {
-                    float hourShift = hour == GameSettings.SunMorning ? 120f : hour == GameSettings.SunDusk ? -100f : hour == GameSettings.SunOvercast ? -160f : 0f;
+                    float hourShift = hour == GameSettings.SunMorning ? 120f : hour == GameSettings.SunDusk ? -100f : hour == GameSettings.SunOvercast ? -160f : hour == GameSettings.SunNight ? -210f : 0f;
                     windLp.cutoffFrequency = Mathf.Clamp((360f + wind * 200f + hourShift) * (1f - 0.35f * intimacy), 140f, 1600f);
                 }
+            }
+            if (rainSrc != null)
+            {
+                float rainTarget = paused ? 0f : 0.036f * ambVol * MenuUi.Ease(SceneLighting.Night) * (1f - 0.45f * intimacy);
+                rainSrc.volume = Mathf.MoveTowards(rainSrc.volume, rainTarget, 0.02f);
+                if (rainSrc.volume > 0.0005f) { if (!rainSrc.isPlaying) rainSrc.Play(); }
+                else if (rainSrc.isPlaying && rainTarget <= 0f) rainSrc.Pause();
+            }
+#endif
+        }
+
+        /// <summary>Plays a distant rolling mountain-basin thunder rumble after a NightStorm sheet lightning flash.</summary>
+        public static void TriggerThunder(float strength, float pan)
+        {
+            if (Instance == null || MenuRoot.Blocking || AudioListener.pause) return;
+            var s = SettingsService.Current;
+            float ambVol = s != null ? s.Master * s.Ambience : 0.8f;
+            if (ambVol <= 0.005f) return;
+#if UNITY_WEBGL && !UNITY_EDITOR
+            try { OchreThunderRoll(strength, pan, ambVol); }
+            catch (Exception e) { Ochrebound.Core.Diag.Fallback("web thunder roll", e); }
+#else
+            if (Instance.thunderSrc != null && Instance.thunderClip != null)
+            {
+                Instance.thunderSrc.panStereo = Mathf.Clamp(pan, -0.75f, 0.75f);
+                Instance.thunderSrc.pitch = 0.88f + Mathf.Repeat(Mathf.Abs(pan) * 3.7f, 0.24f);
+                Instance.thunderSrc.PlayOneShot(Instance.thunderClip, Mathf.Clamp01(strength) * ambVol * 0.24f);
             }
 #endif
         }
@@ -168,7 +198,7 @@ namespace Ochrebound.Game.Audio
             if (worldGain <= 0.005f) return;
 
             int sid = 0; // 0 stone, 1 stairs, 2 grass, 3 wood, 4 damp/puddle, 5 chalk
-            if ((extra & FootstepSurfaceFX.Extra.Damp) != 0) sid = 4;
+            if ((extra & FootstepSurfaceFX.Extra.Damp) != 0 || (SceneLighting.Night > 0.5f && surface == FootstepSurfaceFX.Surface.Stone && (extra & FootstepSurfaceFX.Extra.Wood) == 0)) sid = 4;
             else if (surface == FootstepSurfaceFX.Surface.Stairs) sid = 1;
             else if (surface == FootstepSurfaceFX.Surface.Grass) sid = 2;
             else if ((extra & FootstepSurfaceFX.Extra.Wood) != 0) sid = 3;
@@ -208,6 +238,43 @@ namespace Ochrebound.Game.Audio
             windLp = gameObject.AddComponent<AudioLowPassFilter>();
             windLp.cutoffFrequency = 460f; windLp.lowpassResonanceQ = 0.8f;
             windSrc.Play();
+
+            // Soft procedural rain-on-stone loop for desktop/editor Night preview
+            var rSamples = new float[len];
+            float hp = 0f, prevW = 0f, lpR = 0f;
+            for (int i = 0; i < len; i++)
+            {
+                seed = seed * 1664525u + 1013904223u;
+                float w = (seed / 4294967296f) * 2f - 1f;
+                hp = 0.88f * (hp + w - prevW); prevW = w;
+                lpR = 0.72f * lpR + 0.28f * hp;
+                rSamples[i] = lpR * 0.22f;
+            }
+            for (int j = 0; j < fade; j++) { float k = j / (float)fade; rSamples[j] = rSamples[j] * k + rSamples[len - fade + j] * (1f - k); }
+            rainClip = AudioClip.Create("Basin night rain (procedural)", len, 1, sr, false);
+            rainClip.SetData(rSamples, 0);
+            rainSrc = gameObject.AddComponent<AudioSource>();
+            rainSrc.clip = rainClip; rainSrc.loop = true; rainSrc.playOnAwake = false; rainSrc.spatialBlend = 0f; rainSrc.volume = 0f;
+
+            // Deep rolling canyon thunder one-shot for desktop/editor Night preview
+            int tLen = sr * 4;
+            var tSamples = new float[tLen];
+            float tb0 = 0f, tb1 = 0f;
+            for (int i = 0; i < tLen; i++)
+            {
+                seed = seed * 1664525u + 1013904223u;
+                float w = (seed / 4294967296f) * 2f - 1f;
+                tb0 = 0.985f * tb0 + 0.015f * w;
+                tb1 = 0.965f * tb1 + 0.035f * tb0;
+                float u = i / (float)tLen;
+                float env = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(u / 0.10f)) * Mathf.Exp(-u * 2.6f)
+                          * (0.72f + 0.28f * Mathf.Sin(u * 24f));
+                tSamples[i] = Mathf.Clamp(tb1 * 9.5f * env, -0.95f, 0.95f);
+            }
+            thunderClip = AudioClip.Create("Basin thunder roll (procedural)", tLen, 1, sr, false);
+            thunderClip.SetData(tSamples, 0);
+            thunderSrc = gameObject.AddComponent<AudioSource>();
+            thunderSrc.playOnAwake = false; thunderSrc.spatialBlend = 0f;
         }
 #endif
     }

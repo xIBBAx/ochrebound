@@ -41,11 +41,13 @@ BACKUP = Path("/mnt/d/ochrebound-handoff/night_mode/backup_giants/r3")
 #   ermine b* > 0 (cream)
 #   Queen: band b* -7..+10 where the sky is the blue part; she is warm (b* +2..+14)
 CLIPS = {
-    "G1_night_vigil": {"L": 66.0, "B": -1.5},
-    "G2_night_watch": {"L": 60.0, "B": -2.0},
+    "G1_night_vigil": {"mode": "royal", "L": 66.0, "B": -1.5, "deck_margin": 52},
+    "G2_night_watch": {"mode": "royal", "L": 60.5, "B": -2.0, "deck_margin": 42},
+    "T_night_breath": {"mode": "orom"},
+    "TA_night_watch": {"mode": "ashkar"},
 }
 DEPTH = 40          # px: how far in from the outline a piece of sky may reach and still be cut
-DECK_MARGIN = 8     # px above the upper body's lowest row: the deck line itself is never touched
+DECK_MARGIN = 10    # px above the upper body's lowest row: the deck line itself is never touched
 
 
 def srgb(x):
@@ -76,21 +78,59 @@ def frames(path, w, h):
 
 
 def clean(col, cov, prm):
-    """col: straight colour (0..1, display), cov: linear coverage. Returns (new coverage, removed mask)."""
+    """col: straight colour (0..1, display), cov: linear coverage. Returns (new_col, new_cov, removed_mask)."""
+    mode = prm.get("mode", "royal")
     H, W = cov.shape
+    u8 = (np.clip(col, 0, 1) * 255 + 0.5).astype(np.uint8)
+    lab = cv2.cvtColor(u8, cv2.COLOR_RGB2LAB).astype(np.float32)
+    L = lab[..., 0] * 100.0 / 255.0
+    B = lab[..., 2] - 128.0
+    out_col = col.copy()
+
+    if mode == "orom":
+        # Preserve Orom-Bael's exact alpha matte (keeping both his iconic ridge viaduct arches and silky mist waist
+        # 100% intact) while gently taming bright daylight-sun highlights along his upper crest for night cohesion.
+        m = (cov > 0.5).astype(np.uint8)
+        din = cv2.distanceTransform(m, cv2.DIST_L2, 5)
+        rows = np.arange(H)[:, None]
+        upper = rows < int(H * 0.68)
+        w_rim = np.clip((5.0 - din) / 5.0, 0.0, 1.0) * np.clip((L - 56.0) / 26.0, 0.0, 1.0) * upper * (cov > 0.05)
+        if (w_rim > 0.01).any():
+            lab2 = lab.copy()
+            lab2[..., 0] = np.clip(lab2[..., 0] - w_rim * 22.0, 0, 255)
+            out_col = cv2.cvtColor(lab2.astype(np.uint8), cv2.COLOR_LAB2RGB).astype(np.float32) / 255.0
+        return out_col, cov, np.zeros_like(m, bool)
+
+    if mode == "ashkar":
+        # Preserve Ashkar-Dun's exact silky mist waist & matte while neutralizing the bright golden afternoon sun
+        # baked onto his left ridge and brow into cool moonlit nocturnal basalt.
+        m = (cov > 0.5).astype(np.uint8)
+        din = cv2.distanceTransform(m, cv2.DIST_L2, 5)
+        rows = np.arange(H)[:, None]
+        upper = rows < int(H * 0.72)
+        sun_l = np.clip((L - 42.0) / 34.0, 0.0, 1.0)
+        sun_b = np.clip((B + 2.0) / 14.0, 0.0, 1.0)
+        warm_w = sun_l * (0.45 + 0.55 * sun_b) * (cov > 0.02)
+        lab2 = lab.copy()
+        lab2[..., 0] = np.clip(lab2[..., 0] - warm_w * (L - 36.0) * (255.0 / 100.0) * 0.48, 0, 255)
+        lab2[..., 2] = np.clip(128.0 + B * (1.0 - 0.72 * warm_w) - 3.5 * warm_w, 0, 255)
+        w_edge = np.clip((4.0 - din) / 4.0, 0.0, 1.0) * np.clip((L - 46.0) / 28.0, 0.0, 1.0) * upper * (cov > 0.02)
+        lab2[..., 0] = np.clip(lab2[..., 0] - w_edge * 22.0, 0, 255)
+        out_col = cv2.cvtColor(lab2.astype(np.uint8), cv2.COLOR_LAB2RGB).astype(np.float32) / 255.0
+        return out_col, cov, np.zeros_like(m, bool)
+
+    # Royal mode (King & Queen)
+    deck_m = prm.get("deck_margin", DECK_MARGIN)
     m = (cov > 0.5).astype(np.uint8)
     n, lab_, stats, _ = cv2.connectedComponentsWithStats(m, connectivity=8)
     if n <= 1:
-        return cov, np.zeros_like(m, bool)
+        return out_col, cov, np.zeros_like(m, bool)
     top = 1 + int(np.argmin(stats[1:, cv2.CC_STAT_TOP]))
     yb = stats[top, cv2.CC_STAT_TOP] + stats[top, cv2.CC_STAT_HEIGHT] - 1
     comp = cv2.dilate((lab_ == top).astype(np.uint8), np.ones((5, 5), np.uint8)) > 0
     din = cv2.distanceTransform(m, cv2.DIST_L2, 5)
-    lab = cv2.cvtColor((np.clip(col, 0, 1) * 255 + 0.5).astype(np.uint8), cv2.COLOR_RGB2LAB).astype(np.float32)
-    L = lab[..., 0] * 100.0 / 255.0
-    B = lab[..., 2] - 128.0
     rows = np.arange(H)[:, None]
-    roi = (cov > 0.02) & comp & (din <= DEPTH) & (rows < yb - DECK_MARGIN)
+    roi = (cov > 0.02) & comp & (din <= DEPTH) & (rows < yb - deck_m)
     cand = roi & (L > prm["L"]) & (B < prm["B"])
     outside = cv2.dilate((cov <= 0.5).astype(np.uint8), np.ones((5, 5), np.uint8)) > 0
     seeds = cand & outside
@@ -99,16 +139,22 @@ def clean(col, cov, prm):
     ids = ids[ids > 0]
     removed = np.isin(cl, ids)
     rim = cv2.dilate(removed.astype(np.uint8), np.ones((3, 3), np.uint8)) > 0
-    removed |= rim & (cov < 0.6) & (rows < yb - DECK_MARGIN)
-    # what the cut leaves as a hairline (the old outline's own partly covered ring, a sliver between two cut pieces) goes
-    # too: an opening (erode then dilate, 2 px) of the matte, only within 6 px of the cut, so no thin true feature is touched
-    near_cut = (cv2.dilate(removed.astype(np.uint8), np.ones((13, 13), np.uint8)) > 0) & (rows < yb - DECK_MARGIN)
+    removed |= rim & (cov < 0.6) & (rows < yb - deck_m)
+    near_cut = (cv2.dilate(removed.astype(np.uint8), np.ones((13, 13), np.uint8)) > 0) & (rows < yb - deck_m)
     kept = ((cov * (~removed)) > 0.3).astype(np.uint8)
     opened = cv2.dilate(cv2.erode(kept, np.ones((5, 5), np.uint8)), np.ones((5, 5), np.uint8)) > 0
     removed |= near_cut & (kept > 0) & ~opened
     new = cov * (~removed)
-    new = np.minimum(cov, cv2.GaussianBlur(new.astype(np.float32), (0, 0), 0.8))
-    return new, removed
+    new = np.minimum(cov, cv2.GaussianBlur(new.astype(np.float32), (0, 0), 0.7))
+    # Gently tame any bright outermost 3 px outline rim on the upper body so H.264 never blooms a pale borderline at night
+    m2 = (new > 0.5).astype(np.uint8)
+    din2 = cv2.distanceTransform(m2, cv2.DIST_L2, 5)
+    w_rim = np.clip((3.5 - din2) / 3.5, 0.0, 1.0) * np.clip((L - 56.0) / 28.0, 0.0, 1.0) * comp * (rows < yb - deck_m) * (new > 0.02)
+    if (w_rim > 0.01).any():
+        lab2 = lab.copy()
+        lab2[..., 0] = np.clip(lab2[..., 0] - w_rim * 24.0, 0, 255)
+        out_col = cv2.cvtColor(lab2.astype(np.uint8), cv2.COLOR_LAB2RGB).astype(np.float32) / 255.0
+    return out_col, new, removed
 
 
 def run(key, check_dir=None):
@@ -130,8 +176,8 @@ def run(key, check_dir=None):
     for k, fr in enumerate(frames(keep, w, h)):
         col = fr[:hh].astype(np.float32) / 255.0
         cov = lin(fr[hh:, :, 1].astype(np.float32) / 255.0)
-        new, removed = clean(col, cov, CLIPS[key])
-        colb = _bleed(col, new, 0.92)
+        new_col, new, removed = clean(col, cov, CLIPS[key])
+        colb = _bleed(new_col, new, 0.92)
         packed = np.concatenate([colb, np.repeat(srgb(new)[..., None], 3, 2)], 0)
         enc.stdin.write((np.clip(packed, 0, 1) * 255 + 0.5).astype(np.uint8).tobytes())
         c = int(removed.sum()); cut_max = max(cut_max, c); cut_sum += c

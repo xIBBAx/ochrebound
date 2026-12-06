@@ -136,8 +136,15 @@ namespace Ochrebound.Game.World
         /// never cut off while they prepare; it is let go once they are ready, if no W came meanwhile).</summary>
         public void Park() { if (phase == Phase.Armed) { parked = true; parkedFor = 0f; enterAt = -1f; } }
 
-        /// <summary>W again: the readied film is theirs once more, its wait counted from now.</summary>
-        public void Rearm() { if (phase == Phase.Armed) { parked = false; armedFor = 0f; enterAt = -1f; } }
+        /// <summary>W again: the readied film is theirs once more, its wait counted from now. If the hour crossed into or
+        /// out of Night while parked, re-arm with the current hour's room films so night never plays a sunlit day room.</summary>
+        public void Rearm()
+        {
+            if (phase != Phase.Armed) return;
+            bool wantNight = GiantDirector.Curfew && nightRest != null && nightRest.Length > 0;
+            if (wantNight != NightVisit) { Arm(); return; }
+            parked = false; armedFor = 0f; enterAt = -1f;
+        }
 
         /// <summary>They are gone into the shade: the room comes up as soon as its first film can play.</summary>
         public void Enter() { if (phase == Phase.Armed) enterAt = Time.unscaledTime; }

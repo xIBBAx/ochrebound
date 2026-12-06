@@ -75,6 +75,7 @@ Shader "Ochrebound/ArchView"
             float _OchreAtmoMotion;
             half4 _OchreHazeColor;
             half4 _OchreSunColor;
+            half _OchreLightning;
             float _OchreRainAmount;     // Silver Overcast's far shower (MountainAtmosphere: 0 in every other hour and on Eco)
             float _OchreVistaRise;      // the High Parapet crane's rise (VistaOverlookZone): planes drop (1 - f) R, so the view shifts by its depth's share
             float4 _OchreCloud;
@@ -142,7 +143,9 @@ Shader "Ochrebound/ArchView"
                     half lowBand = smoothstep(0.74, 0.18, vuv.y);
                     half midRibbon = smoothstep(0.84, 0.52, vuv.y) * smoothstep(0.16, 0.44, vuv.y) * 0.48;
                     half mistAmt = saturate((lowBand * 0.30 + midRibbon * 0.22) * (0.42 + 0.58 * wisp) * _OchreAtmoScale);
-                    half3 mistTint = lerp(_OchreHazeColor.rgb, saturate(_OchreSunColor.rgb * 1.35 + half3(0.36, 0.34, 0.30)), 0.26 * wisp);
+                    half3 dayMist = lerp(_OchreHazeColor.rgb, saturate(_OchreSunColor.rgb * 1.35 + half3(0.36, 0.34, 0.30)), 0.26 * wisp);
+                    half3 nightMist = OchreNightAir(input.worldXY.y, _OchreHazeColor.rgb) * (0.86 + 0.18 * wisp);
+                    half3 mistTint = lerp(dayMist, nightMist, _OchreNight);
                     c = lerp(c, mistTint, mistAmt);
                 }
                 // Silver Overcast: showers falling in the far valley, drawn in the view's own space (q), so a shaft slides behind
@@ -181,13 +184,17 @@ Shader "Ochrebound/ArchView"
                     half shade = smoothstep(0.42, 0.7, n);
                     c *= 1.0 + _CloudShadow * (1.0 - _OchreCloudCut) * (1.0 - _ViewFade) * (0.3 - shade);
                 }
-                // at night the valley behind the arcade is moonlit, and from the street (through the far aqueduct) it sinks
-                // into the night sky's own air at its height as far as the far range does (5 Dec 2026, round 3: through the
-                // arches it stayed a bright daylight valley). On the High Parapet it is part of the painted view itself (the
-                // town below it is lit by the same moon, not by air): moonlight only, so the two meet without a seam
-                // (_OchreNightStreet: NightOfTheBasin, 0 on the parapet). Both terms are 0 by day: the view exactly as it was
-                c = lerp(c, OchreMoonlit(c), 0.8 * _OchreNight);
-                c = lerp(c, OchreNightAir(input.worldXY.y, _OchreHazeColor.rgb), 0.62 * _OchreNight * _OchreNightStreet);
+                // At night the valley behind the aqueduct arches sinks into deep moonlit midnight air both from the street
+                // AND on the High Parapet (never bright baby-blue daylight behind the King and Queen's robes). Distant sheet
+                // lightning briefly reveals the misty mountain silhouettes through the stone arcade. 0 by day: exact identity.
+                if (_OchreNight > 0.0)
+                {
+                    half3 nAir = OchreNightAir(input.worldXY.y, _OchreHazeColor.rgb);
+                    c = lerp(c, OchreMoonlit(c) * 0.72, 0.90 * _OchreNight);
+                    half airShare = lerp(0.56, 0.68, _OchreNightStreet);
+                    c = lerp(c, nAir, airShare * _OchreNight);
+                    c += half3(0.14, 0.19, 0.30) * (_OchreLightning * _OchreNight * smoothstep(0.10, 0.85, vuv.y));
+                }
                 return half4(ToLinear(c), lit.a);
             }
             ENDHLSL

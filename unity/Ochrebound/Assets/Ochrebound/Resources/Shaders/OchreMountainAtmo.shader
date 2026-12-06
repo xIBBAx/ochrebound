@@ -55,8 +55,10 @@ Shader "Hidden/Ochrebound/MountainAtmo"
             half4 _OchreSunColor;
             half4 _OchreHazeColor;
             half _OchreNight;       // SceneLighting's night weight (0 by day: exact identity)
-            // moonlit cloud: the same forms, three stops down and blue (linear multiply)
-            #define OCHRE_NIGHT_CLOUD(col) ((col) * lerp(half3(1.0, 1.0, 1.0), half3(0.16, 0.19, 0.30), _OchreNight))
+            half _OchreLightning;   // NightStorm distant sheet lightning pulse (0..1; 0 by day)
+            float _OchreLightningX; // World x of active distant storm cell
+            // Deep storm-indigo clouds in LINEAR space (0.022..0.072 linear = dark brooding sRGB ~0.16..0.29, never chalky grey)
+            #define OCHRE_NIGHT_CLOUD(col) ((col) * lerp(half3(1.0, 1.0, 1.0), half3(0.020, 0.030, 0.074), _OchreNight))
             half _OchreHazeShift;
             half4 _OchreShCool;
             float4 _OchreCloud;
@@ -163,9 +165,19 @@ Shader "Hidden/Ochrebound/MountainAtmo"
                 col = saturate(col + sunTarget * (sunTop * _SunRim * 0.05));
                 // Melt lower base gently into distant valley haze color so mist hugs mountain saddles organically
                 half baseMask = smoothstep(0.55, 0.0, uv.y) * _BaseHaze;
-                col = lerp(col, lerp(_OchreHazeColor.rgb, half3(0.86, 0.80, 0.72), 0.30), baseMask * 0.42);
+                half3 valleyCol = lerp(_OchreHazeColor.rgb, half3(0.86, 0.80, 0.72), 0.30 * (1.0 - _OchreNight));
+                col = lerp(col, valleyCol, baseMask * 0.42);
 
-                return half4(OCHRE_NIGHT_CLOUD(col), saturate(a));
+                half3 outCol = OCHRE_NIGHT_CLOUD(col);
+                if (_OchreNight > 0.001)
+                {
+                    // Distant sheet lightning illuminates nearby storm-cloud bellies & ridges in cold silver-indigo
+                    half stormProx = exp(-abs(i.worldXY.x - _OchreLightningX) * 0.045);
+                    half edgeTrans = saturate((1.0 - tex.a * 0.55) * (0.45 + 0.55 * sunTop));
+                    outCol += half3(0.09, 0.13, 0.24) * (_OchreLightning * _OchreNight * (0.35 + 0.65 * stormProx) * edgeTrans);
+                    a *= lerp(1.0, 0.78, _OchreNight);
+                }
+                return half4(outCol, saturate(a));
             }
             ENDHLSL
         }

@@ -33,6 +33,19 @@ namespace Ochrebound.Game.World
         [Tooltip("The night sky's colour (display) at 0, 0.55, 0.85 and 1 of the wash's height (read from night_wash.png by " +
                  "the builder): far things fade at night into the sky behind them (Shaders/NightAir.hlsl)")]
         public Color[] AirStops;
+        [Tooltip("The street plates whose trees and ironwork hold painted daylight sky: each plate's night paint (the sky taken " +
+                 "out, tools/art/night_sky_cut.py), swapped in by WorldLit with the night's weight")]
+        public PlateNight[] PlateSkies;
+
+        /// <summary>One plate's night paint: an atlas of up to three boxes of the plate (plate uv x0, y0, x1, y1) and where
+        /// each sits in the atlas (atlas uv).</summary>
+        [System.Serializable]
+        public sealed class PlateNight
+        {
+            public SpriteRenderer Plate;
+            public Texture2D Atlas;
+            public Vector4[] Cuts, At;
+        }
 
         [Header("The town's warm lights (fade in with the night; candles flicker)")]
         public SpriteRenderer[] Glows;
@@ -91,13 +104,17 @@ namespace Ochrebound.Game.World
         float[] commaDayA;                   // the press's Comma's authored alphas (the night only ever scales them)
         SpriteRenderer[] retireSr, retireStill;
         float[] retireA, retireStillA;      // their authored alphas: by day exactly these (the night only ever scales them)
-        float[] quietRate, quietGlow; ParticleSystemRenderer[] quietR; MaterialPropertyBlock mpb;
+        float[] quietRate, quietGlow; ParticleSystemRenderer[] quietR; Color[] quietColor; MaterialPropertyBlock mpb;
         static readonly int IntensityId = Shader.PropertyToID("_Intensity");
+        static readonly int BaseColorId = Shader.PropertyToID("_Color");
         SpriteRenderer[][] dayRenderers;
         float[][] dayAlpha;
         float lastApplied = -1f, nextStreak = -1f, streakT = -1f, streakSpeed = 1f, skyCheckedAt = -1e9f, moonShow = 1f;
         MaterialPropertyBlock moonMpb;
         static readonly int PhaseId = Shader.PropertyToID("_Phase"), MoonWorldId = Shader.PropertyToID("_OchreMoonWorld");
+        static readonly int NightTexId = Shader.PropertyToID("_NightTex");
+        static readonly int[] NightCutIds = { Shader.PropertyToID("_NightCut0"), Shader.PropertyToID("_NightCut1"), Shader.PropertyToID("_NightCut2") };
+        static readonly int[] NightAtIds = { Shader.PropertyToID("_NightAt0"), Shader.PropertyToID("_NightAt1"), Shader.PropertyToID("_NightAt2") };
         static readonly int AirYId = Shader.PropertyToID("_OchreNightAirY"), NightStreetId = Shader.PropertyToID("_OchreNightStreet"), SkyOriginId = Shader.PropertyToID("_OchreSkyOrigin");
         static readonly int[] AirIds = { Shader.PropertyToID("_OchreNightAir0"), Shader.PropertyToID("_OchreNightAir1"), Shader.PropertyToID("_OchreNightAir2"), Shader.PropertyToID("_OchreNightAir3") };
         float[] groupLife;
@@ -154,7 +171,7 @@ namespace Ochrebound.Game.World
                 for (int k = 0; k < dayRenderers[i].Length; k++) dayAlpha[i][k] = dayRenderers[i][k].color.a;
             }
             int q = Quiet != null ? Quiet.Length : 0;
-            quietRate = new float[q]; quietGlow = new float[q]; quietR = new ParticleSystemRenderer[q];
+            quietRate = new float[q]; quietGlow = new float[q]; quietR = new ParticleSystemRenderer[q]; quietColor = new Color[q];
             for (int i = 0; i < q; i++)
             {
                 if (Quiet[i] == null) continue;
@@ -162,11 +179,39 @@ namespace Ochrebound.Game.World
                 quietR[i] = Quiet[i].GetComponent<ParticleSystemRenderer>();
                 var m = quietR[i] != null ? quietR[i].sharedMaterial : null;
                 quietGlow[i] = m != null && m.HasProperty(IntensityId) ? m.GetFloat(IntensityId) : -1f;
+                quietColor[i] = m != null && m.HasProperty(BaseColorId) ? m.GetColor(BaseColorId) : Color.white;
             }
             int ng = GroupLives != null ? GroupLives.Length : 0;
             groupLife = new float[ng]; for (int i = 0; i < ng; i++) groupLife[i] = 1f;
             ReadSky();
+            BindPlateSkies();
             Apply(SceneLighting.Night, true);
+        }
+
+        /// <summary>Each plate's night paint onto its renderer (its own property block, beside the mip bias and the facade
+        /// relief, which read theirs first as this does). The atlas is filtered as its plate is (a painted plane: trilinear,
+        /// half a mip sharper, ParallaxLayer's own rule; a smaller sprite: its own filter), so the swap never shows a seam.</summary>
+        void BindPlateSkies()
+        {
+            if (PlateSkies == null) return;
+            var block = new MaterialPropertyBlock();
+            foreach (var p in PlateSkies)
+            {
+                if (p == null || p.Plate == null || p.Atlas == null) continue;
+                var pt = p.Plate.sprite != null ? p.Plate.sprite.texture : null;
+                bool plane = pt != null && pt.width >= 2048 && pt.mipmapCount > 1;
+                p.Atlas.filterMode = plane ? FilterMode.Trilinear : (pt != null ? pt.filterMode : FilterMode.Bilinear);
+                p.Atlas.mipMapBias = plane ? ParallaxLayer.PlateMipBias : (pt != null ? pt.mipMapBias : 0f);
+                p.Plate.GetPropertyBlock(block);
+                block.SetTexture(NightTexId, p.Atlas);
+                for (int k = 0; k < 3; k++)
+                {
+                    bool has = p.Cuts != null && p.At != null && k < p.Cuts.Length && k < p.At.Length;
+                    block.SetVector(NightCutIds[k], has ? p.Cuts[k] : Vector4.zero);
+                    block.SetVector(NightAtIds[k], has ? p.At[k] : Vector4.zero);
+                }
+                p.Plate.SetPropertyBlock(block);
+            }
         }
 
         // ---- tonight's sky: the real moon and the real meteor showers --------------------------------------------------
@@ -369,10 +414,15 @@ namespace Ochrebound.Game.World
                         continue;
                     }
                     em.rateOverTimeMultiplier = quietRate[i] * Mathf.Lerp(1f, keep, w);
-                    if (quietGlow[i] >= 0f && quietR[i] != null)
-                    {   // additive smoke would glow like a lamp in the dark: it dims with the moonlight
+                    if (quietR[i] != null)
+                    {   // chimney smoke dims into quiet dark nocturnal slate wisps (never bright white daytime puffs against midnight sky)
                         mpb ??= new MaterialPropertyBlock();
-                        quietR[i].GetPropertyBlock(mpb); mpb.SetFloat(IntensityId, quietGlow[i] * Mathf.Lerp(1f, keep * 0.5f, w)); quietR[i].SetPropertyBlock(mpb);
+                        quietR[i].GetPropertyBlock(mpb);
+                        if (quietGlow[i] >= 0f) mpb.SetFloat(IntensityId, quietGlow[i] * Mathf.Lerp(1f, keep * 0.45f, w));
+                        var dc = quietColor[i];
+                        var nc = new Color(dc.r * 0.28f, dc.g * 0.34f, dc.b * 0.50f, dc.a * 0.42f);
+                        mpb.SetColor(BaseColorId, Color.Lerp(dc, nc, w));
+                        quietR[i].SetPropertyBlock(mpb);
                     }
                 }
         }

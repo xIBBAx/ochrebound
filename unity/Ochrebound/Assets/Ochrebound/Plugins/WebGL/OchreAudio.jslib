@@ -65,13 +65,19 @@ mergeInto(LibraryManager.library, {
         var rustleGain = ctx.createGain(); rustleGain.gain.value = 0;
         var hearthLp = ctx.createBiquadFilter(); hearthLp.type = "lowpass"; hearthLp.frequency.value = 190; hearthLp.Q.value = 0.8;
         var hearthGain = ctx.createGain(); hearthGain.gain.value = 0;
+        // Soft night rain bed (band-passed crisp patter + high mist hiss, silent by day, swells gently at Night)
+        var rainBp = ctx.createBiquadFilter(); rainBp.type = "bandpass"; rainBp.frequency.value = 1450; rainBp.Q.value = 0.55;
+        var rainHp = ctx.createBiquadFilter(); rainHp.type = "highpass"; rainHp.frequency.value = 720; rainHp.Q.value = 0.7;
+        var rainGain = ctx.createGain(); rainGain.gain.value = 0;
         windSrc.connect(windBp); windBp.connect(windGain); windGain.connect(dest);
         windSrc.connect(rustleBp); rustleBp.connect(rustleGain); rustleGain.connect(dest);
         windSrc.connect(hearthLp); hearthLp.connect(hearthGain); hearthGain.connect(dest);
+        windSrc.connect(rainHp); rainHp.connect(rainBp); rainBp.connect(rainGain); rainGain.connect(dest);
         windSrc.start();
         s = ctx.__ochreScape = {
           buf: buf, dest: dest, windBp: windBp, windGain: windGain,
-          rustleBp: rustleBp, rustleGain: rustleGain, hearthGain: hearthGain, nextBird: ctx.currentTime + 6
+          rustleBp: rustleBp, rustleGain: rustleGain, hearthGain: hearthGain,
+          rainBp: rainBp, rainGain: rainGain, nextBird: ctx.currentTime + 6
         };
       }
       var now = ctx.currentTime, active = paused ? 0 : Math.max(0, Math.min(1, masterGain));
@@ -83,11 +89,16 @@ mergeInto(LibraryManager.library, {
       var baseHz = (240 + w * 180 + hourShift) * (1 - 0.34 * intimate);
       var wGain = active * Math.min(0.085, w * 0.036) * (1 - 0.35 * intimate) * (hourIndex === 3 ? 0.85 : hourIndex === 4 ? 0.6 : 1.0);
       var rGain = active * Math.max(0, (w - 0.85) * 0.014) * (1 - 0.55 * intimate);
-      var hGain = active * Math.max(0, Math.min(1, hearthNear)) * (hourIndex === 2 ? 0.026 : 0.015) * (1 - 0.25 * intimate);
+      var hGain = active * Math.max(0, Math.min(1, hearthNear)) * (hourIndex === 2 ? 0.026 : hourIndex === 4 ? 0.024 : 0.015) * (1 - 0.25 * intimate);
+      var rainLvl = hourIndex === 4 ? active * 0.032 * (0.78 + 0.22 * Math.min(1.2, w)) * (1 - 0.45 * intimate) : 0;
       s.windBp.frequency.setTargetAtTime(Math.max(120, Math.min(1400, baseHz)), now, 0.22);
       s.windGain.gain.setTargetAtTime(wGain, now, 0.22);
       s.rustleGain.gain.setTargetAtTime(rGain, now, 0.25);
       s.hearthGain.gain.setTargetAtTime(hGain, now, 0.25);
+      if (s.rainGain) {
+        s.rainBp.frequency.setTargetAtTime(1350 + w * 220 - intimate * 360, now, 0.30);
+        s.rainGain.gain.setTargetAtTime(rainLvl, now, 0.45);
+      }
       // Distant morning birdsong shimmer (Early Morning only, gentle far-valley 2-note phrase every 10-16 s)
       if (!paused && active > 0.05 && hourIndex === 1 && now >= s.nextBird) {
         s.nextBird = now + 10 + Math.random() * 7;
@@ -128,6 +139,44 @@ mergeInto(LibraryManager.library, {
       g.gain.exponentialRampToValueAtTime(0.0001, now + dur);
       src.connect(flt); flt.connect(g); g.connect(s.dest);
       src.start(now, Math.random() * 3.5, dur + 0.02);
+    } catch (e) { /* audio context unavailable */ }
+  },
+  // Distant rolling mountain-basin thunder (NightStorm): deep sub-bass rumble + echoing canyon tail, panned gently
+  // toward the storm cell behind the aqueduct. Zero external audio downloads, strictly obeys master/ambience gain & pause muffle.
+  OchreThunderRoll: function (strength, pan, gain) {
+    try {
+      if (typeof WEBAudio === "undefined" || !WEBAudio.audioContext) return;
+      var ctx = WEBAudio.audioContext;
+      if (ctx.state !== "running" || !ctx.__ochreScape || gain <= 0.002) return;
+      var s = ctx.__ochreScape, now = ctx.currentTime;
+      var amp = Math.max(0, Math.min(1, strength)) * Math.max(0, Math.min(1, gain)) * 0.26;
+      if (amp <= 0.001) return;
+      var out = s.dest;
+      if (typeof ctx.createStereoPanner === "function") {
+        var pn = ctx.createStereoPanner();
+        pn.pan.value = Math.max(-0.8, Math.min(0.8, pan));
+        pn.connect(s.dest);
+        out = pn;
+      }
+      // Primary low canyon roll (46-110 Hz) + distant rolling echo 0.9 s later
+      var layers = [
+        { delay: 0.00, dur: 4.4, hzStart: 135, hzEnd: 52, q: 1.3, vol: amp },
+        { delay: 0.78, dur: 3.9, hzStart: 92,  hzEnd: 42, q: 1.1, vol: amp * 0.62 }
+      ];
+      for (var k = 0; k < layers.length; k++) {
+        var L = layers[k];
+        var src = ctx.createBufferSource(); src.buffer = s.buf; src.loop = true;
+        var lp = ctx.createBiquadFilter(); lp.type = "lowpass"; lp.Q.value = L.q;
+        lp.frequency.setValueAtTime(L.hzStart, now + L.delay);
+        lp.frequency.exponentialRampToValueAtTime(L.hzEnd, now + L.delay + L.dur);
+        var g = ctx.createGain();
+        g.gain.setValueAtTime(0.0001, now + L.delay);
+        g.gain.linearRampToValueAtTime(L.vol, now + L.delay + 0.42);
+        g.gain.exponentialRampToValueAtTime(L.vol * 0.48, now + L.delay + 1.65);
+        g.gain.exponentialRampToValueAtTime(0.0001, now + L.delay + L.dur);
+        src.connect(lp); lp.connect(g); g.connect(out);
+        src.start(now + L.delay, Math.random() * 2.5, L.dur + 0.08);
+      }
     } catch (e) { /* audio context unavailable */ }
   },
 });

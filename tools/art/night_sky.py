@@ -42,13 +42,15 @@ def smooth_noise(h, w, scale, octaves=4):
 
 
 # 1. The night wash: 1024 x 512, stretched across the sky's width (tiles horizontally: the grain wraps)
-WASH_GAIN = 1.3
+# Deep midnight Prussian zenith into stormy indigo horizon so the whole night reads as midnight (not dusk/evening)
+# while keeping mountain silhouettes and distant giants legible (NightAir.hlsl samples these exact stops).
+WASH_GAIN = 1.0
 H, W = 512, 1024
 y = np.linspace(0, 1, H)[:, None]                                  # 0 top .. 1 horizon
-top = np.array([0.043, 0.067, 0.157])                              # obsidian Prussian blue
-mid = np.array([0.082, 0.118, 0.247])                              # midnight blue
-low = np.array([0.157, 0.149, 0.235])                              # indigo charcoal
-hor = np.array([0.247, 0.200, 0.235])                              # the town's warm umber glow on the haze
+top = np.array([0.020, 0.032, 0.088])                              # obsidian midnight Prussian
+mid = np.array([0.048, 0.072, 0.165])                              # deep nocturnal indigo
+low = np.array([0.095, 0.112, 0.205])                              # stormy slate-indigo
+hor = np.array([0.148, 0.140, 0.215])                              # faint basin mist on the horizon
 t1 = np.clip(y / 0.55, 0, 1)[..., None]
 t2 = np.clip((y - 0.55) / 0.30, 0, 1)[..., None]
 t3 = np.clip((y - 0.85) / 0.15, 0, 1)[..., None]
@@ -56,11 +58,10 @@ col = top * (1 - t1) + mid * t1
 col = col * (1 - t2) + low * t2
 col = col * (1 - t3) + hor * t3
 col = np.broadcast_to(col, (H, W, 3)).copy()
+# Tileable horizontal gouache cloud grain (seamless wrap across Plane L0)
 grain = smooth_noise(H, W, 64) - 0.5
 fine = smooth_noise(H, W, 6, 2) - 0.5
-col *= (1 + 0.10 * grain[..., None] + 0.035 * fine[..., None])
-# a moonlit sky, a third lighter than the first night's (5 Dec 2026, round 3): the far range, the far city and the giants
-# now fade at night into this very colour (Shaders/NightAir.hlsl), so it is the night's air as well as its sky
+col *= (1 + 0.12 * grain[..., None] + 0.04 * fine[..., None])
 col *= WASH_GAIN
 wash = np.dstack([col, np.ones((H, W), np.float32)])
 save('night_wash.png', wash)
@@ -126,10 +127,13 @@ save('streak.png', np.dstack([sc, sa]))
 
 
 # 5. A soft round light, 128 x 128, white (tinted where used)
+# Smooth radial taper ensures alpha reaches exact 0 before the quad border (eliminating box-edge bands under halation).
 S = 128
 yy, xx = np.mgrid[0:S, 0:S].astype(np.float32)
 d = np.hypot(xx - S / 2 + 0.5, yy - S / 2 + 0.5) / (S / 2)
-ga = np.clip(np.exp(-(d / 0.42) ** 2) * 0.9 + np.exp(-(d / 0.85) ** 2) * 0.25 - 0.02, 0, 1) * (d < 1)
+taper = np.clip((1.0 - d) / 0.22, 0.0, 1.0)
+taper = taper * taper * (3.0 - 2.0 * taper)
+ga = np.clip(np.exp(-(d / 0.42) ** 2) * 0.9 + np.exp(-(d / 0.85) ** 2) * 0.25, 0, 1) * taper
 save('glow.png', np.dstack([np.ones((S, S)), np.ones((S, S)), np.ones((S, S)), ga]))
 
 # 6. A vertical fade, 16 x 256, white (tinted where used): alpha 0 at the top to 1 at the bottom, eased
