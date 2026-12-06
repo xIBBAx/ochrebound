@@ -34,7 +34,7 @@ Shipping a multi-plane, hand-illustrated 2D game at native desktop sharpness ins
 </p>
 
 ### 1. Streaming Raw `.wasm` Behind the Opening Film (`30.8 s → 3.0 s`)
-- Instead of blocking download until after the teaser ends, the web shell (`tools/web/webgl_living.html`) begins fetching the raw `.wasm` binary (`22.4 MB`, compiled with `Il2CppCodeGeneration.OptimizeSize` and `DiskSizeLTO` down from `44.6 MB`) and 14 gzip-9 `.data` parts (`≤ 24 MiB` each, matching Cloudflare Workers Static Assets per-file limits and cached per content hash) while the sixty-second teaser plays.
+- Instead of blocking download until after the teaser ends, the web shell (`tools/web/webgl_living.html`) begins fetching the raw `.wasm` binary (`22.4 MB`, compiled with `Il2CppCodeGeneration.OptimizeSize` and `DiskSizeLTO` down from `44.6 MB`) and 15 gzip-9 `.data` parts (`≤ 24 MiB` each, matching Cloudflare Workers Static Assets per-file limits and cached per content hash) while the sixty-second teaser plays.
 - `WebAssembly.instantiateStreaming` runs in the background so post-film waiting shrinks to **~3.0 seconds** on warm or fast visits.
 
 ### 2. NPOT-m4 BC7 VRAM Budgeting (`96.5 MB → 19.7 MB`)
@@ -63,9 +63,11 @@ Shipping a multi-plane, hand-illustrated 2D game at native desktop sharpness ins
 
 | Shader | Role |
 | :--- | :--- |
-| `WorldLit.shader` | Lit 2D painted planes with per-plane value bands, aerial valley mist, and URP 2D normal-mapped hearth bounce |
+| `WorldLit.shader` | Lit 2D painted planes with per-plane value bands, aerial valley mist, nocturnal Purkinje cooling (`NightVision.hlsl`), and URP 2D normal-mapped hearth bounce |
+| `GiantLit.shader` | Stacked Top/Bottom RGB+Alpha video giant shader with strict `1.5 * _VideoTexel` midline UV clamping, depth-matched `NightAir.hlsl` sky haze, and 2.5D Titan relief parallax behind Unity's real 4K stone piers |
+| `NightVision.hlsl`, `NightAir.hlsl`, `NightMoon.shader`, `OchreNightRain.shader` | Luminous midnight Purkinje moonlight cooling (`_OchreNight == 0` exact daytime identity), real-phase NASA LRO lunar disk, sky-matched distance mist, and drifting periwinkle valley mist ribbons |
 | `FacadeRelief.hlsl` & `RevealedFace.hlsl` | Single-plane multiplane ray-march for the four recessed architectural openings with coursing albedo, runoff, damp, and soot |
-| `CinemaPrint.shader` | Final screen-space film print: narrow non-clipping halation, pinned density curve, 24 fps highlight-faded grain, and giant-laugh shadow |
+| `CinemaPrint.shader` | Final screen-space film print: narrow non-clipping halation (tightened at night for warm lamps only), pinned density curve, 24 fps highlight-faded grain, and giant-laugh shadow |
 | `OchreStitchHusk.shader` & `OchreStitchInk.shader` | Frame-0 two-pass charcoal afterimage husks and tapered indigo-black lightning seam for `StitchInk` |
 | `SpriteLitDye.shader` | Four-tap filtered value-transfer cloth recolouring using RG16 paint-class + ink-coverage masks so pen lines are never tinted |
 | `ShadowCoverage` & `ShadowComposite` | Single merged shadow pass so overlapping figure shadows never double-darken |
@@ -78,11 +80,11 @@ We keep exact provenance between what runs automatically in GitHub Actions and w
 
 | Suite | Where It Runs | Scope & Verified Result |
 | :--- | :--- | :--- |
-| **GitHub Actions (`checks.yml`)** | Automated on every push & PR to `main` | `copy_audit.py` (`950` lines, `0` findings), `arabic_plates.py --check` (`8/8` current), `node tools/web/tier_check.mjs` (`26/26` JS↔C# tier parity). *(GameCI Unity runner activates only when `UNITY_LICENSE` secrets are configured; otherwise skipped cleanly.)* |
-| **Documentation Media Audit** | Local (`python3 -I tools/qa/docs_media_audit.py`) | Verifies all `README.md` + `docs/archive/*.md` links, alt text, image integrity, zero LFS pointers in `docs/media/`, zero duplicates, size limits, manifest parity, and public-hygiene rules. |
-| **Unity EditMode Tests** | Local (`tools/unity.sh test edit`) | `156/156` passing (`Ochrebound.Core`, `SettingsDomain`, `HardwareTier`, `ControlsRebind`, `SaveHardening`, `CinemaPrint`, `StitchHusk`). |
-| **Unity PlayMode & Live Street Tests** | Local Unity Editor | `RebindingStitchKey`, `EachSettingTouchesOnlyItsOwnDomain`, `OnlyTheRecessesMoveAndTheWallsStayPut`, stair/arch reversal tests. |
-| **Live Production Web E2E** | Local real-GPU Chrome against `ochrebound.ibrahimsultan.com` | `17/17` loader sandbox checks, `13/13` live control-rebind checks + bidirectional Unity↔`localStorage` sync, `12/12` mobile gate checks, GPU-ring `StitchInk` captures, and `0` console/page errors across full street traversal. |
+| **GitHub Actions (`checks.yml`)** | Automated on every push & PR to `main` | `copy_audit.py` (`0` findings), `docs_media_audit.py` (`0` findings), `arabic_plates.py --check` (`8/8` current), `node tools/web/tier_check.mjs` (`26/26` JS↔C# tier parity). *(GameCI Unity runner activates when `UNITY_LICENSE` secrets are configured; otherwise skipped cleanly.)* |
+| **Chroma Giant Matte QA** | Local (`tools/art/giant_matte.py qa`) | Generates 4-panel active-motion inspection sheets across all 15 chroma-screen giant and Titan clips (`border_px == 0`, strict green/magenta despill, 10 px RGB dilation, real 4K stone arch occlusion). |
+| **Unity EditMode Tests** | Local (`tools/unity.sh test edit`) | `173/173` passing (`Ochrebound.Core`, `NightModeTests`, `SettingsDomain`, `HardwareTier`, `ControlsRebind`, `SaveHardening`, `CinemaPrint`, `StitchHusk`). |
+| **Unity PlayMode & Live Street Tests** | Local Unity Editor | `45/45` passing (`5/5` `StitchFrameTests` + `40/40` `LiveStreetTests`, including `NightFallsOnTheWholeStreetAndTheDayComesBackWhole`, `RebindingStitchKey`, `EachSettingTouchesOnlyItsOwnDomain`, `OnlyTheRecessesMoveAndTheWallsStayPut`, stair/arch reversal tests). |
+| **Real-GPU WebGL E2E** | Local real-GPU Chrome against WebGL build | `17/17` loader sandbox checks, `12/12` mobile gate checks, `0` console/page errors across High and Eco Night/Day street walks, Home round-trip, High Parapet active-motion bursts, and rapid Stitch chains. |
 
 ---
 

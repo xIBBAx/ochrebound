@@ -1,7 +1,7 @@
 # Street props along the children's lane (audit, 27 Nov 2026)
 
 Owner steer (27 Nov): "curve around the props, step behind the deep ones (the well, crates, carts, stalls), real
-occlusion, no clipping". Audited on the 22 street stills (`D:\ochrebound-tools\um\live\shots\fresh9`, cams 7.6-54.4 m,
+occlusion, no clipping". Audited on the 22 street stills (`<tools-dir>/um/live/shots/fresh9`, cams 7.6-54.4 m,
 lane band sheets in the session scratchpad) and on the painted planes.
 
 What the paintings are: in Panels 2-4 the street is a narrow paved walkway along the aqueduct's deck. The children's lane
@@ -38,7 +38,7 @@ and jumps are untouched, and nothing collides with the well (no collider: no sna
 
 Checked on production (27 Nov 2026, Workers 70902c99 = 04162ffc, the owner's Chrome, headed, GPU): one continuous walk
 east through all four panels and back west, a frame every ~150 ms (542 frames, 0 console errors, 0 failed requests;
-`/mnt/d/ochrebound-tools/winnode/prop_strips.js` + `prop_strips.py`, strips in `winnode/out/prod_props_7090`). Every
+`<tools-dir>/winnode/prop_strips.js` + `prop_strips.py`, strips in `winnode/out/prod_props_7090`). Every
 prop in the table above stays where the table says: the children pass in front of every shop, stall, stair and kiln
 (their lane is the walkway's front edge, so nothing of those can overlap them), and behind the well's rim, base and
 posts both ways; a jump at the well from behind it lands back on the curved lane (`well_proof.js ... jump 20200`,

@@ -30,9 +30,9 @@ Sometimes, when the children stop in their line of sight, a giant turns and laug
 
 A figure the size of a hill, standing behind a stone arcade and in front of a mountain, is a depth problem in every frame. The project's rules for the colossi came from real failures:
 
-- **Stay behind the stone.** An early King walked straight through the arcade piers. The fix locked his matte inside the arcade and painted him a solid lower robe that lives behind the arches.
-- **Never cut flat.** No colossus silhouette may end in a hard straight edge where a frame or a plane boundary would cut it. Every giant carries an unclipped margin of 460 pixels so a raised basket, ewer or fan always has room, and an automated audit checks every frame of every loop for flat cuts.
-- **Haze belongs to distance.** A dark cloud and a raised arm that once rolled in front of the rooftops were rejected outright. Titans sit in the mountains' own haze, behind the aqueducts.
+- **Stay behind the real 4K stone.** An early King walked straight through the arcade piers, and later baked-background motion loops risked subtle pillar drift around moving limbs. Every moving King, Queen, and Titan clip is now generated on an isolated flat chroma screen (`#00FF00` or `#FF00FF`), despilled offline with 10 px RGB edge dilation (`tools/art/giant_matte.py`), packed into stacked RGB+Alpha video (`border_px == 0`, strict midline UV clamping in `GiantLit.shader`), and placed strictly behind Unity's real punched 4K stone aqueduct piers (`sortingOrder -84` behind `Plane L2` `-83..-80`).
+- **Never cut flat.** No colossus silhouette may end in a hard straight edge where a frame or a plane boundary would cut it. Every giant carries generous unclipped chroma margin so raised baskets, ewers, fans, and billowing robes stay complete, and an automated audit enforces zero border clipping.
+- **Haze belongs to distance.** A dark cloud and a raised arm that once rolled in front of the rooftops were rejected outright. Titans sit in the mountains' own haze behind the aqueducts, matched to the night sky at height (`NightAir.hlsl`).
 
 <Frame caption="Rejected: an early King loop walking through the stone piers. This exact frame triggered the audit of every giant asset.">
   <img src="/media/prototypes/anim_rejected_king_arcade.gif" alt="Rejected animation of the King clipping through the aqueduct arches in front of the railing." width="560" height="315" loading="lazy" decoding="async" />
@@ -40,7 +40,16 @@ A figure the size of a hill, standing behind a stone arcade and in front of a mo
 
 ## Seen from the top
 
-From the High Parapet all four are in one frame, with a highland airship passing between them at dusk.
+From the High Parapet all four colossi share one frame, spanning both aqueduct tiers by day and keeping slow nocturnal vigil beneath the crescent moon at night.
+
+<Columns cols={2}>
+  <Frame caption="The High Parapet in Golden Afternoon: full two-tier King and Queen behind the punched 4K stone piers.">
+    <img src="/media/day_parapet_giants.jpg" alt="The High Parapet in Golden Afternoon with the laughing King and fruit-bearing Queen towering behind both stone aqueduct tiers." width="1440" height="810" loading="lazy" decoding="async" />
+  </Frame>
+  <Frame caption="The High Parapet at Night of the Basin: all four colossi under moonlight above fifty-five candlelit valley windows.">
+    <img src="/media/night_parapet_r7.jpg" alt="The High Parapet at Night of the Basin beneath a starry sky and centered crescent moon with all four colossi keeping watch." width="1440" height="810" loading="lazy" decoding="async" />
+  </Frame>
+</Columns>
 
 <Frame caption="The High Parapet at amber dusk.">
   <img src="/media/world/vista_high_parapet_dusk.jpg" alt="The High Parapet at amber dusk with an airship passing Orom-Bael while the Queen fans herself beside the Eastern Scar." width="1400" height="788" loading="lazy" decoding="async" />

@@ -8,11 +8,11 @@ Build, art-pipeline, animation, web-packaging, and automated QA scripts for Ochr
 | :--- | :--- | :--- |
 | `tools/web/` | WebGL static shell (`webgl_living.html`), site packager, GPU tier parity, loader sandbox, and `detect-gpu` benchmarks | `webgl_site.py`, `tier_check.mjs`, `loader_check.cjs`, `menu/tiers.js`, `menu/acrobat.js` |
 | `tools/qa/` | Automated checks for docs/media/links/meta, player copy, motion curves, dyes, typography, border clipping, and release builds | `docs_media_audit.py`, `copy_audit.py`, `motion_gate.py`, `dye_check.py`, `type_check.py`, `border_clip_audit.py`, `release_check.py` |
-| `tools/art/` | Character paint/pack scripts, six-plane plate processing, `FacadeRelief` maps, acrobat loader generation, and Arabic plates | `arabic_plates.py`, `paint.py`, `pack_unity.py`, `char_pipeline.sh`, `repaint.sh`, `facade_relief.py`, `shadow_tricks.py`, `plate_layers.py` |
+| `tools/art/` | Character paint/pack scripts, six-plane plate processing, `FacadeRelief` maps, isolated chroma-screen giant matting, night sky/moon textures, acrobat loader generation, and Arabic plates | `arabic_plates.py`, `paint.py`, `pack_unity.py`, `char_pipeline.sh`, `repaint.sh`, `facade_relief.py`, `giant_matte.py`, `arch_view.py`, `night_sky.py`, `night_moon.py`, `shadow_tricks.py`, `plate_layers.py` |
 | `tools/anim/` | Procedural locomotion curves, retargeting, and character acting moves (Ishia and Kai) | `locomotion.py`, `ishia_moves.py`, `kai_moves.py`, `retarget.py` |
 | `tools/blender/` | Maquette preparation, rigging, orthographic frame rendering, and world blockout renders | `maquette_prep.py`, `maquette_rig.py`, `render_frames.py`, `render_world.py` |
 | `tools/cinematic/` | Teaser cutting, audio mixing, and opening film assembly | `cut_opening.sh`, `mix_opening.py`, `teaser_cut.py`, `assemble.py` |
-| `tools/audio/` | CC0 foley sourcing and trim helpers | `source_freesound.py`, `trim_sounds.py` |
+| `tools/audio/` | Nocturnal ambience mastering (`night_bed.py`), CC0 foley sourcing, and trim helpers | `night_bed.py`, `source_freesound.py`, `trim_sounds.py` |
 | `tools/installer/` | Windows Inno Setup packaging | `build_installer.sh`, `ochrebound.iss` |
 | `tools/mcp/` | Local Unity editor automation helper | `unity_mcp.py` |
 

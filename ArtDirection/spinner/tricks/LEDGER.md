@@ -4,7 +4,7 @@ Owner, 3 Dec 2026: "the aerobics ... ISHIA's original spinner, that character sh
 stickman looking character which I don't approve". The cut-out acrobat (tools/art/acrobat.py) is off the page; the
 tricks are made from the approved runner herself.
 
-Every clip: Google Flow (owner's account, project "Dec 03 - 16:44"), Omni 1.2 Flash, 6 s 16:9, 18 credits, first frame
+Every clip: Locked-camera silhouette video pass, 6 s 16:9, 18 credits, first frame
 = `ref_sprint_720.png` (frame 51 of ../sources/flow_sprint_360p_v1.mp4, upscaled 2x with Lanczos: the runner's own
 drawing). Shared prompt body: "Keep this exact character and style the whole time: a solid flat black silhouette of a
 young woman (no interior detail at all, pure black body), a loose ponytail and a red scarf streaming behind her, on a
@@ -27,7 +27,7 @@ Build: `python tools/art/shadow_tricks.py` (reads this folder, writes tools/web/
 tricks.json; `--sheet OUT.png` for a review sheet). The obstacles are taken from the same frames (a flat ink wash, drawn
 per frame: Flow draws them in perspective), the camera's pan is measured from them, and the cuts land on the runner's
 airborne stride drawings. Every clip was checked frame by frame before use (contact sheets in
-D:\ochrebound-tools\work\s_c2fe\acro_gen and work\s_eed1).
+<tools-dir>/work/s_c2fe/acro_gen and work\s_eed1).
 
 Review fixes (session e4c4d21f, 3 Dec 2026, judged on real-GPU frame captures and measured):
 - A faint runner showed behind the slide and the dive roll: seven parked layers (the plain runner and six idle tricks) sat

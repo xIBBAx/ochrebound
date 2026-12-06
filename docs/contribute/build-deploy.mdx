@@ -39,10 +39,10 @@ The settings themselves are listed on [Booting behind the film](/web/boot#the-bu
 
 ## 3. The deploy
 
-The game's Worker is configured in `wrangler.jsonc` at the repository root: the Worker `ochrebound`, the custom domain `ochrebound.ibrahimsultan.com`, no `workers.dev` URL and no preview URLs.
+The game's Worker is configured in `wrangler.jsonc` at the repository root: the Worker `ochrebound` routed exclusively to the custom domain `ochrebound.ibrahimsultan.com` (default subdomain and preview URLs disabled, and `account_id` intentionally omitted from the public repo).
 
 ```bash
-npx --yes wrangler@4 deploy --config wrangler.jsonc
+CLOUDFLARE_ACCOUNT_ID=<your-account-id> npx --yes wrangler@4 deploy --config wrangler.jsonc
 ```
 
 ## 4. After every production deploy
@@ -51,7 +51,7 @@ npx --yes wrangler@4 deploy --config wrangler.jsonc
   <Step title="Every asset answers 200">
     Every file in the packaged site (except the headers and ignore files) returns HTTP 200 from the live domain.
   </Step>
-  <Step title="Private paths answer 404">
+  <Step title="Internal deploy paths answer 404">
     Wrangler's cache, `.assetsignore` and `wrangler.jsonc` must not be reachable.
   </Step>
   <Step title="Headers are right">

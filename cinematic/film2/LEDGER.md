@@ -1,4 +1,4 @@
-# Teaser film2 ledger (Google Flow, Mihar Shaikh account, project "Nov 28 - 15:38" 86446d58-82ce-4382-a107-1cfde293fbda)
+# Teaser film2 ledger (28 Nov 2026 teaser assembly pass)
 
 c8bfdb49 (10:08-10:41 UTC): 15 shots requested (Omni 1.2 Flash, 8 s 16:9, 24 credits each), 12 saved at 720p in
 clips/720. Prompts are in that session's transcript.

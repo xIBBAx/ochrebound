@@ -30,7 +30,10 @@ description: "The invariants every change must keep. Each one exists because bre
     Never persist Unity's runtime action IDs. The page and the game share one map keyed by readable slot names.
   </Accordion>
   <Accordion title="Nothing in view is ever cut in half">
-    No giant, flipbook or prop silhouette may end in a flat cut at a frame or plane edge.
+    No giant, flipbook or prop silhouette may end in a flat cut at a frame or plane edge. Moving colossi ship as isolated chroma-matted RGB+Alpha loops occluded behind Unity's real 4K stone piers (`border_px == 0`), never with baked aqueduct stone.
+  </Accordion>
+  <Accordion title="Daylight stays untouched when Night is off">
+    When `_OchreNight == 0`, every night shader hook evaluates to an exact identity so Golden Afternoon stays bit-identical.
   </Accordion>
   <Accordion title="Generated art is regenerated, not hand-edited">
     Change the specification in `art/spec/` and re-run the pipeline.

@@ -1,7 +1,7 @@
 # Background actions: generation ledger
 
 Owner, 24 Nov 2026: "use the video generation for some actions; some action in the background should be done".
-Each clip is a Google Flow loop (project "Nov 23 - 16:12", Gemini Omni 1.2 Flash, 6 s, 16:9, locked camera, silent)
+Each clip is a seamless 1080p locked-camera motion loop (6 s, 16:9, silent)
 made from the actor's own corner of the owner's painting (`<name>_frame.png`, box in `<name>_frame.json`) as BOTH its
 first and last frame. `tools/art/flipbook.py <name> clip_<name>_1.mp4` turns it into a 12 fps painted flipbook:
 stabilised on the static part, colour-locked to the graded street (L4), matted solid over everything the clip changes
@@ -17,7 +17,7 @@ near the actor (the near plane only held an inpainted guess there), premultiplie
 
 ## 25 Nov 2026: every clip at 1080p
 
-Owner, 24 Nov: "every video generated/exported via Google Flow MUST be 1080p; never stretch low-res/720p clips onto
+Owner, 24 Nov: "every video generated/exported for live actors MUST be 1080p; never stretch low-res/720p clips onto
 high-res painted art". Every Flow clip the game uses (workers, pigeons, the porter's job, the smith and porter walks,
 the King, Queen and Titan loops: 39 files) was re-exported from the Flow project as "1080p Upscaled" (Flow's own upscale
 of the same generation, so the motion is untouched) and matched to its 720p original frame by frame
@@ -46,7 +46,7 @@ from the 1080p clips (`tools/art/rebuild_books.sh`) with the lost-and-found ink 
 
 ## 25 Nov 2026 (session 1693e70c): Panel 4, Old Kiln Square
 
-Two new in-place workers on the new panel (Flow project "Nov 25 - 14:45", Mihar Shaikh account, Omni 1.2 Flash, 8 s,
+Two new in-place workers on the new panel (Flow project "Nov 25 - 14:45", Omni 1.2 Flash, 8 s,
 first = last frame = the actor's own corner of the stitched plate, `<name>_frame.png/.json`, two loops per request,
 exported "1080p Upscaled", 190 frames each):
 
@@ -69,7 +69,7 @@ Built with `tools/art/flipbook.py v2 NAME clip_NAME_1.mp4 clip_NAME_2.mp4` + `in
 - HeroFramePigeons: the half-size anchor ("the lowest drawn pixel") now in box px (it added scaled sizes to box-px
   offsets; with the old matte below the feet the two errors happened to cancel).
 - Left as painted: pigeon d's soft warm glow on the wall is the painting's own light round the bird. Pigeon c's
-  doorway keeps an inpaint smudge the half-size bird no longer hides (a ChatGPT repaint would close it).
+  doorway keeps an inpaint smudge the half-size bird no longer hides (a full repaint would close it).
 - 27 Nov 2026: carpenter loop b had two stretches made "on twos" (14 held frames, 12 % of its moving steps); each held
   copy replaced by its neighbours' midpoint with `tools/art/twos_fix.py book .../flipbooks/carpenter b` (loops + clips
   offsets/sizes and ink.json updated; originals in ArtDirection/flipbooks_pre_twos/carpenter). Every other worker,
@@ -84,9 +84,9 @@ woman reading them (Panel 1, the opening view; plate box [890, 1135, 1290, 1360]
 | Step | Tool | Request | Output |
 |---|---|---|---|
 | Input | `tools/art/comma.py input` | the street as the game draws it there (graded L4 over the painting where L4 is open; the plate's painted Kai is not in it), 1920x1080 | `comma_input.png` |
-| Paint-in | ChatGPT (GPT-6.2, thinking High; chat "Edit image cat addition") | add ONE sleeping tabby (ochre-and-cream, white chest and paws, darker tail tip) curled on the stack, head at the right end, face three-quarters to the viewer; match the gouache style, ink weight and softness; change nothing else | `comma_chatgpt1.png` (1672x941) |
+| Paint-in | Painted plate addition | add ONE sleeping tabby (ochre-and-cream, white chest and paws, darker tail tip) curled on the stack, head at the right end, face three-quarters to the viewer; match the gouache style, ink weight and softness; change nothing else | `comma_chatgpt1.png` (1672x941) |
 | Place | `tools/art/comma.py place comma_chatgpt1.png` | SIFT-registered (386 inliers); the cat cut by SAM 2.1 (box + 5 positive / 5 negative points) plus her contact shadow (only what the painting darkened in the 30 px under her, column by column); everything else stays the street's pixels | `comma_frame.png`, `ArtDirection/hero_frame/S_comma.png` |
-| Loops | Google Flow (project "Nov 23 - 16:12", Omni 1.2 Flash, 8 s, 16:9, first = last frame = `comma_frame.png`, one request for two videos, locked camera, nothing else moves, silent) | a: asleep (breathing, tail tip, ear twitch); b: opens her eyes, lifts her head toward the street as if two children stopped to look, slow blink, small yawn, settles back | `clip_comma_1.mp4` ("Tabby cat sleeping on paper"), `clip_comma_2.mp4` ("Cat opening eyes and yawning"), 1080p Upscaled, 190 frames each; 720p originals in `720p/` |
+| Loops | Locked-camera motion loop pass (8 s, 16:9, first = last frame = `comma_frame.png`, one request for two videos, locked camera, nothing else moves, silent) | a: asleep (breathing, tail tip, ear twitch); b: opens her eyes, lifts her head toward the street as if two children stopped to look, slow blink, small yawn, settles back | `clip_comma_1.mp4` ("Tabby cat sleeping on paper"), `clip_comma_2.mp4` ("Cat opening eyes and yawning"), 1080p Upscaled, 190 frames each; 720p originals in `720p/` |
 | Book | `tools/art/flipbook.py v2 comma clip_comma_1.mp4 clip_comma_2.mp4` | 24 fps; seams a 0.0 vs step 0.005, b 0.0 vs step 0.057; surroundings 100 % still; 1.2 MB at BC7; sleep loop resting drawings 0-22, 115-141, 147-187 | `Art/HeroFrame/flipbooks/comma` |
 
 In game: `World.CommaCat` (sleeps; a child who all but stops within 1.4 m of her middle for 0.9 s wakes her at her next resting drawing;

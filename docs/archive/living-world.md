@@ -52,7 +52,7 @@ Every still and animated loop on this page was captured directly from the live s
   <tr>
     <td width="50%" align="center" valign="top">
       <img src="../media/living/anim_hours_cycle.gif" alt="Live animated lighting cycle morphing the sunlit Old Quarter across Golden Afternoon, Early Morning, Amber Dusk, and Silver Overcast." width="100%" /><br />
-      <sub><strong>Hour of the Quarter (<code>H</code> Key):</strong> Smoothly shifts global ambient light, sky washes, hearth dominance, and cinema print warmth across four live lighting states.</sub>
+      <sub><strong>Hour of the Quarter (<code>H</code> Key):</strong> Smoothly shifts global ambient light, sky washes, hearth dominance, and cinema print warmth across five live lighting states, culminating in Night of the Basin.</sub>
     </td>
     <td width="50%" align="center" valign="top">
       <img src="../media/living/anim_door_forge_sparks.gif" alt="Live animation beside the Door of the Kiln showing the blacksmith showering incandescent sparks off his anvil, curling chimney smoke, and the King lowering a bread basket." width="100%" /><br />
@@ -63,8 +63,35 @@ Every still and animated loop on this page was captured directly from the live s
 
 <p align="center">
   <img src="../media/living/hours_4up_grid.jpg" alt="Side-by-side comparison of Golden Afternoon, Early Morning, Amber Dusk, and Silver Overcast captured live at The Shared Bridge." width="100%" /><br />
-  <sub><em><strong>All Four Hours Side-by-Side:</strong> Captured at The Shared Bridge while the colossi continue acting independently overhead.</em></sub>
+  <sub><em><strong>Daytime Hours Side-by-Side:</strong> Captured at The Shared Bridge while the colossi continue acting independently overhead.</em></sub>
 </p>
+
+### Night of the Basin (Hour 4)
+
+Press `H` past Silver Overcast to enter **Night of the Basin**: luminous Prussian-cobalt moonlight cools unlit stonework and foliage (`NightVision.hlsl`) while warm hearths, lanterns, the Door of the Kiln, and fifty-five layered village windows stay golden amber; tonight's real NASA LRO lunar phase hangs overhead; drifting periwinkle valley mist rises below the aqueduct; shopkeepers retire to empty stalls while Comma curls by the kiln threshold; and all four chroma-matted colossi keep slow nocturnal vigil behind Unity's 4K stone arches.
+
+<table>
+  <tr>
+    <td width="50%" align="center" valign="top">
+      <img src="../media/live_night_parapet.gif" alt="Live GPU capture of Night of the Basin on the High Parapet with the King's damask robe billowing and Queen's sleeves stirring cleanly behind the 4K stone aqueduct." width="100%" /><br />
+      <sub><strong>High Parapet at Midnight:</strong> Real-phase moon centered between the King and Queen over 55 candlelit village windows, with zero silhouette haloing during motion.</sub>
+    </td>
+    <td width="50%" align="center" valign="top">
+      <img src="../media/live_night_street.gif" alt="Live GPU capture of Ishia and Kai walking the moonlit Old Quarter street past glowing hearths, lanterns, fireflies, and the Walled-Up Arch." width="100%" /><br />
+      <sub><strong>Curfew Street Walk:</strong> Warm lantern pools, fireflies on the Dye-Makers' Steps, and all four colossi clearly silhouetted under starry night sky.</sub>
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" align="center" valign="top">
+      <img src="../media/night_door_kiln.jpg" alt="The Door of the Kiln glowing warm amber on the moonlit bridge while Ishia and Kai stand on its stone steps." width="100%" /><br />
+      <sub><strong>The Door at Midnight:</strong> Golden threshold light cutting across cool moonlit masonry while Comma sleeps by the step.</sub>
+    </td>
+    <td width="50%" align="center" valign="top">
+      <img src="../media/night_home_room.jpg" alt="Ishia sketching on the woven rug and Kai resting on the bed inside their candlelit home room with the moonlit starry aqueduct visible outside." width="100%" /><br />
+      <sub><strong>Home by Candlelight:</strong> Dedicated nocturnal home films paired with the moonlit aqueduct outside the shutters.</sub>
+    </td>
+  </tr>
+</table>
 
 ---
 

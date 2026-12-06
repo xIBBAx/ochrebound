@@ -11,14 +11,14 @@ The project now holds 13 PNGs: the 11 originals plus F07_Start_HillPath_Ishia.pn
 
 
 1. **Check nothing still needs the URLs.** No pending generation should reference
-   `https://ochrebound-seedance-refs.pages.dev/`.
+   `<retired-preview-host>/`.
 2. **Delete only the temporary project.** Use the same wrangler as the deploy, and the exact name:
-   `npx wrangler@4.166.0 pages project delete ochrebound-seedance-refs`
-   (Confirm the prompt shows `ochrebound-seedance-refs` before answering yes.)
+   `npx wrangler@4.166.0 pages project delete <retired-preview-project>`
+   (Confirm the prompt shows `<retired-preview-project>` before answering yes.)
 3. **Verify.** `npx wrangler@4.166.0 pages project list` should still show lampstill, ibrahim-sultan and jhanki,
-   untouched, and no `ochrebound-seedance-refs`. A GET of any of its URLs should no longer return the image.
-4. **Keep the local sources.** The originals stay in `cinematic/seedance/refs` and `cinematic/seedance/plates`, and the
-   deploy folder `cinematic/seedance/pages_refs` can be redeployed if ever needed. Mark the manifests in this folder as
+   untouched, and no `<retired-preview-project>`. A GET of any of its URLs should no longer return the image.
+4. **Keep the local sources.** The originals stay in `this historical cinematic reference folder/refs` and `this historical cinematic reference folder/plates`, and the
+   deploy folder `this historical cinematic reference folder/pages_refs` can be redeployed if ever needed. Mark the manifests in this folder as
    no longer live.
 
 **Catbox (the earlier upload).** The 11 files were uploaded anonymously (no userhash). Catbox only deletes files that

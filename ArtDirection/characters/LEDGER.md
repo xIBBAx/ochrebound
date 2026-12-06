@@ -1,4 +1,4 @@
-# Ishia & Kai — acting overhaul ledger (26 Nov 2026)
+# Ishia & Kai: acting overhaul ledger (26 Nov 2026)
 
 Owner brief (26 Nov): never run; a cool, weighty, natural walk with an eased start and a settled stop; no hand held up;
 relaxed asymmetric stances; varied idles and sibling chemistry; looking around at the world; in-character reactions
@@ -34,7 +34,7 @@ stained satchel of street-books and charcoal rubbings, "the mountain's already h
 - GitHub pipelines evaluated: ManasMakde/SpriteSheetMaker and alexferl/3d-to-2d (3D clips to orthographic sprites: the
   pipeline we already have, which goes further with painted frames and foot locking); 0x0funky/agent-sprite-forge (image
   to video to sprites with a colour lock and measured loop picks); UXCentury/open-bone (Spine/Rive-style 2D rigging,
-  cloned at /mnt/d/ochrebound-tools/ext/open-bone); Unity 2D Animation + 2D IK.
+  cloned at <tools-dir>/ext/open-bone); Unity 2D Animation + 2D IK.
 
 ## 3. Architecture chosen
 
@@ -44,9 +44,9 @@ rendered and painted by the same rules as every other drawing. Reasons:
   colour lock a generated clip would need is unnecessary, and no generator tell can creep in.
 - Feet stay planted exactly: every travelling drawing moves its planted foot back at ground speed (walk, first step,
   stopping step), and the game picks drawings by distance travelled.
-- Rejected: cutting the painted drawings into a bone rig (open-bone, Unity 2D Animation) — the paint and ink cross part
+- Rejected: cutting the painted drawings into a bone rig (open-bone, Unity 2D Animation): the paint and ink cross part
   boundaries, the dye class pages are per drawing, and a head layer would draw seams at the scarf; Flow/Grok video for
-  the kids — new identity drift and boiling per clip against 30 hand-held drawings of ours.
+  the kids: new identity drift and boiling per clip against 30 hand-held drawings of ours.
 - Head turns without a bone rig: the walk is drawn in gaze banks (ahead, up, look into the scene, and half-turned
   in-betweens), and the game turns the head through the in-between, as a hand-drawn head turn has one.
 
@@ -66,7 +66,7 @@ rendered and painted by the same rules as every other drawing. Reasons:
     step, eyes on the aqueduct), r_titan (Ishia studies the ridge, intrigued; Kai looks up, his hand closes on the pin);
   - the kept clips (land, crouch set, wall set, jump) re-end on the new stances; run, run_stop, skid, jump_run are gone.
 - `tools/blender/pose_sheet.py`: Workbench contact sheets of any clip at any time, posed exactly as the renderer poses.
-- `tools/art/paint.py`: `ink.coherent` (style.json) — line boil and dry brush read from surface-anchored noise (Benard
+- `tools/art/paint.py`: `ink.coherent` (style.json): line boil and dry brush read from surface-anchored noise (Benard
   et al., "Coherent Noise for Non-Photorealistic Rendering"), and the light pass smoothed within each painted part.
   Idle scarf boil after motion compensation (optical flow): 6.4-7.9 -> 3.4-3.9 levels; skin 8.2 -> 4.9.
 - `tools/art/pack_unity.py`: drawings packed at 0.75 (192 px/m; the view is 8.4 m tall, so still supersampled at 1440p).

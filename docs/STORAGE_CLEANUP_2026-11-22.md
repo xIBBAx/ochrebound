@@ -35,7 +35,7 @@ Measured with `df -B1 <workspace-root>` before and after.
 
 - **Deleted.** Only `ochrebound-cine-refs` was deleted, with `wrangler pages project delete ochrebound-cine-refs`, after all 13 hosted PNGs were verified locally by SHA-256 (`cinematic/refs/{plates,refs}` and `pages_refs`) and nothing in the game or tools referenced the URLs.
 - **Listings.** Before: ochrebound-cine-refs, lampstill, ibrahim-sultan, jhanki. After: lampstill, ibrahim-sultan, jhanki.
-- **Checked by fetching.** The old image URLs now answer HTTP 530 (no project behind them). lampstill, ibrahim-sultan and jhanki .pages.dev still answer 200.
+- **Checked by fetching.** The old image URLs now answer HTTP 530 (no project behind them). Unrelated personal static sites remained untouched and answered HTTP 200.
 - **Catbox.** The earlier anonymous uploads cannot be deleted: Catbox only deletes files that belong to an account's userhash, and these had none. They are not removed.
 
 ## WSL (its virtual disk is on C:, not D:)

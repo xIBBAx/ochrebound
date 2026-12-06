@@ -14,6 +14,8 @@ The public Field Guide is live at [docs.ochrebound.ibrahimsultan.com](https://do
 | [Build and Deploy](guides/BUILD_AND_DEPLOY.md) | `OchreboundBuild.WebGLLiving`, `webgl_site.py`, NPOT-m4 BC7 rules, CSP hashing, and Cloudflare Workers |
 | [Testing and QA](guides/TESTING_AND_QA.md) | EditMode and PlayMode suites, `verify_all.sh`, CI checks, tier parity, loader, and GPU checks |
 | [Contributing](../CONTRIBUTING.md) | Code and shader conventions, `.meta` rules, project invariants, and pre-PR checks |
+| [License](../LICENSE) | Split license: MIT source code, All Rights Reserved original artwork/story/score |
+| [Code of Conduct](../CODE_OF_CONDUCT.md) & [Security Policy](../SECURITY.md) | Community standards and private vulnerability disclosure |
 | [Working Notes (AGENTS.md)](../AGENTS.md) | Character maquette pipeline, numeric QA gates, and automation conventions |
 
 ## Architecture
@@ -28,7 +30,7 @@ The public Field Guide is live at [docs.ochrebound.ibrahimsultan.com](https://do
 
 Visual record of the shipped Old Quarter, character sheets, recovered early prototypes, shader breakdowns, cinematics, live captures, benchmarks, and audio mastering.
 
-- [Archive Index](archive/README.md) (88 curated non-LFS assets in `docs/media/`, indexed in [MANIFEST.json](archive/MANIFEST.json))
+- [Archive Index](archive/README.md) (100 curated non-LFS assets in `docs/media/`, indexed in [MANIFEST.json](archive/MANIFEST.json))
 - [I. The World Atlas](archive/world.md)
 - [II. Ishia and Kai](archive/children.md)
 - [III. Worlds That Came Before](archive/prototypes.md)

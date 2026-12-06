@@ -17,7 +17,7 @@ runtime `Runtime/Game/World/FacadeDepth.cs`, shaders `Shaders/FacadeRelief.hlsl`
 Dropped: the bakery stall strip behind its post (a sliver of one interior: it would smear); the mid-town's lower arcade
 (seen only through the walkway bridge's arches, which march their own depth).
 
-## Decisions (each judged on renders, `D:/ochrebound-tools/um/live/relief/*`)
+## Decisions (each judged on renders, `<tools-dir>/um/live/relief/*`)
 
 1. One rigid back plane per opening (a multiplane cel), never Depth Anything's continuous depth inside it: depth that
    varies inside a painted interior rubber-sheets it (the previous session's draft did). Depth Anything only chose where.

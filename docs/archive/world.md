@@ -84,9 +84,19 @@ The street is not a flat corridor. Two thresholds break into perpendicular depth
 
 ## The Four Colossi
 
-Above the human-scale town stand two Giants along the Great Aqueducts and two ancient Titans woven directly into the mountain ranges. By default, the Giants help their city (pouring water, lowering baskets of bread, shading the street) and turn to laugh only when the children sprint or pause in their line of sight, casting a measured film-print shadow over the quarter (`CinemaPrint.shader`).
+Above the human-scale town stand two Giants along the Great Aqueducts and two ancient Titans woven directly into the mountain ranges. By default, the Giants help their city (pouring water, lowering baskets of bread, fanning the basin) and turn to laugh only when the children sprint or pause in their line of sight, casting a measured film-print shadow over the quarter (`CinemaPrint.shader`). At Night of the Basin, all four colossi switch to slow 150-frame nocturnal vigil loops under moonlight. Every moving King, Queen, and Titan clip is shot on an isolated chroma screen (`#00FF00` or `#FF00FF`), despilled offline (`tools/art/giant_matte.py`), and composited as stacked RGB+Alpha video directly behind Unity's real 4K stone aqueduct piers (`border_px == 0`).
 
 <table>
+  <tr>
+    <td width="50%" align="center" valign="top">
+      <img src="../media/day_parapet_giants.jpg" alt="The King and Queen towering at full two-tier height behind the 4K stone aqueduct during Golden Afternoon as Ishia and Kai stand on the High Parapet." width="100%" /><br />
+      <sub><strong>Full Two-Tier Scale by Day:</strong> Both Giants descend continuously behind upper and lower stone arch tiers with razor-clean pier occlusion during active motion.</sub>
+    </td>
+    <td width="50%" align="center" valign="top">
+      <img src="../media/night_parapet_r7.jpg" alt="The King, Queen, Orom-Bael, and Ashkar-Dun keeping nocturnal vigil beneath a centered crescent moon and starry sky above 55 candlelit valley windows." width="100%" /><br />
+      <sub><strong>Midnight Vigil from the High Parapet:</strong> All four chroma-matted colossi under Prussian-cobalt moonlight above 55 candlelit village windows and periwinkle valley mist.</sub>
+    </td>
+  </tr>
   <tr>
     <td width="50%" align="center" valign="top">
       <img src="../media/world/colossi_orom_shelter.jpg" alt="Orom-Bael the northern ridge Titan lifting an immense stone hand to shelter the sunlit city during Early Morning." width="100%" /><br />

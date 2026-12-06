@@ -13,7 +13,7 @@ The opening teaser lasts sixty seconds. On a decent connection that is enough ti
 %%{init: {'themeVariables': {'fontFamily': 'IBM Plex Sans', 'fontSize': '14px'}, 'flowchart': {'wrappingWidth': 240, 'nodeSpacing': 30, 'rankSpacing': 34}}}%%
 flowchart TD
   C["You click Story or Wander"] --> F["The film and the title theme start"]
-  F --> W["Meanwhile: the engine streams in and compiles, 14 data parts inflate, giant loops and home films load"]
+  F --> W["Meanwhile: the engine streams in and compiles, 15 data parts inflate, giant loops and home films load"]
   W --> B["The golden breath"]
   B --> S["The street, about 3 seconds later"]
 ```
@@ -45,7 +45,7 @@ Wait after the film ends, before and after this work, with the longest main-thre
     The page compiles the engine with `WebAssembly.compileStreaming`, so compilation starts with the first bytes rather than after the last, and hands the result to Unity's loader. Browsers that cannot stream fall back to compiling a buffered copy.
   </Step>
   <Step title="Split the data and let the browser inflate it">
-    The game's packed content is about 370 MB raw. It ships as 14 gzip parts, each at most 24 MiB to stay under Cloudflare's 25 MiB per-file limit, named by content hash. The browser's own `DecompressionStream` inflates them, so no JavaScript decompressor ever blocks the main thread.
+    The game's packed content is about 379 MB raw. It ships as 15 gzip parts, each at most 24 MiB to stay under Cloudflare's 25 MiB per-file limit, named by content hash. The browser's own `DecompressionStream` inflates them, so no JavaScript decompressor ever blocks the main thread.
   </Step>
   <Step title="Cache by build, not by luck">
     Unity's own IndexedDB cache is switched off. The page keeps the parts in Cache Storage under the build's hash, and every file under `/Build/` is served as immutable for a year. A returning visitor downloads nothing that has not changed.

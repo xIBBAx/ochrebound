@@ -1,9 +1,9 @@
 {
   "repository": "xIBBAx/ochrebound",
-  "generated_utc": "2026-12-04",
-  "asset_count": 93,
-  "total_bytes": 49441965,
-  "total_mb": 47.15,
+  "generated_utc": "2026-12-06",
+  "asset_count": 100,
+  "total_bytes": 56654669,
+  "total_mb": 54.03,
   "assets": [
     {
       "path": "docs/media/hero_street.jpg",
@@ -1031,6 +1031,83 @@
       "width": 1200,
       "height": 630,
       "size_bytes": 129233
+    },
+    {
+      "path": "docs/media/night_parapet_r7.jpg",
+      "exhibit": "readme",
+      "title": "Night of the Basin from the High Parapet",
+      "provenance": "Live GTX 1660 Ti WebGL capture (HeroFrame_OldQuarter, Night R7)",
+      "status": "shipped",
+      "media_type": "still",
+      "width": 1440,
+      "height": 810,
+      "size_bytes": 246226
+    },
+    {
+      "path": "docs/media/night_street_arch.jpg",
+      "exhibit": "readme",
+      "title": "The Walled-Up Arch at midnight beneath all four colossi",
+      "provenance": "Live GTX 1660 Ti WebGL capture (HeroFrame_OldQuarter, Night R7)",
+      "status": "shipped",
+      "media_type": "still",
+      "width": 1440,
+      "height": 810,
+      "size_bytes": 284973
+    },
+    {
+      "path": "docs/media/night_door_kiln.jpg",
+      "exhibit": "readme",
+      "title": "The Door of the Kiln glowing warm amber at midnight",
+      "provenance": "Live Unity Play Mode GPU capture (HeroFrame_OldQuarter, Night R7)",
+      "status": "shipped",
+      "media_type": "still",
+      "width": 1440,
+      "height": 810,
+      "size_bytes": 290123
+    },
+    {
+      "path": "docs/media/night_home_room.jpg",
+      "exhibit": "readme",
+      "title": "Ishia and Kai at home by candlelight with the starry aqueduct outside",
+      "provenance": "Live GTX 1660 Ti WebGL capture (HeroFrame_OldQuarter, Night R7)",
+      "status": "shipped",
+      "media_type": "still",
+      "width": 1440,
+      "height": 810,
+      "size_bytes": 257515
+    },
+    {
+      "path": "docs/media/day_parapet_giants.jpg",
+      "exhibit": "readme",
+      "title": "Full two-tier chroma-matted King and Queen behind the 4K stone aqueduct by day",
+      "provenance": "Live GTX 1660 Ti WebGL capture (HeroFrame_OldQuarter, Day R7)",
+      "status": "shipped",
+      "media_type": "still",
+      "width": 1440,
+      "height": 810,
+      "size_bytes": 322753
+    },
+    {
+      "path": "docs/media/live_night_parapet.gif",
+      "exhibit": "readme",
+      "title": "Nocturnal vigil in motion from the High Parapet",
+      "provenance": "Live GTX 1660 Ti WebGL active-motion capture (HeroFrame_OldQuarter, Night R7)",
+      "status": "shipped",
+      "media_type": "gif",
+      "width": 560,
+      "height": 315,
+      "size_bytes": 2255024
+    },
+    {
+      "path": "docs/media/live_night_street.gif",
+      "exhibit": "readme",
+      "title": "Walking the moonlit curfew street across all four panels",
+      "provenance": "Live GTX 1660 Ti WebGL capture (HeroFrame_OldQuarter, Night R7)",
+      "status": "shipped",
+      "media_type": "gif",
+      "width": 560,
+      "height": 315,
+      "size_bytes": 3556090
     }
   ]
 }

@@ -10,8 +10,8 @@ The project's rule is simple: a claim needs a check. Tests and audits are never 
 | Layer | Where | What it proves |
 | :--- | :--- | :--- |
 | **Content checks** | GitHub Actions, every push and pull request | Docs, links, media, prose hygiene, `.meta` pairing, player copy, Arabic plates, tier parity |
-| **EditMode tests** | Unity, locally (or CI with a Unity licence) | 156 tests in 22 files: Core maths, settings domains, controls, tiers, dyes, relief data, fonts |
-| **PlayMode tests** | Unity editor | The live street, stitch frames, player-facing checks, thresholds |
+| **EditMode tests** | Unity, locally (or CI with a Unity licence) | 173 tests in 23 files: Core maths, Night of the Basin, settings domains, controls, tiers, dyes, relief data, fonts |
+| **PlayMode tests** | Unity editor | 45 tests (`5` StitchFrame + `40` LiveStreet including Night transitions), plus player-facing and threshold checks |
 | **Live checks** | A real GPU browser against the production site | The loader sandbox, the gate, rebinding both ways, boot timing, zero console errors |
 
 ## On every push
@@ -52,11 +52,12 @@ tools/unity.sh test play
 
 <AccordionGroup>
   <Accordion title="EditMode suites">
-    Movement, wall contact, wind and cloth, camera focus, hardware tiers, settings domains and settings, progression, economy invariants, save hardening, Arabic shaping, the atelier, cinema and film catalogue, parity, world stage, controls rebinding (21 tests), stitch husks, the film print, relief data, dyes and font coverage.
+    Movement, wall contact, wind and cloth, camera focus, hardware tiers, settings domains and settings, progression, economy invariants, save hardening, Arabic shaping, the atelier, cinema and film catalogue, parity, world stage, Night of the Basin (real lunar phase, meteor shower calendar, luminous shaders, empty night stalls, 55 vista windows, chroma-matted giant night loops), controls rebinding (21 tests), stitch husks, the film print, relief data, dyes and font coverage.
   </Accordion>
   <Accordion title="PlayMode suites">
-    - `StitchFrameTests`: press-frame timing, husk pages, one impact frame per stitch, scarf on the drawn neck.
-    - `LiveStreetTests`: the street end to end. Among its checks:
+    - `StitchFrameTests` (5 tests): press-frame timing, husk pages, one impact frame per stitch, scarf on the drawn neck.
+    - `LiveStreetTests` (40 tests): the street end to end. Among its checks:
+      - `NightFallsOnTheWholeStreetAndTheDayComesBackWhole`
       - `EachSettingTouchesOnlyItsOwnDomain`
       - `RebindingStitchKeyMovesStitchAndUpdatesGlyphs`
       - `OnlyTheRecessesMoveAndTheWallsStayPut`
@@ -72,6 +73,7 @@ tools/unity.sh test play
 | Dyes | `dye_check.py` | Every dye on every drawing: coverage, ink protection, shading, contrast |
 | Motion | `motion_gate.py` | Foot skate, pelvis bounce, duty factor, arm swing, trunk lean, hip pops, jump arcs |
 | Borders | `border_clip_audit.py` | No giant or flipbook silhouette cut flat at a frame edge |
+| Chroma giant mattes | `giant_matte.py qa` | 4-panel active-motion QA over midnight sky and behind the real 4K aqueduct (`border_px == 0`) |
 | Parallax gaps | `reveal_map.py` | Exposed paint behind each plane across wide aspect ratios |
 | Release | `release_check.py` | Developer hooks compiled out of release players |
 

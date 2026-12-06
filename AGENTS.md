@@ -67,8 +67,9 @@ Unity 6.6 (`6000.6.10f1`), URP 2D, driven through `tools/unity.sh` (Unity CLI) a
 
 ```
 tools/unity.sh setup                     # import art, build scenes, settings
-tools/unity.sh test edit                 # EditMode tests (Core, SettingsDomain, HardwareTier, ControlsRebind)
+tools/unity.sh test edit                 # EditMode tests (Core, NightMode, SettingsDomain, HardwareTier, ControlsRebind)
 tools/unity.sh build                     # Windows player
+python3 -I tools/art/giant_matte.py      # Isolated chroma-screen matte + despill + packed RGB+Alpha giant video pipeline
 node tools/web/tier_check.mjs            # JS <-> C# GPU/browser tier classifier parity
 tools/web/webgl_site.py                  # Package WebGL build -> dist (raw wasm, gzip .data parts, strict CSP)
 npx --yes wrangler@4 deploy --config wrangler.jsonc   # Deploy to https://ochrebound.ibrahimsultan.com/
@@ -76,7 +77,7 @@ npx --yes wrangler@4 deploy --config wrangler.jsonc   # Deploy to https://ochreb
 
 Camera: Cinemachine 3.1 (`CameraRigBuilder`): `CM_Gameplay_Wide` keeps one orthographic size for the whole level
 and follows `CameraFocus`, whose height snaps to the platform she stands on (flat-ground jumps cannot move it);
-authored shots (`CM_Pillar_Claude`, the opening) are separate cameras enabled by `CameraZone` or the director.
+authored framing cameras are separate virtual cameras enabled by `CameraZone` or the director.
 
 `Ochrebound.Core` is engine-free (movement model, wind field, cloth, quality tiers, settings domains, camera focus) and unit-tested. `Ochrebound.Game` is the
 Unity runtime; `Ochrebound.Editor` builds scenes, imports art, and enforces WebGL BC7/mipmap budgets. Ishia and Kai share one MovementTuning:
@@ -84,6 +85,6 @@ gameplay parity is absolute; personality lives in animation, silhouette and clot
 
 ## Git
 
-Private repo `xIBBAx/ochrebound` with `main` as the single active branch. Editable binaries go through Git LFS. Never commit `art/build/`,
+Public open-source repo `xIBBAx/ochrebound` with `main` as the single active branch (MIT source code; All Rights Reserved original artwork, story, films, and score in `LICENSE`). Editable binaries go through Git LFS (`docs/media/**` stays directly in Git). Never commit `art/build/`,
 `captures/**/*.png`, Unity `Library/`, `.wrangler/`, or the owner's maquette originals (`art/incoming/**/*.glb|.blend`,
 kept on disk and in the owner's Drive; checksums in `art/incoming/MANIFEST.md`).

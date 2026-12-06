@@ -3,12 +3,12 @@
 The playground's 422 (request 01a202a5-13cd-7c33-85f1-9c44c6a6cded) came from sending browser File objects as
 `image_urls`. This folder gives each film its references as public HTTPS URLs instead.
 
-**Status.** The URLs are hosted on the isolated Cloudflare Pages project `ochrebound-seedance-refs` (https://ochrebound-seedance-refs.pages.dev, deployed from `cinematic/seedance/pages_refs` with wrangler) and verified by `tools/cinematic/host_refs.py --pages`, which checked every one: HTTPS, unauthenticated GET 200, image/png, 1920x1080, SHA-256 identical to the source. The files below exist only after it has run and verified every URL. If
+**Status.** The URLs are hosted on the isolated Cloudflare Pages project a temporary preview bucket (retired, deployed from `cinematic/seedance/pages_refs` with wrangler) and verified by `tools/cinematic/host_refs.py --pages`, which checked every one: HTTPS, unauthenticated GET 200, image/png, 1920x1080, SHA-256 identical to the source. The files below exist only after it has run and verified every URL. If
 `FILM_0N_image_urls.json` is missing, nothing has been hosted yet.
 
 ## For each film, 01 to 05
 
-1. Open Seedance 2.5 **Reference to Video** (`bytedance/seedance-2.5/us/reference-to-video`).
+1. Open the historical Milestone 1 reference-to-video pipeline.
 2. In **image_urls**, enter the URLs from `FILM_0N_image_urls.json` **in the listed order**: the first is @Image1, the
    second @Image2, and so on. If the playground offers a JSON or raw input toggle, paste the file's whole contents
    instead. Do not attach files from the computer.

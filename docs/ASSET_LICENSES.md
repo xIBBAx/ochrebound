@@ -1,6 +1,6 @@
 # Assets, packages and tools: where they come from
 
-Ochrebound is an independent, personal project by Ibrahim Sultan. This file records the origin and license terms of every upstream package, font, audio recording, texture, and library not authored directly in this repository.
+Ochrebound is an independent open-source project by Ibrahim Sultan. Source code, shaders, scripts, and build tools are licensed under the MIT License while original Ochrebound artwork, story, films, and score remain All Rights Reserved (see [LICENSE](../LICENSE)). This file records the origin and license terms of every upstream package, font, audio recording, texture, and library not authored directly in this repository.
 
 ## Unity packages (resolved by the Package Manager, not vendored)
 
@@ -14,7 +14,7 @@ Ochrebound is an independent, personal project by Ibrahim Sultan. This file reco
 
 | Source | Origin | Terms / notes |
 |---|---|---|
-| `art/incoming/ishia/*.glb`, `art/incoming/kai/*.glb` (+ owner `.blend` exports) | Owner-supplied 3D character maquettes (free tier; originals stored offline, checksums in `art/incoming/MANIFEST.md`) | Never committed. Private use only (owner decision, 20 Nov 2026). |
+| `art/incoming/ishia/*.glb`, `art/incoming/kai/*.glb` (+ owner `.blend` exports) | Owner-supplied 3D character maquettes (free tier; originals stored offline, checksums in `art/incoming/MANIFEST.md`) | Never committed. Personal non-redistributed originals (owner decision, 20 Nov 2026). |
 | Hands, rig, weights, every animation pose | Written in this repo (`tools/art/sculpt_hand.py`, `tools/blender/maquette_rig.py`, `tools/anim/*`) | Repository code. No third-party animation data is redistributed. |
 | Locomotion reference ranges | Published running biomechanics (Cavagna; Farley & Ferris; Weyand et al. 2000) and animation references (AnimSchool key poses; Cursa run basics), cited in `tools/qa/motion_gate.py` | Numbers only; no third-party motion data is used. |
 | Quaternius Universal Animation Library 1 & 2 | https://quaternius.com/packs/universalanimationlibrary.html | CC0 (optional reference comparison; not committed). |
@@ -89,6 +89,15 @@ Everything below is authored by this repo's own tools; technical references were
 | `Ochrebound/ShadowCoverage`, `ShadowComposite`, `CanopyDapple`, `NatureParticle` (`Resources/Shaders/`) | written for Ochrebound (URP 17 includes, Unity Companion License) | ours | merged figure shadows, fig leaf light, nature particles |
 | Chimney smoke billows (`Resources/Nature/smoke_billows.png`) | `tools/art/smoke_puffs.py` | ours | `World.ChimneySmoke`, four working chimneys |
 | Laundry arch stone ring, oil jar, sticks (`Art/HeroFrame/Panel2/O_home_arch*.png`) | cut from shipped Panel 2 street by `tools/art/home_arch.py` (masking aided by SAM 2.1 tiny, Meta, Apache-2.0, `onnx-community` export) | ours | `World.HomeArch` foreground occluders |
+
+## Night of the Basin (Dec 2026)
+
+| Asset | Source | Licence | Use |
+|---|---|---|---|
+| Lunar surface face (`Art/Night/moon_face.png`, `tools/art/night_moon.py`) | NASA Lunar Reconnaissance Orbiter (LRO) WAC global mosaic, NASA/GSFC/Arizona State University (see `Art/Night/CREDITS.json`) | Public domain | Real-phase lunar disk rendered by `Ochrebound/NightMoon` |
+| Nocturnal sky, stars, shooting stars, valley mist, and layered candlelit windows (`Art/Night/`, `tools/art/night_sky.py`, `Resources/Shaders/OchreNightRain.shader`) | Authored for Ochrebound | ours | Luminous midnight sky vault, 55 High Parapet vista windows, and drifting valley mist |
+| Isolated chroma-matted giant and Titan loops (`tools/art/giant_matte.py`, `StreamingAssets/giants/`) | Authored for Ochrebound | ours | Stacked Top/Bottom RGB+Alpha video loops composited behind the 4K stone aqueduct and mountain ridges |
+| Quiet nocturnal ambience bed (`Resources/Audio/night_bed.ogg`, `tools/audio/night_bed.py`) | Synthesized / mastered to -30 LUFS for Ochrebound | ours | Serene night soundscape underneath the score |
 
 ## Web page libraries
 

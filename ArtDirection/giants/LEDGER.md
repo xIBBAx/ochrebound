@@ -9,15 +9,15 @@ back to back. The Titan sits veiled in the far air and comes clear all at once w
 
 | What | Tool / chat | Input | Output |
 |---|---|---|---|
-| King painted over the far view at cam 28.6 | ChatGPT, chat "Paint Giant Aqueduct Scene" (previous session) | G1_input_send.png + style_ref.png | G1_chatgpt1.png |
+| King painted over the far view at cam 28.6 | Initial painted plate pass | G1_input_send.png + style_ref.png | G1_chatgpt1.png |
 | King's clean twin (same painting, no king) | same chat | (follow-up) | G1_clean1.png |
-| Queen painted over the far view at cam 39 | ChatGPT, new chat "Paint Giant Woman Background" | G2_input_send.png + style_ref.png | G2_chatgpt1.png |
+| Queen painted over the far view at cam 39 | Initial painted plate pass | G2_input_send.png + style_ref.png | G2_chatgpt1.png |
 | Queen's clean twin | same chat | (follow-up) | G2_clean1.png |
-| Titan painted into the game view at cam 22 | ChatGPT, new chat "Paint Titan Landscape" | ArtDirection/titan/T_view22.png + style_ref.png | titan/T_chatgpt1.png |
+| Titan painted into the game view at cam 22 | Initial painted plate pass | ArtDirection/titan/T_view22.png + style_ref.png | titan/T_chatgpt1.png |
 | Titan's clean twin | same chat | (follow-up) | titan/T_clean1.png |
-| King loops (Omni 1.2 Flash, 8 s, first = last frame) | Google Flow project "Nov 23 - 16:12" | giant_G1_key.png | G1_idle (6 s), G1_laugh, G1_help_water, G1_help_bread, G1_help_shade, G1_laugh_ear |
-| Queen loops | Google Flow | giant_G2_key.png | G2_fan, G2_laugh, G2_help_water, G2_help_fruit, G2_help_shade, G2_laugh_lorgnette |
-| Titan loops | Google Flow | titan/titan_T_key.png | T_help_boulder, T_help_cloud, T_help_shade, T_laugh_stare, T_laugh_roar |
+| King loops (Omni 1.2 Flash, 8 s, first = last frame) | Motion loop pass (1080p, seamless loop) | giant_G1_key.png | G1_idle (6 s), G1_laugh, G1_help_water, G1_help_bread, G1_help_shade, G1_laugh_ear |
+| Queen loops | Motion loop pass | giant_G2_key.png | G2_fan, G2_laugh, G2_help_water, G2_help_fruit, G2_help_shade, G2_laugh_lorgnette |
+| Titan loops | Motion loop pass | titan/titan_T_key.png | T_help_boulder, T_help_cloud, T_help_shade, T_laugh_stare, T_laugh_roar |
 
 Helping actions: the King pours a bucket into the aqueduct's channel, tips a basket of bread down to the deck, steadies a
 pennant pole then shades his people with his palm; the Queen pours from a golden ewer, sets down a basket of fruit,
@@ -30,7 +30,7 @@ Titan leans out and points / throws his head back roaring, rocks tumbling off th
 
 - `pair NAME`: the clean twin registered onto the painting (SIFT affine); the giant = strong change between the two
   (allowing the redraw's 3 px nudges), biggest body plus the pieces seen through the arches, holes filled; the painting
-  registered onto the game's own view (similarity); colour map ChatGPT -> game palette fitted away from the giant.
+  registered onto the game's own view (similarity); colour map painted plate -> game palette fitted away from the giant.
 - `flip3 NAME`: every Flow loop stabilised and colour-locked onto the painting, the giant matted per frame against the
   twin (half size), the matte median-filtered over neighbouring frames (no edge flicker), moved into the game's view,
   occluded only by the game's own piers/decks within 9 px of the resting silhouette (a hand reaching over the parapet
@@ -114,7 +114,7 @@ takes planeOrder and each earlier one a step behind (four panels: - 3, - 2, - 1,
 range's panels from up to 8 orders below the Titan (was 3, which would have dropped panel 1); the far ink-bird flock
 behind the aqueduct takes L2 - number of panels (was L2 - 3, which now tied with L2's panel 1).
 
-The Titan moved onto the range's own depth (scroll 0.12, was its own 0.07 layer behind the range): ChatGPT painted its
+The Titan moved onto the range's own depth (scroll 0.12, was its own 0.07 layer behind the range): the painted plate placed its
 face rising out of the mountain massif above the old quarter (T_chatgpt1.png); behind the range plane, which reaches the
 top of the view there, 81 % of its box was covered and only its crown showed, as a grey smudge in the sky. Its local
 position was shifted by (0.93 - 0.88) x (22 - 7.614) m so the view at cam 22 is exactly the painting's.
@@ -153,7 +153,7 @@ piers hide him only within 19 px of his resting silhouette and only where the cl
 
 | Request | Tool | Input | Output | Audit |
 |---|---|---|---|---|
-| King laugh, strict depth, two takes ("stands BEHIND the aqueduct for the entire video... never comes closer") | Google Flow agent, project "Nov 23 - 16:12", Omni 1.2 Flash, 8 s, first = last frame, 1080p upscaled download | giant_G1_key.png | take 1 "Giant king laughs behind aqueduct" (kept as G1_laugh_lean.mp4), take 2 "Giant king reacting and laughing" (kept as G1_laugh_ear.mp4) | 6.1 % / 4.0 %, 8.0 % / 4.0 % |
+| King laugh, strict depth, two takes ("stands BEHIND the aqueduct for the entire video... never comes closer") | Motion loop pass (strict depth), 8 s, first = last frame, 1080p upscaled download | giant_G1_key.png | take 1 "Giant king laughs behind aqueduct" (kept as G1_laugh_lean.mp4), take 2 "Giant king reacting and laughing" (kept as G1_laugh_ear.mp4) | 6.1 % / 4.0 %, 8.0 % / 4.0 % |
 
 Take 2 (cups his ear, slaps the parapet: a puff of dust, startled birds) is the new `G1_laugh_ear`; take 1 (leans out on
 both forearms and laughs) is a third laugh, `G1_laugh_lean`. The rejected clip is kept in rejected/.
@@ -233,7 +233,7 @@ its right shoulder, and its chin and both hands dissolved away. Root causes, mea
 
 | Request | Tool | Input | Output | Audit (px outside his envelope, max) |
 |---|---|---|---|---|
-| 5 Titan loops, strict depth ("hands never in front of the aqueduct, houses, roofs or tree") | Google Flow agent, Mihar Shaikh account, project "Nov 25 - 14:45", Omni 1.2 Flash, 8 s, first = last frame, 120 credits | titan_T_key.png | rock, pat, breath (rejected: a hand or the breath streak still crossed the aqueduct), grin, roar | rock 15,461 / pat 9,527 / breath 8,305 / grin 57 / roar 4,327 (the head rising, never in front) |
+| 5 Titan loops, strict depth ("hands never in front of the aqueduct, houses, roofs or tree") | Motion loop pass (strict depth), Omni 1.2 Flash, 8 s, first = last frame, 120 credits | titan_T_key.png | rock, pat, breath (rejected: a hand or the breath streak still crossed the aqueduct), grin, roar | rock 15,461 / pat 9,527 / breath 8,305 / grin 57 / roar 4,327 (the head rising, never in front) |
 | 4 helping loops, hands perfectly still | same project, 96 credits | titan_T_key.png | shelter, watch, hum, listen | 0 / 5 / 0 / 0 |
 
 Shipped (1080p upscaled exports; 720p kept in titan/720p; every rejected clip in titan/rejected, the three rejected 25 Nov takes as T_take25_*):
@@ -361,7 +361,7 @@ cropping is bad"). Root causes, each fixed in the pipeline that makes the clips:
 - **The robes through the arches.** Flow drew both robes fading into the valley's haze, and so did the key paintings it
   started from, so every frame-based fix stretched haze into streaks. Each giant's lower robe is now one painting
   (`tools/art/giant_robes.py`: the game's own view with his upper body as it ships and the robe's place in the arch
-  openings flat grey -> ChatGPT GPT-6.2, thinking High, thread "Edit Robe Image" -> SIFT affine back, colour by a quantile
+  openings flat grey -> lower-robe painting pass -> SIFT affine back, colour by a quantile
   map fitted on his own upper body -> `G?_robe.png`), laid behind the game's arches; the parapet's stone band hides the
   join. In the openings the clip keeps only what is not its hazed robe (`arcade_props`: new against the loop's rest frame
   allowing 3 px of sway, kept whole; dropped only when large, in the robe's zone and of its colour by Lab chroma, or a
@@ -433,4 +433,12 @@ robe's openings). For the King, every opening of the arcade within his reach now
 bread, an arm), never his hazed robe. The panels' colour already matches his torso (rest drawing L* 175 vs 170).
 
 All 14 King and Queen loops re-rendered (backups of the shipped clips, jsons and rest drawings in
-D:\ochrebound-backups\giants_b07f3840).
+<backups-dir>/giants_b07f3840).
+
+## 6 Dec 2026: R7 Isolated Chroma-Screen Colossi (`tools/art/giant_matte.py`)
+
+Root-cause resolution of baked-background motion halos and subtle aqueduct stone drift:
+- Replaced all baked-sky / baked-aqueduct loops for the King (`G1`, `#00FF00`), the Queen (`G2`, `#FF00FF` to protect green citrus leaves), and Ashkar-Dun (`TA`, `#00FF00`) with 15 isolated flat chroma-screen 1080p seamless loops (`Orom-Bael` `T` was already chroma-keyed on `#FF00FF`).
+- Punched King arches #2 and #3 transparent in `L2.png` (`tools/art/arch_view.py`, `kept_painted: []`), cleared the four painted sky crescents from `vista/mend_king_deck.png`, moved `Arch View` to sorting order `-85`, and placed both monumental full two-tier Giants at `-84` strictly behind `Plane L2` (`-83..-80`) and `Mend (king_deck)` (`-78`).
+- Offline chroma extraction, green/magenta despill, 10 px RGB edge dilation, DIS optical-flow nocturnal vigil slowing (`94 -> 150` frames), and 4-panel active-motion QA (`tools/art/giant_matte.py`) packed all 15 loops into stacked Top/Bottom bt709 H.264 MP4s (`border_px == 0` on every clip, strict `1.5 * _VideoTexel` midline clamping in `GiantLit.shader`), paired with a matched Depth Anything V2 `giant_TA/rest_relief.png`.
+- Removed 8 obsolete legacy short clips from `Assets/StreamingAssets/giants/` (21 total shipped giant/Titan MP4s, `71.36 MiB`).

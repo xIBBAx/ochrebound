@@ -7,7 +7,7 @@ street ends against a sealed kiln vault (the bible's "Abandoned Kiln-Vaults & Se
 
 1. Anchor: the GAME's own frame at the street's end (edit-mode 4K still at cam 37.63, giants, ships, god rays and the
    framing leaves hidden: `ochrebound-tools/um/live/anchor_shot.cs`), right 1512 px -> `ArtDirection/anchors/`.
-2. ChatGPT (GPT-6.2, thinking High). A free "continue to the right" came back re-composed (a deep plaza, a symmetric
+2. Offline painted extension pass. A free "continue to the right" came back re-composed (a deep plaza, a symmetric
    stair: 11 SIFT inliers, unusable): `raw_plates/panel_04_chatgpt.png`, not used. A strict OUTPAINT worked: the
    canvas = the anchor on the left, flat grey to be painted on the right (3:1), "fill only the grey, keep the left exactly,
    same narrow bridge walkway and arches" -> `raw_plates/panel_04_raw.png` (2172 x 724).

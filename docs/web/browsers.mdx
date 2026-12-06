@@ -31,7 +31,7 @@ A Windows laptop with a touch screen still has a trackpad, which counts as a fin
 | WebGL 2, WebAssembly SIMD or `DecompressionStream` | A clear message before anything downloads |
 | Streaming WebAssembly compilation | A buffered compile of the same file |
 | Media Source Extensions (Safari) | The opening film played directly from its MP4 |
-| Storage access (private modes, strict settings) | A game that still runs, without the cache |
+| Storage access (incognito modes, strict settings) | A game that still runs, without the cache |
 
 The tier classifier also never mistakes a missing reading for a weak machine: Firefox and Safari do not report device memory, and that is treated as unknown.
 
@@ -43,5 +43,5 @@ The site is static files on Cloudflare Workers, and the packager writes its secu
 - **No framing, no plugins.** `frame-ancestors 'none'`, `object-src 'none'`, `X-Frame-Options: DENY` and `X-Content-Type-Options: nosniff`.
 - **Caching that matches the files.** The page is always revalidated; everything named by content hash (the build, the menu art, the film, the music) is immutable for a year.
 - **No analytics beacons.** A live audit of every asset confirms nothing third-party is injected.
-- **No private files.** Deploy tooling's own cache and config files are excluded from upload and verified to return 404 on the live site.
+- **No internal deploy files.** Deploy tooling's own cache and config files are excluded from upload and verified to return 404 on the live site.
 - **Fonts that cover every character.** The packager checks that every visible character on the page exists in the self-hosted title font, so no glyph ever falls back to a system face.
