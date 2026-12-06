@@ -42,7 +42,7 @@ SRC = ROOT / "ArtDirection/far/archview"
 MARKS = ROOT / "ArtDirection/work/living"
 
 F_PLANE, F_VIEW = 0.76, 0.88          # the aqueduct's plane (L2) and the far hills' (L1): the view lies at the hills' depth
-KING = (1, 2)                          # openings.json indices the King's robe fills (kept painted)
+KING = ()                              # all upper & lower arches cut clean so isolated chroma-matted King & Queen stand behind L2!
 CAP = 7                                # impost block width (px) kept as stone at each springing
 # the view at the reference camera, canvas px: panorama columns [P0, P1] land on [VX0, VX1); row RA on row YA
 P0, P1 = 8, 3239

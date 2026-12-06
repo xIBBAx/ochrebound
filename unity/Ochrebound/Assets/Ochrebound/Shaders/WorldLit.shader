@@ -303,8 +303,8 @@ Shader "Ochrebound/WorldLit"
                     half sunRelief = dot(n.xy, sDir) * maskSun * stoneRough * graze * _OchreReliefScale * (1.0 - _ParallaxF.z * 2.0);
                     half midPin = 4.0 * saturate(l) * (1.0 - saturate(l));          // pinned in mid-tones so highlights never clip & darks never crush
                     half3 daySunTint = lerp(half3(1.0, 0.92, 0.80), saturate(_OchreSunColor.rgb * 1.45 + 0.25), 0.65);
-                    half3 sunTint = lerp(daySunTint, half3(0.46, 0.60, 0.90), _OchreNight);
-                    c += sunTint * (sunRelief * 0.085 * midPin);
+                    half3 sunTint = lerp(daySunTint, half3(0.68, 0.80, 1.04), _OchreNight);
+                    c += sunTint * (sunRelief * lerp(0.085, 0.135, _OchreNight) * midPin);
                     // Nearby Door / Forge / Oven hearths raking across carved stone arches and cobbles
                     float2 wp = input.worldXY.xy;
                     half3 hAccum = 0;
@@ -316,47 +316,48 @@ Shader "Ochrebound/WorldLit"
                     hAccum += _OchreHearthCol2.rgb * (max(0.0, dot(n.xy, OchreSafeNormalize(-d2, float2(0.0, 1.0))) + 0.18) * a2);
                     c += hAccum * (stoneRough * _OchreReliefScale * 0.11 * midPin);
                 }
-                // Rain-slick wet cobblestone sheen at night only (street deck band y = 1.24..2.12, zero effect by day or on far planes):
-                // catches shimmering warm amber reflections under street lanterns/hearths and a brief silver glint during lightning.
-                if (_OchreNight > 0.001 && _ParallaxF.z < 0.25 && _OchreNightStreet > 0.5 && lit.a > 0.5)
+                // Luminous silver-blue moonlight top-rim readability across stone coping, terracotta roof ridges, olive/fig leaves,
+                // and masonry (runs cleanly on EVERY tier including Eco; strictly 0 by day).
+                if (_OchreNight > 0.001 && _ParallaxF.z < 0.45 && lit.a > 0.20 && rel.moved < 0.5)
                 {
-                    float wy = input.worldXY.y;
-                    half deckBand = smoothstep(1.18, 1.46, wy) * smoothstep(2.26, 1.82, wy);
-                    if (deckBand > 0.005)
-                    {
-                        float2 wp = input.worldXY.xy;
-                        half wetNoise = SAMPLE_TEXTURE2D(_OchreCloudTex, sampler_OchreCloudTex, wp * float2(0.55, 2.4)).r;
-                        half ripple = SAMPLE_TEXTURE2D(_OchreCloudTex, sampler_OchreCloudTex, wp * float2(1.9, 6.5) + float2(0.0, _OchreCloud.w * 0.35)).r;
-                        half puddle = smoothstep(0.32, 0.82, wetNoise) * (0.65 + 0.35 * ripple);
-                    #if USE_SHAPE_LIGHT_TYPE_0
-                        half3 L0wet = SAMPLE_TEXTURE2D(_ShapeLightTexture0, sampler_ShapeLightTexture0, input.lightingUV).rgb;
-                        half warmRef = saturate((L0wet.r - 0.72 * L0wet.b) * 2.2);
-                        c += half3(0.95, 0.66, 0.30) * (warmRef * deckBand * puddle * 0.16 * _OchreNight);
-                    #endif
-                        half coolSheen = (0.032 + 0.14 * _OchreLightning) * deckBand * puddle * _OchreNight;
-                        c += half3(0.45, 0.60, 0.92) * coolSheen;
-                    }
+                    float2 mStep = max(float2(length(dUVdx), length(dUVdy)) * 1.5, float2(1.5e-4, 1.5e-4));
+                    half hUp = dot(SAMPLE_TEXTURE2D_GRAD(_MainTex, sampler_MainTex, uv + float2(0, mStep.y), tUVdx, tUVdy).rgb, half3(0.299, 0.587, 0.114));
+                    half hDn = dot(SAMPLE_TEXTURE2D_GRAD(_MainTex, sampler_MainTex, uv - float2(0, mStep.y), tUVdx, tUVdy).rgb, half3(0.299, 0.587, 0.114));
+                    half hRt = dot(SAMPLE_TEXTURE2D_GRAD(_MainTex, sampler_MainTex, uv + float2(mStep.x, 0), tUVdx, tUVdy).rgb, half3(0.299, 0.587, 0.114));
+                    half aUp = SAMPLE_TEXTURE2D_GRAD(_MainTex, sampler_MainTex, uv + float2(0, mStep.y * 1.8), tUVdx, tUVdy).a;
+                    // Catch upward-facing ledges, roof ridges, foliage crowns, and stone coping toward the high-right moon
+                    half topEdge = saturate((hDn - hUp) * 2.6 + (hDn - hRt) * 0.8) * smoothstep(0.10, 0.65, l);
+                    half silTop = saturate(lit.a - aUp) * (1.0 - nightW * nightInner);
+                    half moonRim = saturate(topEdge * 0.72 + silTop * 0.65) * (1.0 - _ParallaxF.z * 1.5);
+                    c += half3(0.56, 0.68, 0.94) * (moonRim * 0.16 * _OchreNight);
                 }
-                // the hour's air; at night the colour of the sky behind this very height (NightAir.hlsl), so nothing far
-                // stands out of the sky as a pale shape (0 by night weight: the hour's haze exactly)
+                // the hour's air; at night the luminous Prussian-indigo to periwinkle-violet valley air (NightAir.hlsl),
+                // matching Midnight Watch Over the Aqueduct (0 by day: exact identity)
                 half3 airCol = lerp(_OchreHazeColor.rgb, OchreNightAir(input.worldXY.y, _OchreHazeColor.rgb), _OchreNight);
-                // On the High Parapet vista at night, pull the painted town & terrace cleanly into deep moonlit midnight
-                // so the village roofs and trees never look like late afternoon while the lit cottage windows sparkle warmly.
+                // On the High Parapet vista at night, keep terracotta roofs, stone coping and olive trees luminous and clear
+                // under moonlight with subtle cool shadow depth so lit village windows bloom against crisp moonlit stone.
                 if (_OchreNight > 0.001 && _OchreNightStreet < 0.5 && _ParallaxF.x < 0.62)
                 {
                     half vistaNight = _OchreNight * (1.0 - _OchreNightStreet);
-                    c *= lerp(1.0, 0.72, vistaNight);
-                    c = lerp(c, airCol * 0.85, 0.16 * vistaNight);
+                    half shV = (1.0 - saturate(l)) * (1.0 - saturate(l));
+                    c = lerp(c, c * half3(0.92, 0.95, 1.06), 0.35 * vistaNight);
+                    c += half3(0.020, 0.042, 0.105) * (shV * vistaNight);
                 }
                 half3 hazeCol = lerp(_HazeColor.rgb, airCol, _OchreHazeShift);
                 c = lerp(c, hazeCol, _Haze);
-                // at night the painting's pale daylight distance sinks into the night air: the farther the plane, the more
-                // (sky and far range most, the mid town a little, the street not at all), and the air is the sky's own
-                // colour at that height, so the far range, its clouds and the far city meet the night sky without an edge
-                // and from the street the middle town (L3) takes a little of it too: its painted daylight haze otherwise
-                // read as a pale fog bank between the street and the night (round 3; on the High Parapet it is the view's)
-                half farShare = max(smoothstep(0.45, 0.88, _ParallaxF.x), 0.80 * smoothstep(0.30, 0.60, _ParallaxF.x) * _OchreNightStreet);
-                c = lerp(c, airCol, 0.72 * _OchreNight * farShare);
+                // At night, distant layers sit gracefully in luminous periwinkle-indigo nocturnal air so the moonlit
+                // mountains, aqueduct piers, and mid-town hillside stay crystal-clear and richly separated in depth
+                // (never crushed into muddy dark navy).
+                half farShare = max(smoothstep(0.52, 0.92, _ParallaxF.x) * 0.58, 0.52 * smoothstep(0.32, 0.62, _ParallaxF.x) * _OchreNightStreet);
+                c = lerp(c, airCol, 0.48 * _OchreNight * farShare);
+                // Layered indigo-violet nocturnal valley mist pooling softly behind the lower street terraces (L3) and
+                // beneath the lower aqueduct piers (L2) so every parallax plane separates crisply in depth.
+                if (_OchreNight > 0.001 && _ParallaxF.x > 0.25 && _ParallaxF.x < 0.82)
+                {
+                    half valleyY = smoothstep(5.6, 2.0, input.worldXY.y);
+                    half mistL = valleyY * smoothstep(0.25, 0.50, _ParallaxF.x) * 0.30 * _OchreNight;
+                    c = lerp(c, half3(0.26, 0.35, 0.55), mistL);
+                }
                 if (_CloudShadow > 0.0)
                 {   // a cloud's shadow drifting over sunlit stone: dims, then the sun comes back a touch brighter
                     float2 cp = input.worldXY.zw * _OchreCloud.x + _OchreCloud.yz * _OchreCloud.w;

@@ -2,127 +2,91 @@
  "version": 4,
  "kind": "giant",
  "fps": 24,
- "scale": 0.94,
+ "scale": 0.690973,
  "plane": "L2",
  "name": "the Queen",
  "size_px": [
-  1600,
-  900
+  1920,
+  1080
  ],
- "canvas_x0": 3550,
- "canvas_y0": 230,
+ "canvas_x0": 3088,
+ "canvas_y0": -18,
  "neck_px": [
-  1114.6279411764706,
-  170.96000000000004
+  1390.25,
+  476.47
  ],
- "deck_y_px": 295.0,
+ "deck_y_px": 542.72,
  "box": [
-  284,
-  -99,
-  1364,
-  998
+  497,
+  43,
+  1669,
+  1412
  ],
  "tex": [
-  1296,
-  944,
-  1282,
-  938
+  1168,
+  976,
+  1154,
+  976
  ],
  "loops": [
   {
    "key": "fan",
    "laugh": false,
    "file": "giants/G2_fan.mp4",
-   "frames": 190,
+   "frames": 94,
    "src": [
     1920,
     1080
    ],
-   "bytes": 2796178,
+   "bytes": 3450245,
    "border_px": 0
   },
   {
    "key": "help_fruit",
    "laugh": false,
    "file": "giants/G2_help_fruit.mp4",
-   "frames": 190,
+   "frames": 94,
    "src": [
     1920,
     1080
    ],
-   "bytes": 3574993,
-   "border_px": 0
-  },
-  {
-   "key": "help_fruit2",
-   "laugh": false,
-   "file": "giants/G2_help_fruit2.mp4",
-   "frames": 190,
-   "src": [
-    1920,
-    1080
-   ],
-   "bytes": 3233042,
-   "border_px": 0
-  },
-  {
-   "key": "help_shade",
-   "laugh": false,
-   "file": "giants/G2_help_shade.mp4",
-   "frames": 190,
-   "src": [
-    1920,
-    1080
-   ],
-   "bytes": 4994949,
+   "bytes": 5599640,
    "border_px": 0
   },
   {
    "key": "help_water",
    "laugh": false,
    "file": "giants/G2_help_water.mp4",
-   "frames": 190,
+   "frames": 94,
    "src": [
     1920,
     1080
    ],
-   "bytes": 4627153,
+   "bytes": 5128365,
    "border_px": 0
   },
   {
    "key": "laugh",
    "laugh": true,
    "file": "giants/G2_laugh.mp4",
-   "frames": 190,
+   "frames": 94,
    "src": [
     1920,
     1080
    ],
-   "bytes": 3185399,
-   "border_px": 0
-  },
-  {
-   "key": "laugh_lorgnette",
-   "laugh": true,
-   "file": "giants/G2_laugh_lorgnette.mp4",
-   "frames": 190,
-   "src": [
-    1920,
-    1080
-   ],
-   "bytes": 3046892,
+   "bytes": 3414738,
    "border_px": 0
   },
   {
    "key": "night_watch",
    "laugh": false,
    "file": "giants/G2_night_watch.mp4",
-   "frames": 190,
+   "frames": 150,
    "src": [
     1920,
     1080
    ],
-   "bytes": 1957273,
+   "bytes": 4981623,
    "border_px": 0
   }
  ]

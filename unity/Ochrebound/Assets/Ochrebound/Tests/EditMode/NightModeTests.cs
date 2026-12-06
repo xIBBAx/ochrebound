@@ -386,17 +386,14 @@ namespace Ochrebound.Tests
                 StringAssert.Contains("Blend SrcAlpha OneMinusSrcAlpha", passSlice, sh + " NormalsRendering pass overrides premul _SrcBlend");
             }
 
-            // 6. Fearful nocturnal storm atmosphere: light-aware rain, distant sheet lightning, dark storm clouds, arch mist & thunder
-            Assert.IsNotNull(Resources.Load<Shader>("Shaders/OchreNightRain"), "OchreNightRain shader loads from Resources");
+            // 6. Luminous midnight atmosphere (R7): periwinkle-indigo valley mist, luminous moonlit cumulus clouds, arch mist & calm night
+            Assert.IsNotNull(Resources.Load<Shader>("Shaders/OchreNightRain"), "OchreNightRain valley mist shader loads from Resources");
             var archSh = File.ReadAllText(Path.Combine(Assets, "Ochrebound/Shaders/ArchView.shader"));
-            StringAssert.Contains("_OchreLightning", archSh, "ArchView responds to distant lightning");
             StringAssert.Contains("lerp(dayMist, nightMist, _OchreNight)", archSh, "ArchView modulates intermediate arch mist at night");
             var mtnSh = File.ReadAllText(Path.Combine(Assets, "Ochrebound/Resources/Shaders/OchreMountainAtmo.shader"));
-            StringAssert.Contains("_OchreLightning", mtnSh, "MountainAtmo storm clouds react to distant sheet lightning");
-            StringAssert.Contains("half3(0.020, 0.030, 0.074)", mtnSh, "MountainAtmo night clouds are dark storm-indigo in linear space");
-            var jslib = File.ReadAllText(Path.Combine(Assets, "Ochrebound/Plugins/WebGL/OchreAudio.jslib"));
-            StringAssert.Contains("OchreThunderRoll", jslib, "Web Audio procedural rolling thunder hook exists");
-            Assert.AreEqual(0f, SceneLighting.LightningPulse, "lightning pulse is 0 outside nocturnal Play");
+            StringAssert.Contains("_OchreNight", mtnSh, "MountainAtmo renders luminous moonlit cumulus clouds at night");
+            StringAssert.Contains("half3(0.118, 0.188, 0.395)", mtnSh, "MountainAtmo night clouds carry luminous silver-blue moonlit crests in linear space");
+            Assert.AreEqual(0f, SceneLighting.LightningPulse, "lightning pulse is strictly 0 in clear starlit midnight");
         }
 
         static Texture2D Png(string path)

@@ -144,9 +144,10 @@ Shader "Ochrebound/ArchView"
                     half midRibbon = smoothstep(0.84, 0.52, vuv.y) * smoothstep(0.16, 0.44, vuv.y) * 0.48;
                     half mistAmt = saturate((lowBand * 0.30 + midRibbon * 0.22) * (0.42 + 0.58 * wisp) * _OchreAtmoScale);
                     half3 dayMist = lerp(_OchreHazeColor.rgb, saturate(_OchreSunColor.rgb * 1.35 + half3(0.36, 0.34, 0.30)), 0.26 * wisp);
-                    half3 nightMist = OchreNightAir(input.worldXY.y, _OchreHazeColor.rgb) * (0.86 + 0.18 * wisp);
+                    half3 nightMist = lerp(half3(0.22, 0.31, 0.51), half3(0.36, 0.45, 0.65), wisp);
                     half3 mistTint = lerp(dayMist, nightMist, _OchreNight);
-                    c = lerp(c, mistTint, mistAmt);
+                    half nightMistGain = lerp(1.0, 1.55, _OchreNight);
+                    c = lerp(c, mistTint, saturate(mistAmt * nightMistGain));
                 }
                 // Silver Overcast: showers falling in the far valley, drawn in the view's own space (q), so a shaft slides behind
                 // the piers at the valley's depth like the land it falls on (2 Dec 2026; a curtain on Plane L1 was covered by
@@ -184,16 +185,17 @@ Shader "Ochrebound/ArchView"
                     half shade = smoothstep(0.42, 0.7, n);
                     c *= 1.0 + _CloudShadow * (1.0 - _OchreCloudCut) * (1.0 - _ViewFade) * (0.3 - shade);
                 }
-                // At night the valley behind the aqueduct arches sinks into deep moonlit midnight air both from the street
-                // AND on the High Parapet (never bright baby-blue daylight behind the King and Queen's robes). Distant sheet
-                // lightning briefly reveals the misty mountain silhouettes through the stone arcade. 0 by day: exact identity.
+                // Luminous moonlit midnight valley behind the aqueduct arches (calibrated to Midnight Watch Over the Aqueduct):
+                // deep royal-indigo distant hills in the upper arches transitioning into glowing periwinkle-indigo valley mist
+                // pooling richly through the lower arches above the village roofs. Exact identity at _OchreNight == 0.
                 if (_OchreNight > 0.0)
                 {
                     half3 nAir = OchreNightAir(input.worldXY.y, _OchreHazeColor.rgb);
-                    c = lerp(c, OchreMoonlit(c) * 0.72, 0.90 * _OchreNight);
-                    half airShare = lerp(0.56, 0.68, _OchreNightStreet);
-                    c = lerp(c, nAir, airShare * _OchreNight);
-                    c += half3(0.14, 0.19, 0.30) * (_OchreLightning * _OchreNight * smoothstep(0.10, 0.85, vuv.y));
+                    c = lerp(c, OchreMoonlit(c) * 0.88, 0.82 * _OchreNight);
+                    half lowPool = smoothstep(0.56, 0.06, vuv.y);
+                    half3 valleyGlow = lerp(nAir, half3(0.27, 0.36, 0.56), lowPool * 0.72);
+                    half airShare = lerp(0.38, 0.54, lowPool);
+                    c = lerp(c, valleyGlow, airShare * _OchreNight);
                 }
                 return half4(ToLinear(c), lit.a);
             }

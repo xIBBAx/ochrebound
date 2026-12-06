@@ -147,7 +147,9 @@ namespace Ochrebound.EditorTools
                 planes[k] = root.transform;
             }
 
-            AddGiants(planes["L2"], planeOrder["L2"] + 1, litS, planeOrder, refCam);
+            // Studio 2.5D compositing: isolated chroma-keyed King & Queen stand STRICTLY BEHIND L2's real stone aqueduct
+            // (-83..-80) and IN FRONT OF Arch View (-85), so real 4K stone piers occlude their full two-tier robes natively!
+            AddGiants(planes["L2"], planeOrder["L2"] - nPanels, litS, planeOrder, refCam);
             Debug.Log("Ochrebound: " + ArchViewParts(planes["L2"], planeOrder, refCam));
 
             // what moves in the painting: the people at work (skinned cut-outs), the press screw riding the pull, the
@@ -901,6 +903,94 @@ namespace Ochrebound.EditorTools
             }
         }
 
+        [MenuItem("Ochrebound/Rebuild Kings & Queens (Video Giants)")]
+        public static void RebuildKingsAndQueensMenu() => Debug.Log("Ochrebound: " + RebuildKingsAndQueens());
+
+        /// <summary>Rebuilds ONLY the King (giant_G1) and Queen (giant_G2) from their giant_*_video.json and rest.png
+        /// without touching any other scene objects, updates GiantDirector.Giants, and re-runs NightBuilder.</summary>
+        public static string RebuildKingsAndQueens()
+        {
+            var txt = File.ReadAllText(Dir + "/hero_frame.json");
+            var meta = JsonUtility.FromJson<MetaJ>(txt);
+            ppm = meta.ppm; pad = meta.pad_px; plateW = meta.plate_px[0]; plateH = meta.plate_px[1];
+            Vector2 refCam = new Vector2(plateW / ppm * 0.5f, plateH / ppm * 0.5f);
+
+            var scene = EditorSceneManager.GetActiveScene();
+            if (scene.path != ScenePath) scene = EditorSceneManager.OpenScene(ScenePath);
+            var l2Go = GameObject.Find("Plane L2");
+            if (l2Go == null) return "RebuildKingsAndQueens: no Plane L2";
+            var root = $"{Dir}/flipbooks";
+            var mat = AssetDatabase.LoadAssetAtPath<Material>($"{ProjectSetup.Materials}/HeroFrame_Giant.mat")
+                      ?? Mat("HeroFrame_Giant", "Ochrebound/GiantLit");
+            mat.SetFloat("_Premul", 1f); mat.SetFloat("_SrcBlend", (float)BlendMode.One);
+            mat.SetColor("_VeilColor", new Color(0.83f, 0.87f, 0.93f, 1f));
+            EditorUtility.SetDirty(mat);
+
+            foreach (var oldName in new[] { "Giant (the King)", "Giant (the Queen)" })
+            {
+                var oldGo = GameObject.Find(oldName);
+                if (oldGo != null) UnityEngine.Object.DestroyImmediate(oldGo);
+            }
+
+            var planeOrder = new System.Collections.Generic.Dictionary<string, int> { { "L0", -100 }, { "L1", -90 }, { "L2", -80 }, { "L3", -60 }, { "L4", -30 }, { "L5", 40 } };
+            int nPanels = PanelCount();
+            // Rebuild Arch View from updated far_archview_mask.png (King arches punched!) at order -85 (strictly behind King/Queen -84!)
+            for (int i = l2Go.transform.childCount - 1; i >= 0; i--)
+                if (l2Go.transform.GetChild(i).name.StartsWith("Arch View"))
+                    UnityEngine.Object.DestroyImmediate(l2Go.transform.GetChild(i).gameObject);
+            string archNote = ArchViewParts(l2Go.transform, planeOrder, refCam);
+
+            int giantOrder = planeOrder["L2"] - nPanels; // -84: strictly behind L2 (-83..-80) & Mend (king_deck) (-78)!
+            var birdMat = AssetDatabase.LoadAssetAtPath<Material>($"{ProjectSetup.Materials}/HeroFrame_Sprite.mat")
+                          ?? Mat("HeroFrame_Sprite", "Ochrebound/WorldLit");
+            AddGiantVideo(root, "giant_G1", l2Go.transform, giantOrder, planeOrder, refCam, mat, birdMat);
+            AddGiantVideo(root, "giant_G2", l2Go.transform, giantOrder, planeOrder, refCam, mat, birdMat);
+            // Rebuild Ashkar-Dun (giant_TA) cleanly from his new chroma-keyed pack while preserving Mend (ashkar_ridge) & Mend (ashkar_behind)!
+            var savedMends = new System.Collections.Generic.List<(Transform t, Vector3 lp, Quaternion lr, Vector3 ls)>();
+            var oldTaPlane = GameObject.Find("Plane Titan (Ashkar-Dun)");
+            if (oldTaPlane != null)
+            {
+                for (int i = oldTaPlane.transform.childCount - 1; i >= 0; i--)
+                {
+                    var ch = oldTaPlane.transform.GetChild(i);
+                    if (ch.name.StartsWith("Mend ("))
+                    {
+                        savedMends.Add((ch, ch.localPosition, ch.localRotation, ch.localScale));
+                        ch.SetParent(null, false);
+                    }
+                }
+                UnityEngine.Object.DestroyImmediate(oldTaPlane);
+            }
+            var oldTa = GameObject.Find("The Titan (Ashkar-Dun)");
+            if (oldTa != null) UnityEngine.Object.DestroyImmediate(oldTa);
+            AddGiantVideo(root, "giant_TA", l2Go.transform, giantOrder, planeOrder, refCam, mat, birdMat);
+            var newTaPlane = GameObject.Find("Plane Titan (Ashkar-Dun)");
+            if (newTaPlane != null)
+            {
+                foreach (var m in savedMends)
+                {
+                    m.t.SetParent(newTaPlane.transform, false);
+                    m.t.localPosition = m.lp;
+                    m.t.localRotation = m.lr;
+                    m.t.localScale = m.ls;
+                }
+            }
+
+            var dir = UnityEngine.Object.FindAnyObjectByType<GiantDirector>();
+            if (dir != null)
+            {
+                var giants = UnityEngine.Object.FindObjectsByType<GiantActor>(FindObjectsSortMode.None);
+                System.Array.Sort(giants, (a, b) => string.CompareOrdinal(a.name, b.name));
+                dir.Giants = giants;
+                dir.Echoes = UnityEngine.Object.FindObjectsByType<TitanEcho>(FindObjectsSortMode.None);
+                EditorUtility.SetDirty(dir);
+            }
+            EditorSceneManager.MarkSceneDirty(scene);
+            EditorSceneManager.SaveScene(scene);
+            string nightNote = NightBuilder.Run();
+            return $"Rebuilt Giant (the King), Giant (the Queen) & Ashkar-Dun cleanly (preserved {savedMends.Count} Ashkar mends); {archNote}; {nightNote}";
+        }
+
         /// <summary>A giant whose loops are the clips' own 24 fps frames (tools/art/giants.py video, 25 Nov 2026): the rest
         /// drawing as the sprite, every loop a packed video in StreamingAssets/giants that GiantActor plays over it.</summary>
         static void AddGiantVideo(string root, string key, Transform l2, int order, System.Collections.Generic.Dictionary<string, int> planeOrder, Vector2 refCam, Material mat, Material unusedMat)
@@ -997,7 +1087,7 @@ namespace Ochrebound.EditorTools
             var tl = W(j.mask_px[0], j.mask_px[1]);
             go.transform.localPosition = new Vector3(tl.x, tl.y, 0f);
             var sr = go.AddComponent<SpriteRenderer>(); sr.sprite = mask; sr.sharedMaterial = mat;
-            sr.sortingOrder = planeOrder["L2"] - PanelCount();
+            sr.sortingOrder = planeOrder["L2"] - PanelCount() - 1;
             return $"arch view added: {j.mask_px[2]}x{j.mask_px[3]} px of windows on L2, the valley {j.view_px[2]}x{j.view_px[3]} px at factor {j.factor_view} (order {sr.sortingOrder})";
         }
 

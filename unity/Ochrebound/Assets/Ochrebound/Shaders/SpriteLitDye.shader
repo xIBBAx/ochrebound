@@ -128,12 +128,18 @@ Shader "Ochrebound/Sprite-Lit-Dye"
                 InitializeSurfaceData(main.rgb, main.a, mask, normalTS, surfaceData);
                 InitializeInputData(input.uv, input.lightingUV, inputData);
                 half4 lit = CombinedShapeLightShared(surfaceData, inputData);
-                // at night the children stand under the same moon as the street (round 4: their full daylight colour read as
-                // painted on top of the night): a light share of the night eye, nothing where a lamp reaches them; 0 by day
+                // Luminous nocturnal readability on Ishia & Kai (works cleanly on BOTH Painterly High and Eco):
+                // preserves Ishia's crimson scarf & teal tunic and Kai's deep-indigo coat while adding a subtle crisp
+                // silver-blue moonlit rim along their top-right silhouette facing the crescent moon. Exact 0 by day.
                 if (_OchreNight > 0.0)
                 {
                     half3 d = DyeToDisplay(lit.rgb);
-                    lit.rgb = DyeToLinear(lerp(d, OchreNightVision(d, input.lightingUV), 0.42));
+                    d = lerp(d, OchreNightVision(d, input.lightingUV), 0.32);
+                    float2 rOff = float2(max(length(ddx(input.uv)), 1.5e-4), max(length(ddy(input.uv)), 1.5e-4)) * 2.1;
+                    half aMoon = SAMPLE_TEXTURE2D(_MainTex, sampler_MainTex, input.uv + float2(rOff.x * 0.65, rOff.y * 0.85)).a;
+                    half rim = saturate(main.a - aMoon);
+                    d += half3(0.62, 0.74, 0.98) * (rim * 0.34 * _OchreNight);
+                    lit.rgb = DyeToLinear(d);
                 }
                 return lit;
             }

@@ -163,21 +163,21 @@ namespace Ochrebound.Game.World
                         PrintWarm = -0.58f, PrintAir = -0.45f, HearthBoost = 1.30f,
                     };
                 case GameSettings.SunNight:
-                    // Deep nocturnal chiaroscuro: velvety moonlit Prussian-indigo shadow so the whole Basin reads unmistakably
-                    // as midnight (never dusk/evening), while crisp silver moonlight preserves every silhouette, arch and stair,
-                    // warm street lanterns & hearths carve golden sanctuaries, and the children's cool moon rim stays vivid.
+                    // Luminous moonlit chiaroscuro (calibrated to Midnight Watch Over the Aqueduct):
+                    // deep Prussian-cobalt sky, crisp silver-blue moonlight preserving stonework, roofs & foliage,
+                    // glowing periwinkle-indigo valley mist, warm honey-amber street pools, and vivid moonlit children.
                     return new HourPreset
                     {
-                        Ambient = new Color(0.28f, 0.41f, 0.98f), AmbientStr = 0.165f,
-                        Sun = new Color(0.58f, 0.72f, 1.00f), SunStr = 0.30f,
-                        Rim = new Color(0.78f, 0.89f, 1.00f), RimStr = 1.65f,
-                        Haze = new Color(0.095f, 0.125f, 0.235f), HazeShift = 1.00f,
-                        SunDir = new Vector3(0.52f, 0.72f, 0.46f),
-                        KeyColor = new Color(0.52f, 0.68f, 1.00f), KeyMul = 0.48f,
-                        Shaft = new Color(0.58f, 0.68f, 0.96f), ShaftStr = 0.0f, ShaftBias = -10f,
-                        ShadowSkew = -0.40f, ShadowAlpha = 0.64f,
-                        ShadowCool = new Color(0.025f, 0.035f, 0.105f), ShadowHot = new Color(0.06f, 0.05f, 0.11f),
-                        PrintWarm = -0.32f, PrintAir = -0.10f, HearthBoost = 2.10f,
+                        Ambient = new Color(0.28f, 0.43f, 0.94f), AmbientStr = 0.27f,
+                        Sun = new Color(0.58f, 0.74f, 1.00f), SunStr = 0.38f,
+                        Rim = new Color(0.84f, 0.92f, 1.00f), RimStr = 1.75f,
+                        Haze = new Color(0.16f, 0.25f, 0.46f), HazeShift = 1.00f,
+                        SunDir = new Vector3(0.58f, 0.72f, 0.38f),
+                        KeyColor = new Color(0.58f, 0.74f, 1.00f), KeyMul = 0.52f,
+                        Shaft = new Color(0.64f, 0.76f, 1.00f), ShaftStr = 0.0f, ShaftBias = -10f,
+                        ShadowSkew = -0.40f, ShadowAlpha = 0.62f,
+                        ShadowCool = new Color(0.038f, 0.075f, 0.195f), ShadowHot = new Color(0.08f, 0.07f, 0.15f),
+                        PrintWarm = -0.22f, PrintAir = 0.06f, HearthBoost = 2.10f,
                     };
                 default:
                     return authored;

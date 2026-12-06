@@ -113,6 +113,81 @@
         0.46,
         0.18
       ]
+    },
+    {
+      "name": "mid terrace arched window",
+      "plane": "Plane L3",
+      "kind": "window",
+      "x": 0.72,
+      "y": 2.86,
+      "w": 0.28,
+      "h": 0.54,
+      "alpha": 0.34,
+      "tint": [
+        1.0,
+        0.68,
+        0.28
+      ]
+    },
+    {
+      "name": "mid terrace twin arches",
+      "plane": "Plane L3",
+      "kind": "window",
+      "x": 3.55,
+      "y": 2.85,
+      "w": 0.36,
+      "h": 0.44,
+      "alpha": 0.36,
+      "tint": [
+        1.0,
+        0.68,
+        0.28
+      ]
+    },
+    {
+      "name": "crane house upper window",
+      "plane": "Plane L3",
+      "kind": "window",
+      "x": 4.92,
+      "y": 3.32,
+      "w": 0.2,
+      "h": 0.3,
+      "alpha": 0.34,
+      "tint": [
+        1.0,
+        0.72,
+        0.32
+      ]
+    },
+    {
+      "name": "courtyard shuttered window",
+      "plane": "Plane L3",
+      "kind": "shutter",
+      "x": 7.62,
+      "y": 0.78,
+      "w": 0.36,
+      "h": 0.36,
+      "alpha": 0.38,
+      "tint": [
+        1.0,
+        0.62,
+        0.24
+      ]
+    },
+    {
+      "name": "hillside cottage window",
+      "plane": "Plane L3",
+      "kind": "shutter",
+      "x": 11.78,
+      "y": 1.92,
+      "w": 0.44,
+      "h": 0.44,
+      "alpha": 0.4,
+      "tint": [
+        1.0,
+        0.66,
+        0.26
+      ]
     }
   ]
 }

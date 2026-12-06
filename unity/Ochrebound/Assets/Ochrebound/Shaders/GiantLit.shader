@@ -141,11 +141,14 @@ Shader "Ochrebound/GiantLit"
             half _OchreNight;       // SceneLighting's night weight (0 by day: exact identity)
             half _OchreLightning;   // NightStorm distant sheet lightning pulse (0..1; 0 by day)
             float _OchreLightningX; // World x of active distant storm cell
-            // Deep midnight Purkinje eye on a giant (matching NightVision.hlsl: cool moonlit stone, never washed-out grey)
+            // Luminous midnight Purkinje eye on a giant/Titan (calibrated to Midnight Watch Over the Aqueduct):
+            // preserves King's slate-blue & gold damask, Queen's ochre-crimson & gold brocade, and Orom-Bael's sculpted moonlit stone!
             half3 GiantMoonlit(half3 c)
             {
-                half mono = lerp(dot(c, half3(0.299, 0.587, 0.114)), dot(c, half3(0.06, 0.50, 0.44)), 0.68);
-                return lerp(mono.xxx * half3(0.58, 0.76, 1.18), c * half3(0.68, 0.84, 1.16), 0.34);
+                half mono = lerp(dot(c, half3(0.299, 0.587, 0.114)), dot(c, half3(0.06, 0.50, 0.44)), 0.48);
+                half3 rod = mono.xxx * half3(0.72, 0.84, 1.18);
+                half3 coolPaint = c * half3(0.88, 0.90, 1.10);
+                return lerp(rod, coolPaint, 0.56);
             }
             half4 _OchreHazeColor;  // the hour's air (at night, moonlit blue)
             #include "Assets/Ochrebound/Shaders/NightAir.hlsl"      // at night the air is the night sky's own colour
@@ -181,12 +184,13 @@ Shader "Ochrebound/GiantLit"
                 return vec;
             }
 
-            // coverage at a point of the frame (the clip's own when it plays, else the drawing's): the night's edge reads it
+            // coverage at a point of the frame (the clip's own when it plays, else the drawing's): midline-clamped
             half CovAt(float2 uv)
             {
                 half inBox = step(0.0, uv.x) * step(uv.x, 1.0) * step(0.0, uv.y) * step(uv.y, 1.0);
-                float2 vu = float2(clamp(uv.x, _VideoTexel.x, 1.0 - _VideoTexel.x), clamp(uv.y, 2.0 * _VideoTexel.y, 1.0 - 2.0 * _VideoTexel.y));
-                half va = SAMPLE_TEXTURE2D_LOD(_VideoTex, sampler_VideoTex, float2(vu.x, 0.5 * vu.y), 0).g;
+                float uClamped = clamp(uv.x, 1.5 * _VideoTexel.x, 1.0 - 1.5 * _VideoTexel.x);
+                float yBot = clamp(0.5 * uv.y, 1.5 * _VideoTexel.y, 0.5 - 1.5 * _VideoTexel.y);
+                half va = SAMPLE_TEXTURE2D_LOD(_VideoTex, sampler_VideoTex, float2(uClamped, yBot), 0).g;
                 half a = SAMPLE_TEXTURE2D_LOD(_MainTex, sampler_MainTex, uv, 0).a;
                 return lerp(a, va, (half)saturate(_VideoMix)) * inBox;
             }
@@ -245,9 +249,12 @@ Shader "Ochrebound/GiantLit"
                     // crown may breathe a hair past it without a cut line ever being on screen
                     float topEdge = _MistEdge.y > _MistEdge.x ? 1.03 : 1.0;
                     float inBox = step(0.0, uv.x) * step(uv.x, 1.0) * step(0.0, uv.y) * step(uv.y, topEdge);
-                    float2 vu = float2(clamp(uv.x, _VideoTexel.x, 1.0 - _VideoTexel.x), clamp(uv.y, 2.0 * _VideoTexel.y, 1.0 - 2.0 * _VideoTexel.y));
-                    half3 vc = SAMPLE_TEXTURE2D(_VideoTex, sampler_VideoTex, float2(vu.x, 0.5 + 0.5 * vu.y)).rgb;
-                    half va = SAMPLE_TEXTURE2D(_VideoTex, sampler_VideoTex, float2(vu.x, 0.5 * vu.y)).g * (half)inBox;
+                    // Strict half-texel midline clamping guarantees top RGB and bottom Alpha halves NEVER bleed into each other!
+                    float uClamped = clamp(uv.x, 1.5 * _VideoTexel.x, 1.0 - 1.5 * _VideoTexel.x);
+                    float yTop = clamp(0.5 + 0.5 * uv.y, 0.5 + 1.5 * _VideoTexel.y, 1.0 - 1.5 * _VideoTexel.y);
+                    float yBot = clamp(0.5 * uv.y, 1.5 * _VideoTexel.y, 0.5 - 1.5 * _VideoTexel.y);
+                    half3 vc = SAMPLE_TEXTURE2D(_VideoTex, sampler_VideoTex, float2(uClamped, yTop)).rgb;
+                    half va = SAMPLE_TEXTURE2D(_VideoTex, sampler_VideoTex, float2(uClamped, yBot)).g * (half)inBox;
                     tex = lerp(tex, half4(vc * va, va), (half)_VideoMix);
                 }
                 // solid bodies (24 Nov, walk frames): the twin matte goes soft wherever a robe is close to the haze
@@ -283,12 +290,12 @@ Shader "Ochrebound/GiantLit"
                     half r = smoothstep(nr - 0.28, nr + 0.28, _Reveal * 1.56 - 0.28);
                     acov *= r;
                 }
-                // At night, crisp silhouette cleanup removes any faint H.264 daylight-sky fringe without a Gaussian halo:
-                // tight 1.5-texel ring check + low-alpha fringe suppression so moving frames stay razor-clean against storm skies.
+                // Isolated chroma-screen RGB+Alpha videos carry clean despilled edge-dilated pigment, so no silhouette erosion is needed!
+                // Simply zero out microscopic H.264 <2% quantization floor dust without chewing a single pixel off real brushwork.
                 if (_OchreNight > 0.0)
                 {
-                    half edgeKeep = smoothstep(0.18, 0.72, CoverRing(uv, 1.5)) * smoothstep(0.06, 0.22, a0);
-                    acov *= lerp(1.0, edgeKeep, (half)_OchreNight);
+                    half dustClean = smoothstep(0.02, 0.08, a0);
+                    acov *= lerp(1.0, dustClean, (half)_OchreNight);
                 }
                 if (_Premul > 0.5) tex.rgb *= acov / max(a0, 1e-3);
                 tex.a = acov;
@@ -335,30 +342,25 @@ Shader "Ochrebound/GiantLit"
                 // the far air's even haze only: edges and the waist thin out in coverage, never in a pale tint (a
                 // tinted half-transparent edge read as a pale band with a straight lower line, 25 Nov 2026)
                 c = lerp(c, lerp(_VeilColor.rgb, air, _OchreNight), _Veil);
-                // Monumental nocturnal presence: solid brooding figures under moonlight, lower robes merging naturally into
-                // the dark misty valley arches, upper crowns catching a soft painterly silver moonlit glaze, and distant
-                // sheet lightning illuminating the storm air behind them. Exact identity at _OchreNight == 0.
+                // Luminous moonlit monumental presence (calibrated to Midnight Watch Over the Aqueduct):
+                // keeps King's blue-and-gold damask, Queen's crimson-gold brocade, and both Titans' stone relief crisp and
+                // legible across BOTH aqueduct tiers, brushed with a silver-blue moonlit upper rim, with only the lowest ~24%
+                // of their robes dissolving naturally into the glowing periwinkle-indigo valley mist above the village roofs.
+                // Exact identity at _OchreNight == 0.
                 if (_OchreNight > 0.0)
                 {
-                    half topLit = lerp(0.58, 1.0, smoothstep(0.08, 0.88, uv.y));
-                    half3 ng = GiantMoonlit(c) * topLit * 0.72;
-                    // Soft painterly moonlit silver glaze along upper-right crown/shoulder silhouette facing the moon
-                    float2 rimStep = float2(max(_VideoTexel.x, 1.0 / 2048.0), 2.0 * max(_VideoTexel.y, 1.0 / 4096.0)) * 3.4;
-                    half covMoon = CovAt(uv + float2(rimStep.x * 0.75, rimStep.y * 0.70));
-                    half upperMask = smoothstep(0.32, 0.82, uv.y);
+                    half topLit = lerp(0.82, 1.12, smoothstep(0.10, 0.86, uv.y));
+                    half3 ng = GiantMoonlit(c) * topLit;
+                    // Crisp painterly silver-blue moonlit glaze along upper-right crown, brow, and shoulder silhouettes
+                    float2 rimStep = float2(max(_VideoTexel.x, 1.0 / 2048.0), 2.0 * max(_VideoTexel.y, 1.0 / 4096.0)) * 3.6;
+                    half covMoon = CovAt(uv + float2(rimStep.x * 0.72, rimStep.y * 0.74));
+                    half upperMask = smoothstep(0.28, 0.76, uv.y);
                     half silEdge = saturate(acov - covMoon) * upperMask;
-                    ng += half3(0.24, 0.34, 0.56) * silEdge * 0.24;
-                    // Distant sheet lightning: deepens silhouette contrast softly while upper shoulders catch silver storm-air glaze
-                    half stormProx = exp(-abs(input.worldXY.x - _OchreLightningX) * 0.04);
-                    half lgt = _OchreLightning * (0.45 + 0.55 * stormProx);
-                    ng *= 1.0 - 0.18 * lgt;
-                    half covUp = min(covMoon, CovAt(uv + float2(-rimStep.x * 0.65, rimStep.y * 0.75)));
-                    half stormRim = saturate(acov - covUp) * smoothstep(0.22, 0.76, uv.y);
-                    ng += half3(0.46, 0.62, 0.90) * stormRim * lgt * 0.36;
-                    // Blend naturally into nocturnal valley air (matching ArchView's lightning-lit haze so lower robes never paste flat)
-                    half3 stormAir = air + half3(0.11, 0.15, 0.25) * (_OchreLightning * 0.85);
-                    half archMist = lerp(0.56, 0.34, smoothstep(0.06, 0.48, uv.y));
-                    ng = lerp(ng, stormAir, archMist);
+                    ng += half3(0.46, 0.58, 0.86) * silEdge * 0.38;
+                    // Soft periwinkle-indigo valley mist pooling gently over the lowest fifth above the village roofs
+                    half3 valleyMist = lerp(air, half3(0.27, 0.36, 0.55), 0.65);
+                    half lowerMist = lerp(0.54, 0.14, smoothstep(0.04, 0.36, uv.y));
+                    ng = lerp(ng, valleyMist, lowerMist);
                     c = lerp(c, ng, _OchreNight);
                 }
                 return half4(ToLinear(c) * (_Premul > 0.5 ? lit.a : 1.0), lit.a);

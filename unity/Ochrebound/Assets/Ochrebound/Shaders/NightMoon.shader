@@ -60,12 +60,15 @@ Shader "Ochrebound/NightMoon"
                 float ls = saturate(mu0) / max(saturate(mu0) + z, 1e-3) * 2.0;                 // Lommel-Seeliger, 1 at the full moon's centre
                 float bright = lerp(lit, ls, 0.7) * lit;
                 half k = 0.5 - 0.5 * cos(th);                                                   // the lit fraction
-                half3 earth = half3(0.62, 0.74, 1.0) * (_Earth * pow(1.0 - k, 1.5));           // earthshine on the dark part
-                half3 moon = face.rgb * (bright * _Bright + earth * (1.0 - lit));
-                // the halo: the air round the moon lit by it (a tight glow and a wide faint one), as bright as it is full
+                half3 earth = half3(0.52, 0.68, 1.0) * (_Earth * 0.55 * pow(1.0 - k, 1.5));     // subtle silver-blue earthshine
+                // Radiant silver-white moonlit crescent matching Midnight Watch Over the Aqueduct (crisp even at thin crescent)
+                half3 limbTint = half3(0.96, 0.98, 1.04);
+                half3 moon = lerp(face.rgb, max(face.rgb, half3(0.72, 0.76, 0.84)), 0.45) * limbTint * (bright * _Bright * 1.65) + face.rgb * earth * (1.0 - lit);
+                // Generous silver-blue atmospheric halo around the crescent (luminous even at thin crescent phase)
                 float d = max(sqrt(r2) - 1.0, 0.0);
-                half halo = _Halo * pow(k, 0.8) * (0.16 * exp(-d * 3.2) + 0.05 * exp(-d * 0.9)) * smoothstep(2.0, 1.4, sqrt(r2));
-                half3 col = moon * face.a + half3(0.80, 0.86, 1.0) * halo;
+                half haloGain = lerp(0.62, 1.0, pow(saturate(k), 0.55));
+                half halo = _Halo * haloGain * (0.34 * exp(-d * 2.4) + 0.12 * exp(-d * 0.78)) * smoothstep(2.0, 1.35, sqrt(r2));
+                half3 col = moon * face.a + half3(0.72, 0.84, 1.0) * halo;
                 return half4(col * i.c.rgb * i.c.a, 0);
             }
             ENDHLSL

@@ -20,14 +20,13 @@ namespace Ochrebound.Game.World
     {
         [Header("Sky (on Plane L0, so it travels with the painted sky)")]
         public SpriteRenderer Wash;
-        [Range(0f, 1f)] public float WashAlpha = 0.9f;
+        [Range(0f, 1f)] public float WashAlpha = 0.94f;
         public SpriteRenderer StarsSteady, StarsBreath, Moon, Streak;
-        [Tooltip("Where the moon hangs in the view (viewport 0..1): it is as far as anything can be, so it never parallaxes. High " +
-                 "on the right: the far range leaves open sky there in nine views of ten along the street (the left is mountains)")]
-        public Vector2 MoonViewport = new Vector2(0.85f, 0.935f);
+        [Tooltip("Where the moon hangs in the view (viewport 0..1): high on the right in open starry sky, never cropped.")]
+        public Vector2 MoonViewport = new Vector2(0.735f, 0.905f);
         [Tooltip("Where a shooting star may start, in the view (viewport 0..1), and how far it travels in the sky plane (m)")]
-        public Rect StreakArea = new Rect(0.12f, 0.66f, 0.76f, 0.24f);
-        public float StreakLength = 3f, StreakMinGap = 26f, StreakMaxGap = 70f;
+        public Rect StreakArea = new Rect(0.24f, 0.78f, 0.48f, 0.15f);
+        public float StreakLength = 3.2f, StreakMinGap = 9f, StreakMaxGap = 22f;
         [Tooltip("The moon's face takes tonight's real phase (NightMoon shader); its disk is half the sprite's height")]
         public bool RealMoon = true;
         [Tooltip("The night sky's colour (display) at 0, 0.55, 0.85 and 1 of the wash's height (read from night_wash.png by " +
@@ -317,7 +316,9 @@ namespace Ochrebound.Game.World
                 var cam = Camera.main;
                 if (Moon != null && cam != null)
                 {
-                    var mp = cam.ViewportToWorldPoint(new Vector3(MoonViewport.x, MoonViewport.y, 10f));
+                    // High Parapet frames the radiant crescent cleanly in open starry sky between King and Queen (Midnight Watch Over the Aqueduct)
+                    var mv = street < 0.5f ? new Vector2(0.495f, 0.885f) : MoonViewport;
+                    var mp = cam.ViewportToWorldPoint(new Vector3(mv.x, mv.y, 10f));
                     Moon.transform.position = new Vector3(mp.x, mp.y, Moon.transform.position.z);
                     // the stars behind the moon's disk are hidden (NightGlow, the stars' material): its centre and radius
                     float r = RealMoon && moonShow > 0.5f ? Moon.bounds.extents.y * 0.5f : 0f;
@@ -437,7 +438,8 @@ namespace Ochrebound.Game.World
             {
                 var g = VistaGlows[i]; if (g == null) continue;
                 float a = VistaGlowAlpha != null && i < VistaGlowAlpha.Length ? VistaGlowAlpha[i] : 0.5f;
-                float breath = calm ? 1f : 0.86f + 0.14f * Mathf.Sin(now * (1.3f + 0.21f * (i % 5)) + i * 2.17f);
+                int wi = i / 3;
+                float breath = calm ? 1f : 0.88f + 0.12f * Mathf.Sin(now * (1.2f + 0.21f * (wi % 5)) + wi * 2.17f);
                 Alpha(g, shown ? w * a * breath : 0f);
             }
         }
@@ -503,7 +505,7 @@ namespace Ochrebound.Game.World
             if (calm || w < 0.85f) { if (streakT >= 0f) { streakT = -1f; Alpha(Streak, 0f); } return; }
             // a shower adds its meteors to the sky's own: at the Geminids' peak about one every five to nine seconds
             float rate = 1f + (showerIdx >= 0 ? Showers[showerIdx].Gain * ShowerActivity : 0f);
-            if (nextStreak < 0f) nextStreak = now + Mathf.Lerp(8f, 20f, Rand()) / Mathf.Sqrt(rate);     // the first one comes soon after night falls
+            if (nextStreak < 0f) nextStreak = now + Mathf.Lerp(2.5f, 6.5f, Rand()) / Mathf.Sqrt(rate);     // graceful shooting stars arrive soon after night falls
             if (streakT < 0f && now >= nextStreak)
             {
                 var cam = Camera.main;
