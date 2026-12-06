@@ -55,12 +55,12 @@ python3 -I tools/web/webgl_site.py \
 
 What `webgl_site.py` verifies and emits (failing the build on any violation):
 
-- **25 MiB Cloudflare asset cap:** Splits `.data` into `<= 24 MiB` gzip-9 content-hashed parts (`14` parts for the current build) and aborts if any single file in `dist/` reaches `25 MiB`.
+- **25 MiB Cloudflare asset cap:** Splits `.data` into `<= 24 MiB` gzip-9 content-hashed parts (`15` parts for the current build) and aborts if any single file in `dist/` reaches `25 MiB`.
 - **MSE opening teaser:** Remuxes `web_cinematic/opening_cinematic.mp4` (`-c copy`) into fragmented video/audio tracks (`opening_v.mp4`, `opening_a.mp4`), checks exact packet counts, records presentation-time offsets, and keeps the original `.mp4` for Safari/non-MSE fallback.
 - **Frame-0 inlining:** Inlines `tools/web/menu/tiers.js` and base64-inlines the 5 runner/backdrop PNGs directly into `index.html` so first paint waits on zero extra requests.
 - **Acrobat loader and font coverage:** Verifies `tools/web/menu/tricks.json`, CSS selector parity with `runner.json`, and confirms every visible character in `index.html` exists in the self-hosted `Cormorant` WOFF2 subset.
 - **Strict CSP and `_headers`:** Hashes every inline `<script>` block with SHA-256 into `Content-Security-Policy` (`script-src 'self' 'wasm-unsafe-eval' blob: 'sha256-...'`, `frame-ancestors 'none'`, `object-src 'none'`), sets `max-age=0, must-revalidate` on `/` and `/index.html`, and `max-age=31536000, immutable` on `/Build/*`, `/menu/*`, `/film/*`, `/music/*`, and `/StreamingAssets/*`.
-- **Private deploy hygiene:** Writes `.assetsignore` (`.wrangler`, `.assetsignore`, `wrangler.jsonc`, `wrangler.toml`) so Wrangler's local cache files are never uploaded as public static files.
+- **Deploy hygiene:** Writes `.assetsignore` (`.wrangler`, `.assetsignore`, `wrangler.jsonc`, `wrangler.toml`) so Wrangler's local cache files are never uploaded as public static files.
 
 ## 3. Cloudflare Workers Deployment
 
@@ -70,19 +70,19 @@ Configuration lives in `wrangler.jsonc`:
 - Custom domain route: `ochrebound.ibrahimsultan.com` (`workers_dev: false`, `preview_urls: false`)
 - Static assets directory: `../ochrebound-web/dist`
 
-Deploy from the repository root:
+Deploy from the repository root (supplying `CLOUDFLARE_ACCOUNT_ID` in the environment when deploying to a multi-account login):
 
 ```bash
-npx --yes wrangler@4 deploy --config wrangler.jsonc
+CLOUDFLARE_ACCOUNT_ID=<your-account-id> npx --yes wrangler@4 deploy --config wrangler.jsonc
 ```
 
-> **Note on `account_id` in `wrangler.jsonc`:** Local release scripts invoke `wrangler deploy --config wrangler.jsonc` directly without injecting environment variables, so `account_id` remains in `wrangler.jsonc` while this repository is private. If the repository is made public in the future, remove `account_id` from `wrangler.jsonc` and supply `CLOUDFLARE_ACCOUNT_ID` in the deploy environment (or CI secret).
+> **Public repository hygiene:** `account_id` is intentionally omitted from `wrangler.jsonc` so no personal Cloudflare account identifier is committed to this public open-source repository. Supply `CLOUDFLARE_ACCOUNT_ID` in your local deploy environment or CI secret.
 
 ## 4. Post-Deploy Verification Checklist
 
 After any production deploy, verify all four items before announcing completion:
 
 1. **Asset 200 sweep:** Confirm every file in `dist/` (excluding `_headers`, `.assetsignore`, and `.wrangler/`) returns HTTP `200` on `https://ochrebound.ibrahimsultan.com/`.
-2. **Private path 404 check:** Confirm `/.wrangler/cache/wrangler-account.json`, `/.assetsignore`, and `/wrangler.jsonc` return HTTP `404`.
+2. **Internal path 404 check:** Confirm `/.wrangler/cache/wrangler-account.json`, `/.assetsignore`, and `/wrangler.jsonc` return HTTP `404`.
 3. **Header and CSP check:** Inspect `curl -sSI https://ochrebound.ibrahimsultan.com/` for `Content-Security-Policy`, `X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff`, and zero unexpected third-party analytics beacons.
 4. **Live browser probes:** Run `tools/web/loader_check.cjs` under the live CSP, verify real-GPU WebGL boot with `0` console errors, verify mobile gate on handheld viewports (`0 MB` WebGL download), and verify bidirectional control rebinding across Web Title Options and Unity Pause Options.

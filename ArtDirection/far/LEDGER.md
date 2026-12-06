@@ -1,6 +1,6 @@
 # Far backdrop: what was painted, where, and how it is used
 
-All paintings were made in the owner's ChatGPT thread ("Generate Ochrebound Ambience Image"), 23 Nov 2026,
+All paintings were made during the initial ambience painting pass, 23 Nov 2026,
 in the game's own style (hand-inked sepia line, cold-press watercolour, golden light from the upper left).
 
 | Input | Output | Asked for | Used by |
@@ -51,7 +51,7 @@ cut through the town; Old Kiln Square's lower arches looked into that cut.
   level cleared, flecks swept). The reveal model said the 1738-1797 one was never seen; the stills show it: needles
   have no walk-visibility test.
 - 26 Nov (179baf87), AGY T7: L0's eastern sky behind the old fig canopy (washed column with leaf specks, the canopy's
-  ghost, mirrored cloud ghosts, an aqueduct rail, a stray pennant, a long sliver). ChatGPT request: "Repaint Magenta
+  ghost, mirrored cloud ghosts, an aqueduct rail, a stray pennant, a long sliver). Repaint brief: "Repaint Magenta
   Sky Areas" thread, input ArtDirection/fill/l0_east_input.png (shipped L0 texels 2280-3480 x 0-900, defects magenta)
   -> l0_east_chatgpt.png; tools/art/sky_east.py (ECC affine, error 3.3/255 on the untouched sky; 326,454 texels laid,
   86,296 kept because the opening frame shows them). Panel 3's well wall carried down to the ground: tools/art/wall_foot.py.

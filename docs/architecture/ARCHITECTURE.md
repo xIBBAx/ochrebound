@@ -16,7 +16,7 @@ flowchart LR
 
     subgraph Pack["Static Packager (tools/web/webgl_site.py)"]
         Wasm["Raw .wasm (DiskSizeLTO)"]
-        Data["14x gzip-9 .data parts (<= 24 MiB)"]
+        Data["15x gzip-9 .data parts (<= 24 MiB)"]
         Shell["webgl_living.html (Frame-0 + CSP SHA-256)"]
         Media["MSE opening film, OST, StreamingAssets"]
     end
@@ -49,9 +49,9 @@ All C# code under `unity/Ochrebound/Assets/Ochrebound/` is split into five expli
 | :--- | :--- | :--- | :--- |
 | `Ochrebound.Core` | `Runtime/Core/` | **None** (`noEngineReferences: true`) | `MovementModel`, `MovementTuning`, `WallContactModel`, `WindField`, `VerletRope`, `ClothMaterial`, `CameraFocusModel`, `QualityTiers`, `GameSettings`, `SettingsDomain`, `ArabicShaper`, `SaveStore`, `Economy`, `CinematicSession` |
 | `Ochrebound.Game` | `Runtime/Game/` | URP 2D, Input System, Cinemachine, Timeline, TMP, UI | Runtime behaviours: `PlatformerController`, `CharacterAnimationDriver`, `ScarfRibbon`, `StitchStep`, `StitchInk`, `GameControls`, `SettingsService`, `WebOptions`, `WebSync`, `PerformanceGovernor`, `TextureBudget`, `CinemaPrintFeature`, `OchreShadowSystem`, `World/*`, `Audio/*`, `Menu/*` |
-| `Ochrebound.Editor` | `Editor/` | Editor-only (`Core` + `Game`) | Scene builders (`HeroFrameBuilder`, `HeroFrameLiving`, `MenuBuilder`), art importers (`CharacterArtImporter`, `FacadeReliefImport`), `OchreboundBuild`, `WebShaderStripping`, `TypographyAudit` |
-| `Ochrebound.Tests.EditMode` | `Tests/EditMode/` | Editor-only | 22 test files (`156+` tests) covering `Core` math, `SettingsDomain`, `ControlsRebind`, `HardwareTier`, `Dye`, `FacadeReliefData`, and `FontCoverage` |
-| `Ochrebound.Tests.PlayMode` | `Tests/PlayMode/` | Runtime + Input TestFramework | `StitchFrameTests`, `LiveStreetTests`, `PlayerFacingTests`, `ThresholdEndingTests` |
+| `Ochrebound.Editor` | `Editor/` | Editor-only (`Core` + `Game`) | Scene builders (`HeroFrameBuilder`, `HeroFrameLiving`, `NightBuilder`, `MenuBuilder`), art importers (`CharacterArtImporter`, `FacadeReliefImport`), `OchreboundBuild`, `WebShaderStripping`, `TypographyAudit` |
+| `Ochrebound.Tests.EditMode` | `Tests/EditMode/` | Editor-only | 23 test files (`173` tests) covering `Core` math, `NightMode`, `SettingsDomain`, `ControlsRebind`, `HardwareTier`, `Dye`, `FacadeReliefData`, and `FontCoverage` |
+| `Ochrebound.Tests.PlayMode` | `Tests/PlayMode/` | Runtime + Input TestFramework | `StitchFrameTests` (`5`), `LiveStreetTests` (`40`), `PlayerFacingTests`, and `ThresholdEndingTests` |
 
 ## 3. Rendering Stack (URP 2D + HLSL)
 
@@ -64,7 +64,21 @@ The shipped Old Quarter (`HeroFrame_OldQuarter`) layers six painted parallax pla
 | **Merged painterly ground shadows** | `Rendering/OchreShadowSystem.cs`, `Resources/Shaders/OchreShadowCoverage.shader`, `OchreShadowComposite.shader` | Accumulates all character, worker, and giant shadow coverage into one single-channel RT using `BlendOp Max` (preventing dark overlap doubling), then composites once over paving with a gouache tint |
 | **Class-masked wardrobe dyes** | `DyeApplier.cs`, `Shaders/SpriteLitDye.shader` | Point-samples RG16 class/ink masks (`R` garment class, `G` ink coverage) over 4 bilinear taps to recolor garments via value transfer without ever tinting ink outlines |
 | **Film print post-process** | `Rendering/CinemaPrintFeature.cs`, `Rendering/CinemaPrint.cs`, `Shaders/CinemaPrint.shader` | Full-frame URP 2D pass: quarter-res prefilter and narrow halation bleed (spills only onto darker pixels), pinned density curve, giant-laugh dread shift, `StitchInk` seam split, and 24 Hz mid-tone film grain (WebGL 2-safe, zero compute shaders) |
+| **Night of the Basin** | `World/NightOfTheBasin.cs`, `World/NightStorm.cs`, `Shaders/NightVision.hlsl`, `Shaders/NightAir.hlsl`, `Shaders/NightMoon.shader`, `Resources/Shaders/OchreNightRain.shader` | Purkinje moonlight cooling (`_OchreNight`, exact identity at `0`), real-phase NASA LRO crescent Moon, starry vault, drifting luminous periwinkle valley mist, 55 layered High Parapet candlelit village windows, warm golden hearth/lantern pools, empty night stalls, and nocturnal curfew wildlife |
+| **Isolated chroma-matted colossi** | `World/GiantActor.cs`, `World/GiantDirector.cs`, `Shaders/GiantLit.shader`, `tools/art/giant_matte.py` | Moving King (`#00FF00`), Queen (`#FF00FF`), Orom-Bael (`#FF00FF`), and Ashkar-Dun (`#00FF00`) clips are despilled offline with 10 px RGB edge dilation and packed into Top/Bottom RGB+Alpha H.264 MP4s (`border_px == 0`, strict midline UV clamping in `GiantLit.shader`). King and Queen render at order `-84` strictly behind `Plane L2`'s punched 4K stone piers (`-83..-80`) and `Mend (king_deck)` (`-78`) and in front of `Arch View` (`-85`), eliminating baked-stone drift and haloing in both Day and Night |
 | **Adaptive quality and VRAM budget** | `Performance/HardwareProfiler.cs`, `PerformanceGovernor.cs`, `TextureBudget.cs`, `Core/Performance/QualityTiers.cs` | Classifies hardware into `Eco`, `Laptop Cool`, `Balanced`, or `Painterly High` in exact lockstep with `tools/web/menu/tiers.js`; steps down safely on sustained frame spikes; applies `globalTextureMipmapLimit = 1` on low-VRAM tiers while keeping hero sheets exempt |
+
+```mermaid
+flowchart TB
+    L0["Plane L0 (-103..-94): Sky, Night Wash, Twinkling Stars, Real-Phase Moon"]
+    L1["Plane L1 (-93..-87): Far Mountains, Orom-Bael & Ashkar-Dun (-89), Palace Front & Eastern Ridge"]
+    AV["Arch View (-85): Parallax Valley Panorama Seen Through Punched L2 Arches"]
+    G["King & Queen (-84): Stacked RGB+Alpha Chroma-Matted Loops (Zero Baked Stone)"]
+    L2["Plane L2 (-83..-77): Punched 4K Stone Aqueduct Piers, Mend (king_deck) (-78), Nocturnal Valley Mist"]
+    L3["Plane L3 (-60..-58): Mid-Terrace Town, Lit Windows, Drifting Valley Mist"]
+    L4["Plane L4 (-30..+15): Walkable 60 m Bridge Street, Ishia & Kai, Hearth & Lantern Pools, Fireflies"]
+    L0 --> L1 --> AV --> G --> L2 --> L3 --> L4
+```
 
 ## 4. Movement, Transitions, and Invariants
 
@@ -105,5 +119,5 @@ flowchart TD
 ## 6. Web Shell, Composited Loader, and Mobile Gate
 
 - **Zero-stall GPU loader (`tools/web/menu/acrobat.js`, `tricks.*.css`, `shadow_tricks.py`):** 431 SDF-inked frames across 7 parkour tricks run strictly on CSS compositor `transform` and `opacity` timelines synchronized to one clock, staying smooth even during heavy WebAssembly compilation. `Spinner` lives in a sandboxed overlay isolated from option updates.
-- **Streaming startup (`tools/web/webgl_living.html`):** Fetches raw `.wasm` via `WebAssembly.compileStreaming` (with buffered fallback) and 14 gzip-9 `.data` chunks via native `DecompressionStream` behind the 60-second opening teaser, dropping cold post-film startup wait from `30.8 s` to `~3.0 s`.
+- **Streaming startup (`tools/web/webgl_living.html`):** Fetches raw `.wasm` via `WebAssembly.compileStreaming` (with buffered fallback) and 15 gzip-9 `.data` chunks via native `DecompressionStream` behind the 60-second opening teaser, dropping cold post-film startup wait from `30.8 s` to `~3.0 s`.
 - **Frame-0 mobile gate (`#mobile-gate` in `webgl_living.html`):** Layered detection checks `(pointer: coarse) && (hover: none) && !(any-pointer: fine)`, `navigator.userAgentData.mobile`, mobile/tablet UAs, and iPadOS desktop UA. Desktop and Windows touchscreen laptops bypass cleanly; phones and tablets see the parchment Desktop Edition card at Frame 0 with `0 MB` of WebGL assets downloaded (`?force-desktop=1` URL override for testing).

@@ -6,7 +6,7 @@
 The owner's URGENT steer of 27 Nov 08:00 (clipped Titan hand, the King's ghosted lower body and stray pennant, the
 Queen's cut crown, a systemic every-frame border audit, 1:1 peak proofs, dual ship), item by item, with the evidence.
 Live at the end: commit `a479f79c` on `feat/painterly-2d-ambience` = Workers `5892b12b`
-(https://ochrebound.ibrahimsultan.com (historically workers.dev preview)), native exe `<playtest-dir>/Ochrebound.exe` stamped `a479f79`.
+(https://ochrebound.ibrahimsultan.com (earlier preview deployment)), native exe `<playtest-dir>/Ochrebound.exe` stamped `a479f79`.
 
 ## 1. Orom-Bael (Titan): zero flat-cut arm or hand
 
@@ -437,7 +437,7 @@ Preserved every `4acd3656` change from exhausted session `0b0cf095` (Comma, Chim
   - `book_integrity.py`: `17` OK (including `comma` 377 frames / 0 mismatches and `giant_TA` 0 mismatches); `3` pre-existing `pigeons_*` ink-record mismatches untouched.
   - Audio files modified/added/deleted: `0`. Empty catches added: `0`. Weakened tests: `0`.
 - **Live deployment & production verification**:
-  - Deployed `c0cc2f68` to `https://ochrebound.ibrahimsultan.com (historically workers.dev preview)`: Workers Version ID **`f275feb8-cf31-46b5-8d32-bba910b12eee`** (previous live rollback: `b2c2499d`). Site: 93 files, 476.3 MB, largest 25.4 MB, 25 giant clips.
+  - Deployed `c0cc2f68` to `https://ochrebound.ibrahimsultan.com (earlier preview deployment)`: Workers Version ID **`f275feb8-cf31-46b5-8d32-bba910b12eee`** (previous live rollback: `b2c2499d`). Site: 93 files, 476.3 MB, largest 25.4 MB, 25 giant clips.
   - `prod_sweep.sh`: `92/92` files returned HTTP `200` with exact byte counts (`/index.html` -> `307 /`).
   - Live real-GPU Windows Chrome (`prod_f275`): `ambitious_check.js` (`controls_ui`, `comma_scarf`, `kiln_ridge`, `arch_ledger`): `0` console errors, `0` failed requests; `parapet_check.js`: `0` console errors, `0` failed requests; `living_check.js` first run hit one transient cold-propagation HTTP `500` on `wasm.unityweb` (immediately verified `200` 3/3 via `curl`), re-run `flow2` passed end-to-end (`game_in: 73.0 s`, `0` console errors, `0` failed requests). All live screenshots visually inspected at 1:1. Local `music_handoff.js` verified clean audio start. Windows exe not rebuilt (web release only).
 
@@ -462,13 +462,13 @@ Senior-level polish, structural hardening, ambience elevation, and canon-faithfu
   - **Painter's Frame / Viewfinder Mode (`V` or Pause → `Frame a Postcard`, `ViewfinderMode.cs`)**: tapered `Ink.Hairline()` corner brackets, optional rule-of-thirds guides (`G`), bounds-clamped pan (`WASD`/Arrows) & inward zoom (`Q`/`E`/scroll, `0.74x..1.0x`), world freeze (`Space`) with live 2.5D parallax & live `H` Hour-of-Day shifting while frozen, overlay hide (`F`/`Tab`), and clean full-bleed Postcard capture (`P`/`Enter`).
 - **Verification & live deploy**:
   - Unity compile: `0` errors; existing EditMode suite: `120/120` PASSED (`0` failed, including `FontCoverageTests`); `tier_check.mjs` all passed; `webgl_site.py check_font_coverage` OK; `0` audio files touched.
-  - Deployed `712dae09` to `https://ochrebound.ibrahimsultan.com (historically workers.dev preview)`: Workers Version ID **`f609f1ba-33f1-4aab-a898-540cd1750b02`** (loader `2f29bf3bd707235d66f320c323e88aab.loader.js`; previous live rollback: `f275feb8-cf31-46b5-8d32-bba910b12eee`).
+  - Deployed `712dae09` to `https://ochrebound.ibrahimsultan.com (earlier preview deployment)`: Workers Version ID **`f609f1ba-33f1-4aab-a898-540cd1750b02`** (loader `2f29bf3bd707235d66f320c323e88aab.loader.js`; previous live rollback: `f275feb8-cf31-46b5-8d32-bba910b12eee`).
   - `prod_sweep.sh`: 92/92 assets verified HTTP `200` exact bytes (`menu/apple-touch-icon.png` re-verified `200 5364` 3/3 after concurrent Chrome download).
   - Live real-GPU Windows Chrome (`prod_shots`): `0` console errors, `0` failed requests; 1:1 visual inspection confirmed web Title/Options, all 4 Sun Hours, Rest (`R`), Beckon (`C`), Viewfinder (`V`/`G`/`Space`/`H`), elevated lintel `E` cues, Pause (`Frame a Postcard`), in-game Options Display/Controls, and continuous 21:9 ultrawide left edge. Windows exe not rebuilt (web release).
 
 ## Session 773c4ee6 (1 Dec 2026, ~17:52 UTC): final launch-lock pass + bespoke Blender painterly 3D props (`9e40a14b` -> `2bf790d1`, Workers `fc11c072`)
 
-Final launch-lock closing pass plus bespoke Blender 5.2.2 LTS painterly 3D world props on `feat/painterly-2d-ambience`, verified at 1:1 in real GPU Windows Chrome and deployed live to `https://ochrebound.ibrahimsultan.com (historically workers.dev preview)`.
+Final launch-lock closing pass plus bespoke Blender 5.2.2 LTS painterly 3D world props on `feat/painterly-2d-ambience`, verified at 1:1 in real GPU Windows Chrome and deployed live to `https://ochrebound.ibrahimsultan.com (earlier preview deployment)`.
 
 - **Hybrid 2D/3D Realism (zero URP 2D Normal RT pre-pass, < 0.5 MB total added compressed media)**:
   - **Shader-local architectural relief & localized convective heat shimmer (`WorldLit.shader`, `SceneLighting.cs`, `PerformanceGovernor.cs`)**: screen-space height-derived stone/brick/cobble relief raking with active `H` solar azimuth and Door/Forge/Oven hearths (plaster stays matte; Eco tier bypasses cleanly), plus Voronoi heat shimmer rising strictly above Forge & Oven fires (auto-off on Eco & Reduced Motion).
@@ -481,6 +481,6 @@ Final launch-lock closing pass plus bespoke Blender 5.2.2 LTS painterly 3D world
   - Natural side-by-side Kai pacing (`Companion.cs`, strictly `>= Contact + 0.12 m`), grounded horizon glances & beats on `SeismicEmpowerment.TremorRolled` and swifts (`CharacterAwareness.cs`, `SiblingDirector.cs`), Viewfinder `M` Margin Stamp toggle with museum parchment mat & `"Place · Hour"` italic caption (`ViewfinderMode.cs`, `Postcard.cs`, `PlaceLedger.cs`), quiet Pause parchment footnote (`MenuRoot.cs`) + full Viewfinder key docs (`OptionsLedger.cs`, `webgl_living.html`), and fast Mobile / X-Link Landing Protection (`webgl_living.html`: framed `og-card.jpg` card + `Copy link` + `Try anyway` downloading **0 bytes** of WebGL on touch/mobile viewports).
 - **Verification & live deploy**:
   - Unity compile: `0` errors, `0` shader errors/warnings; EditMode: `120/120` PASSED (`FontCoverageTests` included); `tier_check.mjs` all passed; `webgl_site.py check_font_coverage` OK; `0` audio files touched.
-  - Deployed `2bf790d1` to `https://ochrebound.ibrahimsultan.com (historically workers.dev preview)`: Workers Version ID **`fc11c072-03a2-437a-8b10-9cb358f2eb5a`** (loader `46b6ae5692f6eb5c7b902eadc6720b6c.loader.js`; previous rollbacks: `9da65ef9`, `f609f1ba`). Site: 93 files, 476.6 MB, largest 25.4 MB.
+  - Deployed `2bf790d1` to `https://ochrebound.ibrahimsultan.com (earlier preview deployment)`: Workers Version ID **`fc11c072-03a2-437a-8b10-9cb358f2eb5a`** (loader `46b6ae5692f6eb5c7b902eadc6720b6c.loader.js`; previous rollbacks: `9da65ef9`, `f609f1ba`). Site: 93 files, 476.6 MB, largest 25.4 MB.
   - `prod_sweep.sh`: `92/92` files returned HTTP `200` with exact byte counts (`/index.html` -> `307 /`).
   - Live real-GPU Windows Chrome (`web_3d2/prod_shots` + local `web_launch2/shots` & `web_3d2/shots`): `0` console errors, `0` failed requests, `0` mobile WebGL requests (`welcomeVisible`, `previewLoaded`, `hasCopy`, `hasTryAnyway` all `true`), exact Web Audio low-pass targets (`20000 Hz` normal, `2851 Hz` rest/frozen, `720 Hz` pause), and 1:1 visual sign-off across all 4 districts, all 4 `H` moods, puddle sky reflections, Viewfinder Margin Stamp, Pause footnote, High Parapet, 21:9 ultrawide, and all 16 3D props. Windows exe not rebuilt (web release).

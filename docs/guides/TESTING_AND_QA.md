@@ -18,19 +18,19 @@ Every push to `main` and every pull request runs the `content` job in `.github/w
 The `unity` job in `.github/workflows/checks.yml` runs automatically when `UNITY_LICENSE`, `UNITY_EMAIL`, and `UNITY_PASSWORD` secrets are configured. Locally, run via `tools/unity.sh`:
 
 ```bash
-tools/unity.sh test edit   # EditMode suite (22 files, 156+ tests)
-tools/unity.sh test play   # PlayMode suite (4 files)
+tools/unity.sh test edit   # EditMode suite (23 files, 173 tests)
+tools/unity.sh test play   # PlayMode suite (graphical Editor recommended for WaitForEndOfFrame tests)
 ```
 
 ### EditMode Coverage (`unity/Ochrebound/Assets/Ochrebound/Tests/EditMode/`)
 
 - **Engine-free Core:** `MovementTests`, `WallContactTests`, `WindAndClothTests`, `CameraFocusTests`, `HardwareTierTests`, `SettingsDomainTests`, `SettingsTests`, `ProgressionTests`, `EconomyInvariantTests`, `SaveHardeningTests`, `ArabicShaperTests`, `AtelierTests`, `CinemaTests`, `FilmCatalogTests`, `ParityTests`, `WorldStageTests`
-- **Controls and Rendering:** `ControlsRebindTests` (21 tests covering 13 play actions, atomic swaps, secondary arrow/Tab yielding, reserved-key rejection, JSON persistence), `StitchHuskTests`, `CinemaPrintTests`, `FacadeReliefDataTests`, `DyeTests`, `FontCoverageTests`
+- **Controls, Night, and Rendering:** `ControlsRebindTests` (21 tests covering 13 play actions, atomic swaps, secondary arrow/Tab yielding, reserved-key rejection, JSON persistence), `NightModeTests` (lunar phase math, meteor shower calendar, luminous night shaders, empty night stalls, 55 vista windows, chroma-matted giant night loops, valley mist), `StitchHuskTests`, `CinemaPrintTests`, `FacadeReliefDataTests`, `DyeTests`, `FontCoverageTests`
 
 ### PlayMode Coverage (`unity/Ochrebound/Assets/Ochrebound/Tests/PlayMode/`)
 
-- `StitchFrameTests`: Verifies `StitchStep` and `StitchInk` frame-0 teleport timing, husk capture, and zero-pop scarf carry (`5` tests).
-- `LiveStreetTests`: End-to-end Old Quarter street assertions, settings domain isolation (`EachSettingTouchesOnlyItsOwnDomain`), and live control rebinding + HUD glyph updates (`RebindingStitchKeyMovesStitchAndUpdatesGlyphs`).
+- `StitchFrameTests`: Verifies `StitchStep` and `StitchInk` frame-0 teleport timing, husk capture, and zero-pop scarf carry (`5/5` tests).
+- `LiveStreetTests`: End-to-end Old Quarter street assertions (`40/40` tests), including `NightFallsOnTheWholeStreetAndTheDayComesBackWhole`, `EachSettingTouchesOnlyItsOwnDomain`, and `RebindingStitchKeyMovesStitchAndUpdatesGlyphs`.
 - `PlayerFacingTests` and `ThresholdEndingTests`: In-world interaction and ending checks.
 
 ## 3. Full Local Gate Script (`tools/verify_all.sh`)
@@ -50,6 +50,7 @@ Key numeric art and build gates invoked by `verify_all.sh` or directly:
 | Dyes | `python3 tools/qa/dye_check.py` | Evaluates `SpriteLitDye` formula across every shipped drawing and dye for coverage, ink protection, shading, and contrast |
 | Motion | `python3 tools/qa/motion_gate.py` | Support-foot skate, pelvis bounce, duty factor, arm swing, trunk lean, hip pops, jump arcs |
 | Border clipping | `python3 tools/qa/border_clip_audit.py` | Verifies no giant or flipbook silhouette is flat-cut at any frame edge |
+| Chroma giant matte QA | `python3 -I tools/art/giant_matte.py qa G1` | Generates 4-panel active-motion QA sheets (raw chroma, alpha matte, despilled over midnight sky, occluded behind 4K stone aqueduct) enforcing `border_px == 0` |
 | Release guard | `python3 -I tools/qa/release_check.py` | Confirms `DevWorldStage` dev hooks are compiled out of release players |
 
 ## 4. Web Shell and Live GPU Checks

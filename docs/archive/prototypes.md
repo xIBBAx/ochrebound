@@ -26,7 +26,8 @@ Between **20 November** and **4 December 2026**, Ochrebound went through **186 c
 | **3. Meadow Light & Blender Rebuild** | 22–23 Nov (`84bd75cd`, `e0e69e38`, `56f08822`) | Repaint town under bright cobalt skies and emerald hill crests; rebuild masonry in Blender with `SpriteLitWind` and `GodRay`. | High-saturation cobalt and emerald clashed with warm ochre illumination and still looked visibly geometric. |
 | **4. Procedural Painterly 2D Revamp** | 23 Nov (`955d1325`) | Drop outlines completely; paint six value-banded gouache planes in Python (`plane_painter.py`) and build a 2D skeletal cutout colossus (`figure_painter.py`). | Proved value-band separation and aerial haze, but procedural brushwork still lacked the warmth and architectural detail of hand illustration. |
 | **5. Illustrated Old Quarter ("Hero Frame")** | 23–26 Nov (`a9c47d61` → `f9588707`) | Drop `SunlitMargin` completely; build a four-panel hand-illustrated street split into six parallax planes with animated craftspeople and living colossi. | Early passes suffered from cloud overlays over the Titan, clipped giant hands, and ghosted robes behind arches, systematically repaired through 27 Nov. |
-| **6. Cinema Print, Home, Relief & StitchInk** | 27 Nov – 4 Dec (`864582eb` → `6986e82d`) | Unify media under `CinemaPrint.shader`, add natural gait, Ashkar-Dun revival, Home interior, High Parapet, `FacadeRelief.hlsl`, 7-trick Shadow Ishia loader, `StitchInk`, mobile gate, and custom controls. | **Current shipped production build** live on `ochrebound.ibrahimsultan.com`. |
+| **6. Cinema Print, Home, Relief & StitchInk** | 27 Nov – 4 Dec (`864582eb` → `6986e82d`) | Unify media under `CinemaPrint.shader`, add natural gait, Ashkar-Dun revival, Home interior, High Parapet, `FacadeRelief.hlsl`, 7-trick Shadow Ishia loader, `StitchInk`, mobile gate, and custom controls. | Built the full daytime Wander street and zero-stall web shell. |
+| **7. Night of the Basin & Chroma-Matted Colossi** | 5–6 Dec (`73de966a`) | Add Hour 4 luminous midnight chiaroscuro, real-phase NASA LRO moon, 55 candlelit village windows, valley mist, night home films, and replace baked-background giant clips with isolated chroma-screen loops (`giant_matte.py`) occluded natively behind punched 4K stone aqueduct arches (`border_px == 0`). | **Current shipped production build** live on `ochrebound.ibrahimsultan.com`. |
 
 ---
 
@@ -110,7 +111,7 @@ Honest development history includes the attempts that broke immersion and had to
   <tr>
     <td width="50%" align="center" valign="top">
       <img src="../media/prototypes/anim_rejected_king_arcade.gif" alt="Rejected giant animation showing the King clipping directly through the stone aqueduct arches in front of the railing." width="100%" /><br />
-      <sub><strong>Rejected &middot; King Walking Through the Arcade:</strong> Early giant motion broke plane depth and walked straight through the stone piers. Fixed by locking matte erosion inside the arcade and painting a dedicated solid lower robe behind the arches.</sub>
+      <sub><strong>Rejected &middot; King Walking Through the Arcade:</strong> Early giant motion broke plane depth and walked straight through the stone piers. Ultimately solved permanently by shooting isolated chroma-screen loops (<code>giant_matte.py</code>), punching the upper and lower aqueduct arches open in <code>L2.png</code>, and compositing the stacked RGB+Alpha giant videos cleanly behind Unity's real 4K stone piers at sorting order <code>-84</code>.</sub>
     </td>
     <td width="50%" align="center" valign="top">
       <img src="../media/prototypes/discarded_titan_cloud_clip.jpg" alt="Rejected Titan animation frame where a dark cloud and massive stone hand break in front of the rooftops." width="100%" /><br />
@@ -129,8 +130,8 @@ Honest development history includes the attempts that broke immersion and had to
 <table>
   <tr>
     <td width="50%" align="center" valign="top">
-      <img src="../media/evo_stitch_cells.jpg" alt="Discarded StitchPixels teleport turning Ishia into boxy square pixels behind a walking porter." width="100%" /><br />
-      <sub><strong>Discarded &middot; <code>StitchPixels</code> Mosaic (3–4 Dec):</strong> Square pixel scatter clashed against dip-pen ink and gouache; replaced by charcoal husks and an organic indigo-black lightning seam (<code>StitchInk</code>).</sub>
+      <img src="../media/evo_stitch_cells.jpg" alt="Discarded square pixel-mosaic teleport turning Ishia into boxy tiles behind a walking porter." width="100%" /><br />
+      <sub><strong>Discarded &middot; Square Pixel-Mosaic Transition (3–4 Dec):</strong> Square pixel scatter clashed against dip-pen ink and gouache; replaced by charcoal husks and an organic indigo-black lightning seam (<code>StitchInk</code>).</sub>
     </td>
     <td width="50%" align="center" valign="top">
       <img src="../media/evo_loader_early.jpg" alt="Discarded articulated vector-limb acrobat prototype leaping toward a plain stone pillar." width="100%" /><br />

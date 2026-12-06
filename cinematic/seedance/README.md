@@ -1,6 +1,6 @@
-# Ochrebound: "The Smooth Page", five films for Seedance 2.5
+# Ochrebound: "The Smooth Page", five historical Milestone 1 teaser films
 
-Five dialogue-free films of 10 seconds each, generated on fal.ai with Seedance 2.5 reference-to-video. They play in
+Five dialogue-free films of 10 seconds each, produced during the retired Milestone 1 Sunlit Margin phase. They play in
 order on the first run, between the title and the choice of traveller, and the last frame of Film 05 becomes the
 choice. This folder holds everything needed to generate them: the scripts, the exact prompts, the reference images,
 the settings, the order of uploads, and the plan for what happens after.
@@ -40,7 +40,7 @@ CC0 texture (Poly Haven, Weathered Planks). Rebuild any image with the script.
 | 5 | Ishia learned to read from the Unfinished Atlas on her mother's lap. Her vermilion scarf was knitted by her mother and is "always a beat behind her". | STORY.md:122-128 |
 | 6 | Kai carried Ishia out of the fire and has protected a memory from her ever since. | STORY.md:136-137, :339-341 |
 | 7 | Kai's deep-indigo drafting coat was his father's, cut down, still a little long. | STORY.md:142 |
-| 8 | The Claude Code Pillar is the one the Sahars finished before the fire: tuned and warm. Its door frame carries two ochre thumbprints, a large one and a small one ("a parent's and a child's"). | STORY.md:215; WorldBuilder.cs (Pillar door) |
+| 8 | The Warm Pillar (retired Milestone 1 landmark) is the one the Sahars finished before the fire: tuned and warm. Its door frame carries two ochre thumbprints, a large one and a small one ("a parent's and a child's"). | STORY.md:215; WorldBuilder.cs (Pillar door) |
 | 9 | Children pressed their small prints beside their parents' "to help". On a bridge post, Ishia reads: "Two prints. One's tiny. Somebody brought a helper." | STORY.md:349; Runtime/Game/World/InspectPoint.cs |
 | 10 | "Mum used to say it every time she pressed a print." (Ishia, at the lintel) | InspectPoint.cs |
 | 11 | Noor and Idris are never shown. They are present only through their handwriting, their tools, the scarf, the coat and the thumbprints. | docs/CINEMATIC_DIRECTION.md, decision 5 |
@@ -202,7 +202,7 @@ won't say.
 
 | Time | Picture | Camera | Sound |
 |---|---|---|---|
-| 0-3 | The Claude Code Pillar's warm door on the green hilltop terrace, its lamp lit, cobalt sky behind. Ishia comes up the last steps from the left, out of breath, and stops in the warm light. Kai arrives a step behind, on her right. | Still, wide. | Breeze over the hilltop. The door's low warm hum. Her breath. |
+| 0-3 | The Warm Pillar (retired Milestone 1 landmark)'s warm door on the green hilltop terrace, its lamp lit, cobalt sky behind. Ishia comes up the last steps from the left, out of breath, and stops in the warm light. Kai arrives a step behind, on her right. | Still, wide. | Breeze over the hilltop. The door's low warm hum. Her breath. |
 | 3-7.5 | Extreme close-up of the door frame: the two faded ochre prints. Her thumb hovers over the small one, and hers is bigger now. His hovers over the large one, and his is still smaller. Neither touches. | Still macro. | Two quiet breaths. The hum. |
 | 7.5-10 | Locked-off symmetrical two-shot. Ishia left in the door's warm light; Kai right, in cool blue shade, with the meadow, the cobalt sky and, far off, the white Copyhouse on its blue cliff behind him. They look at each other. She almost smiles. He lowers his hand. The grass moves. Hold. | Locked off, no movement in the last second. | **The print figure completes**: all four notes, for the first time, under the hum. The last note rings into the choice. |
 
@@ -229,7 +229,7 @@ generated video, so the references carry no words.
 | `plates/F02_Start_PaperMarket_NoticeBoard.png` | First frame of Film 02: the notice board in the white-stone market at morning, nobody in shot | the repainted world layers with focus and blue air per layer | 02 |
 | `plates/F03_Start_TwoPages_MarketCounter.png` | First frame of Film 03: the two plans on the dyer's counter in clear daylight, under the red awning's shade | the page drawings on Poly Haven Weathered Planks (CC0), painted down | 03 |
 | `plates/F04_Start_Copyhouse_Night_ThreeYearsAgo.png` | First frame of Film 04: **the same frame as Film 01** on a quiet moonlit night, stars, the shutter glowing, a few embers | as F01, graded to night | 04 |
-| `plates/F05_Start_ClaudePillar_Door.png` | First frame of Film 05: the Claude Code Pillar's door on the green terrace, its plaque, lamp and the two prints exactly where the game places them | the repainted world layers + Art/Brand/claude_code_logo.png + Art/Clues | 05 |
+| `plates/F05_Start_ClaudePillar_Door.png` | First frame of Film 05: the warm Milestone 1 Pillar's door on the green terrace, its plaque, lamp and the two prints exactly where the game places them | the repainted world layers + Art/Brand/claude_code_logo.png + Art/Clues | 05 |
 
 **No end frames are uploaded.** In the reference-to-video mode an end frame would take one of the five image slots,
 and the cuts between films are designed so that none is needed (Section 5).
@@ -238,7 +238,7 @@ and the cuts between films are designed so that none is needed (Section 5).
 
 ## Section 4. Attachment manifests (do exactly this, five times)
 
-**Model:** fal.ai, `bytedance/seedance-2.5/us/reference-to-video` (Seedance 2.5, Reference to Video).
+**Pipeline:** Historical Milestone 1 reference-to-video pass (superseded by the shipped Old Quarter teaser).
 
 **Settings for all five.** These were checked against fal's published input schema on 22 Nov. Three defaults must change.
 
@@ -344,7 +344,7 @@ send me its link.
 
 ## Section 6. Branding
 
-- **Claude Code.** The mark appears once, on the warm Pillar's plaque in Film 05, exactly where the game places it (WorldBuilder: 1.5 m wide, centred over the door). The start plate carries the genuine mark. After generation, the plaque in every frame where it is visible is replaced with `Art/Brand/claude_code_logo.png`, tracked to the plaque. No generated version of a logo ships.
+- **Milestone 1 Pillar plaque (retired).** Appeared once on the warm Pillar in Film 05, exactly where the game places it (WorldBuilder: 1.5 m wide, centred over the door). The start plate carries the genuine mark. After generation, the plaque in every frame where it is visible is replaced with `Art/Brand/claude_code_logo.png`, tracked to the plaque. No generated version of a logo ships.
 - **No other marks.** No other logo appears in the five films. The Codex and OpenCode Pillars are out of frame. Any mark the model invents is painted out.
 - **The stamp.** `UNCHECKED · NO PRINT` is the town's own canon text. It is composited in post in the game's display face and colour (WorldBuilder: red 0.72/0.20/0.14, rotated 10 degrees).
 - **The title.** "Ochrebound" never appears in a film. The title belongs to the game's own title screen, rendered by Unity, before Film 01.
@@ -388,16 +388,16 @@ tools/blender/render_cine.py       renders a prologue set from any camera for th
 tools/art/world_repaint.sh         repaints the town from its saved passes in a palette (Meadow Light)
 ```
 
-On Windows this folder is `D:\ochrebound\cinematic\seedance`. Ready-to-upload copies, one folder per film with
+On Windows this folder is `<repo-root>/cinematic/seedance`. Ready-to-upload copies, one folder per film with
 the images numbered in upload order plus PROMPT.txt, SCRIPT.txt and SETTINGS.txt, are in
-`D:\ochrebound\cinematic\seedance\UPLOAD_NOW\`. The full scripts are also in `scripts/`.
+`<repo-root>/cinematic/seedance/UPLOAD_NOW/`. The full scripts are also in `scripts/`.
 `refs/Sunlit_Margin_Canonical_Reference.png` is not uploaded: Films 01 and 04 no longer use it.
 
 ## Section 9. Five generations, in order
 
 For each film, 01 to 05:
 
-1. Open Seedance 2.5 **Reference to Video** on fal.
+1. Open the historical Milestone 1 reference-to-video workflow (archived; superseded by the shipped Old Quarter teaser).
 2. Set: duration **10**, resolution **480p**, aspect **16:9**, audio **off**.
 3. Upload the images **in the order** given in Section 4.
 4. Paste the film's prompt file, whole.

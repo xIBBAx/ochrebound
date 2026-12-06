@@ -16,8 +16,15 @@ Two orphans, Ishia and Kai, live beneath towering aqueducts and mountain-scale c
 <p><strong><a href="https://docs.ochrebound.ibrahimsultan.com">Read the Field Guide at docs.ochrebound.ibrahimsultan.com</a></strong>: how to play, how the street was painted, and how it runs in a browser.</p>
 
 <p>
+<a href="https://github.com/xIBBAx/ochrebound/actions/workflows/checks.yml"><img src="https://github.com/xIBBAx/ochrebound/actions/workflows/checks.yml/badge.svg" alt="CI Checks" /></a>
+<a href="LICENSE"><img src="https://img.shields.io/badge/code-MIT-9A3B22.svg" alt="Code License: MIT" /></a>
+<a href="LICENSE"><img src="https://img.shields.io/badge/art%20%26%20story-All%20Rights%20Reserved-5C4738.svg" alt="Original Art & Story: All Rights Reserved" /></a>
+<a href="https://ochrebound.ibrahimsultan.com/"><img src="https://img.shields.io/badge/play-WebGL%202-2B5B84.svg" alt="Play Live in WebGL 2" /></a>
+</p>
+
+<p>
 <sub>Playable <strong>Wander</strong> edition &middot; Windows, macOS, and Linux desktop or laptop browsers &middot; Physical keyboard or controller</sub><br />
-<sub>Unity 6.6 URP 2D &nbsp;&middot;&nbsp; WebGL 2 &nbsp;&middot;&nbsp; HLSL &nbsp;&middot;&nbsp; Cloudflare Workers</sub>
+<sub>Unity 6.6 (6000.6.10f1) URP 2D &nbsp;&middot;&nbsp; WebGL 2 &nbsp;&middot;&nbsp; HLSL &nbsp;&middot;&nbsp; Cloudflare Workers</sub>
 </p>
 
 <p>
@@ -59,7 +66,7 @@ Every visit begins on a quiet sepia ink-and-wash Title Folio, opens through a si
   </tr>
 </table>
 
-> **What is playable today vs. the wider story:** The live web edition is the playable **Wander** experience of the Old Quarter (`HeroFrame_OldQuarter`): explore all four panels, step through the laundry arch into Ishia and Kai's home, climb the dye-makers' stair to the High Parapet vista, cycle all four Hours of the Quarter, inspect landmarks, wake Comma at the presshouse, frame postcards in the Viewfinder, and record places in the Field Ledger. The multi-act narrative chapters, Listening Desk lessons, and Copyhouse finale remain documented in the story canon and are not yet playable.
+> **What is playable today vs. the wider story:** The live web edition is the playable **Wander** experience of the Old Quarter (`HeroFrame_OldQuarter`): explore all four panels, step through the laundry arch into Ishia and Kai's home (by day or by candlelight at night), climb the dye-makers' stair to the High Parapet vista, cycle all five Hours of the Quarter including **Night of the Basin**, inspect landmarks, wake Comma at the presshouse or by the warm kiln door, frame postcards in the Viewfinder, and record places in the Field Ledger. The multi-act narrative chapters, Listening Desk lessons, and Copyhouse finale remain documented in the story canon and are not yet playable.
 
 ---
 
@@ -84,27 +91,65 @@ Both children share identical movement responsiveness. Gameplay parity is absolu
 
 ## The Living Basin
 
-Beyond walking the street, the Old Quarter opens vertically and inwardly: behind the laundry arch sits the siblings' sunlit room; up thirteen stone treads beside the dye vats rises the High Parapet overlooking the entire valley; and a single key shifts the light across four distinct hours of day.
+Beyond walking the street, the Old Quarter opens vertically, inwardly, and across the clock: behind the laundry arch sits the siblings' room; up thirteen stone treads beside the dye vats rises the High Parapet overlooking the entire valley; and a single key (`H`) shifts the world across five authored Hours of the Quarter, culminating in **Night of the Basin**.
 
 <table>
   <tr>
     <td width="50%" align="center" valign="top">
-      <img src="docs/media/world/vista_high_parapet_day.jpg" alt="Ishia and Kai standing side by side on the High Parapet looking out over terracotta roofs, the Great Aqueducts, King, Queen, Orom-Bael, and Ashkar-Dun." width="100%" /><br />
-      <sub><strong>The High Parapet:</strong> Climb the dye-makers' stair (<code>W</code>) to look out over terracotta roofs, both aqueduct tiers, and all four colossi.</sub>
+      <img src="docs/media/day_parapet_giants.jpg" alt="Ishia and Kai standing on the sunlit High Parapet as the laughing King and fruit-bearing Queen stand at full monumental two-tier height behind the 4K stone aqueduct." width="100%" /><br />
+      <sub><strong>The High Parapet by Day:</strong> Climb the dye-makers' stair (<code>W</code>) to watch the full-height King and Queen move behind both real 4K stone aqueduct tiers with zero silhouette bleed.</sub>
     </td>
     <td width="50%" align="center" valign="top">
       <img src="docs/media/world/home_interior_room.jpg" alt="Inside Ishia and Kai's home behind the laundry arch: Kai lounging on the bed while Ishia sketches the aqueducts on a woven rug." width="100%" /><br />
-      <sub><strong>Behind the Laundry Arch:</strong> Step over the threshold (<code>W</code>) into three silent living-room films while the street's score plays on.</sub>
+      <sub><strong>Behind the Laundry Arch:</strong> Step over the threshold (<code>W</code>) into silent living-room films while the street's score plays on, switching to warm candlelight at night.</sub>
     </td>
   </tr>
   <tr>
     <td width="50%" align="center" valign="top">
-      <img src="docs/media/living/hours_4up_grid.jpg" alt="Four live lighting states at The Shared Bridge: Golden Afternoon, Early Morning with Orom-Bael sheltering the valley, Amber Dusk, and Silver Overcast." width="100%" /><br />
-      <sub><strong>Hour of the Quarter (<code>H</code>):</strong> Cycle live between Golden Afternoon, Early Morning, Amber Dusk, and Silver Overcast.</sub>
+      <img src="docs/media/living/hours_4up_grid.jpg" alt="Four daytime lighting states at The Shared Bridge: Golden Afternoon, Early Morning with Orom-Bael sheltering the valley, Amber Dusk, and Silver Overcast." width="100%" /><br />
+      <sub><strong>Hour of the Quarter (<code>H</code>):</strong> Cycle live through Golden Afternoon, Early Morning, Amber Dusk, Silver Overcast, and Night of the Basin.</sub>
     </td>
     <td width="50%" align="center" valign="top">
       <img src="docs/media/living/feature_field_ledger.jpg" alt="Live Field Ledger overlay showing 7 of 8 walked places stamped with individual marginal sigils and ochre thumbprints." width="100%" /><br />
       <sub><strong>The Field Ledger (<code>L</code>):</strong> Places introduce themselves only on arrival and press an ochre thumbprint into your street book.</sub>
+    </td>
+  </tr>
+</table>
+
+---
+
+## Night of the Basin
+
+Press `H` (or choose **Night** in Options) to watch the Old Quarter settle into luminous midnight chiaroscuro: the sky deepens into starry Prussian-cobalt around tonight's real NASA LRO lunar phase, drifting periwinkle valley mist rises below the aqueduct, fifty-five layered candlelit village windows glow across the valley, shopkeepers retire behind empty night stalls while Comma sleeps by the warm kiln door, and all four chroma-matted colossi keep slow nocturnal vigil behind the real 4K stone arches.
+
+<p align="center">
+  <img src="docs/media/night_parapet_r7.jpg" alt="Night of the Basin from the High Parapet: Ishia and Kai beneath a starry midnight sky and centered crescent moon as the monumental King, Queen, Orom-Bael, and Ashkar-Dun keep vigil above fifty-five candlelit valley windows." width="100%" /><br />
+  <sub><em>The High Parapet at midnight: luminous moonlit chiaroscuro, real-phase crescent moon, 55 candlelit village windows, and full-height chroma-matted giants occluded natively behind both 4K stone aqueduct tiers.</em></sub>
+</p>
+
+<table>
+  <tr>
+    <td width="50%" align="center" valign="top">
+      <img src="docs/media/live_night_parapet.gif" alt="Live GPU capture of Night of the Basin on the High Parapet with the King's damask robe billowing and Queen's sleeves stirring cleanly behind the stone aqueduct piers." width="100%" /><br />
+      <sub><strong>Nocturnal Vigil in Motion:</strong> Isolated chroma-screen loops despilled and packed into stacked RGB+Alpha video behind Unity's 4K stone arches, keeping moving silhouettes razor-clean under moonlight.</sub>
+    </td>
+    <td width="50%" align="center" valign="top">
+      <img src="docs/media/live_night_street.gif" alt="Live GPU capture of Ishia and Kai walking the moonlit Old Quarter street past the glowing Door of the Kiln, Smithy forge, Bakery oven, fireflies, and Walled-Up Arch lantern." width="100%" /><br />
+      <sub><strong>The Curfew Street:</strong> Purkinje-cooled moonlight (<code>NightVision.hlsl</code>) broken by warm golden pools at the Door, smithy hearth, bakery oven, hanging lanterns, fireflies, and cat eyeshine.</sub>
+    </td>
+  </tr>
+  <tr>
+    <td width="33%" align="center" valign="top">
+      <img src="docs/media/night_door_kiln.jpg" alt="The Door of the Kiln glowing warm amber on the moonlit cobblestone bridge while Ishia and Kai pause on its stone steps." width="100%" /><br />
+      <sub><strong>The Door of the Kiln:</strong> Warm golden hearth spill cutting through cool midnight stonework.</sub>
+    </td>
+    <td width="33%" align="center" valign="top">
+      <img src="docs/media/night_street_arch.jpg" alt="The Walled-Up Arch at midnight illuminated by a wrought-iron lantern with the King, Orom-Bael, Queen, and Ashkar-Dun visible overhead." width="100%" /><br />
+      <sub><strong>The Walled-Up Arch:</strong> Lantern chiaroscuro beneath all four colossi on watch.</sub>
+    </td>
+    <td width="33%" align="center" valign="top">
+      <img src="docs/media/night_home_room.jpg" alt="Ishia sketching on the woven rug and Kai resting on the bed inside their candlelit home while the moonlit starry aqueduct glows outside the shuttered window." width="100%" /><br />
+      <sub><strong>Home at Night:</strong> Dedicated candlelit home films with the starry aqueduct outside.</sub>
     </td>
   </tr>
 </table>
@@ -193,7 +238,7 @@ Ochrebound did not arrive in its final look on the first pass. It was rebuilt ac
   </tr>
 </table>
 
-<p align="center"><sub>See the complete chronological history (including the forgotten Meadow Light rebuild, procedural 2D cutout colossus, discarded <code>StitchPixels</code> mosaic, and rejected giant passes) in <a href="docs/archive/prototypes.md"><strong>Worlds That Came Before &rarr;</strong></a></sub></p>
+<p align="center"><sub>See the complete chronological history (including the forgotten Meadow Light rebuild, procedural 2D cutout colossus, discarded mosaic transition, and rejected giant passes) in <a href="docs/archive/prototypes.md"><strong>Worlds That Came Before &rarr;</strong></a></sub></p>
 
 ---
 
@@ -222,9 +267,11 @@ Every figure below was profiled against the live deployment at [`ochrebound.ibra
 
 | Area | Before | Shipped | How |
 | :--- | :--- | :--- | :--- |
-| Post-film startup wait | `30.8 s` | `3.0 s` | Raw `.wasm` streaming-compiled behind the opening teaser; 14 gzip-9 `.data` parts cached per build hash |
+| Post-film startup wait | `30.8 s` | `3.0 s` | Raw `.wasm` streaming-compiled behind the opening teaser; 15 gzip-9 `.data` parts cached per build hash |
 | WebAssembly binary size | `44.6 MB` | `22.4 MB` | `Il2CppCodeGeneration.OptimizeSize` + `DiskSizeLTO` with zero runtime frame regression |
+| Giant silhouette fidelity | Baked-sky drift halos | `0` edge fringe | Isolated chroma-screen shoots (`#00FF00` / `#FF00FF`) + offline despill/dilation (`giant_matte.py`) behind real 4K stone arches (`border_px=0`) |
 | Street sprite VRAM | `96.5 MB` | `19.7 MB` | `−76.8 MB` saved via NPOT-m4 BC7 compression across 10 street plates; 5 hero sheets kept mip-exempt |
+| Automated verification | Manual spot-checks | `218` Unity tests | `173` EditMode + `5` StitchFrame + `40` LiveStreet PlayMode tests, plus `26/26` tier parity, `12/12` device gate, and `17/17` loader checks |
 | Loader animation stability | Froze on option change | `0` stalls | `SettingsDomain` bitmask isolation (`Graphics` / `Audio` / `Accessibility` / `Controls`) + sandboxed `Spinner` |
 | Hardware adaptation | Single fixed quality | 4 adaptive tiers | `Eco` / `Laptop Cool` / `Balanced` / `Painterly High` classifier in JS/C# lockstep (`26/26` cases) + runtime governor |
 | Desktop-first mobile gate | Full WebGL download | `0 MB` downloaded | Frame-0 parchment Desktop Edition card in portrait and landscape with copy/share actions |
@@ -306,6 +353,11 @@ tools/unity.sh test edit
 
 ---
 
-## Attribution and Fonts
+## License, Governance, and Attribution
 
-An independent personal project by **Ibrahim Sultan**. Display, body, UI, and Arabic/Persian typography use unmodified SIL Open Font License 1.1 upstream releases (`unity/Ochrebound/Assets/Ochrebound/Fonts`: Cormorant Garamond, Newsreader, IBM Plex Sans, and Amiri). Third-party audio and asset provenance are documented in [docs/ASSET_LICENSES.md](docs/ASSET_LICENSES.md).
+Ochrebound is an independent open-source project by **Ibrahim Sultan**, structured with a clear split between engine code and original game assets (similar to `ppy/osu` and `OpenRA`):
+
+- **Source code, shaders, scripts, and build/QA tools:** [MIT License](LICENSE).
+- **Original Ochrebound artwork, story canon, characters, films, score, and wordmark:** All Rights Reserved by Ibrahim Sultan (see [LICENSE](LICENSE)).
+- **Third-party fonts, libraries, and CC0 assets:** Unmodified SIL Open Font License 1.1 fonts (`Cormorant Garamond`, `Newsreader`, `IBM Plex Sans`, `Amiri`), MIT web libraries, NASA LRO public-domain lunar imagery, and CC0 foley/textures documented in [docs/ASSET_LICENSES.md](docs/ASSET_LICENSES.md).
+- **Community & security:** Read [CONTRIBUTING.md](CONTRIBUTING.md), [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md), and [SECURITY.md](SECURITY.md) before opening pull requests or reporting issues.

@@ -476,7 +476,7 @@ cores and 12 threads, up to 5.00 GHz, 45 W [S59]; about 16 GB RAM (brief).
 **Provenance**
 - Every shipped leaf is painted by hand in Krita, and its source file and painter are logged in the import
   manifest.
-- Generated images may only be private reference.
+- Generated images may only be internal reference.
 
 **Light**
 - Proposed: the Seam's hairline light is the one non-warm light. Its colour is not canon.
@@ -682,7 +682,7 @@ limits and split large tableaux across files.
 - It leaves one fewer integration to re-certify when the editor moves to CoreCLR in Unity 7 [R3].
 
 **When to reopen:** if the score needs interlocking adaptive layers that snapshots cannot express. FMOD
-would then be free for a private non-commercial build, with the credit line.
+would then be free for a personal non-commercial build, with the credit line.
 
 #### 3.6.3 Real time versus pre-rendered
 

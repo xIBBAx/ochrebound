@@ -79,7 +79,7 @@ Branch: `m1/unity66` (from `main` at `db690f9`; that baseline is tagged `baselin
 
 ## Resume here
 
-Milestone 1 and the post-M1 polish (P1-P13) are complete; P14 (still review) is left to the owner. Live: https://ochrebound.ibrahimsultan.com (historically workers.dev preview).
+Milestone 1 and the post-M1 polish (P1-P13) are complete; P14 (still review) is left to the owner. Live: https://ochrebound.ibrahimsultan.com (migrated from earlier preview deployment).
 Verify everything with `tools/verify_all.sh` (Editor closed). Rebuild the web: sync main -> <web-build-dir>/Ochrebound (robocopy /MIR
 Assets, Packages, ProjectSettings), WebGL build there (`unity_cli.ps1 build --target WebGL --execute-method Ochrebound.EditorTools.OchreboundBuild.WebGL`),
 `tools/web/webgl_site.py`, then from <web-build-dir>/dist `npx wrangler@4 deploy --name ochrebound --assets . --compatibility-date 2026-11-01`.

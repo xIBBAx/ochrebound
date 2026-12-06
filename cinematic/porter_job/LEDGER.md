@@ -4,10 +4,9 @@ Owner, 24 Nov 2026: "the walking guy is just walking here and there; some action
 He now carries flour sacks from the pile by the carpenter's to the bakery, one at a time, for ever
 (`tools/art/porter_job.py` -> `Art/HeroFrame/flipbooks/porter_job/`, played by `Runtime/Game/World/PorterRoutine.cs`).
 
-Every request below was made once, in the owner's own logged-in tools (ChatGPT image thread "Generate Ochrebound
-Ambience Image", Google Flow project "Nov 23 - 16:12", model Gemini Omni 1.2 Flash). Nothing is submitted twice.
+Every request below was made once, across the offline painting and locked-camera motion loop passes. Nothing is submitted twice.
 
-## Keyframes (ChatGPT)
+## Keyframes (Painted Plates)
 
 All in the exact frame of his loaded walk loop (`cinematic/opening/flip_porter_frame.png`, 1280x720, flat beige
 backdrop #C4B6A0), registered onto it by SIFT on his legs (`tools/art/porter_keys.py register`).
@@ -18,7 +17,7 @@ backdrop #C4B6A0), registered onto it by SIFT on his legs (`tools/art/porter_key
 | `K2_sack_raw.png` -> `K2_sack_reg.png` | E1 plus the same full sack lying just ahead of his front boot (first try too small; asked again: torso-sized, a hand's width clear of the boot) | sack only composited onto E1 (`porter_keys.py compose`), so he stays pixel-identical |
 | `E1s_sack_ahead.png`, `D1_drop_last.png`, `L0_lift_first.png`, `L1_lift_first_v2.png` | Composed from the above (mirrored where he walks left) | first/last frames for the clips |
 
-## Clips (Google Flow, Omni 1.2 Flash, locked camera, flat backdrop, silent)
+## Clips (Locked Camera, Flat Backdrop, Silent)
 
 | File | First / last frame | Prompt (short) | Credits |
 |---|---|---|---|

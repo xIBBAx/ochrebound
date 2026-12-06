@@ -1,6 +1,6 @@
 # Contributing to Ochrebound
 
-Ochrebound is an independent project by Ibrahim Sultan. If you work in this repository, read the architecture and invariants below first so changes fit the codebase cleanly.
+Ochrebound is an independent open-source project by Ibrahim Sultan. Source code, shaders, and tools are licensed under the MIT License while original Ochrebound artwork, story, films, and score remain All Rights Reserved (see [LICENSE](LICENSE)). Before contributing, read [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md), [SECURITY.md](SECURITY.md), and the architecture and invariants below.
 
 ## Before Making Changes
 
@@ -15,13 +15,14 @@ Ochrebound is an independent project by Ibrahim Sultan. If you work in this repo
 - **Settings domain isolation:** Changing an option must only notify its own `SettingsDomain` bitmask listeners (`Audio`, `Graphics`, `Display`, `Controls`, `Hud`, `World`, `Accessibility`).
 - **Assembly boundaries:** `Ochrebound.Core` has `noEngineReferences: true`. Keep Unity types out of `Runtime/Core/`.
 - **WebGL shader and texture safety:** Shaders in the live street must stay WebGL 2-safe (no compute shaders, explicit LOD in varying-exit loops). Respect `OchreboundBuild.WebTextures()` BC7 rules and hero mipmap exemptions.
+- **Night of the Basin and giant compositing:** Keep `_OchreNight == 0` bit-identical to Golden Afternoon. Moving giants and Titans (`tools/art/giant_matte.py`) must ship as isolated chroma-matted stacked RGB+Alpha loops (`border_px == 0`, strict midline UV clamping in `GiantLit.shader`) composited behind Unity's real 4K stone aqueduct and mountain ridges, never with baked stone or sky.
 - **Unity `.meta` pairing:** Every tracked file and directory under `unity/Ochrebound/Assets/` must have a matching `.meta` file, and no orphaned `.meta` files may remain. Never rename or move Unity assets without moving their `.meta` files or using Unity Editor.
 
 ## Code, Shader, and Prose Style
 
 - **C#:** Follow the existing compact style in `Runtime/Core/` and `Runtime/Game/`. Prefer allocation-free runtime update loops and deterministic data serialization (logical slot IDs, never ephemeral runtime GUIDs).
 - **Shaders (HLSL):** Keep includes minimal, document channel packing at the top of each `.hlsl` / `.shader` file (e.g., `_ReliefTex` RGBA channels, `_m.png` RG16 class/ink channels), and verify WebGL 2 compilation.
-- **Player copy and docs:** Write plainly and briefly. Avoid marketing filler, stock clichés, emoji bullet lists, and excessive em dashes. Every player-facing line is checked by `tools/qa/copy_audit.py`. Never commit personal machine paths or private credentials.
+- **Player copy and docs:** Write plainly and briefly. Avoid marketing filler, stock clichés, emoji bullet lists, and em dashes. Every player-facing line is checked by `tools/qa/copy_audit.py`. Never commit personal machine paths or personal secrets/credentials.
 
 ## Required Pre-PR Checks
 

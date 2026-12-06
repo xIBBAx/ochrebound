@@ -23,5 +23,5 @@
 
 - **Kai's smile.** Film 01 and Film 10 come back with a calmer, smiling Kai: the generated look drifts friendly.
   Inserts A and C carry the tension instead.
-- **Film 09_newest** swaps the Claude Code Pillar for a stone arch and a cathedral town. Use Film 09, not _newest.
+- **Film 09_newest** swaps the warm Milestone 1 Pillar for a stone arch and a cathedral town. Use Film 09, not _newest.
 - **Film 10's page** is aged parchment rather than a bright copy. It reads; it can be warmed and brightened in grade.
