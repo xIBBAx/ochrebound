@@ -1,0 +1,159 @@
+{
+ "note": "Night of the Basin: the daylight sky painted inside the street's trees and ironwork, cut for the night (tools/art/night_sky_cut.py). Boxes in pixels, top-left origin, four numbers each: x0, y0, x1, y1.",
+ "plates": [
+  {
+   "key": "p1_fig",
+   "plate": "Assets/Ochrebound/Art/HeroFrame/L4.png",
+   "renderer": "L4",
+   "atlas": "p1_fig.png",
+   "plate_px": [
+    4096,
+    2048
+   ],
+   "atlas_px": [
+    512,
+    1024
+   ],
+   "crops": [
+    2976,
+    128,
+    3488,
+    768,
+    1280,
+    1376,
+    1504,
+    1600
+   ],
+   "at": [
+    0,
+    384,
+    512,
+    1024,
+    0,
+    128,
+    224,
+    352
+   ]
+  },
+  {
+   "key": "p2_fig",
+   "plate": "Assets/Ochrebound/Art/HeroFrame/Panel2/L4.png",
+   "renderer": "L4 (panel 2)",
+   "atlas": "p2_fig.png",
+   "plate_px": [
+    4096,
+    2048
+   ],
+   "atlas_px": [
+    4096,
+    1024
+   ],
+   "crops": [
+    0,
+    128,
+    2368,
+    896,
+    2592,
+    576,
+    2944,
+    896
+   ],
+   "at": [
+    0,
+    256,
+    2368,
+    1024,
+    2400,
+    704,
+    2752,
+    1024
+   ]
+  },
+  {
+   "key": "p3_tree",
+   "plate": "Assets/Ochrebound/Art/HeroFrame/Panel3/L4.png",
+   "renderer": "L4 (panel 3)",
+   "atlas": "p3_tree.png",
+   "plate_px": [
+    4096,
+    2048
+   ],
+   "atlas_px": [
+    2048,
+    1024
+   ],
+   "crops": [
+    2464,
+    128,
+    3552,
+    736
+   ],
+   "at": [
+    0,
+    416,
+    1088,
+    1024
+   ]
+  },
+  {
+   "key": "p4_crown",
+   "plate": "Assets/Ochrebound/Art/HeroFrame/Panel4/crown_top.png",
+   "renderer": "Fig crown (top)",
+   "atlas": "p4_crown.png",
+   "plate_px": [
+    1748,
+    957
+   ],
+   "atlas_px": [
+    2048,
+    1024
+   ],
+   "crops": [
+    0,
+    0,
+    1568,
+    605
+   ],
+   "at": [
+    0,
+    419,
+    1568,
+    1024
+   ]
+  },
+  {
+   "key": "p4_tree",
+   "plate": "Assets/Ochrebound/Art/HeroFrame/Panel4/L4.png",
+   "renderer": "L4 (panel 4)",
+   "atlas": "p4_tree.png",
+   "plate_px": [
+    8192,
+    2048
+   ],
+   "atlas_px": [
+    2048,
+    2048
+   ],
+   "crops": [
+    96,
+    128,
+    1696,
+    736,
+    2624,
+    128,
+    4576,
+    800
+   ],
+   "at": [
+    0,
+    1440,
+    1600,
+    2048,
+    0,
+    736,
+    1952,
+    1408
+   ]
+  }
+ ]
+}

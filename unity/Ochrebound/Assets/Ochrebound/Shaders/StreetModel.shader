@@ -73,7 +73,7 @@ Shader "Ochrebound/StreetModel"
             CBUFFER_END
             float4 _OchreSunDir;
             half4 _OchreSunColor;
-            half _OchreNight;       // SceneLighting's night weight (0 by day: exact identity)
+            #include "Assets/Ochrebound/Shaders/NightVision.hlsl"   // _OchreNight and the moonlit eye (0 by day: exact identity)
             float4 _OchreHearth0, _OchreHearth1, _OchreHearth2;
             half4 _OchreHearthCol0, _OchreHearthCol1, _OchreHearthCol2;
 
@@ -116,7 +116,8 @@ Shader "Ochrebound/StreetModel"
                 // a photo's albedo is a real object's (terracotta ~0.35); the painting is laid in a high key (its jars ~0.7)
                 half3 albedo = lerp(tex.rgb, broad, _Flatten) * _Tint.rgb;
                 half luma = dot(albedo, half3(0.2126, 0.7152, 0.0722));
-                albedo = saturate(lerp(luma.xxx, albedo, _Saturation) * _Exposure);
+                half sat = lerp(_Saturation, min(_Saturation, 1.15), _OchreNight);
+                albedo = saturate(lerp(luma.xxx, albedo, sat) * _Exposure);
 
                 SurfaceData2D surfaceData;
                 InputData2D inputData;
@@ -129,18 +130,21 @@ Shader "Ochrebound/StreetModel"
                 float3 L = normalize(_OchreSunDir.xyz + float3(0.0, 0.0, -0.35));
                 half wrap = smoothstep(-0.3, 0.6, dot(n, L));
                 half3 sun = saturate(_OchreSunColor.rgb);
-                half3 shade = lerp(half3(0.56, 0.47, 0.45), 1.0 + 0.10 * sun, wrap);   // the painting's shadow side: deeper and warm
+                half3 shadowCol = lerp(half3(0.56, 0.47, 0.45), half3(0.46, 0.50, 0.62), _OchreNight);
+                half3 shade = lerp(shadowCol, 1.0 + 0.10 * sun, wrap);   // the painting's shadow side: deeper and warm by day, moonlit indigo at night
                 c *= lerp(1.0, shade, _Form);
                 // the fires warm the side that faces them
                 half3 fire = Hearth(_OchreHearth0, _OchreHearthCol0, i.positionWS, n) + Hearth(_OchreHearth1, _OchreHearthCol1, i.positionWS, n)
                            + Hearth(_OchreHearth2, _OchreHearthCol2, i.positionWS, n);
-                c += c * fire * 0.45;
+                c += c * fire * lerp(0.45, 0.24, _OchreNight);
                 // a glint where the sun reflects to the eye (brass, glaze): what tells metal from plaster
                 if (_Spec > 0.0)
                 {
                     float3 r = reflect(float3(0.0, 0.0, 1.0), n);
-                    c += _Spec * pow(saturate(dot(r, L)), _Gloss) * (0.55 + 0.45 * sun) * smoothstep(0.0, 0.3, wrap);
+                    c += _Spec * (1.0 - 0.55 * _OchreNight) * pow(saturate(dot(r, L)), _Gloss) * (0.55 + 0.45 * sun) * smoothstep(0.0, 0.3, wrap);
                 }
+                // under the moon the 3D vessels and potted plants take the same scotopic eye as the painted plates (exact identity by day)
+                c = OchreNightVision(c, i.lightingUV);
                 // ink where the surface turns away from the eye (the camera looks along +z)
                 half rim = 1.0 - saturate(abs(n.z));
                 half ink = smoothstep(0.62, 0.97, rim) * _Ink;

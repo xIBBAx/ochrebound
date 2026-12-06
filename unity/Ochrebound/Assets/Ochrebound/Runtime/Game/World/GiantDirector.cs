@@ -191,7 +191,8 @@ namespace Ochrebound.Game.World
                     {
                         g.State = GiantActor.Phase.Settle; g.Target = null;
                         if (Application.isPlaying) LaughEnded?.Invoke(g);
-                        g.Current = g.PendingHelp >= 0 ? g.PendingHelp : NextHelp(g); g.PendingHelp = -1; g.LastHelp = g.Current;
+                        bool stalePending = g.PendingHelp >= 0 && g.HasNight && g.IsNight(g.PendingHelp) != Curfew;
+                        g.Current = g.PendingHelp >= 0 && !stalePending ? g.PendingHelp : NextHelp(g); g.PendingHelp = -1; g.LastHelp = g.Current;
                         nextNotice = g.LoopStart + U(Gap.x, Gap.y);
                     }
                     else

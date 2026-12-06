@@ -103,18 +103,23 @@ Shader "Hidden/Ochrebound/CinemaPrint"
             float k = min(Ln / max(L, 1e-4), max(1, lim / max(m0, 1e-4)));
             d *= k;
 
-            // the night printed for the eye (5 Dec 2026, owner: "make the things more visible at night"): around the night's
-            // own low mid-grey, the deep shadow sinks a little and the moonlit stone and the lamps lift, so the street's
-            // planes part instead of sitting in one grey. Ends pinned (black stays black, white white); 0 by day
+            // Deep nocturnal film-print curve: velvet midnight shadows with subtle Prussian-indigo coolness while warm
+            // lantern & window sanctuaries stay luminous and crisp (ends pinned, never lifting unlit stone into dusk).
+            // Subtle outer atmospheric vignette gives the curfew night a vast, watchful depth. Exact 0 by day.
             float nw = _PrintKey.z;
             if (nw > 1e-4)
             {
                 float Lt = saturate(Luma(d));
-                const float piv = 0.22;
-                float Lo = Lt < piv ? piv * pow(Lt / piv, 1.16) : 1 - (1 - piv) * pow(saturate((1 - Lt) / (1 - piv)), 1.30);
+                const float piv = 0.34;
+                float Lo = Lt < piv ? piv * pow(Lt / piv, 1.24) : 1 - (1 - piv) * pow(saturate((1 - Lt) / (1 - piv)), 1.12);
                 float mN = max(d.r, max(d.g, d.b));
                 float kN = min(Lo / max(Lt, 1e-4), max(1, (253.0 / 255.0) / max(mN, 1e-4)));
                 d *= lerp(1.0, kN, nw);
+                float shN = (1.0 - Lt) * (1.0 - Lt);
+                d += float3(-0.012, -0.002, 0.022) * (nw * shN);
+                float2 pn = (i.texcoord - 0.5) * 2; pn.x *= _PrintScreen.w;
+                float rn = length(pn) / sqrt(_PrintScreen.w * _PrintScreen.w + 1);
+                d *= 1.0 - 0.16 * nw * smoothstep(0.42, 1.0, rn);
             }
 
             // a giant laughs: a shadow passes over the street (the light dips, the contrast deepens, some colour drains,

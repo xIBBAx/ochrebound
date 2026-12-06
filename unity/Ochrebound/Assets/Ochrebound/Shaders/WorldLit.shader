@@ -38,6 +38,16 @@ Shader "Ochrebound/WorldLit"
         [HideInInspector] _ReliefStone("Relief: the frames' stone, linear rgb", Vector) = (0.6, 0.5, 0.4, 0)
         // the texture's own mip bias where the graphics API has no sampler bias (WebGL, GLES: ParallaxLayer sets it)
         [HideInInspector] _MipBiasGL("Mip bias applied by gradient on GL (WebGL)", Float) = 0
+        // Night of the Basin: the plate's own paint with the daylight sky painted inside its trees and ironwork taken out
+        // (tools/art/night_sky_cut.py; NightOfTheBasin binds it per plate): up to three boxes of the plate (uv x0, y0, x1, y1)
+        // and where each sits in the atlas. Swapped in by the night's weight only; by day nothing reads it
+        [HideInInspector] _NightTex("Night paint atlas (the daylight sky cut)", 2D) = "black" {}
+        [HideInInspector] _NightCut0("Night cut 0 (plate uv)", Vector) = (0, 0, 0, 0)
+        [HideInInspector] _NightCut1("Night cut 1 (plate uv)", Vector) = (0, 0, 0, 0)
+        [HideInInspector] _NightCut2("Night cut 2 (plate uv)", Vector) = (0, 0, 0, 0)
+        [HideInInspector] _NightAt0("Night cut 0 (atlas uv)", Vector) = (0, 0, 0, 0)
+        [HideInInspector] _NightAt1("Night cut 1 (atlas uv)", Vector) = (0, 0, 0, 0)
+        [HideInInspector] _NightAt2("Night cut 2 (atlas uv)", Vector) = (0, 0, 0, 0)
 
         [HideInInspector] _Color("Tint", Color) = (1,1,1,1)
         [HideInInspector] _RendererColor("RendererColor", Color) = (1,1,1,1)
@@ -85,6 +95,7 @@ Shader "Ochrebound/WorldLit"
                 float _MistTop, _MistBottom;
                 half _CloudShadow; float _Warp; float4 _WarpRect; float4 _ParallaxF;
                 float4 _ReliefRect, _ReliefUvPerM, _ReliefStone; float _MipBiasGL;
+                float4 _NightCut0, _NightCut1, _NightCut2, _NightAt0, _NightAt1, _NightAt2;
              float _Premul; CBUFFER_END
             float _OchreCloudCut;   // global, not per material: the tier's share of the cloud shadows (0 = all, 1 = none; OchreShadowSystem)
             half4 _OchreHazeColor;  // global from SceneLighting: shifts distant haze & valley mist with Hour of the Quarter
@@ -92,6 +103,7 @@ Shader "Ochrebound/WorldLit"
             // Shader-local architectural relief & localized Forge/Oven heat shimmer (Dec 2026: zero URP 2D Normal RT pre-pass)
             half _OchreReliefScale; // 0 on Eco, 0.65 Laptop Cool, 0.85 Balanced, 1.0 Painterly High (PerformanceGovernor)
             half _OchreHeatScale;   // 0 on Eco / Reduced Motion, 1 otherwise
+            half _OchreLightning;   // NightStorm distant sheet lightning pulse (0..1; 0 by day)
             half4 _OchreSunColor;
             float4 _OchreHearth0;                                      // the Door's warmth: xy = world pos, z = radius, w = intensity
             half4 _OchreHearthCol0;                                    // (the forge's and oven's fires and the sun's direction: RevealedFace.hlsl)
@@ -100,14 +112,43 @@ Shader "Ochrebound/WorldLit"
             #include "Assets/Ochrebound/Shaders/NightVision.hlsl"   // _OchreNight and the moonlight's colour drain
             #include "Assets/Ochrebound/Shaders/NightAir.hlsl"      // at night the air is the night sky's own colour
 
+            TEXTURE2D(_NightTex); SAMPLER(sampler_NightTex);
+            // Night of the Basin, round 6: is this pixel inside one of the plate's night cuts? Returns the night's weight there
+            // (0 outside, and always 0 by day), the atlas uv, the atlas uv per plate uv, and how far in from the box's edge
+            // (0 at the edge .. 1 a twentieth of the box in), so the stone relief can step aside without a seam
+            half NightCutLocate(float2 uv, out float2 at, out float2 scale, out half inner)
+            {
+                at = 0; scale = 0; inner = 0;
+                if (_OchreNight <= 0.0) return 0;
+                [unroll] for (int k = 0; k < 3; k++)
+                {
+                    float4 r = k == 0 ? _NightCut0 : (k == 1 ? _NightCut1 : _NightCut2);
+                    float4 a = k == 0 ? _NightAt0 : (k == 1 ? _NightAt1 : _NightAt2);
+                    float2 size = r.zw - r.xy;
+                    if (size.x <= 0.0 || size.y <= 0.0) continue;
+                    float2 q = (uv - r.xy) / size;
+                    if (any(q < 0.0) || any(q > 1.0)) continue;
+                    at = lerp(a.xy, a.zw, q); scale = (a.zw - a.xy) / size;
+                    float2 e = saturate(min(q, 1.0 - q) * 20.0);
+                    inner = e.x * e.y;
+                    return _OchreNight;
+                }
+                return 0;
+            }
+
             // CommonLitFragment (Lit2DCommon) with every texture read on the fragment's OWN uv gradients: the relief moves
             // the uv a pixel reads from, and an implicit-gradient read would take its mip from that jump (a blurred seam
             // along every recess). Same lighting otherwise.
             // paint / paintMix: a made face's or a shaded stone's own paint (FacadeRelief), given to the lights as the albedo,
             // so it is lit exactly as the painted stone around it (no ratio of light recovered from another texel)
-            half4 OchreLitFragment(Varyings input, half4 color, float2 uv, float2 dUVdx, float2 dUVdy, half3 paint, half paintMix)
+            half4 OchreLitFragment(Varyings input, half4 color, float2 uv, float2 dUVdx, float2 dUVdy, half3 paint, half paintMix,
+                                   half nightW, float2 nightUv, float2 nightScale)
             {
                 half4 main = color * SAMPLE_TEXTURE2D_GRAD(_MainTex, sampler_MainTex, uv, dUVdx, dUVdy);
+                // at night the plate's own paint with the daylight sky that was painted inside a canopy or an iron scrollwork
+                // taken out (the gaps glowed a pale day-blue in a moonlit tree, round 6): the night sky shows through instead
+                if (nightW > 0.0)
+                    main = lerp(main, color * SAMPLE_TEXTURE2D_GRAD(_NightTex, sampler_NightTex, nightUv, dUVdx * nightScale, dUVdy * nightScale), nightW);
                 main.rgb = lerp(main.rgb, paint * color.rgb, paintMix);
                 half4 mask = SAMPLE_TEXTURE2D_GRAD(_MaskTex, sampler_MaskTex, uv, dUVdx, dUVdy);
                 // the children's rim light (blend style 3, mask G) is theirs alone: a figure drawn without a mask (a worker on
@@ -226,7 +267,9 @@ Shader "Ochrebound/WorldLit"
                 // the painted recesses: where the eye sees into a door's reveal, a firebox, an arch (FacadeRelief.hlsl)
                 OchreRelief rel = FacadeReliefMarch(uv0, input.worldXY.xy, pxM);
                 const float2 uv = rel.uv + warp;
-                half4 lit = OchreLitFragment(input, input.color, uv, tUVdx, tUVdy, FacadeReliefPaint(rel), FacadeReliefPaintMix(rel));
+                float2 nightUv, nightScale; half nightInner;
+                const half nightW = NightCutLocate(uv, nightUv, nightScale, nightInner);
+                half4 lit = OchreLitFragment(input, input.color, uv, tUVdx, tUVdy, FacadeReliefPaint(rel), FacadeReliefPaintMix(rel), nightW, nightUv, nightScale);
                 if (rel.moved > 0.5)
                 {
                     half sunHere = SAMPLE_TEXTURE2D_LOD(_MaskTex, sampler_MaskTex, uv, 0).r;
@@ -252,13 +295,15 @@ Shader "Ochrebound/WorldLit"
                     float2 grad = float2(hL - hR, hD - hU);
                     // matte smooth plaster -> 0, carved stone/cobbles -> 1; a painted cast shadow's edge is light, not stone
                     half stoneRough = smoothstep(0.014, 0.095, length(grad)) * saturate(1.0 - maskEdge * 24.0);
+                    stoneRough *= 1.0 - nightW * nightInner;     // its heights are the day paint's: a cut gap's edge would take a rim
                     float3 n = normalize(float3(grad * 3.1, 1.0));
                     half maskSun = maskFront;
                     float2 sDir = OchreSafeNormalize(_OchreSunDir.xy, float2(0.0, 1.0));
                     half graze = lerp(0.55, 1.35, saturate(1.0 - _OchreSunDir.y * 0.95));
                     half sunRelief = dot(n.xy, sDir) * maskSun * stoneRough * graze * _OchreReliefScale * (1.0 - _ParallaxF.z * 2.0);
                     half midPin = 4.0 * saturate(l) * (1.0 - saturate(l));          // pinned in mid-tones so highlights never clip & darks never crush
-                    half3 sunTint = lerp(half3(1.0, 0.92, 0.80), saturate(_OchreSunColor.rgb * 1.45 + 0.25), 0.65);
+                    half3 daySunTint = lerp(half3(1.0, 0.92, 0.80), saturate(_OchreSunColor.rgb * 1.45 + 0.25), 0.65);
+                    half3 sunTint = lerp(daySunTint, half3(0.46, 0.60, 0.90), _OchreNight);
                     c += sunTint * (sunRelief * 0.085 * midPin);
                     // Nearby Door / Forge / Oven hearths raking across carved stone arches and cobbles
                     float2 wp = input.worldXY.xy;
@@ -271,9 +316,38 @@ Shader "Ochrebound/WorldLit"
                     hAccum += _OchreHearthCol2.rgb * (max(0.0, dot(n.xy, OchreSafeNormalize(-d2, float2(0.0, 1.0))) + 0.18) * a2);
                     c += hAccum * (stoneRough * _OchreReliefScale * 0.11 * midPin);
                 }
+                // Rain-slick wet cobblestone sheen at night only (street deck band y = 1.24..2.12, zero effect by day or on far planes):
+                // catches shimmering warm amber reflections under street lanterns/hearths and a brief silver glint during lightning.
+                if (_OchreNight > 0.001 && _ParallaxF.z < 0.25 && _OchreNightStreet > 0.5 && lit.a > 0.5)
+                {
+                    float wy = input.worldXY.y;
+                    half deckBand = smoothstep(1.18, 1.46, wy) * smoothstep(2.26, 1.82, wy);
+                    if (deckBand > 0.005)
+                    {
+                        float2 wp = input.worldXY.xy;
+                        half wetNoise = SAMPLE_TEXTURE2D(_OchreCloudTex, sampler_OchreCloudTex, wp * float2(0.55, 2.4)).r;
+                        half ripple = SAMPLE_TEXTURE2D(_OchreCloudTex, sampler_OchreCloudTex, wp * float2(1.9, 6.5) + float2(0.0, _OchreCloud.w * 0.35)).r;
+                        half puddle = smoothstep(0.32, 0.82, wetNoise) * (0.65 + 0.35 * ripple);
+                    #if USE_SHAPE_LIGHT_TYPE_0
+                        half3 L0wet = SAMPLE_TEXTURE2D(_ShapeLightTexture0, sampler_ShapeLightTexture0, input.lightingUV).rgb;
+                        half warmRef = saturate((L0wet.r - 0.72 * L0wet.b) * 2.2);
+                        c += half3(0.95, 0.66, 0.30) * (warmRef * deckBand * puddle * 0.16 * _OchreNight);
+                    #endif
+                        half coolSheen = (0.032 + 0.14 * _OchreLightning) * deckBand * puddle * _OchreNight;
+                        c += half3(0.45, 0.60, 0.92) * coolSheen;
+                    }
+                }
                 // the hour's air; at night the colour of the sky behind this very height (NightAir.hlsl), so nothing far
                 // stands out of the sky as a pale shape (0 by night weight: the hour's haze exactly)
                 half3 airCol = lerp(_OchreHazeColor.rgb, OchreNightAir(input.worldXY.y, _OchreHazeColor.rgb), _OchreNight);
+                // On the High Parapet vista at night, pull the painted town & terrace cleanly into deep moonlit midnight
+                // so the village roofs and trees never look like late afternoon while the lit cottage windows sparkle warmly.
+                if (_OchreNight > 0.001 && _OchreNightStreet < 0.5 && _ParallaxF.x < 0.62)
+                {
+                    half vistaNight = _OchreNight * (1.0 - _OchreNightStreet);
+                    c *= lerp(1.0, 0.72, vistaNight);
+                    c = lerp(c, airCol * 0.85, 0.16 * vistaNight);
+                }
                 half3 hazeCol = lerp(_HazeColor.rgb, airCol, _OchreHazeShift);
                 c = lerp(c, hazeCol, _Haze);
                 // at night the painting's pale daylight distance sinks into the night air: the farther the plane, the more
@@ -311,6 +385,10 @@ Shader "Ochrebound/WorldLit"
         Pass
         {
             Tags { "LightMode" = "NormalsRendering"}
+            // NormalsRenderingShared outputs straight (un-premultiplied) normalRGB with main.a, so this pass MUST use
+            // SrcAlpha blending (never inheriting SubShader _SrcBlend = One from premultiplied sprites, which otherwise
+            // adds +(0.5, 0.5, 1.0) onto transparent quad regions and corrupts the 2D normal RT under Point Light2Ds).
+            Blend SrcAlpha OneMinusSrcAlpha
             HLSLPROGRAM
             #include "Packages/com.unity.render-pipelines.universal/Shaders/2D/Include/Core2D.hlsl"
             #pragma vertex NormalsRenderingVertex
@@ -337,6 +415,7 @@ Shader "Ochrebound/WorldLit"
                 float _MistTop, _MistBottom;
                 half _CloudShadow; float _Warp; float4 _WarpRect; float4 _ParallaxF;
                 float4 _ReliefRect, _ReliefUvPerM, _ReliefStone; float _MipBiasGL;
+                float4 _NightCut0, _NightCut1, _NightCut2, _NightAt0, _NightAt1, _NightAt2;
              float _Premul; CBUFFER_END
 
             Varyings NormalsRenderingVertex(Attributes input)
@@ -351,7 +430,9 @@ Shader "Ochrebound/WorldLit"
             half4 NormalsRenderingFragment(Varyings input) : SV_Target
             {
                 SetUpSpriteInstanceProperties();
-                return CommonNormalsFragment(input, input.color);
+                half4 n = CommonNormalsFragment(input, input.color);
+                if (n.a <= 0.001) discard;
+                return n;
             }
             ENDHLSL
         }
@@ -386,6 +467,7 @@ Shader "Ochrebound/WorldLit"
                 float _MistTop, _MistBottom;
                 half _CloudShadow; float _Warp; float4 _WarpRect; float4 _ParallaxF;
                 float4 _ReliefRect, _ReliefUvPerM, _ReliefStone; float _MipBiasGL;
+                float4 _NightCut0, _NightCut1, _NightCut2, _NightAt0, _NightAt1, _NightAt2;
              float _Premul; CBUFFER_END
 
             Varyings UnlitVertex(Attributes input)

@@ -221,9 +221,10 @@ namespace Ochrebound.Tests
             // the print: at night the lamps glow wider (a lower halation key) and stronger
             Assert.Less(Ochrebound.Game.Rendering.CinemaPrint.NightHalationFrom, Ochrebound.Game.Rendering.CinemaPrint.HalationFrom);
             Assert.Greater(Ochrebound.Game.Rendering.CinemaPrint.NightHalationStrength, Ochrebound.Game.Rendering.CinemaPrint.HalationStrength);
-            // the moonlit colour keeps half the paint's colour (the first night kept 30 %: one grey street)
+            // Deep midnight Purkinje shift: cool moonlight never falsely triggers the warm lamp mask (0.85 * L0.b threshold)
             var nv = File.ReadAllText(Path.Combine(Assets, "Ochrebound/Shaders/NightVision.hlsl"));
-            StringAssert.Contains("c * half3(0.88, 0.96, 1.10), 0.5)", nv);
+            StringAssert.Contains("L0.r - 0.85 * L0.b", nv);
+            StringAssert.Contains("OchreMoonlit", nv);
             foreach (var f in new[] { "survey_beam.png", "eye.png" })
                 Assert.IsTrue(File.Exists(Path.Combine(Assets, "Ochrebound/Art/Night", f)), f);
             Assert.IsTrue(File.Exists(Path.Combine(Root, "tools/art/night_round2.py")), "the beam and the eyes are reproducible");
@@ -264,10 +265,10 @@ namespace Ochrebound.Tests
             Assert.IsNotNull(stars);
             Assert.IsNotNull(stars.GetTexture("_StarMask"), "the stars' material reads the mask");
             Assert.Greater(stars.GetVector("_StarMaskRect").z, 50f, "the mask spans the whole sky plane");
-            // the night shift: the baker and the reader keep working; the others go home
+            // Full nocturnal curfew: all ten street workers retire indoors behind lit shutters, banked ovens & empty stalls
             var nb = System.AppDomain.CurrentDomain.GetAssemblies().Select(x => x.GetType("Ochrebound.EditorTools.NightBuilder")).FirstOrDefault(t => t != null);
             Assert.IsNotNull(nb, "the night builder");
-            CollectionAssert.AreEquivalent(new[] { "baker", "reader" }, (string[])nb.GetField("NightShift").GetValue(null));
+            Assert.AreEqual(0, ((string[])nb.GetField("NightShift").GetValue(null)).Length, "full curfew: every daytime worker retires indoors at night");
             // Comma by the warm kiln: her own drawings, both loops, cut from the press's stack (tools/art/comma_night.py)
             var cj = Path.Combine(Assets, "Ochrebound/Art/Night/comma/comma_night.json");
             Assert.IsTrue(File.Exists(cj), "Comma's night drawings");
@@ -275,6 +276,134 @@ namespace Ochrebound.Tests
             Assert.AreEqual(188, Directory.GetFiles(Path.Combine(Assets, "Ochrebound/Art/Night/comma/a"), "*.png").Length, "her sleep loop");
             Assert.AreEqual(188, Directory.GetFiles(Path.Combine(Assets, "Ochrebound/Art/Night/comma/b"), "*.png").Length, "her waking loop");
             StringAssert.Contains("m_Name: Night (Comma by the kiln door)", File.ReadAllText(Path.Combine(Assets, "Ochrebound/Scenes/HeroFrame_OldQuarter.unity")));
+        }
+
+        [System.Serializable] class SkyCutPlateJ { public string key, plate, renderer, atlas; public int[] plate_px, atlas_px, crops, at; }
+        [System.Serializable] class SkyCutJ { public SkyCutPlateJ[] plates; }
+
+        [Test]
+        public void TheDaylightSkyPaintedInTheTreesIsTakenOutOnlyAtNight()
+        {
+            // round 6: the gaps between the Door's fig leaves, the stair tree's, the wall lantern's iron scrollwork and the
+            // vines on the wall were opaque daylight sky in the street plates: pale day-blue holes in a moonlit tree. Each
+            // plate has a night copy of those boxes with the sky taken out (tools/art/night_sky_cut.py)
+            var dir = Path.Combine(Assets, "Ochrebound/Art/Night/skycut");
+            var jp = Path.Combine(dir, "skycut.json");
+            Assert.IsTrue(File.Exists(jp), "the night paint");
+            Assert.IsTrue(File.Exists(Path.Combine(Root, "tools/art/night_sky_cut.py")), "it is reproducible");
+            var j = JsonUtility.FromJson<SkyCutJ>(File.ReadAllText(jp));
+            CollectionAssert.AreEquivalent(new[] { "L4", "L4 (panel 2)", "L4 (panel 3)", "Fig crown (top)", "L4 (panel 4)" }, j.plates.Select(x => x.renderer).ToArray());
+            var scene = File.ReadAllText(Path.Combine(Assets, "Ochrebound/Scenes/HeroFrame_OldQuarter.unity"));
+            foreach (var pj in j.plates)
+            {
+                var plate = Png(Path.Combine(Assets, "..", pj.plate)); var atlas = Png(Path.Combine(dir, pj.atlas));
+                try
+                {
+                    Assert.AreEqual(pj.plate_px[0], plate.width, pj.key); Assert.AreEqual(pj.plate_px[1], plate.height, pj.key);
+                    Assert.AreEqual(pj.atlas_px[0], atlas.width, pj.key); Assert.AreEqual(pj.atlas_px[1], atlas.height, pj.key);
+                    // Power-of-two dimensions unlock hardware WebGL BC7 compression WITH full trilinear mipmaps
+                    Assert.IsTrue((atlas.width & (atlas.width - 1)) == 0 && (atlas.height & (atlas.height - 1)) == 0,
+                        $"{pj.key}: atlas {atlas.width}x{atlas.height} must be power-of-two so WebGL BC7 compresses with mipmaps");
+                    int n = pj.crops.Length / 4, W = plate.width, H = plate.height, AH = atlas.height;
+                    Assert.That(n, Is.InRange(1, 3), $"{pj.key}: WorldLit takes three boxes a plate");
+                    var P = plate.GetPixels32(); var A = atlas.GetPixels32();
+                    long changed = 0;
+                    for (int k = 0; k < n; k++)
+                    {
+                        int x0 = pj.crops[4 * k], y0 = pj.crops[4 * k + 1], x1 = pj.crops[4 * k + 2], y1 = pj.crops[4 * k + 3];
+                        int ax0 = pj.at[4 * k], ay0 = pj.at[4 * k + 1], ay1 = pj.at[4 * k + 3];
+                        // the same texels as the plate's, block for block: every box sits on 32 texture pixels (or the plate's
+                        // edge), its rows counted from the bottom as the texture stores them
+                        Assert.IsTrue(x0 % 32 == 0 && (x1 % 32 == 0 || x1 == W) && ((H - y1) % 32 == 0 || y1 == H) && ((H - y0) % 32 == 0 || y0 == 0), $"{pj.key} box {k} aligned");
+                        Assert.IsTrue(ax0 % 32 == 0 && (AH - ay1) % 32 == 0, $"{pj.key} box {k} aligned in the atlas");
+                        for (int y = y0; y < y1; y++)
+                            for (int x = x0; x < x1; x++)
+                            {
+                                var a = P[(H - 1 - y) * W + x]; var b = A[(AH - 1 - (ay0 + y - y0)) * atlas.width + ax0 + x - x0];
+                                if (a.r == b.r && a.g == b.g && a.b == b.b && a.a == b.a) continue;
+                                changed++;
+                                Assert.LessOrEqual(b.a, a.a + 1, $"{pj.key}: the night copy never adds coverage ({x}, {y})");
+                                // the box's border is never cut: the swap can never show its edge (16 px of the plate's own paint)
+                                bool edge = (x - x0 < 16 && x0 > 0) || (x1 - 1 - x < 16 && x1 < W) || (y - y0 < 16 && y0 > 0) || (y1 - 1 - y < 16 && y1 < H);
+                                Assert.IsFalse(edge, $"{pj.key}: a cut pixel at ({x}, {y}) is within 16 px of box {k}'s border");
+                            }
+                    }
+                    Assert.Greater(changed, 500, $"{pj.key}: the painted sky (or the sun's glints) really taken out");
+                    var guid = UnityEditor.AssetDatabase.AssetPathToGUID($"Assets/Ochrebound/Art/Night/skycut/{pj.atlas}");
+                    StringAssert.Contains(guid, scene, $"{pj.key}: the Night of the Basin binds it to its plate");
+                }
+                finally { Object.DestroyImmediate(plate); Object.DestroyImmediate(atlas); }
+            }
+            // WorldLit swaps it in only by the night's weight: by day nothing reads it
+            StringAssert.Contains("if (_OchreNight <= 0.0) return 0;", File.ReadAllText(Path.Combine(Assets, "Ochrebound/Shaders/WorldLit.shader")));
+        }
+
+        [Test]
+        public void NightPropsRipplesGlowAndTransitionsStayCohesiveAndDayIdentical()
+        {
+            // 1. 3D Poly Haven street props take the same Purkinje moonlit eye as the painted plates (0 by day = identity)
+            var modelShader = File.ReadAllText(Path.Combine(Assets, "Ochrebound/Shaders/StreetModel.shader"));
+            StringAssert.Contains("#include \"Assets/Ochrebound/Shaders/NightVision.hlsl\"", modelShader, "3D props include NightVision.hlsl");
+            StringAssert.Contains("OchreNightVision(c, i.lightingUV)", modelShader, "3D props apply lamp-aware night vision");
+
+            // 2. Waving cloth/awnings apply OchreNightVision in un-premultiplied display space (matching WorldLit, no linear dark shift)
+            var rippleShader = File.ReadAllText(Path.Combine(Assets, "Ochrebound/Shaders/SpriteLitRipple.shader"));
+            StringAssert.Contains("if (_OchreNight > 0.0)", rippleShader, "SpriteLitRipple gates night grading for exact day identity");
+            StringAssert.Contains("OchreNightVision(ToDisplay(lin), input.lightingUV)", rippleShader, "SpriteLitRipple grades in display space");
+
+            // 3. Night/glow.png fades cleanly to zero alpha at every border pixel (zero quad edge bands under halation)
+            var glow = Png(Path.Combine(Assets, "Ochrebound/Art/Night/glow.png"));
+            try
+            {
+                var px = glow.GetPixels32();
+                int w = glow.width, h = glow.height;
+                for (int x = 0; x < w; x++)
+                {
+                    Assert.AreEqual(0, px[x].a, $"glow.png bottom border x={x} must be alpha 0");
+                    Assert.AreEqual(0, px[(h - 1) * w + x].a, $"glow.png top border x={x} must be alpha 0");
+                }
+                for (int y = 0; y < h; y++)
+                {
+                    Assert.AreEqual(0, px[y * w].a, $"glow.png left border y={y} must be alpha 0");
+                    Assert.AreEqual(0, px[y * w + (w - 1)].a, $"glow.png right border y={y} must be alpha 0");
+                }
+            }
+            finally { Object.DestroyImmediate(glow); }
+
+            // 4. Hour-switch transition guards: HomeFilm.Rearm re-arms if Curfew flipped while parked; GiantDirector drops stale PendingHelp
+            var homeFilm = File.ReadAllText(Path.Combine(Assets, "Ochrebound/Runtime/Game/World/HomeFilm.cs"));
+            StringAssert.Contains("if (wantNight != NightVisit) { Arm(); return; }", homeFilm, "HomeFilm.Rearm refreshes when Day/Night flipped while parked");
+            var director = File.ReadAllText(Path.Combine(Assets, "Ochrebound/Runtime/Game/World/GiantDirector.cs"));
+            StringAssert.Contains("bool stalePending = g.PendingHelp >= 0 && g.HasNight && g.IsNight(g.PendingHelp) != Curfew;", director, "GiantDirector drops stale hour PendingHelp after a laugh");
+
+            // 5. Premultiplied sprite shaders must never leak _SrcBlend=One into NormalsRendering (which outputs straight normalRGB)
+            foreach (var sh in new[] { "WorldLit.shader", "GiantLit.shader", "GrassTuft.shader", "SpriteLitWind.shader" })
+            {
+                var txt = File.ReadAllText(Path.Combine(Assets, "Ochrebound/Shaders/" + sh));
+                int idx = txt.IndexOf("\"NormalsRendering\"", System.StringComparison.Ordinal);
+                Assert.Greater(idx, 0, sh + " has NormalsRendering pass");
+                var passSlice = txt.Substring(idx, System.Math.Min(450, txt.Length - idx));
+                StringAssert.Contains("Blend SrcAlpha OneMinusSrcAlpha", passSlice, sh + " NormalsRendering pass overrides premul _SrcBlend");
+            }
+
+            // 6. Fearful nocturnal storm atmosphere: light-aware rain, distant sheet lightning, dark storm clouds, arch mist & thunder
+            Assert.IsNotNull(Resources.Load<Shader>("Shaders/OchreNightRain"), "OchreNightRain shader loads from Resources");
+            var archSh = File.ReadAllText(Path.Combine(Assets, "Ochrebound/Shaders/ArchView.shader"));
+            StringAssert.Contains("_OchreLightning", archSh, "ArchView responds to distant lightning");
+            StringAssert.Contains("lerp(dayMist, nightMist, _OchreNight)", archSh, "ArchView modulates intermediate arch mist at night");
+            var mtnSh = File.ReadAllText(Path.Combine(Assets, "Ochrebound/Resources/Shaders/OchreMountainAtmo.shader"));
+            StringAssert.Contains("_OchreLightning", mtnSh, "MountainAtmo storm clouds react to distant sheet lightning");
+            StringAssert.Contains("half3(0.020, 0.030, 0.074)", mtnSh, "MountainAtmo night clouds are dark storm-indigo in linear space");
+            var jslib = File.ReadAllText(Path.Combine(Assets, "Ochrebound/Plugins/WebGL/OchreAudio.jslib"));
+            StringAssert.Contains("OchreThunderRoll", jslib, "Web Audio procedural rolling thunder hook exists");
+            Assert.AreEqual(0f, SceneLighting.LightningPulse, "lightning pulse is 0 outside nocturnal Play");
+        }
+
+        static Texture2D Png(string path)
+        {
+            var t = new Texture2D(2, 2, TextureFormat.RGBA32, false);
+            Assert.IsTrue(t.LoadImage(File.ReadAllBytes(path)), path);
+            return t;
         }
 
         static int Regex(string s, string pattern) => System.Text.RegularExpressions.Regex.Matches(s, pattern).Count;

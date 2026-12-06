@@ -197,6 +197,14 @@ namespace Ochrebound.Game.World
             float ge = gather * gather * (3f - 2f * gather);
             float climbLift = path.State == DepthClimbPath.Stage.Up ? 0.35f : 0f;
             float wander = 1f + 1.2f * startle;
+            // at night CinemaPrint lowers its halation threshold, so tighten quad size and warm the tint slightly
+            // to keep the stair fireflies reading as delicate painted glow-flies rather than oversized neon orbs (0 by day = identity)
+            float nw = SceneLighting.Night;
+            float nightSize = Mathf.Lerp(1f, 0.58f, nw);
+            float nightAlpha = Mathf.Lerp(1f, 0.78f, nw);
+            byte cr = 255;
+            byte cg = (byte)Mathf.RoundToInt(Mathf.Lerp(246f, 224f, nw));
+            byte cb = (byte)Mathf.RoundToInt(Mathf.Lerp(214f, 152f, nw));
             for (int i = 0; i < Max; i++)
             {
                 int v = i * 4;
@@ -210,11 +218,11 @@ namespace Ochrebound.Game.World
                 var air = GlobalWindField.Instance != null ? GlobalWindField.AirAt(p) : Vector2.zero;
                 p += air * 0.12f;
                 float light = Flash(clock, f.Period * (1f - 0.18f * ge), f.Offset, steady) * (1f + 0.35f * ge) * (1f + 0.6f * startle);
-                float a = Mathf.Clamp01(light * hourGain * f.Depth * shown);
-                float hs = f.Size * (0.82f + 0.18f * light) * 0.5f;
+                float a = Mathf.Clamp01(light * hourGain * f.Depth * shown * nightAlpha);
+                float hs = f.Size * nightSize * (0.82f + 0.18f * light) * 0.5f;
                 verts[v] = new Vector3(p.x - hs, p.y - hs, 0f); verts[v + 1] = new Vector3(p.x + hs, p.y - hs, 0f);
                 verts[v + 2] = new Vector3(p.x + hs, p.y + hs, 0f); verts[v + 3] = new Vector3(p.x - hs, p.y + hs, 0f);
-                var c = new Color32(255, 246, 214, (byte)(255 * a));
+                var c = new Color32(cr, cg, cb, (byte)(255 * a));
                 cols[v] = cols[v + 1] = cols[v + 2] = cols[v + 3] = c;
             }
             mesh.vertices = verts;

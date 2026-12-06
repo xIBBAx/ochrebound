@@ -41,6 +41,9 @@ namespace Ochrebound.Tests
             // the settings live in their own file (28 Nov 2026): a test that presses Save must leave the player's file as it was
             hadSettingsFile = System.IO.File.Exists(SettingsService.FilePath);
             settingsFile = hadSettingsFile ? System.IO.File.ReadAllText(SettingsService.FilePath) : null;
+            // Isolate every street test from whatever Hour of the Quarter / accessibility toggle the developer last saved
+            // locally (TearDown restores the player's exact saved file and PlayerPrefs after each test).
+            SettingsService.Preview(s => { s.SunHour = GameSettings.SunAfternoon; s.ReducedMotion = false; });
         }
 
         public override void TearDown()
@@ -1817,20 +1820,15 @@ namespace Ochrebound.Tests
             Assert.That(biggest, Is.LessThan(0.2f), "eased: no frame jumps the night more than a fifth");
             Assert.That(GiantDirector.Curfew, Is.True);
             Assert.That(Shader.GetGlobalFloat("_OchreNight"), Is.GreaterThan(0.99f), "every lit shader sees the night");
-            int nightShift = 0;
+            int retired = 0;
             for (int i = 0; i < night.Retire.Length; i++)
             {
-                if (night.RetireNight[i] == null)
-                {   // the night shift (the baker, the reader under the big lantern) works on
-                    nightShift++;
-                    Assert.That(night.Retire[i].NightHide, Is.EqualTo(0f), $"{night.Retire[i].name} works the night shift");
-                    Assert.That(night.Retire[i].name.Contains("baker") || night.Retire[i].name.Contains("reader"), Is.True, $"{night.Retire[i].name} is on the night shift");
-                    continue;
-                }
+                Assert.That(night.RetireNight[i], Is.Not.Null, $"{night.Retire[i].name} has an empty night stall under full curfew");
                 Assert.That(night.Retire[i].NightHide, Is.GreaterThan(0.99f), $"{night.Retire[i].name} has gone home");
                 Assert.That(night.RetireNight[i].enabled && night.RetireNight[i].color.a > 0.99f, Is.True, $"{night.Retire[i].name}'s empty stall is drawn");
+                retired++;
             }
-            Assert.That(nightShift, Is.EqualTo(2), "two keep working through the night, eight go home");
+            Assert.That(retired, Is.EqualTo(10), "all ten daytime street workers retire indoors under curfew");
             // the giants: each turns to its night loop where its day loop ends, and nobody laughs under the curfew
             var giants = Object.FindObjectsByType<GiantActor>(FindObjectsSortMode.None);
             Assert.That(giants.Length, Is.EqualTo(4), "the King, the Queen, Orom-Bael and Ashkar-Dun");
@@ -1852,6 +1850,17 @@ namespace Ochrebound.Tests
             foreach (var c in night.CommaDay) Assert.That(c.enabled, Is.False, "the press's stack without her at night");
             Assert.That(CommaCat.Current, Is.SameAs(night.CommaNight.GetComponent<CommaCat>()), "the street's Comma now is the one by the kiln");
             Assert.That(Shader.GetGlobalVector("_OchreNightAirY").z, Is.EqualTo(1f), "the night air is the night sky's own colour");
+            // the daylight sky painted inside the trees and the ironwork is taken out at night (round 6): each plate reads
+            // its night paint (WorldLit swaps it in by the night's weight; _OchreNight 0 by day, checked below)
+            Assert.That(night.PlateSkies.Length, Is.EqualTo(5), "the fig (two plates), the stair tree (two plates and its crown), the bracket and the vines");
+            var skyBlock = new MaterialPropertyBlock();
+            foreach (var ps in night.PlateSkies)
+            {
+                ps.Plate.GetPropertyBlock(skyBlock);
+                Assert.That(skyBlock.GetTexture("_NightTex"), Is.SameAs(ps.Atlas), $"{ps.Plate.name} reads its night paint");
+                var c0 = skyBlock.GetVector("_NightCut0");
+                Assert.That(c0.z > c0.x && c0.w > c0.y, Is.True, $"{ps.Plate.name} has its first box");
+            }
             if (StreetInspections.Instance != null)
                 foreach (var site in StreetInspections.Instance.Sites)
                     Assert.That(string.IsNullOrEmpty(site.NightNote), Is.False, $"{site.Title} has its own night note");

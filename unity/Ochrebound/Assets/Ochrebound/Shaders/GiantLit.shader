@@ -139,11 +139,13 @@ Shader "Ochrebound/GiantLit"
             // _OchreCloudTex is a soft tileable noise (two octaves sampled here make the dapple)
             float4 _OchreCloud;
             half _OchreNight;       // SceneLighting's night weight (0 by day: exact identity)
-            // the night eye on a giant (as NightVision.hlsl's OchreMoonlit for the street: rods, the colour half kept, cooled)
+            half _OchreLightning;   // NightStorm distant sheet lightning pulse (0..1; 0 by day)
+            float _OchreLightningX; // World x of active distant storm cell
+            // Deep midnight Purkinje eye on a giant (matching NightVision.hlsl: cool moonlit stone, never washed-out grey)
             half3 GiantMoonlit(half3 c)
             {
-                half mono = lerp(dot(c, half3(0.299, 0.587, 0.114)), dot(c, half3(0.08, 0.52, 0.40)), 0.6);
-                return lerp(mono.xxx * half3(0.80, 0.91, 1.15), c * half3(0.88, 0.96, 1.10), 0.5);
+                half mono = lerp(dot(c, half3(0.299, 0.587, 0.114)), dot(c, half3(0.06, 0.50, 0.44)), 0.68);
+                return lerp(mono.xxx * half3(0.58, 0.76, 1.18), c * half3(0.68, 0.84, 1.16), 0.34);
             }
             half4 _OchreHazeColor;  // the hour's air (at night, moonlit blue)
             #include "Assets/Ochrebound/Shaders/NightAir.hlsl"      // at night the air is the night sky's own colour
@@ -281,12 +283,13 @@ Shader "Ochrebound/GiantLit"
                     half r = smoothstep(nr - 0.28, nr + 0.28, _Reveal * 1.56 - 0.28);
                     acov *= r;
                 }
-                // at night (5 Dec 2026, round 3, owner: "some kind of borderline is being seen ... they should not look
-                // forcefully fitted"): the soft outermost texels of a matte hold the clip's own daylight sky, a pale hairline
-                // against the night sky; at night that faint edge goes (the night clips' sky pieces themselves are cut out
-                // of their mattes by tools/art/giant_night_edge.py)
+                // At night, crisp silhouette cleanup removes any faint H.264 daylight-sky fringe without a Gaussian halo:
+                // tight 1.5-texel ring check + low-alpha fringe suppression so moving frames stay razor-clean against storm skies.
                 if (_OchreNight > 0.0)
-                    acov *= lerp(1.0, smoothstep(0.05, 0.6, CoverRing(uv, 2.5)), (half)_OchreNight);
+                {
+                    half edgeKeep = smoothstep(0.18, 0.72, CoverRing(uv, 1.5)) * smoothstep(0.06, 0.22, a0);
+                    acov *= lerp(1.0, edgeKeep, (half)_OchreNight);
+                }
                 if (_Premul > 0.5) tex.rgb *= acov / max(a0, 1e-3);
                 tex.a = acov;
                 const half4 mainc = input.color * tex;
@@ -332,15 +335,32 @@ Shader "Ochrebound/GiantLit"
                 // the far air's even haze only: edges and the waist thin out in coverage, never in a pale tint (a
                 // tinted half-transparent edge read as a pale band with a straight lower line, 25 Nov 2026)
                 c = lerp(c, lerp(_VeilColor.rgb, air, _OchreNight), _Veil);
-                // a giant stands in the far night air as the far city does: moonlit as the street is (the rods, half the
-                // colour), with as much of the night sky's air between as the aqueduct he stands behind, so he is of the
-                // night, never a pale figure laid over it (round 3)
-                // a solid figure under the moon (round 4, owner: "real figures"): lit from above, the lower body in the
-                // town's shadow, and as a whole a little under the clouds' light, never a glowing veil
-                half topLit = lerp(0.58, 1.0, smoothstep(0.08, 0.9, uv.y));
-                c = lerp(c, c * topLit * 0.86, _OchreNight);
-                c = lerp(c, GiantMoonlit(c), 0.8 * _OchreNight);
-                c = lerp(c, air, 0.38 * _OchreNight);
+                // Monumental nocturnal presence: solid brooding figures under moonlight, lower robes merging naturally into
+                // the dark misty valley arches, upper crowns catching a soft painterly silver moonlit glaze, and distant
+                // sheet lightning illuminating the storm air behind them. Exact identity at _OchreNight == 0.
+                if (_OchreNight > 0.0)
+                {
+                    half topLit = lerp(0.58, 1.0, smoothstep(0.08, 0.88, uv.y));
+                    half3 ng = GiantMoonlit(c) * topLit * 0.72;
+                    // Soft painterly moonlit silver glaze along upper-right crown/shoulder silhouette facing the moon
+                    float2 rimStep = float2(max(_VideoTexel.x, 1.0 / 2048.0), 2.0 * max(_VideoTexel.y, 1.0 / 4096.0)) * 3.4;
+                    half covMoon = CovAt(uv + float2(rimStep.x * 0.75, rimStep.y * 0.70));
+                    half upperMask = smoothstep(0.32, 0.82, uv.y);
+                    half silEdge = saturate(acov - covMoon) * upperMask;
+                    ng += half3(0.24, 0.34, 0.56) * silEdge * 0.24;
+                    // Distant sheet lightning: deepens silhouette contrast softly while upper shoulders catch silver storm-air glaze
+                    half stormProx = exp(-abs(input.worldXY.x - _OchreLightningX) * 0.04);
+                    half lgt = _OchreLightning * (0.45 + 0.55 * stormProx);
+                    ng *= 1.0 - 0.18 * lgt;
+                    half covUp = min(covMoon, CovAt(uv + float2(-rimStep.x * 0.65, rimStep.y * 0.75)));
+                    half stormRim = saturate(acov - covUp) * smoothstep(0.22, 0.76, uv.y);
+                    ng += half3(0.46, 0.62, 0.90) * stormRim * lgt * 0.36;
+                    // Blend naturally into nocturnal valley air (matching ArchView's lightning-lit haze so lower robes never paste flat)
+                    half3 stormAir = air + half3(0.11, 0.15, 0.25) * (_OchreLightning * 0.85);
+                    half archMist = lerp(0.56, 0.34, smoothstep(0.06, 0.48, uv.y));
+                    ng = lerp(ng, stormAir, archMist);
+                    c = lerp(c, ng, _OchreNight);
+                }
                 return half4(ToLinear(c) * (_Premul > 0.5 ? lit.a : 1.0), lit.a);
             }
             ENDHLSL
@@ -349,6 +369,7 @@ Shader "Ochrebound/GiantLit"
         Pass
         {
             Tags { "LightMode" = "NormalsRendering"}
+            Blend SrcAlpha OneMinusSrcAlpha
             HLSLPROGRAM
             #include "Packages/com.unity.render-pipelines.universal/Shaders/2D/Include/Core2D.hlsl"
             #pragma vertex NormalsRenderingVertex
@@ -393,7 +414,9 @@ Shader "Ochrebound/GiantLit"
             half4 NormalsRenderingFragment(Varyings input) : SV_Target
             {
                 SetUpSpriteInstanceProperties();
-                return CommonNormalsFragment(input, input.color);
+                half4 n = CommonNormalsFragment(input, input.color);
+                if (n.a <= 0.001) discard;
+                return n;
             }
             ENDHLSL
         }

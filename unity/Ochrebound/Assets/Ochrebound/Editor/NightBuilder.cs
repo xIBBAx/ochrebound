@@ -22,10 +22,10 @@ namespace Ochrebound.EditorTools
         const string Dir = ProjectSetup.Root + "/Art/Night";
         const string LightsJson = "../../../art/spec/world/night_lights.json";
         const float PoolReach = 1.7f, PoolGain = 1.6f, MothSize = 0.075f;
-        /// <summary>Who keeps working through the night (round 4, owner: "real figures"): the baker (bread is baked at night
-        /// for the morning; her oven is the street's brightest fire) and the reader on the bench under the big lantern. The
-        /// rest go home behind their empty stalls.</summary>
-        public static readonly string[] NightShift = { "baker", "reader" };
+        /// <summary>Full nocturnal curfew: every daytime street worker shelters indoors behind lit shutters, banked
+        /// ovens and empty stalls while the rain and distant storm roll across the Basin (eliminating daylight diff-matted
+        /// worker halos and honoring curfew realism).</summary>
+        public static readonly string[] NightShift = System.Array.Empty<string>();
         static readonly string[] Workers = { "press", "market", "balcony", "smith", "carpenter", "baker", "scribe", "potter", "binder", "reader" };
 
         [System.Serializable] class LightJ { public string name, plane; public float x, y, w, h, alpha = 0.6f; public string kind = "window"; public float r = 0f, intensity = 0f; public float[] tint; }
@@ -75,6 +75,9 @@ namespace Ochrebound.EditorTools
             night.Moon.transform.localScale = Vector3.one * (0.84f / Mathf.Max(0.01f, night.Moon.sprite.bounds.size.y * lt.lossyScale.y));
             night.RealMoon = true;
             night.AirStops = WashStops();
+            // the daylight sky painted inside the Door's fig, the stair's tree, the big lantern's iron scrollwork and the vines
+            // over the walled-up arch: each street plate's night paint with that sky taken out (tools/art/night_sky_cut.py)
+            night.PlateSkies = PlateSkies();
             night.Streak = Sprite(lt, "Night (shooting star)", "streak.png", add, -94, lb.center, z);
             night.Streak.transform.localScale = Vector3.one * (1.6f / Mathf.Max(0.01f, night.Streak.sprite.bounds.size.x));   // a 1.6 m tail
             foreach (var sr in new[] { night.Wash, night.StarsSteady, night.StarsBreath, night.Moon, night.Streak }) { var c = sr.color; c.a = 0f; sr.color = c; sr.enabled = false; }
@@ -131,8 +134,8 @@ namespace Ochrebound.EditorTools
             {
                 var sh = Sprite(l4.transform, "Night (bridge face in shadow)", "shade_v.png", unlit, -24, new Vector3(39f, 0.175f, 0f), 0f);
                 Fit(sh, new Vector2(84f, 2.15f));
-                sh.color = new Color(0.03f, 0.04f, 0.09f, 0f); sh.enabled = false;
-                shades.Add(sh); shadeA.Add(0.92f);
+                sh.color = new Color(0.015f, 0.024f, 0.068f, 0f); sh.enabled = false;
+                shades.Add(sh); shadeA.Add(0.95f);
             }
             night.Shades = shades.ToArray(); night.ShadeAlpha = shadeA.ToArray();
             // moths at every street lantern (the canon's chalk-moths swarm the lights): five specks per flame, flown by
@@ -199,7 +202,7 @@ namespace Ochrebound.EditorTools
                     go.transform.localPosition = still.localPosition; go.transform.localScale = still.localScale;
                     nsr = go.AddComponent<SpriteRenderer>(); nsr.sprite = AssetDatabase.LoadAssetAtPath<Sprite>(np);
                     nsr.sharedMaterial = ssr.sharedMaterial; nsr.sortingLayerID = ssr.sortingLayerID;
-                    var fsr = fa.GetComponent<SpriteRenderer>(); nsr.sortingOrder = fsr != null ? fsr.sortingOrder + 1 : ssr.sortingOrder + 2;
+                    var fsr = fa.GetComponent<SpriteRenderer>(); nsr.sortingOrder = fsr != null ? fsr.sortingOrder : ssr.sortingOrder + 1;
                     nsr.color = new Color(1f, 1f, 1f, 0f); nsr.enabled = false; withNight++;
                 }
                 retireNight.Add(nsr);
@@ -221,7 +224,7 @@ namespace Ochrebound.EditorTools
             foreach (var ps in Object.FindObjectsByType<ParticleSystem>(FindObjectsInactive.Include, FindObjectsSortMode.None))
             {
                 string n = ps.name.ToLowerInvariant();
-                float k = n.Contains("chimney smoke") ? 0.4f
+                float k = n.Contains("chimney smoke") ? 0.22f                // a thin night plume (round 6: at 0.4 it piled into storm clouds over the giants)
                         : n.Contains("sunlit") || n.Contains("petal") || n.Contains("sawdust") || n.Contains("sparks") || n.Contains("bokeh") ? 0f : -1f;
                 if (k < 0f) continue;
                 quiet.Add(ps); keep.Add(k);
@@ -593,6 +596,52 @@ namespace Ochrebound.EditorTools
             sr.size = new Vector2(lb.size.x / k, lb.size.y / k);
             sr.transform.localPosition = new Vector3(lb.center.x, lb.center.y, z);
             return sr;
+        }
+
+        [System.Serializable] class SkyCutPlateJ { public string key, plate, renderer, atlas; public int[] plate_px, atlas_px, crops, at; }
+        [System.Serializable] class SkyCutJ { public SkyCutPlateJ[] plates; }
+        /// <summary>A crop's border is never sampled: the boxes handed to WorldLit sit this many pixels inside the crop
+        /// (bilinear and the first mips read only the crop's own, unchanged paint there).</summary>
+        const int SkyCutInset = 8;
+
+        /// <summary>Each street plate's night paint (Art/Night/skycut, tools/art/night_sky_cut.py), imported exactly as its
+        /// plate is (sRGB, mips, alpha is transparency, the same compression, BC7 on the web, never resized) and bound to the
+        /// plate's renderer with its boxes in plate uv and atlas uv.</summary>
+        static NightOfTheBasin.PlateNight[] PlateSkies()
+        {
+            string jp = $"{Dir}/skycut/skycut.json";
+            if (!File.Exists(jp)) { Debug.LogWarning("[Ochrebound] night: no " + jp); return new NightOfTheBasin.PlateNight[0]; }
+            var j = JsonUtility.FromJson<SkyCutJ>(File.ReadAllText(jp));
+            var all = Object.FindObjectsByType<SpriteRenderer>(FindObjectsInactive.Include, FindObjectsSortMode.None);
+            var list = new List<NightOfTheBasin.PlateNight>();
+            foreach (var pj in j.plates ?? new SkyCutPlateJ[0])
+            {
+                var plate = all.FirstOrDefault(r => r.name == pj.renderer && r.sprite != null && AssetDatabase.GetAssetPath(r.sprite.texture) == pj.plate);
+                if (plate == null) { Debug.LogWarning($"[Ochrebound] night: no plate '{pj.renderer}' ({pj.plate})"); continue; }
+                string ap = $"{Dir}/skycut/{pj.atlas}";
+                AssetDatabase.ImportAsset(ap, ImportAssetOptions.ForceSynchronousImport);
+                var ti = AssetImporter.GetAtPath(ap) as TextureImporter;
+                var src = AssetImporter.GetAtPath(pj.plate) as TextureImporter;
+                if (ti == null || src == null) continue;
+                ti.textureType = TextureImporterType.Default; ti.sRGBTexture = true; ti.npotScale = TextureImporterNPOTScale.None;
+                ti.mipmapEnabled = true; ti.mipmapFilter = src.mipmapFilter; ti.alphaSource = TextureImporterAlphaSource.FromInput;
+                ti.alphaIsTransparency = src.alphaIsTransparency; ti.wrapMode = TextureWrapMode.Clamp; ti.filterMode = FilterMode.Bilinear;
+                ti.textureCompression = TextureImporterCompression.CompressedHQ; ti.maxTextureSize = 4096; ti.isReadable = false;
+                ti.SaveAndReimport();
+                WorldPainterly.WebFormat(ti);
+                var atlas = AssetDatabase.LoadAssetAtPath<Texture2D>(ap);
+                int n = Mathf.Min(3, (pj.crops?.Length ?? 0) / 4);
+                var cuts = new Vector4[n]; var at = new Vector4[n];
+                float W = pj.plate_px[0], H = pj.plate_px[1], aw = pj.atlas_px[0], ah = pj.atlas_px[1];
+                for (int k = 0; k < n; k++)
+                {
+                    int[] c = pj.crops, a = pj.at; int o = 4 * k; const int e = SkyCutInset;
+                    cuts[k] = new Vector4((c[o] + e) / W, 1f - (c[o + 3] - e) / H, (c[o + 2] - e) / W, 1f - (c[o + 1] + e) / H);
+                    at[k] = new Vector4((a[o] + e) / aw, 1f - (a[o + 3] - e) / ah, (a[o + 2] - e) / aw, 1f - (a[o + 1] + e) / ah);
+                }
+                list.Add(new NightOfTheBasin.PlateNight { Plate = plate, Atlas = atlas, Cuts = cuts, At = at });
+            }
+            return list.ToArray();
         }
 
         static void ImportTextures()

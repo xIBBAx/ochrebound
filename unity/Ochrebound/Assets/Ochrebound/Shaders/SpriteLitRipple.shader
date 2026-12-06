@@ -53,6 +53,16 @@ Shader "Ochrebound/SpriteLitRipple"
                 o.gust = OchreGustAt(TransformObjectToWorld(input.positionOS).x).x;   // a gust arriving swells the ripple
                 return o;
             }
+            half3 ToDisplay(half3 c)
+            {
+                c = max(c, 0);
+                return lerp(1.055 * pow(c, 1.0 / 2.4) - 0.055, c * 12.92, step(c, 0.0031308));
+            }
+            half3 ToLinear(half3 c)
+            {
+                c = saturate(c);
+                return lerp(pow((c + 0.055) / 1.055, 2.4), c / 12.92, step(c, 0.04045));
+            }
             half4 LitFragment(Varyings input) : SV_Target
             {
                 float2 uv = input.uv;
@@ -66,13 +76,20 @@ Shader "Ochrebound/SpriteLitRipple"
                 uv.y += a * 0.35 * w * sin(travel * 6.2832 * 0.77 + 0.6) * (1.0 - _Rise);
                 input.uv = uv;
                 half4 o = CommonLitFragment(input, input.color);
-                o.rgb = OchreNightVision(o.rgb, input.lightingUV);
-                // smoke at night (round 4): the pale daylight plume stood out over the dark town like a lamp; at night it is a
-                // thinner, moonlit grey (0 by day: exactly as before)
-                if (_Rise > 0.5)
+                // apply OchreNightVision in un-premultiplied display space (matching WorldLit) so awnings and cloth never
+                // crush or darken relative to the painted masonry behind them; 0 by day = exact identity
+                if (_OchreNight > 0.0)
                 {
-                    o.rgb *= lerp(half3(1.0, 1.0, 1.0), half3(0.36, 0.40, 0.47), _OchreNight);
-                    o.a *= lerp(1.0, 0.8, _OchreNight);
+                    half3 lin = _Premul > 0.5 ? o.rgb / max(o.a, 1e-3) : o.rgb;
+                    half3 disp = OchreNightVision(ToDisplay(lin), input.lightingUV);
+                    // smoke at night (round 4): the pale daylight plume stood out over the dark town like a lamp; at night it is a
+                    // thinner, moonlit grey (0 by day: exactly as before)
+                    if (_Rise > 0.5)
+                    {
+                        disp *= lerp(half3(1.0, 1.0, 1.0), half3(0.36, 0.40, 0.47), _OchreNight);
+                        o.a *= lerp(1.0, 0.8, _OchreNight);
+                    }
+                    o.rgb = ToLinear(disp) * (_Premul > 0.5 ? o.a : 1.0);
                 }
                 return o;
             }

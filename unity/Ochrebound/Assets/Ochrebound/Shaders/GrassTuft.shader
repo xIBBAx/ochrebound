@@ -97,6 +97,7 @@ Shader "Ochrebound/GrassTuft"
         Pass
         {
             Tags { "LightMode" = "NormalsRendering"}
+            Blend SrcAlpha OneMinusSrcAlpha
 
             HLSLPROGRAM
             #include "Packages/com.unity.render-pipelines.universal/Shaders/2D/Include/Core2D.hlsl"
@@ -149,7 +150,9 @@ Shader "Ochrebound/GrassTuft"
                 // Setup instancing for SpriteFlip is used in NormalsRenderingShared
                 SetUpSpriteInstanceProperties();
 
-                return CommonNormalsFragment(input, input.color);
+                half4 n = CommonNormalsFragment(input, input.color);
+                if (n.a <= 0.001) discard;
+                return n;
             }
             ENDHLSL
         }

@@ -80,7 +80,17 @@ namespace Ochrebound.Game.World
             }
             if (d <= 0.001f)
             {
-                if (dreadOn) { foreach (var r in dreadPlanes) if (r != null) r.SetPropertyBlock(null); dreadOn = false; }
+                if (dreadOn)
+                {   // back to the material's own values, in the same block: clearing it (SetPropertyBlock(null)) also took
+                    // away what other systems keep there (ParallaxLayer's web mip bias: the far range drew half a mip softer
+                    // on the web after the Titan's first laugh)
+                    for (int i = 0; i < dreadPlanes.Length; i++)
+                    {
+                        var r = dreadPlanes[i]; if (r == null) continue;
+                        r.GetPropertyBlock(dmpb); dmpb.SetFloat(BrightId, baseB[i]); dmpb.SetFloat(SatId, baseS[i]); r.SetPropertyBlock(dmpb);
+                    }
+                    dreadOn = false;
+                }
                 return;
             }
             for (int i = 0; i < dreadPlanes.Length; i++)

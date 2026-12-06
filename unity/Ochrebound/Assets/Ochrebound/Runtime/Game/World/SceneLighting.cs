@@ -45,6 +45,8 @@ namespace Ochrebound.Game.World
         public float NightWeight { get; private set; }
         /// <summary>The night weight wherever the scene lighting is (0 if none, as in tests and the editor's stills).</summary>
         public static float Night => Instance != null && Application.isPlaying ? Instance.NightWeight : 0f;
+        /// <summary>Distant nocturnal sheet lightning pulse (0..1, set by NightStorm; strictly 0 by day and under Reduced Motion).</summary>
+        public static float LightningPulse;
 
         static readonly int SunId = Shader.PropertyToID("_OchreSunColor");
         static readonly int SunDirId = Shader.PropertyToID("_OchreSunDir");
@@ -161,24 +163,21 @@ namespace Ochrebound.Game.World
                         PrintWarm = -0.58f, PrintAir = -0.45f, HearthBoost = 1.30f,
                     };
                 case GameSettings.SunNight:
-                    // Moonlight from high on the right, where the moon hangs (the only open sky over the far range, in nine
-                    // views of ten), about two stops under the afternoon and blue; the moonlit faces stand well clear of the
-                    // shadow so the street reads (5 Dec 2026, owner: "make the things more visible at night": the first
-                    // night's moon was barely brighter than its shadow and the street read as one grey). The warmth all comes
-                    // from the town's own fires and lamps, and the children keep a cool moon rim on the moon's side so they
-                    // always read.
+                    // Deep nocturnal chiaroscuro: velvety moonlit Prussian-indigo shadow so the whole Basin reads unmistakably
+                    // as midnight (never dusk/evening), while crisp silver moonlight preserves every silhouette, arch and stair,
+                    // warm street lanterns & hearths carve golden sanctuaries, and the children's cool moon rim stays vivid.
                     return new HourPreset
                     {
-                        Ambient = new Color(0.46f, 0.56f, 1.00f), AmbientStr = 0.24f,
-                        Sun = new Color(0.70f, 0.78f, 1.00f), SunStr = 0.40f,
-                        Rim = new Color(0.70f, 0.82f, 1.00f), RimStr = 1.50f,
-                        Haze = new Color(0.20f, 0.245f, 0.37f), HazeShift = 1.00f,
+                        Ambient = new Color(0.28f, 0.41f, 0.98f), AmbientStr = 0.165f,
+                        Sun = new Color(0.58f, 0.72f, 1.00f), SunStr = 0.30f,
+                        Rim = new Color(0.78f, 0.89f, 1.00f), RimStr = 1.65f,
+                        Haze = new Color(0.095f, 0.125f, 0.235f), HazeShift = 1.00f,
                         SunDir = new Vector3(0.52f, 0.72f, 0.46f),
-                        KeyColor = new Color(0.66f, 0.76f, 1.00f), KeyMul = 0.65f,
-                        Shaft = new Color(0.66f, 0.74f, 0.96f), ShaftStr = 0.0f, ShaftBias = -10f,
-                        ShadowSkew = -0.40f, ShadowAlpha = 0.62f,
-                        ShadowCool = new Color(0.04f, 0.05f, 0.13f), ShadowHot = new Color(0.09f, 0.07f, 0.13f),
-                        PrintWarm = -0.70f, PrintAir = -0.10f, HearthBoost = 2.60f,
+                        KeyColor = new Color(0.52f, 0.68f, 1.00f), KeyMul = 0.48f,
+                        Shaft = new Color(0.58f, 0.68f, 0.96f), ShaftStr = 0.0f, ShaftBias = -10f,
+                        ShadowSkew = -0.40f, ShadowAlpha = 0.64f,
+                        ShadowCool = new Color(0.025f, 0.035f, 0.105f), ShadowHot = new Color(0.06f, 0.05f, 0.11f),
+                        PrintWarm = -0.32f, PrintAir = -0.10f, HearthBoost = 2.10f,
                     };
                 default:
                     return authored;
@@ -368,9 +367,10 @@ namespace Ochrebound.Game.World
 
         void ApplyPreset(in HourPreset p)
         {
-            AmbientColor = p.Ambient; AmbientStrength = p.AmbientStr;
-            SunColor = p.Sun; SunStrength = p.SunStr;
-            RimColor = p.Rim; RimStrength = p.RimStr;
+            float lgt = NightWeight * LightningPulse;
+            AmbientColor = p.Ambient; AmbientStrength = p.AmbientStr + 0.045f * lgt;
+            SunColor = p.Sun; SunStrength = p.SunStr + 0.14f * lgt;
+            RimColor = p.Rim; RimStrength = p.RimStr + 0.20f * lgt;
             HazeColor = p.Haze; SunDirection = p.SunDir;
             ShaftTint = p.Shaft; ShaftStrength = p.ShaftStr; ShaftAngleBias = p.ShaftBias;
             ShadowSkew = p.ShadowSkew; ShadowAlphaScale = p.ShadowAlpha;
