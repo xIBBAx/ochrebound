@@ -513,7 +513,7 @@ namespace Ochrebound.Game.World
             if (wishAsked)
             {   // a beat after they settle, as if the sky had been waiting for someone to look
                 wishAsked = false;
-                if (streakT < 0f) { nextStreak = now + Mathf.Lerp(1.4f, 2.2f, Rand()); Wishes++; Debug.Log("[Ochrebound] night: a shooting star for the children looking up"); }
+                if (streakT < 0f) { nextStreak = now + Mathf.Lerp(1.4f, 2.2f, Rand()); Wishes++; Ochrebound.Game.Menu.FieldLedger.Witness("wish"); Debug.Log("[Ochrebound] night: a shooting star for the children looking up"); }
             }
             // a shower adds its meteors to the sky's own: at the Geminids' peak about one every five to nine seconds
             float rate = 1f + (showerIdx >= 0 ? Showers[showerIdx].Gain * ShowerActivity : 0f);

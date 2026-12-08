@@ -1951,6 +1951,7 @@ namespace Ochrebound.Tests
             int dusks = StreetExpression.DuskFlights;
             for (float k = 0f; k < 14f && !flew; k += Time.deltaTime) { flew = StreetExpression.DuskFlights > dusks && swifts.AnyLive; yield return null; }
             Assert.That(flew, Is.True, "at dusk the swifts go up to feed in the evening air (after any sortie already out lands)");
+            Assert.That(FieldLedger.HasWitnessed("swifts"), Is.True, "the Field Ledger notes the swifts at dusk, seen from Old Kiln Square");
 
             var night = NightOfTheBasin.Instance; var sl = SceneLighting.Instance;
             SettingsService.Preview(s => s.SunHour = GameSettings.SunNight);
@@ -1966,6 +1967,24 @@ namespace Ochrebound.Tests
             yield return Tap(kb.rKey); yield return Frames(90);                       // unwind, then rest again at once
             yield return Tap(kb.rKey); yield return Frames(240);
             Assert.That(night.Wishes, Is.EqualTo(wishes + 1), "no second wish within 40 s");
+            Assert.That(FieldLedger.HasWitnessed("wish"), Is.True, "the Field Ledger notes the wish");
+
+            // the notes leaf with every note written: eight in four rows, each description inside its own three lines
+            foreach (var n in FieldLedger.Notes) n.Seen = true;
+            yield return Tap(kb.lKey); yield return Frames(30);
+            Assert.That(MenuRoot.LedgerOpen, Is.True, "L opens the Field Ledger");
+            Field<FieldLedger>(MenuRoot.Instance, "ledger").SetTab(1);
+            yield return Frames(20);
+            int written = 0;
+            foreach (var t in Object.FindObjectsByType<TextMeshProUGUI>(FindObjectsSortMode.None))
+            {
+                if (t.name != "Text" || t.transform.parent == null || !t.transform.parent.name.StartsWith("Note ")) continue;
+                t.ForceMeshUpdate(); written++;
+                Assert.That(t.textInfo.lineCount, Is.InRange(1, 3), $"{t.transform.parent.name} fits its row ({t.textInfo.lineCount} lines)");
+            }
+            Assert.That(written, Is.EqualTo(FieldLedger.Notes.Count), "every written note is on the leaf");
+            Assert.That(FieldLedger.Notes.Count, Is.EqualTo(8), "eight notes: four rows of two");
+            yield return Tap(kb.escapeKey); yield return Frames(30);
         }
     }
 }

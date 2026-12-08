@@ -65,6 +65,18 @@ namespace Ochrebound.Game.Menu
                 Title = "THE LISTENING STONE",
                 Text = "Behind the walled-up brick, a dry draught of paper-dust and a faint three-beat hum, slow as a mountain\u2019s pulse."
             },
+            new Note
+            {
+                Id = "swifts",
+                Title = "SWIFTS AT DUSK",
+                Text = "When the light turns amber the kiln-swifts leave the warm flues together and go up to feed on the evening air."
+            },
+            new Note
+            {
+                Id = "wish",
+                Title = "A WISH OVER THE BASIN",
+                Text = "Stop under the night and look up long enough, and something crosses the sky. Neither of them says what they asked for."
+            },
         };
 
         /// <summary>Short canon field lines for each place in PlaceLedger.Places (same ids).</summary>
@@ -323,14 +335,14 @@ namespace Ochrebound.Game.Menu
             }
             else
             {
-                const float ColW = 508f, RowH = 160f, TopY = -188f;
+                const float ColW = 508f, RowH = 124f, TopY = -188f;   // four rows of two, the places page's own spacing
                 for (int i = 0; i < Notes.Count; i++)
                 {
                     var n = Notes[i];
                     int col = i % 2, row = i / 2;
                     float x = col == 0 ? 74f : 638f;
                     float y = TopY - row * RowH;
-                    var cell = MenuUi.At(MenuUi.Rect("Note " + n.Id, body), new Vector2(0, 1), new Vector2(x, y), new Vector2(ColW, RowH - 14f));
+                    var cell = MenuUi.At(MenuUi.Rect("Note " + n.Id, body), new Vector2(0, 1), new Vector2(x, y), new Vector2(ColW, RowH - 12f));
 
                     var rule = MenuUi.Raw(cell, "Bottom rule", Texture2D.whiteTexture, Ink.A(Ink.Black, n.Seen ? 0.14f : 0.08f));
                     MenuUi.At((RectTransform)rule.transform, new Vector2(0, 0), new Vector2(0, 4f), new Vector2(ColW, 1f));
@@ -347,7 +359,7 @@ namespace Ochrebound.Game.Menu
                         var desc = MenuUi.Text(cell, "Text", italic, 20f, Ink.A(Ink.Brown, 0.94f), TextAlignmentOptions.TopLeft);
                         desc.textWrappingMode = TextWrappingModes.Normal; desc.lineSpacing = -3f;
                         desc.text = n.Text;
-                        MenuUi.At((RectTransform)desc.transform, new Vector2(0, 1), new Vector2(18f, -40f), new Vector2(ColW - 82f, 98f));
+                        MenuUi.At((RectTransform)desc.transform, new Vector2(0, 1), new Vector2(18f, -40f), new Vector2(ColW - 82f, 70f));   // three lines inside the row
 
                         var seal = MenuUi.Raw(cell, "Proof seal", thumb, Ink.A(Color.white, 0.72f));
                         var sr = MenuUi.At((RectTransform)seal.transform, new Vector2(1, 1), new Vector2(-4f, -12f), new Vector2(46f, 56f));

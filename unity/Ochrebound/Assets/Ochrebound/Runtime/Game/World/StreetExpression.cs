@@ -173,7 +173,11 @@ namespace Ochrebound.Game.World
             if (hourReactTo == GameSettings.SunDusk && swifts == null) Debug.Log("[Ochrebound] the hour turns: no kiln swifts in this street");
             hourReactAt = -1f;
             if (hourReactTo == GameSettings.SunDusk && swifts != null)
-            { swifts.Startle(); DuskFlights++; Debug.Log("[Ochrebound] the hour turns: the kiln swifts go up into the dusk"); }
+            {
+                swifts.Startle(); DuskFlights++;
+                if (ishia != null && ishia.RenderPosition.x >= 18f && ishia.RenderPosition.x <= 50f) FieldLedger.Witness("swifts");   // seen from Old Kiln Square
+                Debug.Log("[Ochrebound] the hour turns: the kiln swifts go up into the dusk");
+            }
             else if (hourReactTo == GameSettings.SunMorning && flocks != null && ishia != null)
             {
                 float ix = ishia.RenderPosition.x; int lifted = 0;
