@@ -139,6 +139,8 @@ namespace Ochrebound.Game.World
         }
 
         int seenHour = -1, hourReactTo;
+        /// <summary>QA: how many times dusk has sent the kiln swifts up.</summary>
+        public static int DuskFlights { get; private set; }
         float hourReactAt = -1f;
 
         /// <summary>The town notices the light turning (8 Dec 2026): when Amber Dusk comes the kiln swifts go up to feed in
@@ -151,9 +153,14 @@ namespace Ochrebound.Game.World
             if (seenHour < 0) { seenHour = s.SunHour; return; }
             if (s.SunHour != seenHour) { seenHour = s.SunHour; hourReactTo = seenHour; hourReactAt = Time.unscaledTime + 1.8f; }
             if (hourReactAt < 0f || Time.unscaledTime < hourReactAt || Time.timeScale <= 0f || MenuRoot.Blocking || !refsBound) return;
+            if (hourReactTo == GameSettings.SunDusk && swifts != null && swifts.AnyLive)
+            {   // a few swifts are out on one of their own sorties: the whole flock goes up once they are back in the flues
+                if (Time.unscaledTime > hourReactAt + 10f) hourReactAt = -1f;
+                return;
+            }
             hourReactAt = -1f;
-            if (hourReactTo == GameSettings.SunDusk && swifts != null && !swifts.AnyLive)
-            { swifts.Startle(); Debug.Log("[Ochrebound] the hour turns: the kiln swifts go up into the dusk"); }
+            if (hourReactTo == GameSettings.SunDusk && swifts != null)
+            { swifts.Startle(); DuskFlights++; Debug.Log("[Ochrebound] the hour turns: the kiln swifts go up into the dusk"); }
             else if (hourReactTo == GameSettings.SunMorning && flocks != null && ishia != null)
             {
                 float ix = ishia.RenderPosition.x; int lifted = 0;

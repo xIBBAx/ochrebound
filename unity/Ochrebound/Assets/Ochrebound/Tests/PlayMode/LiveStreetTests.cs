@@ -1948,8 +1948,9 @@ namespace Ochrebound.Tests
             yield return Tap(kb.hKey);
             Assert.That(SettingsService.Current.SunHour, Is.EqualTo(GameSettings.SunDusk), "H after Early Morning is Amber Dusk");
             bool flew = false;
-            for (float k = 0f; k < 4f && !flew; k += Time.deltaTime) { flew = swifts.AnyLive; yield return null; }
-            Assert.That(flew, Is.True, "at dusk the swifts go up to feed in the evening air");
+            int dusks = StreetExpression.DuskFlights;
+            for (float k = 0f; k < 14f && !flew; k += Time.deltaTime) { flew = StreetExpression.DuskFlights > dusks && swifts.AnyLive; yield return null; }
+            Assert.That(flew, Is.True, "at dusk the swifts go up to feed in the evening air (after any sortie already out lands)");
 
             var night = NightOfTheBasin.Instance; var sl = SceneLighting.Instance;
             SettingsService.Preview(s => s.SunHour = GameSettings.SunNight);
