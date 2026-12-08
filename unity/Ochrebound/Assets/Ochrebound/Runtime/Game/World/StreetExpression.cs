@@ -93,6 +93,7 @@ namespace Ochrebound.Game.World
         /// the engine starts behind the opening film, before every part of the street is awake).</summary>
         void RebindCreatures()
         {
+            if (comma == null) comma = CommaCat.Day;
             if (swifts == null) swifts = FindAnyObjectByType<KilnSwifts>();
             if (flocks == null || flocks.Length == 0) flocks = FindObjectsByType<PigeonFlock>();
             if (perchedBirds == null || perchedBirds.Length == 0) perchedBirds = FindObjectsByType<PerchedBird>();

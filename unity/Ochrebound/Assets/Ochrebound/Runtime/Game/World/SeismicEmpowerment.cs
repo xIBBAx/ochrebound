@@ -93,6 +93,25 @@ namespace Ochrebound.Game.World
         void OnDisable() { GiantDirector.LaughBegan -= OnLaugh; Settle(); }
         void OnDestroy() { if (Instance == this) Instance = null; Tremor = Vector2.zero; }
 
+        /// <summary>Whatever was not awake yet when the street began (on the web the engine starts behind the opening film:
+        /// measured live 8 Dec 2026, 0 of the 3 pigeon flocks and 3 of the 4 riders were found at Start, so the laugh never
+        /// lifted the pigeons there), looked up again when a giant acts. Rare, so the search costs nothing that matters.</summary>
+        void Rebind()
+        {
+            if (flocks.Count == 0) { flocks.AddRange(FindObjectsByType<PigeonFlock>()); if (flocks.Count > 0) Debug.Log($"[Ochrebound] seismic: {flocks.Count} pigeon flocks awake now, they lift with the laugh"); }
+            if (swifts.Count == 0) swifts.AddRange(FindObjectsByType<KilnSwifts>());
+            foreach (var c in FindObjectsByType<CommaCat>()) if (!cats.Contains(c)) cats.Add(c);
+            if (riders.Count >= RiderNames.Length) return;
+            foreach (var n in RiderNames)
+            {
+                bool have = false;
+                for (int i = 0; i < riders.Count && !have; i++) have = riders[i].t != null && riders[i].t.name == n;
+                if (have) continue;
+                var go = GameObject.Find(n);
+                if (go != null && go.transform.parent == null) riders.Add((go.transform, go.transform.position, Vector2.zero));
+            }
+        }
+
         void Start()
         {
             foreach (var pl in FindObjectsByType<ParallaxLayer>())
@@ -176,6 +195,7 @@ namespace Ochrebound.Game.World
             strength = Mathf.Clamp01((g.Titan ? 0.8f : 0.65f) * Mathf.Lerp(0.45f, 1f, near));
             originX = gx; push = gx < camX ? 1 : -1;
             t0 = LiveClock.Time; impacted = false; spilled = false; Fronts++;
+            Rebind();
             // beat 1: the birds and kiln-swifts first, Comma hears it, the water and cloths twitch a moment before the town
             foreach (var f in flocks) if (f != null) f.Startle();
             foreach (var sw in swifts) if (sw != null) sw.Startle();
