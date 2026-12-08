@@ -28,6 +28,7 @@ End-to-end release flow for the live web edition at `https://ochrebound.ibrahims
 ### Texture Compression Rules (`OchreboundBuild.WebTextures`)
 
 - **NPOT multiple-of-4 BC7 unlock:** Unity WebGL silently falls back to uncompressed `RGBA32` on mipmapped non-power-of-two (NPOT) textures even when BC7 is set. For painted 2D street sprites (`>= 256x256`, both dimensions divisible by 4, non-data), `WebTextures()` disables mipmaps on NPOT textures and sets an explicit WebGL `BC7` override (`compressionQuality = 100`). This cut 10 street sprites from `96.5 MB` to `19.7 MB` VRAM (`-76.8 MB`).
+- **Power-of-two padding for mipmapped vista paintings:** `parapet.png` and `mend_ashkar_ridge.png` keep their mips, so the NPOT rule cannot help them. `tools/art/pad_web_pot.py` pads them to 8192x2048 (edge repeat) and 4096x1024 (clear) with the painting at the bottom-left; the parapet's sprite keeps the painting's own rect (`parapet.json` `px`) and `HeroFrameBuilder.VistaParts` preserves it on a rebuild. Both ship as BC7 with mips (`71.8 MB` and `11.2 MB` down to `21.3 MB` and `5.3 MB`); `WebTexturePaddingTests` pins them.
 - **Data maps excluded:** Any texture matching `(_m|_n|mask|flow|motion|relief|depth|normal|noise|class)` is never block-compressed.
 - **Hero mipmap protection:** The 5 Ishia and Kai color sheets set `ignoreMipmapLimit = true` so `Eco` and `Laptop Cool` (`globalTextureMipmapLimit = 1` in `TextureBudget.cs`) cut background VRAM without softening character ink linework.
 

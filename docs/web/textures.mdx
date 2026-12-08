@@ -28,6 +28,12 @@ These plates are drawn at close to one-to-one on screen and never needed mipmaps
 
 **Result:** ten street plates went from 96.5 MB to 19.7 MB of video memory, saving 76.8 MB.
 
+### The two vista paintings
+
+Two paintings at the High Parapet could not take that rule: the parapet itself (7923 by 1781 pixels, drawn from far enough away to need its mipmaps) and the Ashkar ridge behind it (3114 by 898). Their sides are not multiples of four, so they still shipped as raw RGBA: 71.8 MB and 11.2 MB.
+
+Both are now padded to a power of two without touching a single painted pixel (`tools/art/pad_web_pot.py`): the parapet by repeating its last row and column out to 8192 by 2048, the ridge with clear pixels out to 4096 by 1024. The painting stays at the bottom-left corner and its sprite still draws only the painting's own rectangle, so nothing on screen moves. Both now ship as BC7 with their mipmaps: 21.3 MB and 5.3 MB of video memory, about 56 MB saved, and the download is 50 MB lighter. A test pins both, so a later export cannot quietly undo it.
+
 ## The mip budget
 
 On Eco and Laptop Cool, the game uploads every mipmapped texture starting from its second level: a quarter of the memory and a quarter of the upload. Nothing those tiers draw loses detail, because their picture is never wide enough to sample the full-size level.
@@ -59,5 +65,7 @@ What the classifier reads, and what lowers a tier:
 - **Other game tabs.** Two open tabs cap at Laptop Cool; three or more drop to Eco.
 
 While you play on **Auto**, a quiet watchdog compares the 95th-percentile frame time with the tier's budget. On a sustained breach it steps down one tier. It only steps back up after 25 seconds of measured headroom on desktop, never above your machine's own tier, at most twice a session, and never again once a step up has failed to hold. No ping-pong.
+
+The cap is applied on the web by asking the browser to draw only every n-th display refresh: on a 144 Hz screen, Painterly High and Balanced draw every second refresh (72 fps), Laptop Cool every third (48) and Eco every fourth (36). The engine resets that setting to every refresh when it starts its main loop, so the game sends it again once a second. Before this was found every tier ran at the display's full rate, which on Painterly High meant frames alternating between 7 and 14 ms; measured on a GTX 1660 Ti, late frames went from up to 35 % to under 1.1 % on every tier and hour.
 
 Two more small courtesies: switching away from the window drops the game to about 8 frames a second until you come back, and a volume, the interface size, the hour or a key binding never re-resolves the tier.

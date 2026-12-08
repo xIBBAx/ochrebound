@@ -28,12 +28,12 @@ Wait after the film ends, before and after this work, with the longest main-thre
 
 | Tier | Visit | Before | After |
 | :--- | :--- | :--- | :--- |
-| Eco | Cold | 15.3 s (6.1 s stall) | 2.97 s (0.12 s) |
+| Eco | Cold | 15.3 s (6.1 s stall) | 2.73 s (0.08 s) |
 | Eco | Warm | 11.1 s (6.5 s stall) | 3.04 s (0 s) |
 | Laptop Cool | Cold | 11.1 s (4.5 s stall) | 2.92 s (0.32 s) |
 | Laptop Cool | Warm | 11.1 s (4.7 s stall) | 2.97 s (0.33 s) |
-| Painterly High | Cold | 30.8 s (4.9 s stall) | 3.08 s (0.26 s) |
-| Painterly High | Warm | 11.1 s (5.4 s stall) | 3.00 s (0.30 s) |
+| Painterly High | Cold | 30.8 s (4.9 s stall) | 2.76 s (0.18 s) |
+| Painterly High | Warm | 11.1 s (5.4 s stall) | 2.60 s (0.14 s) |
 
 ## What changed
 
@@ -45,7 +45,7 @@ Wait after the film ends, before and after this work, with the longest main-thre
     The page compiles the engine with `WebAssembly.compileStreaming`, so compilation starts with the first bytes rather than after the last, and hands the result to Unity's loader. Browsers that cannot stream fall back to compiling a buffered copy.
   </Step>
   <Step title="Split the data and let the browser inflate it">
-    The game's packed content is about 379 MB raw. It ships as 15 gzip parts, each at most 24 MiB to stay under Cloudflare's 25 MiB per-file limit, named by content hash. The browser's own `DecompressionStream` inflates them, so no JavaScript decompressor ever blocks the main thread.
+    The game's packed content is about 354 MB raw. It ships as 13 gzip parts, each at most 24 MiB to stay under Cloudflare's 25 MiB per-file limit, named by content hash. The browser's own `DecompressionStream` inflates them, so no JavaScript decompressor ever blocks the main thread.
   </Step>
   <Step title="Cache by build, not by luck">
     Unity's own IndexedDB cache is switched off. The page keeps the parts in Cache Storage under the build's hash, and every file under `/Build/` is served as immutable for a year. A returning visitor downloads nothing that has not changed.

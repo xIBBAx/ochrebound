@@ -267,7 +267,7 @@ Every figure below was profiled against the live deployment at [`ochrebound.ibra
 
 | Area | Before | Shipped | How |
 | :--- | :--- | :--- | :--- |
-| Post-film startup wait | `30.8 s` | `3.0 s` | Raw `.wasm` streaming-compiled behind the opening teaser; 15 gzip-9 `.data` parts cached per build hash |
+| Post-film startup wait | `30.8 s` | `2.8 s` | Raw `.wasm` streaming-compiled behind the opening teaser; 13 gzip-9 `.data` parts cached per build hash |
 | WebAssembly binary size | `44.6 MB` | `22.4 MB` | `Il2CppCodeGeneration.OptimizeSize` + `DiskSizeLTO` with zero runtime frame regression |
 | Giant silhouette fidelity | Baked-sky drift halos | `0` edge fringe | Isolated chroma-screen shoots (`#00FF00` / `#FF00FF`) + offline despill/dilation (`giant_matte.py`) behind real 4K stone arches (`border_px=0`) |
 | Street sprite VRAM | `96.5 MB` | `19.7 MB` | `−76.8 MB` saved via NPOT-m4 BC7 compression across 10 street plates; 5 hero sheets kept mip-exempt |

@@ -3,7 +3,7 @@ title: "Web engineering at a glance"
 description: "The measured before and after of shipping a hand-painted Unity game to desktop browsers."
 ---
 
-Ochrebound's web edition carries about 379 MB of painted plates, sprite sheets and giant loops. The job was to make that feel instant on a good desktop, stay safe on a modest laptop, and never punish a phone with a download it cannot use. Every figure below was measured against the live site.
+Ochrebound's web edition carries about 354 MB of painted plates, sprite sheets and giant loops. The job was to make that feel instant on a good desktop, stay safe on a modest laptop, and never punish a phone with a download it cannot use. Every figure below was measured against the live site.
 
 ## Before and after
 
@@ -35,7 +35,7 @@ Ochrebound's web edition carries about 379 MB of painted plates, sprite sheets a
 ```mermaid actions={false}
 %%{init: {'themeVariables': {'fontFamily': 'IBM Plex Sans', 'fontSize': '14px'}, 'flowchart': {'wrappingWidth': 240, 'nodeSpacing': 30, 'rankSpacing': 34}}}%%
 flowchart TD
-  U["Unity 6.6 build: raw wasm, data, loader"] --> P["Packager: data split into 15 gzip parts, CSP hashes, headers"]
+  U["Unity 6.6 build: raw wasm, data, loader"] --> P["Packager: data split into 13 gzip parts, CSP hashes, headers"]
   P --> E["Cloudflare Workers static assets: zstd or brotli at the edge"]
   E --> G["Frame 0: the mobile gate decides"]
   G --> T["Title Folio and the shadow loader, on the compositor"]
