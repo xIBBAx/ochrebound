@@ -1906,7 +1906,7 @@ namespace Ochrebound.EditorTools
             return $"chimney smoke: {made} plumes ({removed} old replaced), {off} authored puff(s) switched off";
         }
 
-        [Serializable] class VistaJ { public float[] box_m; public float px_per_m; }
+        [Serializable] class VistaJ { public float[] box_m; public float px_per_m; public int[] px; }
 
         /// <summary>The High Parapet's own planes (28 Nov 2026 v3): the painted terrace and town below
         /// (tools/art/vista_parapet.py: vista/parapet.png + parapet.json, its box in metres from the far view's camera centre)
@@ -1920,7 +1920,16 @@ namespace Ochrebound.EditorTools
             if (!File.Exists(pj) || !File.Exists(vdir + "/parapet.png")) return "vista: NO parapet painting (tools/art/vista_parapet.py)";
             var meta = JsonUtility.FromJson<VistaJ>(File.ReadAllText(pj));
             var lit = Mat("HeroFrame_Plate", "Ochrebound/WorldLit");
-            var sp = WorldPainterly.Import(vdir + "/parapet.png", meta.px_per_m, Vector2.zero, 8192, true);
+            // the painting padded to 8192x2048 for the web's BC7 with mips (tools/art/pad_web_pot.py --mode edge, 8 Dec 2026): its
+            // importer then holds ONE sprite "parapet" with the painting's own rect (parapet.json px) at file ID 21300000, so
+            // the quad is the painting's, never the repeated border. A fresh unpadded export imports as before.
+            Sprite sp;
+            var pti = AssetImporter.GetAtPath(vdir + "/parapet.png") as TextureImporter;
+            int tw = 0, th = 0; if (pti != null) pti.GetSourceTextureWidthAndHeight(out tw, out th);
+            if (meta.px != null && meta.px.Length == 2 && pti != null && (tw > meta.px[0] || th > meta.px[1]) && pti.spriteImportMode == SpriteImportMode.Multiple)
+                sp = System.Linq.Enumerable.FirstOrDefault(System.Linq.Enumerable.OfType<Sprite>(AssetDatabase.LoadAllAssetsAtPath(vdir + "/parapet.png")), x => x.name == "parapet");
+            else sp = WorldPainterly.Import(vdir + "/parapet.png", meta.px_per_m, Vector2.zero, 8192, true);
+            if (sp == null) return "vista: parapet.png is padded but has no sprite named 'parapet' (set its importer: Multiple, rect = parapet.json px)";
             if (AssetImporter.GetAtPath(vdir + "/parapet.png") is TextureImporter ti && (ti.filterMode != FilterMode.Trilinear || ti.mipMapBias != -0.5f))
             { ti.filterMode = FilterMode.Trilinear; ti.mipMapBias = -0.5f; ti.SaveAndReimport(); }
             var pGo = new GameObject("Plane Vista parapet"); var pl = pGo.AddComponent<ParallaxLayer>();

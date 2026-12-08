@@ -26,10 +26,16 @@ mergeInto(LibraryManager.library, {
     return b;
   },
   // render on every n-th display refresh (1 = every refresh)
-  OchreSetFrameInterval__deps: ["emscripten_set_main_loop_timing"],
+  // (re-sent once a second by the governor: the engine resets the loop to every refresh when it starts its main loop or
+  // applies a quality level; a call that finds the interval already in place does nothing, and ochreFrameIntervalRestored
+  // counts the times it had been lost)
+  OchreSetFrameInterval__deps: ["emscripten_set_main_loop_timing", "$MainLoop"],
   OchreSetFrameInterval: function (n) {
     n = Math.max(1, Math.min(30, n | 0));
+    var had = window.ochreFrameInterval === n;
+    if (had && MainLoop.timingMode === 1 && MainLoop.timingValue === n) return;
     _emscripten_set_main_loop_timing(1, n);
+    if (had) window.ochreFrameIntervalRestored = (window.ochreFrameIntervalRestored | 0) + 1;
     window.ochreFrameInterval = n;
   },
   // the canvas's backing-store scale: the screen's own pixel ratio, never above the tier's limit (a 4K or Retina laptop

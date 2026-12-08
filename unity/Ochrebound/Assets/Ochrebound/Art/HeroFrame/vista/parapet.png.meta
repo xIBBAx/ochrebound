@@ -3,8 +3,8 @@ guid: f02ee887c108e6846854bbb8975869fb
 TextureImporter:
   internalIDToNameTable:
   - first:
-      213: 5059502963062277797
-    second: parapet_0
+      213: 21300000
+    second: parapet
   externalObjects: {}
   serializedVersion: 13
   mipmaps:
@@ -46,7 +46,7 @@ TextureImporter:
   nPOTScale: 0
   lightmap: 0
   compressionQuality: 50
-  spriteMode: 1
+  spriteMode: 2
   spriteExtrude: 1
   spriteMeshType: 0
   alignment: 9
@@ -100,14 +100,14 @@ TextureImporter:
     forceMaximumCompressionQuality_BC6H_BC7: 0
   - serializedVersion: 4
     buildTarget: WebGL
-    maxTextureSize: 2048
+    maxTextureSize: 8192
     resizeAlgorithm: 0
-    textureFormat: -1
+    textureFormat: 25
     textureCompression: 1
-    compressionQuality: 50
+    compressionQuality: 100
     crunchedCompression: 0
     allowsAlphaSplitting: 0
-    overridden: 0
+    overridden: 1
     ignorePlatformSupport: 0
     androidETC2FallbackOverride: 0
     forceMaximumCompressionQuality_BC6H_BC7: 0
@@ -115,15 +115,15 @@ TextureImporter:
     serializedVersion: 2
     sprites:
     - serializedVersion: 2
-      name: parapet_0
+      name: parapet
       rect:
         serializedVersion: 2
         x: 0
         y: 0
         width: 7923
         height: 1781
-      alignment: 0
-      pivot: {x: 0.5, y: 0.5}
+      alignment: 9
+      pivot: {x: 0, y: 0}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -131,7 +131,7 @@ TextureImporter:
       tessellationDetail: -1
       bones: []
       spriteID: 5a60d557327f63640800000000000000
-      internalID: 5059502963062277797
+      internalID: 21300000
       vertices: []
       indices: 
       edges: []
@@ -149,7 +149,8 @@ TextureImporter:
     secondaryTextures: []
     spriteCustomMetadata:
       entries: []
-    nameFileIdTable: {}
+    nameFileIdTable:
+      parapet: 21300000
   mipmapLimitGroupName: 
   pSDRemoveMatte: 0
   userData: 

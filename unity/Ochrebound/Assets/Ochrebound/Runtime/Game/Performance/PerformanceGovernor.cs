@@ -54,6 +54,12 @@ namespace Ochrebound.Game.Performance
         float desktopPollTimer;
         bool appFocused = true;
         int lastInterval = -1;
+        // the web interval is re-sent once a second (8 Dec 2026, peak pass): Emscripten stores a timing set before the engine's
+        // main loop exists and then resets it to every frame when Unity starts that loop (setMainLoop -> set_main_loop_timing
+        // (1, 1)), so the governor's first interval was silently lost and, cached in lastInterval, never sent again: every tier
+        // ran at the display rate (measured on a 144 Hz panel: Eco 127 fps instead of 36). One cheap call a second restores the
+        // tier's cap whatever reset it (startup, a main-loop pause and resume).
+        float intervalReassert;
         float budgetNow = 1f / 60f, upBudgetNow;               // the active tier's frame budget and the richer tier's (0: none)
         static readonly FrameTiming[] timings = new FrameTiming[1];
 #if UNITY_WEBGL && !UNITY_EDITOR
@@ -356,6 +362,12 @@ namespace Ochrebound.Game.Performance
             try { pageHidden = OchrePageHidden() != 0; } catch (Exception e) { Ochrebound.Core.Diag.Fallback("page visibility", e); pageHidden = false; }
             bool sleep = !pageActive || backdrop;
             bool hiddenSleep = pageHidden;
+            intervalReassert += Time.unscaledDeltaTime;
+            if (intervalReassert >= 1f && lastInterval > 0)
+            {
+                intervalReassert = 0f;
+                try { OchreSetFrameInterval(lastInterval); } catch (Exception e) { Ochrebound.Core.Diag.Fallback("web frame interval", e); }
+            }
 #elif UNITY_EDITOR
             bool sleep = false;                                   // the editor's Game view loses focus to every inspector click
             bool hiddenSleep = false;

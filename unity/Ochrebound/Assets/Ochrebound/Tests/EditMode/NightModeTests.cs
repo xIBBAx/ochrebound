@@ -392,7 +392,7 @@ namespace Ochrebound.Tests
             StringAssert.Contains("lerp(dayMist, nightMist, _OchreNight)", archSh, "ArchView modulates intermediate arch mist at night");
             var mtnSh = File.ReadAllText(Path.Combine(Assets, "Ochrebound/Resources/Shaders/OchreMountainAtmo.shader"));
             StringAssert.Contains("_OchreNight", mtnSh, "MountainAtmo renders luminous moonlit cumulus clouds at night");
-            StringAssert.Contains("half3(0.118, 0.188, 0.395)", mtnSh, "MountainAtmo night clouds carry luminous silver-blue moonlit crests in linear space");
+            StringAssert.Contains("half3(0.036, 0.068, 0.168)", mtnSh, "MountainAtmo night clouds carry the R7 midnight moonlit crests in linear space (73de966a shipped this value; the old 0.118/0.188/0.395 assertion was left behind)");
             Assert.AreEqual(0f, SceneLighting.LightningPulse, "lightning pulse is strictly 0 in clear starlit midnight");
         }
 
