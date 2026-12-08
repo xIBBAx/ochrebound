@@ -89,6 +89,16 @@ namespace Ochrebound.Game.World
             swifts = FindAnyObjectByType<KilnSwifts>();
         }
 
+        /// <summary>The street's creatures, looked up again if they were not there yet when the street first ran (on the web
+        /// the engine starts behind the opening film, before every part of the street is awake).</summary>
+        void RebindCreatures()
+        {
+            if (swifts == null) swifts = FindAnyObjectByType<KilnSwifts>();
+            if (flocks == null || flocks.Length == 0) flocks = FindObjectsByType<PigeonFlock>();
+            if (perchedBirds == null || perchedBirds.Length == 0) perchedBirds = FindObjectsByType<PerchedBird>();
+            if (mothSwarms == null || mothSwarms.Length == 0) mothSwarms = FindObjectsByType<ChalkMoths>();
+        }
+
         bool CanActOnStreet()
         {
             if (ishia == null || ishia.Model == null || ishiaAnim == null) return false;
@@ -153,11 +163,13 @@ namespace Ochrebound.Game.World
             if (seenHour < 0) { seenHour = s.SunHour; return; }
             if (s.SunHour != seenHour) { seenHour = s.SunHour; hourReactTo = seenHour; hourReactAt = Time.unscaledTime + 1.8f; }
             if (hourReactAt < 0f || Time.unscaledTime < hourReactAt || Time.timeScale <= 0f || MenuRoot.Blocking || !refsBound) return;
+            RebindCreatures();
             if (hourReactTo == GameSettings.SunDusk && swifts != null && swifts.AnyLive)
             {   // a few swifts are out on one of their own sorties: the whole flock goes up once they are back in the flues
-                if (Time.unscaledTime > hourReactAt + 10f) hourReactAt = -1f;
+                if (Time.unscaledTime > hourReactAt + 10f) { hourReactAt = -1f; Debug.Log("[Ochrebound] the hour turns: the kiln swifts were still out, so they stay out"); }
                 return;
             }
+            if (hourReactTo == GameSettings.SunDusk && swifts == null) Debug.Log("[Ochrebound] the hour turns: no kiln swifts in this street");
             hourReactAt = -1f;
             if (hourReactTo == GameSettings.SunDusk && swifts != null)
             { swifts.Startle(); DuskFlights++; Debug.Log("[Ochrebound] the hour turns: the kiln swifts go up into the dusk"); }
@@ -353,6 +365,7 @@ namespace Ochrebound.Game.World
 
             float ix = ishia.RenderPosition.x;
             int answered = 0;
+            RebindCreatures();
 
             var cat = SceneLighting.Night > 0.5f ? CommaCat.Current : comma;   // the Comma the street shows now
             if (cat != null && Mathf.Abs(cat.CentreX - ix) < 10f) { cat.NudgeFromChild(); answered++; }
