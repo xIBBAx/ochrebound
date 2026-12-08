@@ -281,9 +281,16 @@ namespace Ochrebound.Game.Menu
                 Add("Volume", "The overall loudness of the game.", () => Pct(S.Master), d => Edit(s => s.Master = GameSettings.StepVolume(s.Master, d)));
                 Add("Soundtrack", "The original score, the calm lo-fi track, or no music.",
                     () => TrackName(S.Soundtrack), d => Edit(s => s.Soundtrack = Cycle(new[] { GameSettings.SoundtrackOriginal, GameSettings.SoundtrackLoFi, GameSettings.SoundtrackOff }, s.Soundtrack, d)));
-                Add("Hour of Day", "The light over the Old Quarter, from early morning to night. H cycles it as you walk.",
-                    () => Ochrebound.Game.World.SceneLighting.HourName(S.SunHour),
-                    d => Edit(s => s.SunHour = Cycle(GameSettings.SunHours, s.SunHour, d)));
+                Add("Hour of Day", "The light over the Old Quarter, from early morning to night, or as it is outside your window. H cycles it as you walk.",
+                    () => S.HourFromClock ? "As Outside" : Ochrebound.Game.World.SceneLighting.HourName(S.SunHour),
+                    d => Edit(s =>
+                    {
+                        // the five hours, then "As Outside" (index 5): the hour your own clock says, kept up to date as you play
+                        int i = (s.HourFromClock ? 5 : Math.Max(0, Array.IndexOf(GameSettings.SunHours, s.SunHour))) + d;
+                        i = (i % 6 + 6) % 6;
+                        s.HourFromClock = i == 5;
+                        s.SunHour = i == 5 ? HourClock.HourAt(Ochrebound.Game.World.StreetExpression.LocalMinutes()) : GameSettings.SunHours[i];
+                    }));
                 Add("Basin Wind", "How briskly the mountain air carries cloth, leaves and chimney smoke.",
                     () => Ochrebound.Game.World.GlobalWindField.MoodName(S.WindMood),
                     d => Edit(s => s.WindMood = Cycle(new[] { GameSettings.WindStill, GameSettings.WindGentle, GameSettings.WindBrisk, GameSettings.WindGusts }, s.WindMood, d)));

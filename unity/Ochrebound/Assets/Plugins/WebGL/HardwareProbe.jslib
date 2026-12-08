@@ -25,6 +25,11 @@ mergeInto(LibraryManager.library, {
     stringToUTF8(s, b, n);
     return b;
   },
+  // the player's own clock, minutes after midnight ("As outside": the hour follows it)
+  OchreLocalMinutes: function () {
+    var d = new Date();
+    return d.getHours() * 60 + d.getMinutes();
+  },
   // render on every n-th display refresh (1 = every refresh)
   // (re-sent once a second by the governor: the engine resets the loop to every refresh when it starts its main loop or
   // applies a quality level; a call that finds the interval already in place does nothing, and ochreFrameIntervalRestored

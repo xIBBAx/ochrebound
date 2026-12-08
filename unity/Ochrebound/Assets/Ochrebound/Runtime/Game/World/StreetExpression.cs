@@ -103,14 +103,74 @@ namespace Ochrebound.Game.World
         {
             int cur = SettingsService.Current != null ? SettingsService.Current.SunHour : GameSettings.SunAfternoon;
             int next = (cur + 1) % GameSettings.SunHours.Length;
-            SettingsService.Set(s => s.SunHour = next);
+            SettingsService.Set(s => { s.SunHour = next; s.HourFromClock = false; });   // a chosen hour hands the light back
             Postcard.Whisper("Hour of the Quarter  \u00B7  " + SceneLighting.HourName(next));
             Debug.Log($"[Ochrebound] hour of the quarter: {SceneLighting.HourName(next)}");
         }
 
+#if UNITY_WEBGL && !UNITY_EDITOR
+        [System.Runtime.InteropServices.DllImport("__Internal")] static extern int OchreLocalMinutes();
+#endif
+        /// <summary>Minutes after midnight on the player's own clock (the browser's, on the web: the engine's DateTime.Now is
+        /// UTC there).</summary>
+        public static int LocalMinutes()
+        {
+#if UNITY_WEBGL && !UNITY_EDITOR
+            try { return OchreLocalMinutes(); } catch (System.Exception e) { Ochrebound.Core.Diag.Fallback("local clock", e); }
+#endif
+            var now = System.DateTime.Now; return now.Hour * 60 + now.Minute;
+        }
+
+        float clockCheck = 1f;
+        float nextWish;
+
+        /// <summary>"As outside": once a second, the hour the player's clock says; the light eases there like an H press.</summary>
+        void FollowTheClock()
+        {
+            var s = SettingsService.Current;
+            if (s == null || !s.HourFromClock || LaunchArgs.Automated) { clockCheck = 1f; return; }
+            clockCheck += Time.unscaledDeltaTime;
+            if (clockCheck < 1f) return;
+            clockCheck = 0f;
+            int want = HourClock.HourAt(LocalMinutes());
+            if (want == s.SunHour) return;
+            SettingsService.Set(x => x.SunHour = want);
+            Debug.Log($"[Ochrebound] hour of the quarter follows the clock: {SceneLighting.HourName(want)}");
+        }
+
+        int seenHour = -1, hourReactTo;
+        float hourReactAt = -1f;
+
+        /// <summary>The town notices the light turning (8 Dec 2026): when Amber Dusk comes the kiln swifts go up to feed in
+        /// the evening air, as swifts do; at first light the pigeons near the children lift off the roofs. A beat after the
+        /// change, once the new light has mostly eased in.</summary>
+        void NoticeTheHour()
+        {
+            var s = SettingsService.Current;
+            if (s == null) return;
+            if (seenHour < 0) { seenHour = s.SunHour; return; }
+            if (s.SunHour != seenHour) { seenHour = s.SunHour; hourReactTo = seenHour; hourReactAt = Time.unscaledTime + 1.8f; }
+            if (hourReactAt < 0f || Time.unscaledTime < hourReactAt || Time.timeScale <= 0f || MenuRoot.Blocking || !refsBound) return;
+            hourReactAt = -1f;
+            if (hourReactTo == GameSettings.SunDusk && swifts != null && !swifts.AnyLive)
+            { swifts.Startle(); Debug.Log("[Ochrebound] the hour turns: the kiln swifts go up into the dusk"); }
+            else if (hourReactTo == GameSettings.SunMorning && flocks != null && ishia != null)
+            {
+                float ix = ishia.RenderPosition.x; int lifted = 0;
+                for (int i = 0; i < flocks.Length; i++)
+                {
+                    var fl = flocks[i];
+                    if (fl != null && fl.Body != null && fl.Perched && Mathf.Abs(fl.Body.bounds.center.x - ix) < 16f) { fl.Startle(); lifted++; }
+                }
+                if (lifted > 0) Debug.Log($"[Ochrebound] the hour turns: first light, {lifted} flock(s) lift off the roofs");
+            }
+        }
+
         void Update()
         {
+            FollowTheClock();
             if (!refsBound) BindRefs();
+            NoticeTheHour();
             float dt = Mathf.Min(Time.deltaTime, 0.05f);
             if (beckonCooldown > 0f) beckonCooldown = Mathf.Max(0f, beckonCooldown - dt);
             if (beckonTimer > 0f) beckonTimer = Mathf.Max(0f, beckonTimer - dt);
@@ -145,6 +205,9 @@ namespace Ochrebound.Game.World
             if (kaiAnim != null && kaiAnim.Gesturing) kaiAnim.InterruptGesture();
             restState = RestPhase.TurningAway;
             ishTurnP = 0f; kaiTurnP = 0f; kaiDelay = 0f;
+            // under the night sky, resting is looking up: the sky answers with a shooting star, at most once in 40 s
+            if (SceneLighting.Night > 0.9f && NightOfTheBasin.Instance != null && Time.unscaledTime >= nextWish)
+            { nextWish = Time.unscaledTime + 40f; NightOfTheBasin.Instance.AskForAWish(); }
             ishRestFacing = ishiaAnim.VisualFacing != 0 ? ishiaAnim.VisualFacing : 1;
             kaiJoinedRest = kai != null && kaiAnim != null && kai.DrawOverride == null
                             && kai.Model != null && kai.Model.Phase == MovePhase.Grounded

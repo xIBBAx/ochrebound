@@ -882,7 +882,7 @@
   // shown at once, kept only on SAVE (owner, 28 Nov 2026); a different graphics card puts the performance choices back to
   // Auto; unreadable or newer -> the defaults, said in the console; storage refused (a private window) -> kept in memory
   const SCHEMA = 2;
-  const OPT0 = { schema_version: SCHEMA, quality: -1, fps_cap: -1, render_scale: 0, print: -1, motion: -1, cool_laptop: 0, ui_scale: 1, master: 1, soundtrack: 0, reduced_motion: 0, sun_hour: 0, wind_mood: 1, gpu: "", bindings: "" };
+  const OPT0 = { schema_version: SCHEMA, quality: -1, fps_cap: -1, render_scale: 0, print: -1, motion: -1, cool_laptop: 0, ui_scale: 1, master: 1, soundtrack: 0, reduced_motion: 0, sun_hour: 0, wind_mood: 1, hour_clock: 0, gpu: "", bindings: "" };
   const PERF = ["quality", "fps_cap", "render_scale", "print", "motion", "cool_laptop"];
   let storageOk = true, saved = Object.assign({}, OPT0), storedGpu = "";
   try {
@@ -934,7 +934,7 @@
     audio: ["master", "soundtrack"],
     controls: ["bindings"],
     hud: ["ui_scale"],
-    world: ["sun_hour", "wind_mood"],
+    world: ["sun_hour", "wind_mood", "hour_clock"],
     accessibility: ["reduced_motion"],
   };
   const calmNow = () => !!opt.reduced_motion || !!(osCalm && osCalm.matches);
@@ -1872,8 +1872,14 @@
       ["Volume", "The overall loudness of the game.", () => pct(opt.master == null ? 1 : opt.master), (d) => { opt.master = Math.round(Math.max(0, Math.min(1, (opt.master == null ? 1 : opt.master) + 0.1 * d)) * 10) / 10; }],
       ["Soundtrack", "The original score, the calm lo-fi track, or no music.", () => ["Original Score", "Lo-Fi Ambient", "Off"][opt.soundtrack || 0],
         (d) => { opt.soundtrack = cyc([0, 1, 2], opt.soundtrack || 0, d); if (opt.soundtrack === 2) menuTheme(false); else if (!busy) menuTheme(true); }],
-      ["Hour of Day", "The light over the Old Quarter, from early morning to night (H in Wander).", () => ["Golden Afternoon", "Early Morning", "Amber Dusk", "Silver Overcast", "Night"][opt.sun_hour || 0],
-        (d) => { opt.sun_hour = cyc([0, 1, 2, 3, 4], opt.sun_hour || 0, d); }],
+      ["Hour of Day", "The light over the Old Quarter, from early morning to night, or as it is outside your window (H in Wander).", () => opt.hour_clock ? "As Outside" : ["Golden Afternoon", "Early Morning", "Amber Dusk", "Silver Overcast", "Night"][opt.sun_hour || 0],
+        (d) => {
+          // the five hours, then "As Outside" (5): the hour the player's own clock says (HourClock.cs keeps the same edges)
+          const i = cyc([0, 1, 2, 3, 4, 5], opt.hour_clock ? 5 : (opt.sun_hour || 0), d);
+          opt.hour_clock = i === 5 ? 1 : 0;
+          if (i === 5) { const n = new Date(), m = n.getHours() * 60 + n.getMinutes(); opt.sun_hour = m < 300 ? 4 : m < 540 ? 1 : m < 960 ? 0 : m < 1170 ? 2 : 4; }
+          else opt.sun_hour = i;
+        }],
       ["Basin Wind", "How briskly the air moves cloth, leaves, plumes and paper.", () => ["Still", "Gentle", "Brisk", "Mountain Gusts"][opt.wind_mood == null ? 1 : opt.wind_mood],
         (d) => { opt.wind_mood = cyc([0, 1, 2, 3], opt.wind_mood == null ? 1 : opt.wind_mood, d); }],
       ["Reduced Motion", "Calmer menus, wind and camera: no drifting, swaying or shaking.", () => opt.reduced_motion ? "On" : "Off", () => { opt.reduced_motion = opt.reduced_motion ? 0 : 1; }],

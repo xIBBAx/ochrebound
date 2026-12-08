@@ -59,6 +59,9 @@ namespace Ochrebound.Core.Settings
         // Atmosphere (creative controls, Dec 2026): Hour of the Quarter & Basin Wind — defaults match authored painting 1:1
         public int SunHour;                      // 0 Golden Afternoon, 1 Early Morning, 2 Amber Dusk, 3 Silver Overcast, 4 Night
         public int WindMood = 1;                 // 0 Still, 1 Gentle (default), 2 Brisk, 3 Mountain Gusts
+        /// <summary>"As outside" (8 Dec 2026): the hour follows the player's own clock (HourClock.HourAt), the way the night sky
+        /// already shows tonight's real moon and meteor showers. Pressing H, or choosing an hour, hands the light back to them.</summary>
+        public bool HourFromClock;
         /// <summary>The graphics device these settings were chosen on (a different card resets the performance choices).</summary>
         public string Gpu = "";
 
@@ -112,7 +115,7 @@ namespace Ochrebound.Core.Settings
                 && Math.Abs(RenderScale - o.RenderScale) < 1e-4f
                 && Print == o.Print && Motion == o.Motion && CoolLaptop == o.CoolLaptop
                 && Math.Abs(UiScale - o.UiScale) < 1e-4f
-                && Soundtrack == o.Soundtrack && SunHour == o.SunHour && WindMood == o.WindMood
+                && Soundtrack == o.Soundtrack && SunHour == o.SunHour && WindMood == o.WindMood && HourFromClock == o.HourFromClock
                 && string.Equals(Gpu ?? "", o.Gpu ?? "", StringComparison.Ordinal);
         }
 
@@ -131,7 +134,7 @@ namespace Ochrebound.Core.Settings
             if (Fullscreen != o.Fullscreen || Width != o.Width || Height != o.Height) d |= SettingsDomain.Display;
             if (!string.Equals(Bindings ?? "", o.Bindings ?? "", StringComparison.Ordinal)) d |= SettingsDomain.Controls;
             if (F(UiScale, o.UiScale)) d |= SettingsDomain.Hud;
-            if (SunHour != o.SunHour || WindMood != o.WindMood) d |= SettingsDomain.World;
+            if (SunHour != o.SunHour || WindMood != o.WindMood || HourFromClock != o.HourFromClock) d |= SettingsDomain.World;
             if (ReducedMotion != o.ReducedMotion || SoundCaptions != o.SoundCaptions || F(CaptionScale, o.CaptionScale)) d |= SettingsDomain.Accessibility;
             return d;
         }
@@ -161,6 +164,7 @@ namespace Ochrebound.Core.Settings
             sb.Append("soundtrack=").Append(Soundtrack.ToString(ci)).Append('\n');
             sb.Append("sun_hour=").Append(SunHour.ToString(ci)).Append('\n');
             sb.Append("wind_mood=").Append(WindMood.ToString(ci)).Append('\n');
+            sb.Append("hour_clock=").Append(HourFromClock ? 1 : 0).Append('\n');
             sb.Append("gpu=").Append(Convert.ToBase64String(Encoding.UTF8.GetBytes(Gpu ?? ""))).Append('\n');
             return sb.ToString();
         }
@@ -202,6 +206,7 @@ namespace Ochrebound.Core.Settings
                     case "soundtrack": s.Soundtrack = I(s.Soundtrack); break;
                     case "sun_hour": s.SunHour = I(s.SunHour); break;
                     case "wind_mood": s.WindMood = I(s.WindMood); break;
+                    case "hour_clock": s.HourFromClock = B(s.HourFromClock); break;
                     case "gpu":
                         try { s.Gpu = Encoding.UTF8.GetString(Convert.FromBase64String(v)); } catch (FormatException e) { Diag.Fallback("settings: the saved graphics card name (re-detected)", e); s.Gpu = ""; }
                         break;

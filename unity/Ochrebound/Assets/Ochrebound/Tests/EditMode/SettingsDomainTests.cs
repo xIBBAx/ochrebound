@@ -37,6 +37,7 @@ namespace Ochrebound.Tests
             ["UiScale"] = (s => s.UiScale = 1.3f, SettingsDomain.Hud),
             ["SunHour"] = (s => s.SunHour = GameSettings.SunDusk, SettingsDomain.World),
             ["WindMood"] = (s => s.WindMood = GameSettings.WindGusts, SettingsDomain.World),
+            ["HourFromClock"] = (s => s.HourFromClock = !s.HourFromClock, SettingsDomain.World),
         };
 
         [Test]

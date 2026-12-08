@@ -1925,5 +1925,46 @@ namespace Ochrebound.Tests
             GiantDirector.LaughBegan -= onLaugh;
             Assert.That(laughsAtNight, Is.EqualTo(0), "nobody began to laugh under the curfew");
         }
+
+        /// <summary>8 Dec 2026: the hour as it is outside (the player's own clock picks it; H hands it back), the town noticing
+        /// the light turn (the kiln swifts go up at dusk), and the night answering the children looking up (one shooting
+        /// star a beat after they rest, at most one in 40 s).</summary>
+        [UnityTest]
+        public IEnumerator TheClockTheDuskSwiftsAndAWishUnderTheNight()
+        {
+            yield return Street(30f);
+            yield return MenuThenWander();
+            SettingsService.Preview(s => { s.SunHour = GameSettings.SunOvercast; s.HourFromClock = true; });
+            for (int i = 0; i < 180 && SettingsService.Current.SunHour == GameSettings.SunOvercast; i++) yield return null;
+            Assert.That(SettingsService.Current.SunHour, Is.EqualTo(HourClock.HourAt(StreetExpression.LocalMinutes())), "As Outside: the light is the hour on the clock");
+            yield return Tap(kb.hKey);
+            Assert.That(SettingsService.Current.HourFromClock, Is.False, "pressing H hands the light back to the player");
+
+            SettingsService.Preview(s => s.SunHour = GameSettings.SunMorning);
+            yield return Frames(240);                                              // the morning reaction has come and gone
+            var swifts = Object.FindAnyObjectByType<KilnSwifts>();
+            Assert.That(swifts, Is.Not.Null, "the kiln swifts live over Old Kiln Square");
+            for (float k = 0f; k < 8f && swifts.AnyLive; k += Time.deltaTime) yield return null;
+            yield return Tap(kb.hKey);
+            Assert.That(SettingsService.Current.SunHour, Is.EqualTo(GameSettings.SunDusk), "H after Early Morning is Amber Dusk");
+            bool flew = false;
+            for (float k = 0f; k < 4f && !flew; k += Time.deltaTime) { flew = swifts.AnyLive; yield return null; }
+            Assert.That(flew, Is.True, "at dusk the swifts go up to feed in the evening air");
+
+            var night = NightOfTheBasin.Instance; var sl = SceneLighting.Instance;
+            SettingsService.Preview(s => s.SunHour = GameSettings.SunNight);
+            for (int i = 0; i < 300 && sl.NightWeight < 0.999f; i++) yield return null;
+            yield return Frames(30);
+            int wishes = night.Wishes;
+            yield return Tap(kb.rKey);
+            for (float k = 0f; k < 4f && night.Wishes == wishes; k += Time.deltaTime) yield return null;
+            Assert.That(night.Wishes, Is.EqualTo(wishes + 1), "resting under the night sky is answered with one shooting star");
+            bool crossed = false;
+            for (float k = 0f; k < 4f && !crossed; k += Time.deltaTime) { crossed = night.StreakActive; yield return null; }
+            Assert.That(crossed, Is.True, "and the star actually crosses the sky");
+            yield return Tap(kb.rKey); yield return Frames(90);                       // unwind, then rest again at once
+            yield return Tap(kb.rKey); yield return Frames(240);
+            Assert.That(night.Wishes, Is.EqualTo(wishes + 1), "no second wish within 40 s");
+        }
     }
 }

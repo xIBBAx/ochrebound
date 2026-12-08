@@ -98,6 +98,13 @@ namespace Ochrebound.Game.World
         public float ShowerActivity { get; private set; }
         /// <summary>QA: shooting stars that belonged to a shower.</summary>
         public int ShowerStreaks { get; private set; }
+        /// <summary>QA: shooting stars that answered the children resting under the night sky (8 Dec 2026).</summary>
+        public int Wishes { get; private set; }
+        bool wishAsked;
+
+        /// <summary>The children have stopped to look up at the night: the sky sends one shooting star a moment later, unless
+        /// one is already crossing. Never under Reduced Motion (the sky shows none then), never by day.</summary>
+        public void AskForAWish() { wishAsked = true; }
 
         LightFlicker[] lanternFlick;         // each lantern's flame (it sets the light every frame; the night scales it there)
         float[] commaDayA;                   // the press's Comma's authored alphas (the night only ever scales them)
@@ -502,7 +509,12 @@ namespace Ochrebound.Game.World
         void Shooting(float w, float now, bool calm)
         {
             if (Streak == null) return;
-            if (calm || w < 0.85f) { if (streakT >= 0f) { streakT = -1f; Alpha(Streak, 0f); } return; }
+            if (calm || w < 0.85f) { wishAsked = false; if (streakT >= 0f) { streakT = -1f; Alpha(Streak, 0f); } return; }
+            if (wishAsked)
+            {   // a beat after they settle, as if the sky had been waiting for someone to look
+                wishAsked = false;
+                if (streakT < 0f) { nextStreak = now + Mathf.Lerp(1.4f, 2.2f, Rand()); Wishes++; Debug.Log("[Ochrebound] night: a shooting star for the children looking up"); }
+            }
             // a shower adds its meteors to the sky's own: at the Geminids' peak about one every five to nine seconds
             float rate = 1f + (showerIdx >= 0 ? Showers[showerIdx].Gain * ShowerActivity : 0f);
             if (nextStreak < 0f) nextStreak = now + Mathf.Lerp(2.5f, 6.5f, Rand()) / Mathf.Sqrt(rate);     // graceful shooting stars arrive soon after night falls
