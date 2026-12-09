@@ -24,7 +24,7 @@
   934,
   935
  ],
- "bytes": 25368518,
+ "bytes": 25373871,
  "video_kbps": 3193,
  "low_res_shots": [],
  "edit": [
@@ -71,11 +71,11 @@
    "src": "cinematic/film2/clips/1080/n04_rod_street.mp4"
   },
   {
-   "shot": "t07_alley_v2",
-   "in": 1.25,
+   "shot": "t07_hide_bell",
+   "in": 3.6666666666666665,
    "frames": 35,
    "at_frame": 251,
-   "src": "cinematic/film2/clips/1080/t07_alley_v2.mp4"
+   "src": "cinematic/film2/clips/1080/t07_hide_bell.mp4"
   },
   {
    "shot": "n06_canyon_hand",

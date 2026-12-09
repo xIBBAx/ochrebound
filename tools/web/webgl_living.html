@@ -573,8 +573,11 @@
   // preload Chrome read each blob's header and cancelled, one net::ERR_ABORTED per clip). The film's own <video> is below.
   { const make = document.createElement.bind(document);
     document.createElement = function (tag, opts) { const el = make(tag, opts); if (String(tag).toLowerCase() === "video") el.preload = "auto"; return el; }; }
-  const M = /*MANIFEST*/null, FILM = /*FILM*/null, POSTER = /*POSTER*/null, GIANTS = /*GIANTS*/null, HOMEFILMS = /*HOMEFILMS*/null, NIGHTFILMS = /*NIGHTFILMS*/null, MENUMUSIC = /*MENUMUSIC*/null, TRICKS = /*TRICKS*/null;
+  const M = /*MANIFEST*/null, FILM = /*FILM*/null, POSTER = /*POSTER*/null, GIANTS = /*GIANTS*/null, AMBIENCE = /*AMBIENCE*/null, HOMEFILMS = /*HOMEFILMS*/null, NIGHTFILMS = /*NIGHTFILMS*/null, MENUMUSIC = /*MENUMUSIC*/null, TRICKS = /*TRICKS*/null;
   const $ = (id) => document.getElementById(id);
+  // the street's place beds (water at the well, the forge's and ovens' fire, the parapet's breeze): the engine's soundscape
+  // reads these addresses and fetches each bed the first time it is wanted
+  window.ochreAmbience = AMBIENCE;
   const deviceInfo = window.__ochreDevice || { isMobile: false };
   window.ochreDeviceGate = () => Object.assign({}, deviceInfo);
   // Strict mobile gate: stops here on phones and touch-only tablets before a single byte of the WebGL engine, film,

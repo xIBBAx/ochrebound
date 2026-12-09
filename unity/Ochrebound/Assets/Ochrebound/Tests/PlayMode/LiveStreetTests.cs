@@ -2052,6 +2052,62 @@ namespace Ochrebound.Tests
             Assert.That(StreetInspections.PageFalling, Is.True, "still falling after 2.4 s");
             Assert.That(StreetInspections.FallingAt.y, Is.LessThan(from.y - 0.8f), "it falls");
             Assert.That(maxX - minX, Is.GreaterThan(0.3f), "it glides side to side as it falls, never straight down");
+
+            // the page with no original: it comes only once every copy is checked, and it can never be checked
+            Assert.That(StreetInspections.OrphanHere, Is.False, "no page without an original before all three are checked");
+            foreach (var pair in new[] { ("oven", "copy_oven"), ("mirek", "copy_atlas") })
+            {
+                insp.Inspect(insp.Sites.Find(x => x.Id == pair.Item1));
+                Assert.That(insp.Check(insp.Sites.Find(x => x.Id == pair.Item2)), Is.True, $"{pair.Item2} checks against {pair.Item1}");
+            }
+            Assert.That(StreetInspections.SmoothChecked, Is.EqualTo(3), "all three checked");
+            Assert.That(StreetInspections.OrphanHere, Is.True, "then one more page comes down");
+            var orphan = insp.Sites.Find(x => x.Orphan);
+            Assert.That(orphan, Is.Not.Null, "the page with no original is a reading spot");
+            Assert.That(string.IsNullOrEmpty(orphan.NightNote), Is.False, "it has its own night note, like every reading spot");
+            StringAssert.Contains("<s>", orphan.Note, "its crossed-out line survived the copying");
+            Assert.That(insp.CanCheck(orphan), Is.False, "there is no original anywhere to check it against");
+            Assert.That(insp.Check(orphan), Is.False, "so it is never checked");
+            yield return Frames(10);
+            Assert.That(GameObject.Find("Smooth page (copy_noor)"), Is.Not.Null, "it lies in the street by the Walled-Up Arch");
+            var aside = System.Array.Find(Object.FindObjectsByType<TextMeshProUGUI>(FindObjectsSortMode.None), t => t.name == "Kai" && t.transform.parent != null && t.transform.parent.name == "Slip");
+            insp.Inspect(orphan); yield return Frames(5);
+            StringAssert.StartsWith("Ishia:", aside.text, "the first reading: she wants it to be real");
+            insp.Inspect(orphan); yield return Frames(5);
+            StringAssert.StartsWith("Kai:", aside.text, "the next: he says it is a copy");
+            Assert.That(StreetInspections.OrphanRead, Is.True, "it has been read");
+            yield return Tap(kb.escapeKey); yield return Frames(30);
+        }
+
+        /// <summary>(9 Dec 2026) Night fog: nothing by day; at night layered sheets of mist (four on Balanced and up, one on Eco)
+        /// and halos on the hanging lanterns; under Reduced Motion the mist holds still.</summary>
+        [UnityTest]
+        public IEnumerator NightFogLiesLowAtNightAndClearsByDay()
+        {
+            yield return Street(30f);
+            yield return MenuThenWander();
+            Assert.That(NightFog.Instance, Is.Not.Null, "the night fog lives in the street");
+            SettingsService.Preview(s => { s.SunHour = GameSettings.SunAfternoon; s.HourFromClock = false; s.Quality = 2; });
+            yield return Frames(120);
+            Assert.That(NightFog.Density, Is.LessThan(0.01f), "no fog by day");
+            Assert.That(NightFog.LiveSheets, Is.EqualTo(0), "no mist sheet drawn by day");
+            SettingsService.Preview(s => s.SunHour = GameSettings.SunNight);
+            for (int i = 0; i < 400 && NightFog.Density < 0.99f; i++) yield return null;
+            Assert.That(NightFog.Density, Is.GreaterThan(0.99f), "the fog comes with the night");
+            Assert.That(NightFog.LiveSheets, Is.EqualTo(4), "Balanced: the street's two sheets, the roof haze and the valley mist");
+            Assert.That(NightFog.Halos, Is.GreaterThan(0), "the hanging lanterns bleed into the mist");
+            SettingsService.Preview(s => s.Quality = 0);
+            yield return Frames(5);
+            Assert.That(NightFog.LiveSheets, Is.EqualTo(1), "Eco keeps one sheet of mist");
+            SettingsService.Preview(s => { s.Quality = 2; s.ReducedMotion = true; });
+            yield return Frames(5);
+            var tile = GameObject.Find("Night fog (low mist A)").transform.GetChild(0);
+            float x0 = tile.localPosition.x;
+            yield return Frames(90);
+            Assert.That(tile.localPosition.x, Is.EqualTo(x0), "under Reduced Motion the mist holds still");
+            SettingsService.Preview(s => s.ReducedMotion = false);
+            yield return Frames(90);
+            Assert.That(tile.localPosition.x, Is.Not.EqualTo(x0), "otherwise it drifts");
             yield return Tap(kb.escapeKey); yield return Frames(30);
         }
     }

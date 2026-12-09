@@ -118,6 +118,47 @@ mergeInto(LibraryManager.library, {
       }
     } catch (e) { /* audio context unavailable */ }
   },
+  // The street's place beds (9 Dec 2026): real CC0 field recordings looped seamlessly (tools/audio/ambience_loops.py), each
+  // heard only near its place, well under the score: water at the well in Old Kiln Square, fire at the forge and the two
+  // ovens (banked and quieter at night), the open breeze on the High Parapet. A side-scroller hears by distance along the
+  // street; every change is a smooth gain target, so nothing pops. Beds are fetched the first time they are wanted.
+  OchreZoneBeds: function (listenerX, onParapet, hourIndex, masterGain, paused) {
+    try {
+      if (typeof WEBAudio === "undefined" || !WEBAudio.audioContext) return;
+      var ctx = WEBAudio.audioContext;
+      if (ctx.state !== "running") return;
+      var z = ctx.__ochreZones;
+      if (!z) {
+        var urls = (typeof window !== "undefined" && window.ochreAmbience) || null;
+        if (!urls) return;
+        var dest = ctx.__ochreMuffle ? ctx.__ochreMuffle.lp : ctx.destination;
+        z = ctx.__ochreZones = { beds: {} };
+        Object.keys(urls).forEach(function (k) {
+          var g = ctx.createGain(); g.gain.value = 0; g.connect(dest);
+          var bed = z.beds[k] = { gain: g, src: null };
+          fetch(urls[k]).then(function (r) { if (!r.ok) throw new Error("HTTP " + r.status); return r.arrayBuffer(); })
+            .then(function (b) { return ctx.decodeAudioData(b); })
+            .then(function (buf) {
+              var src = ctx.createBufferSource(); src.buffer = buf; src.loop = true; src.connect(g);
+              src.start(0, Math.random() * buf.duration); bed.src = src;
+            })
+            .catch(function (e) { console.info("Ochrebound: the " + k + " bed is not playing (" + e + ")"); });
+        });
+      }
+      var now = ctx.currentTime, m = paused ? 0 : Math.max(0, Math.min(1, masterGain));
+      var night = hourIndex === 4, up = onParapet !== 0;
+      var near = function (cx, r) { var d = Math.abs(listenerX - cx) / r; return d >= 1 ? 0 : (1 - d) * (1 - d); };
+      var want = {
+        water: up ? 0 : near(35.0, 8.0) * (night ? 0.75 : 1) * 0.40,
+        fire: up ? 0 : Math.max(near(20.3, 5.5), near(29.1, 5.0), near(45.9, 4.5)) * (night ? 0.55 : 1) * 0.42,
+        breeze: up ? 0.40 : 0
+      };
+      for (var k in z.beds) {
+        var v = (want[k] || 0) * m;
+        z.beds[k].gain.gain.setTargetAtTime(v, now, 0.6);
+      }
+    } catch (e) { console.info("Ochrebound: place beds unavailable (" + e + ")"); }
+  },
   OchreFoleyStep: function (surfaceId, strength, gain) {
     try {
       if (typeof WEBAudio === "undefined" || !WEBAudio.audioContext) return;

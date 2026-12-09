@@ -27,6 +27,7 @@ namespace Ochrebound.Game.Audio
         [DllImport("__Internal")] static extern void OchreSoundscapeUpdate(float windLevel, int hourIndex, float intimacy, float hearthNear, float masterGain, int paused);
         [DllImport("__Internal")] static extern void OchreFoleyStep(int surfaceId, float strength, float gain);
         [DllImport("__Internal")] static extern void OchreThunderRoll(float strength, float pan, float gain);
+        [DllImport("__Internal")] static extern void OchreZoneBeds(float listenerX, int onParapet, int hourIndex, float masterGain, int paused);
 #else
         AudioSource windSrc, thunderSrc, rainSrc;
         AudioLowPassFilter windLp;
@@ -128,6 +129,11 @@ namespace Ochrebound.Game.Audio
 #if UNITY_WEBGL && !UNITY_EDITOR
             try { OchreSoundscapeUpdate(wind, hour, intimacy, hearth, ambVol, paused ? 1 : 0); }
             catch (Exception e) { Ochrebound.Core.Diag.Fallback("web soundscape update", e); }
+            // the place beds (9 Dec 2026): water, fire and the parapet's breeze, by where the camera stands along the street
+            var bedCam = Camera.main;
+            bool parapet = Ochrebound.Game.World.VistaOverlookZone.Instance != null && Ochrebound.Game.World.VistaOverlookZone.Instance.OnParapet;
+            try { OchreZoneBeds(bedCam != null ? bedCam.transform.position.x : 0f, parapet ? 1 : 0, hour, ambVol * (1f - 0.3f * intimacy), paused ? 1 : 0); }
+            catch (Exception e) { Ochrebound.Core.Diag.Fallback("web place beds", e); }
 #else
             if (windSrc != null)
             {

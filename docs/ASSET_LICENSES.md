@@ -75,6 +75,9 @@ Everything below is authored by this repo's own tools; technical references were
 | `Ochrebound/WorldLit` (`Shaders/WorldLit.shader`) | URP 17 2D includes (`Lit2DCommon`, `CombinedShapeLightShared`, `Normals2DCommon`) with custom value band and mist | Unity Companion License (includes); band: ours | painted planes under directional sun |
 | `Ochrebound/GiantHaze`, `Ochrebound/GodRay` (`Shaders/`) | written for Ochrebound | ours | colossus haze and backlit rim; crepuscular rays |
 | Colossus footfall (`Audio/giant_step/fs-191657_*.ogg`) | "Big scary Footsteps" by mmaruska, https://freesound.org/people/mmaruska/sounds/191657/ | CC0 | `GiantStride` low distance-scaled sub thud |
+| Place bed: water (`StreamingAssets/ambience/water.m4a`) | "stream.wav" by sterferny, https://freesound.org/people/sterferny/sounds/382322/ | CC0 | 2-26 s looped by `tools/audio/ambience_loops.py`; heard by the well in Old Kiln Square |
+| Place bed: fire (`StreamingAssets/ambience/fire.m4a`) | "Candle & oil lamps lighting" by Vrymaa, https://freesound.org/people/Vrymaa/sounds/734665/ | CC0 | 10-25 s (steady crackle, no strike) looped; the forge and the two ovens, banked at night |
+| Place bed: breeze (`StreamingAssets/ambience/breeze.m4a`) | "A gentle breeze, wind 3" by mario1298, https://freesound.org/people/mario1298/sounds/181252/ | CC0 | 10-70 s looped; the open air on the High Parapet |
 | Techniques consulted (no code or art copied) | Cyanilux ("Sun Beams / God Rays Shader Breakdown"); RetroStyle Games ("2D Parallax Background Art"); Makko ("Layered Backgrounds, Play Space, and Parallax"); Unity manual ("Normal map or mask map in URP") | - | god-ray shape, value bands, scroll ratios, mask-map lighting |
 
 ## Stage B (29 Nov 2026): nature, loader runner, place cards, smoke, laundry arch

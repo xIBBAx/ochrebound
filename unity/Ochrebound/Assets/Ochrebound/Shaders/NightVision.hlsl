@@ -14,10 +14,17 @@ half3 OchreMoonlit(half3 c)
 {
     half photopic = dot(c, half3(0.299, 0.587, 0.114));
     half scotopic = dot(c, half3(0.06, 0.50, 0.44));
-    half mono = lerp(photopic, scotopic, 0.58);
-    half3 rod = mono.xxx * half3(0.64, 0.80, 1.24);
-    half3 coolPaint = c * half3(0.74, 0.85, 1.18);
-    half3 outC = lerp(rod, coolPaint, 0.42);
+    half mono = lerp(photopic, scotopic, 0.52);
+    // the moon's tone curve (9 Dec 2026, owner: "brighter, cleaner, never flat"): an S-curve opens the values back up,
+    // so lit tops, faces and recesses separate instead of sitting in one blue band
+    half t = saturate(mono);
+    half curved = t * t * (3.0 - 2.0 * t);
+    half v = lerp(t, curved, 0.6) * 1.08 + 0.014;
+    half3 rod = v.xxx * half3(0.66, 0.82, 1.22);
+    half3 coolPaint = c * half3(0.80, 0.89, 1.14);
+    half3 outC = lerp(rod, coolPaint, 0.52);
+    // the brightest paint catches the moon: a silver lift on the tops of roofs, copings, leaves and robes
+    outC += half3(0.50, 0.58, 0.70) * (smoothstep(0.50, 0.90, t) * 0.11);
     // Lift shadow indigo coolness gently so dark crevices read as deep royal indigo, not dead black
     half sh = (1.0 - saturate(photopic)) * (1.0 - saturate(photopic));
     outC += half3(0.008, 0.020, 0.064) * sh;

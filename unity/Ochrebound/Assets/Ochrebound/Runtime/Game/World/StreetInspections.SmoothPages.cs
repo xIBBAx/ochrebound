@@ -25,6 +25,18 @@ namespace Ochrebound.Game.World
         int smoothChecked, smoothTotal;
 
         const string DoorAfterPages = "Three smooth pages, three prints. Mum would have said the words by now.";
+        // the page with no original (9 Dec 2026; docs/STORY.md Chapter 5 in miniature): Noor's hand, dated after the fire, and
+        // a crossed-out line, which the Copyhouse never copies. Nothing is explained; the two of them do not agree.
+        const string OrphanId = "copy_noor";
+        const float OrphanX = 56.45f;
+        const string OrphanNote = "Noor\u2019s hand, every loop of it, dated the spring after the fire: The thread holds. Keep writing. <s>We were wrong about the machine.</s>";
+        const string OrphanIshia = "It\u2019s her hand. Every loop.";
+        const string OrphanKai = "Copies don\u2019t keep crossings-out. This one did.";
+        const string ArchAfterOrphan = "Of every door in the quarter, it came down at the one nobody can open.";
+        /// <summary>QA: the page with no original is in the street, and has been read.</summary>
+        public static bool OrphanHere => Instance != null && Instance.orphan != null;
+        public static bool OrphanRead => Instance != null && Instance.orphan != null && Instance.orphan.Inspected > 0;
+        Site orphan;
         const string RubricHex = "#9A3B22";
         const float SheetWidth = 0.27f, PrintPress = 0.34f;
 
@@ -91,10 +103,25 @@ namespace Ochrebound.Game.World
             smoothTotal++;
         }
 
+        /// <summary>Once every copy is checked, one more sheet comes down out of the sky and settles by the Walled-Up Arch: a page
+        /// with no original anywhere in the quarter, so it can never be checked.</summary>
+        void AddOrphan()
+        {
+            if (orphan != null) return;
+            int before = Sites.Count;
+            AddSite(OrphanId, "A SMOOTH PAGE", OrphanNote, OrphanX, 0.95f, new Vector2(OrphanX, 0f), night: "Paler than the moonlight on the stone. " + OrphanNote);
+            if (Sites.Count == before) return;
+            orphan = Sites[Sites.Count - 1];
+            orphan.Smooth = true; orphan.Orphan = true; orphan.Unread = OrphanIshia; orphan.KaiNote = OrphanKai;
+            PlaceSheets();
+            DropPage();                                     // and the sky lets one more go, as if it were still falling
+            Debug.Log("[Ochrebound] smooth pages: a page with no original has come down by the Walled-Up Arch");
+        }
+
         /// <summary>The true line, read at its own place: only then can a copy of it be checked.</summary>
         public bool CanCheck(Site s)
         {
-            if (s == null || !s.Smooth) return false;
+            if (s == null || !s.Smooth || s.Orphan || s.Source == null) return false;
             for (int i = 0; i < Sites.Count; i++) if (Sites[i].Id == s.Source) return Sites[i].Inspected > 0;
             return false;
         }
@@ -107,7 +134,11 @@ namespace Ochrebound.Game.World
             s.CheckedAt = LiveClock.Time;
             smoothChecked++;
             Debug.Log($"[Ochrebound] smooth page {s.Id} checked against {s.Source} ({smoothChecked} of {smoothTotal})");
-            if (smoothChecked == smoothTotal) PlaceLedger.RememberWalked("oath");   // the title's creed carries the print from now on
+            if (smoothChecked == smoothTotal)
+            {
+                PlaceLedger.RememberWalked("oath");   // the title's creed carries the print from now on
+                AddOrphan();
+            }
             Inspect(s);                                     // the slip again, struck, corrected and printed
             return true;
         }
@@ -128,6 +159,16 @@ namespace Ochrebound.Game.World
                 return;
             }
             if (slipUpright != null) slipBody.font = slipUpright;
+            if (s.Orphan)
+            {
+                // nothing to check it against: she wants it to be real, he says it is a copy (each reading, the other one)
+                slipBody.characterSpacing = 6f;
+                bool hers = s.Inspected % 2 == 1;
+                aside = hers ? s.Unread : s.KaiNote; speaker = hers ? "Ishia: " : "Kai: "; kaiNear = true;
+                if (slipSeal != null) slipSeal.color = Ink.A(Color.white, 0f);
+                slipHint.text = $"{k}  \u00B7  CLOSE";
+                return;
+            }
             if (s.Checked)
             {
                 // checked, the page is theirs: their italic hand, the wrong words struck in rubric and the true ones beside
@@ -223,7 +264,9 @@ namespace Ochrebound.Game.World
             falling.transform.position = new Vector3(fallPos.x, fallPos.y, 0f);
             falling.transform.localRotation = Quaternion.Euler(0f, 0f, -26f * c + 9f * Mathf.Sin(2f * phi));
             falling.transform.localScale = new Vector3(0.62f + 0.38f * Mathf.Abs(c), 1f, 1f);   // edge-on at each turn
-            falling.color = new Color(1f, 1f, 1f, Mathf.Clamp01(age / 0.8f));
+            var tint = Color.Lerp(Color.white, new Color(0.80f, 0.84f, 0.94f), SceneLighting.Night);
+            tint.a = Mathf.Clamp01(age / 0.8f);
+            falling.color = tint;
         }
 
         Sheet FindSheet(Site s)
@@ -269,9 +312,12 @@ namespace Ochrebound.Game.World
             bool reduced = SettingsService.Current.ReducedMotion;
             float calm = GlobalWindField.Instance != null ? GlobalWindField.Instance.EffectiveCalm : 1f;
             float t = LiveClock.Time;
+            // by moonlight the paper is still the palest thing in the street, but moonlit, never a white card glaring at night
+            var paperTint = Color.Lerp(Color.white, new Color(0.80f, 0.84f, 0.94f), SceneLighting.Night);
             for (int i = 0; i < sheets.Count; i++)
             {
                 var sh = sheets[i];
+                sh.Paper.color = paperTint;
                 if (!sh.Placed)
                 {
                     if (ishia != null && Mathf.Abs(ishia.RenderPosition.x - sh.Site.X) < 14f) Lay(sh);

@@ -44,6 +44,8 @@ namespace Ochrebound.Game.World
             /// <summary>A smooth page (9 Dec 2026, StreetInspections.SmoothPages.cs): a Copyhouse copy of <see cref="Source"/>'s
             /// line with one phrase wrong, checkable only once the true line has been read.</summary>
             public bool Smooth, Checked;
+            /// <summary>The page with no original (Chapter 5 in miniature): smooth, never checkable, the siblings disagree.</summary>
+            public bool Orphan;
             public string Source, Wrong, Right, Unread, KaiChecked;
             public float CheckedAt = -1f;
         }
@@ -454,6 +456,7 @@ namespace Ochrebound.Game.World
             // Kai's aside, when he is close enough to have seen it too
             string aside = night ? s.KaiNight : s.KaiNote;
             if (s.Id == "door" && SmoothChecked > 0 && SmoothChecked == SmoothTotal) aside = DoorAfterPages;
+            if (s.Id == "arch" && OrphanRead) aside = ArchAfterOrphan;
             bool kaiNear = kai != null && ishia != null && Mathf.Abs(kai.RenderPosition.x - ishia.RenderPosition.x) < 3.2f;
             string speaker = "Kai: ";
             DressSlip(s, ref aside, ref speaker, ref kaiNear);

@@ -77,10 +77,10 @@ SHOTS = [
     ("n03_indigo_vat",        0.55, 15),  # a drip, and the indigo vat rings out in tremors (the boot in the vat cut)
     ("k01_rain_alley",        0.40, 18),  # Kai and Ishia sprint up a rain-lit alley, a wing-shadow overhead
     ("n04_rod_street",        1.20, 21),  # the Giants' listening-rod lowers its bell into the fog street (lens fill cut)
-    ("t07_alley_v2",          1.25, 24),  # they swing to the wall and press flat, his hand on the stone, as the listening-
-                                          # rod comes into frame (owner, 29 Nov: from 1.25 s; from 0.60 s the cut showed a
-                                          # second run up an alley right after k01's and left before the press; the upward
-                                          # stare from ~3.4 s stays cut)
+    ("t07_hide_bell",         88 / 24, 24),  # hidden in a doorway as the listening-bell swings past behind them: Kai's finger
+                                          # at his lips, Ishia looking up, her scarf lifting in the bell's draught (9 Dec 2026,
+                                          # owner: the old t07_alley_v2 clinch was off-model; recreated from the project's
+                                          # saved characters, frames 88-122 of the take, faces and hands checked at 1:1)
     # II. scale (the drop at 15.77 s lands on the King and the Queen)
     ("n06_canyon_hand",       1.30, 27),  # a stone hand grips the canyon cliff under the bell tower and cracks it
     ("t06_chimney",           0.80, 29),  # dawn: swifts round a smoking chimney (cut long before it turns to wire)
