@@ -17,10 +17,23 @@
 
 Between **20 November** and **4 December 2026**, Ochrebound went through **186 commits** and four major visual rebuilds. This exhibit preserves the forgotten prototypes, dead ends, and honest failures alongside what replaced them, recovered directly from archived captures and non-destructive Git history extractions.
 
+## Stage 0: The First Vision
+
+<p align="center">
+  <img src="../media/prototypes/00_first_draft_vision.jpg" alt="Ochrebound's first concept draft: a sunlit stone city in a gorge with towering aqueduct arches, sky-ships, a colossus leaning over a wall, market awnings with hung cloth, and two children walking a broken ledge." width="100%" />
+  <sub><em>The first concept draft, before a line of code. It set the sunlit stone, the towering arches, the colossus who leans over the wall, the hung cloth and the two children on the ledge. The sky-ships did not survive.</em></sub>
+</p>
+
+<p align="center">
+  <img src="../media/prototypes/first_draft_vs_today.jpg" alt="The first concept draft beside the shipped Old Quarter by day and the High Parapet at night." width="100%" />
+  <sub><em>Where it started and what it became.</em></sub>
+</p>
+
 ## Chronological Timeline of Eras
 
 | Era | Dates & Anchors | What It Tried to Solve | Why It Changed |
 | :--- | :--- | :--- | :--- |
+| **0. The First Vision** | Before 20 Nov | Set the world in one picture: sunlit stone, towering arches, a leaning colossus, two children. | Everything after it is the road from this picture to a playable street. |
 | **1. Gate 1 Movement Room** | 20–21 Nov (`fa383acc`, `db690f97`, tag `baseline-unity63`) | Prove ground-locked strides, crouch, jump arcs, and Cinemachine 3.1 focus on simple stone steps. | Pure test geometry with no town architecture; succeeded at motion gates and graduated into Milestone 1. |
 | **2. Milestone 1: Sunlit Margin** | 21 Nov (`adbf5c30`, `5cbccd81`, `7c653e39`) | Full 106 m procedural town (Paper Market, Hesper's Qantara, Drafting Tower, Pillars), Atelier dyes, HarfBuzz Arabic place cards, `"The Unchecked Page"` opening, WebGL build. | Flat uniform outlines and rigid procedural boxes read too sterile; even the noticeboard dialogue noted *"too clean to be real."* |
 | **3. Meadow Light & Blender Rebuild** | 22–23 Nov (`84bd75cd`, `e0e69e38`, `56f08822`) | Repaint town under bright cobalt skies and emerald hill crests; rebuild masonry in Blender with `SpriteLitWind` and `GodRay`. | High-saturation cobalt and emerald clashed with warm ochre illumination and still looked visibly geometric. |
@@ -28,6 +41,7 @@ Between **20 November** and **4 December 2026**, Ochrebound went through **186 c
 | **5. Illustrated Old Quarter ("Hero Frame")** | 23–26 Nov (`a9c47d61` → `f9588707`) | Drop `SunlitMargin` completely; build a four-panel hand-illustrated street split into six parallax planes with animated craftspeople and living colossi. | Early passes suffered from cloud overlays over the Titan, clipped giant hands, and ghosted robes behind arches, systematically repaired through 27 Nov. |
 | **6. Cinema Print, Home, Relief & StitchInk** | 27 Nov – 4 Dec (`864582eb` → `6986e82d`) | Unify media under `CinemaPrint.shader`, add natural gait, Ashkar-Dun revival, Home interior, High Parapet, `FacadeRelief.hlsl`, 7-trick Shadow Ishia loader, `StitchInk`, mobile gate, and custom controls. | Built the full daytime Wander street and zero-stall web shell. |
 | **7. Night of the Basin & Chroma-Matted Colossi** | 5–6 Dec (`73de966a`) | Add Hour 4 luminous midnight chiaroscuro, real-phase NASA LRO moon, 55 candlelit village windows, valley mist, night home films, and replace baked-background giant clips with isolated chroma-screen loops (`giant_matte.py`) occluded natively behind punched 4K stone aqueduct arches (`border_px == 0`). | **Current shipped production build** live on `ochrebound.ibrahimsultan.com`. |
+| **8. Smooth Pages, Night Mist & the Open Skill** | 8–9 Dec (`3186e678`, `d8e9927f`) | Make the thumbprint a verb (smooth pages checked only against their true words), open the night with a moonlit tone curve and layered mist, give three places real recorded sound, remake Scene 7 of the opening film, seal the visitor page, publish the craft as a skill. | Current. |
 
 ---
 

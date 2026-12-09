@@ -1,0 +1,50 @@
+---
+title: "The craft, as a skill"
+description: "Everything this project learned about shipping a painted 2D game to the browser, packaged as an open skill any developer or coding agent can install. To the world, for the world."
+---
+
+The town's oath is *whatever you learn, you lend*. This page lends the engineering.
+
+`skills/ochrebound-2d-webgl-craft/` in the repository is a self-contained skill in the open `SKILL.md` format: a short method
+and four reference playbooks, MIT licensed. It carries the craft only. Ochrebound's paintings, story, characters and music
+stay the project's own and are not in it.
+
+## Install
+
+<CodeGroup>
+```bash Skills CLI
+npx skills add xIBBAx/ochrebound
+```
+
+```text Plugin marketplace
+/plugin marketplace add xIBBAx/ochrebound
+/plugin install ochrebound-2d-webgl-craft@ochrebound
+```
+
+```bash By hand
+# copy the folder into your agent's skills directory, for example:
+cp -r skills/ochrebound-2d-webgl-craft .github/skills/
+cp -r skills/ochrebound-2d-webgl-craft .cursor/skills/
+```
+</CodeGroup>
+
+The plugin installs only the skill folder (about 100 KB), never the game's art.
+
+## What it teaches
+
+<CardGroup cols={2}>
+  <Card title="Boot and video memory" icon="timer">
+    Booting behind the opening film (30.8 s to about 3 s), a raw `.wasm` the edge compresses (44.6 MB to 22.4 MB, 8.0 MB on the wire), BC7 on odd-sized plates (96.5 MB to 19.7 MB), and a phone gate that downloads nothing heavy.
+  </Card>
+  <Card title="A frame with nothing to collect" icon="gauge">
+    Allocation-free per-frame code, settings split into domains, loaders that run on the compositor, and how to measure garbage honestly when the release player has no counter.
+  </Card>
+  <Card title="Paint that breathes" icon="brush">
+    Parallax planes without cardboard, light that respects the painting, night as a tone curve, layered fog drawn as lit sprites, and matted video characters without torn edges.
+  </Card>
+  <Card title="The sealed page and real-GPU proof" icon="shield-check">
+    Minified pages with no tells, test switches behind a private key, probes that cannot pass for nothing, and the evidence a release needs.
+  </Card>
+</CardGroup>
+
+It also ships one small, standard-library-only helper: `scripts/loop_seam_check.py`, which tells you whether a looped audio bed has an audible seam.

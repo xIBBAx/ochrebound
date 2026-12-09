@@ -30,7 +30,7 @@ The public Field Guide is live at [docs.ochrebound.ibrahimsultan.com](https://do
 
 Visual record of the shipped Old Quarter, character sheets, recovered early prototypes, shader breakdowns, cinematics, live captures, benchmarks, and audio mastering.
 
-- [Archive Index](archive/README.md) (100 curated non-LFS assets in `docs/media/`, indexed in [MANIFEST.json](archive/MANIFEST.json))
+- [Archive Index](archive/README.md) (104 curated non-LFS assets in `docs/media/`, indexed in [MANIFEST.json](archive/MANIFEST.json))
 - [I. The World Atlas](archive/world.md)
 - [II. Ishia and Kai](archive/children.md)
 - [III. Worlds That Came Before](archive/prototypes.md)
@@ -39,6 +39,10 @@ Visual record of the shipped Old Quarter, character sheets, recovered early prot
 - [VI. A Living World](archive/living-world.md)
 - [VII. Engineering](archive/engineering.md)
 - [VIII. Sound and Score](archive/sound.md)
+
+## The Open Craft Skill
+
+- [skills/ochrebound-2d-webgl-craft](../skills/ochrebound-2d-webgl-craft/SKILL.md): the project's web and painted-2D craft as an installable, MIT-licensed skill (install: `npx skills add xIBBAx/ochrebound`).
 
 ## Story, Art, and Licensing Specs
 

@@ -134,7 +134,8 @@
               "contribute/build-deploy",
               "contribute/testing",
               "contribute/invariants",
-              "contribute/docs-site"
+              "contribute/docs-site",
+              "contribute/craft-skill"
             ]
           }
         ]

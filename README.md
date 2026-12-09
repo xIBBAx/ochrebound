@@ -44,6 +44,15 @@ Two orphans, Ishia and Kai, live beneath towering aqueducts and mountain-scale c
 
 ---
 
+## Where It Started
+
+<p align="center">
+  <img src="docs/media/prototypes/first_draft_vs_today.jpg" alt="Left: Ochrebound's very first concept draft, a sunlit stone city with towering aqueduct arches, sky-ships and a colossal figure leaning over a wall. Middle and right: the shipped hand-painted Old Quarter by day and the High Parapet at night." width="100%" />
+  <sub><em>Day 0 to today. Left: the first concept draft, the seed of everything (sunlit stone, towering arches, a colossus leaning over the town). Middle and right: the live street by day and the High Parapet at night. The whole road between them is in <a href="docs/archive/prototypes.md"><strong>Worlds That Came Before</strong></a>.</em></sub>
+</p>
+
+---
+
 ## A World Between the Pages
 
 Every visit begins on a quiet sepia ink-and-wash Title Folio, opens through a sixty-second animated teaser, and steps onto a four-panel hand-painted street where nothing is static: pressmen pull wooden levers, anvil sparks shower beside the smith, bread glows inside the brick kiln, smoke leans with the valley wind, and colossal figures lean across the aqueducts overhead.
@@ -150,6 +159,31 @@ Press `H` (or choose **Night** in Options) to watch the Old Quarter settle into 
     <td width="33%" align="center" valign="top">
       <img src="docs/media/night_home_room.jpg" alt="Ishia sketching on the woven rug and Kai resting on the bed inside their candlelit home while the moonlit starry aqueduct glows outside the shuttered window." width="100%" /><br />
       <sub><strong>Home at Night:</strong> Dedicated candlelit home films with the starry aqueduct outside.</sub>
+    </td>
+  </tr>
+</table>
+
+---
+
+## Smooth Pages, Night Fog and the Sound of Places
+
+New on 9 December 2026:
+
+- **Smooth Pages.** Three sheets of Copyhouse paper lie in the street, colder and cleaner than anything else in it. Each is a perfect copy of a line the quarter already holds, with one phrase wrong. Read the true line at its own place, then press `E` on the copy: the wrong words are struck, the true ones written beside them, and Ishia's thumbprint stays on the sheet. Check them all and something else comes down from the sky.
+- **Layered night fog.** Low mist on the paving, haze among the far roofs, valley mist at the aqueduct's piers and warm halos on the hanging lanterns, drawn as lit layers so every lamp in the street warms the mist around it. Thinner on lower tiers, still under Reduced Motion.
+- **A brighter, clearer night.** A moonlit tone curve with silver on the tops of roofs, leaves and copings, so the night stays mysterious and easy on the eyes.
+- **Places you can hear.** Real recorded water at the well, fire at the forge and the ovens (banked at night) and an open breeze on the High Parapet, each heard only near its place and mixed far under the score.
+- **A new opening shot.** Scene 7 of the Wander film was remade: the siblings hide in a doorway as the Giants' listening-bell swings past behind them.
+
+<table>
+  <tr>
+    <td width="50%" align="center" valign="top">
+      <img src="docs/media/night_fog_street.jpg" alt="The moonlit Old Quarter street at night with low silver mist drifting over the paving and warm lantern light bleeding into it." width="100%" /><br />
+      <sub><strong>The curfew street:</strong> low mist on the paving, warmed by the lanterns.</sub>
+    </td>
+    <td width="50%" align="center" valign="top">
+      <img src="docs/media/night_fog_parapet.jpg" alt="The High Parapet at night: valley mist gathered at the feet of the aqueduct's piers and the giants' robes beneath a starry sky." width="100%" /><br />
+      <sub><strong>The High Parapet:</strong> valley mist at the piers' feet, clear sky above.</sub>
     </td>
   </tr>
 </table>
@@ -271,12 +305,32 @@ Every figure below was profiled against the live deployment at [`ochrebound.ibra
 | WebAssembly binary size | `44.6 MB` | `22.4 MB` | `Il2CppCodeGeneration.OptimizeSize` + `DiskSizeLTO` with zero runtime frame regression |
 | Giant silhouette fidelity | Baked-sky drift halos | `0` edge fringe | Isolated chroma-screen shoots (`#00FF00` / `#FF00FF`) + offline despill/dilation (`giant_matte.py`) behind real 4K stone arches (`border_px=0`) |
 | Street sprite VRAM | `96.5 MB` | `19.7 MB` | `−76.8 MB` saved via NPOT-m4 BC7 compression across 10 street plates; 5 hero sheets kept mip-exempt |
-| Automated verification | Manual spot-checks | `218` Unity tests | `173` EditMode + `5` StitchFrame + `40` LiveStreet PlayMode tests, plus `26/26` tier parity, `12/12` device gate, and `17/17` loader checks |
+| Vista painting VRAM | `83 MB` raw RGBA | about `56 MB` less | The parapet and Ashkar ridge padded to powers of two without moving a painted pixel, then BC7 with mipmaps |
+| Frame pacing | Up to `35 %` late frames | under `1.1 %` late | Web frame caps actually applied (the engine reset its main-loop timing; the governor now re-sends it): Painterly High holds 72 fps on a GTX 1660 Ti |
+| Page sent to visitors | `233 KB`, commented source | `154 KB`, sealed | Minified with no comments or tool names, test switches and console behind a private key, nothing selectable or draggable (`34 %` fewer bytes) |
+| Automated verification | Manual spot-checks | `226` Unity tests | `179` EditMode + `47` live-street PlayMode tests (StitchFrame and LiveStreet, run in the GUI editor), plus `26/26` tier parity, `12/12` device gate, `17/17` loader checks and a visitor-eyes seal check |
 | Loader animation stability | Froze on option change | `0` stalls | `SettingsDomain` bitmask isolation (`Graphics` / `Audio` / `Accessibility` / `Controls`) + sandboxed `Spinner` |
 | Hardware adaptation | Single fixed quality | 4 adaptive tiers | `Eco` / `Laptop Cool` / `Balanced` / `Painterly High` classifier in JS/C# lockstep (`26/26` cases) + runtime governor |
 | Desktop-first mobile gate | Full WebGL download | `0 MB` downloaded | Frame-0 parchment Desktop Edition card in portrait and landscape with copy/share actions |
 
 <p align="center"><sub>Full shader breakdowns, local test vs. CI boundaries, and browser hardening notes live in <a href="docs/archive/engineering.md"><strong>Engineering &rarr;</strong></a></sub></p>
+
+---
+
+## To the World, for the World: the Craft as a Skill
+
+The town's oath is *whatever you learn, you lend*. Everything this project learned about shipping a painted 2D game to the browser (booting behind a film, BC7 budgets, allocation-free frames, night grading and fog that keep paint looking like paint, a sealed page and real-GPU proof) is packaged as an open, MIT-licensed skill any developer or coding agent can install: [`skills/ochrebound-2d-webgl-craft/SKILL.md`](skills/ochrebound-2d-webgl-craft/SKILL.md).
+
+```bash
+npx skills add xIBBAx/ochrebound
+```
+
+```text
+/plugin marketplace add xIBBAx/ochrebound
+/plugin install ochrebound-2d-webgl-craft@ochrebound
+```
+
+Or copy `skills/ochrebound-2d-webgl-craft/` into your agent's skills folder, such as `.github/skills/` or `.cursor/skills/`. The skill carries the craft only: Ochrebound's art, story, characters and music are not in it.
 
 ---
 

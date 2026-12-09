@@ -59,6 +59,10 @@ Wait after the film ends, before and after this work, with the longest main-thre
   </Step>
 </Steps>
 
+## The page itself
+
+The page a visitor receives is sealed at build time: every inline script and style is minified with its comments removed, and the build stops if a tool name, a date or a local path survives. That took the page from 233 KB to 154 KB on the wire (it is served `no-transform`, so the edge does not compress it, and the edge no longer injects anything into it). Test switches in the address and the console answer only to a private test key or a local preview, and nothing on the title can be selected, dragged out or saved from a menu.
+
 ## The build settings, enforced in code
 
 The release build sets every one of these itself, so a stray click in the editor cannot regress a release.
