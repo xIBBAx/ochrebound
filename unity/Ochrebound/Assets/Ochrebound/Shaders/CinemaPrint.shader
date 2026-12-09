@@ -103,6 +103,38 @@ Shader "Hidden/Ochrebound/CinemaPrint"
             float k = min(Ln / max(L, 1e-4), max(1, lim / max(m0, 1e-4)));
             d *= k;
 
+            // colour, fuller and true to the light (9 Dec 2026, owner: "much richer in colour and realistic in every
+            // scenario"). Vibrance lifts the muted colours most and the already strong ones hardly at all, so the paint
+            // reads fuller without turning to poster; then, by day, sunlit surfaces run a touch warmer and the sky-lit
+            // shade a touch cooler, as real daylight does (the night keeps its own grade, and the overcast and dusk
+            // balances below still have the last word). Like everything here it is highlight-pinned: nothing is pushed
+            // into the clip band it was not already in, and nothing goes below black.
+            {
+                const float VIBRANCE = 0.55;    // at a fully grey colour; falls to 0 as a colour reaches full saturation
+                const float SUNSHADE = 1.0;     // the warm-light, cool-shade split by day
+                const float RICHNESS = 0.12;    // every colour a little fuller through the mid-tones (not the deep shade or the whites)
+                float nightW = _PrintKey.z;
+                float Lv = Luma(d);
+                float mx = max(d.r, max(d.g, d.b)), mn = min(d.r, min(d.g, d.b));
+                float pin = max(mx, 253.0 / 255.0);     // no channel may end above this
+                float sat = (mx - mn) / max(mx, 1e-4);
+                // as on film, the brightest tones stay as pale as they were (and the hour's balance below keeps its room)
+                float vib = VIBRANCE * pow(1.0 - sat, 1.5) * (1.0 - 0.45 * nightW) * smoothstep(0.02, 0.12, Lv)
+                            * (1.0 - smoothstep(0.72, 0.95, mx));
+                float midband = smoothstep(0.06, 0.25, Lv) * (1.0 - smoothstep(0.78, 0.96, mx));
+                float3 rich = max(Lv.xxx + (d - Lv.xxx) * (1.0 + vib + RICHNESS * midband * (1.0 - 0.35 * nightW)), 0.0);
+                float mr = max(rich.r, max(rich.g, rich.b));
+                rich *= min(1.0, pin / max(mr, 1e-4));
+                d = rich;
+                float day = SUNSHADE * (1.0 - nightW);
+                float hi = Lv * Lv * (1.0 - smoothstep(0.80, 0.97, mx)), shd = (1.0 - Lv) * (1.0 - Lv);
+                d.r += 0.030 * day * hi * d.r * (1.0 - d.r);
+                d.b -= 0.022 * day * hi * d.b * (1.0 - d.b);
+                d += float3(-0.010, -0.002, 0.016) * (day * shd);
+                d = max(d, 0.0);
+                d *= min(1.0, pin / max(max(d.r, max(d.g, d.b)), 1e-4));     // scaled back, so the hue holds
+            }
+
             // Luminous nocturnal film-print curve (Midnight Watch Over the Aqueduct): preserves rich Prussian-indigo shadow
             // depth and glowing silver moonlit stone & valley mist without crushing shadows into mud. Exact 0 by day.
             float nw = _PrintKey.z;
