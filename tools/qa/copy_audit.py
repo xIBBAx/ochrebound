@@ -17,7 +17,7 @@ PLACEHOLDER = re.compile(r"\b(todo|fixme|tbd|lorem|ipsum|placeholder|xxx|foo|bar
 SLOP = re.compile(r"\b(embark|unleash|seamless(ly)?|immersive|delve|elevate|unlock your|epic adventure|journey awaits|"
                   r"breathtaking|stunning|magical|revolutionary|game-?changer|next-?level|dive in|get ready)\b", re.I)
 # Small-caps folio/ledger headings and deliberately shared UI strings (attribution, postcard fallback, overlook cue).
-HEADING_SOURCES = {"code:FieldLedger.cs", "code:PlaceLedger.cs", "code:StreetInspections.cs", "code:MenuRoot.cs", "code:OptionsLedger.cs"}
+HEADING_SOURCES = {"code:FieldLedger.cs", "code:PlaceLedger.cs", "code:StreetInspections.cs", "code:StreetInspections.SmoothPages.cs", "code:MenuRoot.cs", "code:OptionsLedger.cs"}
 SHARED_OK = {
     "The postcard could not be kept on this machine.",
     "An independent personal project; not affiliated with Anthropic, OpenAI or Anomaly. Logos belong to their owners.",
