@@ -45,6 +45,8 @@ namespace Ochrebound.Game.World
         public float NightWeight { get; private set; }
         /// <summary>The night weight wherever the scene lighting is (0 if none, as in tests and the editor's stills).</summary>
         public static float Night => Instance != null && Application.isPlaying ? Instance.NightWeight : 0f;
+        /// <summary>How strongly the hearths glow in the current (eased) light: 1 by day, 1.55 at dusk, 2.1 at night.</summary>
+        public static float Hearth => Instance != null && Application.isPlaying ? Instance.cur.HearthBoost : 1f;
         /// <summary>Distant nocturnal sheet lightning pulse (0..1, set by NightStorm; strictly 0 by day and under Reduced Motion).</summary>
         public static float LightningPulse;
 

@@ -32,6 +32,9 @@ namespace Ochrebound.Game.World
             public string Id, Title, Note;
             /// <summary>What the same place says at night (Night of the Basin, round 3); empty: the day's note.</summary>
             public string NightNote;
+            /// <summary>Kai's aside when he is beside her (8 Dec 2026; docs/STORY.md: "Kai's deadpan"), by day and at night;
+            /// empty: he says nothing then.</summary>
+            public string KaiNote, KaiNight;
             public float X, Reach;
             public Vector2 CuePos;
             public TextMeshPro Cue;
@@ -54,7 +57,9 @@ namespace Ochrebound.Game.World
         Canvas slipCanvas;
         CanvasGroup slipGroup;
         RectTransform slipRt;
-        TextMeshProUGUI slipTitle, slipBody, slipHint;
+        TextMeshProUGUI slipTitle, slipBody, slipHint, slipAside;
+        /// <summary>QA: how many slips have carried an aside from Kai.</summary>
+        public static int KaiAsides { get; private set; }
         Site shownSite;
         bool slipOn;
         float slipShownAt = -99f, slipOpenX;
@@ -76,7 +81,7 @@ namespace Ochrebound.Game.World
         float doorBaseIntensity = -1f, doorPulseStart = -999f;
         const float DoorPulseDuration = 2.4f;
 
-        PlatformerController ishia;
+        PlatformerController ishia, kai;
         GroundFX groundFx;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
@@ -108,7 +113,10 @@ namespace Ochrebound.Game.World
         void Start()
         {
             foreach (var pc in FindObjectsByType<PlatformerController>(FindObjectsSortMode.None))
-                if (pc.GetComponent<Companion>() == null) { ishia = pc; break; }
+            {
+                if (pc.GetComponent<Companion>() == null) ishia = pc;
+                else kai = pc;
+            }
             groundFx = FindAnyObjectByType<GroundFX>();
             var dw = GameObject.Find("The Door's warmth");
             if (dw != null)
@@ -140,9 +148,9 @@ namespace Ochrebound.Game.World
         void BuildSites(MenuStyle style)
         {
             var haloSp = SoftGlowSprite(64);
-            void Add(string id, string title, string note, float x, float reach, Vector2 cuePos, string night = null)
+            void Add(string id, string title, string note, float x, float reach, Vector2 cuePos, string night = null, string kaiDay = null, string kaiNight = null)
             {
-                var s = new Site { Id = id, Title = title, Note = note, NightNote = night, X = x, Reach = reach, CuePos = cuePos };
+                var s = new Site { Id = id, Title = title, Note = note, NightNote = night, X = x, Reach = reach, CuePos = cuePos, KaiNote = kaiDay, KaiNight = kaiNight };
                 var hGo = new GameObject($"E halo ({id})"); hGo.transform.SetParent(transform, false);
                 hGo.transform.position = new Vector3(cuePos.x, cuePos.y, 0f);
                 hGo.transform.localScale = new Vector3(0.32f, 0.32f, 1f);
@@ -169,19 +177,44 @@ namespace Ochrebound.Game.World
             Add("press", "THE PRESSHOUSE",
                 "Fresh sheets warming beside the platen. Comma sleeps on whichever page matters most.",
                 4.46f, 1.15f, new Vector2(4.46f, 4.35f),
-                "The platen is cold and tomorrow\u2019s sheets are stacked to dry. Comma has claimed the warmest one, as always.");
+                "The platen is cold and tomorrow\u2019s sheets are stacked to dry. Comma has claimed the warmest one, as always.",
+                "She isn\u2019t asleep. She\u2019s proofreading.",
+                "Still proofreading.");
             Add("door", "THE DOOR OF THE KILN",
                 "Cut into the lintel and worn smooth by palms: To the world, for the world.",
                 13.70f, 1.15f, new Vector2(13.70f, 4.78f),
-                "Too dark to read the lintel now, but a hand finds the words easily: To the world, for the world.");
+                "Too dark to read the lintel now, but a hand finds the words easily: To the world, for the world.",
+                "Everyone touches it on the way past. Nobody can tell you why.",
+                "Everyone touches it. Even now. Even us.");
+            // the working stretch between the Door and the Atlas (8 Dec 2026): the smithy, the bakery oven, the potter's wheel,
+            // each placed over its own glow and each with what it is after the curfew
+            Add("forge", "THE SMITHY",
+                "Hammer, quench, hammer. Every hinge is swung twice on the anvil before it is allowed to leave the shop.",
+                20.26f, 1.15f, new Vector2(20.26f, 4.20f),
+                "The forge is banked under ash for the night. It ticks as it cools, like a clock nobody remembers winding.",
+                "He swung that last one three times. I counted.");
+            Add("oven", "THE BAKERY OVEN",
+                "First loaves at dawn, last loaves at dusk. The baker presses a thumb into every crust before it goes in.",
+                29.09f, 1.15f, new Vector2(29.09f, 4.35f),
+                "The oven door is shut, but the bricks still hold the day\u2019s heat. Tomorrow\u2019s dough rises under a cloth.",
+                "The thumbprint is how he finds his own breakfast.");
+            Add("potter", "THE POTTER\u2019S WHEEL",
+                "The wheel hardly ever stops. Bowls dry in rows along the sill, each one a little truer than the last.",
+                38.56f, 1.15f, new Vector2(38.56f, 4.35f),
+                "The wheel is still at last. A half-thrown bowl waits under a damp cloth for the morning.",
+                "Truer. Not true. She\u2019d never say true.");
             Add("mirek", "THE UNFINISHED ATLAS",
                 "Bridge-load notes in two hands: one cautious, one hurried in the margin. Both carry an ochre thumbprint.",
                 49.55f, 1.25f, new Vector2(49.55f, 4.45f),
-                "By lantern light the hurried hand is easier to follow. It stops mid-line, as if its writer was called away.");
+                "By lantern light the hurried hand is easier to follow. It stops mid-line, as if its writer was called away.",
+                "The careful hand is Mum\u2019s. The hurry was always Dad.",
+                "He never finished a line in his life.");
             Add("arch", "THE WALLED-UP ARCH",
                 "Behind the mortar, a dry draught of paper-dust and a faint three-beat hum, slow as a mountain\u2019s pulse.",
                 59.95f, 1.45f, new Vector2(59.95f, 4.60f),
-                "At night the hum is plainer, or the street is quieter. Three beats, then a long rest, like something breathing in its sleep.");
+                "At night the hum is plainer, or the street is quieter. Three beats, then a long rest, like something breathing in its sleep.",
+                "It\u2019s a draught. Draughts don\u2019t hum. I checked.",
+                "I checked again. Still humming.");
         }
 
         void BuildSlip(MenuStyle style)
@@ -217,6 +250,11 @@ namespace Ochrebound.Game.World
             slipBody = MenuUi.Text(slipRt, "Body", italic, 23f, Ink.A(Ink.Black, 0.9f), TextAlignmentOptions.TopLeft);
             slipBody.textWrappingMode = TextWrappingModes.Normal; slipBody.lineSpacing = -5f;
             MenuUi.At((RectTransform)slipBody.transform, new Vector2(0, 1), new Vector2(36f, -48f), new Vector2(514f, 92f));
+
+            slipAside = MenuUi.Text(slipRt, "Kai", italic, 19f, Ink.A(Ink.Brown, 0.86f), TextAlignmentOptions.TopLeft);
+            slipAside.textWrappingMode = TextWrappingModes.Normal; slipAside.lineSpacing = -4f;
+            MenuUi.At((RectTransform)slipAside.transform, new Vector2(0, 1), new Vector2(36f, -120f), new Vector2(514f, 30f));
+            slipAside.gameObject.SetActive(false);
 
             slipHint = MenuUi.Text(slipRt, "Hint", serif, 13f, Ink.A(Ink.Brown, 0.6f), TextAlignmentOptions.BottomRight);
             slipHint.characterSpacing = 14f; slipHint.text = "E  \u00B7  CLOSE";
@@ -389,9 +427,29 @@ namespace Ochrebound.Game.World
             s.Inspected++;
             shownSite = s;
             slipTitle.text = s.Title;
-            slipBody.text = SceneLighting.Night > 0.5f && !string.IsNullOrEmpty(s.NightNote) ? s.NightNote : s.Note;
+            bool night = SceneLighting.Night > 0.5f;
+            slipBody.text = night && !string.IsNullOrEmpty(s.NightNote) ? s.NightNote : s.Note;
             slipBody.ForceMeshUpdate();
-            float h = Mathf.Max(140f, 68f + slipBody.preferredHeight + 28f);
+            // Kai's aside, when he is close enough to have seen it too
+            string aside = night ? s.KaiNight : s.KaiNote;
+            bool kaiNear = kai != null && ishia != null && Mathf.Abs(kai.RenderPosition.x - ishia.RenderPosition.x) < 3.2f;
+            bool showAside = kaiNear && !string.IsNullOrEmpty(aside);
+            float asideH = 0f;
+            if (slipAside != null)
+            {
+                slipAside.gameObject.SetActive(showAside);
+                if (showAside)
+                {
+                    slipAside.text = "Kai: " + aside;
+                    slipAside.ForceMeshUpdate();
+                    asideH = slipAside.preferredHeight + 10f;
+                    var ar = (RectTransform)slipAside.transform;
+                    ar.anchoredPosition = new Vector2(36f, -48f - slipBody.preferredHeight - 10f);
+                    ar.sizeDelta = new Vector2(514f, slipAside.preferredHeight + 6f);
+                    KaiAsides++;
+                }
+            }
+            float h = Mathf.Max(140f, 68f + slipBody.preferredHeight + asideH + 28f);
             slipRt.sizeDelta = new Vector2(620f, h);
             ((RectTransform)slipBody.transform).sizeDelta = new Vector2(514f, slipBody.preferredHeight + 8f);
             var paper = slipRt.Find("Paper")?.GetComponent<RawImage>();

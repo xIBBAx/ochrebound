@@ -1839,6 +1839,9 @@ namespace Ochrebound.Tests
             foreach (var g in giants) Assert.That(g.IsNight(g.Current), Is.True, $"{g.DisplayName} keeps its night loop ({g.Loops[g.Current].Key})");
             // round 2: tonight's moon in the sky, the lanterns carrying further, the night's small lives in the street
             if (night.MoonLit > 0.03f) Assert.That(night.Moon.enabled && night.Moon.color.a > 0.9f, Is.True, "tonight's moon is in the sky");
+            // the lamplighter lights the lamps in view one by one (8 Dec 2026): wait for his round to end
+            for (float k = 0f; k < 8f && night.LampRoundRunning; k += Time.deltaTime) yield return null;
+            Assert.That(night.LampRoundRunning, Is.False, "the lamplighter's round ends within a few seconds");
             var flames = System.Array.FindAll(Object.FindObjectsByType<LightFlicker>(FindObjectsSortMode.None), f => f.name == "Lantern flame");
             Assert.That(flames.Length, Is.GreaterThanOrEqualTo(4), "the street's lanterns");
             foreach (var lf in flames) Assert.That(lf.NightGain, Is.GreaterThan(1.5f), $"{lf.transform.parent.name} carries further at night");
@@ -1936,7 +1939,7 @@ namespace Ochrebound.Tests
             yield return MenuThenWander();
             SettingsService.Preview(s => { s.SunHour = GameSettings.SunOvercast; s.HourFromClock = true; });
             for (int i = 0; i < 180 && SettingsService.Current.SunHour == GameSettings.SunOvercast; i++) yield return null;
-            Assert.That(SettingsService.Current.SunHour, Is.EqualTo(HourClock.HourAt(StreetExpression.LocalMinutes())), "As Outside: the light is the hour on the clock");
+            Assert.That(SettingsService.Current.SunHour, Is.EqualTo(StreetExpression.OutsideHour()), "As Outside: the light is the hour on the clock and the date");
             yield return Tap(kb.hKey);
             Assert.That(SettingsService.Current.HourFromClock, Is.False, "pressing H hands the light back to the player");
 

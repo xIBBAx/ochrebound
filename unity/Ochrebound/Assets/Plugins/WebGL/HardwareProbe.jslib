@@ -25,10 +25,24 @@ mergeInto(LibraryManager.library, {
     stringToUTF8(s, b, n);
     return b;
   },
+  // the title page remembers the walk: a place walked is kept in ochre.walked, which the title draws as thumbprints
+  OchreRememberWalked: function (idPtr) {
+    var id = UTF8ToString(idPtr);
+    try {
+      var a = JSON.parse(localStorage.getItem("ochre.walked") || "[]");
+      if (!Array.isArray(a)) a = [];
+      if (a.indexOf(id) < 0) { a.push(id); localStorage.setItem("ochre.walked", JSON.stringify(a)); }
+    } catch (e) { console.info("Ochrebound: the walk is not remembered in this browser (" + e + ")"); }
+  },
   // the player's own clock, minutes after midnight ("As outside": the hour follows it)
   OchreLocalMinutes: function () {
     var d = new Date();
     return d.getHours() * 60 + d.getMinutes();
+  },
+  // and the day of the year on that clock (1..366), for the season's day length
+  OchreLocalDay: function () {
+    var d = new Date(), j = new Date(d.getFullYear(), 0, 1);
+    return Math.floor((new Date(d.getFullYear(), d.getMonth(), d.getDate()) - j) / 86400000) + 1;
   },
   // render on every n-th display refresh (1 = every refresh)
   // (re-sent once a second by the governor: the engine resets the loop to every refresh when it starts its main loop or

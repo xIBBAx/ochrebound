@@ -134,6 +134,8 @@ namespace Ochrebound.Game.World
             float k = tier == QualityTier.Eco ? 0.55f : tier == QualityTier.LaptopCool ? 0.8f : tier == QualityTier.PainterlyHigh ? 1.15f : 1f;
             var em = ps.emission; em.enabled = true; em.rateOverTime = 10.4f * Strength * k;
             var mm = ps.main; mm.maxParticles = Mathf.RoundToInt(120 * Strength * k) + 12;
+            if (baseLife < 0f) baseLife = mm.startLifetimeMultiplier;
+            baseMax = mm.maxParticles; appliedLife = -1f;                        // the plume's hour is applied again on the next frame
             var nz = ps.noise; nz.octaveCount = tier >= QualityTier.Balanced ? 2 : 1;
         }
 
@@ -148,6 +150,21 @@ namespace Ochrebound.Game.World
             float lean = (0.05f + 0.16f * w.x) * gust;
             var f = ps.forceOverLifetime;
             f.x = new ParticleSystem.MinMaxCurve(lean * 0.7f, lean * 1.3f);
+            // the town's day in the plume (8 Dec 2026): the ovens are fired at first light and the supper fires at dusk, so
+            // the smoke rises fuller and taller then; the night's own thinning (NightOfTheBasin, the emission) is untouched,
+            // this only lengthens how long the smoke lives, eased like the light
+            var st = Ochrebound.Game.SettingsService.Current;
+            int hour = st != null ? st.SunHour : Ochrebound.Core.Settings.GameSettings.SunAfternoon;
+            float want = hour == Ochrebound.Core.Settings.GameSettings.SunMorning ? 1.3f : hour == Ochrebound.Core.Settings.GameSettings.SunDusk ? 1.12f : 1f;
+            hourLife += (want - hourLife) * (1f - Mathf.Exp(-Time.deltaTime * 0.8f));
+            if (Mathf.Abs(hourLife - appliedLife) > 0.004f)
+            {
+                appliedLife = hourLife;
+                var mm = ps.main; mm.startLifetimeMultiplier = baseLife * hourLife;
+                int cap = Mathf.RoundToInt(baseMax * hourLife) + 4;
+                if (mm.maxParticles < cap) mm.maxParticles = cap;
+            }
         }
+        float hourLife = 1f, appliedLife = 1f, baseLife = -1f; int baseMax;
     }
 }

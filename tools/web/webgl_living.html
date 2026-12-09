@@ -49,13 +49,31 @@
   /* ---- the title page ---- */
   #title { z-index: 3; overflow: hidden; background: var(--paper); transition: opacity 900ms var(--ease); }
   #folio { position: absolute; inset: 0; transform-origin: 62% 52%; animation: breathe 83s ease-in-out infinite alternate; }
-  #folio img, #wash { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+  #folio > .plane > #ink, #wash { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+  /* depth (8 Dec 2026): the folio as three planes that drift with the pointer; each plane is the drawing's own cover box
+     (the same box object-fit: cover gives #ink), and a plate inside it sits at its place in the drawing's pixels */
+  #folio > .plane { position: absolute; inset: 0; will-change: transform; }
+  #folio .plate { position: absolute; display: block; pointer-events: none; }
+  /* the ink planes multiply onto the paper beneath; the giant breathes and the clouds drift on the compositor */
+  #folio > .plane.ink { mix-blend-mode: multiply; }
+  #folio .plate.p-titan { animation: titan-breath 7.4s ease-in-out infinite; }
+  #folio .plate.p-clouds { animation: cloud-drift 150s ease-in-out infinite alternate; }
+  #folio[data-calm] .plate { animation: none; }
+  @keyframes titan-breath { 0%, 100% { transform: scaleY(1); } 42% { transform: scaleY(1.013); } }
+  @keyframes cloud-drift { from { transform: translate3d(-1.2%, 0, 0); } to { transform: translate3d(1.2%, 0, 0); } }
+  /* the walk remembered: the Field Ledger's thumbprint, pressed in once */
+  #folio .box.walk { z-index: 2; pointer-events: none; }
+  #folio img.walked { position: absolute; width: 3%; height: auto; transform: translate(-50%, -50%) rotate(var(--tilt)); opacity: .95;
+                      animation: press-in 1s var(--ease) both; }
+  #folio[data-calm] img.walked { animation: none; }
+  @keyframes press-in { from { opacity: 0; transform: translate(-50%, -50%) rotate(var(--tilt)) scale(1.3); } to { opacity: .95; transform: translate(-50%, -50%) rotate(var(--tilt)) scale(1); } }
+  #folio .box { position: absolute; left: 50%; top: 50%; width: max(100vw, calc(100vh * var(--ar, 1.7787))); aspect-ratio: var(--ar, 1.7787); transform: translate(-50%, -50%); }
   /* Frame 0 (29 Nov 2026): the drawing (3344 x 1880) takes ~120 ms to decode on the GPU, and a first frame that shows it
      waits for that decode (trace: first paint held to 527 ms); it stays out of the first frame and inks in once decoded */
   #ink { visibility: hidden; opacity: 0; transition: opacity 700ms var(--ease); }
   #ink.in { visibility: visible; opacity: 1; }
   #wash { pointer-events: none; }
-  @keyframes breathe { from { transform: scale(1.01) translate3d(-0.25%, 0.1%, 0) rotate(-0.06deg); } to { transform: scale(1.018) translate3d(0.25%, -0.15%, 0) rotate(0.06deg); } }
+  @keyframes breathe { from { transform: scale(1.02) translate3d(-0.25%, 0.1%, 0) rotate(-0.06deg); } to { transform: scale(1.028) translate3d(0.25%, -0.15%, 0) rotate(0.06deg); } }
   #shade { position: absolute; top: -10vh; left: -70vw; width: 70vw; height: 120vh; pointer-events: none; opacity: 0;
            background: radial-gradient(closest-side, rgba(42,27,18,.075), rgba(42,27,18,0)); animation: shade 70s linear infinite 6s; }
   @keyframes shade { 0% { transform: translateX(0); opacity: 0; } 8% { opacity: 1; } 40% { opacity: 1; } 46% { transform: translateX(170vw); opacity: 0; } 100% { transform: translateX(170vw); opacity: 0; } }
@@ -401,7 +419,7 @@
   }
   [hidden] { display: none !important; }
   @media (prefers-reduced-motion: reduce) {
-    #folio, #shade, .fibre { animation: none; }
+    #folio, #shade, .fibre, #folio .plate, #folio img.walked { animation: none; }
     .d, .gone .d { transition: opacity 150ms linear !important; transform: none !important; }
   }
 </style>
@@ -459,8 +477,12 @@
 })();</script>
 <div class="layer" id="game"><canvas id="cv" tabindex="0" aria-label="Ochrebound"></canvas></div>
 <div class="layer" id="title">
-  <div id="folio" aria-hidden="true">
-    <img id="ink" data-src="menu/folio.webp" alt="" decoding="async" fetchpriority="high">
+  <div id="folio" aria-hidden="true" data-depth="{&quot;size&quot;:[3344,1880],&quot;plates&quot;:{&quot;far&quot;:{&quot;file&quot;:&quot;folio_far.0ad98a8f2d.webp&quot;,&quot;box&quot;:[641,1,2703,1879],&quot;blend&quot;:&quot;normal&quot;},&quot;clouds&quot;:{&quot;file&quot;:&quot;folio_clouds.e0c6e45249.webp&quot;,&quot;box&quot;:[1479,1,1466,370],&quot;blend&quot;:&quot;multiply&quot;},&quot;titan&quot;:{&quot;file&quot;:&quot;folio_titan.4e6b388b05.webp&quot;,&quot;box&quot;:[1649,219,1695,441],&quot;blend&quot;:&quot;multiply&quot;,&quot;pivot&quot;:[0.6138,0.9478]},&quot;town&quot;:{&quot;file&quot;:&quot;folio_town.29c83f8d2d.webp&quot;,&quot;box&quot;:[651,576,2693,1304],&quot;blend&quot;:&quot;normal&quot;},&quot;near&quot;:{&quot;file&quot;:&quot;folio_near.a6857bb0df.webp&quot;,&quot;box&quot;:[1299,598,2045,1282],&quot;blend&quot;:&quot;normal&quot;}}}">
+    <div class="plane" id="pl-far"><img id="ink" data-src="menu/folio.webp" alt="" decoding="async" fetchpriority="high"></div>
+    <div class="plane" id="pl-clouds"></div>
+    <div class="plane" id="pl-titan"></div>
+    <div class="plane" id="pl-mid"></div>
+    <div class="plane" id="pl-near"></div>
     <canvas id="wash"></canvas>
     <div id="shade"></div>
   </div>
@@ -1438,6 +1460,7 @@
   }
   const drift = (el, on) => el.classList.toggle("gone", !on);
   async function leaveTitle(withBleed) {
+    if (window.__depthRest) window.__depthRest(true);   // the planes settle home before the colour bleeds into the drawing
     menuTheme(false);
     drift($("words"), false); drift($("story"), false);
     const assets = withBleed ? loadBleed() : null;
@@ -1877,7 +1900,12 @@
           // the five hours, then "As Outside" (5): the hour the player's own clock says (HourClock.cs keeps the same edges)
           const i = cyc([0, 1, 2, 3, 4, 5], opt.hour_clock ? 5 : (opt.sun_hour || 0), d);
           opt.hour_clock = i === 5 ? 1 : 0;
-          if (i === 5) { const n = new Date(), m = n.getHours() * 60 + n.getMinutes(); opt.sun_hour = m < 300 ? 4 : m < 540 ? 1 : m < 960 ? 0 : m < 1170 ? 2 : 4; }
+          if (i === 5) {   // HourClock.cs: the season's day length either side of 12:30
+            const n = new Date(), m = n.getHours() * 60 + n.getMinutes();
+            const day = Math.floor((new Date(n.getFullYear(), n.getMonth(), n.getDate()) - new Date(n.getFullYear(), 0, 1)) / 86400000) + 1;
+            const half = Math.floor(Math.round(720 + 150 * Math.cos(2 * Math.PI * (day - 172) / 365.25)) / 2), rise = 750 - half, set = 750 + half;
+            opt.sun_hour = m < rise - 30 ? 4 : m < rise + 150 ? 1 : m < set - 90 ? 0 : m < set + 40 ? 2 : 4;
+          }
           else opt.sun_hour = i;
         }],
       ["Basin Wind", "How briskly the air moves cloth, leaves, plumes and paper.", () => ["Still", "Gentle", "Brisk", "Mountain Gusts"][opt.wind_mood == null ? 1 : opt.wind_mood],
@@ -2281,6 +2309,94 @@
   // Frame 0 ends when the title's drawing is decoded and its type is loaded (the cover never blinks: 300 ms at least)
   const inked = $("ink").decode ? $("ink").decode().catch((e) => console.warn("Ochrebound: the title drawing did not decode: " + e)) : Promise.resolve();
   inked.then(() => $("ink").classList.add("in"));
+  // ---- depth (9 Dec 2026): the title folio as five planes (tools/art/folio_depth.py) ----
+  // far: the folio itself plus a patch; clouds and the sleeping giant: ink alone, multiplied onto the paper, so the clouds
+  // drift and he breathes while the paper grain stays put; the town and the near roofs: cut out. The pointer moves a
+  // critically damped camera (a spring, so it settles without a wobble); with no pointer for a few seconds the camera
+  // drifts on its own, very slowly. Plates load on the first mouse move, or after a few idle seconds on the title (not
+  // on a data-saving or slow connection), are swapped in only once decoded, and stacked at rest they ARE the folio.
+  // Reduced Motion: everything holds still. A hidden tab or a page past the title: the loop sleeps.
+  {
+    const folio = $("folio");
+    const AMP = { "pl-far": 0.0015, "pl-clouds": 0.001, "pl-titan": 0.0015, "pl-mid": 0.0045, "pl-near": 0.0095 };
+    const planes = Object.keys(AMP).map((id) => $(id));
+    let loading = false, ready = false, raf = 0, last = 0, lastMove = -1e9, px = 0, py = 0, quick = false;
+    const cam = { x: 0, y: 0, vx: 0, vy: 0 };
+    const live = () => !$("title").hidden && document.visibilityState === "visible";
+    const frame = (t) => {
+      raf = 0;
+      const calm = calmNow();
+      folio.toggleAttribute("data-calm", calm);
+      if (!ready || !live()) return;
+      const dt = Math.min(0.05, last ? (t - last) / 1000 : 0.016); last = t;
+      // the target: the pointer while it moves (and 6 s after), else a slow drift of its own (two unrelated periods)
+      let tx = 0, ty = 0;
+      if (!calm && !quick) {
+        if (t - lastMove < 6000) { tx = px; ty = py; }
+        else { const s = t / 1000; tx = 0.42 * Math.sin(s / 23.0) + 0.12 * Math.sin(s / 9.7 + 2.1); ty = 0.30 * Math.sin(s / 31.0 + 1.3); }
+      }
+      // critically damped spring: firm toward the pointer, softer for the drift, quick when leaving the title
+      const k = quick ? 140 : t - lastMove < 6000 ? 34 : 6, c = 2 * Math.sqrt(k);
+      cam.vx += (k * (tx - cam.x) - c * cam.vx) * dt; cam.vy += (k * (ty - cam.y) - c * cam.vy) * dt;
+      cam.x += cam.vx * dt; cam.y += cam.vy * dt;
+      for (const el of planes) { const a = AMP[el.id]; el.style.transform = `translate3d(${(-cam.x * a * 100).toFixed(3)}vw, ${(-cam.y * a * 35).toFixed(3)}vw, 0)`; }
+      const still = Math.abs(cam.x) < 0.0004 && Math.abs(cam.y) < 0.0004 && Math.abs(cam.vx) + Math.abs(cam.vy) < 0.001;
+      if (calm && still) return;                                      // Reduced Motion: at rest, and asleep
+      raf = requestAnimationFrame(frame);
+    };
+    const kick = () => { if (!raf) { last = 0; raf = requestAnimationFrame(frame); } };
+    window.__depthRest = (q) => { quick = !!q; kick(); };
+    document.addEventListener("visibilitychange", kick);
+    const load = () => {
+      if (loading) return; loading = true;
+      new Promise((res) => res(JSON.parse(folio.dataset.depth || "null"))).then((d) => {
+        if (!d) throw new Error("no plates");
+        const W = d.size[0], H = d.size[1];
+        const made = [["pl-far", "far"], ["pl-clouds", "clouds"], ["pl-titan", "titan"], ["pl-mid", "town"], ["pl-near", "near"]].map(([id, key]) => {
+          const p = d.plates[key], b = p.box;
+          // the plate classes are prefixed (p-titan): the loader already styles .titan
+          const box = document.createElement("div"); box.className = "box"; box.style.setProperty("--ar", String(W / H));
+          const im = new Image(); im.className = "plate p-" + key; im.alt = ""; im.decoding = "async"; im.src = "menu/" + p.file;
+          Object.assign(im.style, { left: 100 * b[0] / W + "%", top: 100 * b[1] / H + "%", width: 100 * b[2] / W + "%", height: 100 * b[3] / H + "%" });
+          if (p.blend === "multiply") $(id).classList.add("ink");
+          if (p.pivot) im.style.transformOrigin = 100 * p.pivot[0] + "% " + 100 * p.pivot[1] + "%";
+          box.appendChild(im); return [$(id), box, im];
+        });
+        return Promise.all(made.map(([, , im]) => im.decode())).then(() => { for (const [pl, box] of made) pl.appendChild(box); ready = true; folio.classList.add("deep"); kick(); });
+      }).catch((e) => console.info("Ochrebound: the title stays one plane (" + e + ")"));
+    };
+    window.addEventListener("pointermove", (e) => {
+      if (e.pointerType === "touch" || $("title").hidden) return;
+      if (!calmNow()) load();
+      px = Math.max(-1, Math.min(1, e.clientX / Math.max(1, innerWidth) * 2 - 1));
+      py = Math.max(-1, Math.min(1, e.clientY / Math.max(1, innerHeight) * 2 - 1));
+      lastMove = performance.now(); quick = false; kick();
+    }, { passive: true });
+    document.documentElement.addEventListener("mouseleave", () => { lastMove = -1e9; });
+    // a visitor who stays on the title sees it come alive without moving the mouse (never on a data-saving or slow line)
+    const conn = navigator.connection || {};
+    if (!conn.saveData && !/(^|-)2g|3g/.test(conn.effectiveType || ""))
+      setTimeout(() => { const go = () => { if (!calmNow() && !$("title").hidden) load(); }; if (window.requestIdleCallback) requestIdleCallback(go, { timeout: 3000 }); else go(); }, 4000);
+  }
+  // ---- the folio remembers the walk (9 Dec 2026) ----
+  // every place walked in the street (the game keeps them in ochre.walked) is pressed into the title drawing as the Field
+  // Ledger's own ochre thumbprint, on the plane its place belongs to, so it rides the depth with it. Nothing for a first
+  // visit; only the right-hand drawing, never the words.
+  {
+    const WALK = {   // place id: plane, x and y in the drawing (fractions), a tilt
+      bridge: ["pl-near", 0.488, 0.905, -8], lane: ["pl-near", 0.578, 0.872, 6], square: ["pl-near", 0.742, 0.802, -4],
+      door: ["pl-near", 0.868, 0.668, 10], steps: ["pl-near", 0.936, 0.505, -12], walled: ["pl-mid", 0.346, 0.700, 4],
+      parapet: ["pl-mid", 0.662, 0.478, -6], scar: ["pl-titan", 0.915, 0.272, 8] };   // on plain wall, pier and cliff, beside each place
+    let walked = [];
+    try { walked = JSON.parse(localStorage.getItem("ochre.walked") || "[]"); } catch (e) { console.info("Ochrebound: no walk remembered (" + e + ")"); }
+    if (Array.isArray(walked)) walked.filter((id) => WALK[id]).forEach((id, i) => {
+      const [pl, x, y, tilt] = WALK[id];
+      const box = document.createElement("div"); box.className = "box walk"; box.style.setProperty("--ar", String(3344 / 1880));
+      const im = new Image(); im.className = "walked"; im.alt = ""; im.decoding = "async"; im.src = "menu/thumbprint.164b663d56.png";
+      im.style.left = 100 * x + "%"; im.style.top = 100 * y + "%"; im.style.setProperty("--tilt", tilt + "deg"); im.style.animationDelay = (1.1 + 0.16 * i) + "s";
+      box.appendChild(im); $(pl).appendChild(box);
+    });
+  }
   Promise.all([document.fonts ? document.fonts.ready : null, inked])
     .then(() => {
       window.__titleReady = true; clearTimeout(window.__f0);

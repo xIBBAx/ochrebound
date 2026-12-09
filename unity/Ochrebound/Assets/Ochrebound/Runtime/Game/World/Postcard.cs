@@ -58,7 +58,7 @@ namespace Ochrebound.Game.World
             string where = null;
             if (Capture(out byte[] raw, out int w, out int h, marginStamp, stampCaption))
             {
-                string name = $"Ochrebound_postcard_{DateTime.Now:yyyyMMdd_HHmmss}.png";
+                string name = $"Ochrebound_{FileWords()}_{DateTime.Now:yyyyMMdd_HHmmss}.png";
                 LastSize = new Vector2Int(w, h);
 #if UNITY_WEBGL && !UNITY_EDITOR
                 try
@@ -104,6 +104,35 @@ namespace Ochrebound.Game.World
 
         /// <summary>The picture: the street camera rendered once into a temporary target, optionally framed inside a hand-inked
         /// parchment margin with a Cormorant district &amp; hour stamp, read back as RGB24 rows.</summary>
+        /// <summary>Where and when, for the file's name (8 Dec 2026): "The-High-Parapet_Night", so a folder of postcards reads
+        /// like a journal. Letters, digits and dashes only; "postcard" if the place is not known.</summary>
+        static string FileWords()
+        {
+            string place = null;
+            try
+            {
+                var cam = Camera.main;
+                if (cam != null) place = PlaceLedger.NearestPlaceTitle(cam.transform.position.x);
+            }
+            catch (Exception e) { Ochrebound.Core.Diag.Fallback("postcard place name", e); }
+            var st = SettingsService.Current;
+            string hour = SceneLighting.HourName(st != null ? st.SunHour : Ochrebound.Core.Settings.GameSettings.SunAfternoon);
+            var sb = new System.Text.StringBuilder(48);
+            void Put(string t)
+            {
+                if (string.IsNullOrEmpty(t)) return;
+                if (sb.Length > 0) sb.Append('_');
+                bool dash = false;
+                foreach (char c in t)
+                {
+                    if (char.IsLetterOrDigit(c) && c < 128) { if (dash && sb.Length > 0 && sb[sb.Length - 1] != '_') sb.Append('-'); sb.Append(c); dash = false; }
+                    else dash = true;
+                }
+            }
+            Put(place); Put(hour);
+            return sb.Length > 0 ? sb.ToString() : "postcard";
+        }
+
         static bool Capture(out byte[] raw, out int w, out int h, bool marginStamp = false, string stampCaption = null)
         {
             raw = null; w = h = 0;

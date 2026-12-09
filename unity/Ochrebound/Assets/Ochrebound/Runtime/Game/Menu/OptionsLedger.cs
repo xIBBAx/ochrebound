@@ -289,7 +289,7 @@ namespace Ochrebound.Game.Menu
                         int i = (s.HourFromClock ? 5 : Math.Max(0, Array.IndexOf(GameSettings.SunHours, s.SunHour))) + d;
                         i = (i % 6 + 6) % 6;
                         s.HourFromClock = i == 5;
-                        s.SunHour = i == 5 ? HourClock.HourAt(Ochrebound.Game.World.StreetExpression.LocalMinutes()) : GameSettings.SunHours[i];
+                        s.SunHour = i == 5 ? Ochrebound.Game.World.StreetExpression.OutsideHour() : GameSettings.SunHours[i];
                     }));
                 Add("Basin Wind", "How briskly the mountain air carries cloth, leaves and chimney smoke.",
                     () => Ochrebound.Game.World.GlobalWindField.MoodName(S.WindMood),

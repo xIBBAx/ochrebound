@@ -107,6 +107,19 @@ namespace Ochrebound.Game.World
         public void AskForAWish() { wishAsked = true; }
 
         LightFlicker[] lanternFlick;         // each lantern's flame (it sets the light every frame; the night scales it there)
+
+        // ---- the lamplighter (8 Dec 2026; docs/STORY.md: "Never named, always on time") ---------------------------------
+        // when night falls during play, the street's lanterns (and the pools and glows that are theirs) do not all brighten
+        // at once: they catch one after another along the street, from the left of the view eastward, at a walking
+        // lamplighter's pace, each with a small flare as the wick takes. Windows are the residents' own and are left alone.
+        const float RoundSpeed = 7f;         // metres of street a second
+        float[] lampX, poolX, glowX, lampR, poolR, glowR;
+        bool[] poolLamp, glowLamp;
+        float roundStart = -1f, roundFromX, roundToX, firstNightLook = -1f;
+        bool nightWasLow;
+        /// <summary>QA: lamplighter rounds walked since play began, and whether one is under way.</summary>
+        public int LampRounds { get; private set; }
+        public bool LampRoundRunning => roundStart >= 0f;
         float[] commaDayA;                   // the press's Comma's authored alphas (the night only ever scales them)
         SpriteRenderer[] retireSr, retireStill;
         float[] retireA, retireStillA;      // their authored alphas: by day exactly these (the night only ever scales them)
@@ -164,6 +177,13 @@ namespace Ochrebound.Game.World
             int nl = Lanterns != null ? Lanterns.Length : 0;
             lanternFlick = new LightFlicker[nl];
             for (int i = 0; i < nl; i++) if (Lanterns[i] != null) lanternFlick[i] = Lanterns[i].GetComponent<LightFlicker>();
+            lampX = new float[nl]; lampR = new float[nl];
+            for (int i = 0; i < nl; i++) { lampX[i] = Lanterns[i] != null ? Lanterns[i].transform.position.x : 0f; lampR[i] = 1f; }
+            int nPool = Pools != null ? Pools.Length : 0, nGlow = Glows != null ? Glows.Length : 0;
+            poolX = new float[nPool]; poolR = new float[nPool]; poolLamp = new bool[nPool];
+            glowX = new float[nGlow]; glowR = new float[nGlow]; glowLamp = new bool[nGlow];
+            for (int i = 0; i < nPool; i++) { poolR[i] = 1f; if (Pools[i] == null) continue; poolX[i] = Pools[i].transform.position.x; poolLamp[i] = NearALantern(poolX[i]); }
+            for (int i = 0; i < nGlow; i++) { glowR[i] = 1f; if (Glows[i] == null) continue; glowX[i] = Glows[i].bounds.center.x; glowLamp[i] = NearALantern(glowX[i]); }
             int nc = CommaDay != null ? CommaDay.Length : 0;
             commaDayA = new float[nc];
             for (int i = 0; i < nc; i++) commaDayA[i] = CommaDay[i] != null ? CommaDay[i].color.a : 1f;
@@ -313,7 +333,12 @@ namespace Ochrebound.Game.World
             float w = SceneLighting.Night;
             float st = VistaOverlookZone.Instance != null && VistaOverlookZone.Instance.OnParapet ? 0f : 1f;
             bool streetChanged = st != street; street = st;
-            Apply(w, streetChanged);
+            // the lamps' own weight: the night, or the dusk (lamps are lit when the light goes amber; about half their night
+            // glow then, a little under an overcast sky, none in the morning or the golden afternoon)
+            float lamp = Mathf.Max(w, Mathf.Clamp01((SceneLighting.Hearth - 1.05f) / 0.5f) * 0.45f);
+            bool round = LampRound(lamp, LiveClock.Time, SettingsService.Current != null && SettingsService.Current.ReducedMotion);
+            if (round || Mathf.Abs(lamp - lastLamp) > 0.001f || (lamp == 0f && lastLamp != 0f)) ApplyLanterns(lamp);
+            Apply(w, streetChanged || round);
             if (streetChanged && Glows != null && w <= 0.002f) for (int i = 0; i < Glows.Length; i++) Alpha(Glows[i], 0f);
             float now = LiveClock.Time;
             bool calm = SettingsService.Current != null && SettingsService.Current.ReducedMotion;
@@ -392,15 +417,8 @@ namespace Ochrebound.Game.World
                 for (int i = 0; i < Pools.Length; i++)
                     if (Pools[i] != null)
                     {
-                        Pools[i].intensity = PoolIntensity[i] * w * street * Life(PoolGroup, i);
+                        Pools[i].intensity = PoolIntensity[i] * w * street * Life(PoolGroup, i) * poolR[i];
                         bool on = w * street > 0.002f; if (Pools[i].enabled != on) Pools[i].enabled = on;
-                    }
-            if (lanternFlick != null)
-                for (int i = 0; i < lanternFlick.Length; i++)
-                    if (lanternFlick[i] != null)
-                    {   // exactly 1 by day (w 0)
-                        lanternFlick[i].NightGain = w <= 0f ? 1f : 1f + (LanternNightGain - 1f) * w;
-                        lanternFlick[i].NightReach = w <= 0f ? 1f : 1f + (LanternNightReach - 1f) * w;
                     }
             if (w <= 0.002f && Glows != null) for (int i = 0; i < Glows.Length; i++) Alpha(Glows[i], 0f);
             if (Shades != null) for (int i = 0; i < Shades.Length; i++) Alpha(Shades[i], ShadeAlpha[i] * w);
@@ -467,6 +485,78 @@ namespace Ochrebound.Game.World
             }
         }
 
+        float lastLamp = -1f;
+        void ApplyLanterns(float lamp)
+        {
+            lastLamp = lamp;
+            if (lanternFlick == null) return;
+            for (int i = 0; i < lanternFlick.Length; i++)
+                if (lanternFlick[i] != null)
+                {   // exactly 1 in the morning and the golden afternoon (lamp 0)
+                    float lw = lamp * (lampR != null && i < lampR.Length ? lampR[i] : 1f);
+                    lanternFlick[i].NightGain = lw <= 0f ? 1f : 1f + (LanternNightGain - 1f) * lw;
+                    lanternFlick[i].NightReach = lw <= 0f ? 1f : 1f + (LanternNightReach - 1f) * Mathf.Min(1f, lw);
+                }
+        }
+
+        bool NearALantern(float x)
+        {
+            if (lampX == null) return false;
+            for (int k = 0; k < lampX.Length; k++) if (Lanterns[k] != null && Mathf.Abs(lampX[k] - x) < 1.5f) return true;
+            return false;
+        }
+
+        /// <summary>A lamp's share of the night a moment u (s) after the lamplighter reached it: nothing before, the wick
+        /// taking in a third of a second with a flare of a quarter more light, settled by 1.2 s.</summary>
+        static float Catch(float u)
+        {
+            if (u <= 0f) return 0f;
+            if (u >= 1.2f) return 1f;
+            float t = Mathf.Clamp01(u / 0.35f), taking = t * t * (3f - 2f * t);
+            float d = (u - 0.45f) / 0.25f;
+            return taking * (1f + 0.25f * Mathf.Exp(-d * d));
+        }
+
+        /// <summary>The lamplighter's round: starts when the night begins to fall during play (never on a street that loads
+        /// already in the night, never under Reduced Motion), walks the street, and ends with every lamp at its full share.
+        /// True while it changes the lights (the night is then applied every frame).</summary>
+        bool LampRound(float w, float now, bool calm)
+        {
+            if (lampR == null) return false;
+            if (firstNightLook < 0f) { firstNightLook = now; nightWasLow = w < 0.03f; }
+            if (w < 0.03f) { nightWasLow = true; return EndRound(); }
+            if (calm) return EndRound();
+            if (nightWasLow && roundStart < 0f)
+            {
+                nightWasLow = false;
+                var cam = Camera.main;
+                float half = cam != null ? cam.orthographicSize * cam.aspect : 0f;
+                roundFromX = cam != null ? cam.transform.position.x - half - 1f : float.MinValue;
+                // only the lamps in view are lit one by one; those beyond it are already lit when you get there
+                roundToX = cam != null ? cam.transform.position.x + half + 1f : float.MinValue;
+                roundStart = now; LampRounds++;
+                Debug.Log("[Ochrebound] night: the lamplighter's round, one lamp after another along the street");
+            }
+            if (roundStart < 0f) return false;
+            float front = roundFromX + (now - roundStart) * RoundSpeed;
+            bool done = true;
+            for (int i = 0; i < lampR.Length; i++) { float u = lampX[i] > roundToX ? 9f : (front - lampX[i]) / RoundSpeed; lampR[i] = Catch(u); done &= u >= 1.2f; }
+            for (int i = 0; i < poolR.Length; i++) { if (!poolLamp[i]) continue; float u = poolX[i] > roundToX ? 9f : (front - poolX[i]) / RoundSpeed; poolR[i] = Catch(u); done &= u >= 1.2f; }
+            for (int i = 0; i < glowR.Length; i++) { if (!glowLamp[i]) continue; float u = glowX[i] > roundToX ? 9f : (front - glowX[i]) / RoundSpeed; glowR[i] = Catch(u); done &= u >= 1.2f; }
+            if (done) EndRound();
+            return true;
+        }
+
+        bool EndRound()
+        {
+            if (roundStart < 0f) return false;
+            roundStart = -1f;
+            for (int i = 0; i < lampR.Length; i++) lampR[i] = 1f;
+            for (int i = 0; i < poolR.Length; i++) poolR[i] = 1f;
+            for (int i = 0; i < glowR.Length; i++) glowR[i] = 1f;
+            return true;
+        }
+
         float Life(int[] groups, int i) => groups != null && i < groups.Length && groupLife != null && groups[i] >= 0 && groups[i] < groupLife.Length ? groupLife[groups[i]] : 1f;
 
         /// <summary>Life behind the windows (round 2): now and then someone crosses in front of the lamp (the window dims
@@ -499,11 +589,11 @@ namespace Ochrebound.Game.World
                 float ph = GlowPhase != null && i < GlowPhase.Length ? GlowPhase[i] : i * 1.618f;
                 int k = Mathf.RoundToInt(ph / 1.618f);
                 float f = calm ? 1f : 0.90f + 0.06f * Mathf.Sin(now * (2.1f + 0.37f * (k % 5)) + ph) + 0.04f * Mathf.Sin(now * (5.3f + 0.6f * (k % 3)) + ph * 2.3f);
-                Alpha(Glows[i], GlowAlpha[i] * w * f * street * Life(GlowGroup, i));
+                Alpha(Glows[i], GlowAlpha[i] * w * f * street * Life(GlowGroup, i) * glowR[i]);
             }
             if (Pools != null && w * street > 0.002f)
                 for (int i = 0; i < Pools.Length; i++)
-                    if (Pools[i] != null) Pools[i].intensity = PoolIntensity[i] * w * street * Life(PoolGroup, i);
+                    if (Pools[i] != null) Pools[i].intensity = PoolIntensity[i] * w * street * Life(PoolGroup, i) * poolR[i];
         }
 
         void Shooting(float w, float now, bool calm)

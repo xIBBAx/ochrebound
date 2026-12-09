@@ -9,7 +9,10 @@ case "$1" in
   setup) U run --no-tail --timeout 2300 --log-file 'D:\ochrebound\unity\Ochrebound\Logs\setup.log' "$P" -- -executeMethod Ochrebound.EditorTools.ProjectSetup.Run
          grep -E 'error CS|Ochrebound|Exception' $L/setup.log | cut -c1-220 | sort -u | head -40 ;;
   test)  M=$([ "$2" = play ] && echo PlayMode || echo EditMode)
+         # a run that cannot compile writes no results: the last run's file must never be read as this one's (9 Dec 2026)
+         rm -f "$L/$2.xml"
          U test --mode $M -o "D:\\ochrebound\\unity\\Ochrebound\\Logs\\$2.xml" "$P"
+         [ -s "$L/$2.xml" ] || { echo "{'testcasecount': '0', 'passed': '0', 'failed': '1', 'skipped': '0'}"; echo "FAILED no test results were written (the scripts did not compile, or Unity did not run): see $L/Editor.log"; grep -h "error CS" "$L"/Editor.log 2>/dev/null | sort -u | head -5; exit 1; }
          python3 - "$L/$2.xml" <<'PY'
 import sys, xml.etree.ElementTree as E
 r = E.parse(sys.argv[1]).getroot()

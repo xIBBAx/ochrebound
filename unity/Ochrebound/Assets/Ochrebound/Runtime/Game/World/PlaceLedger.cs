@@ -213,8 +213,22 @@ namespace Ochrebound.Game.World
             if (cardCanvas.enabled != live) cardCanvas.enabled = live;
         }
 
+#if UNITY_WEBGL && !UNITY_EDITOR
+        [System.Runtime.InteropServices.DllImport("__Internal")] static extern void OchreRememberWalked(string id);
+#endif
+        /// <summary>The title page remembers the walk (9 Dec 2026): each place walked is kept in the browser (ochre.walked),
+        /// and the title drawing shows it as the ledger's thumbprint. Only the web build has a title page to tell.</summary>
+        static void RememberWalked(string id)
+        {
+#if UNITY_WEBGL && !UNITY_EDITOR
+            if (LaunchArgs.Automated) return;
+            try { OchreRememberWalked(id); } catch (System.Exception e) { Ochrebound.Core.Diag.Fallback("the walk for the title page", e); }
+#endif
+        }
+
         void Show(Place p, float now)
         {
+            if (!p.Seen) RememberWalked(p.Id);
             current = p; shownAt = now; p.Seen = true; p.LeftAt = -1f;
             nameText.text = p.Name; lineText.text = p.Line;
             nameText.ForceMeshUpdate(); lineText.ForceMeshUpdate();

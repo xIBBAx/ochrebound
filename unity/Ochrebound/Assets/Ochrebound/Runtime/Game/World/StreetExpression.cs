@@ -121,7 +121,19 @@ namespace Ochrebound.Game.World
 
 #if UNITY_WEBGL && !UNITY_EDITOR
         [System.Runtime.InteropServices.DllImport("__Internal")] static extern int OchreLocalMinutes();
+        [System.Runtime.InteropServices.DllImport("__Internal")] static extern int OchreLocalDay();
 #endif
+        /// <summary>The day of the year on the player's own clock (1..366).</summary>
+        public static int LocalDay()
+        {
+#if UNITY_WEBGL && !UNITY_EDITOR
+            try { return OchreLocalDay(); } catch (System.Exception e) { Ochrebound.Core.Diag.Fallback("local date", e); }
+#endif
+            return System.DateTime.Now.DayOfYear;
+        }
+
+        /// <summary>The quarter's hour that matches the player's clock and date right now.</summary>
+        public static int OutsideHour() => HourClock.HourAt(LocalMinutes(), LocalDay());
         /// <summary>Minutes after midnight on the player's own clock (the browser's, on the web: the engine's DateTime.Now is
         /// UTC there).</summary>
         public static int LocalMinutes()
@@ -143,7 +155,7 @@ namespace Ochrebound.Game.World
             clockCheck += Time.unscaledDeltaTime;
             if (clockCheck < 1f) return;
             clockCheck = 0f;
-            int want = HourClock.HourAt(LocalMinutes());
+            int want = OutsideHour();
             if (want == s.SunHour) return;
             SettingsService.Set(x => x.SunHour = want);
             Debug.Log($"[Ochrebound] hour of the quarter follows the clock: {SceneLighting.HourName(want)}");
