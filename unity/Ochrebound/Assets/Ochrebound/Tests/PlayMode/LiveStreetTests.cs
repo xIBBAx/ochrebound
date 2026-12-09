@@ -1989,5 +1989,70 @@ namespace Ochrebound.Tests
             Assert.That(FieldLedger.Notes.Count, Is.EqualTo(8), "eight notes: four rows of two");
             yield return Tap(kb.escapeKey); yield return Frames(30);
         }
+
+        /// <summary>(9 Dec 2026) Smooth pages: each is its true line with one phrase wrong and no print; E reads it, and only once
+        /// the true line has been read at its own place does E on its open slip check it: struck in rubric, the true words
+        /// beside, the print pressed onto the slip and onto the sheet lying on the paving, where it stays.</summary>
+        [UnityTest]
+        public IEnumerator ASmoothPageIsCheckedOnlyAgainstItsTrueWords()
+        {
+            yield return Street(9.55f);
+            yield return MenuThenWander();
+            var insp = StreetInspections.Instance;
+            Assert.That(insp, Is.Not.Null, "StreetInspections boots on the live street");
+            Assert.That(StreetInspections.SmoothTotal, Is.EqualTo(3), "three smooth pages in the street");
+            foreach (var site in insp.Sites)
+            {
+                if (!site.Smooth) continue;
+                var src = insp.Sites.Find(x => x.Id == site.Source);
+                Assert.That(src, Is.Not.Null, $"{site.Id} copies a real place's line");
+                Assert.That(site.Note, Is.Not.EqualTo(src.Note), $"{site.Id} is a copy with something wrong");
+                Assert.That(site.Note.Replace(site.Wrong, site.Right), Is.EqualTo(src.Note), $"{site.Id} differs from its true line by exactly its one phrase");
+                var sheet = GameObject.Find($"Smooth page ({site.Id})");
+                Assert.That(sheet, Is.Not.Null, $"{site.Id} lies in the street");
+                Assert.That(sheet.transform.position.y, Is.EqualTo(Ground(site.X, Kids().ishia)).Within(0.02f), $"{site.Id} lies on the paving, not in or above it");
+            }
+            var page = insp.Sites.Find(x => x.Id == "copy_lintel");
+            yield return Frames(30);
+            yield return Tap(kb.eKey); yield return Frames(15);
+            Assert.That(StreetInspections.Showing, Is.EqualTo("copy_lintel"), "E reads the smooth page");
+            Assert.That(insp.CanCheck(page), Is.False, "the lintel's true words have not been read yet");
+            yield return Tap(kb.eKey); yield return Frames(15);
+            Assert.That(page.Checked, Is.False, "with nothing true to check it against, E only closes the slip");
+            Assert.That(StreetInspections.Showing, Is.Null, "the slip closed");
+
+            var (ishia, kai) = Kids();
+            ishia.Teleport(new Vector2(13.70f, Ground(13.70f, ishia))); kai.Teleport(new Vector2(12.6f, Ground(12.6f, kai)));
+            yield return Frames(60);
+            yield return Tap(kb.eKey); yield return Frames(15);
+            Assert.That(StreetInspections.Showing, Is.EqualTo("door"), "E reads the lintel at the Door of the Kiln");
+            Assert.That(insp.CanCheck(page), Is.True, "the true words are read");
+
+            ishia.Teleport(new Vector2(9.55f, Ground(9.55f, ishia))); kai.Teleport(new Vector2(8.4f, Ground(8.4f, kai)));
+            yield return Frames(60);
+            yield return Tap(kb.eKey); yield return Frames(15);
+            Assert.That(StreetInspections.Showing, Is.EqualTo("copy_lintel"), "back at the smooth page");
+            yield return Tap(kb.eKey); yield return Frames(45);
+            Assert.That(page.Checked, Is.True, "E on the open slip checks it");
+            Assert.That(StreetInspections.SmoothChecked, Is.EqualTo(1), "one of three checked");
+            Assert.That(StreetInspections.Showing, Is.EqualTo("copy_lintel"), "the slip stays open, struck and corrected");
+            var body = System.Array.Find(Object.FindObjectsByType<TextMeshProUGUI>(FindObjectsSortMode.None), t => t.name == "Body" && t.transform.parent != null && t.transform.parent.name == "Slip");
+            Assert.That(body, Is.Not.Null, "the slip's body");
+            StringAssert.Contains("<s>from the world</s> for the world", body.text, "the wrong words struck, the true ones beside them");
+            var print = GameObject.Find("Smooth page (copy_lintel)").transform.Find("paper/print").GetComponent<SpriteRenderer>();
+            Assert.That(print.color.a, Is.GreaterThan(0.85f), "Ishia's print is pressed onto the sheet in the street");
+            Assert.That(insp.Check(page), Is.False, "a page is checked once");
+            // where they come from: a sheet let go above the view falls, gliding side to side on the wind
+            int drifted = StreetInspections.PagesDrifted;
+            insp.DropPage();
+            var from = StreetInspections.FallingAt;
+            float minX = from.x, maxX = from.x;
+            for (float k = 0f; k < 2.4f; k += Time.deltaTime) { var at = StreetInspections.FallingAt; minX = Mathf.Min(minX, at.x); maxX = Mathf.Max(maxX, at.x); yield return null; }
+            Assert.That(StreetInspections.PagesDrifted, Is.EqualTo(drifted + 1), "one more sheet let go");
+            Assert.That(StreetInspections.PageFalling, Is.True, "still falling after 2.4 s");
+            Assert.That(StreetInspections.FallingAt.y, Is.LessThan(from.y - 0.8f), "it falls");
+            Assert.That(maxX - minX, Is.GreaterThan(0.3f), "it glides side to side as it falls, never straight down");
+            yield return Tap(kb.escapeKey); yield return Frames(30);
+        }
     }
 }

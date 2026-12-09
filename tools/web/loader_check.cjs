@@ -18,6 +18,13 @@ const { chromium } = require('playwright-core');
 const fs = require('fs'), path = require('path'), os = require('os');
 const [url, outDir] = process.argv.slice(2);
 if (!url || !outDir) { console.error('usage: node loader_check.cjs URL OUTDIR'); process.exit(2); }
+// the live site hides its console and its test switches from visitors (9 Dec 2026); this machine's test key (outside the
+// repo, module ochre-qa on NODE_PATH) opens them. A local preview needs none. Without the key a live check would watch a
+// silent console and pass for nothing, so it refuses to run.
+let qa = null;
+try { qa = require('ochre-qa'); } catch (e) { console.warn('loader_check: no test key on this machine (' + (e.code || e) + ')'); }
+if (qa) qa.patch(chromium);
+else if (!/^https?:\/\/(127\.0\.0\.1|localhost)[:/]/.test(url)) { console.error('loader_check: the live site needs the test key (module ochre-qa)'); process.exit(2); }
 fs.mkdirSync(outDir, { recursive: true });
 const results = [];
 const check = (name, ok, seen) => { results.push({ name, ok: !!ok, seen }); console.log(`${ok ? 'PASS' : 'FAIL'} ${name}${ok ? '' : ' :: ' + JSON.stringify(seen).slice(0, 600)}`); };

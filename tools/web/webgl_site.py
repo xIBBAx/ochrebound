@@ -145,6 +145,57 @@ def check_font_coverage(html: str, fonts_dir: Path):
                          + " -> add them to TEXT_SET in tools/web/brand.py and rebuild the subsets")
 
 
+# ---- the page keeps its own counsel (9 Dec 2026) ----
+# A visitor's browser gets the page without its workings: every inline script and style minified with no comments, no
+# HTML comments, and none of the source-only files that sit beside the page's art in tools/web/menu. The build stops if
+# any word that would name the tools, the people or the dates behind the page is still in what ships.
+ESBUILD = Path("/mnt/d/ochrebound-tools/esbuild/node_modules/.bin/esbuild")
+SOURCE_ONLY = ("acrobat.js", "acrobat.json", "layers.json", "tricks.json", "runner.json", "tiers.js", "wordmark.png",
+               "postcard_mark.png", "runner.png", "runner_ready.png", "swift.png", "arches.png", "titan_haze.png")
+TELLS = ("Gemini", "ChatGPT", "Nano Banana", "Claude", "Codex", "Antigravity", "Mixamo", "Blender", "owner", " Nov 2026",
+         " Dec 2026", "Oct 2026", "tools/art", "tools/web", "ArtDirection", "D:\\", "/mnt/")
+
+
+def minify(src: str, loader: str) -> str:
+    import subprocess
+    if not ESBUILD.is_file():
+        raise SystemExit(f"{ESBUILD} is missing: npm i esbuild@0.24.2 in {ESBUILD.parents[2]} (the page ships minified)")
+    r = subprocess.run([str(ESBUILD), f"--loader={loader}", "--minify", "--legal-comments=none", "--charset=utf8",
+                        "--log-level=error"], input=src.encode("utf-8"), capture_output=True)
+    if r.returncode:
+        raise SystemExit(f"the page's {loader} did not minify: {r.stderr.decode('utf-8', 'replace')[:600]}")
+    return r.stdout.decode("utf-8").strip()
+
+
+def seal(html: str) -> str:
+    def js(m):
+        attrs, body = m.group(1), m.group(2)
+        if "src=" in attrs or not body.strip():
+            return m.group(0)
+        return f"<script{attrs}>{minify(body, 'js')}</script>"
+    html = re.sub(r"<script([^>]*)>([\s\S]*?)</script>", js, html)
+    html = re.sub(r"<style([^>]*)>([\s\S]*?)</style>", lambda m: f"<style{m.group(1)}>{minify(m.group(2), 'css')}</style>", html)
+    parts = re.split(r"(<script[\s\S]*?</script>|<style[\s\S]*?</style>)", html)
+    html = "".join(p if p.startswith(("<script", "<style")) else re.sub(r"<!--[\s\S]*?-->", "", p) for p in parts)
+    left = [t for t in TELLS if t in html]
+    if left:
+        raise SystemExit(f"the sealed page still names {left}")
+    return html
+
+
+def drop_source_only(out: Path, html: str):
+    for name in SOURCE_ONLY:
+        if f"menu/{name}" in html:
+            raise SystemExit(f"the page loads menu/{name}, which is listed as source-only")
+        f = out / "menu" / name
+        if f.is_file():
+            f.unlink()
+    for f in (out / "menu").glob("tricks.*.css"):                # its generator's banner comment
+        t = f.read_text(encoding="utf-8")
+        if t.startswith("/*"):
+            f.write_text(t[t.index("*/") + 2:].lstrip(), encoding="utf-8")
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--build", default="/mnt/d/ochrebound-web/Ochrebound/Builds/WebGL")
@@ -331,6 +382,8 @@ def main():
     html = html.replace("<!--CFBEACON-->", beacon)
     if a.private:
         html = html.replace('<meta charset="utf-8">', '<meta charset="utf-8">\n<meta name="robots" content="noindex, nofollow">', 1)
+    html = seal(html)
+    drop_source_only(out, html)
     (out / "index.html").write_text(html, encoding="utf-8", newline="\n")
     inline_hashes = [
         f"'sha256-{base64.b64encode(hashlib.sha256(body.encode('utf-8')).digest()).decode('ascii')}'"

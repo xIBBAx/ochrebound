@@ -18,7 +18,7 @@ The check is layered so that it catches phones and tablets without ever catching
 3. **The user agent.** Known phone and tablet signatures.
 4. **iPads in disguise.** iPadOS asks for desktop pages by default and reports itself as a Mac, so a "Mac" with touch points is treated as a tablet.
 
-A Windows laptop with a touch screen still has a trackpad, which counts as a fine pointer, so it passes straight through. On a phone, the card offers to copy or share the link for later, in both orientations, with nothing heavy downloaded. Developers can open `?force-desktop=1` to bypass the gate for testing; it works only from the address bar.
+A Windows laptop with a touch screen still has a trackpad, which counts as a fine pointer, so it passes straight through. On a phone, the card offers to copy or share the link for later, in both orientations, with nothing heavy downloaded. The page's test switches, the phone override among them, answer only in the developer's own test browser. For everyone else the page drops them from the address before anything reads it, keeps its console quiet, and lets nothing on the title be selected, dragged out or saved from a menu.
 
 <Note>
   Twelve live checks across handheld viewports confirm the gate shows on the first frame and that no `.wasm` or `.data` file is requested.

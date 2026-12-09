@@ -423,6 +423,7 @@ Lightweight, environmental and all within the approved Stage 0 scope. No dialogu
 | --- | --- | --- |
 | Ochre thumbprints on bridge posts; one pair, large and small, on the First Pillar's door frame | Bridges, Pillar | The thumbprint motif; the final reveal |
 | Notice board with a smooth page stamped `UNCHECKED · NO PRINT` | Market terrace | Smooth pages, the Copyhouse threat |
+| Three smooth pages lying in the live street, each its true line with one phrase wrong; checkable only once the original has been read, then struck, corrected and printed (9 Dec 2026) | Before the Door of the Kiln, before the bakery oven, past the Unfinished Atlas | Rule 3, the thumbprint as human review, the oath kept |
 | Hesper tapping planks and chalking ticks | Main bridge, background | Rule 3: check before you trust |
 | Orrin pulling the press lever; fresh notices pegged to dry | Presshouse window | The press, the printed notice on the Pillar |
 | Comma asleep on a drafting table; wakes, stretches, moves to a sunbeam | Drafting tower ledge | Humour, the town's superstition about smooth pages |

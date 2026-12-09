@@ -23,7 +23,7 @@ namespace Ochrebound.Game.World
     /// and fade where it is. Zero audio changes; allocation-free per frame.
     /// </summary>
     [DefaultExecutionOrder(-30)]
-    public sealed class StreetInspections : MonoBehaviour
+    public sealed partial class StreetInspections : MonoBehaviour
     {
         public static StreetInspections Instance { get; private set; }
 
@@ -41,6 +41,11 @@ namespace Ochrebound.Game.World
             public SpriteRenderer CueHalo;
             public float CueAlpha;
             public int Inspected;
+            /// <summary>A smooth page (9 Dec 2026, StreetInspections.SmoothPages.cs): a Copyhouse copy of <see cref="Source"/>'s
+            /// line with one phrase wrong, checkable only once the true line has been read.</summary>
+            public bool Smooth, Checked;
+            public string Source, Wrong, Right, Unread, KaiChecked;
+            public float CheckedAt = -1f;
         }
 
         public readonly List<Site> Sites = new List<Site>();
@@ -58,6 +63,8 @@ namespace Ochrebound.Game.World
         CanvasGroup slipGroup;
         RectTransform slipRt;
         TextMeshProUGUI slipTitle, slipBody, slipHint, slipAside;
+        RawImage slipSeal;
+        TMP_FontAsset slipUpright, slipItalic;
         /// <summary>QA: how many slips have carried an aside from Kai.</summary>
         public static int KaiAsides { get; private set; }
         Site shownSite;
@@ -103,6 +110,7 @@ namespace Ochrebound.Game.World
             Instance = this;
             var style = MenuStyle.Load();
             BuildSites(style);
+            BuildSmoothPages();
             BuildSlip(style);
             BuildArchResonance();
             SettingsService.Changed += OnSettingsDomains;
@@ -133,6 +141,7 @@ namespace Ochrebound.Game.World
                 if (Sites[0].Cue != null) Sites[0].Cue.transform.position = new Vector3(Sites[0].CuePos.x, Sites[0].CuePos.y, 0f);
                 if (Sites[0].CueHalo != null) Sites[0].CueHalo.transform.position = new Vector3(Sites[0].CuePos.x, Sites[0].CuePos.y, 0f);
             }
+            PlaceSheets();
         }
 
         void OnDestroy()
@@ -145,34 +154,15 @@ namespace Ochrebound.Game.World
             if (Instance == this) Instance = null;
         }
 
+        MenuStyle siteStyle;
+        Sprite siteHalo;
+
         void BuildSites(MenuStyle style)
         {
-            var haloSp = SoftGlowSprite(64);
+            siteStyle = style;
+            siteHalo = SoftGlowSprite(64);
             void Add(string id, string title, string note, float x, float reach, Vector2 cuePos, string night = null, string kaiDay = null, string kaiNight = null)
-            {
-                var s = new Site { Id = id, Title = title, Note = note, NightNote = night, X = x, Reach = reach, CuePos = cuePos, KaiNote = kaiDay, KaiNight = kaiNight };
-                var hGo = new GameObject($"E halo ({id})"); hGo.transform.SetParent(transform, false);
-                hGo.transform.position = new Vector3(cuePos.x, cuePos.y, 0f);
-                hGo.transform.localScale = new Vector3(0.32f, 0.32f, 1f);
-                var hsr = hGo.AddComponent<SpriteRenderer>();
-                hsr.sprite = haloSp; hsr.sortingOrder = 11; hsr.color = new Color(0.985f, 0.953f, 0.886f, 0f); hsr.enabled = false;
-                s.CueHalo = hsr;
-
-                var gGo = new GameObject($"E glyph ({id})"); gGo.transform.SetParent(transform, false);
-                var tmp = gGo.AddComponent<TextMeshPro>();
-                tmp.rectTransform.sizeDelta = new Vector2(2f, 2f);
-                gGo.transform.position = new Vector3(cuePos.x, cuePos.y, 0f);
-                if (style != null && style.Serif != null) tmp.font = style.Serif;
-                tmp.text = "E"; tmp.fontSize = 2f; tmp.alignment = TextAlignmentOptions.Center;
-                tmp.textWrappingMode = TextWrappingModes.NoWrap;
-                tmp.color = new Color(0.165f, 0.106f, 0.071f, 0f); tmp.sortingOrder = 12;
-                tmp.ForceMeshUpdate();
-                float h = tmp.textBounds.size.y;
-                if (h > 1e-4f) gGo.transform.localScale = Vector3.one * (0.20f / h);
-                tmp.enabled = false;
-                s.Cue = tmp;
-                Sites.Add(s);
-            }
+                => AddSite(id, title, note, x, reach, cuePos, night, kaiDay, kaiNight);
 
             Add("press", "THE PRESSHOUSE",
                 "Fresh sheets warming beside the platen. Comma sleeps on whichever page matters most.",
@@ -217,6 +207,33 @@ namespace Ochrebound.Game.World
                 "I checked again. Still humming.");
         }
 
+        void AddSite(string id, string title, string note, float x, float reach, Vector2 cuePos, string night = null, string kaiDay = null, string kaiNight = null)
+        {
+            var style = siteStyle; var haloSp = siteHalo;
+            var s = new Site { Id = id, Title = title, Note = note, NightNote = night, X = x, Reach = reach, CuePos = cuePos, KaiNote = kaiDay, KaiNight = kaiNight };
+            var hGo = new GameObject($"E halo ({id})"); hGo.transform.SetParent(transform, false);
+            hGo.transform.position = new Vector3(cuePos.x, cuePos.y, 0f);
+            hGo.transform.localScale = new Vector3(0.32f, 0.32f, 1f);
+            var hsr = hGo.AddComponent<SpriteRenderer>();
+            hsr.sprite = haloSp; hsr.sortingOrder = 11; hsr.color = new Color(0.985f, 0.953f, 0.886f, 0f); hsr.enabled = false;
+            s.CueHalo = hsr;
+
+            var gGo = new GameObject($"E glyph ({id})"); gGo.transform.SetParent(transform, false);
+            var tmp = gGo.AddComponent<TextMeshPro>();
+            tmp.rectTransform.sizeDelta = new Vector2(2f, 2f);
+            gGo.transform.position = new Vector3(cuePos.x, cuePos.y, 0f);
+            if (style != null && style.Serif != null) tmp.font = style.Serif;
+            tmp.text = "E"; tmp.fontSize = 2f; tmp.alignment = TextAlignmentOptions.Center;
+            tmp.textWrappingMode = TextWrappingModes.NoWrap;
+            tmp.color = new Color(0.165f, 0.106f, 0.071f, 0f); tmp.sortingOrder = 12;
+            tmp.ForceMeshUpdate();
+            float h = tmp.textBounds.size.y;
+            if (h > 1e-4f) gGo.transform.localScale = Vector3.one * (0.20f / h);
+            tmp.enabled = false;
+            s.Cue = tmp;
+            Sites.Add(s);
+        }
+
         void BuildSlip(MenuStyle style)
         {
             var go = new GameObject("Inspection slip"); go.transform.SetParent(transform, false);
@@ -237,11 +254,13 @@ namespace Ochrebound.Game.World
             var er = (RectTransform)rule.transform; er.anchorMin = new Vector2(0, 0); er.anchorMax = new Vector2(0, 1); er.offsetMin = new Vector2(14f, 16f); er.offsetMax = new Vector2(16f, -16f);
 
             var seal = MenuUi.Raw(slipRt, "Thumbprint", Ink.Thumbprint(), Ink.A(Color.white, 0.62f));
+            slipSeal = seal;
             var sr = MenuUi.At((RectTransform)seal.transform, new Vector2(1, 1), new Vector2(-14f, -12f), new Vector2(44f, 54f));
             sr.localRotation = Quaternion.Euler(0f, 0f, -7f);
 
             var serif = style != null ? style.Serif : null;
             var italic = style != null ? style.SerifItalic : null;
+            slipUpright = serif; slipItalic = italic;
 
             slipTitle = MenuUi.Text(slipRt, "Title", serif, 18f, Ink.Rubric, TextAlignmentOptions.TopLeft);
             slipTitle.characterSpacing = 16f;
@@ -397,7 +416,9 @@ namespace Ochrebound.Game.World
             bool pressedE = free && !onParapet && GameControls.Interact != null && GameControls.Interact.WasPressedThisFrame();
             if (pressedE)
             {
-                if (slipOn && (nearest == null || nearest == shownSite))
+                if (slipOn && shownSite != null && shownSite.Smooth && nearest == shownSite && CanCheck(shownSite) && !shownSite.Checked)
+                    Check(shownSite);
+                else if (slipOn && (nearest == null || nearest == shownSite))
                     slipOn = false;
                 else if (nearest != null)
                     Inspect(nearest);
@@ -418,6 +439,7 @@ namespace Ochrebound.Game.World
 
             TickArchResonance(onParapet);
             TickDoorPulse();
+            TickSheets(dt, udt);
         }
 
         /// <summary>Inspect a landmark (E in play, or called directly in tests).</summary>
@@ -429,10 +451,13 @@ namespace Ochrebound.Game.World
             slipTitle.text = s.Title;
             bool night = SceneLighting.Night > 0.5f;
             slipBody.text = night && !string.IsNullOrEmpty(s.NightNote) ? s.NightNote : s.Note;
-            slipBody.ForceMeshUpdate();
             // Kai's aside, when he is close enough to have seen it too
             string aside = night ? s.KaiNight : s.KaiNote;
+            if (s.Id == "door" && SmoothChecked > 0 && SmoothChecked == SmoothTotal) aside = DoorAfterPages;
             bool kaiNear = kai != null && ishia != null && Mathf.Abs(kai.RenderPosition.x - ishia.RenderPosition.x) < 3.2f;
+            string speaker = "Kai: ";
+            DressSlip(s, ref aside, ref speaker, ref kaiNear);
+            slipBody.ForceMeshUpdate();
             bool showAside = kaiNear && !string.IsNullOrEmpty(aside);
             float asideH = 0f;
             if (slipAside != null)
@@ -440,13 +465,13 @@ namespace Ochrebound.Game.World
                 slipAside.gameObject.SetActive(showAside);
                 if (showAside)
                 {
-                    slipAside.text = "Kai: " + aside;
+                    slipAside.text = speaker + aside;
                     slipAside.ForceMeshUpdate();
                     asideH = slipAside.preferredHeight + 10f;
                     var ar = (RectTransform)slipAside.transform;
                     ar.anchoredPosition = new Vector2(36f, -48f - slipBody.preferredHeight - 10f);
                     ar.sizeDelta = new Vector2(514f, slipAside.preferredHeight + 6f);
-                    KaiAsides++;
+                    if (speaker == "Kai: ") KaiAsides++;
                 }
             }
             float h = Mathf.Max(140f, 68f + slipBody.preferredHeight + asideH + 28f);
@@ -457,7 +482,7 @@ namespace Ochrebound.Game.World
             slipOn = true;
             slipShownAt = LiveClock.Time;
             slipOpenX = ishia != null ? ishia.RenderPosition.x : s.X;
-            Debug.Log($"[Ochrebound] inspect: {s.Id} ({s.Title})");
+            Debug.Log($"[Ochrebound] inspect: {s.Id} ({s.Title}){(s.Smooth ? (s.Checked ? " checked" : CanCheck(s) ? " can be checked" : " true words not read yet") : "")}");
 
             if (s.Id == "press")
             {

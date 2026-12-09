@@ -218,7 +218,7 @@ namespace Ochrebound.Game.World
 #endif
         /// <summary>The title page remembers the walk (9 Dec 2026): each place walked is kept in the browser (ochre.walked),
         /// and the title drawing shows it as the ledger's thumbprint. Only the web build has a title page to tell.</summary>
-        static void RememberWalked(string id)
+        internal static void RememberWalked(string id)
         {
 #if UNITY_WEBGL && !UNITY_EDITOR
             if (LaunchArgs.Automated) return;
