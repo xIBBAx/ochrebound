@@ -192,7 +192,8 @@ Shader "Ochrebound/GiantLit"
                 float yBot = clamp(0.5 * uv.y, 1.5 * _VideoTexel.y, 0.5 - 1.5 * _VideoTexel.y);
                 half va = SAMPLE_TEXTURE2D_LOD(_VideoTex, sampler_VideoTex, float2(uClamped, yBot), 0).g;
                 half a = SAMPLE_TEXTURE2D_LOD(_MainTex, sampler_MainTex, uv, 0).a;
-                return lerp(a, va, (half)saturate(_VideoMix)) * inBox;
+                half m = (half)saturate(_VideoMix);           // the same see-through-free union as the colour pass
+                return max(a * saturate(2.0h * (1.0h - m)), va * saturate(2.0h * m)) * inBox;
             }
             // the least coverage on a ring r clip texels round a point (six taps): near the matte's outline it falls
             half CoverRing(float2 uv, float r)
@@ -255,7 +256,21 @@ Shader "Ochrebound/GiantLit"
                     float yBot = clamp(0.5 * uv.y, 1.5 * _VideoTexel.y, 0.5 - 1.5 * _VideoTexel.y);
                     half3 vc = SAMPLE_TEXTURE2D(_VideoTex, sampler_VideoTex, float2(uClamped, yTop)).rgb;
                     half va = SAMPLE_TEXTURE2D(_VideoTex, sampler_VideoTex, float2(uClamped, yBot)).g * (half)inBox;
-                    tex = lerp(tex, half4(vc * va, va), (half)_VideoMix);
+                    // a fade between the rest drawing and a clip never goes see-through (9 Dec 2026: mid-fade the Queen's
+                    // face and basket let the aqueduct and the mountains through, because a plain lerp of two coverages
+                    // that do not line up exactly is half coverage wherever only one of them covers). Each silhouette
+                    // comes in over its own half of the fade and the two are joined by their maximum, so at any moment
+                    // whatever either drawing covers is as solid as that drawing; the colour is mixed un-premultiplied,
+                    // weighted by how much each covers, so a shared face blends smoothly and a part only one has keeps
+                    // its own colour. At 0 and 1 this is exactly the rest drawing and exactly the clip.
+                    half m = (half)saturate(_VideoMix);
+                    half aR = tex.a, aV = va;
+                    half sR = saturate(2.0h * (1.0h - m)), sV = saturate(2.0h * m);
+                    half aU = max(aR * sR, aV * sV);
+                    half kR = aR * sR * (1.0h - m), kV = aV * sV * m;
+                    half3 cR = tex.rgb / max(aR, (half)1e-3), cV = vc;     // straight colour of each
+                    half3 cU = (cR * kR + cV * kV) / max(kR + kV, (half)1e-4);
+                    tex = half4(cU * aU, aU);
                 }
                 // solid bodies (24 Nov, walk frames): the twin matte goes soft wherever a robe is close to the haze
                 // behind it, and a soft interior read as a see-through ghost (the mountains showed through the Queen's
@@ -342,6 +357,24 @@ Shader "Ochrebound/GiantLit"
                 // the far air's even haze only: edges and the waist thin out in coverage, never in a pale tint (a
                 // tinted half-transparent edge read as a pale band with a straight lower line, 25 Nov 2026)
                 c = lerp(c, lerp(_VeilColor.rgb, air, _OchreNight), _Veil);
+                // the town's hand on the giants (9 Dec 2026, owner: "the King and Queen should match the town's hand-inked
+                // gouache"): the colour deepening just inside a crisp silhouette, as a wash darkens where its pigment pools, and the
+                // smooth gradients of a filmed body gathered softly into painted value steps (a gouache wash, not a
+                // posterised band: each step has a soft shoulder and only part of the way is taken). Night has its own look below.
+                {
+                    float2 t = 2.2 * float2(max(_VideoTexel.x, 1.0 / 2048.0), 2.0 * max(_VideoTexel.y, 1.0 / 4096.0));
+                    half ring = min(min(CovAt(uv + float2(t.x, 0.0)), CovAt(uv - float2(t.x, 0.0))),
+                                    min(CovAt(uv + float2(0.0, t.y)), CovAt(uv - float2(0.0, t.y))));
+                    // only a crisp edge is inked: solid here and next to nothing two texels out. A soft matte (fur, the
+                    // haze about a head) is left soft, or the line would outline a cloud
+                    half inkEdge = smoothstep(0.88, 0.98, acov) * (1.0 - smoothstep(0.08, 0.3, ring));
+                    // watercolour's own edge: the pigment pools at the rim of a wash and deepens the colour already there
+                    c = lerp(c, c * 0.74, inkEdge * 0.45 * (1.0 - 0.6 * _OchreNight));
+                    half Lg = dot(c, half3(0.299, 0.587, 0.114));
+                    half x = Lg * 7.0;
+                    half q = (floor(x) + smoothstep(0.3, 0.7, frac(x))) / 7.0;
+                    c *= lerp(1.0h, q / max(Lg, (half)1e-3), (half)(0.14 * (1.0 - _OchreNight)) * smoothstep(0.04, 0.12, Lg));
+                }
                 // Luminous moonlit monumental presence (calibrated to Midnight Watch Over the Aqueduct):
                 // keeps King's blue-and-gold damask, Queen's crimson-gold brocade, and both Titans' stone relief crisp and
                 // legible across BOTH aqueduct tiers, brushed with a silver-blue moonlit upper rim, with only the lowest ~24%

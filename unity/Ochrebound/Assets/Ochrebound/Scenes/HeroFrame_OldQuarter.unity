@@ -35345,7 +35345,7 @@ Transform:
   m_GameObject: {fileID: 559696569}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 9.214592, y: 8.351932, z: 0}
+  m_LocalPosition: {x: 9.214592, y: 8.171674, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -35371,7 +35371,7 @@ MonoBehaviour:
     Keys: []
     Flows: []
     FlowScale: {x: 0, y: 0}
-    LocalPos: {x: 9.214592, y: 8.351932, z: 0}
+    LocalPos: {x: 9.214592, y: 8.171674, z: 0}
     NeckUV: {x: 0.44219482, y: 0.69320065}
     DeckV: 0.64868516
     Aspect: 1.1147541
@@ -35383,7 +35383,7 @@ MonoBehaviour:
     Keys: []
     Flows: []
     FlowScale: {x: 0, y: 0}
-    LocalPos: {x: 9.214592, y: 8.351932, z: 0}
+    LocalPos: {x: 9.214592, y: 8.171674, z: 0}
     NeckUV: {x: 0.44219482, y: 0.69320065}
     DeckV: 0.64868516
     Aspect: 1.1147541
@@ -35395,7 +35395,7 @@ MonoBehaviour:
     Keys: []
     Flows: []
     FlowScale: {x: 0, y: 0}
-    LocalPos: {x: 9.214592, y: 8.351932, z: 0}
+    LocalPos: {x: 9.214592, y: 8.171674, z: 0}
     NeckUV: {x: 0.44219482, y: 0.69320065}
     DeckV: 0.64868516
     Aspect: 1.1147541
@@ -35407,7 +35407,7 @@ MonoBehaviour:
     Keys: []
     Flows: []
     FlowScale: {x: 0, y: 0}
-    LocalPos: {x: 9.214592, y: 8.351932, z: 0}
+    LocalPos: {x: 9.214592, y: 8.171674, z: 0}
     NeckUV: {x: 0.44219482, y: 0.69320065}
     DeckV: 0.64868516
     Aspect: 1.1147541
@@ -35419,7 +35419,7 @@ MonoBehaviour:
     Keys: []
     Flows: []
     FlowScale: {x: 0, y: 0}
-    LocalPos: {x: 9.214592, y: 8.351932, z: 0}
+    LocalPos: {x: 9.214592, y: 8.171674, z: 0}
     NeckUV: {x: 0.44219482, y: 0.69320065}
     DeckV: 0.64868516
     Aspect: 1.1147541
@@ -105891,7 +105891,7 @@ Transform:
   m_GameObject: {fileID: 1872221223}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 14.527897, y: 8.364807, z: 0}
+  m_LocalPosition: {x: 14.527897, y: 8.184549, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -105917,7 +105917,7 @@ MonoBehaviour:
     Keys: []
     Flows: []
     FlowScale: {x: 0, y: 0}
-    LocalPos: {x: 14.527897, y: 8.364807, z: 0}
+    LocalPos: {x: 14.527897, y: 8.184549, z: 0}
     NeckUV: {x: 0.5284346, y: 0.6931188}
     DeckV: 0.6462162
     Aspect: 1.1967213
@@ -105929,7 +105929,7 @@ MonoBehaviour:
     Keys: []
     Flows: []
     FlowScale: {x: 0, y: 0}
-    LocalPos: {x: 14.527897, y: 8.364807, z: 0}
+    LocalPos: {x: 14.527897, y: 8.184549, z: 0}
     NeckUV: {x: 0.5284346, y: 0.6931188}
     DeckV: 0.6462162
     Aspect: 1.1967213
@@ -105941,7 +105941,7 @@ MonoBehaviour:
     Keys: []
     Flows: []
     FlowScale: {x: 0, y: 0}
-    LocalPos: {x: 14.527897, y: 8.364807, z: 0}
+    LocalPos: {x: 14.527897, y: 8.184549, z: 0}
     NeckUV: {x: 0.5284346, y: 0.6931188}
     DeckV: 0.6462162
     Aspect: 1.1967213
@@ -105953,7 +105953,7 @@ MonoBehaviour:
     Keys: []
     Flows: []
     FlowScale: {x: 0, y: 0}
-    LocalPos: {x: 14.527897, y: 8.364807, z: 0}
+    LocalPos: {x: 14.527897, y: 8.184549, z: 0}
     NeckUV: {x: 0.5284346, y: 0.6931188}
     DeckV: 0.6462162
     Aspect: 1.1967213
@@ -105965,7 +105965,7 @@ MonoBehaviour:
     Keys: []
     Flows: []
     FlowScale: {x: 0, y: 0}
-    LocalPos: {x: 14.527897, y: 8.364807, z: 0}
+    LocalPos: {x: 14.527897, y: 8.184549, z: 0}
     NeckUV: {x: 0.5284346, y: 0.6931188}
     DeckV: 0.6462162
     Aspect: 1.1967213

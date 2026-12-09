@@ -152,6 +152,20 @@ namespace Ochrebound.Game.World
             AddCloud("Eastern basin valley veil", l1, sh, tVeil, -86, 20.6f, 5.38f, 9.2f, true, -0.024f, -7f, 28f, 0.48f, 0.015f, 0.38f, 0.52f, 16.9f, QualityTier.Balanced);
             AddCloud("Western peak crown wisp", l1, sh, tFogBank, -86, 2.8f, 6.98f, 6.4f, false, -0.030f, -7f, 28f, 0.34f, 0.014f, 0.48f, 0.34f, 18.4f, QualityTier.PainterlyHigh);
 
+            // Ashkar-Dun's waist (9 Dec 2026): his crest no longer runs flat (tools/art/ashkar_crest.py), and three slow fog
+            // banks cross where his stone hands grip it, so the line where he meets the ridge is never one hard edge. They
+            // ride his own plane (same parallax as him and the ridge, so they never slide off him), at -86: over the
+            // ridge mend (-87), under the sky-ships and the far arcade. Staggered a third of their loop apart, so one is
+            // always on him while another fades at the loop's ends; his face (above 6.41 m) stays clear
+            var titanPlane = GameObject.Find("Plane Titan (Ashkar-Dun)");
+            if (titanPlane != null)
+            {
+                const float wMin = 12.4f, wMax = 22.4f, wStep = (wMax - wMin) / 3f;
+                AddCloud("Ashkar-Dun waist bank A", titanPlane.transform, sh, tFogBank, -86, wMin + 0.5f * wStep, 6.24f, 4.6f, false, -0.020f, wMin, wMax, 0.46f, 0.016f, 0.52f, 0.50f, 21.3f, QualityTier.Eco, 1.4f);
+                AddCloud("Ashkar-Dun waist bank B", titanPlane.transform, sh, tBroken, -86, wMin + 1.5f * wStep, 6.30f, 4.2f, true, -0.020f, wMin, wMax, 0.40f, 0.018f, 0.56f, 0.44f, 23.7f, QualityTier.LaptopCool, 1.4f);
+                AddCloud("Ashkar-Dun waist bank C", titanPlane.transform, sh, tFogBank, -86, wMin + 2.5f * wStep, 6.20f, 4.8f, true, -0.020f, wMin, wMax, 0.42f, 0.016f, 0.50f, 0.52f, 26.1f, QualityTier.Eco, 1.4f);
+            }
+
             // ---- 3. Distant alpine crepuscular sunbeams (Plane L1, order -85: slanting through mountain cloud gaps) ----
             AddBeam("Mountain sunbeam 0", l1, sh, -85, 3.6f, 6.62f, 6.2f, 4.4f, 0.22f, 1.3f);
             AddBeam("Mountain sunbeam 1", l1, sh, -85, 9.6f, 6.56f, 6.8f, 4.6f, 0.24f, 3.7f);
@@ -208,7 +222,7 @@ namespace Ochrebound.Game.World
 
         void AddCloud(string name, Transform parent, Shader sh, Texture2D tex, int order, float x, float y, float widthM,
                       bool flipX, float speed, float minX, float maxX, float alpha, float warpAmp, float sunRim,
-                      float baseHaze, float seed, QualityTier minTier)
+                      float baseHaze, float seed, QualityTier minTier, float fadeEdge = 3.2f)
         {
             if (tex == null) return;
             // Strictly preserve source aspect ratio (zero stretching!)
@@ -242,7 +256,7 @@ namespace Ochrebound.Game.World
                 Tf = go.transform, Mr = mr, Mat = mat,
                 StartX = x, BaseY = y, MinX = minX, MaxX = maxX, Speed = speed,
                 BaseAlpha = alpha, BobAmp = 0.025f, BobPeriod = 22f + (seed % 7f) * 2.1f,
-                Seed = seed, FadeEdge = 3.2f, MinTier = minTier,
+                Seed = seed, FadeEdge = fadeEdge, MinTier = minTier,
             });
         }
 
