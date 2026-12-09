@@ -1,0 +1,22 @@
+{
+  "name": "ochrebound",
+  "owner": {
+    "name": "Ibrahim Sultan"
+  },
+  "metadata": {
+    "description": "Craft distilled from Ochrebound, an open-source hand-painted 2D game for the web."
+  },
+  "plugins": [
+    {
+      "name": "ochrebound-2d-webgl-craft",
+      "source": "./skills",
+      "description": "Ship a hand-painted 2D game to the browser: fast boot behind an opening film, BC7 video-memory budgets, allocation-free frames, paint-true night grading and fog, a sealed production page and real-GPU proof.",
+      "version": "1.0.0",
+      "license": "MIT",
+      "strict": false,
+      "skills": [
+        "./ochrebound-2d-webgl-craft"
+      ]
+    }
+  ]
+}
