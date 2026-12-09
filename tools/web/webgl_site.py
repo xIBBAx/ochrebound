@@ -379,7 +379,9 @@ def main():
     ]
     if a.private:
         hdr.append("  X-Robots-Tag: noindex")
-    hdr += ["/", "  Cache-Control: public, max-age=0, must-revalidate", "/index.html", "  Cache-Control: public, max-age=0, must-revalidate",
+    # no-transform on the page itself (9 Dec 2026): the edge began injecting its analytics beacon into the HTML, which the
+    # CSP then blocks with a console error; a response that forbids transformation is left exactly as written
+    hdr += ["/", "  Cache-Control: public, max-age=0, must-revalidate, no-transform", "/index.html", "  Cache-Control: public, max-age=0, must-revalidate, no-transform",
             "/Build/*", "  Cache-Control: public, max-age=31536000, immutable",
             "/menu/*", "  Cache-Control: public, max-age=31536000, immutable",
             "/vendor/*", "  Cache-Control: public, max-age=86400",            # imported by path (unversioned): a day
