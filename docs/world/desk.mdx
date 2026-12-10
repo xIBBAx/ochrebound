@@ -1,6 +1,6 @@
 ---
 title: "The Listening Desk"
-description: "Chapters 1 to 3: the hatch beside the press, the desk under it that answers, its three lessons, the Last Hour's folded pages and what the town builds."
+description: "Chapters 1 to 4: the hatch beside the press, the desk under it that answers, its four lessons, the Last Hour's folded pages and what the town builds."
 ---
 
 Under the Presshouse, eleven steps down, Noor and Idris Sahar built a desk of brass and vellum over the Seam. For three years nobody wrote at it. In Chapter 1 their children do, and something on the other page writes back.
@@ -64,7 +64,7 @@ Each page unfolds into what their parents wrote in the last hour before the fire
 
 ## What the town asks next
 
-After Chapter 1 the Desk has nothing to read until somebody in the quarter brings it something. Going down finds it quiet: *Still here.* The next two chapters start in the street.
+After Chapter 1 the Desk has nothing to read until somebody in the quarter brings it something. Going down finds it quiet: *Still here.* The next three chapters start in the street.
 
 ### Chapter 2: What the bridge holds
 
@@ -90,7 +90,22 @@ With the braces in, Orrin at the press wants his notice-board index checked, by 
 
 The name is the guess, and the one a reading tool gets wrong most often with people. Strike it. Orrin takes the true copy without a word, sets it in type himself, and pegs the new index beside the press. When the third seal goes in, something in the stone hums, and afterwards the Walled-Up Arch hums its three beats twice.
 
-Each true page presses its own Proof-Seal: *The First Pillar, I, II, III*. All three are kept in the progress ledger.
+### Chapter 4: What the gauge kept
+
+A while after Orrin's index goes up, Saba's voice carries down the street: *Orrin! If it can file, it can measure.* A page goes up on the drying frame's post by the dye vats, below the dye-makers' stair: her week of rain for the dye beds, page 212. <kbd>E</kbd> reads it and <kbd>E</kbd> again takes it.
+
+Her gauge is read and emptied every morning. Nobody read it on Thursday, so Friday's reading holds two days, and her page says so. The Desk proposes four changes this time:
+
+| The change | Ask where it comes from |
+| :--- | :--- |
+| Thursday's *not read* filled in as 3 mm | *Nothing anyone read. An average of the other days. Her gauge would know Thursday; I don't.* |
+| *Short by 8 mm* written as *8 mm short* | *A habit of mine, not a fact about her beds. Take it or leave it.* |
+| Her litres from 6 × 15 = 90 to 8 × 15 = 120 | *Her own line above it. The six may be last week's.* |
+| Her trips from 9 to 12 | *Her own litres, the line above. Divide by ten.* |
+
+Thursday is the guess: a gap filled because a gap looks like a fault. Pressed, it writes a reading nobody took and counts Thursday's rain twice, because Friday already holds it. The litres and the trips depend on each other: strike either and the page still doesn't follow. Back up, the street hears Saba find her own mistake. Three cans stand filled by the vats while the trips are carried up the stair; later the cans are gone and her slate hangs where the page was, Thursday ringed and still not read.
+
+Each true page presses its own Proof-Seal: *The First Pillar, I* to *IV*, all kept in the progress ledger. The First Pillar's path is five chapters; the Second Pillar waits for the fifth seal.
 
 ## In the Field Ledger
 
@@ -100,12 +115,12 @@ From the first seal, the Field Ledger (<kbd>L</kbd>) gains a third page, **The L
 
 <AccordionGroup>
   <Accordion title="Where the chapter lives">
-    The story is engine-free and tested on its own: `Runtime/Core/Story/` holds the chapter's beats (`StoryLedger.cs`), the lesson as a proposal with its review and verdict (`DeskLesson.cs`) every line of Chapter 1 (`DeskChapter.cs`) and the later lessons as data (`DeskLessons.cs`). The game draws it: `Runtime/Game/Story/` holds `StoryService` (the story's own save, `story.ochre`, apart from `progress.ochre`), `ListeningDesk` and `FolioReader`, and `StreetInspections.Story.cs` puts the hatch, the folded pages, Hesper's chalk and Orrin's request in the street, and finishes the town's work in its own time.
+    The story is engine-free and tested on its own: `Runtime/Core/Story/` holds the chapter's beats (`StoryLedger.cs`), the lesson as a proposal with its review and verdict (`DeskLesson.cs`) every line of Chapter 1 (`DeskChapter.cs`) and the later lessons as data (`DeskLessons.cs`). The game draws it: `Runtime/Game/Story/` holds `StoryService` (the story's own save, `story.ochre`, apart from `progress.ochre`), `ListeningDesk` and `FolioReader`, and `StreetInspections.Story.cs` puts the hatch, the folded pages, Hesper's chalk and Orrin's request in the street (`StreetInspections.Saba.cs` Saba's page, cans and slate), and finishes the town's work in its own time.
   </Accordion>
   <Accordion title="Jumping to a beat">
     A desktop build takes `-ochre-story BEAT` (or `fresh`), with beats `smooth.all`, `orphan.read`, `ch1.hatch`, `ch1.desk`, `ch1.lesson`, `ch1.done`, `ch2.asked` to `ch2.built`, `ch3.asked` to `ch3.built` and `folio.well` style ids. The jump is memory only and never writes a save. On the web the same jump is `?ochre-story=ch1.hatch`, honoured only on a local or QA page; the public site strips it.
   </Accordion>
   <Accordion title="Tests">
-    `StoryTests` and `LessonTests` (EditMode) prove the story's order through three chapters, every lesson's verdicts against its own page, and the folios read backwards. `ChapterOneTests` (PlayMode) play the chapter in the live street with simulated keys: the hatch opening, the whole lesson with a wrong reading and then a true one, the seal held down, Esc never pausing the street, the folios at their hours, the title's STORY going straight down the hatch, and Chapters 2 and 3 from the bridge and the press to the third seal. Every one runs on a sandboxed story and checks that the player's saves are untouched.
+    `StoryTests` and `LessonTests` (EditMode) prove the story's order through four chapters, every lesson's verdicts against its own page, and the folios read backwards. `ChapterOneTests` (PlayMode) play the chapter in the live street with simulated keys: the hatch opening, the whole lesson with a wrong reading and then a true one, the seal held down, Esc never pausing the street, the folios at their hours, the title's STORY going straight down the hatch, and Chapters 2 to 4 from the bridge, the press and the dye vats to the fourth seal. Every one runs on a sandboxed story and checks that the player's saves are untouched.
   </Accordion>
 </AccordionGroup>

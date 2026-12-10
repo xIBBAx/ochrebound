@@ -62,8 +62,22 @@ namespace Ochrebound.Core.Story
         /// <summary>Orrin has set the new index in type and pegged it on the board, checked line by line himself.</summary>
         public const string Ch3Built = "ch3.built";
 
+        // ---- Chapter 4, "What the gauge kept" (the last of "Things that hold weight"): Saba's watering for the dye beds ----
+
+        /// <summary>Saba's page taken off the drying-frame post by the dye vats: she wants her watering checked.</summary>
+        public const string Ch4Asked = "ch4.asked";
+        /// <summary>Down the hatch with Saba's page.</summary>
+        public const string Ch4Desk = "ch4.desk";
+        /// <summary>Saba's page came back with only what was read: the fourth Proof-Seal.</summary>
+        public const string Ch4Lesson = "ch4.lesson";
+        /// <summary>The coda read (why the Desk wrote a number for a day nobody read): Chapter 4 is done.</summary>
+        public const string Ch4Done = "ch4.done";
+        /// <summary>The cans carried up to the dye beds, and Saba's slate chalked on the post with Thursday kept blank.</summary>
+        public const string Ch4Built = "ch4.built";
+
         public const string SecondSeal = "seal_claude_2";
         public const string ThirdSeal = "seal_claude_3";
+        public const string FourthSeal = "seal_claude_4";
         /// <summary>The progress catalog's world event the braced bridge applies (it has been in Catalog.Milestone1 since M1).</summary>
         public const string BridgeBraced = "bridge.handrails_braced";
 
@@ -72,6 +86,7 @@ namespace Ochrebound.Core.Story
             SmoothAll, OrphanRead, HatchOpen, DeskFound, LessonDone, ChapterDone,
             Ch2Asked, Ch2Desk, Ch2Lesson, Ch2Done, Ch2Built,
             Ch3Asked, Ch3Desk, Ch3Lesson, Ch3Done, Ch3Built,
+            Ch4Asked, Ch4Desk, Ch4Lesson, Ch4Done, Ch4Built,
         };
         /// <summary>The story's beats in the only order they can happen. Folios come any time after Chapter 1.</summary>
         public static System.Collections.Generic.IReadOnlyList<string> Line => Ordered;

@@ -1,4 +1,4 @@
-# Handoff: Chapters 1 to 3, The Desk Wakes and Things That Hold Weight (10 Dec 2026)
+# Handoff: Chapters 1 to 4, The Desk Wakes and Things That Hold Weight (10 Dec 2026)
 
 > **Status:** on the cloud agent's branch ending `/ochrebound-overhaul-m2-plus`, compiled for the editor and for WebGL in the cloud
 > check, Core tests green. **Not yet run in the Unity editor, not built, not deployed.** The live site still serves
@@ -15,7 +15,8 @@
 | `f3c65c54` | Chapter 1 playable in the street, the Last Hour in the world and the Field Ledger, STORY on the title, `ChapterOneTests`, docs |
 | `c480490b` | Chapters 2 and 3 playable after it: Hesper's sum and Orrin's index at the Desk, the town building what they got right, seals II and III, `LessonTests` (8), two more `ChapterOneTests`, docs |
 | `e64dbc51` | The High Parapet's lit windows re-picked on the painting (87, none in the sky), brighter, lit from dusk, with warm air over the lit clusters; `VistaWindowTests` |
-| this commit | The street's lit windows: every light moved onto its measured window, lit only through the painted opening (glass, lattice, shutter gaps), brighter, lit from dusk, six more windows lit; `StreetWindowTests` |
+| `7a57e53a` | The street's lit windows: every light moved onto its measured window, lit only through the painted opening (glass, lattice, shutter gaps), brighter, lit from dusk, six more windows lit; `StreetWindowTests` |
+| this commit | Chapter 4, "What the gauge kept": Saba's watering at the dye vats, the Desk's first four-change page, seal IV; the First Pillar's path set at five seals; three more `LessonTests`, one more `ChapterOneTests` |
 
 ### The player-facing change
 
@@ -98,7 +99,7 @@ more sat on blank plaster, roof tiles or cypresses. The painting's own registrat
 - **`VistaWindowTests`** (EditMode, 3): the table is whole and inside the painting, the grid is the painting's sprite
   (7923 x 1781, pivot bottom-left), and every window is on paint. The last one fails on the old list's five sky lights.
 
-### The street's lit windows (this commit)
+### The street's lit windows (`7a57e53a`)
 
 In the street at night the windows' light did not match the windows either. The fourteen lights in
 `art/spec/world/night_lights.json` sat roughly on their windows, but not exactly: the printer's lit rectangle hung 16 cm
@@ -133,13 +134,51 @@ as much as the glass. Only about half the street's windows were lit at all.
   its box holds a dark opening (8 to 97 % of it); the baked list agrees with the table; the shader loads and reads the
   painting in display values. `LiveStreetTests`' night test now also asks for 6 added windows and 19 shaped ones.
 
+### Chapter 4, What the gauge kept (this commit)
+
+The last of "Things that hold weight" (docs/STORY.md): a watering schedule Saba can measure.
+
+- **Who asks.** Once Orrin's index is pegged, Saba hears the Desk can file. About 26 s later (only if the children are
+  not already at the vats) her voice carries down the street, "Orrin! If it can file, it can measure.", and a page goes
+  up on the drying frame's post by the dye vats, numbered 212 in the corner. The vats are a new place to read from the
+  start (x 40.62, reach 0.72: clear of the potter, 39.71, and of the stair's reach, 41.85). E reads the page, E again
+  takes it (`ch4.asked`).
+- **The page.** Her gauge is read and emptied every morning; nobody read it on Thursday, so Friday's 4 mm holds two days,
+  and she wrote so. Her week (12 mm), her shortfall (8 mm) and her area (15 m²) are right; her litres reuse last week's
+  shortfall (6 × 15 = 90) and her trips follow them (9). The Desk proposes four changes for the first time: the litres
+  (120) and the trips (12), which depend on each other; a harmless reordering; and its guess, which fills Thursday with
+  the other days' average. Pressed, the guess writes a reading nobody took and counts Thursday's rain twice, because the
+  gauge had already kept it in Friday. Its "where from" says so: "Nothing anyone read."
+- **The town builds.** When the Desk closes on a true page the street hears Saba find her own mistake ("Twelve. Not
+  nine. Who wrote me nine?" A pause. "I did."). Three watering cans stand filled by the vats while the trips are carried
+  up the stair, on the same clock as the braces and the index; then the cans are gone and her slate hangs where the page
+  was, the week chalked on it with Thursday ringed and still not read (`ch4.built`). A chapter closed on the last visit is
+  carried by the next. The Atlas then shows the parents' rain notes: a dash for every missed day, never a number.
+- **The Desk** lays out four changes in the same vellum by setting the page and the rows a little closer when there are
+  more than three (`ListeningDesk.Layout`). The hatch, the Field Ledger's tally and the seal stack know the fourth.
+- **Seals and the Pillars.** The First Pillar's path is five chapters (docs/STORY.md: Chapter 5 is "the end of the First
+  Pillar path", and its seals tune the Second Pillar), so the progress catalog now holds `seal_claude_1` to `_5` and the
+  Second Pillar asks for all five (`Catalog.FirstPillarSeals`); the Third asks for those and the Second's three. No save
+  can hold a Pillar unlock yet (nothing in the game records one), so no save becomes invalid. The economy's breadth-first
+  search now explores 106,496 states (26,624 before), every one with a non-negative balance and every Pillar reachable;
+  its state key was widened to hold eleven seals.
+- **Drawn in code:** Saba's page (pinned with an ochre-headed pin, lifting in the wind, still with Reduced Motion), her
+  slate (oak frame on a cord, four lines of chalk over last week's haze) and the watering can (galvanised, a D handle,
+  a spout rising to its rose, outlined in the street's ink). No new image files.
+- **Tests.** `LessonTests` (11): Saba's week is checked from her own page (Thursday blank, Friday holding two days, the
+  litres and trips following her lines, the guess being the other days' average and over-counting the week), the two
+  needed changes depending on each other, the chapter walked to the fourth seal, and the whole First Pillar path tuning
+  the second. `ChapterOneTests.SabaAsksAtTheVatsAndHerSlateKeepsThursdayBlank` walks it in the street.
+
 ## Checked in the cloud
 
 | Check | Result |
 | --- | --- |
 | `tools/qa/cloud_check/check.sh`, editor variant | Core, Game, Editor, Tests.EditMode (30 files, with `VistaWindowTests` and `StreetWindowTests`), Tests.PlayMode: 0 errors (1 earlier warning in `WorldSoundscape.cs`) |
 | Same, WebGL variant | Core, Game: 0 errors, 0 warnings |
-| Core tests on .NET 8 | 106 / 106 passed (98 before, plus `LessonTests`' 8) |
+| Core tests on .NET 8 | 109 / 109 passed (98 before Chapter 2, plus `LessonTests`' 11) |
+| Economy exploration (`EveryReachableEconomyStateKeepsEveryPillarReachable`) | 106,496 reachable states with the First Pillar at five seals, every invariant held |
+| Saba's page, cans and slate over the painting (Python, the sprites drawn as the C# draws them, at the painting's scale) | On the drying frame's post and in front of the red vat; the can reads as a watering can, the slate as chalk |
 | `copy_audit.py` | 0 findings |
 | `docs_media_audit.py` | All passed, 0 em dashes, meta pairing clean |
 | Vista windows against the painting (Python, the same test as `VistaWindowTests`) | 87 / 87 on paint; the old list: 5 of 55 in the sky |
@@ -172,6 +211,11 @@ as much as the glass. Only about half the street's windows were lit at all.
    If a window reads too dark or too full, its ramp (`Lo`, `Hi` in `StreetWindows.cs`) is the knob: raise both to
    light more of the opening. The ramps assume the project's linear colour space and sRGB panels, as they are now.
 
+9. **Saba's corner has only been seen simulated over the painting.** Check by day and night that the page hangs on the
+   drying frame's middle post (x 40.55), that the cans stand on the paving in front of the red vat and the slate on the
+   post, and that the vats' E cue (1.56 m over the paving) clears the children's heads. Check the Desk's four-change page
+   at 1280x720 and UI scale 1.3 with a "where from" open: the send line must stay on the vellum.
+
 ## Local steps (only when the owner asks)
 
 Close any open editor on the project first. Then, from the repository on the laptop:
@@ -192,7 +236,7 @@ tools/unity.sh test edit
 tools/unity.sh test play
 ```
 
-The PlayMode run includes `ChapterOneTests` (7) and `LiveStreetTests` (43). Any failure prints its name and message.
+The PlayMode run includes `ChapterOneTests` (8) and `LiveStreetTests` (43). Any failure prints its name and message.
 
 Play it once by hand in the editor from the title: STORY, Begin. Then a desktop build with a jump, to see a later beat
 without walking to it:
@@ -228,7 +272,7 @@ CLOUDFLARE_ACCOUNT_ID=<your-account-id> npx --yes wrangler@4 deploy --config wra
 ## What comes next in the story
 
 A lesson is now data in `DeskLessons.cs`: a `Proposal` (a page and its changes, each with a kind, a why and a
-where-from), its beats and its lines. Chapters 2 and 3 are built that way. Chapter 4 (a watering schedule Saba can
-measure) is the next one to write: a `DeskLesson` with its `ch4.*` beats appended to the story line, a place in the
-street where Saba asks, and what the town builds. The Last Hour's remaining pages are meant for later chapters' places; the four in the
+where-from), its beats and its lines. Chapters 2 to 4 are built that way. Chapter 5, "The smooth page", ends the First
+Pillar's path: a page in Noor's hand dated after the fire, traced line by line to where each came from, and the
+crossed-out line that no copy should have kept. Its seal is the fifth, the one the Second Pillar waits for. The Last Hour's remaining pages are meant for later chapters' places; the four in the
 quarter end on Kai's "Then the rest of the hour isn't down here."

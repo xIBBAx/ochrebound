@@ -637,6 +637,9 @@ namespace Ochrebound.Game.Story
             }
             pageLines.text = sb.ToString();
             pageLines.color = review ? Ink.A(Ink.Black, 0.86f) : Ink.A(Ink.Brown, 0.95f);
+            // four changes (Chapter 4 on) under a five-line page: the same vellum, set a little closer
+            bool dense = r.Count > 3;
+            pageLines.lineSpacing = dense ? 3f : 10f;
             float ph = pageLines.GetPreferredValues(pageLines.text, CW - 80f, 0f).y;
             var plr = (RectTransform)pageLines.transform; plr.sizeDelta = new Vector2(CW - 80f, ph);
             ((RectTransform)pageRule.transform).sizeDelta = new Vector2(2f, ph);
@@ -650,8 +653,8 @@ namespace Ochrebound.Game.Story
 
             reviewHint.text = r.Readings == 1 ? session.Lesson.ReviewHint : "The same changes again. What you asked is still answered.";
             ((RectTransform)reviewHint.transform).anchoredPosition = new Vector2(0f, y);
-            y -= 40f;
-            for (int i = 0; i < rows.Count && i < r.Count; i++) y = LayoutRow(i, y) - 10f;
+            y -= dense ? 34f : 40f;
+            for (int i = 0; i < rows.Count && i < r.Count; i++) y = LayoutRow(i, y) - (dense ? 5f : 10f);
             var sr = (RectTransform)sendWord.transform;
             sr.anchoredPosition = new Vector2(48f, y - 6f);
             bool sendSel = selRow >= r.Count;

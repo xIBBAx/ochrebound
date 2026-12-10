@@ -5,9 +5,11 @@ namespace Ochrebound.Core.Story
     /// <summary>
     /// One lesson at the Listening Desk, as data: who brought the page, the page and what the Desk proposes for it, every
     /// line said around it, the Proof-Seal it presses and the beats it moves the story through. Chapter 1 is the first;
-    /// Chapters 2 and 3 ("Things that hold weight", docs/STORY.md) are the next two: a sum a bridgewright can check with
-    /// sand sacks, an index a pressman can check with his finger. Each is a real problem in the town, its guess is a
-    /// different way a confident tool goes wrong, and each one is finished by the townspeople, never by the children.
+    /// Chapters 2 to 4 ("Things that hold weight", docs/STORY.md) are the next three: a sum a bridgewright can check with
+    /// sand sacks, an index a pressman can check with his finger, a week of rain a glasshouse keeper can check against her
+    /// gauge. Each is a real problem in the town, its guess is a different way a confident tool goes wrong (a number from
+    /// elsewhere, the commoner spelling, a gap filled with an average), and each one is finished by the townspeople, never
+    /// by the children.
     /// </summary>
     public sealed class DeskLesson
     {
@@ -251,7 +253,118 @@ namespace Ochrebound.Core.Story
             },
         };
 
-        public static readonly DeskLesson[] All = { One, Two, Three };
+        /// <summary>
+        /// Chapter 4, "What the gauge kept": Saba's watering for the dye beds. Her gauge is read and emptied every
+        /// morning; on Thursday nobody read it, so Friday's 4 mm holds two days of rain, which she wrote on the line. Her
+        /// week, her shortfall and her area are right; her litres reuse last week's shortfall (6 for 8), and her trips
+        /// follow the litres. The Desk's guess fills the blank Thursday with the other days' average: a reading nobody
+        /// took, which also counts Thursday's rain a second time, because the gauge had already kept it. Four changes this
+        /// time, two of them depending on each other, one harmless; the guess is the only one that sounds the most careful.
+        /// </summary>
+        public static readonly DeskLesson Four = new DeskLesson
+        {
+            Number = 4, Name = "What the gauge kept",
+            Asked = StoryBeats.Ch4Asked, Begun = StoryBeats.Ch4Desk, Done = StoryBeats.Ch4Lesson, Closed = StoryBeats.Ch4Done,
+            Seal = StoryBeats.FourthSeal,
+            SealTitle = "Proof-Seal · The First Pillar, IV",
+            SealLine = "Pressed when a week of readings came back with only what was read.",
+            ReviewHint = "Four changes. Ask where each number comes from. Press what her gauge and sums prove.",
+            Arrival = new[]
+            {
+                new DeskLine(Who.Room, "Saba’s page, flat in Kai’s coat so it wouldn’t crease. She numbers her pages. This one is 212."),
+                new DeskLine(Who.Kai, "She said she’ll measure whatever comes back."),
+                new DeskLine(Who.Ishia, "Then we measure it first."),
+            },
+            Handover = new[]
+            {
+                new DeskLine(Who.Ishia, "Saba’s watering for the dye beds. She measures everything.", typed: true),
+                new DeskLine(Who.Desk, "Then she will know if I am wrong. That is the best kind of page."),
+                new DeskLine(Who.Room, "Ishia feeds in Saba’s page: the gauge, the week’s rain, the beds, the cans."),
+                new DeskLine(Who.Desk, DeskChapter.Offers),
+            },
+            Proposal = new Proposal
+            {
+                Title = "Watering the dye beds, this week (Saba’s page 212)",
+                Page = new[]
+                {
+                    "Gauge, mm: Mon 3, Tue 0, Wed 5, Thu not read, Fri 4 (two days in it).",
+                    "Rain this week: 12 mm. The dye beds want 20.",
+                    "Short by 8 mm, on 15 square metres of bed.",
+                    "A millimetre on a square metre is a litre: 6 × 15 = 90 litres.",
+                    "In ten-litre cans: 9 trips from the well.",
+                },
+                Changes = new[]
+                {
+                    new Proposal.Change
+                    {
+                        Id = "gauge", Kind = Proposal.Kind.Smooth,
+                        Before = "Gauge, mm: Mon 3, Tue 0, Wed 5, Thu not read, Fri 4 (two days in it).",
+                        After = "Gauge, mm: Mon 3, Tue 0, Wed 5, Thu 3, Fri 4 (two days in it).",
+                        Why = "A gap in a record reads as a fault. The four days she read average three.",
+                        From = "Nothing anyone read. An average of the other days. Her gauge would know Thursday; I don’t.",
+                    },
+                    new Proposal.Change
+                    {
+                        Id = "short", Kind = Proposal.Kind.Harmless,
+                        Before = "Short by 8 mm, on 15 square metres of bed.", After = "8 mm short, over 15 square metres of bed.",
+                        Why = "The number first reads more quickly.",
+                        From = "A habit of mine, not a fact about her beds. Take it or leave it.",
+                    },
+                    new Proposal.Change
+                    {
+                        Id = "litres", Kind = Proposal.Kind.Needed,
+                        Before = "A millimetre on a square metre is a litre: 6 × 15 = 90 litres.",
+                        After = "A millimetre on a square metre is a litre: 8 × 15 = 120 litres.",
+                        Why = "The line above says eight millimetres short, not six.",
+                        From = "Her own line above it. The six may be last week’s.",
+                    },
+                    new Proposal.Change
+                    {
+                        Id = "trips", Kind = Proposal.Kind.Needed,
+                        Before = "In ten-litre cans: 9 trips from the well.", After = "In ten-litre cans: 12 trips from the well.",
+                        Why = "A hundred and twenty litres, ten to a can.",
+                        From = "Her own litres, the line above. Divide by ten.",
+                    },
+                },
+            },
+            PageTrue = new[]
+            {
+                new DeskLine(Who.Room, "The roll turns back, and Saba’s page comes up again with only what was pressed."),
+                new DeskLine(Who.Kai, "A hundred and twenty litres. Twelve trips, not nine."),
+                new DeskLine(Who.Ishia, "And Thursday still says not read."),
+                new DeskLine(Who.Desk, "Her gauge kept Thursday’s rain in Friday. That is better than any number of mine."),
+            },
+            PageFalse = new[]
+            {
+                new DeskLine(Who.Room, "The roll turns back, and Saba’s page comes up again with everything that was pressed."),
+                new DeskLine(Who.Kai, "Thursday, three. Nobody read the gauge on Thursday."),
+                new DeskLine(Who.Ishia, "And Friday’s four already has Thursday in it. Now that rain is counted twice."),
+                new DeskLine(Who.Desk, "You pressed it, so I made it. An average is not a reading. Shall we read it again?"),
+            },
+            PageKeptMistake = new[]
+            {
+                new DeskLine(Who.Room, "The roll turns back, and Saba’s page comes up again with only what was pressed."),
+                new DeskLine(Who.Kai, "It still doesn’t follow. Eight short is a hundred and twenty litres. That’s twelve trips."),
+                new DeskLine(Who.Ishia, "We struck something her own page proves."),
+                new DeskLine(Who.Desk, "Striking a change is always allowed. That one was hers to check. Shall we read it again?"),
+            },
+            Sealed = new[]
+            {
+                new DeskLine(Who.Room, "The fourth print goes in. Comma shifts along the roll to make room for it, and doesn’t wake."),
+                new DeskLine(Who.Kai, "Four."),
+                new DeskLine(Who.Ishia, "She’ll want the litres, not the seal."),
+            },
+            Coda = new[]
+            {
+                new DeskLine(Who.Ishia, "Saba will ask why you wrote a number for Thursday.", typed: true),
+                new DeskLine(Who.Desk, "A blank looks like a fault, and I mend faults. Her gauge had already kept the rain."),
+                new DeskLine(Who.Kai, "She’ll write that down."),
+                new DeskLine(Who.Desk, "She should. A blank she can explain is worth more than a number she can’t."),
+                new DeskLine(Who.Room, "Up in the street, someone is filling cans at the well and counting out loud."),
+            },
+        };
+
+        public static readonly DeskLesson[] All = { One, Two, Three, Four };
 
         /// <summary>The lesson a visit to the Desk takes up where the story stands: the first chapter not yet done, if its
         /// page has been brought; null when there is nothing to read (the quiet revisit).</summary>

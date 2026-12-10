@@ -345,8 +345,8 @@ namespace Ochrebound.Tests
         {
             yield return DeskTo(DeskSession.Phase.Review);
             var review = ListeningDesk.Session.Review;
-            Assert.That(review.Count, Is.EqualTo(3), "three proposed changes");
-            for (int row = 0; row < 3; row++)
+            Assert.That(review.Count, Is.EqualTo(ListeningDesk.Session.Lesson.Proposal.Changes.Length), "every proposed change has its row");
+            for (int row = 0; row < review.Count; row++)
             {
                 yield return Tap(kb.rightArrowKey);
                 if (row == guessRow) yield return Tap(kb.rightArrowKey);
@@ -452,6 +452,55 @@ namespace Ochrebound.Tests
             insp.Inspect(insp.Sites.Find(x => x.Id == "arch")); yield return Frames(5);
             Assert.That(StreetInspections.Showing, Is.EqualTo("arch"));
             Assert.That(StreetInspections.ArchResonances, Is.EqualTo(hums + 1), "the arch answers");
+            SavesUntouched();
+        }
+
+        /// <summary>Chapter 4: once Orrin's index is up, Saba's page goes up on the drying frame by the dye vats; E reads it,
+        /// E again takes it, the Desk reads her week (four changes, the guess first), and the cans stand by the vats until
+        /// the trips are carried, when her slate hangs where the page was.</summary>
+        [UnityTest]
+        public IEnumerator SabaAsksAtTheVatsAndHerSlateKeepsThursdayBlank()
+        {
+            StoryService.Sandboxed(StoryBeats.Ch3Built);
+            yield return Street(39.0f);
+            var insp = StreetInspections.Instance;
+            var vats = insp.VatsSite;
+            Assert.That(vats, Is.Not.Null, "the dye vats are a place to read");
+            Assert.That(vats.X, Is.GreaterThan(insp.Sites.Find(x => x.Id == "potter").X + 1.15f), "clear of the potter's reach");
+            var climb = Object.FindFirstObjectByType<DepthClimbPath>();
+            if (climb != null) Assert.That(vats.X + vats.Reach, Is.LessThan(climb.FootX - climb.ReachHalf), "and of the stair's");
+            yield return Stand(vats.X);
+            yield return Frames(20);
+            Assert.That(StreetInspections.SabasPageShown, Is.True, "her page is pinned to the post");
+            yield return Tap(kb.eKey); yield return Frames(10);
+            Assert.That(StreetInspections.Showing, Is.EqualTo("vats"), "E reads her page where it hangs");
+            Assert.That(StoryService.Has(StoryBeats.Ch4Asked), Is.False, "reading it takes nothing");
+            yield return Tap(kb.eKey); yield return Frames(5);
+            Assert.That(StoryService.Has(StoryBeats.Ch4Asked), Is.True, "E again takes her page");
+            Assert.That(StoryService.WaitingLesson, Is.EqualTo(DeskLessons.Four));
+            yield return Frames(10);
+            Assert.That(StreetInspections.SabasPageShown, Is.False, "the pin is left in the post");
+
+            yield return Stand(StreetInspections.HatchX);
+            ListeningDesk.Descend();
+            Assert.That(ListeningDesk.Session.Lesson, Is.EqualTo(DeskLessons.Four), "the Desk takes up Saba's week");
+            yield return Seconds(0.4f);
+            yield return ReadTrueAndSeal(0, StoryBeats.Ch4Lesson);
+            Assert.That(StoryService.Has(StoryBeats.Ch4Done), Is.True);
+            Assert.That(StoryService.Seals, Is.EqualTo(4), "four seals pressed");
+            Assert.That(StreetInspections.Building, Is.EqualTo(StoryBeats.Ch4Built), "the trips are carried next");
+
+            yield return Stand(vats.X);
+            yield return Frames(20);
+            Assert.That(StreetInspections.CansStanding, Is.EqualTo(3), "three cans stand filled by the vats");
+            Assert.That(StreetInspections.SabasSlateShown, Is.False, "nothing chalked yet");
+            Assert.That(insp.FinishWorkNow(), Is.True);
+            Assert.That(StoryService.Has(StoryBeats.Ch4Built), Is.True, "the beds are watered");
+            yield return Frames(20);
+            Assert.That(StreetInspections.CansStanding, Is.EqualTo(0), "the cans went up the stair");
+            Assert.That(StreetInspections.SabasSlateShown, Is.True, "and her slate hangs where the page was");
+            insp.Inspect(vats); yield return Frames(5);
+            Assert.That(StreetInspections.Showing, Is.EqualTo("vats"));
             SavesUntouched();
         }
     }

@@ -7,8 +7,10 @@ Code: `Ochrebound.Core.Progress` (Economy.cs, SaveStore.cs). Tests: `Tests/EditM
 - **Inkmarks**: stamped ink tokens, spendable. Earned from one-time sources (in Milestone 1, eight practice
   tokens on the Stage 0 route, 5 each). Only cosmetics cost Inkmarks.
 - **Proof-Seals**: earned once per mandatory chapter, never spent, never bought. They are the only thing a
-  Pillar requires. (No chapter exists in Milestone 1, so no seal is earnable in play; the catalog holds the
-  planned First, Second, and Third Pillar seals so the rules and tests are real.)
+  Pillar requires. The First Pillar's path is five chapters and holds five seals (`seal_claude_1` to `_5`,
+  `Catalog.FirstPillarSeals`); the story's chapters press them as they are built (four so far, docs/STORY.md).
+  The Second and Third Pillars' paths are planned at three seals each. The Second Pillar asks for the whole
+  First Pillar path; the Third asks for that and the Second's three.
 
 No real money, no randomness, no loot.
 
@@ -53,7 +55,7 @@ one-time source cannot be claimed twice; a seal cannot be earned twice; a Pillar
 
 | Test | What it proves |
 |---|---|
-| `EveryReachableEconomyStateKeepsEveryPillarReachable` | Breadth-first search over every reachable (tokens, purchases, seals) state of the Milestone 1 catalog: 26,624 states. Every one has a non-negative balance and every Pillar reachable. The tokens are interchangeable (equal value), so counting them is exact. |
+| `EveryReachableEconomyStateKeepsEveryPillarReachable` | Breadth-first search over every reachable (tokens, purchases, seals) state of the Milestone 1 catalog: 106,496 states (eleven seals). Every one has a non-negative balance and every Pillar reachable. The tokens are interchangeable (equal value), so counting them is exact. |
 | `RandomPurchaseOrdersNeverSoftLockThePillars` | 2,000 random adversarial runs (5 seeds × 400) of 60 mixed events each, then finishing the chapters: every Pillar opens; balance = earned − spent at every step; replay rebuilds the identical state. |
 | `ZeroCosmeticAndBuyEverythingRunsBothFinish` | Buying nothing and buying everything both end with all three Pillars open. |
 | `InkmarksAloneNeverOpenAPillar`, `ClaimsAreOneTimeAndBalancesNeverGoNegative`, `SealsAreEarnedOnceAndGatedItemsWaitForThem`, `EquipRequiresOwnershipAndTheRightCharacter` | The individual rules. |

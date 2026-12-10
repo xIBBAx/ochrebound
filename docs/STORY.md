@@ -11,8 +11,8 @@ thumbprints, notices, a cat, a sealed building, and two kids who move differentl
 Chapter 1 is the first part of the story told in scenes: the Listening Desk under the Presshouse,
 its first lesson and the Last Hour's folded pages are playable in the live street from 10 December
 2026. See [Chapter 1: what the player can find](#chapter-1-what-the-player-can-find). Chapters 2
-and 3 (Hesper's sum, Orrin's index) follow it in the same street, from the same day: see
-[Chapters 2 and 3: as built](#chapters-2-and-3-as-built).
+to 4 (Hesper's sum, Orrin's index, Saba's watering) follow it in the same street, from the same day:
+see [Chapters 2 to 4: as built](#chapters-2-to-4-as-built).
 
 ---
 
@@ -345,7 +345,7 @@ As built (10 December 2026):
 - **After.** Comma climbs back onto the roll; back up in the street she is on the press again. Going
   down later finds the Desk quiet: "Still here. Write whenever you need to."
 
-### Chapters 2–4: Things that hold weight (2 and 3 playable)
+### Chapters 2–4: Things that hold weight (all three playable)
 
 - **What happens:** each lesson solves a real problem in town with something the kids actually
   understood. A bridge-load calculation Hesper can check. A notice-board index Orrin can maintain. A
@@ -358,10 +358,9 @@ As built (10 December 2026):
 - **Last Hour folio found:** *"We sealed the shutters. It is still copying."* (the last thing the
   parents wrote)
 
-#### Chapters 2 and 3: as built
+#### Chapters 2 to 4: as built
 
-Built 10 December 2026 in the live street, after Chapter 1. Saba's watering schedule (Chapter 4) is
-not built yet.
+Built 10 December 2026 in the live street, after Chapter 1.
 
 - **Who asks, and how.** Nobody gives the children a quest. After Chapter 1, Hesper's square
   capitals are chalked on the Shared Bridge's parapet (*KAI. CHECK MY SUM. H.*) with her page under
@@ -388,10 +387,23 @@ not built yet.
   deck and tapped one by one; the new index set in type and pegged by the press. If the game is
   closed first, the work is done by the next visit. The braces are the progress catalog's own world
   event, *bridge.handrails_braced*.
-- **Seals.** Each true page presses its own Proof-Seal, *The First Pillar, I, II, III*
-  (the First Pillar's three seals in the progress ledger), which is exactly what the second Pillar asks for.
-  With the third, something in the stone hums; the Walled-Up Arch's hum afterwards comes as three
-  beats twice, the first sign that the Pillar is being tuned.
+- **Chapter 4, "What the gauge kept."** Once Orrin's index is up, Saba hears that the Desk can file
+  ("Orrin! If it can file, it can measure.") and pins a page to the drying frame by the dye vats,
+  numbered 212 in the corner. Her gauge is read and emptied every morning; on Thursday nobody read it,
+  so Friday's 4 mm holds two days of rain, and she wrote that down. Her week, her shortfall and her bed
+  area are right; her litres reuse last week's shortfall (6 × 15 = 90 for 8 × 15 = 120) and her trips
+  follow them (9 for 12). The Desk proposes four changes for the first time, two that depend on each
+  other, one harmless, and its guess: Thursday filled with the other days' average. That is the
+  smooth page of this chapter, a gap filled because a gap looks like a fault; pressed, it writes a
+  reading nobody took and counts Thursday's rain twice, because the gauge had already kept it. "An
+  average is not a reading." The cans are carried up the stair while the children are elsewhere, and
+  Saba's slate goes up on the post with the week chalked on it, Thursday still not read. Afterwards the
+  Atlas shows the parents' rain notes: a dash for every missed day, never a number.
+- **Seals.** Each true page presses its own Proof-Seal, *The First Pillar, I to IV* (the First
+  Pillar's seals in the progress ledger). The First Pillar's path is five chapters, and the Second
+  Pillar asks for all five seals: Chapter 5's is the one that tunes it. With the third, something in
+  the stone hums; the Walled-Up Arch's hum afterwards comes as three beats twice, the first sign that
+  the Pillar is being tuned.
 - **The street remembers.** Once the children have done a bridge sum, the Unfinished Atlas's
   bridge-load notes read differently: their mother's sand-sack tests in the careful hand, their
   father adding them up wrong once and crossing it out. Kai: "Mum tested with sand. Dad did the

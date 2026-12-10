@@ -46,14 +46,19 @@ namespace Ochrebound.Core.Progress
         public readonly HashSet<string> WorldEvents = new HashSet<string>();
         public readonly HashSet<string> Characters = new HashSet<string> { "ishia", "kai" };
 
-        /// <summary>Milestone 1's catalog: the Stage 0 practice tokens, the planned Claude/Codex/OpenCode
-        /// chapter seals (not earnable in M1), a compact wardrobe of dyes, and the three Pillars.</summary>
+        /// <summary>The First Pillar's path is five mandatory chapters (docs/STORY.md: the Desk wakes, three things that
+        /// hold weight, the smooth page), one Proof-Seal each; the Second and Third Pillars' paths are planned at three.</summary>
+        public const int FirstPillarSeals = 5, LaterPillarSeals = 3;
+
+        /// <summary>Milestone 1's catalog: the Stage 0 practice tokens, the Pillars' chapter seals (the First Pillar's are
+        /// pressed by the story's chapters; the others are planned), a compact wardrobe of dyes, and the three Pillars.</summary>
         public static Catalog Milestone1()
         {
             var c = new Catalog();
             for (int i = 0; i < 8; i++) c.InkmarkClaims[$"margin_token_{i}"] = 5;          // 40 in Stage 0
             foreach (var p in new[] { "claude", "codex", "opencode" })
-                for (int i = 1; i <= 3; i++) c.Seals.Add($"seal_{p}_{i}");
+                for (int i = 1; i <= (p == "claude" ? FirstPillarSeals : LaterPillarSeals); i++) c.Seals.Add($"seal_{p}_{i}");
+            string[] Path(string p, int n) { var r = new string[n]; for (int i = 0; i < n; i++) r[i] = $"seal_{p}_{i + 1}"; return r; }
             void Add(string id, string slot, string ch, string name, int price, params string[] seals) =>
                 c.Items[id] = new Item { Id = id, Slot = slot, Character = ch, Name = name, Price = price, RequiresSeals = seals };
             Add("scarf_vermilion", "scarf", "ishia", "Vermilion wool (Noor's knitting)", 0);
@@ -68,8 +73,9 @@ namespace Ochrebound.Core.Progress
             Add("scarf_rust", "scarf", "kai", "Rust wool", 0);
             Add("scarf_ash", "scarf", "kai", "Ash-grey wool", 15);
             c.Pillars["claude_code"] = new Pillar { Id = "claude_code", OpenFromStart = true };
-            c.Pillars["codex"] = new Pillar { Id = "codex", RequiresSeals = new[] { "seal_claude_1", "seal_claude_2", "seal_claude_3" } };
-            c.Pillars["opencode"] = new Pillar { Id = "opencode", RequiresSeals = new[] { "seal_claude_1", "seal_claude_2", "seal_claude_3", "seal_codex_1", "seal_codex_2", "seal_codex_3" } };
+            // the whole First Pillar path tunes the second channel; the first two paths tune the third
+            c.Pillars["codex"] = new Pillar { Id = "codex", RequiresSeals = Path("claude", FirstPillarSeals) };
+            c.Pillars["opencode"] = new Pillar { Id = "opencode", RequiresSeals = Path("claude", FirstPillarSeals).Concat(Path("codex", LaterPillarSeals)).ToArray() };
             c.WorldEvents.Add("market.lanterns_hung");
             c.WorldEvents.Add("bridge.handrails_braced");
             return c;

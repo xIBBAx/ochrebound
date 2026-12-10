@@ -20,7 +20,7 @@ namespace Ochrebound.Game.Menu
     ///      sheets, the way home through the laundry arch, the High Parapet, Chalk-Moths settling at the boots, a
     ///      Giant's laugh shuddering the quarter, and the three-beat hum behind the Walled-Up Arch).
     ///   3. THE LAST HOUR (10 Dec 2026, once the first Proof-Seal is pressed at the Listening Desk) — the seals (a print for
-    ///      each one pressed, the newest named, as Chapters 2 and 3 add theirs), the
+    ///      each one pressed, the newest named, as each chapter adds its own), the
     ///      Desk, the page in Noor's hand, and the four folios of the Unfinished Atlas in the order they were found (newest
     ///      first, because the hour can only be read backwards), each one blank until it is.
     /// Nothing ever shows while walking; opened only when the player asks for it. Allocation-free per frame when still.
@@ -424,7 +424,7 @@ namespace Ochrebound.Game.Menu
                 return t;
             }
 
-            // the seals, one print for each pressed (10 Dec 2026: Chapters 2 and 3), the newest on top and named
+            // the seals, one print for each pressed (10 Dec 2026: Chapters 2 to 4), the newest on top and named
             int pressed = Mathf.Max(1, DeskLessons.SealsPressed(st));
             var latest = DeskLessons.One;
             foreach (var l in DeskLessons.All) if (st.Has(l.Done)) latest = l;
@@ -438,7 +438,9 @@ namespace Ochrebound.Game.Menu
             }
             Words(seal, "Seal", serif, 19f, Ink.A(Ink.Black, 0.9f), 124f, -18f, ColW - 130f, 56f, latest.SealTitle.ToUpperInvariant(), 10f);
             Words(seal, "Why", italic, 20f, Ink.A(Ink.Brown, 0.94f), 124f, -84f, ColW - 130f, 70f, latest.SealLine);
-            string tally = latest == DeskLessons.Three
+            string tally = latest == DeskLessons.Four
+                ? "Four prints on the First Pillar. Saba\u2019s slate keeps Thursday blank, and the dye beds had their hundred and twenty litres."
+                : latest == DeskLessons.Three
                 ? "Three prints on the First Pillar. Orrin\u2019s index runs one to four, and the arch hums its three beats twice."
                 : latest == DeskLessons.Two
                     ? "On Kai\u2019s tally of the Shared Bridge: the dye cart crosses in two loads, and every new brace has its tick."

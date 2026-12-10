@@ -32,7 +32,8 @@ namespace Ochrebound.Game.World
     /// bridge says so. Then Orrin, at the press, by day in his own words and by night on a note pinned to the cold
     /// platen, wants his index copied and checked (ch3.asked); the new index is pegged beside the press the same way
     /// (ch3.built). The Atlas reads differently once the children have done a bridge sum themselves, and after the third
-    /// seal the Walled-Up Arch hums its three beats twice.
+    /// seal the Walled-Up Arch hums its three beats twice. Chapter 4, Saba's watering at the dye vats, is in
+    /// StreetInspections.Saba.cs and hooks in here the same way.
     /// </summary>
     public sealed partial class StreetInspections
     {
@@ -113,6 +114,7 @@ namespace Ochrebound.Game.World
             AddSite(BridgeId, "THE SHARED BRIDGE", BridgeTicks, BridgeX, 0.9f, new Vector2(BridgeX, 4.1f), BridgeTicksNight,
                 kaiDay: "One tick per plank. She’s tested every one.", kaiNight: "She tests them twice when it’s cold. Wood shrinks.");
             bridge = Sites[Sites.Count - 1];
+            BuildSaba();
             // the news slips are no place in the street: they are shown when something happens somewhere else
             news = new Site { Id = "news", Title = "THE PRESSHOUSE", X = float.NaN };
         }
@@ -133,9 +135,12 @@ namespace Ochrebound.Game.World
             // the town did its work while nobody was playing: a chapter closed on the last visit is built by now
             if (st.Has(StoryBeats.Ch2Done) && !st.Has(StoryBeats.Ch2Built)) StoryService.Record(StoryBeats.Ch2Built);
             if (st.Has(StoryBeats.Ch3Done) && !st.Has(StoryBeats.Ch3Built)) StoryService.Record(StoryBeats.Ch3Built);
+            if (st.Has(StoryBeats.Ch4Done) && !st.Has(StoryBeats.Ch4Built)) StoryService.Record(StoryBeats.Ch4Built);
             MakeStorySprites();
+            MakeSabaSprites();
             PlaceHatch();
             PlaceHesperPage();
+            PlaceSaba();
             for (int i = 0; i < scraps.Length; i++) PlaceScrap(i);
             StoryService.Recorded += OnStoryBeat;
             if (st.Ledger.Count > 0) Debug.Log($"[Ochrebound] story: the street picks up at {st.Ledger[st.Ledger.Count - 1].Id}");
@@ -198,7 +203,7 @@ namespace Ochrebound.Game.World
                 Inspect(s);
                 return true;
             }
-            return false;
+            return SabaPress(s);
         }
 
         static bool HesperAsking(StoryLedger st) => st.Has(StoryBeats.ChapterDone) && !st.Has(StoryBeats.Ch2Asked);
@@ -223,6 +228,7 @@ namespace Ochrebound.Game.World
             building = null; buildFrom = -1f;
             if (!StoryService.Record(beat)) return;
             newsPending = true; newsKind = beat; newsAt = LiveClock.Time + 0.4f;
+            if (beat == StoryBeats.Ch3Built) SabaHearsOfTheIndex();
         }
 
         /// <summary>Unfold a folded page (E on its open slip, or called directly in tests): its words are the next in the hour
@@ -256,6 +262,11 @@ namespace Ochrebound.Game.World
                 {
                     slipBody.text = st.Has(waiting.Begun) ? "The hatch beside the press. Orrin’s index is down there, half read." : "The hatch beside the press. Orrin’s index is copied out in Ishia’s hand, and down there the Desk is listening.";
                     aside = "Every line. He’ll count them."; speaker = "Ishia: "; kaiNear = true;
+                }
+                else if (waiting == DeskLessons.Four)
+                {
+                    slipBody.text = st.Has(waiting.Begun) ? "The hatch beside the press. Saba’s page is down there, half measured." : "The hatch beside the press. Saba’s page is flat in Kai’s coat, and down there the Desk is listening.";
+                    aside = "Page two hundred and twelve. She’ll want it back in order."; speaker = "Ishia: "; kaiNear = true;
                 }
                 else
                 {
@@ -313,6 +324,12 @@ namespace Ochrebound.Game.World
                 slipBody.text = night ? OrrinPeggedNight : OrrinPegged;
                 aside = "The cat’s number three. She’d want to be one."; speaker = "Kai: ";
             }
+            else if (DressSaba(s, k, st, night, ref aside, ref speaker, ref kaiNear)) { }
+            else if (s.Id == "mirek" && st.Has(StoryBeats.Ch4Done))
+            {
+                slipBody.text = AtlasAfterGauge;
+                aside = "Mum never guessed a reading either."; speaker = "Kai: ";
+            }
             else if (s.Id == "mirek" && st.Has(StoryBeats.Ch2Done))
             {
                 slipBody.text = AtlasAfterBridge;
@@ -363,6 +380,7 @@ namespace Ochrebound.Game.World
                     slipBody.text = "From the press, the platen comes down twice. Then Orrin’s voice, reading something out loud to the cat.";
                     aside = "The new index. He’s reading her her number."; speaker = "Ishia: ";
                 }
+                else if (DressSabaNews(ref aside, ref speaker)) { }
                 else
                 {
                     slipBody.text = "Comma is back on the top sheet as if she had never left it.";
@@ -396,13 +414,15 @@ namespace Ochrebound.Game.World
             }
             if (deskWasOpen && !deskOpen && building == null)
             {
-                string after = st.Has(StoryBeats.Ch3Done) && !st.Has(StoryBeats.Ch3Built) ? StoryBeats.Ch3Built
+                string after = st.Has(StoryBeats.Ch4Done) && !st.Has(StoryBeats.Ch4Built) ? StoryBeats.Ch4Built
+                             : st.Has(StoryBeats.Ch3Done) && !st.Has(StoryBeats.Ch3Built) ? StoryBeats.Ch3Built
                              : st.Has(StoryBeats.Ch2Done) && !st.Has(StoryBeats.Ch2Built) ? StoryBeats.Ch2Built : null;
                 if (after != null)
                 {
                     building = after; buildFrom = LiveClock.Time;
-                    buildX = after == StoryBeats.Ch2Built ? BridgeX : Sites[0].X;
-                    newsPending = true; newsKind = after == StoryBeats.Ch2Built ? StoryBeats.Ch2Done : StoryBeats.Ch3Done;
+                    buildX = after == StoryBeats.Ch2Built ? BridgeX : after == StoryBeats.Ch4Built ? VatsX : Sites[0].X;
+                    newsPending = true;
+                    newsKind = after == StoryBeats.Ch2Built ? StoryBeats.Ch2Done : after == StoryBeats.Ch4Built ? StoryBeats.Ch4Done : StoryBeats.Ch3Done;
                     newsAt = LiveClock.Time + 1.0f;
                 }
             }
@@ -460,6 +480,7 @@ namespace Ochrebound.Game.World
                     hesperPage.color = tint; hesperStone.color = tint;
                 }
             }
+            TickSaba(st);
             bool done = st.Has(StoryBeats.ChapterDone);
             bool isNight = SceneLighting.Night > 0.5f;
             int fi = 0;

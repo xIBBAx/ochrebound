@@ -103,7 +103,8 @@ namespace Ochrebound.Tests
         }
 
         /// <summary>Exhaustive state-space check. The 8 Stage 0 tokens are interchangeable (5 Inkmarks each), so
-        /// a state is (tokens claimed, items bought, seals earned): 9 x 2^7 x 2^9 states, all explored by BFS.
+        /// a state is (tokens claimed, items bought, seals earned): at most 9 x 2^7 x 2^11 states (eleven seals: the First
+        /// Pillar's five, then three each), all explored by BFS.
         /// In every reachable state the balance is non-negative and every Pillar stays reachable.</summary>
         [Test]
         public void EveryReachableEconomyStateKeepsEveryPillarReachable()
@@ -130,7 +131,7 @@ namespace Ochrebound.Tests
                 int allSeals = (1 << seals.Length) - 1;
                 foreach (var pl in c.Pillars.Values)
                     Assert.IsTrue(pl.RequiresSeals.All(r => (allSeals >> Array.IndexOf(seals, r) & 1) != 0));
-                void Push(int t, int o, int s) { long key = ((long)t << 20) | ((long)o << 10) | (uint)s; if (seen.Add(key)) q.Enqueue((t, o, s)); }
+                void Push(int t, int o, int s) { long key = ((long)t << 40) | ((long)o << 20) | (uint)s; if (seen.Add(key)) q.Enqueue((t, o, s)); }
                 if (tok < nTok) Push(tok + 1, owned, seal);
                 for (int i = 0; i < seals.Length; i++) if ((seal >> i & 1) == 0) Push(tok, owned, seal | 1 << i);
                 for (int i = 0; i < buyable.Length; i++)

@@ -170,7 +170,7 @@ namespace Ochrebound.Game.Story
         /// <summary>The lesson waiting at the Desk (null when nothing has been brought down to read).</summary>
         public static DeskLesson WaitingLesson => DeskLessons.Current(Story);
 
-        /// <summary>Proof-Seals pressed so far in the story (0 to 3).</summary>
+        /// <summary>Proof-Seals pressed so far in the story (0 to one per lesson).</summary>
         public static int Seals => DeskLessons.SealsPressed(Story);
 
         /// <summary>How many of the Last Hour's folios have been found.</summary>
