@@ -1,11 +1,12 @@
 # Handoff: Chapters 1 to 5, The Desk Wakes to The Smooth Page, and the quarter's night (10 Dec 2026)
 
-> **Status:** on the cloud agent's branch ending `/ochrebound-overhaul-m2-plus`, compiled for the editor and for WebGL in the cloud
-> check, Core tests green. **Not yet run in the Unity editor, not built, not deployed.** The live site still serves
-> `main`. Everything below the "Local steps" heading is for the owner's machine and is to be run only when the owner
-> asks for local Unity tests and a deploy.
+> **Status:** on `main` (fast-forwarded from the cloud agent's working branch, every commit kept; that branch is
+> deleted), compiled for the editor and for WebGL in the cloud check, Core tests green. **Not yet run in the Unity
+> editor, not built, not deployed.** A push to `main` runs only the GitHub checks; the live site still serves the last
+> build deployed from the laptop. Everything below the "Local steps" heading is for the owner's machine and is to be run
+> only when the owner asks for local Unity tests and a deploy.
 
-## What is on the branch
+## What came in
 
 | Commit | What it is |
 | --- | --- |
@@ -18,7 +19,7 @@
 | `7a57e53a` | The street's lit windows: every light moved onto its measured window, lit only through the painted opening (glass, lattice, shutter gaps), brighter, lit from dusk, six more windows lit; `StreetWindowTests` |
 | `5935261d` | Chapter 4, "What the gauge kept": Saba's watering at the dye vats, the Desk's first four-change page, seal IV; the First Pillar's path set at five seals; three more `LessonTests`, one more `ChapterOneTests` |
 | `ec1f88de` | Chapter 5, "The smooth page": the Desk's second way of reading (a page traced line by line to its sources), the siblings' first real disagreement, the crossed-out line, seal V and the Second Pillar tuned in the ledger; four more `LessonTests`, one more `ChapterOneTests` |
-| this commit | The quarter's night, house by house: every lit street window keeps its household's hours (the lamps going out one by one, the bakers up before the light), someone seen crossing the lit rooms, and a better lamp for Hesper, Orrin and Saba once they have built what they learned; `TownNightTests` (11), one more `StreetWindowTests` |
+| `96e3d5df` | The quarter's night, house by house: every lit street window keeps its household's hours (the lamps going out one by one, the bakers up before the light), someone seen crossing the lit rooms, and a better lamp for Hesper, Orrin and Saba once they have built what they learned; `TownNightTests` (11), one more `StreetWindowTests` |
 
 ### The player-facing change
 
@@ -215,7 +216,7 @@ The end of the First Pillar's path (docs/STORY.md): a page claiming to be in Noo
   on the path's last seal and only then. `ChapterOneTests.TheSmoothPageIsTracedLineByLineAndTheSpiresShutterOpens` plays
   it in the street with the arrows and E.
 
-### The quarter's night, house by house (this commit)
+### The quarter's night, house by house (`96e3d5df`)
 
 The street's night was lit and then frozen: every window burned from dusk to dawn at the same strength, and the only life
 behind them was a uniform dimming now and then. docs/STORY.md promised more: "a better lamp in a window", made by the
@@ -334,7 +335,11 @@ git fetch origin
 ```
 
 ```bash
-git switch "$(git branch -r --list 'origin/*/ochrebound-overhaul-m2-plus' | sed 's#^ *origin/##')"
+git switch main
+```
+
+```bash
+git pull --ff-only
 ```
 
 ```bash
