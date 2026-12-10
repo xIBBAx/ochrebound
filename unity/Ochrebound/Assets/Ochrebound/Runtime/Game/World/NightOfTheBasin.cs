@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using Ochrebound.Core.Settings;
 using UnityEngine;
 using UnityEngine.Rendering.Universal;
@@ -165,6 +166,7 @@ namespace Ochrebound.Game.World
         void Start()
         {
             BuildVistaWindows();
+            BuildStreetWindows();
             int n = Retire != null ? Retire.Length : 0;
             retireSr = new SpriteRenderer[n]; retireStill = new SpriteRenderer[n]; retireA = new float[n]; retireStillA = new float[n];
             for (int i = 0; i < n; i++)
@@ -328,6 +330,7 @@ namespace Ochrebound.Game.World
         // the street's own lights (window glows, lantern pools, moths) are the street's: while the High Parapet's painted
         // vista has taken its place they go (5 Dec 2026, the live climb: two street window glows drew over the vista)
         float street = 1f;
+        bool glowsLit = true;      // the street's glows were last left lit (so they are put out once when the lamps go out)
 
         void LateUpdate()
         {
@@ -342,7 +345,6 @@ namespace Ochrebound.Game.World
             if (round || Mathf.Abs(lamp - lastLamp) > 0.001f || (lamp == 0f && lastLamp != 0f)) ApplyLanterns(lamp);
             Apply(w, streetChanged || round);
             ApplyComma(w);
-            if (streetChanged && Glows != null && w <= 0.002f) for (int i = 0; i < Glows.Length; i++) Alpha(Glows[i], 0f);
             float now = LiveClock.Time;
             bool calm = SettingsService.Current != null && SettingsService.Current.ReducedMotion;
             if (now - skyCheckedAt > 60f) { skyCheckedAt = now; ReadSky(); lastApplied = -1f; }
@@ -362,7 +364,6 @@ namespace Ochrebound.Game.World
                 PublishAir();
                 // the second star field breathes (two slow waves that never line up); the steady field holds
                 if (StarsBreath != null) Alpha(StarsBreath, w * (calm ? 0.75f : 0.55f + 0.45f * (0.6f * Mathf.Sin(now * 0.9f) + 0.4f * Mathf.Sin(now * 2.3f + 1.1f))));
-                Flicker(w, now, calm);
                 Shooting(w, now, calm);
                 Flutter(w, now, calm);
             }
@@ -373,7 +374,10 @@ namespace Ochrebound.Game.World
                 Shader.SetGlobalVector(MoonWorldId, Vector4.zero);
                 Shader.SetGlobalVector(AirYId, Vector4.zero);
             }
-            // the vista's windows light with the street's lamps: about half their night glow at dusk, all of it at night
+            // the street's windows and the vista's light with the lamps: about half their night glow at dusk, all of it at
+            // night (10 Dec 2026: the street's windows waited for full night while its lanterns were already lit)
+            if (lamp > 0.002f) { Flicker(lamp, w, now, calm); glowsLit = true; }
+            else if (glowsLit) { glowsLit = false; if (Glows != null) for (int i = 0; i < Glows.Length; i++) Alpha(Glows[i], 0f); }
             VistaLights(lamp, now, calm);
         }
 
@@ -431,7 +435,6 @@ namespace Ochrebound.Game.World
                         Pools[i].intensity = PoolIntensity[i] * w * street * Life(PoolGroup, i) * poolR[i];
                         bool on = w * street > 0.002f; if (Pools[i].enabled != on) Pools[i].enabled = on;
                     }
-            if (w <= 0.002f && Glows != null) for (int i = 0; i < Glows.Length; i++) Alpha(Glows[i], 0f);
             if (Shades != null) for (int i = 0; i < Shades.Length; i++) Alpha(Shades[i], ShadeAlpha[i] * w);
             if (Quiet != null)
                 for (int i = 0; i < Quiet.Length; i++)
@@ -550,6 +553,176 @@ namespace Ochrebound.Game.World
             VistaGlows[j] = sr; VistaGlowAlpha[j] = alpha; vistaBreath[j] = window;
         }
 
+        static readonly Color StreetSpill = new Color(1.00f, 0.56f, 0.22f, 0f), StreetPane = new Color(1.00f, 0.74f, 0.38f, 0f);
+        static readonly int PlateTexId = Shader.PropertyToID("_PlateTex"), PlateUVId = Shader.PropertyToID("_PlateUV"), OpenId = Shader.PropertyToID("_Open");
+        static Material paneMat;
+        static Sprite paneQuad;
+
+        /// <summary>QA: street windows lit through their painted openings (the NightPane shader), and windows added to the
+        /// baked list (10 Dec 2026).</summary>
+        public int ShapedWindows { get; private set; }
+        public int AddedWindows { get; private set; }
+
+        /// <summary>The street's lit windows from <see cref="StreetWindows"/> (10 Dec 2026). The baked lights are moved onto
+        /// the measured windows; each pane becomes the NightPane shader's quad, which lights only the opening's dark paint
+        /// (glass, lattice holes, the gaps round shutters) read from the panel under it; the spill on the wall is brighter;
+        /// the windows the bake missed are added. If the shader cannot run, the rectangles stay (moved onto their windows)
+        /// and nothing is added. Runs before the lamplighter's positions are read, so they see the moved lights.</summary>
+        void BuildStreetWindows()
+        {
+            if (!Application.isPlaying || Glows == null) return;
+            SpriteRenderer spillLook = null, paneLook = null;
+            FindLooks(Glows, ref spillLook, ref paneLook);
+            if (spillLook == null) return;
+            var shader = Resources.Load<Shader>("Shaders/OchreNightPane");
+            bool shaped = shader != null && shader.isSupported;
+            if (!shaped) Debug.LogWarning("[Ochrebound] night: the NightPane shader is missing or unsupported here; the street's windows keep their rectangles");
+            if (shaped && paneMat == null) paneMat = new Material(shader) { name = "Night pane", hideFlags = HideFlags.DontSave };
+            if (shaped && paneQuad == null)
+            {
+                var t = Texture2D.whiteTexture;
+                paneQuad = Sprite.Create(t, new Rect(0f, 0f, t.width, t.height), new Vector2(0.5f, 0.5f), t.width, 0, SpriteMeshType.FullRect);
+                paneQuad.name = "Night pane quad"; paneQuad.hideFlags = HideFlags.DontSave;
+            }
+
+            int n0 = Glows.Length;
+            var glows = new List<SpriteRenderer>(Glows); var alpha = new List<float>(n0); var phase = new List<float>(n0); var group = new List<int>(n0);
+            for (int i = 0; i < n0; i++)
+            {
+                alpha.Add(GlowAlpha != null && i < GlowAlpha.Length ? GlowAlpha[i] : 0.3f);
+                phase.Add(GlowPhase != null && i < GlowPhase.Length ? GlowPhase[i] : i * 1.618f);
+                group.Add(GlowGroup != null && i < GlowGroup.Length ? GlowGroup[i] : -1);
+            }
+            var lives = new List<float>(GroupLives ?? new float[0]);
+            var block = new MaterialPropertyBlock();
+            ShapedWindows = 0; AddedWindows = 0;
+            foreach (var l in StreetWindows.All)
+            {
+                string name = "Night (" + l.Name + ")";
+                int spill = -1, pane = -1;
+                for (int i = 0; i < n0; i++)
+                {
+                    var g = glows[i]; if (g == null || g.sprite == null || g.name != name) continue;
+                    if (g.sprite.name.StartsWith("glow", System.StringComparison.Ordinal)) spill = i;
+                    else if (g.sprite.name.StartsWith("window", System.StringComparison.Ordinal)) pane = i;
+                }
+                var plane = spill >= 0 ? glows[spill].transform.parent : pane >= 0 ? glows[pane].transform.parent : null;
+                if (plane == null) { var pg = GameObject.Find(l.Plane); if (pg != null) plane = pg.transform; }
+                if (plane == null) continue;
+                var at = new Vector2(l.X, l.Y);
+                bool embers = l.Kind == StreetWindows.Kind.Embers;
+                bool baked = spill >= 0 || pane >= 0;
+                if (!baked && !shaped) continue;     // a new window comes only with its shaped light
+                var look = baked ? glows[spill >= 0 ? spill : pane] : SiblingGlow(glows, plane) ?? spillLook;
+                int layer = look.sortingLayerID, order = baked ? look.sortingOrder : l.Plane == "Plane L3" ? -58 : -26;
+                int g0 = baked ? group[spill >= 0 ? spill : pane] : lives.Count;
+                float ph = baked ? phase[spill >= 0 ? spill : pane] : g0 * 1.618f;
+                if (!baked) { lives.Add(1f); AddedWindows++; }
+
+                // the warm spill on the wall (a banked oven: its glow, on its mouth)
+                var size = embers ? new Vector2(l.W * StreetWindows.EmbersW, l.H * StreetWindows.EmbersH) : new Vector2(l.W * StreetWindows.SpillW, l.H * StreetWindows.SpillH);
+                if (spill < 0)
+                {
+                    var sr = Light(plane, name, spillLook.sprite, spillLook.sharedMaterial, layer, order, at, size, StreetSpill);
+                    glows.Add(sr); alpha.Add(StreetWindows.SpillAlpha(l.Kind)); phase.Add(ph); group.Add(g0);
+                }
+                else
+                {
+                    Place(glows[spill], at, size);
+                    if (!embers) Tint(glows[spill], StreetSpill);
+                    alpha[spill] = StreetWindows.SpillAlpha(l.Kind);
+                }
+                if (embers) { MovePool(l); continue; }
+
+                // the lit glass, in the window's own shape
+                SpriteRenderer panel = shaped ? FindPanel(plane, l.Panel) : null;
+                var uv = Vector4.zero;
+                bool plate = panel != null && PanelUV(plane, panel, l, out uv);
+                if (plate)
+                {
+                    var sr = pane >= 0 ? glows[pane] : Light(plane, name, paneQuad, paneMat, layer, order, at, Vector2.one, StreetPane);
+                    sr.sprite = paneQuad; sr.sharedMaterial = paneMat; Tint(sr, StreetPane);
+                    Place(sr, at, new Vector2(l.W, l.H) * StreetWindows.PaneMargin);
+                    sr.GetPropertyBlock(block);
+                    block.SetTexture(PlateTexId, panel.sprite.texture);
+                    block.SetVector(PlateUVId, uv);
+                    block.SetVector(OpenId, new Vector4(l.Lo, l.Hi, l.Kind == StreetWindows.Kind.Door ? 1f : 0f, 0f));
+                    sr.SetPropertyBlock(block);
+                    if (pane >= 0) alpha[pane] = StreetWindows.PaneAlpha(l.Kind);
+                    else { glows.Add(sr); alpha.Add(StreetWindows.PaneAlpha(l.Kind)); phase.Add(ph); group.Add(g0); }
+                    ShapedWindows++;
+                }
+                else if (pane >= 0) Place(glows[pane], at, new Vector2(l.W, l.H));    // the old rectangle, on its window
+                MovePool(l);
+            }
+            Glows = glows.ToArray(); GlowAlpha = alpha.ToArray(); GlowPhase = phase.ToArray(); GlowGroup = group.ToArray();
+            GroupLives = lives.ToArray();
+            Debug.Log($"[Ochrebound] night: {ShapedWindows} street windows lit through their painted openings, {AddedWindows} added");
+        }
+
+        static SpriteRenderer SiblingGlow(List<SpriteRenderer> glows, Transform plane)
+        {
+            foreach (var g in glows) if (g != null && g.transform.parent == plane) return g;
+            return null;
+        }
+
+        static SpriteRenderer Light(Transform plane, string name, Sprite s, Material mat, int layer, int order, Vector2 at, Vector2 size, Color col)
+        {
+            var go = new GameObject(name);
+            go.transform.SetParent(plane, false);
+            var sr = go.AddComponent<SpriteRenderer>();
+            sr.sprite = s; sr.sharedMaterial = mat;
+            sr.sortingLayerID = layer; sr.sortingOrder = order;
+            sr.color = col; sr.enabled = false;
+            Place(sr, at, size);
+            return sr;
+        }
+
+        static void Place(SpriteRenderer sr, Vector2 at, Vector2 size)
+        {
+            var t = sr.transform;
+            t.localPosition = new Vector3(at.x, at.y, t.localPosition.z);
+            var b = sr.sprite != null ? sr.sprite.bounds.size : Vector3.one;
+            t.localScale = new Vector3(size.x / Mathf.Max(1e-4f, b.x), size.y / Mathf.Max(1e-4f, b.y), 1f);
+        }
+
+        static void Tint(SpriteRenderer sr, Color c) { c.a = sr.color.a; sr.color = c; }
+
+        void MovePool(in StreetWindows.Light l)
+        {
+            if (Pools == null) return;
+            string name = "Night (" + l.Name + ", pool)";
+            foreach (var p in Pools)
+                if (p != null && p.name == name) { var t = p.transform; t.localPosition = new Vector3(l.X, l.Y - l.H * 0.35f, t.localPosition.z); }
+        }
+
+        /// <summary>The window's panel painting: the plane's sprite of that name (the panels are the plane's own paintings).</summary>
+        static SpriteRenderer FindPanel(Transform plane, string panel)
+        {
+            foreach (var sr in plane.GetComponentsInChildren<SpriteRenderer>(true))
+                if (sr.name == panel && sr.sprite != null && sr.sprite.texture != null) return sr;
+            return null;
+        }
+
+        /// <summary>The window's quad as a rect in its panel's texture uv (x0, y0, width, height). False where the panel
+        /// cannot be read that way (flipped, or tightly packed), so the window keeps its rectangle.</summary>
+        static bool PanelUV(Transform plane, SpriteRenderer panel, in StreetWindows.Light l, out Vector4 uv)
+        {
+            uv = Vector4.zero;
+            var s = panel.sprite;
+            if (panel.flipX || panel.flipY || (s.packed && s.packingMode == SpritePackingMode.Tight)) return false;
+            var b = s.bounds;
+            Vector3 a = plane.InverseTransformPoint(panel.transform.TransformPoint(b.min)), c = plane.InverseTransformPoint(panel.transform.TransformPoint(b.max));
+            var r = Rect.MinMaxRect(Mathf.Min(a.x, c.x), Mathf.Min(a.y, c.y), Mathf.Max(a.x, c.x), Mathf.Max(a.y, c.y));
+            if (r.width < 1e-3f || r.height < 1e-3f) return false;
+            float qw = l.W * StreetWindows.PaneMargin, qh = l.H * StreetWindows.PaneMargin;
+            var tr = s.textureRect; var tex = s.texture;
+            float fx = (l.X - qw * 0.5f - r.xMin) / r.width, fy = (l.Y - qh * 0.5f - r.yMin) / r.height;
+            uv = new Vector4((tr.x + fx * tr.width) / tex.width, (tr.y + fy * tr.height) / tex.height,
+                             qw / r.width * tr.width / tex.width, qh / r.height * tr.height / tex.height);
+            return true;
+        }
+
         /// <summary>The moths: each its own figure-of-eight round the flame (a speed, a reach and a phase of its own, a
         /// quick wing flicker in its brightness), fading in with the night; under Reduced Motion none fly.</summary>
         void Flutter(float w, float now, bool calm)
@@ -660,7 +833,9 @@ namespace Ochrebound.Game.World
             }
         }
 
-        void Flicker(float w, float now, bool calm)
+        /// <summary>The town's warm lights: the glows with the lamps' weight (lamp: dusk and night), the pools on the paving
+        /// with the night's (w), as before.</summary>
+        void Flicker(float lamp, float w, float now, bool calm)
         {
             if (Glows == null) return;
             WindowLife(now, calm);
@@ -670,7 +845,7 @@ namespace Ochrebound.Game.World
                 float ph = GlowPhase != null && i < GlowPhase.Length ? GlowPhase[i] : i * 1.618f;
                 int k = Mathf.RoundToInt(ph / 1.618f);
                 float f = calm ? 1f : 0.90f + 0.06f * Mathf.Sin(now * (2.1f + 0.37f * (k % 5)) + ph) + 0.04f * Mathf.Sin(now * (5.3f + 0.6f * (k % 3)) + ph * 2.3f);
-                Alpha(Glows[i], GlowAlpha[i] * w * f * street * Life(GlowGroup, i) * glowR[i]);
+                Alpha(Glows[i], GlowAlpha[i] * lamp * f * street * Life(GlowGroup, i) * glowR[i]);
             }
             if (Pools != null && w * street > 0.002f)
                 for (int i = 0; i < Pools.Length; i++)

@@ -1832,6 +1832,9 @@ namespace Ochrebound.Tests
                 retired++;
             }
             Assert.That(retired, Is.EqualTo(10), "all ten daytime street workers retire indoors under curfew");
+            // the street's lit windows (10 Dec 2026): every window on its painted opening, lit in its own shape
+            Assert.That(night.AddedWindows, Is.EqualTo(6), "the six windows the bake left dark are lit");
+            Assert.That(night.ShapedWindows, Is.EqualTo(19), "all nineteen windows lit through their painted openings (NightPane), not as rectangles");
             // the giants: each turns to its night loop where its day loop ends, and nobody laughs under the curfew
             var giants = Object.FindObjectsByType<GiantActor>(FindObjectsSortMode.None);
             Assert.That(giants.Length, Is.EqualTo(4), "the King, the Queen, Orom-Bael and Ashkar-Dun");

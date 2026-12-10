@@ -14,7 +14,8 @@
 | `717db6e0` | `tools/qa/cloud_check/`: compiles every assembly against the Unity 6.6 editor's managed assemblies, no licence |
 | `f3c65c54` | Chapter 1 playable in the street, the Last Hour in the world and the Field Ledger, STORY on the title, `ChapterOneTests`, docs |
 | `c480490b` | Chapters 2 and 3 playable after it: Hesper's sum and Orrin's index at the Desk, the town building what they got right, seals II and III, `LessonTests` (8), two more `ChapterOneTests`, docs |
-| this commit | The High Parapet's lit windows re-picked on the painting (87, none in the sky), brighter, lit from dusk, with warm air over the lit clusters; `VistaWindowTests` |
+| `e64dbc51` | The High Parapet's lit windows re-picked on the painting (87, none in the sky), brighter, lit from dusk, with warm air over the lit clusters; `VistaWindowTests` |
+| this commit | The street's lit windows: every light moved onto its measured window, lit only through the painted opening (glass, lattice, shutter gaps), brighter, lit from dusk, six more windows lit; `StreetWindowTests` |
 
 ### The player-facing change
 
@@ -51,7 +52,7 @@ presence fade, applied every frame by the night system), `webgl_living.html` (Ch
 `LiveStreetTests.cs` (Setup sandboxes the story, since checking the smooth pages now walks it to the hatch),
 `copy_audit.py` (the new files' slip titles and headings count as headings).
 
-### Chapters 2 and 3 (this commit)
+### Chapters 2 and 3 (`c480490b`)
 
 - **Lessons as data** (`Runtime/Core/Story/DeskLessons.cs`): Chapter 1 wrapped as lesson One; lesson Two, Hesper's
   sum for the dye cart (her multiplication slip, the true total against her sand sacks, and the Desk's guess: a span
@@ -75,7 +76,7 @@ presence fade, applied every frame by the night system), `webgl_living.html` (Ch
 - **QA:** `StreetInspections.Building`, `FinishWorkNow()`, `TakeHespersPage()`, `CopyOrrinsIndex()`, and jumps such as
   `-ochre-story ch2.asked` or `ch3.done`. A jump to `ch2.done` or `ch3.done` comes up built, as a reload would.
 
-### The High Parapet's lit windows (this commit)
+### The High Parapet's lit windows (`e64dbc51`)
 
 From the parapet at night the town's lights did not match its houses: of the 55 windows in
 `art/spec/world/night_vista_windows.json`, five hung in the sky through the painting's cut-out skyline and about twenty
@@ -97,16 +98,52 @@ more sat on blank plaster, roof tiles or cypresses. The painting's own registrat
 - **`VistaWindowTests`** (EditMode, 3): the table is whole and inside the painting, the grid is the painting's sprite
   (7923 x 1781, pivot bottom-left), and every window is on paint. The last one fails on the old list's five sky lights.
 
+### The street's lit windows (this commit)
+
+In the street at night the windows' light did not match the windows either. The fourteen lights in
+`art/spec/world/night_lights.json` sat roughly on their windows, but not exactly: the printer's lit rectangle hung 16 cm
+above its window (the bottom of the lattice stayed dark), the potter's shutters were lit 11 cm to the right in a box too
+tall and too narrow, the smith's shutters 8 cm high, the banked oven's glow too wide. And every light was a flat
+amber rectangle laid over arched, latticed and shuttered windows, so the frames, the bars and the shutter boards glowed
+as much as the glass. Only about half the street's windows were lit at all.
+
+- **`StreetWindows.cs`** (new, Game): 20 lights measured on the panel paintings themselves (each window boxed on a 5 cm
+  grid, its dark opening found), in the planes' own metres: the 14 baked ones moved onto their windows, and six the
+  bake had left dark (the arched window over the well's passage on L4; on the far terrace the green-shuttered window,
+  the two small windows by the steps, the east court's shuttered window and the grilled window by the arch door). Each
+  window carries its opening's brightness ramp, read on the painting.
+- **`Resources/Shaders/OchreNightPane.shader`** (new): the lit pane is a quad a little larger than the opening that adds
+  light only where the panel painting under it is dark, so the light takes the window's own shape: through the
+  printer's lattice, between the mullions, in the gaps round closed shutters. A door gets light only round its edges,
+  most along the sill. Soft at the quad's edges, additive like the other night glows. The painting is read in display
+  values (the project is linear, the panels sRGB), as the ramps were measured.
+- **`NightOfTheBasin.BuildStreetWindows()`** does it when the scene starts: moves each baked spill and pane onto its
+  window, turns the pane into the shaped quad, moves the light's pool on the paving with it, and adds the missing
+  windows on their planes. No rebake is needed. If the shader is missing or cannot run, the old rectangles stay (moved
+  onto their windows) and nothing is added; the console says so.
+- **Brighter:** pane 0.95 (shutters 0.90, the door 1.0) where it was 0.10 to 0.38 over the whole rectangle; spill on
+  the wall 0.20 to 0.24 where it was 0.08 to 0.18; the oven 0.36.
+- **Lit from dusk:** the street's windows follow the lamps' weight, as the vista's do (about half their night glow when
+  the light goes amber), instead of waiting for full night while the lanterns were already lit. The pools on the paving
+  still come with the night.
+- **`night_lights.json`** carries the measured boxes now, so a rebake agrees with the table (two far-terrace lights are
+  windows, not shutters); `NightBuilder` only notes where the runtime takes them.
+- **`StreetWindowTests`** (EditMode, 5): the table is whole; the panels are where the scene has them (read from the
+  scene file: plane, painting, position, scale 1, not flipped, pivot bottom-left); every window is on its painting and
+  its box holds a dark opening (8 to 97 % of it); the baked list agrees with the table; the shader loads and reads the
+  painting in display values. `LiveStreetTests`' night test now also asks for 6 added windows and 19 shaped ones.
+
 ## Checked in the cloud
 
 | Check | Result |
 | --- | --- |
-| `tools/qa/cloud_check/check.sh`, editor variant | Core, Game, Editor, Tests.EditMode (29 files, with `VistaWindowTests`), Tests.PlayMode: 0 errors (1 earlier warning in `WorldSoundscape.cs`) |
+| `tools/qa/cloud_check/check.sh`, editor variant | Core, Game, Editor, Tests.EditMode (30 files, with `VistaWindowTests` and `StreetWindowTests`), Tests.PlayMode: 0 errors (1 earlier warning in `WorldSoundscape.cs`) |
 | Same, WebGL variant | Core, Game: 0 errors, 0 warnings |
 | Core tests on .NET 8 | 106 / 106 passed (98 before, plus `LessonTests`' 8) |
 | `copy_audit.py` | 0 findings |
 | `docs_media_audit.py` | All passed, 0 em dashes, meta pairing clean |
 | Vista windows against the painting (Python, the same test as `VistaWindowTests`) | 87 / 87 on paint; the old list: 5 of 55 in the sky |
+| Street windows against their panels (Python, the same reading as `StreetWindowTests`) | 20 / 20 on paint; dark opening 11 % (shutters) to 65 % (the printer's lattice) of each box; the scene's panels read as the test reads them |
 
 ## Not yet checked (needs the editor)
 
@@ -128,6 +165,12 @@ more sat on blank plaster, roof tiles or cypresses. The painting's own registrat
 7. **The vista's lit windows have only been seen in a simulated night** (the painting tinted to match a real night
    capture, the shells added as the glow shader adds them). Check them from the parapet at night and at dusk: each on
    its window, the cottage's big window on the left not over-bright, and the warm air felt rather than seen.
+8. **The street's shaped windows have only been seen in a simulated night**, and the NightPane shader has never been
+   compiled by Unity (the cloud check compiles C#, not shaders). Check the console for the NightPane warning, then at
+   night and at dusk: each light inside its window, the printer's lattice and the shutter gaps lit with the frames
+   dark, the round house door lit only round its edges, the far terrace's windows not brighter than the near street's.
+   If a window reads too dark or too full, its ramp (`Lo`, `Hi` in `StreetWindows.cs`) is the knob: raise both to
+   light more of the opening. The ramps assume the project's linear colour space and sRGB panels, as they are now.
 
 ## Local steps (only when the owner asks)
 

@@ -83,7 +83,9 @@ namespace Ochrebound.EditorTools
             foreach (var sr in new[] { night.Wash, night.StarsSteady, night.StarsBreath, night.Moon, night.Streak }) { var c = sr.color; c.a = 0f; sr.color = c; sr.enabled = false; }
 
             // 2. The town's warm lights (authored per plane in night_lights.json): a lit pane and its spill on the wall flicker
-            // together (one phase per light); a closed shutter only seeps; a banked oven glows low and red
+            // together (one phase per light); a closed shutter only seeps; a banked oven glows low and red. When the scene
+            // starts, NightOfTheBasin.BuildStreetWindows takes them from here onto StreetWindows' measured windows (10 Dec
+            // 2026), lights each pane only through its painted opening and adds the windows this list does not have
             var glows = new List<SpriteRenderer>(); var glowA = new List<float>(); var glowP = new List<float>(); var glowG = new List<int>();
             var pools = new List<Light2D>(); var poolI = new List<float>(); var poolG = new List<int>(); var lives = new List<float>();
             string lp = Path.GetFullPath(Path.Combine(Application.dataPath, LightsJson));
