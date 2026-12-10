@@ -225,6 +225,10 @@ Once Saba's slate is up, Orrin calls the children into the Presshouse, which he 
 - **What the page is made of.** Two of its lines are guesses only the Desk ever made, which the town never kept. Whatever wrote this page read what the Desk proposed, not what the people checked. And one line is crossed out and comes from nowhere at all: *Finish the Gloss. It was always yours.* Copies never keep a crossing-out.
 - **The fifth seal** completes the First Pillar's path and tunes the second Pillar in the progress ledger. Back up in the street, one shutter of the Octagonal Spire, shut since the fire, bangs open in the wind and stays open. Orrin pins the traced page beside his press and writes two words under the crossed line: *Not ours.*
 
+## The Quarter's Night
+
+Every lit window in the street now has someone behind it. Stay out late and the lamps go out one by one, the bakers' first, each at its household's own hour; the scribe copies on into the small hours, a lamp is always left burning behind the round house door, and long before the light the bakers' window is lit again. With the hour following your own clock the street keeps the real time; choose the Night yourself and the town's night plays from nine in about ten minutes, then holds. Now and then someone crosses a lit room or stops at the glass to look out, and going to bed is seen: someone comes to the lamp and stands at it as it goes down. The three townspeople the siblings helped, Hesper, Orrin and Saba, sit up later than anyone by a better lamp with a glass chimney, brighter, whiter and steadier, and the street mentions each one once, the first night it is seen. Reduced Motion keeps the hours and shows no one walking.
+
 ---
 
 ## The Illustrated Archive

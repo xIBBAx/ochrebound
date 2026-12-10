@@ -1835,6 +1835,11 @@ namespace Ochrebound.Tests
             // the street's lit windows (10 Dec 2026): every window on its painted opening, lit in its own shape
             Assert.That(night.AddedWindows, Is.EqualTo(6), "the six windows the bake left dark are lit");
             Assert.That(night.ShapedWindows, Is.EqualTo(19), "all nineteen windows lit through their painted openings (NightPane), not as rectangles");
+            // the quarter's night, house by house (10 Dec 2026, TownNight): a household behind every lit window, every lamp lit
+            // as the night falls (the potters still in their shop), and the town's own night running on from nine
+            Assert.That(night.HouseholdCount, Is.EqualTo(19), "a household behind every lit window but the banked oven");
+            Assert.That(night.TownClock, Is.Not.Empty, "the town's night keeps an hour");
+            Assert.That(night.HouseholdsLit, Is.GreaterThanOrEqualTo(17), $"the lamps are lit as the night falls ({night.TownClock})");
             // the giants: each turns to its night loop where its day loop ends, and nobody laughs under the curfew
             var giants = Object.FindObjectsByType<GiantActor>(FindObjectsSortMode.None);
             Assert.That(giants.Length, Is.EqualTo(4), "the King, the Queen, Orom-Bael and Ashkar-Dun");
@@ -1848,6 +1853,10 @@ namespace Ochrebound.Tests
             // the lamplighter lights the lamps in view one by one (8 Dec 2026): wait for his round to end
             for (float k = 0f; k < 8f && night.LampRoundRunning; k += Time.deltaTime) yield return null;
             Assert.That(night.LampRoundRunning, Is.False, "the lamplighter's round ends within a few seconds");
+            int nightfall = Ochrebound.Core.World.TownNight.Evening(Ochrebound.Core.World.TownNight.Nightfall);
+            for (float k = 0f; k < 3f && Ochrebound.Core.World.TownNight.Evening(night.TownMinute) <= nightfall; k += Time.deltaTime) yield return null;
+            Assert.That(Ochrebound.Core.World.TownNight.Evening(night.TownMinute), Is.GreaterThan(nightfall),
+                        $"the town's night runs on while they stand in it ({night.TownClock})");
             var flames = System.Array.FindAll(Object.FindObjectsByType<LightFlicker>(FindObjectsSortMode.None), f => f.name == "Lantern flame");
             Assert.That(flames.Length, Is.GreaterThanOrEqualTo(4), "the street's lanterns");
             foreach (var lf in flames) Assert.That(lf.NightGain, Is.GreaterThan(1.5f), $"{lf.transform.parent.name} carries further at night");

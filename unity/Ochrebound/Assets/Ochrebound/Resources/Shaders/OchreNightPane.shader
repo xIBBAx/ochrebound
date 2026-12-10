@@ -6,6 +6,10 @@
 // StreetWindows; _Open.z is the kind: 0 a window or shutters, 1 a door (light round its edges only, most under it).
 // Additive like NightGlow, faded and tinted by the renderer's colour. Used by NightOfTheBasin.BuildStreetWindows, which
 // keeps the old rectangle panes if this shader cannot run.
+// Someone in the room (10 Dec 2026, TownNight): _Figure is a person between the lamp and the glass, a soft dark shape
+// (head, shoulders, body) that takes light out of the opening: x their centre from the quad's centre, y the bob of their
+// step (plane units), z how much of them shows (0: no one). _FigureQuad is the quad's size, the person's height and where
+// their head is above the quad's bottom (plane units), set once for each window.
 Shader "Hidden/Ochrebound/NightPane"
 {
     Properties { [PerRendererData] _MainTex ("Sprite", 2D) = "white" {} _Intensity ("Intensity", Range(0, 4)) = 1 }
@@ -24,7 +28,7 @@ Shader "Hidden/Ochrebound/NightPane"
             CBUFFER_START(UnityPerMaterial) half _Intensity; CBUFFER_END
             // per window, from a MaterialPropertyBlock
             TEXTURE2D(_PlateTex); SAMPLER(sampler_PlateTex);
-            float4 _PlateUV, _Open;
+            float4 _PlateUV, _Open, _Figure, _FigureQuad;
             struct A { float3 positionOS : POSITION; half4 c : COLOR; float2 uv : TEXCOORD0; UNITY_VERTEX_INPUT_INSTANCE_ID };
             struct V { float4 p : SV_POSITION; half4 c : COLOR; float2 uv : TEXCOORD0; UNITY_VERTEX_OUTPUT_STEREO };
             V vert(A v)
@@ -49,6 +53,21 @@ Shader "Hidden/Ochrebound/NightPane"
                 return lerp(1.055 * pow(c, 1.0 / 2.4) - 0.055, c * 12.92, step(c, 0.0031308));
             #endif
             }
+            // a person seen through the glass, p from the centre of their head, h their height: 1 inside, 0 outside, soft
+            // between (the room's light wraps them a little); the head joins the shoulders by a smooth union (the neck)
+            half Someone(float2 p, float h)
+            {
+                float head = length(p * float2(1.12, 0.92)) - 0.066 * h;          // a little taller than wide
+                float2 c = float2(0.0, -0.56 * h), b = float2(0.145 * h, 0.45 * h);  // shoulders, and the body below them
+                float r = 0.08 * h;
+                float2 q = abs(p - c) - (b - r);
+                float body = length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - r;
+                float k = 0.05 * h;
+                float m = saturate(0.5 + 0.5 * (body - head) / k);
+                float d = lerp(body, head, m) - k * m * (1.0 - m);
+                float soft = 0.025 * h;
+                return (half)(1.0 - smoothstep(-soft, soft, d));
+            }
             half4 frag(V i) : SV_Target
             {
                 float2 q = _PlateUV.xy + i.uv * _PlateUV.zw;
@@ -60,6 +79,11 @@ Shader "Hidden/Ochrebound/NightPane"
                           * smoothstep(0.0, 0.08, i.uv.y) * smoothstep(0.0, 0.08, 1.0 - i.uv.y);
                 if (_Open.z > 0.5)       // a door: light only through the cracks round it, most along the sill
                     edge *= max(1.0 - smoothstep(0.0, 0.16, i.uv.y), max(1.0 - smoothstep(0.0, 0.22, i.uv.x), 1.0 - smoothstep(0.0, 0.22, 1.0 - i.uv.x)));
+                if (_Figure.z > 0.001)
+                {
+                    float2 at = float2((i.uv.x - 0.5) * _FigureQuad.x - _Figure.x, i.uv.y * _FigureQuad.y - _FigureQuad.w - _Figure.y);
+                    open *= 1.0 - 0.82 * (half)_Figure.z * Someone(at, _FigureQuad.z);
+                }
                 return half4(i.c.rgb * i.c.a * open * edge * _Intensity, 0);
             }
             ENDHLSL

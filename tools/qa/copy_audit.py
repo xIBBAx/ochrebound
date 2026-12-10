@@ -25,6 +25,9 @@ SHARED_OK = {
     "An independent personal project; not affiliated with Anthropic, OpenAI or Anomaly. Logos belong to their owners.",
     "Leaves by the dye-makers' stair",
 }
+# The street's window names are keys, not lines: the window table (StreetWindows) and the households behind the windows
+# (TownNight, engine-free in Core, so it cannot read the table) name the same windows.
+KEY_SHARED = {frozenset({"code:StreetWindows.cs", "code:TownNight.cs"})}
 
 
 def literals():
@@ -64,7 +67,7 @@ def main():
             findings.append(("shouting", src, t))
         seen.setdefault(t, set()).add(src)
     for t, srcs in seen.items():
-        if len(srcs) > 1 and len(t) > 30 and t not in SHARED_OK and not all(s.startswith("scene:") for s in srcs):
+        if len(srcs) > 1 and len(t) > 30 and t not in SHARED_OK and frozenset(srcs) not in KEY_SHARED and not all(s.startswith("scene:") for s in srcs):
             findings.append(("duplicate", ", ".join(sorted(srcs)), t))
     out = ROOT / "captures/qa/copy_audit.json"
     out.write_text(json.dumps({"lines": [{"source": s, "text": t} for s, t in lines], "findings": [{"kind": k, "source": s, "text": t} for k, s, t in findings]},

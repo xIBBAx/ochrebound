@@ -17,7 +17,7 @@ namespace Ochrebound.Game.World
     /// no shooting stars, no candle flicker. Built into the scene by the editor's NightBuilder; nothing here allocates
     /// per frame.
     /// </summary>
-    public sealed class NightOfTheBasin : MonoBehaviour
+    public sealed partial class NightOfTheBasin : MonoBehaviour
     {
         [Header("Sky (on Plane L0, so it travels with the painted sky)")]
         public SpriteRenderer Wash;
@@ -432,7 +432,7 @@ namespace Ochrebound.Game.World
                 for (int i = 0; i < Pools.Length; i++)
                     if (Pools[i] != null)
                     {
-                        Pools[i].intensity = PoolIntensity[i] * w * street * Life(PoolGroup, i) * poolR[i];
+                        Pools[i].intensity = PoolIntensity[i] * w * street * Life(PoolGroup, i) * poolR[i] * (Better(PoolGroup, i) ? BetterGain : 1f);
                         bool on = w * street > 0.002f; if (Pools[i].enabled != on) Pools[i].enabled = on;
                     }
             if (Shades != null) for (int i = 0; i < Shades.Length; i++) Alpha(Shades[i], ShadeAlpha[i] * w);
@@ -621,13 +621,16 @@ namespace Ochrebound.Game.World
 
                 // the warm spill on the wall (a banked oven: its glow, on its mouth)
                 var size = embers ? new Vector2(l.W * StreetWindows.EmbersW, l.H * StreetWindows.EmbersH) : new Vector2(l.W * StreetWindows.SpillW, l.H * StreetWindows.SpillH);
+                SpriteRenderer spillSr;
                 if (spill < 0)
                 {
                     var sr = Light(plane, name, spillLook.sprite, spillLook.sharedMaterial, layer, order, at, size, StreetSpill);
                     glows.Add(sr); alpha.Add(StreetWindows.SpillAlpha(l.Kind)); phase.Add(ph); group.Add(g0);
+                    spillSr = sr;
                 }
                 else
                 {
+                    spillSr = glows[spill];
                     Place(glows[spill], at, size);
                     if (!embers) Tint(glows[spill], StreetSpill);
                     alpha[spill] = StreetWindows.SpillAlpha(l.Kind);
@@ -638,6 +641,7 @@ namespace Ochrebound.Game.World
                 SpriteRenderer panel = shaped ? FindPanel(plane, l.Panel) : null;
                 var uv = Vector4.zero;
                 bool plate = panel != null && PanelUV(plane, panel, l, out uv);
+                SpriteRenderer paneSr = pane >= 0 ? glows[pane] : null;
                 if (plate)
                 {
                     var sr = pane >= 0 ? glows[pane] : Light(plane, name, paneQuad, paneMat, layer, order, at, Vector2.one, StreetPane);
@@ -647,16 +651,21 @@ namespace Ochrebound.Game.World
                     block.SetTexture(PlateTexId, panel.sprite.texture);
                     block.SetVector(PlateUVId, uv);
                     block.SetVector(OpenId, new Vector4(l.Lo, l.Hi, l.Kind == StreetWindows.Kind.Door ? 1f : 0f, 0f));
+                    block.SetVector(FigureQuadId, FigureQuad(l));
+                    block.SetVector(FigureId, Vector4.zero);
                     sr.SetPropertyBlock(block);
+                    paneSr = sr;
                     if (pane >= 0) alpha[pane] = StreetWindows.PaneAlpha(l.Kind);
                     else { glows.Add(sr); alpha.Add(StreetWindows.PaneAlpha(l.Kind)); phase.Add(ph); group.Add(g0); }
                     ShapedWindows++;
                 }
                 else if (pane >= 0) Place(glows[pane], at, new Vector2(l.W, l.H));    // the old rectangle, on its window
                 MovePool(l);
+                NoteHome(l, g0, spillSr, paneSr, plate);
             }
             Glows = glows.ToArray(); GlowAlpha = alpha.ToArray(); GlowPhase = phase.ToArray(); GlowGroup = group.ToArray();
             GroupLives = lives.ToArray();
+            BindHomes();
             Debug.Log($"[Ochrebound] night: {ShapedWindows} street windows lit through their painted openings, {AddedWindows} added");
         }
 
@@ -815,12 +824,17 @@ namespace Ochrebound.Game.World
 
         /// <summary>Life behind the windows (round 2): now and then someone crosses in front of the lamp (the window dims
         /// for a breath and comes back), and now and then a lamp is put out and, after a while, lit again; each window on
-        /// its own clock, never all at once. Embers and lanterns keep burning. Under Reduced Motion the windows hold steady.</summary>
+        /// its own clock, never all at once. Embers and lanterns keep burning. Under Reduced Motion the windows hold steady.
+        /// Every street window with a household (10 Dec 2026, TownNight) keeps that household's hours instead: see
+        /// NightOfTheBasin.Households.</summary>
         void WindowLife(float now, bool calm)
         {
             if (groupLife == null) return;
+            Households(now, calm);
             for (int k = 0; k < groupLife.Length; k++)
             {
+                var home = HomeOf(k);
+                if (home != null) { groupLife[k] = HomeLife(home, k, now, calm); continue; }
                 if (calm || GroupLives == null || GroupLives[k] < 0.5f) { groupLife[k] = 1f; continue; }
                 float period = 17f + 4.3f * (k % 5) + 1.7f * (k % 3);
                 float tp = Mathf.Repeat(now + k * 7.31f, period);
@@ -838,18 +852,23 @@ namespace Ochrebound.Game.World
         void Flicker(float lamp, float w, float now, bool calm)
         {
             if (Glows == null) return;
+            lampNow = lamp;
             WindowLife(now, calm);
             for (int i = 0; i < Glows.Length; i++)
             {
                 if (Glows[i] == null) continue;
                 float ph = GlowPhase != null && i < GlowPhase.Length ? GlowPhase[i] : i * 1.618f;
                 int k = Mathf.RoundToInt(ph / 1.618f);
-                float f = calm ? 1f : 0.90f + 0.06f * Mathf.Sin(now * (2.1f + 0.37f * (k % 5)) + ph) + 0.04f * Mathf.Sin(now * (5.3f + 0.6f * (k % 3)) + ph * 2.3f);
-                Alpha(Glows[i], GlowAlpha[i] * lamp * f * street * Life(GlowGroup, i) * glowR[i]);
+                // a better lamp (a glass chimney) burns brighter and steadier than a wick in a dish
+                bool better = Better(GlowGroup, i);
+                float f = calm ? 1f : better
+                    ? 0.975f + 0.015f * Mathf.Sin(now * (1.3f + 0.2f * (k % 5)) + ph) + 0.01f * Mathf.Sin(now * (3.1f + 0.4f * (k % 3)) + ph * 2.3f)
+                    : 0.90f + 0.06f * Mathf.Sin(now * (2.1f + 0.37f * (k % 5)) + ph) + 0.04f * Mathf.Sin(now * (5.3f + 0.6f * (k % 3)) + ph * 2.3f);
+                Alpha(Glows[i], GlowAlpha[i] * lamp * f * street * Life(GlowGroup, i) * glowR[i] * (better ? BetterGain : 1f));
             }
             if (Pools != null && w * street > 0.002f)
                 for (int i = 0; i < Pools.Length; i++)
-                    if (Pools[i] != null) Pools[i].intensity = PoolIntensity[i] * w * street * Life(PoolGroup, i) * poolR[i];
+                    if (Pools[i] != null) Pools[i].intensity = PoolIntensity[i] * w * street * Life(PoolGroup, i) * poolR[i] * (Better(PoolGroup, i) ? BetterGain : 1f);
         }
 
         void Shooting(float w, float now, bool calm)

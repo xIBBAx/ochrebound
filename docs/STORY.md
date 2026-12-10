@@ -452,6 +452,36 @@ Built 10 December 2026 in the live street, after Chapter 4.
   the town's. He didn't say not hers."
 - **Seals.** The First Pillar's five, *I to V*: the whole path.
 
+#### The quarter's night: as built
+
+Built 10 December 2026: the "better lamp in a window" above, made literal, and the street's night
+given its people.
+
+- **Who lives there.** Every lit window in the street has a household behind it with its own hours
+  (`TownNight`). The bakers are first to bed (21:25) and first up again (03:40, long before the
+  light). The smith, the courtyard and the east court go early; the potters close the shop at 21:55
+  and their upstairs window is lit two minutes later; the round house and the terraces go one after
+  another until a quarter past midnight; the house by the arch door sits up until half past two; the
+  scribe copies on until a quarter past four. A lamp is always left burning behind the round house
+  door. The street is never all dark, and no two lamps change within ten minutes of each other, so
+  each is seen on its own.
+- **Whose night it is.** With the hour following the player's own clock ("As outside"), the street
+  keeps the real time. With the Night chosen by hand, the town's night starts at nine and runs at
+  three quarters of a minute a second: every lamp lit, the first going out after about half a
+  minute, the bakers up after about nine minutes, and then it holds in the small hours. Bring the
+  night on again and it is nine again.
+- **Someone in the room.** In the windows wide enough to hold one, someone now and then crosses the
+  room or comes to the window to look out: a soft dark figure taken out of the lit glass. Going to
+  bed is seen (someone comes to the lamp and is still standing at it as it goes down), and so is
+  getting up (the wick takes, and they walk away from it). Nobody ever appears or vanishes in the
+  middle of the glass. Reduced Motion keeps the hours and shows no one walking.
+- **The better lamp.** The three who built what they learned sit up late by a lamp with a glass
+  chimney, brighter, whiter and steadier than a wick in a dish: Hesper in the crane house once her
+  crew has braced the bridge (until 01:10), Orrin in the Presshouse window once his index is pegged
+  (01:40), Saba over the steps once the dye beds have had their water (00:50). The first night each
+  one is seen lit, the street says so once: *A better lamp in the Presshouse window · Orrin is up
+  late with his index.*
+
 ### Chapters 6–9: The second channel and the third (M3+)
 
 - **What happens:** the Second Pillar's channel opens, then the Third Pillar's. The kids learn that tools from

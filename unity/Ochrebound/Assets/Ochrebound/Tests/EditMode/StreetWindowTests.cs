@@ -39,6 +39,22 @@ namespace Ochrebound.Tests
             Assert.GreaterOrEqual(l3, 10, "the far terrace is lit too, not only the near street");
         }
 
+        /// <summary>The quarter's night (TownNight): every lit window but the banked oven has a household, and every
+        /// household's window is one of these.</summary>
+        [Test]
+        public void EveryLitWindowHasAHousehold()
+        {
+            var names = new HashSet<string>();
+            foreach (var l in StreetWindows.All)
+            {
+                names.Add(l.Name);
+                var h = Ochrebound.Core.World.TownNight.For(l.Name);
+                if (l.Kind == StreetWindows.Kind.Embers) Assert.IsNull(h, $"{l.Name} is no one's lamp");
+                else Assert.IsNotNull(h, $"someone lives behind the {l.Name}");
+            }
+            foreach (var h in Ochrebound.Core.World.TownNight.All) Assert.IsTrue(names.Contains(h.Window), $"{h.Who}: the {h.Window} is a street window");
+        }
+
         [Test]
         public void ThePanelsAreWhereTheSceneHasThem()
         {

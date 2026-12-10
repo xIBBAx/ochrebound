@@ -1,4 +1,4 @@
-# Handoff: Chapters 1 to 5, The Desk Wakes to The Smooth Page (10 Dec 2026)
+# Handoff: Chapters 1 to 5, The Desk Wakes to The Smooth Page, and the quarter's night (10 Dec 2026)
 
 > **Status:** on the cloud agent's branch ending `/ochrebound-overhaul-m2-plus`, compiled for the editor and for WebGL in the cloud
 > check, Core tests green. **Not yet run in the Unity editor, not built, not deployed.** The live site still serves
@@ -17,7 +17,8 @@
 | `e64dbc51` | The High Parapet's lit windows re-picked on the painting (87, none in the sky), brighter, lit from dusk, with warm air over the lit clusters; `VistaWindowTests` |
 | `7a57e53a` | The street's lit windows: every light moved onto its measured window, lit only through the painted opening (glass, lattice, shutter gaps), brighter, lit from dusk, six more windows lit; `StreetWindowTests` |
 | `5935261d` | Chapter 4, "What the gauge kept": Saba's watering at the dye vats, the Desk's first four-change page, seal IV; the First Pillar's path set at five seals; three more `LessonTests`, one more `ChapterOneTests` |
-| this commit | Chapter 5, "The smooth page": the Desk's second way of reading (a page traced line by line to its sources), the siblings' first real disagreement, the crossed-out line, seal V and the Second Pillar tuned in the ledger; four more `LessonTests`, one more `ChapterOneTests` |
+| `ec1f88de` | Chapter 5, "The smooth page": the Desk's second way of reading (a page traced line by line to its sources), the siblings' first real disagreement, the crossed-out line, seal V and the Second Pillar tuned in the ledger; four more `LessonTests`, one more `ChapterOneTests` |
+| this commit | The quarter's night, house by house: every lit street window keeps its household's hours (the lamps going out one by one, the bakers up before the light), someone seen crossing the lit rooms, and a better lamp for Hesper, Orrin and Saba once they have built what they learned; `TownNightTests` (11), one more `StreetWindowTests` |
 
 ### The player-facing change
 
@@ -171,7 +172,7 @@ The last of "Things that hold weight" (docs/STORY.md): a watering schedule Saba 
   needed changes depending on each other, the chapter walked to the fourth seal, and the whole First Pillar path tuning
   the second. `ChapterOneTests.SabaAsksAtTheVatsAndHerSlateKeepsThursdayBlank` walks it in the street.
 
-### Chapter 5, The smooth page (this commit)
+### Chapter 5, The smooth page (`ec1f88de`)
 
 The end of the First Pillar's path (docs/STORY.md): a page claiming to be in Noor's hand, dated after the fire.
 
@@ -214,13 +215,60 @@ The end of the First Pillar's path (docs/STORY.md): a page claiming to be in Noo
   on the path's last seal and only then. `ChapterOneTests.TheSmoothPageIsTracedLineByLineAndTheSpiresShutterOpens` plays
   it in the street with the arrows and E.
 
+### The quarter's night, house by house (this commit)
+
+The street's night was lit and then frozen: every window burned from dusk to dawn at the same strength, and the only life
+behind them was a uniform dimming now and then. docs/STORY.md promised more: "a better lamp in a window", made by the
+people who learned something.
+
+- **`TownNight.cs`** (new, Core, engine-free): a household behind each of the 19 lit windows (the banked oven is no one's
+  lamp), each with the hour its lamp is lit (the potters' upstairs window only after the shop is shut), put out, and lit
+  again before the morning (the bakers at 03:40, the east court, the hillside cottage, the smith). One lamp is always
+  left burning behind the round house door and the scribe copies until 04:15, so the street is never all dark. The
+  town's hour is the player's own clock when the hour follows it ("As outside"); with the Night chosen by hand it starts
+  at 21:00 and runs at 0.75 minutes a second, so the whole arc (the first lamp out after about 33 s, the bakers up at
+  about 9 min) plays and then holds at 04:40. A night brought on again starts again at nine. QA stills can fix the hour:
+  `-ochre-town-minute=23:30`.
+- **Someone in the room.** `TownNight.FigureAt` is each window's own deterministic schedule: about one figure every
+  minute and a half, most crossing the room, some coming to the glass to stand 2.5 to 5 s and look out, each entering
+  and leaving wholly outside the lit pane. Going to bed: someone walks to the lamp (1.5 s), stands at it (0.7 s), and the
+  light goes down while they are there (1.1 s). Getting up: the wick takes with a small flare, they stand a moment, and
+  walk off. Only windows at least three tenths of a person wide get figures (11 of 19; not shutters, slits or the door);
+  the others keep the old breath of shadow. A figure already in the room when a window comes into the light is never
+  shown. Reduced Motion keeps the hours (a lamp only goes down or comes up) and shows nobody walking.
+- **`OchreNightPane.shader`**: `_Figure` (where, the step's bob, how much shows) and `_FigureQuad` (the quad's size, the
+  person's height on that plane, the head's height) take a soft silhouette (head a little taller than wide, shoulders,
+  body, a smooth neck) out of the lit opening, at 82 %, so the room's light still wraps it. A person is 0.72 plane units
+  tall on L4 and 0.56 on L3 (from the painted doors and windows); `TownNight.HeadY` puts the head in the glass for any
+  window, never under the lintel or sunk below the sill.
+- **The better lamp.** After `ch2.built`, `ch3.built` and `ch4.built`: the crane house (Hesper's crew; the house with the
+  cranes is the natural home for the bridge crew, an assignment the owner can move), the Presshouse window (Orrin), the
+  small window over the steps (Saba, by the dye beds). Each burns 1.28 times as bright, whiter (pane 1.00, 0.84, 0.58;
+  spill 1.00, 0.66, 0.34), with a third of the flicker, its pool brighter too, and stays up later (01:10, 01:40, 00:50).
+  The first night each is seen lit on screen, with nothing else open, the street whispers it once (`Postcard.Whisper`),
+  a few seconds apart.
+- **`NightOfTheBasin.Households.cs`** (new partial; `NightOfTheBasin` is now `partial`): builds the households from
+  `BuildStreetWindows`, runs the hours in `WindowLife` (a jump of the clock, such as the hour changed by hand, sets the
+  windows as they are at the new hour, without everyone walking to their lamps at once), drives the figures, and shows
+  the QA counters `TownClock`, `HouseholdCount`, `HouseholdsLit`, `BetterLamps`, `FiguresSeen`, `LampsPutOut`.
+- **Tests.** `TownNightTests` (11, Core, run in the cloud): every household one window with sensible hours; never fewer
+  than two lamps from 16:00 to 07:30 under every combination of better lamps; no two lamps change within ten minutes;
+  the potters go upstairs; nobody in bed when the night falls on any day of the year (against `HourClock`); the bakers
+  first to bed, first up, and up while it is still night every day of the year; the better lamps later but never the
+  last; the player's night reaching its first bedtime after 30 to 60 s and the bakers within ten minutes, only forward,
+  then holding; 12 hours of figures in four window sizes with none entering or leaving inside the pane, none jumping,
+  about 0.7 a minute, some visits; head heights; going to bed and getting up whole, never flaring on the way out, nobody
+  walking under Reduced Motion. `StreetWindowTests.EveryLitWindowHasAHousehold` ties the names to the street's table.
+  `LiveStreetTests`' night test now asks for 19 households, the lamps lit as the night falls, and the town's night
+  running on.
+
 ## Checked in the cloud
 
 | Check | Result |
 | --- | --- |
-| `tools/qa/cloud_check/check.sh`, editor variant | Core, Game, Editor, Tests.EditMode (30 files, with `VistaWindowTests` and `StreetWindowTests`), Tests.PlayMode: 0 errors (1 earlier warning in `WorldSoundscape.cs`) |
+| `tools/qa/cloud_check/check.sh`, editor variant | Core, Game, Editor, Tests.EditMode (31 files, with `VistaWindowTests`, `StreetWindowTests` and `TownNightTests`), Tests.PlayMode: 0 errors (1 earlier warning in `WorldSoundscape.cs`) |
 | Same, WebGL variant | Core, Game: 0 errors, 0 warnings |
-| Core tests on .NET 8 | 113 / 113 passed (98 before Chapter 2, plus `LessonTests`' 15) |
+| Core tests on .NET 8 | 124 / 124 passed (98 before Chapter 2, `LessonTests`' 15, `TownNightTests`' 11) |
 | Economy exploration (`EveryReachableEconomyStateKeepsEveryPillarReachable`) | 106,496 reachable states with the First Pillar at five seals, every invariant held |
 | Saba's page, cans and slate over the painting (Python, the sprites drawn as the C# draws them, at the painting's scale) | On the drying frame's post and in front of the red vat; the can reads as a watering can, the slate as chalk |
 | The smooth sheet and the traced page over Comma's and the press's books (Python, the same drawing and placement) | The sheet hangs over the stack's front edge clear of the cat; the traced page sits on the dark boards beside Orrin's notice |
@@ -229,6 +277,9 @@ The end of the First Pillar's path (docs/STORY.md): a page claiming to be in Noo
 | `copy_audit.py` | 0 findings |
 | `docs_media_audit.py` | All passed, 0 em dashes, meta pairing clean |
 | Vista windows against the painting (Python, the same test as `VistaWindowTests`) | 87 / 87 on paint; the old list: 5 of 55 in the sky |
+| Someone in each window (Python, the shader's silhouette over the real panels, standing and mid-crossing) | Reads as a person from the chest up in all 11 figure windows on both planes; head in the glass, shoulders wider than the head |
+| The lane at 21:00, 22:10, 23:30 and 03:50 (Python, the hours of `TownNight` over the L4 panels) | The lamps go out as the table says; at 03:50 the scribe, the round house door and the bakers |
+| Household names against `StreetWindows` (Python, the same check as `EveryLitWindowHasAHousehold`) | 19 / 19; only the banked oven has none |
 | Street windows against their panels (Python, the same reading as `StreetWindowTests`) | 20 / 20 on paint; dark opening 11 % (shutters) to 65 % (the printer's lattice) of each box; the scene's panels read as the test reads them |
 
 ## Not yet checked (needs the editor)
@@ -267,6 +318,12 @@ The end of the First Pillar's path (docs/STORY.md): a page claiming to be in Noo
     stack at night. The traced page must sit on the wall beside Orrin's notice, above his shoulder. The tracing page
     needs the same checks as the Desk (1280x720, UI scale 1.3), plus the mouse on « and », and the Spire's news slip
     after the Desk closes.
+11. **The quarter's night has only been seen simulated, and the figure only in Python.** At night with the hour chosen by
+    hand, watch for ten minutes from the bakery: the first lamp out after about half a minute, one at a time, someone at
+    the lamp as each goes down, the bakers' window lit again near the end. Check the figures read as people at the
+    street's real zoom and are not too frequent; their sizes are `PersonL4` and `PersonL3`, their pace `TownNight.Slot`
+    and `PassShare`. With `-ochre-story ch4.built` the three better lamps must read warmer and steadier, and each
+    whisper come once. With "As outside" on, the street must match the clock. Reduced Motion: lamps change, nobody walks.
 
 ## Local steps (only when the owner asks)
 

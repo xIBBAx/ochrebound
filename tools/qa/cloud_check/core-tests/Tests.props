@@ -13,4 +13,5 @@
 <Compile Include="$(MSBuildThisFileDirectory)../../../../unity/Ochrebound/Assets/Ochrebound/Tests/EditMode/ProgressionTests.cs" />
 <Compile Include="$(MSBuildThisFileDirectory)../../../../unity/Ochrebound/Assets/Ochrebound/Tests/EditMode/StoryTests.cs" />
 <Compile Include="$(MSBuildThisFileDirectory)../../../../unity/Ochrebound/Assets/Ochrebound/Tests/EditMode/LessonTests.cs" />
+<Compile Include="$(MSBuildThisFileDirectory)../../../../unity/Ochrebound/Assets/Ochrebound/Tests/EditMode/TownNightTests.cs" />
 </ItemGroup></Project>
