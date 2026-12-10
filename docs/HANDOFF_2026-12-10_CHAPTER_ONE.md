@@ -13,7 +13,8 @@
 | `627278de` | Chapter 1's story engine in Core, engine-free: the story's beats, the Desk lesson as a proposal with its review and verdicts, every line of the chapter, the Last Hour's folios, 14 EditMode tests |
 | `717db6e0` | `tools/qa/cloud_check/`: compiles every assembly against the Unity 6.6 editor's managed assemblies, no licence |
 | `f3c65c54` | Chapter 1 playable in the street, the Last Hour in the world and the Field Ledger, STORY on the title, `ChapterOneTests`, docs |
-| this commit | Chapters 2 and 3 playable after it: Hesper's sum and Orrin's index at the Desk, the town building what they got right, seals II and III, `LessonTests` (8), two more `ChapterOneTests`, docs |
+| `c480490b` | Chapters 2 and 3 playable after it: Hesper's sum and Orrin's index at the Desk, the town building what they got right, seals II and III, `LessonTests` (8), two more `ChapterOneTests`, docs |
+| this commit | The High Parapet's lit windows re-picked on the painting (87, none in the sky), brighter, lit from dusk, with warm air over the lit clusters; `VistaWindowTests` |
 
 ### The player-facing change
 
@@ -74,15 +75,38 @@ presence fade, applied every frame by the night system), `webgl_living.html` (Ch
 - **QA:** `StreetInspections.Building`, `FinishWorkNow()`, `TakeHespersPage()`, `CopyOrrinsIndex()`, and jumps such as
   `-ochre-story ch2.asked` or `ch3.done`. A jump to `ch2.done` or `ch3.done` comes up built, as a reload would.
 
+### The High Parapet's lit windows (this commit)
+
+From the parapet at night the town's lights did not match its houses: of the 55 windows in
+`art/spec/world/night_vista_windows.json`, five hung in the sky through the painting's cut-out skyline and about twenty
+more sat on blank plaster, roof tiles or cypresses. The painting's own registration was right; the list was wrong.
+
+- **`VistaWindows.cs`** (new, Game): 87 windows read off the painting window by window, in its own pixels (7923 x
+  1781, y from the top), with doors and arches added by hand, and 7 clusters of warm air over the lit houses. Every
+  centre is on an opaque pixel of the painting.
+- **`NightOfTheBasin.BuildVistaWindows()`** builds them when the scene starts, as children of the painting (so the
+  camera's glide on the terrace cannot slide them off their windows), and destroys whatever the scene baked. No rebake
+  is needed for the fix to show. The glow and pane drawings and the additive material are copied from the night's own
+  lights.
+- **Brighter:** spill 0.46 (far 0.34) instead of 0.28 (0.22), pane 0.80 (0.62) instead of 0.58 (0.44), heart 0.90
+  (0.70) instead of 0.66 (0.48); far windows are drawn at least 8 x 12 painting pixels so they read as points of
+  light; the warm air is 0.12 over each cluster, breathing slowly.
+- **Lit from dusk:** the vista follows the street's lamp weight (about half its night glow when the light goes amber),
+  not only full night.
+- **`NightBuilder`** no longer bakes vista windows (it still wires `VistaPainting`); the old JSON is removed.
+- **`VistaWindowTests`** (EditMode, 3): the table is whole and inside the painting, the grid is the painting's sprite
+  (7923 x 1781, pivot bottom-left), and every window is on paint. The last one fails on the old list's five sky lights.
+
 ## Checked in the cloud
 
 | Check | Result |
 | --- | --- |
-| `tools/qa/cloud_check/check.sh`, editor variant | Core, Game, Editor, Tests.EditMode, Tests.PlayMode: 0 errors (1 earlier warning in `WorldSoundscape.cs`) |
+| `tools/qa/cloud_check/check.sh`, editor variant | Core, Game, Editor, Tests.EditMode (29 files, with `VistaWindowTests`), Tests.PlayMode: 0 errors (1 earlier warning in `WorldSoundscape.cs`) |
 | Same, WebGL variant | Core, Game: 0 errors, 0 warnings |
 | Core tests on .NET 8 | 106 / 106 passed (98 before, plus `LessonTests`' 8) |
 | `copy_audit.py` | 0 findings |
 | `docs_media_audit.py` | All passed, 0 em dashes, meta pairing clean |
+| Vista windows against the painting (Python, the same test as `VistaWindowTests`) | 87 / 87 on paint; the old list: 5 of 55 in the sky |
 
 ## Not yet checked (needs the editor)
 
@@ -101,6 +125,9 @@ presence fade, applied every frame by the night system), `webgl_living.html` (Ch
    the bridge's E cue (1.6 m over the deck) clears the children's heads.
 6. **The town's timing** (75 s after the Desk closes, once 12 m away, never later than 210 s) is a first guess; it
    should feel like work happening while you were elsewhere, not a wait.
+7. **The vista's lit windows have only been seen in a simulated night** (the painting tinted to match a real night
+   capture, the shells added as the glow shader adds them). Check them from the parapet at night and at dusk: each on
+   its window, the cottage's big window on the left not over-bright, and the warm air felt rather than seen.
 
 ## Local steps (only when the owner asks)
 

@@ -158,38 +158,12 @@ namespace Ochrebound.EditorTools
             night.Lanterns = Object.FindObjectsByType<Light2D>(FindObjectsInactive.Include, FindObjectsSortMode.None)
                 .Where(lf => lf != null && lf.name == "Lantern flame").OrderBy(lf => lf.transform.position.x).ToArray();
             night.MoonViewport = new Vector2(0.735f, 0.905f);
-            // the town's lit windows in the High Parapet vista (art/spec/world/night_vista_windows.json, picked on the
-            // painting): children of the painted vista, so they go wherever it goes and are shown only with it
-            var vg = new List<SpriteRenderer>(); var va = new List<float>();
+            // the town's lit windows in the High Parapet vista: NightOfTheBasin builds them from VistaWindows (picked on the
+            // painting, 10 Dec 2026) as children of the painted vista when the scene starts, so they go wherever it goes and
+            // are shown only with it; nothing is baked for them here
             var vistaGo = GameObject.Find("The High Parapet (painted)");
-            string vj = Path.GetFullPath(Path.Combine(Application.dataPath, "../../../art/spec/world/night_vista_windows.json"));
-            if (vistaGo != null && File.Exists(vj))
-            {
-                var vsr = vistaGo.GetComponent<SpriteRenderer>();
-                float ppm = vsr.sprite.pixelsPerUnit, hpx = vsr.sprite.rect.height;
-                var wins = JsonUtility.FromJson<VistaWinsJ>(File.ReadAllText(vj));
-                var spillCol = new Color(1.00f, 0.56f, 0.20f, 0f);
-                var midCol   = new Color(1.00f, 0.72f, 0.30f, 0f);
-                var coreCol  = new Color(1.00f, 0.90f, 0.62f, 0f);
-                foreach (var wr in wins.windows)
-                {
-                    var c = new Vector3(wr.v[0] / ppm, (hpx - wr.v[1]) / ppm, 0f);
-                    float wm = wr.v[2] / ppm, hm = wr.v[3] / ppm;
-                    bool farTiny = wr.v[2] < 22f;
-                    // 3 layered candlelit shells: soft warm plaster wall spill + golden amber pane + warm cream-gold heart
-                    var halo = Sprite(vistaGo.transform, "Night (vista window spill)", "glow.png", add, vsr.sortingOrder + 1, c, 0f);
-                    Fit(halo, new Vector2(wm * 4.2f, hm * 3.0f)); halo.color = spillCol; halo.enabled = false;
-                    var pane = Sprite(vistaGo.transform, "Night (vista window)", "window.png", add, vsr.sortingOrder + 1, c, 0f);
-                    Fit(pane, new Vector2(wm * 1.15f, hm * 1.15f)); pane.color = midCol; pane.enabled = false;
-                    var core = Sprite(vistaGo.transform, "Night (vista window core)", "window.png", add, vsr.sortingOrder + 1, c, 0f);
-                    Fit(core, new Vector2(wm * 0.74f, hm * 0.74f)); core.color = coreCol; core.enabled = false;
-                    vg.Add(halo); va.Add(farTiny ? 0.22f : 0.28f);
-                    vg.Add(pane); va.Add(farTiny ? 0.44f : 0.58f);
-                    vg.Add(core); va.Add(farTiny ? 0.48f : 0.66f);
-                }
-                night.VistaPainting = vsr;
-            }
-            night.VistaGlows = vg.ToArray(); night.VistaGlowAlpha = va.ToArray();
+            if (vistaGo != null) night.VistaPainting = vistaGo.GetComponent<SpriteRenderer>();
+            night.VistaGlows = new SpriteRenderer[0]; night.VistaGlowAlpha = new float[0];
             night.Pools = pools.ToArray(); night.PoolIntensity = poolI.ToArray(); night.PoolGroup = poolG.ToArray();
             string lifeNote = BuildLife(add);
             string commaNote = BuildComma(night);
@@ -246,11 +220,9 @@ namespace Ochrebound.EditorTools
             EditorSceneManager.SaveScene(scene);
             return $"night: sky over {skyRs.Length} sky sprites ({lb.size.x:F1} x {lb.size.y:F1} m local), {glows.Count} glows, {pools.Count} pools, " +
                    $"{retire.Count} workers to retire ({withNight} with an empty night stall), {night.DayOnly.Length} day-only walkers and birds, {quiet.Count} day particles quieted, " +
-                   $"{moths.Count} moths, {vg.Count / 3} vista windows; {lifeNote}; {commaNote}; giants: {giantsNote}";
+                   $"{moths.Count} moths, {(vistaGo != null ? VistaWindows.Count : 0)} vista windows (built at start); {lifeNote}; {commaNote}; giants: {giantsNote}";
         }
 
-        [System.Serializable] class VistaWinJ { public float[] v; }
-        [System.Serializable] class VistaWinsJ { public VistaWinJ[] windows; }
         [System.Serializable] class GLoopJ { public string key, file; public bool laugh; public int frames; }
         [System.Serializable] class GVideoJ { public string name; public GLoopJ[] loops; }
 

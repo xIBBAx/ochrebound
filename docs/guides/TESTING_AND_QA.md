@@ -25,7 +25,7 @@ tools/unity.sh test play   # PlayMode suite (graphical Editor recommended for Wa
 ### EditMode Coverage (`unity/Ochrebound/Assets/Ochrebound/Tests/EditMode/`)
 
 - **Engine-free Core:** `MovementTests`, `WallContactTests`, `WindAndClothTests`, `CameraFocusTests`, `HardwareTierTests`, `SettingsDomainTests`, `SettingsTests`, `ProgressionTests`, `EconomyInvariantTests`, `SaveHardeningTests`, `ArabicShaperTests`, `AtelierTests`, `CinemaTests`, `FilmCatalogTests`, `ParityTests`, `WorldStageTests`
-- **Controls, Night, and Rendering:** `ControlsRebindTests` (21 tests covering 13 play actions, atomic swaps, secondary arrow/Tab yielding, reserved-key rejection, JSON persistence), `NightModeTests` (lunar phase math, meteor shower calendar, luminous night shaders, empty night stalls, 55 vista windows, chroma-matted giant night loops, valley mist), `StitchHuskTests`, `CinemaPrintTests`, `FacadeReliefDataTests`, `DyeTests`, `FontCoverageTests`
+- **Controls, Night, and Rendering:** `ControlsRebindTests` (21 tests covering 13 play actions, atomic swaps, secondary arrow/Tab yielding, reserved-key rejection, JSON persistence), `NightModeTests` (lunar phase math, meteor shower calendar, luminous night shaders, empty night stalls, chroma-matted giant night loops, valley mist), `VistaWindowTests` (the High Parapet's 87 lit windows: each on a window of the painting, none in the sky behind its cut-out skyline), `StitchHuskTests`, `CinemaPrintTests`, `FacadeReliefDataTests`, `DyeTests`, `FontCoverageTests`
 
 ### PlayMode Coverage (`unity/Ochrebound/Assets/Ochrebound/Tests/PlayMode/`)
 

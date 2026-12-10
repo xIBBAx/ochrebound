@@ -62,10 +62,11 @@ namespace Ochrebound.Game.World
         [Tooltip("The street's lanterns (their flames' Light2D, lit by day too): at night they carry further and brighter")]
         public Light2D[] Lanterns;
         public float LanternNightGain = 1.6f, LanternNightReach = 1.55f;
-        [Tooltip("Lit windows across the town in the High Parapet vista: shown only while the painted vista is (VistaPainting)")]
+        [Tooltip("Lit windows across the town in the High Parapet vista: shown only while the painted vista is (VistaPainting). Rebuilt from VistaWindows when the scene starts")]
         public SpriteRenderer VistaPainting;
         public SpriteRenderer[] VistaGlows;
         public float[] VistaGlowAlpha;
+        int[] vistaBreath;      // each vista light's window (its candle breath), -1 for the warm air over a cluster
         [Tooltip("Moths at the street lanterns (the canon's chalk-moths): tiny warm specks circling each flame, local positions in MothCentre")]
         public SpriteRenderer[] Moths;
         public Vector3[] MothCentre;
@@ -163,6 +164,7 @@ namespace Ochrebound.Game.World
 
         void Start()
         {
+            BuildVistaWindows();
             int n = Retire != null ? Retire.Length : 0;
             retireSr = new SpriteRenderer[n]; retireStill = new SpriteRenderer[n]; retireA = new float[n]; retireStillA = new float[n];
             for (int i = 0; i < n; i++)
@@ -371,7 +373,8 @@ namespace Ochrebound.Game.World
                 Shader.SetGlobalVector(MoonWorldId, Vector4.zero);
                 Shader.SetGlobalVector(AirYId, Vector4.zero);
             }
-            VistaLights(w, now, calm);
+            // the vista's windows light with the street's lamps: about half their night glow at dusk, all of it at night
+            VistaLights(lamp, now, calm);
         }
 
         /// <summary>Comma goes from the press's stack to the warm step of the Door of the Kiln, a step behind the light (no
@@ -462,7 +465,8 @@ namespace Ochrebound.Game.World
         }
 
         /// <summary>The town's windows seen from the High Parapet: warm, each with its own slow candle breath, only while
-        /// the painted vista is on screen (it is off on the street, where its plane is not in view).</summary>
+        /// the painted vista is on screen (it is off on the street, where its plane is not in view). The warm air over
+        /// each lit cluster breathes slower and less.</summary>
         void VistaLights(float w, float now, bool calm)
         {
             if (VistaGlows == null) return;
@@ -471,10 +475,79 @@ namespace Ochrebound.Game.World
             {
                 var g = VistaGlows[i]; if (g == null) continue;
                 float a = VistaGlowAlpha != null && i < VistaGlowAlpha.Length ? VistaGlowAlpha[i] : 0.5f;
-                int wi = i / 3;
-                float breath = calm ? 1f : 0.88f + 0.12f * Mathf.Sin(now * (1.2f + 0.21f * (wi % 5)) + wi * 2.17f);
+                int wi = vistaBreath != null && i < vistaBreath.Length ? vistaBreath[i] : i / 3;
+                float breath = calm ? 1f
+                    : wi < 0 ? 0.94f + 0.06f * Mathf.Sin(now * 0.35f + i * 1.3f)
+                    : 0.88f + 0.12f * Mathf.Sin(now * (1.2f + 0.21f * (wi % 5)) + wi * 2.17f);
                 Alpha(g, shown ? w * a * breath : 0f);
             }
+        }
+
+        static readonly Color VistaSpill = new Color(1.00f, 0.56f, 0.20f, 0f), VistaPane = new Color(1.00f, 0.72f, 0.30f, 0f),
+                              VistaCore = new Color(1.00f, 0.90f, 0.62f, 0f), VistaHaze = new Color(1.00f, 0.62f, 0.28f, 0f);
+
+        /// <summary>The vista's lights, built from <see cref="VistaWindows"/> over whatever the scene baked (10 Dec 2026: the
+        /// baked list missed its windows; building here puts the right ones in without a rebake). Three shells a window as
+        /// before (warm spill on the plaster, amber pane, cream heart), brighter than the first pass, and a faint warm air
+        /// over each lit cluster of houses. The look (the glow and pane drawings, the additive material) is taken from the
+        /// lights the scene already has; with none to copy, the baked lights stay as they are.</summary>
+        void BuildVistaWindows()
+        {
+            if (!Application.isPlaying || VistaPainting == null || VistaPainting.sprite == null) return;
+            SpriteRenderer spillLook = null, paneLook = null;
+            FindLooks(VistaGlows, ref spillLook, ref paneLook);
+            FindLooks(Glows, ref spillLook, ref paneLook);
+            if (spillLook == null || paneLook == null) return;
+            if (VistaGlows != null) for (int i = 0; i < VistaGlows.Length; i++) if (VistaGlows[i] != null) Destroy(VistaGlows[i].gameObject);
+
+            var sp = VistaPainting.sprite;
+            float ppm = sp.pixelsPerUnit, k = sp.rect.width / VistaWindows.PaintW, top = sp.rect.height;
+            Vector2 o = sp.bounds.min;
+            var mat = spillLook.sharedMaterial;
+            var p = VistaWindows.Panes; var hz = VistaWindows.Haze;
+            int nw = VistaWindows.Count, nh = hz.Length / 4, n = nw * 3 + nh, j = 0;
+            VistaGlows = new SpriteRenderer[n]; VistaGlowAlpha = new float[n]; vistaBreath = new int[n];
+            for (int c = 0; c < nh; c++)
+            {
+                var at = new Vector3(o.x + hz[c * 4] * k / ppm, o.y + (top - hz[c * 4 + 1] * k) / ppm, 0f);
+                var size = new Vector2(hz[c * 4 + 2] * 1.25f, hz[c * 4 + 3] * 1.35f) * (k / ppm);
+                Shell(j++, -1, spillLook.sprite, mat, at, size, VistaHaze, 0.12f, "Night (vista warm air)");
+            }
+            for (int i = 0; i < nw; i++)
+            {
+                int b = i * 4;
+                bool far = p[b + 2] < VistaWindows.FarBelow;
+                var at = new Vector3(o.x + p[b] * k / ppm, o.y + (top - p[b + 1] * k) / ppm, 0f);
+                var size = new Vector2(Mathf.Max(p[b + 2], VistaWindows.MinW), Mathf.Max(p[b + 3], VistaWindows.MinH)) * (k / ppm);
+                Shell(j++, i, spillLook.sprite, mat, at, new Vector2(size.x * 4.6f, size.y * 3.2f), VistaSpill, far ? 0.34f : 0.46f, "Night (vista window spill)");
+                Shell(j++, i, paneLook.sprite, mat, at, size * 1.1f, VistaPane, far ? 0.62f : 0.80f, "Night (vista window)");
+                Shell(j++, i, paneLook.sprite, mat, at, size * 0.7f, VistaCore, far ? 0.70f : 0.90f, "Night (vista window core)");
+            }
+        }
+
+        static void FindLooks(SpriteRenderer[] from, ref SpriteRenderer spill, ref SpriteRenderer pane)
+        {
+            if (from == null) return;
+            for (int i = 0; i < from.Length && (spill == null || pane == null); i++)
+            {
+                var g = from[i]; if (g == null || g.sprite == null || g.sharedMaterial == null) continue;
+                if (spill == null && g.sprite.name.StartsWith("glow", System.StringComparison.Ordinal)) spill = g;
+                else if (pane == null && g.sprite.name.StartsWith("window", System.StringComparison.Ordinal)) pane = g;
+            }
+        }
+
+        void Shell(int j, int window, Sprite s, Material mat, Vector3 at, Vector2 size, Color col, float alpha, string name)
+        {
+            var go = new GameObject(name);
+            go.transform.SetParent(VistaPainting.transform, false);
+            go.transform.localPosition = at;
+            var b = s.bounds.size;
+            go.transform.localScale = new Vector3(size.x / b.x, size.y / b.y, 1f);
+            var sr = go.AddComponent<SpriteRenderer>();
+            sr.sprite = s; sr.sharedMaterial = mat;
+            sr.sortingLayerID = VistaPainting.sortingLayerID; sr.sortingOrder = VistaPainting.sortingOrder + 1;
+            sr.color = col; sr.enabled = false;
+            VistaGlows[j] = sr; VistaGlowAlpha[j] = alpha; vistaBreath[j] = window;
         }
 
         /// <summary>The moths: each its own figure-of-eight round the flame (a speed, a reach and a phase of its own, a

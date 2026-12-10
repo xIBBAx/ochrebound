@@ -98,7 +98,7 @@ Everything below is authored by this repo's own tools; technical references were
 | Asset | Source | Licence | Use |
 |---|---|---|---|
 | Lunar surface face (`Art/Night/moon_face.png`, `tools/art/night_moon.py`) | NASA Lunar Reconnaissance Orbiter (LRO) WAC global mosaic, NASA/GSFC/Arizona State University (see `Art/Night/CREDITS.json`) | Public domain | Real-phase lunar disk rendered by `Ochrebound/NightMoon` |
-| Nocturnal sky, stars, shooting stars, valley mist, and layered candlelit windows (`Art/Night/`, `tools/art/night_sky.py`, `Resources/Shaders/OchreNightRain.shader`) | Authored for Ochrebound | ours | Luminous midnight sky vault, 55 High Parapet vista windows, and drifting valley mist |
+| Nocturnal sky, stars, shooting stars, valley mist, and layered candlelit windows (`Art/Night/`, `tools/art/night_sky.py`, `Resources/Shaders/OchreNightRain.shader`) | Authored for Ochrebound | ours | Luminous midnight sky vault, 87 High Parapet vista windows, and drifting valley mist |
 | Isolated chroma-matted giant and Titan loops (`tools/art/giant_matte.py`, `StreamingAssets/giants/`) | Authored for Ochrebound | ours | Stacked Top/Bottom RGB+Alpha video loops composited behind the 4K stone aqueduct and mountain ridges |
 | Quiet nocturnal ambience bed (`Resources/Audio/night_bed.ogg`, `tools/audio/night_bed.py`) | Synthesized / mastered to -30 LUFS for Ochrebound | ours | Serene night soundscape underneath the score |
 
