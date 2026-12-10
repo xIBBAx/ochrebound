@@ -12,7 +12,7 @@ Build, art-pipeline, animation, web-packaging, and automated QA scripts for Ochr
 | `tools/anim/` | Procedural locomotion curves, retargeting, and character acting moves (Ishia and Kai) | `locomotion.py`, `ishia_moves.py`, `kai_moves.py`, `retarget.py` |
 | `tools/blender/` | Maquette preparation, rigging, orthographic frame rendering, and world blockout renders | `maquette_prep.py`, `maquette_rig.py`, `render_frames.py`, `render_world.py` |
 | `tools/cinematic/` | Teaser cutting, audio mixing, and opening film assembly | `cut_opening.sh`, `mix_opening.py`, `teaser_cut.py`, `assemble.py` |
-| `tools/audio/` | Nocturnal ambience mastering (`night_bed.py`), CC0 foley sourcing, and trim helpers | `night_bed.py`, `source_freesound.py`, `trim_sounds.py` |
+| `tools/audio/` | The score: measuring, the night theme's master, the Sound Folio's envelopes, web copies, jackets and machine parts ([docs/AUDIO.md](../docs/AUDIO.md)); nocturnal ambience, CC0 foley sourcing and trim helpers | `analyze_music.py`, `ingest_night_track.py`, `bake_envelopes.py`, `web_recordings.py`, `build_soundtrack_covers.py`, `night_bed.py`, `source_freesound.py` |
 | `tools/installer/` | Windows Inno Setup packaging | `build_installer.sh`, `ochrebound.iss` |
 | `tools/mcp/` | Local Unity editor automation helper | `unity_mcp.py` |
 

@@ -53,6 +53,7 @@ Visual record of the shipped Old Quarter, character sheets, recovered early prot
 | [Art Direction](ART_DIRECTION.md) | Gouache/ink rules, `CinemaPrint`, wardrobe dyes, typography, and Titans | Active spec |
 | [Cinematic Direction](CINEMATIC_DIRECTION.md) | Film language, caption rules, and `CinematicDirector` contract | Active spec |
 | [Progression and Economy](PROGRESSION_AND_ECONOMY.md) | Inkmarks, Proof-Seals, and `SaveStore` invariants | Active core spec |
+| [Sound and Score](AUDIO.md) | The catalogue, the day and night themes, the Sound Folio, its jackets and machines, and the audio tools | Active spec |
 | [Asset Licenses](ASSET_LICENSES.md) | Upstream Unity packages, OFL fonts, CC0 audio/art, and MIT web libraries | Active provenance |
 | [World Design (Sunlit Margin)](WORLD_DESIGN.md) | Stage 0 place names, architecture kit, and upgrade slots | Historical M1 spec (superseded by Hero Frame Old Quarter) |
 | [Painterly Pipeline](PAINTERLY_PIPELINE.md) | 2D parallax value bands, lighting bible, and plane sorting | Historical Era-3 spec (evolved into Hero Frame) |

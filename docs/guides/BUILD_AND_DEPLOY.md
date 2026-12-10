@@ -51,7 +51,7 @@ python3 -I tools/web/webgl_site.py \
   --film web_cinematic/opening_cinematic.mp4 \
   --title ArtDirection/hero_frame/plate_clean.png \
   --menu-music audio/ost/ochrebound_menu_theme.ogg \
-  --streaming-dirs giants,home
+  --streaming-dirs giants,home,ambience,soundtrack
 ```
 
 What `webgl_site.py` verifies and emits (failing the build on any violation):

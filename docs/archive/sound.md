@@ -19,10 +19,10 @@ Ochrebound treats audio with the same restraint as its paint: warm acoustic inst
 
 ## Original Score Mastered Waveforms
 
-The plate below plots the real peak and RMS amplitude envelopes decoded directly from the three shipped Vorbis masters in `audio/ost/`.
+The plate below plots the real peak and RMS amplitude envelopes decoded directly from the first three Vorbis masters in `audio/ost/`. The third is labelled *Beyond the Cloud Citadel* on the plate; measured since, it is *Beneath the Ochre Arch*, the opening's first score.
 
 <p align="center">
-  <img src="../media/audio/ost_waveform_lufs.png" alt="Mastered audio waveform envelopes for The Colossus Rests, The Old Quarter Street Theme, and Beyond the Cloud Citadel Opening Film Score." width="100%" /><br />
+  <img src="../media/audio/ost_waveform_lufs.png" alt="Mastered audio waveform envelopes for The Colossus Rests, The Old Quarter Street Theme, and the first opening film score." width="100%" /><br />
   <sub><em><strong>True Mastered Profiles:</strong> Decoded directly from <code>audio/ost/ochrebound_menu_theme.ogg</code>, <code>ochrebound_street_theme.ogg</code>, and <code>ochrebound_film_score.ogg</code>.</em></sub>
 </p>
 
@@ -31,11 +31,12 @@ The plate below plots the real peak and RMS amplitude envelopes decoded directly
 | Track | Shipped Repository File | Where It Plays | Length | Loop Window | Loudness & Peak |
 | :--- | :--- | :--- | :---: | :---: | :--- |
 | **The Colossus Rests** | [`audio/ost/ochrebound_menu_theme.ogg`](../../audio/ost/ochrebound_menu_theme.ogg) | Title Folio & Options menu (`music/menu.m4a` on web) | `2:38.85` | `0:00–2:37.80` | `−16.5 LUFS` · `−4.7 dBTP` · `0` clips |
-| **The Old Quarter** *(Street Theme)* | [`audio/ost/ochrebound_street_theme.ogg`](../../audio/ost/ochrebound_street_theme.ogg) | Playable Old Quarter & Wander street (`Audio/Music/street_theme.ogg`) | `2:38.15` | `0:00–2:35.85` | `−16.5 LUFS` · `−3.4 dBTP` · `0` clips |
-| **Beyond the Cloud Citadel** *(Film Score)* | [`audio/ost/ochrebound_film_score.ogg`](../../audio/ost/ochrebound_film_score.ogg) | 60-second Opening Teaser (`web_cinematic/opening_cinematic.mp4`) | `1:00` | Through-composed | Full dynamic bed fading smoothly into the street |
-| **Beneath the Ochre Arch** *(Alternate Cut)* | *(Archived off-repo master)* | Alternate opening score study retained in external soundtrack archives | - | - | Superseded by *Beyond the Cloud Citadel* |
+| **The Old Quarter** *(Street Theme)* | [`audio/ost/ochrebound_street_theme.ogg`](../../audio/ost/ochrebound_street_theme.ogg) | Playable Old Quarter & Wander street by day (`Resources/Audio/street_theme.ogg`) | `2:38.15` | `0:00–2:35.85` | `−16.5 LUFS` · `−3.4 dBTP` · `0` clips |
+| **Night of the Basin** *(Night Theme)* | [`audio/ost/ochrebound_night_theme.ogg`](../../audio/ost/ochrebound_night_theme.ogg) | The street after curfew, crossing from the day's theme on a bar line | `2:29.33` | All 56 bars | `−18.0 LUFS` · `−1.8 dBTP` · `0` clips |
+| **Beyond the Cloud Citadel** *(Film Score)* | `Resources/Audio/cloud_citadel.ogg` | 60-second Opening Teaser (`web_cinematic/opening_cinematic.mp4`) | `1:02.56` | Through-composed | `−16.5 LUFS` · `−4.5 dBTP`, fading smoothly into the street |
+| **Beneath the Ochre Arch** *(First Score)* | [`audio/ost/ochrebound_film_score.ogg`](../../audio/ost/ochrebound_film_score.ogg) | The opening's first score, kept in the Sound Folio | `2:27.15` | - | Superseded by *Beyond the Cloud Citadel* |
 
-*Note on direct playback:* GitHub Markdown does not embed inline `<audio>` players; all three shipped `.ogg` masters live directly inside [`audio/ost/`](../../audio/ost/) and play live inside the game at [`ochrebound.ibrahimsultan.com`](https://ochrebound.ibrahimsultan.com/).
+*Note on direct playback:* GitHub Markdown does not embed inline `<audio>` players; the `.ogg` masters live directly inside [`audio/ost/`](../../audio/ost/), and the whole score plays in the Sound Folio (**Soundtrack** on the title page; how it works is in [Sound and Score](../AUDIO.md)) at [`ochrebound.ibrahimsultan.com`](https://ochrebound.ibrahimsultan.com/).
 
 ---
 

@@ -7,6 +7,7 @@ Authored source files, character turnarounds, Blender rigs, and JSON specificati
 | Path | Contents |
 | :--- | :--- |
 | `art/incoming/` | Canonical orthographic character turnarounds (`ishia/`, `kai/`) and `MANIFEST.md` checksums. Original source `.glb` maquettes are kept offline and never committed. |
+| `art/soundtrack/` | Key art for the soundtrack's jackets ([notes](soundtrack/README.md)). |
 | `art/source/` | Blender character rigs (`characters/ishia/`, `characters/kai/`) and world source scenes (`world/margin_stage0.blend`). |
 | `art/spec/` | Single-source JSON specifications (`style.json`, `characters/*.json`, `world/places.json`, `world/lighting_bible.json`, `world/plane_looks.json`, `world/night_lights.json`, `world/margin_stage0.json`). |
 

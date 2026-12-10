@@ -102,6 +102,17 @@ Everything below is authored by this repo's own tools; technical references were
 | Isolated chroma-matted giant and Titan loops (`tools/art/giant_matte.py`, `StreamingAssets/giants/`) | Authored for Ochrebound | ours | Stacked Top/Bottom RGB+Alpha video loops composited behind the 4K stone aqueduct and mountain ridges |
 | Quiet nocturnal ambience bed (`Resources/Audio/night_bed.ogg`, `tools/audio/night_bed.py`) | Synthesized / mastered to -30 LUFS for Ochrebound | ours | Serene night soundscape underneath the score |
 
+## The Sound Folio (10 Dec 2026)
+
+| Asset | Source | Licence | Use |
+|---|---|---|---|
+| Night theme (`Resources/Audio/night_theme.ogg`, `audio/ost/ochrebound_night_theme.ogg`, `audio/ost/masters/`) | Original score, mastered by `tools/audio/ingest_night_track.py` | ours | The street by night; OCHRE-03 |
+| Beyond the Cloud Citadel, Ochre and Stone (`Resources/Audio/cloud_citadel.ogg`, `ochre_and_stone.ogg`) | Original score: the opening film's, the Field Guide's | ours | OCHRE-04, OCHRE-06 |
+| Lofi Again (`Resources/Audio/lofi_again.ogg`) | "Lofi again" by omfgdude, https://opengameart.org/content/lofi-again | CC0 | Lo-Fi Ambient; OCHRE-07 |
+| Jacket key art (`art/soundtrack/key`) and machine parts (`StreamingAssets/soundtrack/parts`) | Authored for Ochrebound from the game's and its film's own stills (`art/soundtrack/README.md`) | ours | The jackets and machines |
+| Jackets and their layers (`Resources/Soundtrack/Covers`, `StreamingAssets/soundtrack/jackets`) | `tools/audio/build_soundtrack_covers.py` (depth read with Depth Anything V2 small, Apache-2.0, not shipped) | ours | The Sound Folio |
+| `Ochrebound/UI/LivingJacket` (`Resources/Shaders/OchreLivingJacket.shader`) | written for Ochrebound | ours | A jacket on show, alive |
+
 ## Web page libraries
 
 | Library | Terms | How it is used |

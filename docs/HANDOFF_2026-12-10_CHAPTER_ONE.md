@@ -367,7 +367,7 @@ The WebGL release build (`OchreboundBuild.WebGLLiving`, output `unity/Ochrebound
 and previewed on localhost, where `?ochre-story=` works:
 
 ```bash
-python3 -I tools/web/webgl_site.py --build unity/Ochrebound/Builds/WebGLLiving --out ../ochrebound-web/dist --template webgl_living.html --film web_cinematic/opening_cinematic.mp4 --title ArtDirection/hero_frame/plate_clean.png --menu-music audio/ost/ochrebound_menu_theme.ogg --streaming-dirs giants,home
+python3 -I tools/web/webgl_site.py --build unity/Ochrebound/Builds/WebGLLiving --out ../ochrebound-web/dist --template webgl_living.html --film web_cinematic/opening_cinematic.mp4 --title ArtDirection/hero_frame/plate_clean.png --menu-music audio/ost/ochrebound_menu_theme.ogg --streaming-dirs giants,home,ambience,soundtrack
 ```
 
 ```bash
@@ -382,6 +382,14 @@ The deploy, after the owner has seen it on localhost (the post-deploy list is on
 ```bash
 CLOUDFLARE_ACCOUNT_ID=<your-account-id> npx --yes wrangler@4 deploy --config wrangler.jsonc
 ```
+
+## The Sound Folio and the night theme (10 Dec 2026)
+
+On `main`. The whole design, the measurements and the tools are in [Sound and Score](AUDIO.md).
+
+In the editor: open `HeroFrame_OldQuarter`, press Play, choose **Soundtrack** on the title. F brings a jacket up to full size; Esc goes back. The jackets hold still while **Options > Reduced Motion** is on. For the night theme, choose Wander and press H until the hour is Night.
+
+To film the street again and reprint the jackets: **Ochrebound > Soundtrack > Capture Real Scene Frames & Rebuild Covers**.
 
 ## What comes next in the story
 
