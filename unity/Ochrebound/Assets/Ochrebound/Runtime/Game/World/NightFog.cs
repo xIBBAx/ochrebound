@@ -98,7 +98,9 @@ namespace Ochrebound.Game.World
                 AddSheet("valley mist", wisps2, aqueduct.transform, ab.min.x, ab.size.x, ab.min.y + ab.size.y * 0.04f, ab.size.y * 0.30f, 0.018f, 0.36f, -79, 2, false);
             if (street == null) Debug.LogWarning("[Ochrebound] night fog: the street plane is missing; halos are found by light colour alone");
 
-            var sh = Shader.Find("Ochrebound/SpriteAdditive");
+            // the night's own additive shader, which reads a batched sprite's tint (unity_SpriteColor). SpriteAdditive does not,
+            // so wherever sprites are batched (the editor, the desktop) these 9 % halos drew at full white over the lanterns
+            var sh = Shader.Find("Ochrebound/NightGlow");
             if (sh != null)
             {
                 additive = new Material(sh) { name = "Night fog halos (live)", hideFlags = HideFlags.HideAndDontSave };

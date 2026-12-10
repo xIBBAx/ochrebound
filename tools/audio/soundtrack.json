@@ -1,0 +1,12 @@
+{
+ "comment": "Every piece of music in Ochrebound, in catalogue order. analyze_music.py, bake_envelopes.py and the cover compositor read it; Core/Soundtrack/SoundtrackCatalog.cs carries the same roster (SoundtrackAssetTests compares them).",
+ "tracks": [
+  {"catalog": "OCHRE-01", "id": "menu", "title": "The Colossus Rests", "file": "unity/Ochrebound/Assets/Ochrebound/Resources/Audio/menu_theme.ogg", "role": "Title page"},
+  {"catalog": "OCHRE-02", "id": "street", "title": "The Old Quarter", "file": "unity/Ochrebound/Assets/Ochrebound/Resources/Audio/street_theme.ogg", "role": "The street by day"},
+  {"catalog": "OCHRE-03", "id": "night", "title": "Night of the Basin", "file": "unity/Ochrebound/Assets/Ochrebound/Resources/Audio/night_theme.ogg", "role": "The street by night"},
+  {"catalog": "OCHRE-04", "id": "citadel", "title": "Beyond the Cloud Citadel", "file": "unity/Ochrebound/Assets/Ochrebound/Resources/Audio/cloud_citadel.ogg", "role": "The opening film"},
+  {"catalog": "OCHRE-05", "id": "arch", "title": "Beneath the Ochre Arch", "file": "unity/Ochrebound/Assets/Ochrebound/Resources/Audio/film_score.ogg", "role": "The first opening score"},
+  {"catalog": "OCHRE-06", "id": "guide", "title": "Ochre and Stone", "file": "unity/Ochrebound/Assets/Ochrebound/Resources/Audio/ochre_and_stone.ogg", "role": "The Field Guide"},
+  {"catalog": "OCHRE-07", "id": "lofi", "title": "Lofi Again", "file": "unity/Ochrebound/Assets/Ochrebound/Resources/Audio/lofi_again.ogg", "role": "The Lo-Fi Ambient option"}
+ ]
+}

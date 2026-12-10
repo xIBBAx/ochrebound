@@ -323,10 +323,9 @@ namespace Ochrebound.EditorTools
             foreach (var pf in UnityEngine.Object.FindObjectsByType<PigeonFlock>(FindObjectsSortMode.None)) pf.Watch = new[] { ishia, kai };
 
             // the lo-fi music: the only sound in the living world (owner, 23 Nov)
-            var music = AssetDatabase.FindAssets("t:AudioClip", new[] { ProjectSetup.Root + "/Audio/Music" });
-            if (music.Length > 0)
+            var clip = AssetDatabase.LoadAssetAtPath<AudioClip>(ProjectSetup.Root + "/Resources/Audio/lofi_again.ogg");   // with the rest of the score, so the Sound Folio can play it too
+            if (clip != null)
             {
-                var clip = AssetDatabase.LoadAssetAtPath<AudioClip>(AssetDatabase.GUIDToAssetPath(music[0]));
                 var mgo = new GameObject("Lo-fi music"); var src = mgo.AddComponent<AudioSource>();
                 src.clip = clip; src.loop = true; src.playOnAwake = false; src.spatialBlend = 0f; src.volume = 0.7f; src.priority = 0;
                 mgo.AddComponent<Ochrebound.Game.Audio.WebMusic>();       // plays at once; on the web, carries on the page's copy

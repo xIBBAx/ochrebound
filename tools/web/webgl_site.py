@@ -288,7 +288,9 @@ def main():
     if sa.is_dir():
         for f in sorted(sa.rglob("*")):
             if f.is_file() and f.suffix != ".meta":
-                if a.streaming_dirs and f.relative_to(sa).parts[0] not in a.streaming_dirs.split(","):
+                # the Sound Folio's pictures always ship: the game fetches them itself, and a list that forgot them would
+                # leave every jacket and machine blank with nothing said
+                if a.streaming_dirs and f.relative_to(sa).parts[0] not in a.streaming_dirs.split(",") + ["soundtrack"]:
                     continue
                 if f.stat().st_size > 25 * 1024 * 1024:
                     raise SystemExit(f"{f.name} is over 25 MiB; a host like Pages would refuse it")

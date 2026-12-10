@@ -1,0 +1,33 @@
+{
+ "source": "ochrebound_night.mp3",
+ "source_lead_silence_s": 0.0945,
+ "source_tail_silence_s": 0.0163,
+ "before": {
+  "lufs": -13.1,
+  "lra": 13.8,
+  "true_peak": 0.2
+ },
+ "after": {
+  "lufs": -18.0,
+  "lra": 7.9,
+  "true_peak": -1.8
+ },
+ "bpm": 90.0,
+ "bars": 56,
+ "bar_samples": 117600,
+ "loop_samples": 6585600,
+ "decoded_samples": 6585600,
+ "loop_seconds": 149.33333333333334,
+ "crossfade_bars": 1,
+ "splice_correlation": 0.879,
+ "limiter_db": 0.0,
+ "seam": {
+  "step_at_join": 0.007365757004291085,
+  "median_step": 0.0023395279097324848,
+  "p99_step": 0.030589681093423412,
+  "attack_rank_of_join": 48,
+  "downbeats": 56
+ },
+ "ogg_bytes": 3796987,
+ "flac_bytes": 11872120
+}

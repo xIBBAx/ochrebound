@@ -187,13 +187,16 @@ namespace Ochrebound.EditorTools
             Debug.Log($"Ochrebound web player: compression {PlayerSettings.WebGL.compressionFormat}, fallback {PlayerSettings.WebGL.decompressionFallback}, " +
                       $"stripping {PlayerSettings.GetManagedStrippingLevel(web)}, il2cpp {PlayerSettings.GetIl2CppCodeGeneration(web)}, wasm2023 {PlayerSettings.WebGL.wasm2023}, " +
                       $"symbols {PlayerSettings.WebGL.debugSymbolMode}, exceptions {PlayerSettings.WebGL.exceptionSupport}");
-            var r = BuildPipeline.BuildPlayer(new BuildPlayerOptions
-            {
-                scenes = new[] { HeroFrameBuilder.ScenePath },
-                locationPathName = "Builds/WebGLLiving",
-                target = BuildTarget.WebGL,
-                options = BuildOptions.None,
-            });
+            SoundtrackImport.Ensure();
+            BuildReport r;
+            using (new SoundtrackImport.WebHold())                     // the recordings the page can fetch later stay out of the first download
+                r = BuildPipeline.BuildPlayer(new BuildPlayerOptions
+                {
+                    scenes = new[] { HeroFrameBuilder.ScenePath },
+                    locationPathName = "Builds/WebGLLiving",
+                    target = BuildTarget.WebGL,
+                    options = BuildOptions.None,
+                });
             Debug.Log($"Ochrebound WebGL living build: {r.summary.result}, {r.summary.totalSize / (1024 * 1024)} MB, {r.summary.totalTime}");
             if (r.summary.result != BuildResult.Succeeded) EditorApplication.Exit(1);
         }

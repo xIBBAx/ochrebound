@@ -4,6 +4,7 @@ using System.IO;
 using System.Runtime.InteropServices;
 using Ochrebound.Game.Audio;
 using Ochrebound.Game.Performance;
+using Ochrebound.Game.Soundtrack;
 using Ochrebound.Game.Story;
 using Ochrebound.Game.World;
 using TMPro;
@@ -24,11 +25,13 @@ namespace Ochrebound.Game.Menu
     ///     of the basin on parchment (tools/art/menu_folio.py; the owner's ink-sketch direction, strictly unlike the painted
     ///     game; Gemini's spec for type, life and the way in): a hand's breath of camera, paper fibres in the window light,
     ///     a slow shade crossing the drawing, sepia ink birds; the street loads behind it (a quiet line at the foot).
-    ///     STORY, WANDER, OPTIONS, QUIT (owner, 28 Nov 2026). STORY opens its leaf (10 Dec 2026): Chapter 1, "The Desk
+    ///     STORY, WANDER, SOUNDTRACK, OPTIONS, QUIT (owner, 28 Nov 2026). STORY opens its leaf (10 Dec 2026): Chapter 1, "The Desk
     ///     wakes", begun or continued straight down the hatch under the Presshouse (StoryService.BeginChapterOne), or Back /
     ///     Esc / B. WANDER plays the opening teaser (VideoPlayer, StreamingAssets/film/opening.mp4, its
     ///     own score cut dead on the Door's burst), skippable with Esc, Space, Enter or a click on SKIP, then the street in
     ///     Wander, where the street's music rises after it.
+    ///     SOUNDTRACK (10 Dec 2026) opens the Sound Folio (Soundtrack/SoundFolio.cs): every piece of the score, its jacket and
+    ///     the machine that plays it; Esc comes back, and the title's theme goes on from where it was.
     ///   * Web: the page is the title (tools/web/webgl_living.html: the same painting, the same words, its film and its
     ///     measured music hand-over, untouched); it tells the game the mode (SendMessage "Ochrebound Menu" PageMode) and
     ///     "Main menu" here hands back to it (HardwareProbe.jslib OchreShowMenu).
@@ -42,8 +45,8 @@ namespace Ochrebound.Game.Menu
         public static MenuRoot Instance { get; private set; }
         public const string StreetScene = "HeroFrame_OldQuarter", BootScene = "Boot";
 
-        enum Page { None, Title, Options, Pause, Film, PageMenu, Story, Ledger }
-        Page page = Page.None, optionsFrom = Page.None, ledgerFrom = Page.None;
+        enum Page { None, Title, Options, Pause, Film, PageMenu, Story, Ledger, Folio }
+        Page page = Page.None, optionsFrom = Page.None, ledgerFrom = Page.None, folioFrom = Page.None;
         /// <summary>A page is up (or the way in is under way), or one of the story's full-screen pages (the Listening Desk, a
         /// folio): the street holds still and its own cues stay down.</summary>
         public static bool Blocking => (Instance != null && (Instance.page != Page.None || Instance.busy)) || StoryOverlay.Open;
@@ -53,6 +56,9 @@ namespace Ochrebound.Game.Menu
         /// <summary>QA: the Field Ledger is open (L / Tab, or from the Pause page).</summary>
         public static bool LedgerOpen => Instance != null && Instance.page == Page.Ledger;
         public static FieldLedger Ledger => Instance != null ? Instance.ledger : null;
+        /// <summary>The Sound Folio is open (SOUNDTRACK on the title, or the web page's).</summary>
+        public static bool FolioOpen => Instance != null && Instance.page == Page.Folio;
+        public static SoundFolio Folio => Instance != null ? Instance.folio : null;
 
         MenuStyle style;
         RectTransform canvasRt;
@@ -62,6 +68,7 @@ namespace Ochrebound.Game.Menu
         WordList titleWords, pauseWords;
         OptionsLedger options;
         FieldLedger ledger;
+        SoundFolio folio; bool menuHeld;                   // menuHeld: the title's theme is paused, keeping its place, under the folio
         TextMeshProUGUI loadLine, skipLine;
         RawImage loadRule;
         RectTransform plate;
@@ -111,6 +118,8 @@ namespace Ochrebound.Game.Menu
             ledger.Closed = CloseLedger;
             BuildStory();
             BuildFilm();
+            folio = new SoundFolio(canvasRt, style, this);
+            folio.Closed = CloseFolio;
             veil = MenuUi.Raw(canvasRt, "Gold", Ink.GoldVeil(), new Color(1, 1, 1, 0));
             MenuUi.Stretch((RectTransform)veil.transform);
             BuildVeilWait();
@@ -137,6 +146,7 @@ namespace Ochrebound.Game.Menu
             SceneManager.sceneLoaded -= OnScene;
             SettingsService.Changed -= OnSettingsDomains;
             options?.Dispose();
+            folio?.Dispose();
             if (frozen) Freeze(false);
             // torn down mid-film (a scene change, the editor leaving Play, a test's tear-down): the film's hold on the
             // player's controls goes with it, or the street would wake with the children locked (PlayerInput2D's locks
@@ -393,6 +403,7 @@ namespace Ochrebound.Game.Menu
             // The chronicle's code stays for Act I's launch (StoryChronicle, Choose(PlayMode.Story ...)).
             titleWords.Add("Story", "Chapter 1: The Desk wakes", OpenStory);
             titleWords.Add("Wander", "Walk the sunlit quarter at your own pace", () => Choose(PlayMode.Wander, false, false, true));
+            titleWords.Add("Soundtrack", "The Sound Folio: every piece, and the machine that plays it", () => OpenFolio(Page.Title));
             titleWords.Add("Options", "Picture, sound and controls", () => OpenOptions(Page.Title));
 #if !UNITY_WEBGL
             titleWords.Add("Quit", "Close Ochrebound", Quit);
@@ -826,6 +837,29 @@ namespace Ochrebound.Game.Menu
             else Resume();
         }
 
+        /// <summary>SOUNDTRACK: the Sound Folio over the title (or over the web page's held street). The title's theme, or the
+        /// street's, is kept where it is and goes on from there.</summary>
+        void OpenFolio(Page from)
+        {
+            if (busy || page == Page.Folio) return;
+            folioFrom = from; page = Page.Folio;
+            if (from == Page.Title) titleDrift.Set(false);
+            folio.Show(true);
+        }
+
+        void CloseFolio()
+        {
+            if (page != Page.Folio) return;
+            folio.Show(false);
+            page = folioFrom;
+            if (page == Page.Title) { titleWords.Layout(4f, -300f); titleDrift.Set(true, 0.1f); return; }
+            // the web page's own title comes back over the held street
+            if (StreetMusic.Instance != null) StreetMusic.Instance.Hold(true);
+#if UNITY_WEBGL && !UNITY_EDITOR
+            try { OchreShowMenu(); } catch (Exception e) { Ochrebound.Core.Diag.Fallback("page main menu", e); }
+#endif
+        }
+
         void Quit()
         {
 #if UNITY_EDITOR
@@ -850,7 +884,16 @@ namespace Ochrebound.Game.Menu
         public void PageMode(string m)
         {
             m = (m ?? "").Trim().ToLowerInvariant();
-            bool returning = page == Page.PageMenu;
+            if (m == "soundtrack")
+            {   // the page's SOUNDTRACK: the street stays held behind the folio, as it is behind the page's title
+                Freeze(true); ClearFrozen();
+                if (StreetMusic.Instance != null) StreetMusic.Instance.Hold(true);
+                page = Page.PageMenu; OpenFolio(Page.PageMenu);
+                Debug.Log("[Ochrebound] page mode: soundtrack -> the Sound Folio");
+                return;
+            }
+            if (page == Page.Folio) folio.Show(false);
+            bool returning = page == Page.PageMenu || page == Page.Folio;
             page = Page.None;
             Freeze(false);
             ClearFrozen();
@@ -957,6 +1000,7 @@ namespace Ochrebound.Game.Menu
                         bool closeKey = back || (ledgerKey && leaf == 0);
                         if (change != 0 || leaf != 0 || confirm || closeKey) ledger.Keys(change, leaf, confirm, closeKey);
                         break;
+                    case Page.Folio: break;                                              // the Sound Folio reads its own keys (SoundFolio.Keys)
                     case Page.None:
                         if (ViewfinderMode.Active) break;                                 // Viewfinder owns Esc / P / V while framing
                         if (StoryOverlay.Holding) break;                                  // the Desk or a folio owns Esc, and the key that shut it
@@ -968,7 +1012,7 @@ namespace Ochrebound.Game.Menu
                 }
             }
             // fades
-            bool titleOn = page == Page.Title || page == Page.Story || (page == Page.Options && optionsFrom == Page.Title) || (busy && titleGroup.alpha > 0f && veil.color.a < 0.99f);
+            bool titleOn = page == Page.Title || page == Page.Story || (page == Page.Folio && folioFrom == Page.Title && folio.Alpha < 0.999f) || (page == Page.Options && optionsFrom == Page.Title) || (busy && titleGroup.alpha > 0f && veil.color.a < 0.99f);
             titleGroup.alpha = Mathf.MoveTowards(titleGroup.alpha, titleOn ? 1f : 0f, dt * (titleOn ? 2.5f : 6f));
             if (busy && veil.color.a >= 0.99f) titleGroup.alpha = 0f;
             MenuUi.Show(titleGroup, (page == Page.Title || page == Page.Story) && !busy);
@@ -980,15 +1024,18 @@ namespace Ochrebound.Game.Menu
             MenuUi.Show(pauseGroup, page == Page.Pause);
             options.Tick(dt, page == Page.Options ? 1f : 0f);
             ledger.Tick(dt, page == Page.Ledger ? 1f : 0f);
+            folio.Tick(dt, page == Page.Folio ? 1f : 0f);
             if (menuMusic != null)
             {   // the title's theme: rises with the title, falls as the colour bleeds in (or the game resumes)
                 bool want = (page == Page.Title || page == Page.Story || (page == Page.Options && optionsFrom == Page.Title)) && !busy
                             && SettingsService.Current.Soundtrack != Ochrebound.Core.Settings.GameSettings.SoundtrackOff;
+                if (want && menuHeld) { menuHeld = false; menuMusic.UnPause(); }      // back from the Sound Folio, where it left off
                 if (want && !menuMusic.isPlaying) { menuMusic.time = 0f; menuMusic.Play(); }
                 // falls away quickly before the teaser (its own score must not meet the title's theme)
-                float fall = page == Page.Film || busy ? 0.35f : 1.4f;
+                float fall = page == Page.Film || busy ? 0.35f : page == Page.Folio ? 0.6f : 1.4f;
                 menuMusic.volume = Mathf.MoveTowards(menuMusic.volume, want ? MusicLevel : 0f, dt * MusicLevel / (want ? 1.5f : fall));
-                if (!want && menuMusic.volume <= 0f && menuMusic.isPlaying) menuMusic.Stop();
+                if (!want && menuMusic.volume <= 0f && menuMusic.isPlaying) { if (page == Page.Folio) { menuMusic.Pause(); menuHeld = true; } else menuMusic.Stop(); }
+                if (!want && page != Page.Folio) menuHeld = false;
             }
             if (titleGroup.alpha > 0f) { titleWords.Tick(dt); if (page == Page.Story || storyWords.Items[0].Lit > 0f) storyWords.Tick(dt); TickPainting(dt); TickLoading(dt); }
             TickVeilWait(dt);

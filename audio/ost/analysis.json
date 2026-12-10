@@ -1,0 +1,542 @@
+{
+ "tracks": {
+  "menu": {
+   "duration_s": 157.8,
+   "sample_rate": 44100,
+   "channels": 2,
+   "codec": "vorbis",
+   "bytes": 3159372,
+   "lead_silence_s": 0.051,
+   "tail_silence_s": 0.033,
+   "lufs": -16.5,
+   "lra": 9.8,
+   "true_peak": -4.5,
+   "key": "E major",
+   "key_runners_up": [
+    "E major (1.18)",
+    "E Lydian (1.06)",
+    "D♭ minor (1.01)",
+    "A♭ Phrygian (0.99)"
+   ],
+   "tuning_cents": 1.9,
+   "pitch_classes": {
+    "C": 0.054,
+    "D♭": 0.107,
+    "D": 0.035,
+    "E♭": 0.106,
+    "E": 0.128,
+    "F": 0.048,
+    "G♭": 0.098,
+    "G": 0.042,
+    "A♭": 0.124,
+    "A": 0.091,
+    "B♭": 0.058,
+    "B": 0.109
+   },
+   "bpm": 71.99,
+   "beat_s": 0.8335,
+   "bar_s": 3.334,
+   "beat_strength": 0.21,
+   "tempo_candidates": [
+    [
+     72.01,
+     0.271
+    ],
+    [
+     96.02,
+     0.195
+    ],
+    [
+     57.61,
+     0.195
+    ],
+    [
+     64.01,
+     0.179
+    ],
+    [
+     82.31,
+     0.163
+    ],
+    [
+     115.29,
+     0.163
+    ]
+   ],
+   "catalog": "OCHRE-01",
+   "title": "The Colossus Rests"
+  },
+  "street": {
+   "duration_s": 155.85,
+   "sample_rate": 44100,
+   "channels": 2,
+   "codec": "vorbis",
+   "bytes": 3428010,
+   "lead_silence_s": 0.051,
+   "tail_silence_s": 0.026,
+   "lufs": -16.5,
+   "lra": 6.2,
+   "true_peak": -3.4,
+   "key": "E♭ minor",
+   "key_runners_up": [
+    "E♭ minor (1.19)",
+    "E♭ Phrygian (1.10)",
+    "E♭ harmonic minor (1.09)",
+    "B♭ Phrygian (0.97)"
+   ],
+   "tuning_cents": -0.0,
+   "pitch_classes": {
+    "C": 0.057,
+    "D♭": 0.071,
+    "D": 0.045,
+    "E♭": 0.124,
+    "E": 0.06,
+    "F": 0.083,
+    "G♭": 0.101,
+    "G": 0.055,
+    "A♭": 0.091,
+    "A": 0.054,
+    "B♭": 0.143,
+    "B": 0.117
+   },
+   "bpm": 88.0,
+   "beat_s": 0.6818,
+   "bar_s": 2.7273,
+   "beat_strength": 0.84,
+   "tempo_candidates": [
+    [
+     88.0,
+     0.827
+    ],
+    [
+     58.67,
+     0.634
+    ],
+    [
+     117.33,
+     0.573
+    ],
+    [
+     70.4,
+     0.548
+    ],
+    [
+     64.0,
+     0.424
+    ],
+    [
+     78.22,
+     0.403
+    ]
+   ],
+   "catalog": "OCHRE-02",
+   "title": "The Old Quarter"
+  },
+  "night": {
+   "duration_s": 149.333,
+   "sample_rate": 44100,
+   "channels": 2,
+   "codec": "vorbis",
+   "bytes": 3796987,
+   "lead_silence_s": 0.0,
+   "tail_silence_s": 0.0,
+   "lufs": -18.0,
+   "lra": 7.9,
+   "true_peak": -1.8,
+   "key": "E♭ minor",
+   "key_runners_up": [
+    "E♭ minor (1.24)",
+    "E♭ Phrygian (1.17)",
+    "E♭ Hijaz (1.16)",
+    "E♭ Dorian (1.13)"
+   ],
+   "tuning_cents": -5.5,
+   "pitch_classes": {
+    "C": 0.077,
+    "D♭": 0.083,
+    "D": 0.065,
+    "E♭": 0.119,
+    "E": 0.069,
+    "F": 0.079,
+    "G♭": 0.075,
+    "G": 0.073,
+    "A♭": 0.079,
+    "A": 0.068,
+    "B♭": 0.119,
+    "B": 0.092
+   },
+   "bpm": 90.0,
+   "beat_s": 0.6667,
+   "bar_s": 2.6667,
+   "beat_strength": 0.81,
+   "tempo_candidates": [
+    [
+     90.0,
+     0.772
+    ],
+    [
+     60.0,
+     0.601
+    ],
+    [
+     120.01,
+     0.536
+    ],
+    [
+     72.0,
+     0.506
+    ],
+    [
+     80.0,
+     0.399
+    ],
+    [
+     65.45,
+     0.397
+    ]
+   ],
+   "catalog": "OCHRE-03",
+   "title": "Night of the Basin"
+  },
+  "citadel": {
+   "duration_s": 62.563,
+   "sample_rate": 44100,
+   "channels": 2,
+   "codec": "vorbis",
+   "bytes": 1318641,
+   "lead_silence_s": 0.474,
+   "tail_silence_s": 2.58,
+   "lufs": -16.5,
+   "lra": 6.3,
+   "true_peak": -4.5,
+   "key": "D minor",
+   "key_runners_up": [
+    "D minor (1.17)",
+    "D Dorian (1.08)",
+    "F major (1.00)",
+    "D Phrygian (0.94)"
+   ],
+   "tuning_cents": -0.6,
+   "pitch_classes": {
+    "C": 0.104,
+    "D♭": 0.055,
+    "D": 0.11,
+    "E♭": 0.044,
+    "E": 0.089,
+    "F": 0.098,
+    "G♭": 0.062,
+    "G": 0.087,
+    "A♭": 0.063,
+    "A": 0.127,
+    "B♭": 0.09,
+    "B": 0.072
+   },
+   "bpm": 124.03,
+   "beat_s": 0.4838,
+   "bar_s": 1.9351,
+   "beat_strength": 0.6,
+   "tempo_candidates": [
+    [
+     124.03,
+     0.517
+    ],
+    [
+     62.0,
+     0.419
+    ],
+    [
+     82.69,
+     0.417
+    ],
+    [
+     99.24,
+     0.387
+    ],
+    [
+     70.88,
+     0.329
+    ],
+    [
+     110.28,
+     0.327
+    ]
+   ],
+   "catalog": "OCHRE-04",
+   "title": "Beyond the Cloud Citadel"
+  },
+  "arch": {
+   "duration_s": 147.15,
+   "sample_rate": 44100,
+   "channels": 2,
+   "codec": "vorbis",
+   "bytes": 2989023,
+   "lead_silence_s": 0.051,
+   "tail_silence_s": 0.038,
+   "lufs": -16.5,
+   "lra": 7.5,
+   "true_peak": -4.3,
+   "key": "D Dorian",
+   "key_runners_up": [
+    "D Dorian (1.06)",
+    "A minor (1.02)",
+    "D minor (0.98)",
+    "D Mixolydian (0.94)"
+   ],
+   "tuning_cents": 1.5,
+   "pitch_classes": {
+    "C": 0.086,
+    "D♭": 0.054,
+    "D": 0.113,
+    "E♭": 0.048,
+    "E": 0.113,
+    "F": 0.077,
+    "G♭": 0.056,
+    "G": 0.089,
+    "A♭": 0.065,
+    "A": 0.136,
+    "B♭": 0.071,
+    "B": 0.091
+   },
+   "bpm": 74.01,
+   "beat_s": 0.8107,
+   "bar_s": 3.2427,
+   "beat_strength": 0.38,
+   "tempo_candidates": [
+    [
+     73.99,
+     0.396
+    ],
+    [
+     98.67,
+     0.273
+    ],
+    [
+     59.2,
+     0.265
+    ],
+    [
+     118.41,
+     0.221
+    ],
+    [
+     65.78,
+     0.216
+    ],
+    [
+     84.57,
+     0.205
+    ]
+   ],
+   "catalog": "OCHRE-05",
+   "title": "Beneath the Ochre Arch"
+  },
+  "guide": {
+   "duration_s": 176.0,
+   "sample_rate": 44100,
+   "channels": 2,
+   "codec": "vorbis",
+   "bytes": 3428029,
+   "lead_silence_s": 0.105,
+   "tail_silence_s": 0.228,
+   "lufs": -16.0,
+   "lra": 3.8,
+   "true_peak": -3.2,
+   "key": "F major",
+   "key_runners_up": [
+    "F major (1.20)",
+    "F Mixolydian (1.15)",
+    "B♭ Lydian (1.09)",
+    "B♭ major (1.03)"
+   ],
+   "tuning_cents": 1.7,
+   "pitch_classes": {
+    "C": 0.1,
+    "D♭": 0.029,
+    "D": 0.115,
+    "E♭": 0.058,
+    "E": 0.076,
+    "F": 0.14,
+    "G♭": 0.046,
+    "G": 0.109,
+    "A♭": 0.036,
+    "A": 0.116,
+    "B♭": 0.14,
+    "B": 0.036
+   },
+   "bpm": 60.0,
+   "beat_s": 1.0,
+   "bar_s": 4.0001,
+   "beat_strength": 0.43,
+   "tempo_candidates": [
+    [
+     60.0,
+     0.433
+    ],
+    [
+     120.01,
+     0.394
+    ],
+    [
+     80.0,
+     0.338
+    ],
+    [
+     96.0,
+     0.3
+    ],
+    [
+     68.57,
+     0.28
+    ],
+    [
+     56.47,
+     0.217
+    ]
+   ],
+   "catalog": "OCHRE-06",
+   "title": "Ochre and Stone"
+  },
+  "lofi": {
+   "duration_s": 87.809,
+   "sample_rate": 44100,
+   "channels": 1,
+   "codec": "vorbis",
+   "bytes": 2419417,
+   "lead_silence_s": 0.0,
+   "tail_silence_s": 0.0,
+   "lufs": -19.5,
+   "lra": 3.9,
+   "true_peak": -0.6,
+   "key": "F Lydian",
+   "key_runners_up": [
+    "F Lydian (1.12)",
+    "F major (1.08)",
+    "C major (1.01)",
+    "C Mixolydian (0.97)"
+   ],
+   "tuning_cents": -0.8,
+   "pitch_classes": {
+    "C": 0.16,
+    "D♭": 0.044,
+    "D": 0.118,
+    "E♭": 0.043,
+    "E": 0.111,
+    "F": 0.096,
+    "G♭": 0.042,
+    "G": 0.1,
+    "A♭": 0.059,
+    "A": 0.116,
+    "B♭": 0.05,
+    "B": 0.062
+   },
+   "bpm": 60.02,
+   "beat_s": 0.9997,
+   "bar_s": 3.9988,
+   "beat_strength": 0.7,
+   "tempo_candidates": [
+    [
+     59.99,
+     0.526
+    ],
+    [
+     119.97,
+     0.468
+    ],
+    [
+     80.02,
+     0.42
+    ],
+    [
+     96.01,
+     0.328
+    ],
+    [
+     68.58,
+     0.307
+    ],
+    [
+     56.49,
+     0.258
+    ]
+   ],
+   "catalog": "OCHRE-07",
+   "title": "Lofi Again"
+  },
+  "ochrebound_night": {
+   "duration_s": 159.321,
+   "sample_rate": 44100,
+   "channels": 2,
+   "codec": "mp3",
+   "bytes": 3831468,
+   "lead_silence_s": 0.095,
+   "tail_silence_s": 0.016,
+   "lufs": -13.1,
+   "lra": 13.8,
+   "true_peak": 0.2,
+   "key": "E♭ minor",
+   "key_runners_up": [
+    "E♭ minor (1.24)",
+    "E♭ Phrygian (1.18)",
+    "E♭ Hijaz (1.15)",
+    "E♭ Dorian (1.14)"
+   ],
+   "tuning_cents": -5.1,
+   "pitch_classes": {
+    "C": 0.077,
+    "D♭": 0.083,
+    "D": 0.065,
+    "E♭": 0.122,
+    "E": 0.068,
+    "F": 0.078,
+    "G♭": 0.076,
+    "G": 0.072,
+    "A♭": 0.078,
+    "A": 0.066,
+    "B♭": 0.122,
+    "B": 0.093
+   },
+   "bpm": 90.0,
+   "beat_s": 0.6667,
+   "bar_s": 2.6667,
+   "beat_strength": 0.81,
+   "tempo_candidates": [
+    [
+     90.0,
+     0.778
+    ],
+    [
+     60.0,
+     0.608
+    ],
+    [
+     120.01,
+     0.544
+    ],
+    [
+     72.0,
+     0.515
+    ],
+    [
+     80.0,
+     0.404
+    ],
+    [
+     65.45,
+     0.404
+    ]
+   ],
+   "catalog": "extra",
+   "title": "ochrebound_night.mp3"
+  }
+ },
+ "day_to_night": {
+  "tonic_day": "E♭ minor",
+  "tonic_night": "E♭ minor",
+  "same_tonic": true,
+  "shared_of_seven_strongest_notes": 6,
+  "pitch_class_correlation": 0.88,
+  "tempo_ratio": 1.0227,
+  "beat_drift_over_5s_cross_ms": 111.0,
+  "loudness_gap_lu": -1.5
+ }
+}

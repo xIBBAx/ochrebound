@@ -1,11 +1,15 @@
-# Ochrebound OST (28 Nov 2026)
+# Ochrebound OST
 
-Original instrumental themes written from `docs/lore/` and approved by Ibrahim Sultan on 28 Nov 2026. The existing lo-fi track (`unity/Ochrebound/Assets/Ochrebound/Audio/Music/lofi_again.ogg`) stays untouched for the Lo-Fi Ambient soundtrack option.
+The original score, and the archive of its masters. How each piece is used, with every measurement, is in [docs/AUDIO.md](../../docs/AUDIO.md); the numbers themselves are in `analysis.json`.
 
-| File | Track title | Used for | Source length | Loop |
-| :--- | :--- | :--- | :--- | :--- |
-| `ochrebound_menu_theme.ogg` | The Colossus Rests | Title Folio (desktop: `StreamingAssets/music/menu.ogg`; web: `music/menu.m4a`) | `2:38.85` | `0:00` to `2:37.80` |
-| `ochrebound_street_theme.ogg` | The Old Quarter | Street gameplay theme (`Audio/Music/street_theme.ogg`) | `2:38.15` | `0:00` to `2:35.85` |
-| `ochrebound_film_score.ogg` | Beyond the Cloud Citadel | Opening teaser score | `1:00.00` | One-shot |
+| File | Track title | Used for | Length |
+| :--- | :--- | :--- | :--- |
+| `ochrebound_menu_theme.ogg` | OCHRE-01 The Colossus Rests | The title page (web: `music/menu.m4a`) | `2:37.80`, loops |
+| `ochrebound_street_theme.ogg` | OCHRE-02 The Old Quarter | The street by day (`Resources/Audio/street_theme.ogg`) | `2:35.85`, loops |
+| `ochrebound_night_theme.ogg` | OCHRE-03 Night of the Basin | The street by night (`Resources/Audio/night_theme.ogg`) | `2:29.33`, loops, 56 bars |
+| `masters/ochrebound_night_theme.flac` | the same, lossless | The night theme's master | `2:29.33` |
+| `ochrebound_film_score.ogg` | OCHRE-05 Beneath the Ochre Arch | The first opening score, kept in the Sound Folio | `2:27.15` |
 
-Mastering (`ffmpeg`, verified with earshot): silent tails trimmed (menu from `157.74 s`, street from `155.81 s`, `-45 dB`), `5 ms` fade in / `80 ms` fade out at the loop cut, flat gain matched to `-16.5 LUFS` integrated (menu `-4.9 dB`, street `-3.8 dB`). Result: `-16.5 LUFS`, true peak `-4.7` / `-3.4 dBTP`, `0` clipped samples, Vorbis q6. Uncompressed source masters are archived off-repository.
+The opening film's score, OCHRE-04 Beyond the Cloud Citadel, is kept as `Resources/Audio/cloud_citadel.ogg`. Until 10 Dec 2026 this page gave its name to `ochrebound_film_score.ogg`; measured against the two recordings, that file is Beneath the Ochre Arch.
+
+The title and street themes were approved by Ibrahim Sultan on 28 Nov 2026 and mastered with `ffmpeg`: silent tails trimmed, a `5 ms` fade in and an `80 ms` fade out at the loop cut, and flat gain to `-16.5 LUFS`. The night theme (10 Dec 2026) is mastered by `tools/audio/ingest_night_track.py` to `-18.0 LUFS` and `-1.8 dBTP`; what it measured is in `night_theme_report.json`. The lo-fi track (`Resources/Audio/lofi_again.ogg`, CC0) is untouched.

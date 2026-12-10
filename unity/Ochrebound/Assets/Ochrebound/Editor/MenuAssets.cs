@@ -81,28 +81,8 @@ namespace Ochrebound.EditorTools
             return log.ToString();
         }
 
-        /// <summary>The OST (audio/ost/README.md, approved 28 Nov 2026): the street theme streams on the desktop and loads on
-        /// demand everywhere (StreetMusic asks for it under the gold); the title's theme plays only on the desktop (the web
-        /// page plays its own copy), so on WebGL it imports as a minimal mono placeholder.</summary>
-        public static string EnsureMusic()
-        {
-            var sb = new System.Text.StringBuilder();
-            foreach (var (path, webUsed) in new[] { ("Assets/Ochrebound/Resources/Audio/street_theme.ogg", true), ("Assets/Ochrebound/Resources/Audio/menu_theme.ogg", false) })
-            {
-                if (!(AssetImporter.GetAtPath(path) is AudioImporter ai)) { sb.Append("missing ").Append(path).Append('\n'); continue; }
-                ai.loadInBackground = true;
-                var d = ai.defaultSampleSettings; d.loadType = AudioClipLoadType.Streaming; d.compressionFormat = AudioCompressionFormat.Vorbis; d.quality = 0.6f; d.preloadAudioData = false;
-                ai.defaultSampleSettings = d;
-                var w = ai.GetOverrideSampleSettings("WebGL");
-                w.loadType = AudioClipLoadType.CompressedInMemory; w.compressionFormat = AudioCompressionFormat.AAC; w.preloadAudioData = false;
-                w.quality = webUsed ? 0.6f : 0.01f;
-                ai.forceToMono = false;
-                ai.SetOverrideSampleSettings("WebGL", w);
-                ai.SaveAndReimport();
-                sb.Append($"music {path}: streaming (desktop), WebGL AAC q{w.quality:0.00}\n");
-            }
-            return sb.ToString();
-        }
+        /// <summary>The score's import settings (Editor/SoundtrackImport.cs, docs/AUDIO.md).</summary>
+        public static string EnsureMusic() => SoundtrackImport.Ensure();
 
         static Material EnsureMaterial(string path, string shader)
         {

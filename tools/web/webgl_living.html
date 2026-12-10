@@ -143,8 +143,8 @@
   /* the column's proportions (desktop web, owner 29 Nov 2026, from the measured ChatGPT reference): designed at 16:9 and
      scaled as one piece (its unit is the smaller of 1vh and 1/16:9 of the width), so 21:9, 16:10 and 5:4 windows keep the
      same column instead of a wordmark sized by the width beside type sized by the height. At 16:9: the wordmark 37 % of
-     the width (it ends before the ridge), the rule 4.9 %, the three words on a 7.35 % pitch, the note ending at 55.8 %,
-     clear of the aqueduct; type sizes unchanged. */
+     the width (it ends before the ridge), the rule 4.9 %, the words on a 5.9 % pitch (7.35 % while there were three; 10 Dec 2026), the note
+     ending at 57 %, clear of the aqueduct; type sizes unchanged. */
   @media (any-pointer: fine) {
     .block { font-size: calc(min(1vh, .5625vw) * var(--ui)); }
     #mark { width: calc(63.8 * min(1vh, .5625vw) * var(--ui)); max-width: none; margin-left: calc(-.37 * min(1vh, .5625vw) * var(--ui)); }
@@ -156,7 +156,7 @@
     .block .word { padding-left: .04em; }
     .block .word::after { left: .062em; }
     #note { padding-left: .04em; }
-    #menu .word { margin-bottom: 1.23em; }
+    #menu .word { margin-bottom: .66em; }
     #note { margin-top: -.36em; }
     #story h2 { margin-top: 2.63em; }
     #note { position: relative; isolation: isolate; width: fit-content; min-height: 0; }
@@ -519,6 +519,7 @@
     <nav id="menu" aria-label="Main menu">
       <button class="word d" id="play" type="button" style="--i:3;--o:1" data-note="Chapter 1: The Desk wakes">Story</button>
       <button class="word d" id="wander" type="button" style="--i:2;--o:2" data-note="Walk the sunlit quarter at your own pace">Wander</button>
+      <button class="word d" id="sound" type="button" style="--i:1;--o:1" data-note="The Sound Folio: every piece, and the machine that plays it">Soundtrack</button>
       <button class="word d" id="opts" type="button" style="--i:1;--o:1" data-note="Picture, sound and controls">Options</button>
     </nav>
     <p class="note d" id="note" style="--i:0;--o:0"></p>
@@ -1665,7 +1666,7 @@
     }, { once: true });
     return { stop: () => { stop = true; } };
   }
-  // straight in (no film): the capillary bleed, the gold, the street (STORY's Chapter 1, and the ?autostart test route)
+  // straight in (no film): the capillary bleed, the gold, the street (STORY's Chapter 1, SOUNDTRACK, and the ?autostart test route)
   async function straightIn(mode) {
     if (busy) return; busy = true; pendingMode = mode;
     prefetch(); fetchGame().catch((e) => console.error(e));
@@ -1686,11 +1687,14 @@
   $("play").addEventListener("click", () => { menuTheme(true); openStory(); });
   $("wander").addEventListener("click", teaser);
   $("opts").addEventListener("click", () => { menuTheme(true); openLedger(); });
+  // SOUNDTRACK (10 Dec 2026): straight in under the gold, and the game opens the Sound Folio over the held street; its Back
+  // brings this page's title up again (ochreShowMenu)
+  $("sound").addEventListener("click", () => { mark("soundtrack"); straightIn("soundtrack"); });
   $("s-back").addEventListener("click", closeStory);
   // Chapter 1 (10 Dec 2026): straight in under the gold (no film), and the game opens the Listening Desk at the hatch
   $("s-ch1").addEventListener("click", () => { mark("chapter-1"); straightIn("chapter-1"); });
   $("skip").addEventListener("click", intoGame);
-  const wake = (e) => { const t = e.target; if (t && t.id === "wander") return; if (!busy && !$("title").hidden && $("welcome").hidden) menuTheme(true); };
+  const wake = (e) => { const t = e.target; if (t && (t.id === "wander" || t.id === "sound")) return; if (!busy && !$("title").hidden && $("welcome").hidden) menuTheme(true); };
   window.addEventListener("pointerdown", wake, { passive: true });
   function key(k, shift) {
     if (!$("lost").hidden) { if (k === "Enter" || k === " ") location.reload(); return true; }
