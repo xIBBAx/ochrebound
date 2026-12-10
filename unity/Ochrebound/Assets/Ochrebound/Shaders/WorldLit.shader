@@ -94,7 +94,7 @@ Shader "Ochrebound/WorldLit"
                 half _Saturation, _Contrast, _Lift, _Brightness, _Haze, _Mist;
                 float _MistTop, _MistBottom;
                 half _CloudShadow; float _Warp; float4 _WarpRect; float4 _ParallaxF;
-                float4 _ReliefRect, _ReliefUvPerM, _ReliefStone; float _MipBiasGL;
+                float4 _ReliefRect, _ReliefUvPerM, _ReliefStone; float _MipBiasGL; float4 _MainTex_TexelSize;
                 float4 _NightCut0, _NightCut1, _NightCut2, _NightAt0, _NightAt1, _NightAt2;
              float _Premul; CBUFFER_END
             float _OchreCloudCut;   // global, not per material: the tier's share of the cloud shadows (0 = all, 1 = none; OchreShadowSystem)
@@ -103,6 +103,7 @@ Shader "Ochrebound/WorldLit"
             // Shader-local architectural relief & localized Forge/Oven heat shimmer (Dec 2026: zero URP 2D Normal RT pre-pass)
             half _OchreReliefScale; // 0 on Eco, 0.65 Laptop Cool, 0.85 Balanced, 1.0 Painterly High (PerformanceGovernor)
             half _OchreHeatScale;   // 0 on Eco / Reduced Motion, 1 otherwise
+            half _OchreDelit;       // the night delit's strength by tier: 0 Eco, 0.65 Laptop Cool, 0.85 Balanced, 1 Painterly High
             half _OchreLightning;   // NightStorm distant sheet lightning pulse (0..1; 0 by day)
             half4 _OchreSunColor;
             float4 _OchreHearth0;                                      // the Door's warmth: xy = world pos, z = radius, w = intensity
@@ -150,6 +151,22 @@ Shader "Ochrebound/WorldLit"
                 if (nightW > 0.0)
                     main = lerp(main, color * SAMPLE_TEXTURE2D_GRAD(_NightTex, sampler_NightTex, nightUv, dUVdx * nightScale, dUVdy * nightScale), nightW);
                 main.rgb = lerp(main.rgb, paint * color.rgb, paintMix);
+                // night delit (M2, 9 Dec 2026): the plates were painted in the afternoon, so under the moon their sunlit
+                // patches (a wall's lit face, a sun-struck sill) still glowed brighter and warmer than the stone beside them,
+                // as if the sun had stayed. At night a texel brighter than its painting's own surroundings (a low mip of the
+                // same paint, about a metre across on a plate) is brought down toward them, the warmer the more, so the stone
+                // reads evenly moonlit; shadows, edges and the brushwork's small marks are left exactly as painted. Plates
+                // only (a texture 2048+ wide): a figure's low mip is the whole figure. 0 by day and on Eco
+                if (_OchreNight > 0.001 && _OchreDelit > 0.0 && _MainTex_TexelSize.z >= 2048.0)
+                {
+                    half3 near = SAMPLE_TEXTURE2D_LOD(_MainTex, sampler_MainTex, uv, 7.0).rgb * color.rgb;
+                    half L = dot(main.rgb, half3(0.299, 0.587, 0.114));
+                    half Lm = max(dot(near, half3(0.299, 0.587, 0.114)), 0.03);
+                    half r = L / Lm;
+                    half warm = saturate((main.r - main.b) * 3.0);
+                    half w = _OchreNight * _OchreDelit * smoothstep(1.02, 1.4, r) * (0.35 + 0.65 * warm);
+                    main.rgb *= pow(max(r, 1.0), -0.6 * w);
+                }
                 half4 mask = SAMPLE_TEXTURE2D_GRAD(_MaskTex, sampler_MaskTex, uv, dUVdx, dUVdy);
                 // the children's rim light (blend style 3, mask G) is theirs alone: a figure drawn without a mask (a worker on
                 // the night shift, a prop) read its default white G and took a pale halo whenever they stood near (round 4,
@@ -415,7 +432,7 @@ Shader "Ochrebound/WorldLit"
                 half _Saturation, _Contrast, _Lift, _Brightness, _Haze, _Mist;
                 float _MistTop, _MistBottom;
                 half _CloudShadow; float _Warp; float4 _WarpRect; float4 _ParallaxF;
-                float4 _ReliefRect, _ReliefUvPerM, _ReliefStone; float _MipBiasGL;
+                float4 _ReliefRect, _ReliefUvPerM, _ReliefStone; float _MipBiasGL; float4 _MainTex_TexelSize;
                 float4 _NightCut0, _NightCut1, _NightCut2, _NightAt0, _NightAt1, _NightAt2;
              float _Premul; CBUFFER_END
 
@@ -467,7 +484,7 @@ Shader "Ochrebound/WorldLit"
                 half _Saturation, _Contrast, _Lift, _Brightness, _Haze, _Mist;
                 float _MistTop, _MistBottom;
                 half _CloudShadow; float _Warp; float4 _WarpRect; float4 _ParallaxF;
-                float4 _ReliefRect, _ReliefUvPerM, _ReliefStone; float _MipBiasGL;
+                float4 _ReliefRect, _ReliefUvPerM, _ReliefStone; float _MipBiasGL; float4 _MainTex_TexelSize;
                 float4 _NightCut0, _NightCut1, _NightCut2, _NightAt0, _NightAt1, _NightAt2;
              float _Premul; CBUFFER_END
 

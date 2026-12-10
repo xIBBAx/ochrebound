@@ -139,6 +139,7 @@ Shader "Ochrebound/GiantLit"
             // _OchreCloudTex is a soft tileable noise (two octaves sampled here make the dapple)
             float4 _OchreCloud;
             half _OchreNight;       // SceneLighting's night weight (0 by day: exact identity)
+            half _OchreReliefScale; // the tier's share of shader-local relief (0 on Eco; PerformanceGovernor)
             half _OchreLightning;   // NightStorm distant sheet lightning pulse (0..1; 0 by day)
             float _OchreLightningX; // World x of active distant storm cell
             // Luminous midnight Purkinje eye on a giant/Titan (calibrated to Midnight Watch Over the Aqueduct):
@@ -362,14 +363,21 @@ Shader "Ochrebound/GiantLit"
                 // smooth gradients of a filmed body gathered softly into painted value steps (a gouache wash, not a
                 // posterised band: each step has a soft shoulder and only part of the way is taken). Night has its own look below.
                 {
-                    float2 t = 2.2 * float2(max(_VideoTexel.x, 1.0 / 2048.0), 2.0 * max(_VideoTexel.y, 1.0 / 4096.0));
-                    half ring = min(min(CovAt(uv + float2(t.x, 0.0)), CovAt(uv - float2(t.x, 0.0))),
-                                    min(CovAt(uv + float2(0.0, t.y)), CovAt(uv - float2(0.0, t.y))));
-                    // only a crisp edge is inked: solid here and next to nothing two texels out. A soft matte (fur, the
-                    // haze about a head) is left soft, or the line would outline a cloud
-                    half inkEdge = smoothstep(0.88, 0.98, acov) * (1.0 - smoothstep(0.08, 0.3, ring));
-                    // watercolour's own edge: the pigment pools at the rim of a wash and deepens the colour already there
-                    c = lerp(c, c * 0.74, inkEdge * 0.45 * (1.0 - 0.6 * _OchreNight));
+                    // the ring (four coverage reads, eight texture reads) runs only within about a pixel of the
+                    // silhouette, where the coverage changes between neighbouring pixels: the giants fill much of the frame
+                    // and their solid interiors need none of it. Off on Eco (the relief's tier scale)
+                    half edgeHere = fwidth(acov);                       // taken in uniform control flow, before the branch
+                    if (_OchreReliefScale > 0.0 && acov > 0.88 && edgeHere > 0.004)
+                    {
+                        float2 t = 2.2 * float2(max(_VideoTexel.x, 1.0 / 2048.0), 2.0 * max(_VideoTexel.y, 1.0 / 4096.0));
+                        half ring = min(min(CovAt(uv + float2(t.x, 0.0)), CovAt(uv - float2(t.x, 0.0))),
+                                        min(CovAt(uv + float2(0.0, t.y)), CovAt(uv - float2(0.0, t.y))));
+                        // only a crisp edge is inked: solid here and next to nothing two texels out. A soft matte (fur, the
+                        // haze about a head) is left soft, or the line would outline a cloud
+                        half inkEdge = smoothstep(0.88, 0.98, acov) * (1.0 - smoothstep(0.08, 0.3, ring));
+                        // watercolour's own edge: the pigment pools at the rim of a wash and deepens the colour already there
+                        c = lerp(c, c * 0.74, inkEdge * 0.45 * (1.0 - 0.6 * _OchreNight));
+                    }
                     half Lg = dot(c, half3(0.299, 0.587, 0.114));
                     half x = Lg * 7.0;
                     half q = (floor(x) + smoothstep(0.3, 0.7, frac(x))) / 7.0;

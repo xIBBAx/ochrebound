@@ -192,7 +192,8 @@ namespace Ochrebound.Game.Performance
             Changed?.Invoke();
         }
 
-        static readonly int ReliefScaleId = Shader.PropertyToID("_OchreReliefScale"), HeatScaleId = Shader.PropertyToID("_OchreHeatScale");
+        static readonly int ReliefScaleId = Shader.PropertyToID("_OchreReliefScale"), HeatScaleId = Shader.PropertyToID("_OchreHeatScale"),
+            DelitId = Shader.PropertyToID("_OchreDelit");
 
         /// <summary>Gate shader-local architectural relief and Forge/Oven heat shimmer by tier (0 on Eco / Reduced Motion).</summary>
         void ApplyShaderBudgets()
@@ -208,6 +209,9 @@ namespace Ochrebound.Game.Performance
             float heat = (!StoodDown && (ActiveTier == QualityTier.Eco || reduced)) ? 0f : 1f;
             Shader.SetGlobalFloat(ReliefScaleId, relief);
             Shader.SetGlobalFloat(HeatScaleId, heat);
+            // the night's delit (WorldLit: the painting's own afternoon sun taken out of its walls under the moon) costs one
+            // more read of each plate texel at night, so it follows the relief's tiers
+            Shader.SetGlobalFloat(DelitId, relief);
         }
 
         /// <summary>Re-apply scene budgets (called when AmbientDirector initializes after scene load).</summary>
