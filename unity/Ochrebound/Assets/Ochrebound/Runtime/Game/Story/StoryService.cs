@@ -18,8 +18,9 @@ namespace Ochrebound.Game.Story
     ///   -ochre-story BEAT             memory only, the chapter already walked up to BEAT ("fresh" for none): a QA jump,
     ///                                 also ?ochre-story=ch1.hatch on the web;
     ///   Sandboxed()                   memory only, and no Proof-Seal is written to the progress save (PlayMode tests).
-    /// The first Proof-Seal (seal_claude_1, the one the Atelier has always asked for) is recorded in the progress save
-    /// the moment the lesson is done, never in a sandbox.
+    /// Each lesson's Proof-Seal (the first is the one the Atelier has always asked for) is recorded in the progress save
+    /// the moment its page comes back true, and the braced bridge of Chapter 2 as the progress catalog's own world event;
+    /// never from a sandbox.
     /// </summary>
     public static class StoryService
     {
@@ -98,7 +99,7 @@ namespace Ochrebound.Game.Story
             bool folio = beat.StartsWith(StoryBeats.FolioPrefix, StringComparison.Ordinal)
                          && LastHour.PlaceById(beat.Substring(StoryBeats.FolioPrefix.Length)) != null;
             if (upTo < 0 && !folio) { Debug.LogWarning($"[Ochrebound] story: no beat called {beat}"); return false; }
-            if (folio) upTo = line.Count - 1;
+            if (folio) { upTo = 0; for (int i = 0; i < line.Count; i++) if (line[i] == StoryBeats.ChapterDone) upTo = i; }
             for (int i = 0; i <= upTo; i++) Record(line[i]);
             if (folio) Record(beat);
             return true;
@@ -116,17 +117,20 @@ namespace Ochrebound.Game.Story
             }
             Save();
             Debug.Log($"[Ochrebound] story: {beat}{(Sandbox ? " (memory only)" : "")}");
-            if (beat == StoryBeats.LessonDone) EarnFirstSeal();
+            var sealed_ = DeskLessons.BySealBeat(beat);
+            if (sealed_ != null) Keep(new LedgerEvent(EventKind.ProofSealEarned, sealed_.Seal), $"Proof-Seal {sealed_.Number}");
+            if (beat == StoryBeats.Ch2Built) Keep(new LedgerEvent(EventKind.WorldEvent, StoryBeats.BridgeBraced), "the braced bridge");
             Recorded?.Invoke(beat);
             return true;
         }
 
-        static void EarnFirstSeal()
+        /// <summary>What the story hands the progress save: a lesson's Proof-Seal, the town's braced bridge (never from a
+        /// sandbox; a line already kept is simply kept).</summary>
+        static void Keep(LedgerEvent e, string what)
         {
             if (Sandbox) return;
-            var e = new LedgerEvent(EventKind.ProofSealEarned, StoryBeats.FirstSeal);
-            if (ProgressService.Instance.Record(e, out string why)) Debug.Log("[Ochrebound] story: the first Proof-Seal is in the ledger");
-            else Debug.Log($"[Ochrebound] story: the first Proof-Seal was already kept ({why})");
+            if (ProgressService.Instance.Record(e, out string why)) Debug.Log($"[Ochrebound] story: {what} is in the ledger");
+            else Debug.Log($"[Ochrebound] story: {what} was already kept ({why})");
         }
 
         static void Save()
@@ -151,16 +155,23 @@ namespace Ochrebound.Game.Story
             Debug.Log("[Ochrebound] story: Chapter 1 chosen from the title");
         }
 
-        /// <summary>Where Chapter 1 stands, for the title's words.</summary>
+        /// <summary>Where the story stands, for the title's words: Begin, Continue (a chapter part read or a page waiting
+        /// to be taken down), or Return to the Desk.</summary>
         public static string ChapterWord
         {
             get
             {
-                if (Has(StoryBeats.ChapterDone)) return "Return to the Desk";
-                if (Has(StoryBeats.DeskFound)) return "Continue";
-                return "Begin";
+                var l = DeskLessons.Current(Story);
+                if (l == DeskLessons.One && !Has(StoryBeats.DeskFound)) return "Begin";
+                return l != null ? "Continue" : "Return to the Desk";
             }
         }
+
+        /// <summary>The lesson waiting at the Desk (null when nothing has been brought down to read).</summary>
+        public static DeskLesson WaitingLesson => DeskLessons.Current(Story);
+
+        /// <summary>Proof-Seals pressed so far in the story (0 to 3).</summary>
+        public static int Seals => DeskLessons.SealsPressed(Story);
 
         /// <summary>How many of the Last Hour's folios have been found.</summary>
         public static int FoliosFound => Story.FoliosFound().Count;

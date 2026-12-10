@@ -1,6 +1,6 @@
 ---
 title: "The Listening Desk"
-description: "Chapter 1, The Desk Wakes: the hatch beside the press, the desk under it that answers, its first lesson and the Last Hour's folded pages."
+description: "Chapters 1 to 3: the hatch beside the press, the desk under it that answers, its three lessons, the Last Hour's folded pages and what the town builds."
 ---
 
 Under the Presshouse, eleven steps down, Noor and Idris Sahar built a desk of brass and vellum over the Seam. For three years nobody wrote at it. In Chapter 1 their children do, and something on the other page writes back.
@@ -62,20 +62,50 @@ After the chapter, four folded pages lie in the quarter, each where Idris would 
 
 Each page unfolds into what their parents wrote in the last hour before the fire, in their own hands and with the time in red. Whichever one is found first is always the last thing written, at two minutes to midnight. Every one after is earlier. Ishia and Kai say one thing each about every page, and once all four are read, a little more.
 
+## What the town asks next
+
+After Chapter 1 the Desk has nothing to read until somebody in the quarter brings it something. Going down finds it quiet: *Still here.* The next two chapters start in the street.
+
+### Chapter 2: What the bridge holds
+
+On the Shared Bridge, a little east of where the children start, Hesper has chalked on the parapet in square capitals: *KAI. CHECK MY SUM. H.* Her page lies under a stone. <kbd>E</kbd> reads it and <kbd>E</kbd> again takes it; the hatch then says the page is in Kai's coat.
+
+| The change | Ask where it comes from |
+| :--- | :--- |
+| Four vats of 65 kg corrected from 240 to 260 kg | *Her own line: four vats, sixty-five each. Multiply them.* |
+| The sand-sack line replaced with a span rating of 900 kg | *Nothing on this page. What bridges like it carry elsewhere. Her sand sacks know this one; I don't.* |
+| The total corrected to 620 kg: more than the sacks held, cross in two loads | *Her own page, the three lines above it. Add them.* |
+
+The rating is the guess: nothing on her page says it, and pressing it writes it over her sand-sack test. The page is true when the guess is struck and the two corrections pressed. Back up, the street hears Hesper reading the answer to her porters and sending for timber. Her crew saws braces on the deck; once the children have been gone from the bridge a while, the sawing stops and the braces are in, each with a chalk tick.
+
+### Chapter 3: The index
+
+With the braces in, Orrin at the press wants his notice-board index checked, by day out loud without looking up, by night on a note pinned to the cold platen. The index stays at the press; <kbd>E</kbd> twice and Ishia has copied it out.
+
+| The change | Ask where it comes from |
+| :--- | :--- |
+| *Shut* written as *close* | *A habit of mine, not a fact about the wells. Take it or leave it.* |
+| *Hesper Quill* "corrected" to *Hester Quill* | *Nothing on this board. How the name is spelled in most places I have read. Not here: Orrin would know.* |
+| The second notice numbered 3 renumbered 4 | *His own index: count down the left-hand side, and the last line says four.* |
+
+The name is the guess, and the one a reading tool gets wrong most often with people. Strike it. Orrin takes the true copy without a word, sets it in type himself, and pegs the new index beside the press. When the third seal goes in, something in the stone hums, and afterwards the Walled-Up Arch hums its three beats twice.
+
+Each true page presses its own Proof-Seal: *The First Pillar, I, II, III*. All three are kept in the progress ledger.
+
 ## In the Field Ledger
 
-From the first seal, the Field Ledger (<kbd>L</kbd>) gains a third page, **The Last Hour**. It holds the Proof-Seal with its line, the Desk, the page with no original, and every folio found so far, in the order it was found. <kbd>Tab</kbd> turns to it.
+From the first seal, the Field Ledger (<kbd>L</kbd>) gains a third page, **The Last Hour**. It holds the Proof-Seals, a print for each one pressed with the newest named, the Desk, the page with no original, and every folio found so far, in the order it was found. <kbd>Tab</kbd> turns to it.
 
 ## For builders
 
 <AccordionGroup>
   <Accordion title="Where the chapter lives">
-    The story is engine-free and tested on its own: `Runtime/Core/Story/` holds the chapter's beats (`StoryLedger.cs`), the lesson as a proposal with its review and verdict (`DeskLesson.cs`) and every line of the chapter (`DeskChapter.cs`). The game draws it: `Runtime/Game/Story/` holds `StoryService` (the story's own save, `story.ochre`, apart from `progress.ochre`), `ListeningDesk` and `FolioReader`, and `StreetInspections.Story.cs` puts the hatch and the folded pages in the street.
+    The story is engine-free and tested on its own: `Runtime/Core/Story/` holds the chapter's beats (`StoryLedger.cs`), the lesson as a proposal with its review and verdict (`DeskLesson.cs`) every line of Chapter 1 (`DeskChapter.cs`) and the later lessons as data (`DeskLessons.cs`). The game draws it: `Runtime/Game/Story/` holds `StoryService` (the story's own save, `story.ochre`, apart from `progress.ochre`), `ListeningDesk` and `FolioReader`, and `StreetInspections.Story.cs` puts the hatch, the folded pages, Hesper's chalk and Orrin's request in the street, and finishes the town's work in its own time.
   </Accordion>
   <Accordion title="Jumping to a beat">
-    A desktop build takes `-ochre-story BEAT` (or `fresh`), with beats `smooth.all`, `orphan.read`, `ch1.hatch`, `ch1.desk`, `ch1.lesson`, `ch1.done` and `folio.well` style ids. The jump is memory only and never writes a save. On the web the same jump is `?ochre-story=ch1.hatch`, honoured only on a local or QA page; the public site strips it.
+    A desktop build takes `-ochre-story BEAT` (or `fresh`), with beats `smooth.all`, `orphan.read`, `ch1.hatch`, `ch1.desk`, `ch1.lesson`, `ch1.done`, `ch2.asked` to `ch2.built`, `ch3.asked` to `ch3.built` and `folio.well` style ids. The jump is memory only and never writes a save. On the web the same jump is `?ochre-story=ch1.hatch`, honoured only on a local or QA page; the public site strips it.
   </Accordion>
   <Accordion title="Tests">
-    `StoryTests` (EditMode) prove the chapter's order, the verdicts and the folios read backwards. `ChapterOneTests` (PlayMode) play the chapter in the live street with simulated keys: the hatch opening, the whole lesson with a wrong reading and then a true one, the seal held down, Esc never pausing the street, the folios at their hours, and the title's STORY going straight down the hatch. Every one runs on a sandboxed story and checks that the player's saves are untouched.
+    `StoryTests` and `LessonTests` (EditMode) prove the story's order through three chapters, every lesson's verdicts against its own page, and the folios read backwards. `ChapterOneTests` (PlayMode) play the chapter in the live street with simulated keys: the hatch opening, the whole lesson with a wrong reading and then a true one, the seal held down, Esc never pausing the street, the folios at their hours, the title's STORY going straight down the hatch, and Chapters 2 and 3 from the bridge and the press to the third seal. Every one runs on a sandboxed story and checks that the player's saves are untouched.
   </Accordion>
 </AccordionGroup>

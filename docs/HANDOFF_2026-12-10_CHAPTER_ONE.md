@@ -1,4 +1,4 @@
-# Handoff: Chapter 1, The Desk Wakes (10 Dec 2026)
+# Handoff: Chapters 1 to 3, The Desk Wakes and Things That Hold Weight (10 Dec 2026)
 
 > **Status:** on the cloud agent's branch ending `/ochrebound-overhaul-m2-plus`, compiled for the editor and for WebGL in the cloud
 > check, Core tests green. **Not yet run in the Unity editor, not built, not deployed.** The live site still serves
@@ -12,7 +12,8 @@
 | `b3c5ccb6` | The M2 night pass rebuilt (moonlit walls, giants' ink edge only at the outline) |
 | `627278de` | Chapter 1's story engine in Core, engine-free: the story's beats, the Desk lesson as a proposal with its review and verdicts, every line of the chapter, the Last Hour's folios, 14 EditMode tests |
 | `717db6e0` | `tools/qa/cloud_check/`: compiles every assembly against the Unity 6.6 editor's managed assemblies, no licence |
-| this commit | Chapter 1 playable in the street, the Last Hour in the world and the Field Ledger, STORY on the title, `ChapterOneTests`, docs |
+| `f3c65c54` | Chapter 1 playable in the street, the Last Hour in the world and the Field Ledger, STORY on the title, `ChapterOneTests`, docs |
+| this commit | Chapters 2 and 3 playable after it: Hesper's sum and Orrin's index at the Desk, the town building what they got right, seals II and III, `LessonTests` (8), two more `ChapterOneTests`, docs |
 
 ### The player-facing change
 
@@ -49,13 +50,37 @@ presence fade, applied every frame by the night system), `webgl_living.html` (Ch
 `LiveStreetTests.cs` (Setup sandboxes the story, since checking the smooth pages now walks it to the hatch),
 `copy_audit.py` (the new files' slip titles and headings count as headings).
 
+### Chapters 2 and 3 (this commit)
+
+- **Lessons as data** (`Runtime/Core/Story/DeskLessons.cs`): Chapter 1 wrapped as lesson One; lesson Two, Hesper's
+  sum for the dye cart (her multiplication slip, the true total against her sand sacks, and the Desk's guess: a span
+  rating of 900 kg written over the one thing she tested); lesson Three, Orrin's index (two notices numbered 3, a
+  plainer word, and the Desk's guess: Hesper's name "corrected" to a commoner spelling). `DeskSession` reads whichever
+  lesson the story stands at; with nothing brought down, the Desk only listens. The Desk's three fixed rituals are
+  shared constants on `DeskChapter`.
+- **The story line** (`StoryLedger.cs`): one ordered line through `ch2.asked`, `ch2.desk`, `ch2.lesson`, `ch2.done`,
+  `ch2.built`, then the same for `ch3`. A beat is refused unless the one before it is recorded.
+- **The street** (`StreetInspections.Story.cs`): a new place on the Shared Bridge's walkway (x 9.05) with Hesper's
+  chalk and her page under a stone (both drawn in code, shown only while she is asking); E reads it, E again takes the
+  page. Orrin asks at the press once the braces are in (day: aloud; night: a note on the cold platen); E twice copies
+  the index. When the Desk closes on a true page a news slip carries the town's answer, and the work is finished 75 s
+  later once the children are 12 m off (210 s at most), with a second news slip. A chapter closed last session is
+  built on the next load. The hatch, the Atlas and the arch read differently as the story moves.
+- **Progress** (`StoryService.cs`): each lesson's seal (`ProofSealEarned`) and the braced bridge (the catalog's own
+  `WorldEvent`) go into `progress.ochre`, never from a sandbox. The title's word reads *Continue* while a page is
+  waiting.
+- **Field Ledger:** the Last Hour page shows a print for each seal pressed, the newest named, and Kai's tally follows
+  the latest chapter.
+- **QA:** `StreetInspections.Building`, `FinishWorkNow()`, `TakeHespersPage()`, `CopyOrrinsIndex()`, and jumps such as
+  `-ochre-story ch2.asked` or `ch3.done`. A jump to `ch2.done` or `ch3.done` comes up built, as a reload would.
+
 ## Checked in the cloud
 
 | Check | Result |
 | --- | --- |
 | `tools/qa/cloud_check/check.sh`, editor variant | Core, Game, Editor, Tests.EditMode, Tests.PlayMode: 0 errors (1 earlier warning in `WorldSoundscape.cs`) |
 | Same, WebGL variant | Core, Game: 0 errors, 0 warnings |
-| Core tests on .NET 8 | 98 / 98 passed |
+| Core tests on .NET 8 | 106 / 106 passed (98 before, plus `LessonTests`' 8) |
 | `copy_audit.py` | 0 findings |
 | `docs_media_audit.py` | All passed, 0 em dashes, meta pairing clean |
 
@@ -69,7 +94,13 @@ presence fade, applied every frame by the night system), `webgl_living.html` (Ch
    shake held still).
 3. **Comma's fade** now goes through `NightOfTheBasin.ApplyComma` every frame: check her day and night sprites fade
    out together when the hatch opens and come back after the chapter, and that waking her is refused while she is away.
-4. **The web title's Chapter 1 button** has not been seen in a browser.
+4. **The web title's Chapter 1 button** was seen only in a headless browser over a stubbed build (1600x900,
+   1280x720, 1024x768: the button inside the frame, Esc back, Enter starting the chapter); not yet over a real build.
+5. **Hesper's page and stone on the bridge deck** have never been seen. They are drawn at sorting order -19 and -18,
+   above the bridge's painted plates (-24 and lower); check they sit on the deck at x 9.35 by day and night, and that
+   the bridge's E cue (1.6 m over the deck) clears the children's heads.
+6. **The town's timing** (75 s after the Desk closes, once 12 m away, never later than 210 s) is a first guess; it
+   should feel like work happening while you were elsewhere, not a wait.
 
 ## Local steps (only when the owner asks)
 
@@ -91,7 +122,7 @@ tools/unity.sh test edit
 tools/unity.sh test play
 ```
 
-The PlayMode run includes `ChapterOneTests` (5) and `LiveStreetTests` (43). Any failure prints its name and message.
+The PlayMode run includes `ChapterOneTests` (7) and `LiveStreetTests` (43). Any failure prints its name and message.
 
 Play it once by hand in the editor from the title: STORY, Begin. Then a desktop build with a jump, to see a later beat
 without walking to it:
@@ -126,7 +157,8 @@ CLOUDFLARE_ACCOUNT_ID=<your-account-id> npx --yes wrangler@4 deploy --config wra
 
 ## What comes next in the story
 
-The Desk is built to carry more lessons: a lesson is a `Proposal` (a page and its changes, each with a kind, a why and
-a where-from) and a few lines, so Chapters 2 to 4 (a bridge-load calculation Hesper can check, a notice-board index Orrin
-can maintain, a watering schedule Saba can measure) can be written in Core and tested before they are drawn. The Last Hour's remaining pages are meant for later chapters' places; the four in the
+A lesson is now data in `DeskLessons.cs`: a `Proposal` (a page and its changes, each with a kind, a why and a
+where-from), its beats and its lines. Chapters 2 and 3 are built that way. Chapter 4 (a watering schedule Saba can
+measure) is the next one to write: a `DeskLesson` with its `ch4.*` beats appended to the story line, a place in the
+street where Saba asks, and what the town builds. The Last Hour's remaining pages are meant for later chapters' places; the four in the
 quarter end on Kai's "Then the rest of the hour isn't down here."

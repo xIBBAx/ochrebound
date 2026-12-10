@@ -19,7 +19,8 @@ namespace Ochrebound.Game.Menu
     ///   2. LIVING NOTES — six quiet, unannounced observations witnessed on the street (Comma waking on the fresh
     ///      sheets, the way home through the laundry arch, the High Parapet, Chalk-Moths settling at the boots, a
     ///      Giant's laugh shuddering the quarter, and the three-beat hum behind the Walled-Up Arch).
-    ///   3. THE LAST HOUR (10 Dec 2026, once the first Proof-Seal is pressed at the Listening Desk) — the seal itself, the
+    ///   3. THE LAST HOUR (10 Dec 2026, once the first Proof-Seal is pressed at the Listening Desk) — the seals (a print for
+    ///      each one pressed, the newest named, as Chapters 2 and 3 add theirs), the
     ///      Desk, the page in Noor's hand, and the four folios of the Unfinished Atlas in the order they were found (newest
     ///      first, because the hour can only be read backwards), each one blank until it is.
     /// Nothing ever shows while walking; opened only when the player asks for it. Allocation-free per frame when still.
@@ -423,15 +424,26 @@ namespace Ochrebound.Game.Menu
                 return t;
             }
 
-            // the seal, pressed once: the First Pillar's first
+            // the seals, one print for each pressed (10 Dec 2026: Chapters 2 and 3), the newest on top and named
+            int pressed = Mathf.Max(1, DeskLessons.SealsPressed(st));
+            var latest = DeskLessons.One;
+            foreach (var l in DeskLessons.All) if (st.Has(l.Done)) latest = l;
             var seal = Cell("Proof-Seal", 74f, TopY, RowH * 2f - 12f);
-            var big = MenuUi.Raw(seal, "Print", thumb, Ink.A(Color.white, 0.9f));
-            var br = MenuUi.At((RectTransform)big.transform, new Vector2(0, 1), new Vector2(6f, -14f), new Vector2(96f, 118f));
-            br.localRotation = Quaternion.Euler(0f, 0f, -6f);
-            Words(seal, "Seal", serif, 19f, Ink.A(Ink.Black, 0.9f), 124f, -18f, ColW - 130f, 56f, DeskChapter.SealTitle.ToUpperInvariant(), 10f);
-            Words(seal, "Why", italic, 20f, Ink.A(Ink.Brown, 0.94f), 124f, -84f, ColW - 130f, 70f, DeskChapter.SealLine);
-            Words(seal, "Kai's tally", italic, 18f, Ink.A(Ink.Brown, 0.75f), 124f, -160f, ColW - 130f, 60f,
-                  "On Kai\u2019s tally of the Shared Bridge: thirty-nine planks ring true, and seventeen is still cracked.");
+            for (int i = pressed - 1; i >= 0; i--)
+            {
+                bool newest = i == 0;
+                var print = MenuUi.Raw(seal, newest ? "Print" : $"Print {pressed - i}", thumb, Ink.A(Color.white, newest ? 0.9f : 0.55f - 0.12f * i));
+                var pr = MenuUi.At((RectTransform)print.transform, new Vector2(0, 1), new Vector2(6f + 9f * i, -14f - 5f * i), new Vector2(96f, 118f));
+                pr.localRotation = Quaternion.Euler(0f, 0f, -6f + 11f * i);
+            }
+            Words(seal, "Seal", serif, 19f, Ink.A(Ink.Black, 0.9f), 124f, -18f, ColW - 130f, 56f, latest.SealTitle.ToUpperInvariant(), 10f);
+            Words(seal, "Why", italic, 20f, Ink.A(Ink.Brown, 0.94f), 124f, -84f, ColW - 130f, 70f, latest.SealLine);
+            string tally = latest == DeskLessons.Three
+                ? "Three prints on the First Pillar. Orrin\u2019s index runs one to four, and the arch hums its three beats twice."
+                : latest == DeskLessons.Two
+                    ? "On Kai\u2019s tally of the Shared Bridge: the dye cart crosses in two loads, and every new brace has its tick."
+                    : "On Kai\u2019s tally of the Shared Bridge: thirty-nine planks ring true, and seventeen is still cracked.";
+            Words(seal, "Kai's tally", italic, 18f, Ink.A(Ink.Brown, 0.75f), 124f, -160f, ColW - 130f, 60f, tally);
             Leaf.Add(seal, () => 0f);
 
             var desk = Cell("Desk", 74f, TopY - RowH * 2f, RowH - 12f);

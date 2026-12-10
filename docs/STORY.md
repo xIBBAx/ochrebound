@@ -10,7 +10,9 @@ thumbprints, notices, a cat, a sealed building, and two kids who move differentl
 
 Chapter 1 is the first part of the story told in scenes: the Listening Desk under the Presshouse,
 its first lesson and the Last Hour's folded pages are playable in the live street from 10 December
-2026. See [Chapter 1: what the player can find](#chapter-1-what-the-player-can-find).
+2026. See [Chapter 1: what the player can find](#chapter-1-what-the-player-can-find). Chapters 2
+and 3 (Hesper's sum, Orrin's index) follow it in the same street, from the same day: see
+[Chapters 2 and 3: as built](#chapters-2-and-3-as-built).
 
 ---
 
@@ -343,7 +345,7 @@ As built (10 December 2026):
 - **After.** Comma climbs back onto the roll; back up in the street she is on the press again. Going
   down later finds the Desk quiet: "Still here. Write whenever you need to."
 
-### Chapters 2–4: Things that hold weight (M2+)
+### Chapters 2–4: Things that hold weight (2 and 3 playable)
 
 - **What happens:** each lesson solves a real problem in town with something the kids actually
   understood. A bridge-load calculation Hesper can check. A notice-board index Orrin can maintain. A
@@ -355,6 +357,45 @@ As built (10 December 2026):
   learned it: a crew rebuilding a bridge, a new lift a worker operates, a better lamp in a window.
 - **Last Hour folio found:** *"We sealed the shutters. It is still copying."* (the last thing the
   parents wrote)
+
+#### Chapters 2 and 3: as built
+
+Built 10 December 2026 in the live street, after Chapter 1. Saba's watering schedule (Chapter 4) is
+not built yet.
+
+- **Who asks, and how.** Nobody gives the children a quest. After Chapter 1, Hesper's square
+  capitals are chalked on the Shared Bridge's parapet (*KAI. CHECK MY SUM. H.*) with her page under
+  a stone: Kai told her about plank 17, and she wants to see the Desk get one right. After her
+  braces are in, Orrin asks at the press, by day without looking up and by night on a note pinned to
+  the cold platen: "Hesper says your desk can count. Can it file?" His index never leaves the press;
+  Ishia copies it out.
+- **Chapter 2, "What the bridge holds."** Hesper's page: the cart 200 kg, four vats of indigo at
+  65 kg each written as 240 kg, two porters 160 kg, and a sand-sack test that held 600 kg clean on the
+  heaviest span; her total says 600, so it goes. The Desk proposes the multiplication (260), the true
+  total (620, more than the sacks held: cross in two loads), and a confident span rating of 900 kg
+  from "what bridges like it carry elsewhere", written over her sand-sack line. The rating is the
+  smooth page: a number with authority and nothing under it. Pressing it writes over the one fact she
+  tested. The true page keeps her sacks and splits the load.
+- **Chapter 3, "The index."** Orrin's notice-board index has two notices numbered 3, which its own
+  last line ("Notices on the board: 4") proves. The Desk proposes the renumbering, a plainer word
+  (*close* for *shut*), and "corrects" Hesper Quill to Hester Quill, the spelling it has seen most
+  often. That is the commonest mistake a reading tool makes with people, and the one Orrin would
+  never forgive. Orrin checks every line himself: "Then he is using me the right way," the Desk
+  says. Kai: "Don't tell him you said that."
+- **Built by the townspeople.** When the Desk closes on a true page, the street hears it: Hesper
+  reading the answer to her porters ("Two loads. And get me timber."), Orrin taking the copy without a
+  word. Then the work happens in its own time and out of the children's sight: braces sawn on the
+  deck and tapped one by one; the new index set in type and pegged by the press. If the game is
+  closed first, the work is done by the next visit. The braces are the progress catalog's own world
+  event, *bridge.handrails_braced*.
+- **Seals.** Each true page presses its own Proof-Seal, *The First Pillar, I, II, III*
+  (the First Pillar's three seals in the progress ledger), which is exactly what the second Pillar asks for.
+  With the third, something in the stone hums; the Walled-Up Arch's hum afterwards comes as three
+  beats twice, the first sign that the Pillar is being tuned.
+- **The street remembers.** Once the children have done a bridge sum, the Unfinished Atlas's
+  bridge-load notes read differently: their mother's sand-sack tests in the careful hand, their
+  father adding them up wrong once and crossing it out. Kai: "Mum tested with sand. Dad did the
+  sums. Badly, then twice."
 
 ### Chapter 5: The smooth page (M2+, end of the First Pillar path)
 

@@ -22,6 +22,8 @@ namespace Ochrebound.Game.Story
     /// (an ochre thumbprint beside it) or strike it, and send the page back once every change is decided. The page comes
     /// back with exactly what was pressed: true, or plainly wrong in one of two ways, and then it can be read again; nobody
     /// is scored and nothing is lost. A true page earns the Proof-Seal, pressed by holding E until the print goes down.
+    /// The same page reads whichever lesson the story stands at (DeskLessons): Kai's tally, then Hesper's sum for the dye
+    /// cart, then Orrin's index; with nothing brought down, the Desk only listens.
     ///
     /// The engine-free <see cref="DeskSession"/> decides everything; this page only shows it and passes the keys on.
     /// Esc (the pad's East) climbs back up at any time: a visit always picks up where the story stands. The street's
@@ -151,9 +153,12 @@ namespace Ochrebound.Game.Story
             PlayerInput2D.Lock(this);
             float k = Mathf.Clamp(SettingsService.Current.UiScale, 0.9f, 1.3f);
             scaler.referenceResolution = new Vector2(1920f / k, 1080f / k);
-            heading.text = "THE LISTENING DESK";
-            plateLit = StoryService.Has(StoryBeats.DeskFound) && session.Now != DeskSession.Phase.Arrival ? 1f : 0f;
-            commaA = session.Now == DeskSession.Phase.Arrival ? 1f : 0f;
+            var lesson = session.Lesson;
+            heading.text = session.Now == DeskSession.Phase.Revisit ? "THE LISTENING DESK" : "THE LISTENING DESK  ·  " + lesson.Name.ToUpperInvariant();
+            sealTitle.text = lesson.SealTitle.ToUpperInvariant();
+            sealLine.text = lesson.SealLine;
+            plateLit = StoryService.Has(StoryBeats.DeskFound) && !(lesson == DeskLessons.One && session.Now == DeskSession.Phase.Arrival) ? 1f : 0f;
+            commaA = lesson == DeskLessons.One && session.Now == DeskSession.Phase.Arrival ? 1f : 0f;
             if (commaImg != null) commaImg.color = new Color(1f, 1f, 1f, commaA);
             canvas.enabled = true;
             Follow();
@@ -439,9 +444,11 @@ namespace Ochrebound.Game.Story
             // Comma: asleep on the roll when they come down, off it at Ishia's word, back on it at the end of the visit
             if (commaImg != null && commaImg.sprite != null)
             {
-                bool want = (session.Now == DeskSession.Phase.Arrival && session.LineIndex < 3)
+                // (Chapter 1 only: from then on she keeps to the press, and the Desk is the children's)
+                bool one = session.Lesson == DeskLessons.One;
+                bool want = one && ((session.Now == DeskSession.Phase.Arrival && session.LineIndex < 3)
                             || (session.Now == DeskSession.Phase.Orphan && session.LineIndex >= 8)
-                            || (session.Now == DeskSession.Phase.End && StoryService.Has(StoryBeats.ChapterDone) && lastOrphan);
+                            || (session.Now == DeskSession.Phase.End && StoryService.Has(StoryBeats.ChapterDone) && lastOrphan));
                 commaA = Mathf.MoveTowards(commaA, want ? 1f : 0f, udt / 0.6f);
                 var c = commaImg.color; if (Mathf.Abs(c.a - commaA) > 0.002f) { c.a = commaA; commaImg.color = c; }
                 commaImg.enabled = commaA > 0.002f;
@@ -570,7 +577,7 @@ namespace Ochrebound.Game.Story
         {
             if (sealPrint == null) return;
             var now = session.Now;
-            bool sealed_ = session.SealPressed || StoryService.Has(StoryBeats.LessonDone);
+            bool sealed_ = session.SealPressed || StoryService.Has(session.Lesson.Done);
             bool showSeal = now == DeskSession.Phase.Seal || ((now == DeskSession.Phase.Sealed || now == DeskSession.Phase.Orphan || now == DeskSession.Phase.Revisit || now == DeskSession.Phase.End) && sealed_);
             sealRt.gameObject.SetActive(showSeal);
             if (!showSeal) return;
@@ -636,15 +643,15 @@ namespace Ochrebound.Game.Story
             float y = -40f - ph - 14f;
 
             reviewHint.gameObject.SetActive(review);
-            for (int i = 0; i < rows.Count; i++) rows[i].Rt.gameObject.SetActive(review);
+            for (int i = 0; i < rows.Count; i++) rows[i].Rt.gameObject.SetActive(review && i < r.Count);
             sendWord.gameObject.SetActive(review);
             sendNote.gameObject.SetActive(review);
             if (!review) return;
 
-            reviewHint.text = r.Readings == 1 ? DeskChapter.ReviewHint : "The same changes again. What you asked is still answered.";
+            reviewHint.text = r.Readings == 1 ? session.Lesson.ReviewHint : "The same changes again. What you asked is still answered.";
             ((RectTransform)reviewHint.transform).anchoredPosition = new Vector2(0f, y);
             y -= 40f;
-            for (int i = 0; i < rows.Count; i++) y = LayoutRow(i, y) - 10f;
+            for (int i = 0; i < rows.Count && i < r.Count; i++) y = LayoutRow(i, y) - 10f;
             var sr = (RectTransform)sendWord.transform;
             sr.anchoredPosition = new Vector2(48f, y - 6f);
             bool sendSel = selRow >= r.Count;
@@ -865,7 +872,9 @@ namespace Ochrebound.Game.Story
             reviewHint.rectTransform.sizeDelta = new Vector2(CW, 30f);
 
             var thumb = Ink.Thumbprint();
-            for (int i = 0; i < DeskChapter.Tally.Changes.Length; i++)
+            int most = 0;
+            foreach (var l in DeskLessons.All) most = Mathf.Max(most, l.Proposal.Changes.Length);
+            for (int i = 0; i < most; i++)
             {
                 var v = new RowView();
                 v.Rt = MenuUi.Rect("Change " + i, reviewRt); Anchor(v.Rt);
@@ -941,10 +950,10 @@ namespace Ochrebound.Game.Story
             spr.localRotation = Quaternion.Euler(0f, 0f, -6f);
 
             sealTitle = MenuUi.Text(sealRt, "Seal", serif, 22f, Ink.Rubric, TextAlignmentOptions.Top);
-            sealTitle.characterSpacing = 18f; sealTitle.text = DeskChapter.SealTitle.ToUpperInvariant();
+            sealTitle.characterSpacing = 18f; sealTitle.text = DeskLessons.One.SealTitle.ToUpperInvariant();
             MenuUi.At(sealTitle.rectTransform, new Vector2(0.5f, 1f), new Vector2(0f, -250f), new Vector2(CW, 30f));
             sealLine = MenuUi.Text(sealRt, "Why", italic, 22f, Ink.Brown, TextAlignmentOptions.Top);
-            sealLine.text = DeskChapter.SealLine;
+            sealLine.text = DeskLessons.One.SealLine;
             MenuUi.At(sealLine.rectTransform, new Vector2(0.5f, 1f), new Vector2(0f, -288f), new Vector2(CW, 30f));
             sealRt.gameObject.SetActive(false);
         }

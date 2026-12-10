@@ -11,8 +11,8 @@ The project's rule is simple: a claim needs a check. Tests and audits are never 
 | :--- | :--- | :--- |
 | **Content checks** | GitHub Actions, every push and pull request | Docs, links, media, prose hygiene, `.meta` pairing, player copy, Arabic plates, tier parity |
 | **Compile check** | Any Linux machine with the editor's managed assemblies, no licence | Every assembly compiles for the editor and for WebGL; the engine-free Core tests pass on .NET 8 |
-| **EditMode tests** | Unity, locally (or CI with a Unity licence) | 195 test cases in 27 files: Core maths, the story and Chapter 1's lesson, Night of the Basin, settings domains, controls, tiers, dyes, relief data, fonts |
-| **PlayMode tests** | Unity editor | 64 tests: `43` LiveStreet including Night transitions, `5` ChapterOne, `5` StitchFrame, `9` player-facing and `2` threshold checks |
+| **EditMode tests** | Unity, locally (or CI with a Unity licence) | 203 test cases in 28 files: Core maths, the story and the Desk's three lessons, Night of the Basin, settings domains, controls, tiers, dyes, relief data, fonts |
+| **PlayMode tests** | Unity editor | 66 tests: `43` LiveStreet including Night transitions, `7` ChapterOne, `5` StitchFrame, `9` player-facing and `2` threshold checks |
 | **Live checks** | A real GPU browser against the production site | The loader sandbox, the gate, rebinding both ways, boot timing, zero console errors |
 
 ## On every push
@@ -61,11 +61,11 @@ tools/unity.sh test play
 
 <AccordionGroup>
   <Accordion title="EditMode suites">
-    Movement, wall contact, wind and cloth, camera focus, hardware tiers, settings domains and settings, progression, economy invariants, save hardening, the story (`StoryTests`: Chapter 1's beats in order, the lesson's verdicts, the Last Hour read backwards), Arabic shaping, the atelier, cinema and film catalogue, parity, world stage, Night of the Basin (real lunar phase, meteor shower calendar, luminous shaders, empty night stalls, 55 vista windows, chroma-matted giant night loops), controls rebinding (21 tests), stitch husks, the film print, relief data, dyes and font coverage.
+    Movement, wall contact, wind and cloth, camera focus, hardware tiers, settings domains and settings, progression, economy invariants, save hardening, the story (`StoryTests`: Chapter 1's beats in order, the lesson's verdicts, the Last Hour read backwards; `LessonTests`: Chapters 2 and 3 as data, Hesper's sum and Orrin's index proved by their own pages, one story line through three chapters, the three seals), Arabic shaping, the atelier, cinema and film catalogue, parity, world stage, Night of the Basin (real lunar phase, meteor shower calendar, luminous shaders, empty night stalls, 55 vista windows, chroma-matted giant night loops), controls rebinding (21 tests), stitch husks, the film print, relief data, dyes and font coverage.
   </Accordion>
   <Accordion title="PlayMode suites">
     - `StitchFrameTests` (5 tests): press-frame timing, husk pages, one impact frame per stitch, scarf on the drawn neck.
-    - `ChapterOneTests` (5 tests): Chapter 1 played in the live street with simulated keys. The hatch opening when the orphan page is read, the whole Desk lesson (a wrong reading, then a true one, then the Proof-Seal held down), Esc climbing back up without pausing the street, the Last Hour's folios read backwards at their hours, and the title's STORY going straight down the hatch. Every test runs on a sandboxed story and checks that the player's saves are untouched.
+    - `ChapterOneTests` (7 tests): Chapter 1 played in the live street with simulated keys. The hatch opening when the orphan page is read, the whole Desk lesson (a wrong reading, then a true one, then the Proof-Seal held down), Esc climbing back up without pausing the street, the Last Hour's folios read backwards at their hours, and the title's STORY going straight down the hatch. Then Chapters 2 and 3: Hesper's page taken from the bridge and read true, the braces going in only while the children are away, a chapter closed last time built by the next load, Orrin's index copied at the press, and the arch answering after the third seal. Every test runs on a sandboxed story and checks that the player's saves are untouched.
     - `LiveStreetTests` (43 tests): the street end to end. Among its checks:
       - `NightFallsOnTheWholeStreetAndTheDayComesBackWhole`
       - `EachSettingTouchesOnlyItsOwnDomain`

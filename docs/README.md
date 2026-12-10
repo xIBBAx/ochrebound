@@ -63,5 +63,5 @@ Preserved at their original paths for traceability (some older scripts and code 
 
 - [Milestone 1 Execution Status](MILESTONE_1_EXECUTION_STATUS.md) and [Milestone 1 Checkpoint](MILESTONE1_EXECUTION_CHECKPOINT.md)
 - [27 Nov 2026 Close-Out](STEER_2026-11-27_CLOSEOUT.md) and [22 Nov Storage Cleanup](STORAGE_CLEANUP_2026-11-22.md)
-- [10 Dec 2026 Handoff: Chapter 1, The Desk Wakes](HANDOFF_2026-12-10_CHAPTER_ONE.md): what is on the branch, what was checked in the cloud, and the local test, build and deploy steps
+- [10 Dec 2026 Handoff: Chapters 1 to 3, The Desk Wakes and Things That Hold Weight](HANDOFF_2026-12-10_CHAPTER_ONE.md): what is on the branch, what was checked in the cloud, and the local test, build and deploy steps
 - [Research: Engine and Tools](research/engine-and-tools.md), [Cinematic Direction Research](research/cinematic-direction-research.md), [Craft, Story, and Type](research/craft-story-type.md), and [Brands and Legal](research/brands-and-legal.md)

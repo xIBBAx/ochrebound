@@ -35,6 +35,11 @@ namespace Ochrebound.Core.Story
     /// </summary>
     public static class DeskChapter
     {
+        /// <summary>The Desk's rituals, the same in every lesson (DeskLessons uses them too).</summary>
+        public const string Offers = "Here is what I would change. Nothing changes until you press it.";
+        public const string RollBackPressed = "The roll turns back, and the page comes up again with only what was pressed.";
+        public const string RollBackAll = "The roll turns back, and the page comes up again with everything that was pressed.";
+
         public static readonly DeskLine[] Arrival =
         {
             new DeskLine(Who.Room, "Under the press, a hatch. Under the hatch, eleven steps down and the smell of paper-dust."),
@@ -64,7 +69,7 @@ namespace Ochrebound.Core.Story
             new DeskLine(Who.Kai, "Give it something we can check. My tally of the bridge."),
             new DeskLine(Who.Room, "Kai feeds in his copy of Hesper’s chalk marks: forty planks of the Shared Bridge, tapped and ticked."),
             new DeskLine(Who.Kai, "Check my total.", typed: true),
-            new DeskLine(Who.Desk, "Here is what I would change. Nothing changes until you press it."),
+            new DeskLine(Who.Desk, Offers),
         };
 
         /// <summary>Kai's tally, and what the Desk proposes for it. Sixteen and twenty-three are thirty-nine: the total is
@@ -111,7 +116,7 @@ namespace Ochrebound.Core.Story
 
         public static readonly DeskLine[] PageTrue =
         {
-            new DeskLine(Who.Room, "The roll turns back, and the page comes up again with only what was pressed."),
+            new DeskLine(Who.Room, RollBackPressed),
             new DeskLine(Who.Kai, "Thirty-nine. I forgot to take seventeen off."),
             new DeskLine(Who.Ishia, "And seventeen is still cracked, because nobody checked it out of being cracked."),
             new DeskLine(Who.Desk, "Then the page is yours, and true as far as either of us can check. That is all I can ever give you."),
@@ -119,7 +124,7 @@ namespace Ochrebound.Core.Story
 
         public static readonly DeskLine[] PageFalse =
         {
-            new DeskLine(Who.Room, "The roll turns back, and the page comes up again with everything that was pressed."),
+            new DeskLine(Who.Room, RollBackAll),
             new DeskLine(Who.Kai, "Plank 17 rings true, it says. Hesper chalked a cross on it."),
             new DeskLine(Who.Ishia, "It guessed, and we wrote the guess down as if somebody had checked it."),
             new DeskLine(Who.Desk, "You pressed it, so I made it. Ask me where a change comes from before you press it. Shall we read it again?"),
@@ -127,7 +132,7 @@ namespace Ochrebound.Core.Story
 
         public static readonly DeskLine[] PageKeptMistake =
         {
-            new DeskLine(Who.Room, "The roll turns back, and the page comes up again with only what was pressed."),
+            new DeskLine(Who.Room, RollBackPressed),
             new DeskLine(Who.Kai, "Forty. Still forty. I can count sixteen and twenty-three."),
             new DeskLine(Who.Ishia, "It was right about that one, and we struck it out."),
             new DeskLine(Who.Desk, "Striking a change is always allowed. That one was on your own page to check. Shall we read it again?"),
@@ -178,6 +183,8 @@ namespace Ochrebound.Core.Story
         public enum Phase { Arrival, Greeting, Handover, Review, Answer, Seal, Sealed, Orphan, Revisit, End }
 
         public Phase Now { get; private set; }
+        /// <summary>The lesson this visit reads (Chapter 1, 2 or 3); on a quiet revisit, the last one done.</summary>
+        public DeskLesson Lesson { get; }
         public Review Review { get; }
         /// <summary>The verdict of the last reading (Open until one is submitted).</summary>
         public Review.Outcome LastVerdict { get; private set; } = Review.Outcome.Open;
@@ -193,11 +200,20 @@ namespace Ochrebound.Core.Story
         /// Noor's hand; after the chapter, the quiet revisit.</summary>
         public DeskSession(StoryLedger story)
         {
-            Review = new Review(DeskChapter.Tally);
-            if (story != null && story.Has(StoryBeats.ChapterDone)) Enter(Phase.Revisit);
-            else if (story != null && story.Has(StoryBeats.LessonDone)) Enter(Phase.Orphan);
-            // back down after leaving mid-lesson: the Desk is already found, so the tally is fed in again straight away
-            else if (story != null && story.Has(StoryBeats.DeskFound)) Enter(Phase.Handover);
+            var lesson = DeskLessons.Current(story);
+            if (lesson == null)
+            {
+                // nothing brought down to read: the quiet revisit (the last chapter done stays on the vellum)
+                Lesson = DeskLessons.LastClosed(story) ?? DeskLessons.One;
+                Review = new Review(Lesson.Proposal);
+                Enter(Phase.Revisit);
+                return;
+            }
+            Lesson = lesson;
+            Review = new Review(lesson.Proposal);
+            if (story != null && story.Has(lesson.Done)) Enter(Phase.Orphan);
+            // back down after leaving mid-lesson: the page is fed in again straight away
+            else if (story != null && story.Has(lesson.Begun)) Enter(Phase.Handover);
             else Enter(Phase.Arrival);
         }
 
@@ -210,19 +226,22 @@ namespace Ochrebound.Core.Story
         {
             Now = p;
             index = 0;
+            var l = Lesson;
             lines = p switch
             {
-                Phase.Arrival => DeskChapter.Arrival,
-                Phase.Greeting => DeskChapter.Greeting,
-                Phase.Handover => DeskChapter.Handover,
-                Phase.Answer => LastVerdict == Review.Outcome.True ? DeskChapter.PageTrue
-                              : LastVerdict == Review.Outcome.WroteSomethingFalse ? DeskChapter.PageFalse : DeskChapter.PageKeptMistake,
-                Phase.Sealed => DeskChapter.Sealed,
-                Phase.Orphan => DeskChapter.Orphan,
+                Phase.Arrival => l.Arrival,
+                Phase.Greeting => l.Greeting,
+                Phase.Handover => l.Handover,
+                Phase.Answer => LastVerdict == Review.Outcome.True ? l.PageTrue
+                              : LastVerdict == Review.Outcome.WroteSomethingFalse ? l.PageFalse : l.PageKeptMistake,
+                Phase.Sealed => l.Sealed,
+                Phase.Orphan => l.Coda,
                 Phase.Revisit => DeskChapter.Revisit,
                 _ => null,
             };
-            if (p == Phase.Arrival) Reach(StoryBeats.DeskFound);
+            if (p == Phase.Arrival) Reach(l.Begun);
+            // a phase with nothing to say (Chapters 2 and 3 need no greeting) goes straight on
+            if (lines != null && lines.Length == 0 && p != Phase.Review && p != Phase.Seal && p != Phase.End) { lines = null; Next(); }
         }
 
         void Reach(string beat) { if (!Reached.Contains(beat)) Reached.Add(beat); }
@@ -243,7 +262,7 @@ namespace Ochrebound.Core.Story
                     else { Review.Again(); Enter(Phase.Review); }
                     return true;
                 case Phase.Sealed: Enter(Phase.Orphan); return true;
-                case Phase.Orphan: Reach(StoryBeats.ChapterDone); Enter(Phase.End); return true;
+                case Phase.Orphan: Reach(Lesson.Closed); Enter(Phase.End); return true;
                 case Phase.Revisit: Enter(Phase.End); return true;
             }
             return false;
@@ -263,7 +282,7 @@ namespace Ochrebound.Core.Story
         {
             if (Now != Phase.Seal) return false;
             SealPressed = true;
-            Reach(StoryBeats.LessonDone);
+            Reach(Lesson.Done);
             Enter(Phase.Sealed);
             return true;
         }

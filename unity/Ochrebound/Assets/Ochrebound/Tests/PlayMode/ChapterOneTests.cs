@@ -19,7 +19,8 @@ namespace Ochrebound.Tests
     /// Chapter 1, "The Desk wakes" (10 Dec 2026), played in the live street (HeroFrame_OldQuarter) with simulated keys at a
     /// fixed 1/60 s step: the hatch opening when the page in Noor's hand is read, the Listening Desk's whole lesson (a
     /// wrong reading, then a true one, then the Proof-Seal held down), Comma's going and coming back, the Last Hour's
-    /// folios read backwards, and the title's STORY going straight down the hatch. Every test runs on a sandboxed story
+    /// folios read backwards, and the title's STORY going straight down the hatch; then what the town asks next (11 Dec
+    /// 2026): Hesper's sum on the bridge and the braces, Orrin's index at the press. Every test runs on a sandboxed story
     /// (memory only, no Proof-Seal written): the player's progress save and story save are checked untouched at the end.
     /// Run: tests-run PlayMode, testClass Ochrebound.Tests.ChapterOneTests.
     /// </summary>
@@ -333,6 +334,124 @@ namespace Ochrebound.Tests
             yield return Tap(kb.escapeKey); yield return Frames(10);
             Assert.That(ListeningDesk.IsOpen, Is.False);
             Assert.That(Time.timeScale, Is.EqualTo(1f), "Esc out of the Desk is not a pause");
+            SavesUntouched();
+        }
+
+        // ---------------------------------------------------------------- Chapters 2 and 3: the town asks next
+
+        /// <summary>A true reading with the keys: every change pressed but the Desk's guess (the smooth one), which is
+        /// struck; then SEND IT BACK, and the seal held down.</summary>
+        IEnumerator ReadTrueAndSeal(int guessRow, string sealBeat)
+        {
+            yield return DeskTo(DeskSession.Phase.Review);
+            var review = ListeningDesk.Session.Review;
+            Assert.That(review.Count, Is.EqualTo(3), "three proposed changes");
+            for (int row = 0; row < 3; row++)
+            {
+                yield return Tap(kb.rightArrowKey);
+                if (row == guessRow) yield return Tap(kb.rightArrowKey);
+                yield return Tap(kb.eKey);
+            }
+            Assert.That(review.MarkOf(guessRow), Is.EqualTo(Review.Mark.Struck), "the guess struck");
+            Assert.That(review.Verdict(), Is.EqualTo(Review.Outcome.True));
+            yield return Tap(kb.eKey);
+            Assert.That(ListeningDesk.Session.LastVerdict, Is.EqualTo(Review.Outcome.True), "the page came back true");
+            yield return DeskTo(DeskSession.Phase.Seal);
+            yield return Frames(5);
+            Press(kb.eKey);
+            for (float k = 0f; k < 3f && !ListeningDesk.Session.SealPressed; k += Time.unscaledDeltaTime) yield return null;
+            Release(kb.eKey);
+            Assert.That(StoryService.Has(sealBeat), Is.True, "holding E presses the seal");
+            yield return Seconds(1f);
+            yield return DeskTo(DeskSession.Phase.End, 120);
+            yield return Tap(kb.eKey);
+            Assert.That(ListeningDesk.IsOpen, Is.False, "E climbs back up");
+        }
+
+        /// <summary>Chapter 2: after Chapter 1, Hesper's chalk on the bridge parapet and her page under a stone; E takes it,
+        /// the Desk reads her sum, the street hears her answer, and the braces go in only once the children are away.</summary>
+        [UnityTest]
+        public IEnumerator HesperAsksOnTheBridgeAndTheBracesGoInWhileTheChildrenAreAway()
+        {
+            StoryService.Sandboxed(StoryBeats.ChapterDone);
+            yield return Street(8.2f);
+            var insp = StreetInspections.Instance;
+            var bridge = insp.BridgeSite;
+            Assert.That(bridge, Is.Not.Null, "the Shared Bridge is a place to read");
+            Assert.That(StoryService.WaitingLesson, Is.Null, "the Desk has nothing to read until somebody asks");
+            yield return Stand(bridge.X);
+            yield return Tap(kb.eKey); yield return Frames(10);
+            Assert.That(StreetInspections.Showing, Is.EqualTo("bridge"), "E reads Hesper's chalk");
+            Assert.That(StoryService.Has(StoryBeats.Ch2Asked), Is.False, "reading it takes nothing");
+            yield return Tap(kb.eKey); yield return Frames(5);
+            Assert.That(StoryService.Has(StoryBeats.Ch2Asked), Is.True, "E again takes her page");
+            Assert.That(StreetInspections.Showing, Is.EqualTo("bridge"), "and the slip turns over");
+            Assert.That(StoryService.WaitingLesson, Is.EqualTo(DeskLessons.Two), "Hesper's sum is waiting for the Desk");
+            Assert.That(StoryService.ChapterWord, Is.EqualTo("Continue"), "the title's STORY says so");
+
+            yield return Stand(StreetInspections.HatchX);
+            yield return Tap(kb.eKey); yield return Frames(10);
+            Assert.That(StreetInspections.Showing, Is.EqualTo("hatch"));
+            yield return Tap(kb.eKey); yield return Frames(5);
+            Assert.That(ListeningDesk.IsOpen, Is.True, "down the hatch with her page");
+            Assert.That(ListeningDesk.Session.Lesson, Is.EqualTo(DeskLessons.Two), "the Desk takes up Hesper's sum");
+            Assert.That(StoryService.Has(StoryBeats.Ch2Desk), Is.True);
+            yield return Seconds(0.4f);
+            yield return ReadTrueAndSeal(1, StoryBeats.Ch2Lesson);
+            Assert.That(StoryService.Has(StoryBeats.Ch2Done), Is.True, "the chapter is done");
+            Assert.That(StoryService.Seals, Is.EqualTo(2), "two seals pressed");
+
+            for (int i = 0; i < 240 && StreetInspections.Showing != "news"; i++) yield return null;
+            Assert.That(StreetInspections.Showing, Is.EqualTo("news"), "from the bridge: Hesper reads it out to the porters");
+            Assert.That(StreetInspections.Building, Is.EqualTo(StoryBeats.Ch2Built), "and her crew starts sawing");
+            yield return Stand(30f);
+            yield return Frames(120);
+            Assert.That(StoryService.Has(StoryBeats.Ch2Built), Is.False, "braces take longer than two seconds");
+            Assert.That(insp.FinishWorkNow(), Is.True);
+            Assert.That(StoryService.Has(StoryBeats.Ch2Built), Is.True, "the braces are in");
+            Assert.That(StreetInspections.Building, Is.Null, "nobody is working now");
+            for (int i = 0; i < 240 && StreetInspections.Showing != "news"; i++) yield return null;
+            Assert.That(StreetInspections.Showing, Is.EqualTo("news"), "the sawing stops, back along the street");
+            SavesUntouched();
+        }
+
+        /// <summary>Chapter 3: a chapter closed on the last visit is built by the next; then Orrin asks at the press, the
+        /// Desk reads his index (and the third seal hums in the stone), and the new index goes up.</summary>
+        [UnityTest]
+        public IEnumerator OrrinAsksAtThePressAndTheThirdSealIsHeardAtTheArch()
+        {
+            StoryService.Sandboxed(StoryBeats.Ch2Done);
+            yield return Street(4.46f);
+            Assert.That(StoryService.Has(StoryBeats.Ch2Built), Is.True, "the braces went in while nobody was playing");
+            var insp = StreetInspections.Instance;
+            var press = insp.Sites.Find(x => x.Id == "press");
+            yield return Stand(press.X);
+            yield return Tap(kb.eKey); yield return Frames(10);
+            Assert.That(StreetInspections.Showing, Is.EqualTo("press"), "E at the press");
+            Assert.That(StoryService.Has(StoryBeats.Ch3Asked), Is.False, "Orrin asking is not yet agreeing");
+            yield return Tap(kb.eKey); yield return Frames(5);
+            Assert.That(StoryService.Has(StoryBeats.Ch3Asked), Is.True, "E again copies out his index");
+            Assert.That(StoryService.WaitingLesson, Is.EqualTo(DeskLessons.Three));
+
+            yield return Stand(StreetInspections.HatchX);
+            ListeningDesk.Descend();
+            Assert.That(ListeningDesk.Session.Lesson, Is.EqualTo(DeskLessons.Three), "the Desk takes up Orrin's index");
+            yield return Seconds(0.4f);
+            yield return ReadTrueAndSeal(1, StoryBeats.Ch3Lesson);
+            Assert.That(StoryService.Has(StoryBeats.Ch3Done), Is.True);
+            Assert.That(StoryService.Seals, Is.EqualTo(3), "three seals: the First Pillar is tuned");
+            Assert.That(StreetInspections.Building, Is.EqualTo(StoryBeats.Ch3Built), "Orrin goes to set it in type");
+            Assert.That(insp.FinishWorkNow(), Is.True);
+            Assert.That(StoryService.Has(StoryBeats.Ch3Built), Is.True, "the new index is pegged");
+
+            ListeningDesk.Descend();
+            Assert.That(ListeningDesk.Session.Now, Is.EqualTo(DeskSession.Phase.Revisit), "nothing left to read: the Desk only listens");
+            ListeningDesk.Instance.Close();
+            yield return Frames(30);
+            int hums = StreetInspections.ArchResonances;
+            insp.Inspect(insp.Sites.Find(x => x.Id == "arch")); yield return Frames(5);
+            Assert.That(StreetInspections.Showing, Is.EqualTo("arch"));
+            Assert.That(StreetInspections.ArchResonances, Is.EqualTo(hums + 1), "the arch answers");
             SavesUntouched();
         }
     }

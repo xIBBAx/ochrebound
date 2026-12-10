@@ -38,8 +38,42 @@ namespace Ochrebound.Core.Story
         /// Oxblood coat in the Atelier have always asked for it).</summary>
         public const string FirstSeal = "seal_claude_1";
 
-        static readonly string[] Ordered = { SmoothAll, OrphanRead, HatchOpen, DeskFound, LessonDone, ChapterDone };
-        /// <summary>The chapter's beats in the only order they can happen (folios come after the last).</summary>
+        // ---- Chapters 2 and 3, "Things that hold weight" (docs/STORY.md): a problem a townsperson can check, brought to
+        // the Desk, read, sealed, and then built by the town itself, never by the children alone ----
+
+        /// <summary>Hesper's chalk on the bridge parapet read: she wants her sum for the dye cart checked.</summary>
+        public const string Ch2Asked = "ch2.asked";
+        /// <summary>Down the hatch with Hesper's page.</summary>
+        public const string Ch2Desk = "ch2.desk";
+        /// <summary>Hesper's page came back true: the second Proof-Seal.</summary>
+        public const string Ch2Lesson = "ch2.lesson";
+        /// <summary>What the Desk said about where its numbers come from, read: Chapter 2 is done.</summary>
+        public const string Ch2Done = "ch2.done";
+        /// <summary>Hesper's crew has braced the handrails, her own way, in her own time.</summary>
+        public const string Ch2Built = "ch2.built";
+        /// <summary>Orrin, at the press, asked (without looking up) whether that thing can file.</summary>
+        public const string Ch3Asked = "ch3.asked";
+        /// <summary>Down the hatch with Orrin's index, copied out in Ishia's hand.</summary>
+        public const string Ch3Desk = "ch3.desk";
+        /// <summary>Orrin's index came back true: the third Proof-Seal.</summary>
+        public const string Ch3Lesson = "ch3.lesson";
+        /// <summary>The coda read: Chapter 3 is done.</summary>
+        public const string Ch3Done = "ch3.done";
+        /// <summary>Orrin has set the new index in type and pegged it on the board, checked line by line himself.</summary>
+        public const string Ch3Built = "ch3.built";
+
+        public const string SecondSeal = "seal_claude_2";
+        public const string ThirdSeal = "seal_claude_3";
+        /// <summary>The progress catalog's world event the braced bridge applies (it has been in Catalog.Milestone1 since M1).</summary>
+        public const string BridgeBraced = "bridge.handrails_braced";
+
+        static readonly string[] Ordered =
+        {
+            SmoothAll, OrphanRead, HatchOpen, DeskFound, LessonDone, ChapterDone,
+            Ch2Asked, Ch2Desk, Ch2Lesson, Ch2Done, Ch2Built,
+            Ch3Asked, Ch3Desk, Ch3Lesson, Ch3Done, Ch3Built,
+        };
+        /// <summary>The story's beats in the only order they can happen. Folios come any time after Chapter 1.</summary>
         public static System.Collections.Generic.IReadOnlyList<string> Line => Ordered;
 
         /// <summary>The story file's catalog: every beat, and one folio line per folio place.</summary>
@@ -54,13 +88,10 @@ namespace Ochrebound.Core.Story
         /// <summary>The beat a beat needs first (the chapter is a line, never a web): null when it needs none.</summary>
         public static string Requires(string beat)
         {
-            switch (beat)
-            {
-                case HatchOpen: return OrphanRead;
-                case DeskFound: return HatchOpen;
-                case LessonDone: return DeskFound;
-                case ChapterDone: return LessonDone;
-            }
+            if (beat == null) return null;
+            if (beat == SmoothAll || beat == OrphanRead) return null;   // the prologue's two are the street's own (as before)
+            // each beat of the line needs the one before it (the line, not a web: no chapter is ever skipped or reordered)
+            for (int i = 1; i < Ordered.Length; i++) if (Ordered[i] == beat) return Ordered[i - 1];
             if (beat != null && beat.StartsWith(FolioPrefix, StringComparison.Ordinal)) return ChapterDone;
             return null;
         }

@@ -75,7 +75,7 @@ Every visit begins on a quiet sepia ink-and-wash Title Folio, opens through a si
   </tr>
 </table>
 
-> **What is playable today vs. the wider story:** The live web edition is the playable **Wander** experience of the Old Quarter (`HeroFrame_OldQuarter`): explore all four panels, step through the laundry arch into Ishia and Kai's home (by day or by candlelight at night), climb the dye-makers' stair to the High Parapet vista, cycle all five Hours of the Quarter including **Night of the Basin**, inspect landmarks, wake Comma at the presshouse or by the warm kiln door, frame postcards in the Viewfinder, and record places in the Field Ledger. From this build, [Chapter 1: The Desk Wakes](#chapter-1-the-desk-wakes) is playable in the same street, from the hatch beside the press to the first Proof-Seal and the Last Hour's folded pages. The later chapters, the further Listening Desk lessons and the Copyhouse finale remain documented in the story canon and are not yet playable.
+> **What is playable today vs. the wider story:** The live web edition is the playable **Wander** experience of the Old Quarter (`HeroFrame_OldQuarter`): explore all four panels, step through the laundry arch into Ishia and Kai's home (by day or by candlelight at night), climb the dye-makers' stair to the High Parapet vista, cycle all five Hours of the Quarter including **Night of the Basin**, inspect landmarks, wake Comma at the presshouse or by the warm kiln door, frame postcards in the Viewfinder, and record places in the Field Ledger. From this build, [Chapter 1: The Desk Wakes](#chapter-1-the-desk-wakes) is playable in the same street, from the hatch beside the press to the first Proof-Seal and the Last Hour's folded pages, and after it [Chapters 2 and 3](#chapters-2-and-3-things-that-hold-weight): Hesper's sum for the dye cart and Orrin's notice-board index, each read at the Desk, sealed, and then built by the town itself. Chapter 4, Chapter 5's smooth page and the Copyhouse finale remain documented in the story canon and are not yet playable.
 
 ---
 
@@ -203,6 +203,18 @@ New on 10 December 2026, the first chapter of the story is playable in the live 
 - **STORY on the title page** now begins Chapter 1 straight away: the street opens at the hatch and the Desk opens a breath later. WANDER still gets there the slow way, by reading the street.
 
 Leave the Desk with `Esc` at any moment: nothing is lost, and the next visit picks up where the story stands. The story keeps its own save, apart from the progress ledger. The design is in the [story bible](docs/STORY.md#chapter-1-the-desk-wakes-playable) and on the Field Guide's [Listening Desk](docs/world/desk.mdx) page.
+
+## Chapters 2 and 3: Things That Hold Weight
+
+After Chapter 1 the town starts asking, and the Desk has real work. Nobody tells the player where to go: the street changes and says so.
+
+- **Hesper's sum.** Chalked on the Shared Bridge's parapet in square capitals: *KAI. CHECK MY SUM. H.* Her page lies under a stone beside it, the weights for tomorrow's dye cart on the heaviest span. Take it down the hatch. The Desk finds her multiplication slip (four vats at 65 kg are 260, not 240), and with it the true total: 620 kg against a sand-sack test that held 600. It also offers a span rating of 900 kg that comes from bridges it has read about, not from hers. Strike that, press the rest, and the page comes back saying what Hesper's own sacks prove: cross in two loads.
+- **The town builds it.** Back up in the street, Hesper reads the answer out loud to her porters and sends for timber. Her crew saws braces on the deck while the children are elsewhere; a minute or two later the sawing stops, and the bridge has fresh braces with a chalk tick on every one. That is also the progress ledger's own world event, *handrails braced*.
+- **Orrin's index.** Then Orrin, who has never liked the idea, wants his notice-board index checked: by day he says so at the press without looking up, by night it is a note pinned to the cold platen. The index stays at the press, so Ishia copies it out. Two notices are both numbered 3, and the Desk's guess this time is the commonest mistake a reading tool makes with people: it "corrects" Hesper Quill's name to a spelling it has seen more often. Strike it. Orrin sets the true index in type himself, a letter at a time, and pegs it beside the press.
+- **Three seals.** Each true page presses its own Proof-Seal (*The First Pillar, I, II, III*), all three kept in the progress ledger, which is what the Atelier's second Pillar has always asked for. The Field Ledger's *Last Hour* page shows a print for each.
+- **The street notices.** Once the children have done a bridge sum themselves, the Unfinished Atlas reads differently: their mother's sand-sack tests in the careful hand, their father adding them up wrong once and crossing it out. After the third seal the Walled-Up Arch hums its three beats twice, as if something answered.
+
+Every step is saved in the story's own save, so the town is as the story left it on the next visit, and work the town started while nobody was playing is finished by then.
 
 ---
 
