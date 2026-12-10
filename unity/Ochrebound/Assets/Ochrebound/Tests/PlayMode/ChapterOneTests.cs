@@ -20,7 +20,8 @@ namespace Ochrebound.Tests
     /// fixed 1/60 s step: the hatch opening when the page in Noor's hand is read, the Listening Desk's whole lesson (a
     /// wrong reading, then a true one, then the Proof-Seal held down), Comma's going and coming back, the Last Hour's
     /// folios read backwards, and the title's STORY going straight down the hatch; then what the town asks next (11 Dec
-    /// 2026): Hesper's sum on the bridge and the braces, Orrin's index at the press. Every test runs on a sandboxed story
+    /// 2026): Hesper's sum on the bridge and the braces, Orrin's index at the press, Saba's week at the vats, and the
+    /// smooth page traced line by line (Chapter 5). Every test runs on a sandboxed story
     /// (memory only, no Proof-Seal written): the player's progress save and story save are checked untouched at the end.
     /// Run: tests-run PlayMode, testClass Ochrebound.Tests.ChapterOneTests.
     /// </summary>
@@ -501,6 +502,87 @@ namespace Ochrebound.Tests
             Assert.That(StreetInspections.SabasSlateShown, Is.True, "and her slate hangs where the page was");
             insp.Inspect(vats); yield return Frames(5);
             Assert.That(StreetInspections.Showing, Is.EqualTo("vats"));
+            SavesUntouched();
+        }
+
+        /// <summary>Chapter 5: once Saba's slate is up, a sheet whiter than any in the quarter hangs over the front of
+        /// Comma's stack; E on the press takes it; the Desk has it traced line by line with the arrows (one note written
+        /// wrong first, sent back struck through, then written again); the fifth seal goes down, the street hears one
+        /// shutter of the Spire bang open, and Orrin's wall has the traced page pinned beside his notice.</summary>
+        [UnityTest]
+        public IEnumerator TheSmoothPageIsTracedLineByLineAndTheSpiresShutterOpens()
+        {
+            StoryService.Sandboxed(StoryBeats.Ch4Built);
+            yield return Street(3.0f);
+            var insp = StreetInspections.Instance;
+            var press = insp.Sites.Find(x => x.Id == "press");
+            yield return Stand(press.X);
+            yield return Frames(20);
+            Assert.That(StreetInspections.SmoothSheetShown, Is.True, "the smooth sheet hangs over the front of Comma's stack");
+            Assert.That(StreetInspections.TracedPagePinned, Is.False);
+            yield return Tap(kb.eKey); yield return Frames(10);
+            Assert.That(StreetInspections.Showing, Is.EqualTo("press"), "E reads the press, and the page under the cat");
+            Assert.That(StoryService.Has(StoryBeats.Ch5Asked), Is.False, "reading it takes nothing");
+            yield return Tap(kb.eKey); yield return Frames(5);
+            Assert.That(StoryService.Has(StoryBeats.Ch5Asked), Is.True, "E again takes the page");
+            Assert.That(StoryService.WaitingLesson, Is.EqualTo(DeskLessons.Five));
+            yield return Frames(10);
+            Assert.That(StreetInspections.SmoothSheetShown, Is.False, "Comma has only her own sheet now");
+
+            yield return Stand(StreetInspections.HatchX);
+            ListeningDesk.Descend();
+            Assert.That(ListeningDesk.Session.Lesson, Is.EqualTo(DeskLessons.Five), "the Desk takes up the smooth page");
+            yield return Seconds(0.4f);
+            yield return DeskTo(DeskSession.Phase.Review);
+            var trace = ListeningDesk.Session.Trace;
+            Assert.That(trace, Is.Not.Null, "a page to trace, not a proposal");
+            Assert.That(ListeningDesk.Session.Review, Is.Null);
+            var p = DeskLessons.Five.Provenance;
+            int board = System.Array.FindIndex(p.Lines, l => l.From == "orrin");
+            // every line with the arrows: left and right turn the pages to compare, E writes the one shown beside the line;
+            // the board's line is written down to the first page offered (Hesper's), which is wrong
+            for (int row = 0; row < trace.Count; row++)
+            {
+                Assert.That(ListeningDesk.ChosenRow, Is.EqualTo(row), "the reading moves on to the next bare line");
+                int want = row == board ? 0 : p.IndexOfSource(p.Lines[row].From);
+                for (int k = 0; k < want; k++) yield return Tap(kb.rightArrowKey);
+                Assert.That(ListeningDesk.ComparingWith, Is.EqualTo(want));
+                yield return Tap(kb.eKey);
+                Assert.That(trace.TracedTo(row), Is.EqualTo(p.Sources[want].Id));
+            }
+            Assert.That(ListeningDesk.ChosenRow, Is.EqualTo(trace.Count), "every line has its note: LAY IT OUT is chosen");
+            yield return Tap(kb.eKey);
+            Assert.That(ListeningDesk.Session.LastVerdict, Is.EqualTo(Review.Outcome.WroteSomethingFalse), "one note doesn't hold");
+            yield return DeskTo(DeskSession.Phase.Review);
+            Assert.That(trace.Readings, Is.EqualTo(2));
+            Assert.That(ListeningDesk.HeldWrong, Is.EqualTo(board), "the wrong note comes back struck through");
+            Assert.That(ListeningDesk.ChosenRow, Is.EqualTo(board), "with its line chosen");
+            Assert.That(trace.TracedTo(0), Is.EqualTo(p.Lines[0].From), "the notes that held stay where they were written");
+            yield return Tap(kb.rightArrowKey);
+            Assert.That(ListeningDesk.ComparingWith, Is.EqualTo(p.IndexOfSource("orrin")), "the next page is Orrin's board");
+            yield return Tap(kb.eKey);
+            Assert.That(ListeningDesk.HeldWrong, Is.EqualTo(-1));
+            Assert.That(ListeningDesk.ChosenRow, Is.EqualTo(trace.Count));
+            yield return Tap(kb.eKey);
+            Assert.That(ListeningDesk.Session.LastVerdict, Is.EqualTo(Review.Outcome.True), "every line traced");
+            yield return DeskTo(DeskSession.Phase.Seal);
+            yield return Frames(5);
+            Press(kb.eKey);
+            for (float k = 0f; k < 3f && !ListeningDesk.Session.SealPressed; k += Time.unscaledDeltaTime) yield return null;
+            Release(kb.eKey);
+            Assert.That(StoryService.Has(StoryBeats.Ch5Lesson), Is.True, "holding E presses the fifth seal");
+            yield return Seconds(1f);
+            yield return DeskTo(DeskSession.Phase.End, 120);
+            yield return Tap(kb.eKey);
+            Assert.That(ListeningDesk.IsOpen, Is.False, "E climbs back up");
+            Assert.That(StoryService.Has(StoryBeats.Ch5Done), Is.True);
+            Assert.That(StoryService.Seals, Is.EqualTo(5), "the whole First Pillar path");
+
+            yield return Seconds(1.6f);
+            Assert.That(StreetInspections.Showing, Is.EqualTo("news"), "the street hears the Spire's shutter");
+            yield return Stand(press.X);
+            yield return Frames(20);
+            Assert.That(StreetInspections.TracedPagePinned, Is.True, "Orrin pins the traced page by his press");
             SavesUntouched();
         }
     }

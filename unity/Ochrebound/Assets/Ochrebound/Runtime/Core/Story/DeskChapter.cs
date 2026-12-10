@@ -149,6 +149,9 @@ namespace Ochrebound.Core.Story
             new DeskLine(Who.Kai, "So we did."),
         };
 
+        /// <summary>The page with no original, as it lies by the Walled-Up Arch (the prologue's last page).</summary>
+        public static readonly string[] OrphanPage = { "The thread holds. Keep writing.", "<s>We were wrong about the machine.</s>" };
+
         public static readonly DeskLine[] Orphan =
         {
             new DeskLine(Who.Ishia, "A page came down today in our mother’s hand. Is it hers?", typed: true),
@@ -183,9 +186,12 @@ namespace Ochrebound.Core.Story
         public enum Phase { Arrival, Greeting, Handover, Review, Answer, Seal, Sealed, Orphan, Revisit, End }
 
         public Phase Now { get; private set; }
-        /// <summary>The lesson this visit reads (Chapter 1, 2 or 3); on a quiet revisit, the last one done.</summary>
+        /// <summary>The lesson this visit reads; on a quiet revisit, the last one done.</summary>
         public DeskLesson Lesson { get; }
+        /// <summary>The proposal being read (null for a page to trace).</summary>
         public Review Review { get; }
+        /// <summary>The page being traced line by line (Chapter 5; null for a proposal).</summary>
+        public Trace Trace { get; }
         /// <summary>The verdict of the last reading (Open until one is submitted).</summary>
         public Review.Outcome LastVerdict { get; private set; } = Review.Outcome.Open;
         /// <summary>True once the seal has been pressed on this visit (the game records it and the beat).</summary>
@@ -205,12 +211,14 @@ namespace Ochrebound.Core.Story
             {
                 // nothing brought down to read: the quiet revisit (the last chapter done stays on the vellum)
                 Lesson = DeskLessons.LastClosed(story) ?? DeskLessons.One;
-                Review = new Review(Lesson.Proposal);
+                Review = Lesson.Proposal != null ? new Review(Lesson.Proposal) : null;
+                Trace = Lesson.Provenance != null ? new Trace(Lesson.Provenance) : null;
                 Enter(Phase.Revisit);
                 return;
             }
             Lesson = lesson;
-            Review = new Review(lesson.Proposal);
+            Review = lesson.Proposal != null ? new Review(lesson.Proposal) : null;
+            Trace = lesson.Provenance != null ? new Trace(lesson.Provenance) : null;
             if (story != null && story.Has(lesson.Done)) Enter(Phase.Orphan);
             // back down after leaving mid-lesson: the page is fed in again straight away
             else if (story != null && story.Has(lesson.Begun)) Enter(Phase.Handover);
@@ -233,6 +241,7 @@ namespace Ochrebound.Core.Story
                 Phase.Greeting => l.Greeting,
                 Phase.Handover => l.Handover,
                 Phase.Answer => LastVerdict == Review.Outcome.True ? l.PageTrue
+                              : Trace != null ? WithMiss(l.PageFalse, l.Provenance.Lines[Trace.Culprit()].Miss)
                               : LastVerdict == Review.Outcome.WroteSomethingFalse ? l.PageFalse : l.PageKeptMistake,
                 Phase.Sealed => l.Sealed,
                 Phase.Orphan => l.Coda,
@@ -245,6 +254,16 @@ namespace Ochrebound.Core.Story
         }
 
         void Reach(string beat) { if (!Reached.Contains(beat)) Reached.Add(beat); }
+
+        /// <summary>A traced page's answer when a margin note is wrong: the page's first line, then what one of the
+        /// siblings says about the first wrong note, then the rest.</summary>
+        static DeskLine[] WithMiss(DeskLine[] template, DeskLine miss)
+        {
+            var r = new DeskLine[template.Length + 1];
+            r[0] = template[0]; r[1] = miss;
+            for (int i = 1; i < template.Length; i++) r[i + 1] = template[i];
+            return r;
+        }
 
         /// <summary>Move on one line; at the end of a phase, on to the next phase. Returns false while a reading or the
         /// seal is waiting for the player (nothing moves on by itself there), and at the end.</summary>
@@ -259,7 +278,7 @@ namespace Ochrebound.Core.Story
                 case Phase.Handover: Enter(Phase.Review); return true;
                 case Phase.Answer:
                     if (LastVerdict == Review.Outcome.True) Enter(Phase.Seal);
-                    else { Review.Again(); Enter(Phase.Review); }
+                    else { if (Trace != null) Trace.Again(); else Review.Again(); Enter(Phase.Review); }
                     return true;
                 case Phase.Sealed: Enter(Phase.Orphan); return true;
                 case Phase.Orphan: Reach(Lesson.Closed); Enter(Phase.End); return true;
@@ -268,11 +287,13 @@ namespace Ochrebound.Core.Story
             return false;
         }
 
-        /// <summary>Hand the read proposal back once every change is decided; the page's answer follows.</summary>
+        /// <summary>Hand the read proposal back once every change is decided (a traced page once every line has its
+        /// source); the page's answer follows.</summary>
         public bool Submit()
         {
-            if (Now != Phase.Review || !Review.AllDecided) return false;
-            LastVerdict = Review.Verdict();
+            if (Now != Phase.Review) return false;
+            if (Trace != null) { if (!Trace.AllTraced) return false; LastVerdict = Trace.Verdict(); }
+            else { if (!Review.AllDecided) return false; LastVerdict = Review.Verdict(); }
             Enter(Phase.Answer);
             return true;
         }

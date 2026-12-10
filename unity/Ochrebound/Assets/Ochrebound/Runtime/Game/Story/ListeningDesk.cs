@@ -23,7 +23,8 @@ namespace Ochrebound.Game.Story
     /// back with exactly what was pressed: true, or plainly wrong in one of two ways, and then it can be read again; nobody
     /// is scored and nothing is lost. A true page earns the Proof-Seal, pressed by holding E until the print goes down.
     /// The same page reads whichever lesson the story stands at (DeskLessons): Kai's tally, then Hesper's sum for the dye
-    /// cart, then Orrin's index; with nothing brought down, the Desk only listens.
+    /// cart, Orrin's index, Saba's week at the vats; with nothing brought down, the Desk only listens. Chapter 5's page is
+    /// read the other way, line by line, each traced to where it came from (ListeningDesk.Trace.cs).
     ///
     /// The engine-free <see cref="DeskSession"/> decides everything; this page only shows it and passes the keys on.
     /// Esc (the pad's East) climbs back up at any time: a visit always picks up where the story stands. The street's
@@ -31,7 +32,7 @@ namespace Ochrebound.Game.Story
     /// every line at once and keeps the seal and the page still.
     /// </summary>
     [DefaultExecutionOrder(-40)]
-    public sealed class ListeningDesk : MonoBehaviour
+    public sealed partial class ListeningDesk : MonoBehaviour
     {
         public static ListeningDesk Instance { get; private set; }
         public static bool IsOpen => Instance != null && Instance.open;
@@ -114,6 +115,8 @@ namespace Ochrebound.Game.Story
         bool nudge;
         float navCool;
         static readonly string[] ActNames = { "Ask where from", "Press", "Strike" };
+        static readonly string[] ActWords = { "ASK WHERE FROM", "PRESS", "STRIKE" };
+        const string SendWords = "SEND IT BACK";
 
         // ---- the seal ----
         RawImage sealPrint, sealGhost;
@@ -291,7 +294,7 @@ namespace Ochrebound.Game.Story
             if (newPhase)
             {
                 if (now == DeskSession.Phase.Review || now == DeskSession.Phase.Answer || now == DeskSession.Phase.Seal) transcript.Clear();
-                if (now == DeskSession.Phase.Review) { selRow = FirstUndecided(); selAct = 0; nudge = false; }
+                if (now == DeskSession.Phase.Review) { selRow = FirstUndecided(); selAct = 0; nudge = false; if (Tracing) BeginTrace(); }
                 if (now == DeskSession.Phase.Seal) { hold = 0f; stampAt = -1f; holdArmed = false; }
             }
             if (session.Current != null && (newPhase || session.LineIndex != lastIndex)) Append(session.Current);
@@ -461,13 +464,14 @@ namespace Ochrebound.Game.Story
                 shakeRt.anchoredPosition = s > 0f ? new Vector2(Mathf.Sin(t * 91f) * 5f * s, Mathf.Cos(t * 77f) * 4f * s) : Vector2.zero;
             }
             // the keys' line, written only when what it says changes (never a new string per frame)
-            int hk = (int)session.Now * 2 + (StampBusy ? 1 : 0);
+            int hk = ((int)session.Now * 2 + (StampBusy ? 1 : 0)) * 2 + (Tracing ? 1 : 0);
             if (hk == hintKey) return;
             hintKey = hk;
             string k = KeyName();
             hint.text = session.Now switch
             {
-                DeskSession.Phase.Review => $"ARROWS  ·  CHOOSE      {k}  ·  DO IT      ESC  ·  CLIMB BACK UP",
+                DeskSession.Phase.Review => Tracing ? $"UP, DOWN  ·  LINE      LEFT, RIGHT  ·  COMPARE      {k}  ·  WRITE IT BESIDE      ESC  ·  CLIMB BACK UP"
+                                                    : $"ARROWS  ·  CHOOSE      {k}  ·  DO IT      ESC  ·  CLIMB BACK UP",
                 DeskSession.Phase.Seal => StampBusy ? "" : $"HOLD {k}  ·  PRESS THE SEAL      ESC  ·  CLIMB BACK UP",
                 DeskSession.Phase.End => $"{k}  ·  CLIMB BACK UP",
                 _ => $"{k}  ·  GO ON      ESC  ·  CLIMB BACK UP",
@@ -485,6 +489,7 @@ namespace Ochrebound.Game.Story
 
         int FirstUndecided()
         {
+            if (Tracing) return FirstUntraced();
             var r = session.Review;
             for (int i = 0; i < r.Count; i++) if (r.MarkOf(i) == Review.Mark.Unread) return i;
             return r.Count;
@@ -492,6 +497,7 @@ namespace Ochrebound.Game.Story
 
         void TickReview(bool ready)
         {
+            if (Tracing) { TickTrace(ready); return; }
             if (!ready) return;
             Nav(out int v, out int h);
             int n = session.Review.Count;
@@ -514,6 +520,7 @@ namespace Ochrebound.Game.Story
         public void Do(int row, int act)
         {
             if (session == null || session.Now != DeskSession.Phase.Review) return;
+            if (Tracing) { DoTrace(row, act); return; }
             var r = session.Review;
             if (row < 0 || row >= r.Count) return;
             selRow = row; selAct = act;
@@ -533,14 +540,14 @@ namespace Ochrebound.Game.Story
         public bool Send()
         {
             if (session == null || session.Now != DeskSession.Phase.Review) return false;
-            if (!session.Review.AllDecided)
+            if (Tracing ? !session.Trace.AllTraced : !session.Review.AllDecided)
             {
                 selRow = FirstUndecided(); selAct = 0; nudge = true;
                 Layout();
                 return false;
             }
             bool ok = session.Submit();
-            Debug.Log($"[Ochrebound] desk: the page goes back ({session.LastVerdict}, reading {session.Review.Readings})");
+            Debug.Log($"[Ochrebound] desk: the page goes back ({session.LastVerdict}, reading {(Tracing ? session.Trace.Readings : session.Review.Readings)})");
             Drain(); Follow();
             return ok;
         }
@@ -615,9 +622,11 @@ namespace Ochrebound.Game.Story
             bool page = review || now == DeskSession.Phase.Answer || now == DeskSession.Phase.Seal;
             reviewRt.gameObject.SetActive(page);
             if (!page) return;
+            if (Tracing) { LayoutTrace(review); return; }
             var r = session.Review;
             var p = r.Proposal;
             pageTitle.text = p.Title;
+            if (sendWord.text != SendWords) sendWord.text = SendWords;
 
             // the page: as written while it is read; as it came back afterwards (what was pressed in the Desk's ink, and
             // the line behind a wrong verdict underlined in rubric)
@@ -711,6 +720,7 @@ namespace Ochrebound.Game.Story
                 for (int a = 0; a < 3; a++)
                 {
                     var t = v.Acts[a];
+                    if (t.text != ActWords[a]) t.text = ActWords[a];
                     bool on = a == selAct;
                     bool done = (a == 0 && r.Asked(i)) || (a == 1 && mark == Review.Mark.Pressed) || (a == 2 && mark == Review.Mark.Struck);
                     t.color = on ? Ink.Rubric : done ? Ink.A(Ink.Brown, 0.62f) : Ink.A(Ink.Black, 0.8f);
@@ -876,7 +886,8 @@ namespace Ochrebound.Game.Story
 
             var thumb = Ink.Thumbprint();
             int most = 0;
-            foreach (var l in DeskLessons.All) most = Mathf.Max(most, l.Proposal.Changes.Length);
+            foreach (var l in DeskLessons.All)
+                most = Mathf.Max(most, l.Proposal != null ? l.Proposal.Changes.Length : l.Provenance != null ? l.Provenance.Lines.Length : 0);
             for (int i = 0; i < most; i++)
             {
                 var v = new RowView();
@@ -908,11 +919,11 @@ namespace Ochrebound.Game.Story
             }
 
             sendWord = MenuUi.Text(reviewRt, "Send", serif, 21f, Ink.Black, TextAlignmentOptions.TopLeft);
-            sendWord.characterSpacing = 16f; sendWord.text = "Send it back".ToUpperInvariant();
+            sendWord.characterSpacing = 16f; sendWord.text = SendWords;
             Anchor(sendWord.rectTransform); sendWord.rectTransform.sizeDelta = new Vector2(400f, 30f);
             sendRule = MenuUi.Raw(sendWord.transform, "Rule", Ink.Hairline(), Ink.A(Ink.Rubric, 0.9f));
             var sdr = (RectTransform)sendRule.transform; sdr.anchorMin = sdr.anchorMax = new Vector2(0f, 0f); sdr.pivot = new Vector2(0f, 0.5f); sdr.anchoredPosition = new Vector2(-2f, 2f); sdr.sizeDelta = new Vector2(0f, 8f);
-            MenuUi.HitArea(sendWord.rectTransform, () => { var rv = session.Review; if (selRow != rv.Count) { selRow = rv.Count; Layout(); } }, () => Send());
+            MenuUi.HitArea(sendWord.rectTransform, () => { int n = Tracing ? session.Trace.Count : session.Review.Count; if (selRow != n) { selRow = n; Layout(); } }, () => Send());
             sendNote = MenuUi.Text(reviewRt, "Send note", italic, 19f, Ink.A(Ink.Brown, 0.85f), TextAlignmentOptions.TopLeft);
             Anchor(sendNote.rectTransform); sendNote.rectTransform.sizeDelta = new Vector2(CW - 60f, 28f);
             reviewRt.gameObject.SetActive(false);

@@ -136,11 +136,14 @@ namespace Ochrebound.Game.World
             if (st.Has(StoryBeats.Ch2Done) && !st.Has(StoryBeats.Ch2Built)) StoryService.Record(StoryBeats.Ch2Built);
             if (st.Has(StoryBeats.Ch3Done) && !st.Has(StoryBeats.Ch3Built)) StoryService.Record(StoryBeats.Ch3Built);
             if (st.Has(StoryBeats.Ch4Done) && !st.Has(StoryBeats.Ch4Built)) StoryService.Record(StoryBeats.Ch4Built);
+            spireHeard = st.Has(StoryBeats.Ch5Done);         // heard on the visit it happened, never again on a load
             MakeStorySprites();
             MakeSabaSprites();
+            MakeNoorSprites();
             PlaceHatch();
             PlaceHesperPage();
             PlaceSaba();
+            PlaceNoor();
             for (int i = 0; i < scraps.Length; i++) PlaceScrap(i);
             StoryService.Recorded += OnStoryBeat;
             if (st.Ledger.Count > 0) Debug.Log($"[Ochrebound] story: the street picks up at {st.Ledger[st.Ledger.Count - 1].Id}");
@@ -203,7 +206,7 @@ namespace Ochrebound.Game.World
                 Inspect(s);
                 return true;
             }
-            return SabaPress(s);
+            return NoorPress(s) || SabaPress(s);
         }
 
         static bool HesperAsking(StoryLedger st) => st.Has(StoryBeats.ChapterDone) && !st.Has(StoryBeats.Ch2Asked);
@@ -229,6 +232,7 @@ namespace Ochrebound.Game.World
             if (!StoryService.Record(beat)) return;
             newsPending = true; newsKind = beat; newsAt = LiveClock.Time + 0.4f;
             if (beat == StoryBeats.Ch3Built) SabaHearsOfTheIndex();
+            if (beat == StoryBeats.Ch4Built) OrrinFindsThePage();
         }
 
         /// <summary>Unfold a folded page (E on its open slip, or called directly in tests): its words are the next in the hour
@@ -268,6 +272,7 @@ namespace Ochrebound.Game.World
                     slipBody.text = st.Has(waiting.Begun) ? "The hatch beside the press. Saba’s page is down there, half measured." : "The hatch beside the press. Saba’s page is flat in Kai’s coat, and down there the Desk is listening.";
                     aside = "Page two hundred and twelve. She’ll want it back in order."; speaker = "Ishia: "; kaiNear = true;
                 }
+                else if (DressNoorHatch(st, waiting, ref aside, ref speaker, ref kaiNear)) { }
                 else
                 {
                     slipBody.text = st.Has(StoryBeats.ChapterDone) ? HatchAfter : st.Has(StoryBeats.DeskFound) ? HatchWaiting : HatchFirst;
@@ -319,6 +324,7 @@ namespace Ochrebound.Game.World
                 slipBody.text = OrrinSetting;
                 aside = "He reads it backwards. The type is backwards."; speaker = "Ishia: "; kaiNear = true;
             }
+            else if (DressNoor(s, k, st, night, ref aside, ref speaker, ref kaiNear)) { }
             else if (s.Id == "press" && st.Has(StoryBeats.Ch3Built) && CommaCat.Presence >= 0.5f)
             {
                 slipBody.text = night ? OrrinPeggedNight : OrrinPegged;
@@ -381,6 +387,7 @@ namespace Ochrebound.Game.World
                     aside = "The new index. He’s reading her her number."; speaker = "Ishia: ";
                 }
                 else if (DressSabaNews(ref aside, ref speaker)) { }
+                else if (DressNoorNews(ref aside, ref speaker)) { }
                 else
                 {
                     slipBody.text = "Comma is back on the top sheet as if she had never left it.";
@@ -426,6 +433,7 @@ namespace Ochrebound.Game.World
                     newsAt = LiveClock.Time + 1.0f;
                 }
             }
+            if (deskWasOpen && !deskOpen) NoorDeskClosed(st);
             deskWasOpen = deskOpen;
             if (building != null && !newsPending)
             {
@@ -481,6 +489,7 @@ namespace Ochrebound.Game.World
                 }
             }
             TickSaba(st);
+            TickNoor(st);
             bool done = st.Has(StoryBeats.ChapterDone);
             bool isNight = SceneLighting.Night > 0.5f;
             int fi = 0;

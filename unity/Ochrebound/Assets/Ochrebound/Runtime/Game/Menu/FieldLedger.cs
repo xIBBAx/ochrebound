@@ -424,7 +424,7 @@ namespace Ochrebound.Game.Menu
                 return t;
             }
 
-            // the seals, one print for each pressed (10 Dec 2026: Chapters 2 to 4), the newest on top and named
+            // the seals, one print for each pressed (10 Dec 2026: Chapters 2 to 5), the newest on top and named
             int pressed = Mathf.Max(1, DeskLessons.SealsPressed(st));
             var latest = DeskLessons.One;
             foreach (var l in DeskLessons.All) if (st.Has(l.Done)) latest = l;
@@ -438,7 +438,9 @@ namespace Ochrebound.Game.Menu
             }
             Words(seal, "Seal", serif, 19f, Ink.A(Ink.Black, 0.9f), 124f, -18f, ColW - 130f, 56f, latest.SealTitle.ToUpperInvariant(), 10f);
             Words(seal, "Why", italic, 20f, Ink.A(Ink.Brown, 0.94f), 124f, -84f, ColW - 130f, 70f, latest.SealLine);
-            string tally = latest == DeskLessons.Four
+            string tally = latest == DeskLessons.Five
+                ? "Five prints, the whole First Pillar. The smooth page hangs over Orrin\u2019s press, every line traced, and one shutter of the Spire stands open."
+                : latest == DeskLessons.Four
                 ? "Four prints on the First Pillar. Saba\u2019s slate keeps Thursday blank, and the dye beds had their hundred and twenty litres."
                 : latest == DeskLessons.Three
                 ? "Three prints on the First Pillar. Orrin\u2019s index runs one to four, and the arch hums its three beats twice."

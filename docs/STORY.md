@@ -12,7 +12,8 @@ Chapter 1 is the first part of the story told in scenes: the Listening Desk unde
 its first lesson and the Last Hour's folded pages are playable in the live street from 10 December
 2026. See [Chapter 1: what the player can find](#chapter-1-what-the-player-can-find). Chapters 2
 to 4 (Hesper's sum, Orrin's index, Saba's watering) follow it in the same street, from the same day:
-see [Chapters 2 to 4: as built](#chapters-2-to-4-as-built).
+see [Chapters 2 to 4: as built](#chapters-2-to-4-as-built). Chapter 5, the smooth page, ends the First
+Pillar's path: see [Chapter 5: as built](#chapter-5-as-built).
 
 ---
 
@@ -420,6 +421,36 @@ Built 10 December 2026 in the live street, after Chapter 1.
   crossed-out line is the first clue that someone inside the Copyhouse wrote it deliberately so it
   would survive copying.
 - **What the player earns:** the First Pillar path's Proof-Seals. Those tune the second Pillar.
+
+#### Chapter 5: as built
+
+Built 10 December 2026 in the live street, after Chapter 4.
+
+- **How it arrives.** Once Saba's slate is up, a page comes under the Presshouse door in the night.
+  Orrin will not read it; a little later he calls the children in ("Come and see what the cat is
+  asleep on."), and Comma is asleep on it: a sheet whiter than any paper in the quarter, smooth, no
+  print, every line in Noor's hand. Comma always sleeps on the most important page in the room.
+- **The fight.** Ishia: "It's her hand. Look at the g's." Kai: "Look at all of them. Every g is the
+  same g. Mum never wrote the same g twice." "You don't want it to be her." "I want it more than you
+  do. That's why I'm checking it." Neither says anything for the eleven steps down.
+- **Tracing, not pressing.** The Desk proposes nothing. "I still can't see hands. But you have read
+  more pages than I have this spring." The children trace every line to the page it came from and
+  write that page beside it in the margin: Hesper's page, Orrin's board, Saba's page, the page by
+  the arch, the Desk's own struck guesses, or nowhere they have read. They compare the line with each
+  page in full; a note that doesn't hold comes back struck through, and one of them says why.
+- **What the page is made of.** The arch page's first line; notice one from Orrin's board; and two
+  lines only the Desk ever proposed and the children struck, Hester Quill's 900 kg and a Thursday
+  reading of 3, which no page in the quarter keeps. Whatever made the page read what the Desk
+  proposed, not what the town kept. The Desk: "Then something reads this roll as I do. It kept what
+  you struck, and left what you kept." That is the Copyhouse, still copying through the Seam.
+- **The crossed-out line.** *Finish the Gloss. It was always yours.* is crossed out and comes from
+  nowhere they have read. "Copies never keep a crossing-out. Somebody wrote that line so it would
+  come through." Kai: "We don't know that." Ishia: "We know nobody else could have."
+- **What changes.** The fifth seal tunes the Second Pillar: far up, one shutter of the Octagonal
+  Spire, shut since the fire, bangs open in the wind and stays open. Orrin pins the traced page
+  beside his press with two words of his own under the crossed line: *Not ours.* Kai: "He means not
+  the town's. He didn't say not hers."
+- **Seals.** The First Pillar's five, *I to V*: the whole path.
 
 ### Chapters 6–9: The second channel and the third (M3+)
 

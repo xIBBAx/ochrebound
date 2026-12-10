@@ -9,7 +9,8 @@ namespace Ochrebound.Core.Story
     /// sand sacks, an index a pressman can check with his finger, a week of rain a glasshouse keeper can check against her
     /// gauge. Each is a real problem in the town, its guess is a different way a confident tool goes wrong (a number from
     /// elsewhere, the commoner spelling, a gap filled with an average), and each one is finished by the townspeople, never
-    /// by the children.
+    /// by the children. Chapter 5 ("The smooth page") ends the First Pillar's path the other way round: no proposal, but a
+    /// page to trace line by line to where each line came from (<see cref="Provenance"/>).
     /// </summary>
     public sealed class DeskLesson
     {
@@ -27,13 +28,29 @@ namespace Ochrebound.Core.Story
         /// <summary>The Proof-Seal it presses (a seal the progress catalog has always held).</summary>
         public string Seal;
         public string SealTitle, SealLine, ReviewHint;
+        /// <summary>What the Desk proposes for the page (null for a page to trace).</summary>
         public Proposal Proposal;
+        /// <summary>A page to trace line by line instead (Chapter 5); null for a proposal.</summary>
+        public Provenance Provenance;
+        /// <summary>The progress catalog's Pillar this lesson's seal completes (null for most).</summary>
+        public string Tunes;
         public DeskLine[] Arrival = Array.Empty<DeskLine>(), Greeting = Array.Empty<DeskLine>(), Handover = Array.Empty<DeskLine>();
         public DeskLine[] PageTrue = Array.Empty<DeskLine>(), PageFalse = Array.Empty<DeskLine>(), PageKeptMistake = Array.Empty<DeskLine>();
         public DeskLine[] Sealed = Array.Empty<DeskLine>(), Coda = Array.Empty<DeskLine>();
 
-        /// <summary>Every line of the lesson, for checks.</summary>
-        public DeskLine[][] AllLines => new[] { Arrival, Greeting, Handover, PageTrue, PageFalse, PageKeptMistake, Sealed, Coda };
+        /// <summary>Every line of the lesson, for checks (a traced page's lines about a wrong note included).</summary>
+        public DeskLine[][] AllLines => new[] { Arrival, Greeting, Handover, PageTrue, PageFalse, PageKeptMistake, Sealed, Coda, Misses };
+
+        DeskLine[] Misses
+        {
+            get
+            {
+                if (Provenance == null) return Array.Empty<DeskLine>();
+                var m = new DeskLine[Provenance.Lines.Length];
+                for (int i = 0; i < m.Length; i++) m[i] = Provenance.Lines[i].Miss;
+                return m;
+            }
+        }
     }
 
     public static class DeskLessons
@@ -364,7 +381,122 @@ namespace Ochrebound.Core.Story
             },
         };
 
-        public static readonly DeskLesson[] All = { One, Two, Three, Four };
+        /// <summary>What only the Desk ever proposed: each lesson's guess, which a true page never kept.</summary>
+        static string[] Guesses(params DeskLesson[] lessons)
+        {
+            var g = new System.Collections.Generic.List<string>();
+            foreach (var l in lessons) foreach (var c in l.Proposal.Changes) if (c.Kind == Proposal.Kind.Smooth) g.Add(c.After);
+            return g.ToArray();
+        }
+
+        /// <summary>
+        /// Chapter 5, "The smooth page" (the end of the First Pillar's path): a page in Noor's hand, dated after the fire,
+        /// on smooth paper with no print. Ishia wants it to be hers; Kai says it is a forgery; they trace it instead. Every
+        /// line is somewhere they have read: the page by the arch, Orrin's board, and, twice, guesses only the Desk ever
+        /// proposed and they struck (Hester for Hesper with a 900 kg rating; a Thursday reading Saba never took), which no
+        /// page in the quarter holds. So whatever made it read what the Desk proposed, not what the town kept. One line
+        /// comes from nowhere: crossed out, and copies never keep a crossing-out.
+        /// </summary>
+        public static readonly DeskLesson Five = new DeskLesson
+        {
+            Number = 5, Name = "The smooth page",
+            Asked = StoryBeats.Ch5Asked, Begun = StoryBeats.Ch5Desk, Done = StoryBeats.Ch5Lesson, Closed = StoryBeats.Ch5Done,
+            Seal = StoryBeats.FifthSeal, Tunes = StoryBeats.SecondPillar,
+            SealTitle = "Proof-Seal · The First Pillar, V",
+            SealLine = "Pressed when every line of a page had its source written beside it.",
+            ReviewHint = "Trace every line to the page it came from. Compare before you write it in the margin.",
+            Arrival = new[]
+            {
+                new DeskLine(Who.Room, "Smooth paper, no print anywhere, dated the 9th, the spring after the fire. Every loop of it is Noor’s."),
+                new DeskLine(Who.Ishia, "It’s her hand. Look at the g’s."),
+                new DeskLine(Who.Kai, "Look at all of them. Every g is the same g. Mum never wrote the same g twice."),
+                new DeskLine(Who.Ishia, "You don’t want it to be her."),
+                new DeskLine(Who.Kai, "I want it more than you do. That’s why I’m checking it."),
+                new DeskLine(Who.Room, "Neither of them says anything for the eleven steps down."),
+            },
+            Handover = new[]
+            {
+                new DeskLine(Who.Ishia, "A page in our mother’s hand, dated after the fire. Is it hers?", typed: true),
+                new DeskLine(Who.Desk, "I still can’t see hands. But you have read more pages than I have this spring."),
+                new DeskLine(Who.Desk, "Trace every line to the page it came from, and write it beside the line. Then we will both know."),
+                new DeskLine(Who.Room, "Kai lays them out on the roll: Hesper’s page, Orrin’s board, Saba’s page, the page by the arch, the Desk’s struck guesses."),
+            },
+            Provenance = new Provenance
+            {
+                Title = "A page in Noor’s hand, dated the 9th, the spring after the fire",
+                Sources = new[]
+                {
+                    new Provenance.Source { Id = "hesper", Name = "Hesper’s page", Lines = Two.Proposal.Page },
+                    new Provenance.Source { Id = "orrin", Name = "Orrin’s board", Lines = Three.Proposal.Page },
+                    new Provenance.Source { Id = "saba", Name = "Saba’s page 212", Lines = Four.Proposal.Page },
+                    new Provenance.Source { Id = "arch", Name = "The page by the arch", Lines = DeskChapter.OrphanPage },
+                    new Provenance.Source { Id = "desk", Name = "Only the Desk’s guesses", Lines = Guesses(One, Two, Three, Four) },
+                    new Provenance.Source { Id = Provenance.Nowhere, Name = "Nowhere we have read" },
+                },
+                Lines = new[]
+                {
+                    new Provenance.Line
+                    {
+                        Text = DeskChapter.OrphanPage[0], From = "arch", Keys = new[] { DeskChapter.OrphanPage[0] },
+                        Miss = new DeskLine(Who.Ishia, "That’s the page by the arch, word for word. We read it before we ever went down."),
+                    },
+                    new Provenance.Line
+                    {
+                        Text = "Hester Quill’s span is rated for 900 kg. Let the carts cross.", From = "desk", Keys = new[] { "Hester", "900 kg" },
+                        Miss = new DeskLine(Who.Kai, "Hesper’s sacks held six hundred, and Orrin spells her Hesper. Only the Desk ever said this."),
+                    },
+                    new Provenance.Line
+                    {
+                        Text = "The upper wells shut at dusk.", From = "orrin", Keys = new[] { "upper wells shut at dusk" },
+                        Miss = new DeskLine(Who.Ishia, "That’s notice one on Orrin’s board. Pegged the 3rd."),
+                    },
+                    new Provenance.Line
+                    {
+                        Text = "On the gauge, Thu 3. Carry less water.", From = "desk", Keys = new[] { "Thu 3" },
+                        Miss = new DeskLine(Who.Kai, "Saba never read Thursday. The only Thu 3 we ever saw was the Desk’s, and we struck it."),
+                    },
+                    new Provenance.Line
+                    {
+                        Text = "<s>Finish the Gloss. It was always yours.</s>", From = Provenance.Nowhere, Keys = new[] { "Gloss" },
+                        Miss = new DeskLine(Who.Ishia, "Read them all again. None of them says this line. Not one."),
+                    },
+                },
+            },
+            PageTrue = new[]
+            {
+                new DeskLine(Who.Room, "Every line has its source beside it now, in the margin, half in Ishia’s hand and half in Kai’s."),
+                new DeskLine(Who.Kai, "The page by the arch. Orrin’s board. And two lines only the Desk ever said, that we struck."),
+                new DeskLine(Who.Ishia, "Nobody in the quarter wrote those down. Whoever made this read what the Desk proposed."),
+                new DeskLine(Who.Desk, "Then something reads this roll as I do. It kept what you struck, and left what you kept."),
+                new DeskLine(Who.Ishia, "And the crossed-out line comes from nowhere."),
+                new DeskLine(Who.Desk, "Copies never keep a crossing-out. Somebody wrote that line so it would come through."),
+            },
+            // a wrong margin note: the page comes back, one of the siblings says what is wrong with the first one (its
+            // Miss, put in after the first line), and the rest of the notes stay where they are
+            PageFalse = new[]
+            {
+                new DeskLine(Who.Room, "The page comes back with your notes in its margin, and one of them doesn’t hold."),
+                new DeskLine(Who.Desk, "Trace that one again. The rest can stay where you wrote them."),
+            },
+            Sealed = new[]
+            {
+                new DeskLine(Who.Room, "The fifth print goes in. Under the vellum the brass is warm, and far above, something turns over like a lock."),
+                new DeskLine(Who.Kai, "Five."),
+                new DeskLine(Who.Ishia, "She didn’t write this page. But she wrote that line."),
+                new DeskLine(Who.Kai, "We don’t know that."),
+                new DeskLine(Who.Ishia, "We know nobody else could have."),
+            },
+            Coda = new[]
+            {
+                new DeskLine(Who.Ishia, "The crossed-out line says: Finish the Gloss. What is a gloss?", typed: true),
+                new DeskLine(Who.Desk, "A note in a margin that says where a line came from."),
+                new DeskLine(Who.Kai, "Like the ones we just wrote."),
+                new DeskLine(Who.Desk, "Like the ones you just wrote. I don’t know what hers was. I would like to."),
+                new DeskLine(Who.Room, "Far up through the hatch, a shutter bangs once in the wind, somewhere high over the rooftops."),
+            },
+        };
+
+        public static readonly DeskLesson[] All = { One, Two, Three, Four, Five };
 
         /// <summary>The lesson a visit to the Desk takes up where the story stands: the first chapter not yet done, if its
         /// page has been brought; null when there is nothing to read (the quiet revisit).</summary>

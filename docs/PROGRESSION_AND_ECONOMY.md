@@ -8,9 +8,14 @@ Code: `Ochrebound.Core.Progress` (Economy.cs, SaveStore.cs). Tests: `Tests/EditM
   tokens on the Stage 0 route, 5 each). Only cosmetics cost Inkmarks.
 - **Proof-Seals**: earned once per mandatory chapter, never spent, never bought. They are the only thing a
   Pillar requires. The First Pillar's path is five chapters and holds five seals (`seal_claude_1` to `_5`,
-  `Catalog.FirstPillarSeals`); the story's chapters press them as they are built (four so far, docs/STORY.md).
-  The Second and Third Pillars' paths are planned at three seals each. The Second Pillar asks for the whole
-  First Pillar path; the Third asks for that and the Second's three.
+  `Catalog.FirstPillarSeals`); the story's five chapters press them (docs/STORY.md). The Second and Third
+  Pillars' paths are planned at three seals each. The Second Pillar asks for the whole First Pillar path; the
+  Third asks for that and the Second's three.
+- **Pillar unlocks** are recorded by the story, never bought: pressing the First Pillar path's last seal (Chapter
+  5, "The smooth page") records the Second Pillar's unlock in the same ledger, straight after the seal
+  (`StoryService.Record`, from the lesson's `Tunes`). The ledger refuses it if any of the five seals is missing, so
+  a save can only hold it with the whole path. `LessonTests.TheWholeFirstPillarPathTunesTheSecondPillar` walks the
+  chapters' seals in order and finds it refused before each one and accepted after the last.
 
 No real money, no randomness, no loot.
 

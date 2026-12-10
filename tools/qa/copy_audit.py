@@ -18,7 +18,8 @@ SLOP = re.compile(r"\b(embark|unleash|seamless(ly)?|immersive|delve|elevate|unlo
                   r"breathtaking|stunning|magical|revolutionary|game-?changer|next-?level|dive in|get ready)\b", re.I)
 # Small-caps folio/ledger headings and deliberately shared UI strings (attribution, postcard fallback, overlook cue).
 HEADING_SOURCES = {"code:FieldLedger.cs", "code:PlaceLedger.cs", "code:StreetInspections.cs", "code:StreetInspections.SmoothPages.cs", "code:MenuRoot.cs", "code:OptionsLedger.cs",
-                   "code:StreetInspections.Story.cs", "code:ListeningDesk.cs", "code:FolioReader.cs"}   # slip titles, the Desk's and a folio's headings
+                   "code:StreetInspections.Story.cs", "code:StreetInspections.Saba.cs", "code:StreetInspections.Noor.cs",
+                   "code:ListeningDesk.cs", "code:ListeningDesk.Trace.cs", "code:FolioReader.cs"}   # slip titles, the Desk's and a folio's headings
 SHARED_OK = {
     "The postcard could not be kept on this machine.",
     "An independent personal project; not affiliated with Anthropic, OpenAI or Anomaly. Logos belong to their owners.",

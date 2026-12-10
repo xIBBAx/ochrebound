@@ -7,9 +7,10 @@ using Ochrebound.Core.Story;
 
 namespace Ochrebound.Tests
 {
-    /// <summary>Chapters 2 to 4, "Things that hold weight" (10 Dec 2026), engine-free: the lessons as data, the story as
-    /// one line through four chapters, the arithmetic on each page being the page's own, a visit to the Desk taking up
-    /// whichever chapter the story stands at, and the whole First Pillar path (five seals) tuning the second.</summary>
+    /// <summary>Chapters 2 to 5 (10 Dec 2026), engine-free: the lessons as data, the story as one line through five
+    /// chapters, the arithmetic on each page being the page's own, the smooth page fair to trace (every line has exactly
+    /// one source a careful reader can find), a visit to the Desk taking up whichever chapter the story stands at, and the
+    /// whole First Pillar path (five seals) tuning the second.</summary>
     public class LessonTests
     {
         static StoryLedger Through(IEnumerable<string> beats)
@@ -40,29 +41,46 @@ namespace Ochrebound.Tests
         // ---- the lessons as data ----
 
         [Test]
-        public void EveryLessonIsWellMadeWithOneGuessAndMoreToReadAsTheyGo()
+        public void EveryLessonIsWellMadeAndTheReadingNeverGetsEasier()
         {
             var seals = new HashSet<string>();
             var progress = Catalog.Milestone1();
             foreach (var l in DeskLessons.All)
             {
-                Assert.IsNull(l.Proposal.Validate(), $"Chapter {l.Number}");
-                Assert.That(l.Proposal.Changes.Length, Is.InRange(3, 4), $"Chapter {l.Number}: the Desk's reading is laid out for three or four changes");
-                Assert.That(l.Proposal.Page.Length, Is.LessThanOrEqualTo(5), $"Chapter {l.Number}: a page the vellum holds with its changes");
+                Assert.IsTrue((l.Proposal == null) != (l.Provenance == null), $"Chapter {l.Number}: a page is read one way, pressed or traced");
+                if (l.Proposal != null)
+                {
+                    Assert.IsNull(l.Proposal.Validate(), $"Chapter {l.Number}");
+                    Assert.That(l.Proposal.Changes.Length, Is.InRange(3, 4), $"Chapter {l.Number}: the Desk's reading is laid out for three or four changes");
+                    Assert.That(l.Proposal.Page.Length, Is.LessThanOrEqualTo(5), $"Chapter {l.Number}: a page the vellum holds with its changes");
+                    Assert.IsNotEmpty(l.PageKeptMistake);
+                }
+                else
+                {
+                    Assert.IsNull(l.Provenance.Validate(), $"Chapter {l.Number}");
+                    Assert.That(l.Provenance.Lines.Length, Is.InRange(4, 5), $"Chapter {l.Number}: as many lines as the vellum lays out as rows");
+                    Assert.IsEmpty(l.PageKeptMistake, "a traced page can be traced wrong, never kept wrong");
+                }
                 Assert.IsTrue(seals.Add(l.Seal), "each chapter presses its own seal");
                 CollectionAssert.Contains(progress.Seals.ToList(), l.Seal, "a seal the progress catalog has always held");
                 foreach (var b in new[] { l.Begun, l.Done, l.Closed }) CollectionAssert.Contains(StoryBeats.Line.ToList(), b);
                 Assert.Less(StoryBeats.Line.ToList().IndexOf(l.Begun), StoryBeats.Line.ToList().IndexOf(l.Done));
                 Assert.Less(StoryBeats.Line.ToList().IndexOf(l.Done), StoryBeats.Line.ToList().IndexOf(l.Closed));
                 Assert.That(l.Arrival.Length + l.Handover.Length, Is.GreaterThan(0));
-                Assert.IsNotEmpty(l.PageTrue); Assert.IsNotEmpty(l.PageFalse); Assert.IsNotEmpty(l.PageKeptMistake);
+                Assert.IsNotEmpty(l.PageTrue); Assert.IsNotEmpty(l.PageFalse);
                 Assert.IsNotEmpty(l.Sealed); Assert.IsNotEmpty(l.Coda);
                 StringAssert.StartsWith("Proof-Seal · The First Pillar, ", l.SealTitle);
             }
-            CollectionAssert.AreEqual(new[] { StoryBeats.FirstSeal, StoryBeats.SecondSeal, StoryBeats.ThirdSeal, StoryBeats.FourthSeal }, DeskLessons.All.Select(l => l.Seal));
-            for (int i = 1; i < DeskLessons.All.Length; i++)
-                Assert.GreaterOrEqual(DeskLessons.All[i].Proposal.Changes.Length, DeskLessons.All[i - 1].Proposal.Changes.Length, "the reading never gets easier");
+            CollectionAssert.AreEqual(new[] { StoryBeats.FirstSeal, StoryBeats.SecondSeal, StoryBeats.ThirdSeal, StoryBeats.FourthSeal, StoryBeats.FifthSeal },
+                DeskLessons.All.Select(l => l.Seal));
+            var pressed = DeskLessons.All.Where(l => l.Proposal != null).ToList();
+            for (int i = 1; i < pressed.Count; i++)
+                Assert.GreaterOrEqual(pressed[i].Proposal.Changes.Length, pressed[i - 1].Proposal.Changes.Length, "the reading never gets easier");
             Assert.AreEqual(4, DeskLessons.Four.Proposal.Changes.Length, "Saba's page is the first with four changes");
+            Assert.AreSame(DeskLessons.Five, DeskLessons.All.Last(), "the smooth page ends the First Pillar's path");
+            Assert.GreaterOrEqual(DeskLessons.Five.Provenance.Lines.Length, pressed.Max(l => l.Proposal.Changes.Length),
+                "and has as many lines to decide as any page pressed before it has changes");
+            CollectionAssert.AreEqual(new[] { DeskLessons.Five }, DeskLessons.All.Where(l => l.Tunes != null), "only the path's last seal tunes a Pillar");
             CollectionAssert.Contains(progress.WorldEvents.ToList(), StoryBeats.BridgeBraced, "the braced bridge is a world event the save has always known");
         }
 
@@ -82,7 +100,7 @@ namespace Ochrebound.Tests
         // ---- the story is one line ----
 
         [Test]
-        public void TheStoryIsOneLineThroughFourChapters()
+        public void TheStoryIsOneLineThroughFiveChapters()
         {
             var s = Through(UpTo(StoryBeats.LessonDone));
             Assert.IsFalse(s.TryRecord(StoryBeats.Ch2Asked, out string why), "Hesper asks only once Chapter 1 is done");
@@ -102,6 +120,15 @@ namespace Ochrebound.Tests
             Assert.AreEqual(4, DeskLessons.SealsPressed(s));
             Assert.AreSame(DeskLessons.Four, DeskLessons.LastClosed(s));
             Assert.IsNull(DeskLessons.Current(s), "nothing waiting at the Desk after the fourth chapter is built");
+            Assert.IsFalse(new StoryLedger(s.Ledger.Take(s.Ledger.Count - 1)).TryRecord(StoryBeats.Ch5Asked, out why), "the smooth page comes once the vats are fed, never before");
+            foreach (var b in UpTo(StoryBeats.Ch5Done)) if (!s.Has(b)) Assert.IsTrue(s.TryRecord(b, out why), $"{b}: {why}");
+            Assert.AreEqual(5, DeskLessons.SealsPressed(s));
+            Assert.AreSame(DeskLessons.Five, DeskLessons.LastClosed(s));
+            Assert.IsNull(DeskLessons.Current(s), "the First Pillar's path is whole");
+            var quiet = new DeskSession(s);
+            Assert.AreEqual(DeskSession.Phase.Revisit, quiet.Now);
+            Assert.IsNotNull(quiet.Trace, "a quiet visit after the smooth page sits with the traced page");
+            Assert.IsNull(quiet.Review);
         }
 
         // ---- the pages' arithmetic is the page's own ----
@@ -190,6 +217,126 @@ namespace Ochrebound.Tests
             var r = ReadTrue(DeskLessons.Four);
             r.Strike(System.Array.FindIndex(p.Changes, c => c.Kind == Proposal.Kind.Harmless));
             Assert.AreEqual(Review.Outcome.True, r.Verdict());
+        }
+
+        // ---- the smooth page is fair to trace ----
+
+        /// <summary>The pages a careful reader compares a line with, checked here independently of
+        /// Provenance.Validate: for every line, the sources that hold all of its keys are exactly its own (none at all for
+        /// the line from nowhere), so the answer can always be found by reading, never guessed.</summary>
+        [Test]
+        public void EveryLineOfTheSmoothPageHasExactlyOneSourceACarefulReaderCanFind()
+        {
+            var p = DeskLessons.Five.Provenance;
+            Assert.AreEqual(Provenance.Nowhere, p.Sources.Last().Id);
+            foreach (var line in p.Lines)
+            {
+                var holding = p.Sources.Where(src => line.Keys.All(k => src.Lines.Any(x => x.Contains(k)))).Select(src => src.Id).ToList();
+                if (line.From == Provenance.Nowhere) CollectionAssert.IsEmpty(holding, $"\"{line.Words}\" is in no page they have read");
+                else CollectionAssert.AreEqual(new[] { line.From }, holding, $"\"{line.Words}\" has one source");
+                foreach (var k in line.Keys) StringAssert.Contains(k, line.Words);
+            }
+            // the sources are the very pages the children read, as they came to the Desk
+            CollectionAssert.AreEqual(DeskLessons.Two.Proposal.Page, p.SourceById("hesper").Lines);
+            CollectionAssert.AreEqual(DeskLessons.Three.Proposal.Page, p.SourceById("orrin").Lines);
+            CollectionAssert.AreEqual(DeskLessons.Four.Proposal.Page, p.SourceById("saba").Lines);
+            CollectionAssert.AreEqual(DeskChapter.OrphanPage, p.SourceById("arch").Lines);
+            // "only the Desk's guesses" are the guesses a true reading struck, each lesson's one smooth change
+            var guesses = DeskLessons.All.Where(l => l.Proposal != null)
+                .SelectMany(l => l.Proposal.Changes.Where(c => c.Kind == Proposal.Kind.Smooth).Select(c => c.After)).ToList();
+            CollectionAssert.AreEqual(guesses, p.SourceById("desk").Lines);
+            foreach (var l in DeskLessons.All.Where(x => x.Proposal != null))
+                foreach (var g in guesses) CollectionAssert.DoesNotContain(ReadTrue(l).Result(), g, "no true page in the quarter keeps a guess");
+            // the story's claims: two lines came from what the Desk proposed and the town never kept; one is crossed out from nowhere
+            Assert.AreEqual(2, p.Lines.Count(l => l.From == "desk"));
+            Assert.AreEqual(1, p.Lines.Count(l => l.Crossed));
+            Assert.IsTrue(p.Lines.Single(l => l.Crossed).From == Provenance.Nowhere);
+            StringAssert.Contains("Gloss", p.Lines.Single(l => l.Crossed).Words);
+            Assert.IsFalse(ReadTrue(DeskLessons.Three).Result().Any(x => x.Contains("Hester")), "Orrin's true index spells her Hesper");
+        }
+
+        [Test]
+        public void ATraceIsTrueOnlyWithEverySourceRightAndNamesTheFirstWrongOne()
+        {
+            var p = DeskLessons.Five.Provenance;
+            var t = new Trace(p);
+            Assert.AreEqual(Review.Outcome.Open, t.Verdict());
+            Assert.IsFalse(t.Set(0, "a page nobody has"), "the margin offers only the pages laid out");
+            Assert.IsFalse(t.Set(p.Lines.Length, "arch"));
+            for (int i = 0; i < t.Count; i++) Assert.IsTrue(t.Set(i, p.Lines[i].From));
+            Assert.AreEqual(Review.Outcome.True, t.Verdict());
+            Assert.AreEqual(-1, t.Culprit());
+            Assert.AreEqual(3, t.NotFromTheQuarter("desk"), "two lines only the Desk said, and one from nowhere");
+            // the crossed-out line put down to the Desk is a false note, however close it sounds
+            int crossed = System.Array.FindIndex(p.Lines, l => l.Crossed);
+            t.Set(crossed, "desk");
+            Assert.AreEqual(Review.Outcome.WroteSomethingFalse, t.Verdict());
+            Assert.AreEqual(crossed, t.Culprit());
+            // two wrong notes: the first in page order is the one the page names
+            t.Set(1, "hesper");
+            Assert.AreEqual(1, t.Culprit());
+        }
+
+        [Test]
+        public void ChapterFiveTracesTheSmoothPageToTheFifthSeal()
+        {
+            var s = Through(UpTo(StoryBeats.Ch4Built));
+            Assert.IsNull(DeskLessons.Current(s), "the Desk is quiet until the smooth page is brought");
+            Assert.IsTrue(s.TryRecord(StoryBeats.Ch5Asked, out string why), why);
+            var d = new DeskSession(s);
+            Assert.AreSame(DeskLessons.Five, d.Lesson);
+            Assert.IsNull(d.Review, "nothing to press or strike");
+            Assert.IsNotNull(d.Trace);
+            Run(d);
+            Assert.AreEqual(DeskSession.Phase.Review, d.Now);
+            Assert.IsFalse(d.Submit(), "not laid out with a line left bare");
+            var p = DeskLessons.Five.Provenance;
+            // everything right but the board's line, put down to Hesper's page
+            int board = System.Array.FindIndex(p.Lines, l => l.From == "orrin");
+            for (int i = 0; i < d.Trace.Count; i++) d.Trace.Set(i, i == board ? "hesper" : p.Lines[i].From);
+            Assert.IsTrue(d.Submit());
+            Assert.AreEqual(Review.Outcome.WroteSomethingFalse, d.LastVerdict);
+            Assert.AreSame(DeskLessons.Five.PageFalse[0], d.Current);
+            Assert.IsTrue(d.Next());
+            Assert.AreSame(p.Lines[board].Miss, d.Current, "one of them says what is wrong with that note, and only that one");
+            Run(d);
+            Assert.AreEqual(DeskSession.Phase.Review, d.Now);
+            Assert.AreEqual(2, d.Trace.Readings);
+            Assert.AreEqual(p.Lines[0].From, d.Trace.TracedTo(0), "the notes that held stay where they were written");
+            Assert.AreEqual("hesper", d.Trace.TracedTo(board));
+            d.Trace.Set(board, "orrin");
+            Assert.IsTrue(d.Submit());
+            Assert.AreEqual(Review.Outcome.True, d.LastVerdict);
+            Assert.AreSame(DeskLessons.Five.PageTrue[0], d.Current);
+            Run(d);
+            Assert.AreEqual(DeskSession.Phase.Seal, d.Now);
+            Assert.IsTrue(d.PressSeal());
+            Run(d);
+            Assert.AreEqual(DeskSession.Phase.End, d.Now);
+            CollectionAssert.AreEqual(new[] { StoryBeats.Ch5Desk, StoryBeats.Ch5Lesson, StoryBeats.Ch5Done }, d.Reached);
+            foreach (var b in d.Reached) Assert.IsTrue(s.TryRecord(b, out why), $"{b}: {why}");
+            Assert.AreSame(DeskLessons.Five, DeskLessons.BySealBeat(StoryBeats.Ch5Lesson));
+            Assert.AreEqual(5, DeskLessons.SealsPressed(s));
+        }
+
+        [Test]
+        public void TheSmoothPagesMissLinesEachPointAtTheirOwnLine()
+        {
+            var p = DeskLessons.Five.Provenance;
+            Assert.AreEqual(p.Lines.Length, p.Lines.Select(l => l.Miss.Text).Distinct().Count(), "a different word for each wrong note");
+            foreach (var l in p.Lines) Assert.That(l.Miss.Who, Is.EqualTo(Who.Ishia).Or.EqualTo(Who.Kai), "the siblings say it, never the Desk");
+            // every line's answer can be read without the Miss: it only says again what the pages already show
+            var s = Through(UpTo(StoryBeats.Ch5Asked));
+            for (int wrong = 0; wrong < p.Lines.Length; wrong++)
+            {
+                var d = new DeskSession(new StoryLedger(s.Ledger));
+                Run(d);
+                for (int i = 0; i < d.Trace.Count; i++) d.Trace.Set(i, p.Lines[i].From);
+                d.Trace.Set(wrong, p.Sources.First(x => x.Id != p.Lines[wrong].From).Id);
+                Assert.IsTrue(d.Submit());
+                d.Next();
+                Assert.AreSame(p.Lines[wrong].Miss, d.Current);
+            }
         }
 
         // ---- a visit takes up the chapter the story stands at ----
@@ -290,21 +437,23 @@ namespace Ochrebound.Tests
         {
             var c = Catalog.Milestone1();
             var path = Enumerable.Range(1, Catalog.FirstPillarSeals).Select(i => $"seal_claude_{i}").ToList();
-            CollectionAssert.AreEquivalent(path, c.Pillars["codex"].RequiresSeals, "the second channel asks for the whole First Pillar path");
-            CollectionAssert.IsSubsetOf(DeskLessons.All.Select(l => l.Seal).ToList(), path, "every lesson presses a First Pillar seal");
+            CollectionAssert.AreEquivalent(path, c.Pillars[StoryBeats.SecondPillar].RequiresSeals, "the second channel asks for the whole First Pillar path");
+            CollectionAssert.AreEqual(path, DeskLessons.All.Select(l => l.Seal).ToList(), "the five chapters press the path, in order");
 
+            // as the story keeps it: each seal as its chapter presses it, the Pillar on the last one (StoryService.Record)
             var progress = new Progression(c);
-            Assert.IsFalse(progress.TryRecord(new LedgerEvent(EventKind.PillarUnlocked, "codex"), out _));
             foreach (var l in DeskLessons.All)
-                Assert.IsTrue(progress.TryRecord(new LedgerEvent(EventKind.ProofSealEarned, l.Seal), out string why), why);
-            foreach (var seal in path.Where(x => !progress.State.Seals.Contains(x)).ToList())
             {
-                Assert.IsFalse(progress.TryRecord(new LedgerEvent(EventKind.PillarUnlocked, "codex"), out string early), "not before the path's last chapter");
+                Assert.IsFalse(progress.TryRecord(new LedgerEvent(EventKind.PillarUnlocked, StoryBeats.SecondPillar), out string early), $"not before Chapter {l.Number}'s seal");
                 StringAssert.Contains("Proof-Seals", early);
-                Assert.IsTrue(progress.TryRecord(new LedgerEvent(EventKind.ProofSealEarned, seal), out string why), why);
+                Assert.IsTrue(progress.TryRecord(new LedgerEvent(EventKind.ProofSealEarned, l.Seal), out string why), why);
+                if (l.Tunes != null) Assert.IsTrue(progress.TryRecord(new LedgerEvent(EventKind.PillarUnlocked, l.Tunes), out why), "the path's last seal tunes it: " + why);
             }
-            Assert.IsTrue(progress.TryRecord(new LedgerEvent(EventKind.PillarUnlocked, "codex"), out string w2), "the First Pillar's path is what the second asks for: " + w2);
+            Assert.IsTrue(progress.State.Pillars.Contains(StoryBeats.SecondPillar));
+            Assert.IsFalse(progress.TryRecord(new LedgerEvent(EventKind.PillarUnlocked, StoryBeats.SecondPillar), out string twice), "once");
+            StringAssert.Contains("already", twice);
             Assert.IsFalse(progress.TryRecord(new LedgerEvent(EventKind.PillarUnlocked, "opencode"), out _), "the third waits for the second's path");
+            CollectionAssert.DoesNotContain(progress.UnlockablePillars().ToList(), StoryBeats.SecondPillar);
         }
     }
 }

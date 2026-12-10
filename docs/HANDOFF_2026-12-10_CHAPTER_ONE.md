@@ -1,4 +1,4 @@
-# Handoff: Chapters 1 to 4, The Desk Wakes and Things That Hold Weight (10 Dec 2026)
+# Handoff: Chapters 1 to 5, The Desk Wakes to The Smooth Page (10 Dec 2026)
 
 > **Status:** on the cloud agent's branch ending `/ochrebound-overhaul-m2-plus`, compiled for the editor and for WebGL in the cloud
 > check, Core tests green. **Not yet run in the Unity editor, not built, not deployed.** The live site still serves
@@ -16,7 +16,8 @@
 | `c480490b` | Chapters 2 and 3 playable after it: Hesper's sum and Orrin's index at the Desk, the town building what they got right, seals II and III, `LessonTests` (8), two more `ChapterOneTests`, docs |
 | `e64dbc51` | The High Parapet's lit windows re-picked on the painting (87, none in the sky), brighter, lit from dusk, with warm air over the lit clusters; `VistaWindowTests` |
 | `7a57e53a` | The street's lit windows: every light moved onto its measured window, lit only through the painted opening (glass, lattice, shutter gaps), brighter, lit from dusk, six more windows lit; `StreetWindowTests` |
-| this commit | Chapter 4, "What the gauge kept": Saba's watering at the dye vats, the Desk's first four-change page, seal IV; the First Pillar's path set at five seals; three more `LessonTests`, one more `ChapterOneTests` |
+| `5935261d` | Chapter 4, "What the gauge kept": Saba's watering at the dye vats, the Desk's first four-change page, seal IV; the First Pillar's path set at five seals; three more `LessonTests`, one more `ChapterOneTests` |
+| this commit | Chapter 5, "The smooth page": the Desk's second way of reading (a page traced line by line to its sources), the siblings' first real disagreement, the crossed-out line, seal V and the Second Pillar tuned in the ledger; four more `LessonTests`, one more `ChapterOneTests` |
 
 ### The player-facing change
 
@@ -134,7 +135,7 @@ as much as the glass. Only about half the street's windows were lit at all.
   its box holds a dark opening (8 to 97 % of it); the baked list agrees with the table; the shader loads and reads the
   painting in display values. `LiveStreetTests`' night test now also asks for 6 added windows and 19 shaped ones.
 
-### Chapter 4, What the gauge kept (this commit)
+### Chapter 4, What the gauge kept (`5935261d`)
 
 The last of "Things that hold weight" (docs/STORY.md): a watering schedule Saba can measure.
 
@@ -170,15 +171,61 @@ The last of "Things that hold weight" (docs/STORY.md): a watering schedule Saba 
   needed changes depending on each other, the chapter walked to the fourth seal, and the whole First Pillar path tuning
   the second. `ChapterOneTests.SabaAsksAtTheVatsAndHerSlateKeepsThursdayBlank` walks it in the street.
 
+### Chapter 5, The smooth page (this commit)
+
+The end of the First Pillar's path (docs/STORY.md): a page claiming to be in Noor's hand, dated after the fire.
+
+- **Who brings it.** Once Saba's slate is up, a page comes under the Presshouse door in the night. About 28 s later
+  (unless the children are already at the press) Orrin calls them in, "Come and see what the cat is asleep on.", and a
+  sheet whiter than any in the quarter hangs over the front of Comma's stack, under her. E on the press reads it, E again
+  takes it (`ch5.asked`). At night it is under the cold platen with Orrin's note, "Not mine to read." The hatch's slip
+  points at the press while it waits.
+- **The fight.** On the steps down, Ishia says it is her mother's hand; Kai says every g is the same g, and Noor never
+  wrote the same g twice. "You don't want it to be her." "I want it more than you do. That's why I'm checking it."
+- **The Desk's second way of reading** (`Provenance.cs`, `Trace`; `ListeningDesk.Trace.cs`). No proposal: the page's five
+  lines are the rows, and each is traced to where it came from among the pages the children have read: Hesper's page,
+  Orrin's board, Saba's page 212, the page by the arch, only the Desk's struck guesses, or nowhere they have read. The
+  chosen line opens one page at a time beside it ("Compare it with « ORRIN'S BOARD »", left and right to turn), shown
+  in full so the line can be compared word for word; E writes that page in the margin, in rubric, and the reading moves
+  on to the next bare line. LAY IT OUT sends it once every line has a note. A wrong note comes back struck through, with
+  its line chosen and one of the siblings saying what is wrong with that note only; the others stay as written.
+- **What it shows.** The page is the arch page's first line, notice one from Orrin's board, and two lines only the Desk
+  ever proposed and the children struck (Hester Quill and a 900 kg rating; a Thursday reading of 3): no page in the
+  quarter holds them. "Then something reads this roll as I do. It kept what you struck, and left what you kept." The
+  fifth line, "Finish the Gloss. It was always yours.", is crossed out and comes from nowhere, and copies never keep a
+  crossing-out. The coda asks what a gloss is: "A note in a margin that says where a line came from." "Like the ones we
+  just wrote."
+- **Fair by construction.** Each line carries the words that tie it to its source; `Provenance.Validate` and
+  `LessonTests.EveryLineOfTheSmoothPageHasExactlyOneSourceACarefulReaderCanFind` check that exactly one page holds all of
+  them (none for the crossed line), that the sources are the very pages read in Chapters 1 to 4, and that the Desk's
+  guesses appear in no true page. The answer is always found by reading, never guessed.
+- **The Second Pillar.** Pressing seal V records the fifth First Pillar seal, and with it the progress ledger's first
+  Pillar unlock, the Second Pillar's (`StoryService.Record`, from the lesson's `Tunes`, `StoryBeats.SecondPillar`); the
+  ledger refuses it unless all five seals are kept. When
+  the Desk closes the street hears one shutter of the Octagonal Spire, shut since the fire, bang open and stay open.
+  Orrin pins the traced page on the wall beside his press, next to the notice he already keeps there, and adds "Not
+  ours." under the crossed line. The Field Ledger's tally knows the fifth print.
+- **Drawn in code:** the smooth sheet on Comma's stack (cold, even white with no grain, two rows of identical loops) and
+  the traced page on the press's wall (rubric notes in the margin, the last row struck through, a pin). Both are placed by
+  the painting's own drawings: the "Still" sprites of Comma's book and the press's book, so they follow the builder.
+- **Tests.** `LessonTests` (15): the smooth page's fairness checked independently of `Validate`; a trace true only with
+  every source right, naming the first wrong one; Chapter 5 walked from the page to the fifth seal through a wrong note
+  and back; each wrong note answered by its own line; the story one line through five chapters; the Second Pillar tuned
+  on the path's last seal and only then. `ChapterOneTests.TheSmoothPageIsTracedLineByLineAndTheSpiresShutterOpens` plays
+  it in the street with the arrows and E.
+
 ## Checked in the cloud
 
 | Check | Result |
 | --- | --- |
 | `tools/qa/cloud_check/check.sh`, editor variant | Core, Game, Editor, Tests.EditMode (30 files, with `VistaWindowTests` and `StreetWindowTests`), Tests.PlayMode: 0 errors (1 earlier warning in `WorldSoundscape.cs`) |
 | Same, WebGL variant | Core, Game: 0 errors, 0 warnings |
-| Core tests on .NET 8 | 109 / 109 passed (98 before Chapter 2, plus `LessonTests`' 11) |
+| Core tests on .NET 8 | 113 / 113 passed (98 before Chapter 2, plus `LessonTests`' 15) |
 | Economy exploration (`EveryReachableEconomyStateKeepsEveryPillarReachable`) | 106,496 reachable states with the First Pillar at five seals, every invariant held |
 | Saba's page, cans and slate over the painting (Python, the sprites drawn as the C# draws them, at the painting's scale) | On the drying frame's post and in front of the red vat; the can reads as a watering can, the slate as chalk |
+| The smooth sheet and the traced page over Comma's and the press's books (Python, the same drawing and placement) | The sheet hangs over the stack's front edge clear of the cat; the traced page sits on the dark boards beside Orrin's notice |
+| The Desk's tracing page laid out with the real Cormorant faces (Python, every line chosen with every source shown) | Tallest case 530 of the vellum's 690 units; the margin notes clear of the lines |
+| Glyphs of every new line against the four serif atlases | All present (« and » included) |
 | `copy_audit.py` | 0 findings |
 | `docs_media_audit.py` | All passed, 0 em dashes, meta pairing clean |
 | Vista windows against the painting (Python, the same test as `VistaWindowTests`) | 87 / 87 on paint; the old list: 5 of 55 in the sky |
@@ -215,6 +262,11 @@ The last of "Things that hold weight" (docs/STORY.md): a watering schedule Saba 
    drying frame's middle post (x 40.55), that the cans stand on the paving in front of the red vat and the slate on the
    post, and that the vats' E cue (1.56 m over the paving) clears the children's heads. Check the Desk's four-change page
    at 1280x720 and UI scale 1.3 with a "where from" open: the send line must stay on the vellum.
+10. **The smooth page has only been seen simulated.** By day, the white sheet must show over the front of Comma's stack
+    and under her tail when it slips (it is drawn at her still drawing's order, just in front of it); it goes with her
+    stack at night. The traced page must sit on the wall beside Orrin's notice, above his shoulder. The tracing page
+    needs the same checks as the Desk (1280x720, UI scale 1.3), plus the mouse on « and », and the Spire's news slip
+    after the Desk closes.
 
 ## Local steps (only when the owner asks)
 
@@ -236,7 +288,7 @@ tools/unity.sh test edit
 tools/unity.sh test play
 ```
 
-The PlayMode run includes `ChapterOneTests` (8) and `LiveStreetTests` (43). Any failure prints its name and message.
+The PlayMode run includes `ChapterOneTests` (9) and `LiveStreetTests` (43). Any failure prints its name and message.
 
 Play it once by hand in the editor from the title: STORY, Begin. Then a desktop build with a jump, to see a later beat
 without walking to it:
@@ -272,7 +324,8 @@ CLOUDFLARE_ACCOUNT_ID=<your-account-id> npx --yes wrangler@4 deploy --config wra
 ## What comes next in the story
 
 A lesson is now data in `DeskLessons.cs`: a `Proposal` (a page and its changes, each with a kind, a why and a
-where-from), its beats and its lines. Chapters 2 to 4 are built that way. Chapter 5, "The smooth page", ends the First
-Pillar's path: a page in Noor's hand dated after the fire, traced line by line to where each came from, and the
-crossed-out line that no copy should have kept. Its seal is the fifth, the one the Second Pillar waits for. The Last Hour's remaining pages are meant for later chapters' places; the four in the
+where-from) or a `Provenance` (a page to trace, its sources and the words tying each line to one), its beats and its
+lines. Chapters 1 to 5 are built, and the First Pillar's path is whole. Chapters 6 to 9 open the Second Pillar's channel
+(the Octagonal Spire, now tuned in the ledger) and then the Third's: the same Desk, another maker's tool, and the
+lesson that different tools solve the same task differently and every one of them needs checking. The Last Hour's remaining pages are meant for later chapters' places; the four in the
 quarter end on Kai's "Then the rest of the hour isn't down here."

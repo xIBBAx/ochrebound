@@ -75,9 +75,23 @@ namespace Ochrebound.Core.Story
         /// <summary>The cans carried up to the dye beds, and Saba's slate chalked on the post with Thursday kept blank.</summary>
         public const string Ch4Built = "ch4.built";
 
+        // ---- Chapter 5, "The smooth page" (the end of the First Pillar's path) ----
+
+        /// <summary>Orrin called them to the press: Comma asleep on a smooth page in Noor's hand, dated after the fire.</summary>
+        public const string Ch5Asked = "ch5.asked";
+        /// <summary>Down the hatch with it, not speaking.</summary>
+        public const string Ch5Desk = "ch5.desk";
+        /// <summary>Every line traced to where it came from: the fifth Proof-Seal, and the Second Pillar tuned.</summary>
+        public const string Ch5Lesson = "ch5.lesson";
+        /// <summary>What a gloss is, read: Chapter 5 is done.</summary>
+        public const string Ch5Done = "ch5.done";
+
         public const string SecondSeal = "seal_claude_2";
         public const string ThirdSeal = "seal_claude_3";
         public const string FourthSeal = "seal_claude_4";
+        public const string FifthSeal = "seal_claude_5";
+        /// <summary>The progress catalog's Second Pillar, tuned by the First Pillar's whole path.</summary>
+        public const string SecondPillar = "codex";
         /// <summary>The progress catalog's world event the braced bridge applies (it has been in Catalog.Milestone1 since M1).</summary>
         public const string BridgeBraced = "bridge.handrails_braced";
 
@@ -87,6 +101,7 @@ namespace Ochrebound.Core.Story
             Ch2Asked, Ch2Desk, Ch2Lesson, Ch2Done, Ch2Built,
             Ch3Asked, Ch3Desk, Ch3Lesson, Ch3Done, Ch3Built,
             Ch4Asked, Ch4Desk, Ch4Lesson, Ch4Done, Ch4Built,
+            Ch5Asked, Ch5Desk, Ch5Lesson, Ch5Done,
         };
         /// <summary>The story's beats in the only order they can happen. Folios come any time after Chapter 1.</summary>
         public static System.Collections.Generic.IReadOnlyList<string> Line => Ordered;

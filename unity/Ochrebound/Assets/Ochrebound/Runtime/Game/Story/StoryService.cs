@@ -119,13 +119,15 @@ namespace Ochrebound.Game.Story
             Debug.Log($"[Ochrebound] story: {beat}{(Sandbox ? " (memory only)" : "")}");
             var sealed_ = DeskLessons.BySealBeat(beat);
             if (sealed_ != null) Keep(new LedgerEvent(EventKind.ProofSealEarned, sealed_.Seal), $"Proof-Seal {sealed_.Number}");
+            // the last seal of the First Pillar's path tunes the Second Pillar (the ledger refuses it if any seal is missing)
+            if (sealed_?.Tunes != null) Keep(new LedgerEvent(EventKind.PillarUnlocked, sealed_.Tunes), "the Second Pillar, tuned");
             if (beat == StoryBeats.Ch2Built) Keep(new LedgerEvent(EventKind.WorldEvent, StoryBeats.BridgeBraced), "the braced bridge");
             Recorded?.Invoke(beat);
             return true;
         }
 
-        /// <summary>What the story hands the progress save: a lesson's Proof-Seal, the town's braced bridge (never from a
-        /// sandbox; a line already kept is simply kept).</summary>
+        /// <summary>What the story hands the progress save: a lesson's Proof-Seal, the town's braced bridge, the Second
+        /// Pillar once the First Pillar's path is whole (never from a sandbox; a line already kept is simply kept).</summary>
         static void Keep(LedgerEvent e, string what)
         {
             if (Sandbox) return;
