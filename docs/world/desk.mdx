@@ -1,0 +1,81 @@
+---
+title: "The Listening Desk"
+description: "Chapter 1, The Desk Wakes: the hatch beside the press, the desk under it that answers, its first lesson and the Last Hour's folded pages."
+---
+
+Under the Presshouse, eleven steps down, Noor and Idris Sahar built a desk of brass and vellum over the Seam. For three years nobody wrote at it. In Chapter 1 their children do, and something on the other page writes back.
+
+## Finding the hatch
+
+The way down is the end of the prologue. Read each true line at its own place, check the three smooth pages against them, and a fourth page comes down by the Walled-Up Arch: one in Noor's hand, with no original anywhere in the quarter. Read it, and far back along the street the press gives one indignant yowl. Comma has gone.
+
+Beside the press a hatch in the paving now stands propped open. Lamplight comes up out of it, brighter after dark. Press <kbd>E</kbd> to read it and <kbd>E</kbd> again to go down.
+
+From the title page, **STORY** takes the prologue as read: the street opens at the hatch and the Desk opens a breath later. Its word says where you are: *Begin*, then *Continue*, then *Return to the Desk*. **WANDER** reaches the same hatch the slow way.
+
+## The Desk
+
+The cellar is lit by one lamp. The Desk is a long roll of warm vellum between brass rollers, and Comma is asleep on the top roller. A brass plate on the frame carries a line in their father's hand, and it lights up once it is read:
+
+> *If it answers, ask it why. Then check.*
+
+What the siblings type goes up the vellum after their name. What comes back is inked up through the vellum, one line at a time, in a deep violet-black that is neither the margin's brown nor the rubric's red. It says what it is in four short lines: a tool on the other page that reads what they write, suggests changes, changes nothing itself until someone says yes, and can be wrong.
+
+<kbd>E</kbd>, <kbd>Enter</kbd>, <kbd>Space</kbd>, a click or the pad's South button finishes the line being written or goes on to the next. <kbd>Esc</kbd>, <kbd>Backspace</kbd> or the pad's East button climbs back up at any moment, and the next visit picks up where the story stands.
+
+## The first lesson
+
+Kai feeds in his copy of Hesper's chalk marks for the Shared Bridge: forty planks, plank 17 crossed as cracked, and a total of forty ringing true. The Desk proposes three changes, and the page turns into a reading:
+
+| The change | Ask where it comes from |
+| :--- | :--- |
+| `Planks 1-16` written as `Planks 1 to 16` | *A habit of mine, not a fact about the bridge. Take it or leave it.* |
+| Plank 17's cross turned into a tick | *Nothing you wrote. A guess from the pattern of the others. Hesper's chalk would know; I don't.* |
+| The total corrected from 40 to 39 | *Your own page, the three lines above it. Count them.* |
+
+For each change: **ask where it comes from**, then **press** it or **strike** it. Arrow keys or the pad's d-pad choose; <kbd>E</kbd> does the chosen thing. When every change is decided, **send it back**.
+
+<AccordionGroup>
+  <Accordion title="What comes back">
+    The page comes back with only what was pressed. Press the guess and plank 17 is written down as sound, with Hesper's cross still under it in chalk: the Desk says it made the change because it was pressed, and asks to read it again. Strike the correction and Kai's arithmetic stays wrong. Either way, what was already asked stays answered. The page is true when the guess is struck and the total pressed. The harmless change can go either way.
+  </Accordion>
+  <Accordion title="The first Proof-Seal">
+    When the page comes back true, hold <kbd>E</kbd> (or the mouse, or the pad's South button). A ring fills around the seal, and when it closes the print goes into the vellum hard enough to shake the Desk. The first Proof-Seal is kept in the progress ledger for good; a second visit never presses it twice.
+  </Accordion>
+  <Accordion title="The page with no original">
+    With the seal pressed, Ishia types the words of the page in her mother's hand. The Desk answers that it can't see hands and can check none of it. Then it points at the one thing they told it themselves: copies never keep crossings-out, so someone made sure that line came through.
+  </Accordion>
+</AccordionGroup>
+
+Back up in the street, Comma is on the press again as if she had never left it.
+
+## The Last Hour
+
+After the chapter, four folded pages lie in the quarter, each where Idris would have left one: low, and folded in four. One shows only by day and one only at night.
+
+| Where | When |
+| :--- | :--- |
+| Wedged between two stones of the well's lip | Any hour |
+| Under the first tread of the dye-makers' stair | By day |
+| In the crack of the banked smithy door | At night |
+| Under a loose cobble looking out at the Eastern Scar | Any hour |
+
+Each page unfolds into what their parents wrote in the last hour before the fire, in their own hands and with the time in red. Whichever one is found first is always the last thing written, at two minutes to midnight. Every one after is earlier. Ishia and Kai say one thing each about every page, and once all four are read, a little more.
+
+## In the Field Ledger
+
+From the first seal, the Field Ledger (<kbd>L</kbd>) gains a third page, **The Last Hour**. It holds the Proof-Seal with its line, the Desk, the page with no original, and every folio found so far, in the order it was found. <kbd>Tab</kbd> turns to it.
+
+## For builders
+
+<AccordionGroup>
+  <Accordion title="Where the chapter lives">
+    The story is engine-free and tested on its own: `Runtime/Core/Story/` holds the chapter's beats (`StoryLedger.cs`), the lesson as a proposal with its review and verdict (`DeskLesson.cs`) and every line of the chapter (`DeskChapter.cs`). The game draws it: `Runtime/Game/Story/` holds `StoryService` (the story's own save, `story.ochre`, apart from `progress.ochre`), `ListeningDesk` and `FolioReader`, and `StreetInspections.Story.cs` puts the hatch and the folded pages in the street.
+  </Accordion>
+  <Accordion title="Jumping to a beat">
+    A desktop build takes `-ochre-story BEAT` (or `fresh`), with beats `smooth.all`, `orphan.read`, `ch1.hatch`, `ch1.desk`, `ch1.lesson`, `ch1.done` and `folio.well` style ids. The jump is memory only and never writes a save. On the web the same jump is `?ochre-story=ch1.hatch`, honoured only on a local or QA page; the public site strips it.
+  </Accordion>
+  <Accordion title="Tests">
+    `StoryTests` (EditMode) prove the chapter's order, the verdicts and the folios read backwards. `ChapterOneTests` (PlayMode) play the chapter in the live street with simulated keys: the hatch opening, the whole lesson with a wrong reading and then a true one, the seal held down, Esc never pausing the street, the folios at their hours, and the title's STORY going straight down the hatch. Every one runs on a sandboxed story and checks that the player's saves are untouched.
+  </Accordion>
+</AccordionGroup>

@@ -1,0 +1,339 @@
+using System.Collections;
+using System.IO;
+using System.Reflection;
+using NUnit.Framework;
+using Ochrebound.Core.Settings;
+using Ochrebound.Core.Story;
+using Ochrebound.Game;
+using Ochrebound.Game.Menu;
+using Ochrebound.Game.Story;
+using Ochrebound.Game.World;
+using UnityEngine;
+using UnityEngine.InputSystem;
+using UnityEngine.SceneManagement;
+using UnityEngine.TestTools;
+
+namespace Ochrebound.Tests
+{
+    /// <summary>
+    /// Chapter 1, "The Desk wakes" (10 Dec 2026), played in the live street (HeroFrame_OldQuarter) with simulated keys at a
+    /// fixed 1/60 s step: the hatch opening when the page in Noor's hand is read, the Listening Desk's whole lesson (a
+    /// wrong reading, then a true one, then the Proof-Seal held down), Comma's going and coming back, the Last Hour's
+    /// folios read backwards, and the title's STORY going straight down the hatch. Every test runs on a sandboxed story
+    /// (memory only, no Proof-Seal written): the player's progress save and story save are checked untouched at the end.
+    /// Run: tests-run PlayMode, testClass Ochrebound.Tests.ChapterOneTests.
+    /// </summary>
+    public class ChapterOneTests : InputTestFixture
+    {
+        const string StreetPath = "Assets/Ochrebound/Scenes/HeroFrame_OldQuarter.unity";
+        Keyboard kb;
+        string savedSettings; bool hadSettings; string settingsFile; bool hadSettingsFile;
+        string progressPath, storyPath;
+        bool hadProgress, hadStory;
+        System.DateTime progressTime, storyTime;
+
+        public override void Setup()
+        {
+            base.Setup();
+            kb = InputSystem.AddDevice<Keyboard>();
+            GameControls.Fresh();
+            Time.captureDeltaTime = 1f / 60f;
+            hadSettings = PlayerPrefs.HasKey("ochre.settings"); savedSettings = PlayerPrefs.GetString("ochre.settings", "");
+            hadSettingsFile = File.Exists(SettingsService.FilePath);
+            settingsFile = hadSettingsFile ? File.ReadAllText(SettingsService.FilePath) : null;
+            SettingsService.Preview(s => { s.SunHour = GameSettings.SunAfternoon; s.HourFromClock = false; s.ReducedMotion = false; });
+            progressPath = Path.Combine(Application.persistentDataPath, "progress.ochre");
+            storyPath = Path.Combine(Application.persistentDataPath, "story.ochre");
+            hadProgress = File.Exists(progressPath); progressTime = hadProgress ? File.GetLastWriteTimeUtc(progressPath) : default;
+            hadStory = File.Exists(storyPath); storyTime = hadStory ? File.GetLastWriteTimeUtc(storyPath) : default;
+            StoryService.Sandboxed();
+        }
+
+        public override void TearDown()
+        {
+            if (MenuRoot.Instance != null) Object.DestroyImmediate(MenuRoot.Instance.gameObject);
+            if (ListeningDesk.Instance != null) Object.DestroyImmediate(ListeningDesk.Instance.gameObject);
+            if (FolioReader.Instance != null) Object.DestroyImmediate(FolioReader.Instance.gameObject);
+            StoryService.Sandboxed();
+            CommaCat.Presence = 1f;
+            foreach (var n in FieldLedger.Notes) n.Seen = false;
+            Time.captureDeltaTime = 0f; Time.timeScale = 1f; AudioListener.pause = false;
+            if (hadSettings) PlayerPrefs.SetString("ochre.settings", savedSettings); else PlayerPrefs.DeleteKey("ochre.settings");
+            if (hadSettingsFile) File.WriteAllText(SettingsService.FilePath, settingsFile);
+            else if (File.Exists(SettingsService.FilePath)) File.Delete(SettingsService.FilePath);
+            PlayerPrefs.Save(); SettingsService.Load(); SettingsService.Apply();
+            base.TearDown();
+        }
+
+        // ---------------------------------------------------------------- helpers
+
+        static IEnumerator Frames(int n) { for (int i = 0; i < n; i++) yield return null; }
+
+        /// <summary>Real seconds (the Desk and the reader run on unscaled time), at most a few hundred frames.</summary>
+        static IEnumerator Seconds(float s) { for (float k = 0f; k < s; k += Time.unscaledDeltaTime) yield return null; }
+
+        IEnumerator Tap(UnityEngine.InputSystem.Controls.ButtonControl key)
+        {
+            Press(key, queueEventOnly: true); yield return null; yield return null;
+            Release(key, queueEventOnly: true); yield return null;
+        }
+
+        static IEnumerator Street(float ishiaX)
+        {
+#if UNITY_EDITOR
+            UnityEditor.SceneManagement.EditorSceneManager.LoadSceneInPlayMode(StreetPath, new LoadSceneParameters(LoadSceneMode.Single));
+#else
+            SceneManager.LoadScene(MenuRoot.StreetScene);
+#endif
+            yield return null; yield return null;
+            Assert.That(SceneManager.GetActiveScene().name, Is.EqualTo(MenuRoot.StreetScene), "the live street");
+            var (ishia, kai) = Kids();
+            ishia.Teleport(new Vector2(ishiaX, Ground(ishiaX, ishia)));
+            kai.Teleport(new Vector2(ishiaX - 1.1f, Ground(ishiaX - 1.1f, kai)));
+            yield return Frames(150);
+        }
+
+        static float Ground(float x, PlatformerController body)
+        {
+            var hit = Physics2D.Raycast(new Vector2(x, 9f), Vector2.down, 20f, body.WorldMask);
+            Assert.That(hit.collider, Is.Not.Null, $"there is ground under x {x}");
+            return hit.point.y;
+        }
+
+        static (PlatformerController ishia, PlatformerController kai) Kids()
+        {
+            PlatformerController i = null, k = null;
+            foreach (var pc in Object.FindObjectsByType<PlatformerController>()) { if (pc.GetComponent<Companion>() == null) i = pc; else k = pc; }
+            Assert.That(i, Is.Not.Null, "Ishia is in the street"); Assert.That(k, Is.Not.Null, "Kai is in the street");
+            return (i, k);
+        }
+
+        static IEnumerator Stand(float x)
+        {
+            var (ishia, kai) = Kids();
+            ishia.Teleport(new Vector2(x, Ground(x, ishia)));
+            kai.Teleport(new Vector2(x - 1.1f, Ground(x - 1.1f, kai)));
+            yield return Frames(60);
+        }
+
+        /// <summary>E until the Desk reaches a phase (each E finishes the line being written, or goes on to the next).</summary>
+        IEnumerator DeskTo(DeskSession.Phase phase, int most = 90)
+        {
+            for (int i = 0; i < most && ListeningDesk.Session.Now != phase; i++) yield return Tap(kb.eKey);
+            Assert.That(ListeningDesk.Session.Now, Is.EqualTo(phase), $"the Desk reaches {phase}");
+        }
+
+        void SavesUntouched()
+        {
+            Assert.That(File.Exists(progressPath), Is.EqualTo(hadProgress), "the player's progress save is neither made nor removed");
+            if (hadProgress) Assert.That(File.GetLastWriteTimeUtc(progressPath), Is.EqualTo(progressTime), "the player's progress save is never written");
+            Assert.That(File.Exists(storyPath), Is.EqualTo(hadStory), "no story save is made by the editor or a test");
+            if (hadStory) Assert.That(File.GetLastWriteTimeUtc(storyPath), Is.EqualTo(storyTime), "the story save is never written");
+        }
+
+        // ---------------------------------------------------------------- tests
+
+        /// <summary>The prologue's last page read, and far back along the street the press is empty: Comma has found the hatch.</summary>
+        [UnityTest]
+        public IEnumerator ReadingNoorsPageOpensTheHatchAndCommaGoesDown()
+        {
+            yield return Street(50f);
+            var insp = StreetInspections.Instance;
+            Assert.That(insp, Is.Not.Null, "StreetInspections boots on the live street");
+            Assert.That(StreetInspections.HatchShown, Is.False, "no hatch before the story reaches it");
+            Assert.That(CommaCat.Presence, Is.EqualTo(1f), "Comma is on her stack");
+            Assert.That(insp.FolioSite("well").Hidden, Is.True, "no folio before the chapter is done");
+
+            StoryService.JumpTo(StoryBeats.SmoothAll);                  // the three copies checked (the watcher's own beat)
+            yield return Frames(10);
+            Assert.That(StreetInspections.SmoothChecked, Is.EqualTo(StreetInspections.SmoothTotal), "the street shows the pages checked");
+            Assert.That(StreetInspections.OrphanHere, Is.True, "and the page in Noor's hand lies by the arch");
+            var orphan = insp.Sites.Find(x => x.Orphan);
+            insp.Inspect(orphan);
+            yield return Frames(5);
+            Assert.That(StoryService.Has(StoryBeats.OrphanRead), Is.True, "reading it is a beat");
+            Assert.That(StoryService.Has(StoryBeats.HatchOpen), Is.True, "and the hatch opens with it");
+            yield return Frames(60);
+            Assert.That(CommaCat.Presence, Is.LessThan(0.01f), "Comma is gone from the press");
+
+            yield return Stand(44f);                                    // walked off: the slip closes, the news comes
+            for (int i = 0; i < 240 && StreetInspections.Showing != "news"; i++) yield return null;
+            Assert.That(StreetInspections.Showing, Is.EqualTo("news"), "one indignant yowl from the press, back along the street");
+
+            yield return Stand(StreetInspections.HatchX - 0.5f);
+            Assert.That(StreetInspections.HatchShown, Is.True, "beside the press, the hatch stands open");
+            var press = insp.Sites.Find(x => x.Id == "press");
+            insp.Inspect(press); yield return Frames(5);
+            Assert.That(StreetInspections.Showing, Is.EqualTo("press"));
+            SavesUntouched();
+        }
+
+        /// <summary>The whole lesson at the Desk with the keys: a reading that writes the guess down, a true one, the seal
+        /// held down, the page in Noor's hand, and back up into the street where Comma is home again.</summary>
+        [UnityTest]
+        public IEnumerator TheDeskTeachesPressWhatYouCanCheckAndTheFirstSealGoesDown()
+        {
+            StoryService.Sandboxed(StoryBeats.HatchOpen);
+            yield return Street(4.46f);
+            Assert.That(StreetInspections.HatchShown, Is.True, "the street opens with the hatch where the story left it");
+            Assert.That(CommaCat.Presence, Is.LessThan(0.01f), "Comma is already down there");
+            yield return Stand(StreetInspections.HatchX);
+            yield return Tap(kb.eKey); yield return Frames(10);
+            Assert.That(StreetInspections.Showing, Is.EqualTo("hatch"), "E reads the hatch");
+            yield return Tap(kb.eKey); yield return Frames(5);
+            Assert.That(ListeningDesk.IsOpen, Is.True, "E again goes down to the Desk");
+            Assert.That(MenuRoot.Blocking, Is.True, "the street holds still under the Desk");
+            Assert.That(PlayerInput2D.Blocked, Is.True, "the children's controls are held");
+            Assert.That(StoryService.Has(StoryBeats.DeskFound), Is.True, "finding the Desk is a beat");
+            Assert.That(ListeningDesk.Session.Now, Is.EqualTo(DeskSession.Phase.Arrival));
+            yield return Seconds(0.4f);
+
+            yield return DeskTo(DeskSession.Phase.Review);
+            var review = ListeningDesk.Session.Review;
+            Assert.That(review.Count, Is.EqualTo(3), "Kai's tally: three proposed changes");
+
+            // the first reading: everything asked about and everything pressed, the guess included
+            for (int row = 0; row < 3; row++)
+            {
+                Assert.That(ListeningDesk.ChosenRow, Is.EqualTo(row), "the next change to decide is chosen");
+                yield return Tap(kb.eKey);                              // ask where from
+                Assert.That(review.Asked(row), Is.True, "asking says where it comes from");
+                Assert.That(review.MarkOf(row), Is.EqualTo(Review.Mark.Unread), "and decides nothing");
+                yield return Tap(kb.rightArrowKey);
+                yield return Tap(kb.eKey);                              // press
+                Assert.That(review.MarkOf(row), Is.EqualTo(Review.Mark.Pressed));
+            }
+            Assert.That(ListeningDesk.ChosenRow, Is.EqualTo(3), "with every change decided, SEND IT BACK is chosen");
+            yield return Tap(kb.eKey);
+            Assert.That(ListeningDesk.Session.Now, Is.EqualTo(DeskSession.Phase.Answer));
+            Assert.That(ListeningDesk.Session.LastVerdict, Is.EqualTo(Review.Outcome.WroteSomethingFalse), "the guess about plank 17 went into the page");
+            Assert.That(StoryService.Has(StoryBeats.LessonDone), Is.False, "no seal for a page with a guess in it");
+
+            yield return DeskTo(DeskSession.Phase.Review);
+            Assert.That(review.Readings, Is.EqualTo(2), "read again, nothing lost");
+            Assert.That(review.AskedCount, Is.EqualTo(3), "what was asked is still answered");
+            // the second reading: tidy pressed, the guess struck, the total pressed
+            yield return Tap(kb.rightArrowKey); yield return Tap(kb.eKey);                                       // press tidy
+            yield return Tap(kb.rightArrowKey); yield return Tap(kb.rightArrowKey); yield return Tap(kb.eKey);  // strike plank 17
+            yield return Tap(kb.rightArrowKey); yield return Tap(kb.eKey);                                       // press the total
+            Assert.That(review.MarkOf(1), Is.EqualTo(Review.Mark.Struck), "plank 17 struck");
+            Assert.That(review.Verdict(), Is.EqualTo(Review.Outcome.True));
+            yield return Tap(kb.eKey);                                                                           // send it back
+            Assert.That(ListeningDesk.Session.LastVerdict, Is.EqualTo(Review.Outcome.True), "the page came back true");
+
+            yield return DeskTo(DeskSession.Phase.Seal);
+            yield return Frames(5);
+            Press(kb.eKey);                                             // held down until the print goes in
+            for (float k = 0f; k < 3f && !ListeningDesk.Session.SealPressed; k += Time.unscaledDeltaTime) yield return null;
+            Release(kb.eKey);
+            Assert.That(ListeningDesk.Session.SealPressed, Is.True, "holding E presses the Proof-Seal");
+            Assert.That(StoryService.Has(StoryBeats.LessonDone), Is.True, "the lesson is a beat");
+            yield return Seconds(1f);
+
+            yield return DeskTo(DeskSession.Phase.End, 120);
+            Assert.That(StoryService.Has(StoryBeats.ChapterDone), Is.True, "the page in Noor's hand asked about: the chapter is done");
+            yield return Tap(kb.eKey);
+            Assert.That(ListeningDesk.IsOpen, Is.False, "E climbs back up");
+            yield return Frames(60);
+            Assert.That(CommaCat.Presence, Is.GreaterThan(0.99f), "Comma is back on the press");
+            for (int i = 0; i < 240 && StreetInspections.Showing != "news"; i++) yield return null;
+            Assert.That(StreetInspections.Showing, Is.EqualTo("news"), "and the street says so");
+            Assert.That(MenuRoot.Blocking, Is.False);
+            SavesUntouched();
+        }
+
+        /// <summary>Esc climbs back up at any moment, never opens the pause with the same key, and the next visit picks up
+        /// where the story stands.</summary>
+        [UnityTest]
+        public IEnumerator EscClimbsBackUpAndTheNextVisitPicksUpWhereItStands()
+        {
+            StoryService.Sandboxed(StoryBeats.HatchOpen);
+            yield return Street(4.46f);
+            typeof(MenuRoot).GetMethod("Boot", BindingFlags.Static | BindingFlags.NonPublic).Invoke(null, null);
+            yield return Frames(10);
+            // straight past the title, as a -ochre-spawn start would be: the menu is there, its page is down
+            if (MenuRoot.Blocking) MenuRoot.Instance.PageMode("wander");
+            for (float k = 0f; k < 4f && MenuRoot.Blocking; k += Time.unscaledDeltaTime) yield return null;
+            Assert.That(MenuRoot.Blocking, Is.False, "the street is in play");
+            yield return Stand(StreetInspections.HatchX);
+            ListeningDesk.Descend();
+            yield return Seconds(0.4f);
+            yield return Tap(kb.eKey);
+            yield return Tap(kb.escapeKey); yield return Frames(10);
+            Assert.That(ListeningDesk.IsOpen, Is.False, "Esc climbs back up");
+            Assert.That(Time.timeScale, Is.EqualTo(1f), "and the same Esc never pauses the street");
+            Assert.That(MenuRoot.Blocking, Is.False, "no page is up");
+            Assert.That(StoryService.Has(StoryBeats.DeskFound), Is.True, "the Desk stays found");
+            yield return Seconds(0.5f);
+            ListeningDesk.Descend();
+            Assert.That(ListeningDesk.Session.Now, Is.EqualTo(DeskSession.Phase.Handover), "back down, the tally is fed in again");
+            ListeningDesk.Instance.Close();
+            yield return Frames(30);
+            SavesUntouched();
+        }
+
+        /// <summary>After the chapter, the folded pages of the Last Hour: the first one found is always 11.58, whichever it is,
+        /// and each one after is earlier; the forge's shows only at night.</summary>
+        [UnityTest]
+        public IEnumerator TheLastHourIsReadBackwardsWhereverItIsFound()
+        {
+            StoryService.Sandboxed(StoryBeats.ChapterDone);
+            yield return Street(LastHour.PlaceById("scar").X);
+            var insp = StreetInspections.Instance;
+            yield return Frames(30);
+            Assert.That(CommaCat.Presence, Is.EqualTo(1f), "after the chapter Comma is home");
+            var scar = insp.FolioSite("scar");
+            Assert.That(scar.Hidden, Is.False, "a folded page lies where the street looks out at the Scar");
+            Assert.That(insp.FolioSite("forge").Hidden, Is.True, "the smithy's shows only by lantern light");
+            yield return Stand(scar.X);
+            yield return Tap(kb.eKey); yield return Frames(10);
+            Assert.That(StreetInspections.Showing, Is.EqualTo("folio_scar"), "E reads how it lies");
+            yield return Tap(kb.eKey); yield return Frames(5);
+            Assert.That(FolioReader.IsOpen, Is.True, "E again unfolds it");
+            Assert.That(FolioReader.Showing.Time, Is.EqualTo("11.58"), "the first found is the last thing they wrote");
+            Assert.That(scar.Hidden, Is.True, "picked up");
+            yield return Seconds(0.4f);
+            yield return Tap(kb.eKey); yield return Tap(kb.eKey); yield return Frames(30);
+            Assert.That(FolioReader.IsOpen, Is.False, "E finishes the writing, then folds it away");
+
+            var well = insp.FolioSite("well");
+            Assert.That(insp.ReadFolio(well), Is.True);
+            Assert.That(FolioReader.Showing.Time, Is.EqualTo("11.40"), "the next is earlier, wherever it was");
+            FolioReader.Instance.Close();
+            yield return Frames(30);
+            CollectionAssert.AreEqual(new[] { "scar", "well" }, StoryService.Story.FoliosFound());
+
+            SettingsService.Preview(s => s.SunHour = GameSettings.SunNight);
+            for (int i = 0; i < 600 && SceneLighting.Night < 0.6f; i++) yield return null;
+            yield return Stand(LastHour.PlaceById("forge").X);
+            yield return Frames(30);
+            Assert.That(insp.FolioSite("forge").Hidden, Is.False, "at night something pale shows in the smithy door");
+            SavesUntouched();
+        }
+
+        /// <summary>The title's STORY: Chapter 1 begins at the hatch, the Listening Desk opening as the gold lifts.</summary>
+        [UnityTest]
+        public IEnumerator TheTitlesStoryGoesStraightDownTheHatch()
+        {
+            yield return Street(30f);
+            typeof(MenuRoot).GetMethod("Boot", BindingFlags.Static | BindingFlags.NonPublic).Invoke(null, null);
+            Assert.That(MenuRoot.Instance, Is.Not.Null, "the menu boots over the street");
+            yield return Frames(30);
+            yield return Tap(kb.upArrowKey);                            // from WANDER up to STORY
+            yield return Tap(kb.enterKey);                              // the Story leaf
+            yield return Frames(20);
+            yield return Tap(kb.enterKey);                              // Chapter 1: Begin
+            for (float k = 0f; k < 14f && !ListeningDesk.IsOpen; k += Time.unscaledDeltaTime) yield return null;
+            Assert.That(ListeningDesk.IsOpen, Is.True, "the Desk opens once the children are in the street");
+            Assert.That(StoryService.Has(StoryBeats.HatchOpen), Is.True, "the prologue is taken as read");
+            Assert.That(StoryService.Has(StoryBeats.DeskFound), Is.True);
+            Assert.That(Mathf.Abs(Kids().ishia.RenderPosition.x - StreetInspections.HatchX), Is.LessThan(1.5f), "they stand by the hatch");
+            Assert.That(StreetInspections.SmoothChecked, Is.EqualTo(StreetInspections.SmoothTotal), "the street shows the prologue done");
+            yield return Seconds(0.4f);
+            yield return Tap(kb.escapeKey); yield return Frames(10);
+            Assert.That(ListeningDesk.IsOpen, Is.False);
+            Assert.That(Time.timeScale, Is.EqualTo(1f), "Esc out of the Desk is not a pause");
+            SavesUntouched();
+        }
+    }
+}

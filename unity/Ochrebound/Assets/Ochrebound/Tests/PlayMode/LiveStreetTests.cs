@@ -44,6 +44,9 @@ namespace Ochrebound.Tests
             // Isolate every street test from whatever Hour of the Quarter / accessibility toggle the developer last saved
             // locally (TearDown restores the player's exact saved file and PlayerPrefs after each test).
             SettingsService.Preview(s => { s.SunHour = GameSettings.SunAfternoon; s.ReducedMotion = false; });
+            // a fresh story in memory for every test (10 Dec 2026): checking every smooth page walks Chapter 1 to the hatch,
+            // which takes Comma off her stack; the next test must find her there, and nothing is ever saved
+            Ochrebound.Game.Story.StoryService.Sandboxed();
         }
 
         public override void TearDown()

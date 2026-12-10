@@ -105,7 +105,7 @@ namespace Ochrebound.Game.World
 
         /// <summary>Once every copy is checked, one more sheet comes down out of the sky and settles by the Walled-Up Arch: a page
         /// with no original anywhere in the quarter, so it can never be checked.</summary>
-        void AddOrphan()
+        void AddOrphan(bool drop = true)
         {
             if (orphan != null) return;
             int before = Sites.Count;
@@ -114,7 +114,7 @@ namespace Ochrebound.Game.World
             orphan = Sites[Sites.Count - 1];
             orphan.Smooth = true; orphan.Orphan = true; orphan.Unread = OrphanIshia; orphan.KaiNote = OrphanKai;
             PlaceSheets();
-            DropPage();                                     // and the sky lets one more go, as if it were still falling
+            if (drop) DropPage();                           // and the sky lets one more go, as if it were still falling
             Debug.Log("[Ochrebound] smooth pages: a page with no original has come down by the Walled-Up Arch");
         }
 

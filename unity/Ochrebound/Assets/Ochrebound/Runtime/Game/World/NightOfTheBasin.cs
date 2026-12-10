@@ -339,6 +339,7 @@ namespace Ochrebound.Game.World
             bool round = LampRound(lamp, LiveClock.Time, SettingsService.Current != null && SettingsService.Current.ReducedMotion);
             if (round || Mathf.Abs(lamp - lastLamp) > 0.001f || (lamp == 0f && lastLamp != 0f)) ApplyLanterns(lamp);
             Apply(w, streetChanged || round);
+            ApplyComma(w);
             if (streetChanged && Glows != null && w <= 0.002f) for (int i = 0; i < Glows.Length; i++) Alpha(Glows[i], 0f);
             float now = LiveClock.Time;
             bool calm = SettingsService.Current != null && SettingsService.Current.ReducedMotion;
@@ -373,6 +374,18 @@ namespace Ochrebound.Game.World
             VistaLights(w, now, calm);
         }
 
+        /// <summary>Comma goes from the press's stack to the warm step of the Door of the Kiln, a step behind the light (no
+        /// moment with two cats): the press's fades out in the first half of the fall, the kiln's comes in the second. Both are
+        /// scaled by whether she is in the street at all (CommaCat.Presence: Chapter 1 takes her down the hatch). Every frame,
+        /// so her going and coming back are seen at any hour; Alpha writes nothing when nothing changed.</summary>
+        void ApplyComma(float w)
+        {
+            float here = Mathf.Clamp01(CommaCat.Presence);
+            if (CommaDay != null)
+                for (int i = 0; i < CommaDay.Length; i++) Alpha(CommaDay[i], commaDayA[i] * Mathf.Clamp01(1f - 2f * w) * here);
+            Alpha(CommaNight, Mathf.Clamp01(2f * w - 1f) * here);
+        }
+
         void Apply(float w, bool force)
         {
             // small steps are skipped, but the ends never are: the day is applied at exactly 0 (the live test caught the
@@ -399,11 +412,6 @@ namespace Ochrebound.Game.World
                     // (a worker who stood free of the stall) the street behind shows once the night is in
                     if (retireStill[i] != null) Alpha(retireStill[i], retireStillA[i] * (1f - w * w));
                 }
-            // Comma goes from the press's stack to the warm step of the Door of the Kiln, a step behind the light (no moment
-            // with two cats): the press's fades out in the first half of the fall, the kiln's comes in the second
-            if (CommaDay != null)
-                for (int i = 0; i < CommaDay.Length; i++) Alpha(CommaDay[i], commaDayA[i] * Mathf.Clamp01(1f - 2f * w));
-            Alpha(CommaNight, Mathf.Clamp01(2f * w - 1f));
             if (DayOnly != null)
                 for (int i = 0; i < DayOnly.Length; i++)
                 {

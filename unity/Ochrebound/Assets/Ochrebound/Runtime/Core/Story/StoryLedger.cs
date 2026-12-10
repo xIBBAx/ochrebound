@@ -39,6 +39,8 @@ namespace Ochrebound.Core.Story
         public const string FirstSeal = "seal_claude_1";
 
         static readonly string[] Ordered = { SmoothAll, OrphanRead, HatchOpen, DeskFound, LessonDone, ChapterDone };
+        /// <summary>The chapter's beats in the only order they can happen (folios come after the last).</summary>
+        public static System.Collections.Generic.IReadOnlyList<string> Line => Ordered;
 
         /// <summary>The story file's catalog: every beat, and one folio line per folio place.</summary>
         public static Catalog Catalog()

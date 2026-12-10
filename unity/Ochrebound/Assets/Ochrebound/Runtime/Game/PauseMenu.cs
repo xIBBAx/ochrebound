@@ -53,6 +53,7 @@ namespace Ochrebound.Game
         bool CanOpen()
         {
             if (CinematicDirector.AnyPlaying || Ochrebound.Game.Cinema.FilmPlayer.Playing || CharacterSelect.SettingOff) return false;
+            if (Ochrebound.Game.Story.StoryOverlay.Holding) return false;       // the Listening Desk or a folio is up (or just shut)
             foreach (var a in FindObjectsByType<Atelier>(FindObjectsSortMode.None)) if (a.IsOpen || a.ClosedFrame == Time.frameCount) return false;
             return Time.frameCount != ClosedFrame;
         }

@@ -517,17 +517,18 @@
     <p id="creed" class="d" style="--i:5;--o:4">To the world, for the world.</p>
     <i class="rubric d" style="--i:4;--o:3"></i>
     <nav id="menu" aria-label="Main menu">
-      <button class="word d" id="play" type="button" style="--i:3;--o:1" data-note="Act I is still being inked">Story</button>
+      <button class="word d" id="play" type="button" style="--i:3;--o:1" data-note="Chapter 1: The Desk wakes">Story</button>
       <button class="word d" id="wander" type="button" style="--i:2;--o:2" data-note="Walk the sunlit quarter at your own pace">Wander</button>
       <button class="word d" id="opts" type="button" style="--i:1;--o:1" data-note="Picture, sound and controls">Options</button>
     </nav>
     <p class="note d" id="note" style="--i:0;--o:0"></p>
   </div>
   <div class="block gone" id="story" aria-label="Story">
-    <h2 class="d" style="--i:5;--o:5">STORY: COMING SOON</h2>
+    <h2 class="d" style="--i:5;--o:5">STORY &middot; CHAPTER 1</h2>
     <i class="rubric d" style="--i:4;--o:4"></i>
-    <p class="act d" style="--i:2;--o:3">Act I: The Ochre Basin is still being inked.</p>
+    <p class="act d" style="--i:2;--o:3">The Desk wakes. Comma has gone down a hatch under the Presshouse, and something down there answers when you write.</p>
     <nav id="storymenu" aria-label="Story">
+      <button class="word d" id="s-ch1" type="button" style="--i:1;--o:2" data-note="Down the hatch under the Presshouse; it picks up where you left it">Chapter 1</button>
       <button class="word d" id="s-back" type="button" style="--i:1;--o:1" data-note="Return to the title page (Esc)">Back</button>
     </nav>
     <p class="note d" id="snote" style="--i:0;--o:0"></p>
@@ -1664,7 +1665,7 @@
     }, { once: true });
     return { stop: () => { stop = true; } };
   }
-  // straight in (no film): the capillary bleed, the gold, the street (only the ?autostart test route uses it)
+  // straight in (no film): the capillary bleed, the gold, the street (STORY's Chapter 1, and the ?autostart test route)
   async function straightIn(mode) {
     if (busy) return; busy = true; pendingMode = mode;
     prefetch(); fetchGame().catch((e) => console.error(e));
@@ -1676,7 +1677,7 @@
   let page = "title";                                                   // title | story | ledger
   const lists = { title: () => Array.from(document.querySelectorAll("#menu .word")).filter((b) => !b.hidden), story: () => Array.from(document.querySelectorAll("#storymenu .word")) };
   const notes = { title: $("note"), story: $("snote") };
-  const sel = { title: 1, story: 0 };                                   // WANDER is the way in (STORY is coming soon)
+  const sel = { title: 1, story: 0 };                                   // WANDER is the way in; STORY leads to Chapter 1
   function choose(p, i) { const w = lists[p](); sel[p] = Math.max(0, Math.min(w.length - 1, i)); w.forEach((b, k) => b.classList.toggle("on", k === sel[p])); notes[p].textContent = w[sel[p]] ? w[sel[p]].dataset.note : ""; }
   function openStory() { page = "story"; drift($("words"), false); setTimeout(() => { if (page === "story") drift($("story"), true); }, 140); choose("story", 0); }
   function closeStory() { page = "title"; drift($("story"), false); setTimeout(() => { if (page === "title") drift($("words"), true); }, 120); choose("title", sel.title); }
@@ -1686,6 +1687,8 @@
   $("wander").addEventListener("click", teaser);
   $("opts").addEventListener("click", () => { menuTheme(true); openLedger(); });
   $("s-back").addEventListener("click", closeStory);
+  // Chapter 1 (10 Dec 2026): straight in under the gold (no film), and the game opens the Listening Desk at the hatch
+  $("s-ch1").addEventListener("click", () => { mark("chapter-1"); straightIn("chapter-1"); });
   $("skip").addEventListener("click", intoGame);
   const wake = (e) => { const t = e.target; if (t && t.id === "wander") return; if (!busy && !$("title").hidden && $("welcome").hidden) menuTheme(true); };
   window.addEventListener("pointerdown", wake, { passive: true });

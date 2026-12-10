@@ -48,6 +48,11 @@ namespace Ochrebound.Game.World
             public bool Orphan;
             public string Source, Wrong, Right, Unread, KaiChecked;
             public float CheckedAt = -1f;
+            /// <summary>Not there now (10 Dec 2026, StreetInspections.Story.cs): the hatch before Comma finds it, a folio before
+            /// the chapter is done, at the wrong hour, or once it has been picked up. A hidden site is never the nearest.</summary>
+            public bool Hidden;
+            /// <summary>The Last Hour place whose folio lies here (null for every other site).</summary>
+            public string Folio;
         }
 
         public readonly List<Site> Sites = new List<Site>();
@@ -113,6 +118,7 @@ namespace Ochrebound.Game.World
             var style = MenuStyle.Load();
             BuildSites(style);
             BuildSmoothPages();
+            BuildStory();
             BuildSlip(style);
             BuildArchResonance();
             SettingsService.Changed += OnSettingsDomains;
@@ -144,11 +150,13 @@ namespace Ochrebound.Game.World
                 if (Sites[0].CueHalo != null) Sites[0].CueHalo.transform.position = new Vector3(Sites[0].CuePos.x, Sites[0].CuePos.y, 0f);
             }
             PlaceSheets();
+            RestoreStory();
         }
 
         void OnDestroy()
         {
             SettingsService.Changed -= OnSettingsDomains;
+            ForgetStory();
             DoorPulseBoost = 0f;
             if (doorLight != null && doorBaseIntensity >= 0f && SceneLighting.Instance == null) doorLight.intensity = doorBaseIntensity;
             for (int i = 0; i < ownedAssets.Count; i++) if (ownedAssets[i] != null) Destroy(ownedAssets[i]);
@@ -391,6 +399,7 @@ namespace Ochrebound.Game.World
                 float ix = ishia.RenderPosition.x;
                 for (int i = 0; i < Sites.Count; i++)
                 {
+                    if (Sites[i].Hidden) continue;
                     float d = Mathf.Abs(ix - Sites[i].X);
                     if (d <= Sites[i].Reach && d < bestD) { bestD = d; nearest = Sites[i]; }
                 }
@@ -418,7 +427,8 @@ namespace Ochrebound.Game.World
             bool pressedE = free && !onParapet && GameControls.Interact != null && GameControls.Interact.WasPressedThisFrame();
             if (pressedE)
             {
-                if (slipOn && shownSite != null && shownSite.Smooth && nearest == shownSite && CanCheck(shownSite) && !shownSite.Checked)
+                if (slipOn && shownSite != null && nearest == shownSite && StoryPress(shownSite)) { }
+                else if (slipOn && shownSite != null && shownSite.Smooth && nearest == shownSite && CanCheck(shownSite) && !shownSite.Checked)
                     Check(shownSite);
                 else if (slipOn && (nearest == null || nearest == shownSite))
                     slipOn = false;
@@ -442,6 +452,7 @@ namespace Ochrebound.Game.World
             TickArchResonance(onParapet);
             TickDoorPulse();
             TickSheets(dt, udt);
+            TickStory(dt);
         }
 
         /// <summary>Inspect a landmark (E in play, or called directly in tests).</summary>
@@ -460,6 +471,7 @@ namespace Ochrebound.Game.World
             bool kaiNear = kai != null && ishia != null && Mathf.Abs(kai.RenderPosition.x - ishia.RenderPosition.x) < 3.2f;
             string speaker = "Kai: ";
             DressSlip(s, ref aside, ref speaker, ref kaiNear);
+            DressStory(s, ref aside, ref speaker, ref kaiNear);
             slipBody.ForceMeshUpdate();
             bool showAside = kaiNear && !string.IsNullOrEmpty(aside);
             float asideH = 0f;
@@ -490,7 +502,8 @@ namespace Ochrebound.Game.World
             if (s.Id == "press")
             {
                 var cat = CommaCat.Day;
-                if (cat != null && SceneLighting.Night < 0.5f) cat.NudgeFromChild();    // at night she sleeps by the kiln door
+                // at night she sleeps by the kiln door; while she is down in the cellar there is nobody on the stack to nudge
+                if (cat != null && SceneLighting.Night < 0.5f && CommaCat.Presence > 0.5f) cat.NudgeFromChild();
             }
             else if (s.Id == "door")
             {

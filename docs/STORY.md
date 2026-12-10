@@ -8,6 +8,10 @@ Milestone 1 shows none of this as cutscenes or dialogue. It shows it the way the
 thumbprints, notices, a cat, a sealed building, and two kids who move differently. See
 [Milestone 1: what the player can already find](#milestone-1-what-the-player-can-already-find).
 
+Chapter 1 is the first part of the story told in scenes: the Listening Desk under the Presshouse,
+its first lesson and the Last Hour's folded pages are playable in the live street from 10 December
+2026. See [Chapter 1: what the player can find](#chapter-1-what-the-player-can-find).
+
 ---
 
 ## The story in one breath
@@ -294,7 +298,7 @@ always nearby in the story, just not under the player's hands.
 - **What the player does:** runs, jumps, explores, inspects. The First Pillar's door shows the
   town's printed notice: the path inside is not written in this build. The other two stay shut.
 
-### Chapter 1: The Desk wakes (M2+)
+### Chapter 1: The Desk wakes (playable)
 
 - **What happens:** Ishia, chasing Comma into the Presshouse cellar, finds the Listening Desk. Kai,
   following her, finds his father's handwriting on its frame. They type. Something answers.
@@ -302,6 +306,42 @@ always nearby in the story, just not under the player's hands.
   for the first time in three years, someone on the other page is writing too: the player (rule 4).
 - **What the player does:** the first real Listening Desk lesson. The kids learn what the tool is, how it
   asks before changing anything, and how to read what it proposes.
+
+As built (10 December 2026):
+
+- **The way in.** The prologue's last page, the one in Noor's hand with no original, is read by the
+  Walled-Up Arch. Far back along the street the press gives one indignant yowl: Comma is gone, and a
+  hatch beside the press stands propped open. From the title, STORY takes the prologue as read and
+  opens the street at the hatch.
+- **The frame.** Idris's line is cut into the Desk: *If it answers, ask it why. Then check. I.S.* It is
+  the chapter's whole instruction, and the player reads it before the Desk says a word.
+- **The tool.** The Desk describes itself in four short lines: a tool on the other page that reads what
+  they write, suggests changes, changes nothing itself and can be wrong. It is never named and never
+  given a face. Its ink is a deep violet-black, set apart from the margin's brown and the rubric's red.
+- **The lesson.** Kai's copy of Hesper's chalk tally for the Shared Bridge (forty planks, plank 17
+  crossed, a total of 40). The Desk proposes three changes:
+
+  | Change | Kind | Where it comes from, when asked |
+  | --- | --- | --- |
+  | `1-16` written as `1 to 16` | Harmless | "A habit of mine, not a fact about the bridge." |
+  | Plank 17's cross turned into a tick | Smooth (a guess) | "Nothing you wrote. A guess from the pattern of the others." |
+  | The total corrected from 40 to 39 | Needed | "Your own page, the three lines above it. Count them." |
+
+  Pressing the guess writes a cracked plank down as sound, and that is reported before anything else:
+  writing something false is the worse mistake, and the one the chapter is about. Striking the needed
+  change keeps Kai's arithmetic wrong. Either way the Desk asks to read it again, and what was asked
+  stays answered. The page is true only when the guess is struck and the total pressed; the harmless
+  change can go either way.
+- **The seal.** The first Proof-Seal is held down, not clicked: a ring fills while the key is held and
+  the print goes into the vellum hard enough to shake the Desk (held still
+  under Reduced Motion). It is recorded once, for good, in the progress ledger.
+- **The page with no original.** With the seal pressed, Ishia types the orphan page's words to the
+  Desk. It answers that it can't see hands and can check none of it, then points at the one thing the
+  siblings told it themselves: copies never keep crossings-out, so someone made sure that line came
+  through. Kai: "Someone. Not her." Ishia: "Someone who knew we would check." This plants the reveal
+  without saying it.
+- **After.** Comma climbs back onto the roll; back up in the street she is on the press again. Going
+  down later finds the Desk quiet: "Still here. Write whenever you need to."
 
 ### Chapters 2–4: Things that hold weight (M2+)
 
@@ -379,6 +419,16 @@ crossed out on purpose so that the copy would carry it. The Copyhouse never copi
 only way that line could survive is if a person forced it. It was the one thing she could get out:
 *"Finish the Gloss. It was always yours."*
 
+In the game (from 10 December 2026) the reveal is approached backwards. After Chapter 1, four folded
+pages from the last hour lie in the quarter: at the well's lip, under the first tread of the
+dye-makers' stair (by day), in the crack of the banked smithy door (at night) and under a loose cobble
+looking out at the Eastern Scar. Whichever is found first is always the last thing written, 11.58, in
+Idris's hand: *We sealed the shutters. It is still copying.* Each one after is earlier: 11.40, the
+smooth pages counted from the high window; 11.19, *AFTER* written on the back of his hand; and last,
+11.03 in Noor's hand, one line crossed out twice and kept the third time: *Tell them when they can
+carry it.* None of them says what happened at midnight. Once all four are read, Ishia: "The last one
+we find will be the first thing they wrote." Kai: "Then the rest of the hour isn't down here."
+
 The final image is the plan for the Gloss, the parents' unfinished design. It carries two old ochre
 thumbprints, one large and one small, from when the kids were little and pressed their prints next to
 their parents' "to help". Next to them are two new prints, Ishia's and Kai's. Nobody comes back. The
@@ -445,3 +495,33 @@ Inspection lines (the only written lines in M1):
 | First Pillar door | "It's warm. Something in there is waiting." | "Tuned. The others aren't. Why this one first?" |
 | Second / Third Pillar shutters | "Locked. I hate locked." | "Untuned. Whatever opens these, we don't have it yet." |
 | The lintel: *To the world, for the world.* | "Mum used to say it every time she pressed a print." | "Everyone says it. Nobody says what it costs." |
+
+---
+
+## Chapter 1: what the player can find
+
+Added 10 December 2026. Still no dialogue trees and no quests: one place to go down to, one page to
+read properly, and what the street keeps afterwards.
+
+| Detail | Where | What it plants |
+| --- | --- | --- |
+| One indignant yowl from the press as the orphan page is read; the press empty, the top sheet still warm | Presshouse | Comma as the guide down; something has changed in the quarter |
+| A hatch propped open beside the press, lamplight and paper-dust coming up, brighter at night | Beside the press | The Seam under the Presshouse |
+| Idris's line cut into the Desk's brass frame, lit once it is read | The cellar | Rule 4 (the other page writes back), *ask it why, then check* |
+| The Desk's first proposal: a guess, a habit and a correction, each with where it comes from | The Desk's vellum | Rule 3; the thumbprint as human review |
+| The first Proof-Seal, held down until it goes in | The Desk | Proof-Seals; the First Pillar's path |
+| The orphan page read to the Desk, and what it cannot check | The Desk | The crossed-out line; the reveal |
+| Four folded pages of the last hour, read backwards wherever they are found | Well, stair, smithy door, the Scar | The last hour; Noor and Idris |
+| *The Last Hour* in the Field Ledger: the seal, the Desk, the orphan page and every folio found | The Field Ledger | The kids keep their own record |
+
+Desk lines that are not in the scenes above, for reference:
+
+| Moment | Line |
+| --- | --- |
+| Ishia's first word, typed | "Hello?" |
+| The Desk's first line | "Hello. Nobody has written from your side for a long time." |
+| Kai, after its introduction | "It says it can be wrong." |
+| Ishia | "Nothing from the Copyhouse ever said that." |
+| The true page | "Then the page is yours, and true as far as either of us can check. That is all I can ever give you." |
+| Ishia, at the seal | "Mum would have pressed one here." |
+| Kai | "So we did." |

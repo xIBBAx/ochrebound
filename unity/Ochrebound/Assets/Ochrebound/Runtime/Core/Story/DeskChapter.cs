@@ -161,7 +161,7 @@ namespace Ochrebound.Core.Story
         /// <summary>Down the hatch again once the chapter is done.</summary>
         public static readonly DeskLine[] Revisit =
         {
-            new DeskLine(Who.Room, "The Desk is quiet. Comma has the roll."),
+            new DeskLine(Who.Room, "The Desk is quiet. The roll is still warm where Comma slept."),
             new DeskLine(Who.Desk, "Still here. Write whenever you need to."),
             new DeskLine(Who.Kai, "It’s still listening."),
         };

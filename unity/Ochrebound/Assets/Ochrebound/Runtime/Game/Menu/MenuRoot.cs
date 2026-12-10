@@ -4,6 +4,7 @@ using System.IO;
 using System.Runtime.InteropServices;
 using Ochrebound.Game.Audio;
 using Ochrebound.Game.Performance;
+using Ochrebound.Game.Story;
 using Ochrebound.Game.World;
 using TMPro;
 using UnityEngine;
@@ -23,8 +24,9 @@ namespace Ochrebound.Game.Menu
     ///     of the basin on parchment (tools/art/menu_folio.py; the owner's ink-sketch direction, strictly unlike the painted
     ///     game; Gemini's spec for type, life and the way in): a hand's breath of camera, paper fibres in the window light,
     ///     a slow shade crossing the drawing, sepia ink birds; the street loads behind it (a quiet line at the foot).
-    ///     STORY, WANDER, OPTIONS, QUIT (owner, 28 Nov 2026). STORY shows only its Coming Soon leaf (Back / Esc / B): Act I
-    ///     gets its own storyline later. WANDER plays the opening teaser (VideoPlayer, StreamingAssets/film/opening.mp4, its
+    ///     STORY, WANDER, OPTIONS, QUIT (owner, 28 Nov 2026). STORY opens its leaf (10 Dec 2026): Chapter 1, "The Desk
+    ///     wakes", begun or continued straight down the hatch under the Presshouse (StoryService.BeginChapterOne), or Back /
+    ///     Esc / B. WANDER plays the opening teaser (VideoPlayer, StreamingAssets/film/opening.mp4, its
     ///     own score cut dead on the Door's burst), skippable with Esc, Space, Enter or a click on SKIP, then the street in
     ///     Wander, where the street's music rises after it.
     ///   * Web: the page is the title (tools/web/webgl_living.html: the same painting, the same words, its film and its
@@ -42,7 +44,9 @@ namespace Ochrebound.Game.Menu
 
         enum Page { None, Title, Options, Pause, Film, PageMenu, Story, Ledger }
         Page page = Page.None, optionsFrom = Page.None, ledgerFrom = Page.None;
-        public static bool Blocking => Instance != null && (Instance.page != Page.None || Instance.busy);
+        /// <summary>A page is up (or the way in is under way), or one of the story's full-screen pages (the Listening Desk, a
+        /// folio): the street holds still and its own cues stay down.</summary>
+        public static bool Blocking => (Instance != null && (Instance.page != Page.None || Instance.busy)) || StoryOverlay.Open;
         public static bool Busy => Instance != null && Instance.busy;
         /// <summary>The opening teaser is on screen (WANDER's way in).</summary>
         public static bool InFilm => Instance != null && Instance.page == Page.Film;
@@ -384,9 +388,10 @@ namespace Ochrebound.Game.Menu
             ruleRt = (RectTransform)rule.transform;
             titleWords = new WordList(block, style, 28f, 48f) { Rest = Ink.A(Walnut, 0.95f), Chosen = IronGall, Spacing = 12f };
             titleWords.Note = MenuUi.Text(block, "Note", Italic, 23f, Ink.A(Walnut, 0.9f), TextAlignmentOptions.TopLeft);
-            // owner, 28 Nov 2026: STORY shows only its Coming Soon leaf; WANDER is the way in, through the opening teaser.
+            // 10 Dec 2026: STORY's leaf begins Chapter 1 (the street, then straight down the hatch to the Listening Desk);
+            // WANDER is still the way in through the opening teaser, and reaches the same hatch by reading the street.
             // The chronicle's code stays for Act I's launch (StoryChronicle, Choose(PlayMode.Story ...)).
-            titleWords.Add("Story", "Act I is still being inked", OpenStory);
+            titleWords.Add("Story", "Chapter 1: The Desk wakes", OpenStory);
             titleWords.Add("Wander", "Walk the sunlit quarter at your own pace", () => Choose(PlayMode.Wander, false, false, true));
             titleWords.Add("Options", "Picture, sound and controls", () => OpenOptions(Page.Title));
 #if !UNITY_WEBGL
@@ -448,8 +453,11 @@ namespace Ochrebound.Game.Menu
             pauseDrift.Snap(false);
         }
 
-        /// <summary>STORY (owner, 28 Nov 2026): a quiet manuscript leaf over the title's drawing that says only that Act I is
-        /// coming, with one way back (Back, Esc, B). No other choice lives here: Story gets its own storyline later.</summary>
+        /// <summary>STORY (owner, 28 Nov 2026; Chapter 1 wired 10 Dec 2026): a quiet manuscript leaf over the title's drawing.
+        /// Its first word begins Chapter 1, "The Desk wakes" (or continues it, or returns to the Desk once it is done): the
+        /// prologue's smooth pages are taken as read, the children stand by the hatch under the Presshouse and the Listening
+        /// Desk opens as the gold lifts. WANDER still finds the same hatch the long way, through the street's own pages.
+        /// Back (Esc, B) returns to the title.</summary>
         void BuildStory()
         {
             var root = MenuUi.Stretch(MenuUi.Rect("Story leaf", canvasRt));
@@ -458,27 +466,39 @@ namespace Ochrebound.Game.Menu
             var sb = MenuUi.Rect("Words block", root);
             sb.anchorMin = sb.anchorMax = new Vector2(0.115f, 1f); sb.pivot = new Vector2(0f, 1f); sb.anchoredPosition = Vector2.zero; sb.sizeDelta = new Vector2(900f, 1080f);
             var head = MenuUi.Text(sb, "Heading", Serif, 40f, IronGall, TextAlignmentOptions.TopLeft);
-            head.text = "STORY: COMING SOON"; head.characterSpacing = 12f;
+            head.text = "STORY  \u00B7  CHAPTER 1"; head.characterSpacing = 12f;
             MenuUi.At((RectTransform)head.transform, new Vector2(0, 1), new Vector2(0f, -150f), new Vector2(1000f, 56f));
             var rule = MenuUi.Raw(sb, "Rubric rule", Ink.Hairline(), Ink.A(Ink.Rubric, 0.7f));
             MenuUi.At((RectTransform)rule.transform, new Vector2(0, 1), new Vector2(4f, -216f), new Vector2(118f, 7f));
             var body = MenuUi.Text(sb, "Act I", Italic, 26f, Walnut, TextAlignmentOptions.TopLeft);
-            body.text = "Act I: The Ochre Basin is still being inked.";
+            body.text = "The Desk wakes. Comma has gone down a hatch under the Presshouse, and something down there answers when you write.";
             body.textWrappingMode = TextWrappingModes.Normal; body.lineSpacing = 6f;
-            MenuUi.At((RectTransform)body.transform, new Vector2(0, 1), new Vector2(4f, -240f), new Vector2(760f, 46f));
+            MenuUi.At((RectTransform)body.transform, new Vector2(0, 1), new Vector2(4f, -240f), new Vector2(760f, 92f));
             storyWords = new WordList(sb, style, 28f, 54f) { Rest = Ink.A(Walnut, 0.95f), Chosen = IronGall, Spacing = 12f };
             storyWords.Note = MenuUi.Text(sb, "Note", Italic, 23f, Ink.A(Walnut, 0.9f), TextAlignmentOptions.TopLeft);
+            chapterWord = storyWords.Add("Begin", "Down the hatch under the Presshouse, where the Listening Desk waits", BeginChapter);
             storyWords.Add("Back", "Return to the title page (Esc)", CloseStory);
-            storyWords.Layout(4f, -336f);
+            storyWords.Layout(4f, -380f);
             storyDrift.Add((RectTransform)storyWords.Note.transform, () => 0f);
             for (int i = 0; i < storyWords.Items.Count; i++) { int k = i; storyDrift.Add(storyWords.Items[i].Row, () => 1f + (storyWords.Sel == k ? 0.5f : 0f) + k * 0.01f); }
             storyDrift.Add((RectTransform)body.transform, () => 2.5f).Add((RectTransform)rule.transform, () => 3f).Add((RectTransform)head.transform, () => 4f);
             storyDrift.Snap(false);
         }
 
+        WordList.Item chapterWord;
+
+        /// <summary>STORY's first word: Chapter 1 from where the story stands, straight into the street at the hatch.</summary>
+        void BeginChapter()
+        {
+            if (busy) return;
+            StoryService.BeginChapterOne();
+            Choose(PlayMode.Wander, false, false, false);
+        }
+
         void OpenStory()
         {
             if (busy) return;
+            if (chapterWord != null) { chapterWord.Text.text = StoryService.ChapterWord.ToUpperInvariant(); storyWords.Layout(4f, -380f); }
             page = Page.Story; storyWords.Sel = 0;
             titleDrift.Set(false); storyDrift.Set(true, 0.14f);
             MenuUi.Show(storyGroup, true);
@@ -522,7 +542,7 @@ namespace Ochrebound.Game.Menu
             if (overWorld && StreetMusic.Instance != null) StreetMusic.Instance.Hold(true);
             page = Page.Title;
             titleWords.Layout(4f, -300f);
-            titleWords.Sel = 1;                                               // WANDER, the way in (STORY is coming soon)
+            titleWords.Sel = 1;                                               // WANDER, the way in (STORY goes straight to Chapter 1)
             titleWords.Layout(4f, -300f);
             titleDrift.Set(true, 0.05f);
         }
@@ -592,6 +612,7 @@ namespace Ochrebound.Game.Menu
                 if (newStory && menuOverWorld && !float.IsNaN(Session.StartX)) Session.Place(Session.StartX);
                 else if (resume && !float.IsNaN(Session.LastX)) Session.Place(Session.LastX);
             }
+            PlaceForChapter();
             chronicle.Restart(mode == PlayMode.Story && newStory);
             // the camera settles on the children under the gold (a placement can move them far)
             for (float k = 0f; k < 0.6f; k += Mathf.Min(Time.unscaledDeltaTime, 0.05f)) yield return null;
@@ -835,10 +856,12 @@ namespace Ochrebound.Game.Menu
             ClearFrozen();
             bool newStory = m == "story-new";
             if (newStory) Session.NewStory();
+            if (m == "chapter-1") { StoryService.BeginChapterOne(); m = "wander"; }
             var mode = m.StartsWith("story", StringComparison.Ordinal) || m == "continue" ? PlayMode.Story : PlayMode.Wander;
             if (returning && newStory && !float.IsNaN(Session.StartX)) Session.Place(Session.StartX);
             else if (m == "continue" && !float.IsNaN(Session.LastX)) Session.Place(Session.LastX);
             Session.Set(mode);
+            PlaceForChapter();
             // the page played the film (and its lo-fi) for a story; WANDER / CONTINUE go straight to the street theme
             if (StreetMusic.Instance != null) StreetMusic.Instance.Restart(m == "story-new" || m == "story");
             else { StreetMusic.FilmLead = m == "story-new" || m == "story"; StreetMusic.Known = true; }
@@ -846,6 +869,18 @@ namespace Ochrebound.Game.Menu
             if (mode == PlayMode.Story) chronicle.Opening(newStory, 2.2f);
             Debug.Log($"[Ochrebound] page mode: {m} -> {mode}");
         }
+
+        /// <summary>Chapter 1 chosen (STORY, or the page's "chapter-1"): the children stand just short of the hatch under the
+        /// gold, so the street opens on them there and the Desk opens a breath later (StreetInspections.Story.cs).</summary>
+        static void PlaceForChapter()
+        {
+            if (!StoryService.OpenDeskOnArrival) return;
+            float x = StreetInspections.HatchX;
+            if (!float.IsNaN(x)) Session.Place(x - 0.8f);
+        }
+
+        /// <summary>Web: what the page asks for Chapter 1's word on its Story leaf (Begin, Continue, Return to the Desk).</summary>
+        public string ChapterWordForPage => StoryService.ChapterWord;
 
         /// <summary>Web: what the page knows about a saved story (CONTINUE STORY), asked when its title opens.</summary>
         public bool HasSavedStory => Session.HasStory && Session.BeatsSeen > 0;
@@ -885,7 +920,7 @@ namespace Ochrebound.Game.Menu
                 if (pad.rightShoulder.wasPressedThisFrame) leaf = 1;
                 if (pad.leftShoulder.wasPressedThisFrame) leaf = -1;
                 postcard |= pad.buttonNorth.wasPressedThisFrame;
-                if (page == Page.None && pad.startButton.wasPressedThisFrame && !busy && SceneManager.GetActiveScene().name == StreetScene) StartCoroutine(PauseIn());
+                if (page == Page.None && pad.startButton.wasPressedThisFrame && !busy && !StoryOverlay.Holding && SceneManager.GetActiveScene().name == StreetScene) StartCoroutine(PauseIn());
             }
             if (!busy)
             {
@@ -924,6 +959,7 @@ namespace Ochrebound.Game.Menu
                         break;
                     case Page.None:
                         if (ViewfinderMode.Active) break;                                 // Viewfinder owns Esc / P / V while framing
+                        if (StoryOverlay.Holding) break;                                  // the Desk or a folio owns Esc, and the key that shut it
                         if (back && SceneManager.GetActiveScene().name == StreetScene) StartCoroutine(PauseIn());
                         else if (vfKey && SceneManager.GetActiveScene().name == StreetScene && !PlayerInput2D.Blocked) ViewfinderMode.Open();
                         else if (ledgerKey && SceneManager.GetActiveScene().name == StreetScene && !PlayerInput2D.Blocked) StartCoroutine(PauseIn(Page.Ledger));

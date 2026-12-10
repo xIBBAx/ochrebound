@@ -75,7 +75,7 @@ Every visit begins on a quiet sepia ink-and-wash Title Folio, opens through a si
   </tr>
 </table>
 
-> **What is playable today vs. the wider story:** The live web edition is the playable **Wander** experience of the Old Quarter (`HeroFrame_OldQuarter`): explore all four panels, step through the laundry arch into Ishia and Kai's home (by day or by candlelight at night), climb the dye-makers' stair to the High Parapet vista, cycle all five Hours of the Quarter including **Night of the Basin**, inspect landmarks, wake Comma at the presshouse or by the warm kiln door, frame postcards in the Viewfinder, and record places in the Field Ledger. The multi-act narrative chapters, Listening Desk lessons, and Copyhouse finale remain documented in the story canon and are not yet playable.
+> **What is playable today vs. the wider story:** The live web edition is the playable **Wander** experience of the Old Quarter (`HeroFrame_OldQuarter`): explore all four panels, step through the laundry arch into Ishia and Kai's home (by day or by candlelight at night), climb the dye-makers' stair to the High Parapet vista, cycle all five Hours of the Quarter including **Night of the Basin**, inspect landmarks, wake Comma at the presshouse or by the warm kiln door, frame postcards in the Viewfinder, and record places in the Field Ledger. From this build, [Chapter 1: The Desk Wakes](#chapter-1-the-desk-wakes) is playable in the same street, from the hatch beside the press to the first Proof-Seal and the Last Hour's folded pages. The later chapters, the further Listening Desk lessons and the Copyhouse finale remain documented in the story canon and are not yet playable.
 
 ---
 
@@ -187,6 +187,22 @@ New on 9 December 2026:
     </td>
   </tr>
 </table>
+
+---
+
+## Chapter 1: The Desk Wakes
+
+New on 10 December 2026, the first chapter of the story is playable in the live street:
+
+- **The hatch.** Check every smooth page and read the one in Noor's hand by the Walled-Up Arch, and far back along the street there is one indignant yowl from the press. Comma has gone. Beside the press a hatch stands propped open, lamplight coming up out of it, brighter after dark.
+- **The Listening Desk.** Eleven steps down is the desk Noor and Idris built over the Seam, a roll of warm vellum with Comma asleep on it and a line cut into the frame in their father's hand: *If it answers, ask it why. Then check.* The siblings write, and something on the other page answers. It reads what they write, proposes changes, says where each one comes from when asked, and changes nothing until a person presses it.
+- **The first lesson.** Kai feeds in his tally of the Shared Bridge after Hesper's chalk. The Desk proposes three changes: one his own page proves, one harmless habit and one confident guess with nothing under it. Ask where each comes from, press what you can check, strike what you can't, and send the page back. Press the guess and it comes back with a cracked plank written down as sound; the lesson waits until you read it again.
+- **The first Proof-Seal.** When the page comes back true, hold `E` until the ring fills and the seal goes down on the page hard enough to shake the Desk. It is kept in the progress ledger for good.
+- **The page with no original.** Then they ask the Desk about the page in their mother's hand, and it tells them honestly what it cannot know.
+- **The Last Hour.** After the chapter, four folded pages lie somewhere in the quarter, one only by day and one only at night. Each says what their parents wrote in the last hour before the fire. Whichever you find first, they always read backwards from two minutes to midnight. Each one goes into a new Field Ledger page, *The Last Hour*, next to the Proof-Seal.
+- **STORY on the title page** now begins Chapter 1 straight away: the street opens at the hatch and the Desk opens a breath later. WANDER still gets there the slow way, by reading the street.
+
+Leave the Desk with `Esc` at any moment: nothing is lost, and the next visit picks up where the story stands. The story keeps its own save, apart from the progress ledger. The design is in the [story bible](docs/STORY.md#chapter-1-the-desk-wakes-playable) and on the Field Guide's [Listening Desk](docs/world/desk.mdx) page.
 
 ---
 

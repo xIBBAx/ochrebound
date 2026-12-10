@@ -1,5 +1,7 @@
 using System;
 using System.Collections.Generic;
+using Ochrebound.Core.Story;
+using Ochrebound.Game.Story;
 using Ochrebound.Game.World;
 using TMPro;
 using UnityEngine;
@@ -17,6 +19,9 @@ namespace Ochrebound.Game.Menu
     ///   2. LIVING NOTES — six quiet, unannounced observations witnessed on the street (Comma waking on the fresh
     ///      sheets, the way home through the laundry arch, the High Parapet, Chalk-Moths settling at the boots, a
     ///      Giant's laugh shuddering the quarter, and the three-beat hum behind the Walled-Up Arch).
+    ///   3. THE LAST HOUR (10 Dec 2026, once the first Proof-Seal is pressed at the Listening Desk) — the seal itself, the
+    ///      Desk, the page in Noor's hand, and the four folios of the Unfinished Atlas in the order they were found (newest
+    ///      first, because the hour can only be read backwards), each one blank until it is.
     /// Nothing ever shows while walking; opened only when the player asks for it. Allocation-free per frame when still.
     /// </summary>
     public sealed class FieldLedger
@@ -138,14 +143,17 @@ namespace Ochrebound.Game.Menu
 
         readonly MenuStyle style;
         readonly RectTransform panel, body;
-        readonly TextMeshProUGUI[] tabs = new TextMeshProUGUI[2];
+        readonly TextMeshProUGUI[] tabs = new TextMeshProUGUI[3];
         readonly RawImage tabRule, closeRule;
         readonly TextMeshProUGUI head, caption, tally, creed, closeWord;
         readonly Texture2D sigils;
         int tab;
         float closeLit, closeW;
         bool closeHover;
-        static readonly string[] TabNames = { "Places Walked", "Living Notes" };
+        static readonly string[] TabNames = { "Places Walked", "Living Notes", "The Last Hour" };
+        /// <summary>The Last Hour's leaf is bound in once the first Proof-Seal is pressed.</summary>
+        static int TabCount => StoryService.Has(StoryBeats.LessonDone) ? 3 : 2;
+        static float TabX(int i, int n) => n == 3 ? -380f + 380f * i : -175f + 350f * i;
         const float PanelW = 1220f, PanelH = 812f;
 
         public FieldLedger(RectTransform canvas, MenuStyle style)
@@ -171,11 +179,11 @@ namespace Ochrebound.Game.Menu
             head.text = "FIELD LEDGER"; head.characterSpacing = 30f;
             MenuUi.At((RectTransform)head.transform, new Vector2(0.5f, 1f), new Vector2(0, -40f), new Vector2(700f, 40f));
 
-            for (int i = 0; i < 2; i++)
+            for (int i = 0; i < tabs.Length; i++)
             {
                 var t = MenuUi.Text(panel, "Leaf " + TabNames[i], serif, 21f, Ink.A(Ink.Brown, 0.8f), TextAlignmentOptions.Center);
                 t.text = TabNames[i].ToUpperInvariant(); t.characterSpacing = 14f; tabs[i] = t;
-                var rt = MenuUi.At((RectTransform)t.transform, new Vector2(0.5f, 1f), new Vector2(-175f + 350f * i, -92f), new Vector2(310f, 34f));
+                var rt = MenuUi.At((RectTransform)t.transform, new Vector2(0.5f, 1f), new Vector2(TabX(i, 2), -92f), new Vector2(330f, 34f));
                 int k = i;
                 MenuUi.HitArea(rt, () => { }, () => SetTab(k));
             }
@@ -210,7 +218,7 @@ namespace Ochrebound.Game.Menu
             MenuUi.At((RectTransform)creed.transform, new Vector2(1, 0), new Vector2(-72f, 44f), new Vector2(360f, 28f));
 
             Frame.Add((RectTransform)head.transform, () => 6f);
-            for (int i = 0; i < 2; i++) { int k = i; Frame.Add((RectTransform)tabs[i].transform, () => 5f + k * 0.1f); }
+            for (int i = 0; i < tabs.Length; i++) { int k = i; Frame.Add((RectTransform)tabs[i].transform, () => 5f + k * 0.1f); }
             Frame.Add((RectTransform)tabRule.transform, () => 5.5f);
             Frame.Add((RectTransform)caption.transform, () => 4.2f);
             Frame.Add((RectTransform)closeWord.transform, () => 2f).Add((RectTransform)tally.transform, () => 2.2f).Add((RectTransform)creed.transform, () => 2.4f);
@@ -242,7 +250,8 @@ namespace Ochrebound.Game.Menu
 
         public void SetTab(int t)
         {
-            tab = (t + 2) % 2;
+            int n = TabCount;
+            tab = ((t % n) + n) % n;
             RebuildLeaf();
         }
 
@@ -269,16 +278,28 @@ namespace Ochrebound.Game.Menu
         {
             Leaf.Clear();
             foreach (Transform c in body) UnityEngine.Object.Destroy(c.gameObject);
-            for (int i = 0; i < 2; i++) tabs[i].color = i == tab ? Ink.Rubric : Ink.A(Ink.Brown, 0.72f);
+            int shown = TabCount;
+            if (tab >= shown) tab = 0;
+            for (int i = 0; i < tabs.Length; i++)
+            {
+                tabs[i].gameObject.SetActive(i < shown);
+                tabs[i].color = i == tab ? Ink.Rubric : Ink.A(Ink.Brown, 0.72f);
+                var trt = (RectTransform)tabs[i].transform;
+                if (Mathf.Abs(trt.anchoredPosition.x - TabX(i, shown)) > 0.5f) trt.anchoredPosition = new Vector2(TabX(i, shown), -92f);
+            }
             tabs[tab].ForceMeshUpdate();
             var tr = (RectTransform)tabRule.transform; float tw = tabs[tab].preferredWidth;
             tr.anchorMin = tr.anchorMax = new Vector2(0.5f, 1f); tr.pivot = new Vector2(0f, 0.5f);
-            tr.sizeDelta = new Vector2(tw, 8f); tr.anchoredPosition = new Vector2(-175f + 350f * tab - tw * 0.5f, -131f);
+            tr.sizeDelta = new Vector2(tw, 8f); tr.anchoredPosition = new Vector2(TabX(tab, shown) - tw * 0.5f, -131f);
 
             caption.text = tab == 0
                 ? "Places introduce themselves only when you walk into them. Every walked place carries an ochre thumbprint."
-                : "Quiet things noticed along the street, left blank until Ishia and Kai witness them.";
-            tally.text = $"{PlaceLedger.SeenCount} OF {PlaceLedger.Places.Count} PLACES   \u00B7   {WitnessedCount} OF {Notes.Count} NOTES";
+                : tab == 1 ? "Quiet things noticed along the street, left blank until Ishia and Kai witness them."
+                : "Pages in their parents\u2019 hands, in the order found. Each one found was written earlier than the last.";
+            tally.text = shown == 3
+                ? $"{PlaceLedger.SeenCount} OF {PlaceLedger.Places.Count} PLACES   \u00B7   {WitnessedCount} OF {Notes.Count} NOTES   \u00B7   {StoryService.FoliosFound} OF {LastHour.Places.Length} FOLIOS"
+                : $"{PlaceLedger.SeenCount} OF {PlaceLedger.Places.Count} PLACES   \u00B7   {WitnessedCount} OF {Notes.Count} NOTES";
+            ((RectTransform)tally.transform).sizeDelta = new Vector2(shown == 3 ? 820f : 560f, 26f);
 
             var serif = style != null ? style.Serif : null;
             var italic = style != null ? style.SerifItalic : null;
@@ -333,6 +354,7 @@ namespace Ochrebound.Game.Menu
                     Leaf.Add(cell, () => k * 0.5f);
                 }
             }
+            else if (tab == 2) LastHourLeaf(serif, italic, thumb);
             else
             {
                 const float ColW = 508f, RowH = 124f, TopY = -188f;   // four rows of two, the places page's own spacing
@@ -377,6 +399,72 @@ namespace Ochrebound.Game.Menu
             }
             Leaf.Snap(false);
             Leaf.Set(Frame.Shown, Frame.Shown ? 0.02f : 0f);
+        }
+
+        /// <summary>The third leaf: on the left what the Desk gave them (the seal, the Desk, the page in Noor's hand); on the
+        /// right the four folios in the order found, the newest the parents wrote first.</summary>
+        void LastHourLeaf(TMP_FontAsset serif, TMP_FontAsset italic, Texture2D thumb)
+        {
+            const float ColW = 508f, RowH = 124f, TopY = -188f;
+            var st = StoryService.Story;
+
+            RectTransform Cell(string name, float x, float y, float h)
+            {
+                var c = MenuUi.At(MenuUi.Rect(name, body), new Vector2(0, 1), new Vector2(x, y), new Vector2(ColW, h));
+                var rule = MenuUi.Raw(c, "Bottom rule", Texture2D.whiteTexture, Ink.A(Ink.Black, 0.12f));
+                MenuUi.At((RectTransform)rule.transform, new Vector2(0, 0), new Vector2(0, 4f), new Vector2(ColW, 1f));
+                return c;
+            }
+            TextMeshProUGUI Words(RectTransform c, string name, TMP_FontAsset f, float size, Color col, float x, float y, float w, float h, string text, float spacing = 0f)
+            {
+                var t = MenuUi.Text(c, name, f, size, col, TextAlignmentOptions.TopLeft);
+                t.textWrappingMode = TextWrappingModes.Normal; t.lineSpacing = -3f; t.characterSpacing = spacing; t.text = text;
+                MenuUi.At((RectTransform)t.transform, new Vector2(0, 1), new Vector2(x, y), new Vector2(w, h));
+                return t;
+            }
+
+            // the seal, pressed once: the First Pillar's first
+            var seal = Cell("Proof-Seal", 74f, TopY, RowH * 2f - 12f);
+            var big = MenuUi.Raw(seal, "Print", thumb, Ink.A(Color.white, 0.9f));
+            var br = MenuUi.At((RectTransform)big.transform, new Vector2(0, 1), new Vector2(6f, -14f), new Vector2(96f, 118f));
+            br.localRotation = Quaternion.Euler(0f, 0f, -6f);
+            Words(seal, "Seal", serif, 19f, Ink.A(Ink.Black, 0.9f), 124f, -18f, ColW - 130f, 56f, DeskChapter.SealTitle.ToUpperInvariant(), 10f);
+            Words(seal, "Why", italic, 20f, Ink.A(Ink.Brown, 0.94f), 124f, -84f, ColW - 130f, 70f, DeskChapter.SealLine);
+            Words(seal, "Kai's tally", italic, 18f, Ink.A(Ink.Brown, 0.75f), 124f, -160f, ColW - 130f, 60f,
+                  "On Kai\u2019s tally of the Shared Bridge: thirty-nine planks ring true, and seventeen is still cracked.");
+            Leaf.Add(seal, () => 0f);
+
+            var desk = Cell("Desk", 74f, TopY - RowH * 2f, RowH - 12f);
+            Words(desk, "Title", serif, 20f, Ink.A(Ink.Black, 0.9f), 18f, -6f, ColW - 30f, 28f, "THE LISTENING DESK", 12f);
+            Words(desk, "Text", italic, 19f, Ink.A(Ink.Brown, 0.94f), 18f, -38f, ColW - 30f, 70f,
+                  "Under the Presshouse. It says where every change comes from, and changes nothing until a person presses it.");
+            Leaf.Add(desk, () => 0.5f);
+
+            var noor = Cell("Noor's page", 74f, TopY - RowH * 3f, RowH - 12f);
+            Words(noor, "Title", serif, 20f, Ink.A(Ink.Black, 0.9f), 18f, -6f, ColW - 30f, 28f, "THE PAGE WITH NO ORIGINAL", 12f);
+            Words(noor, "Text", italic, 19f, Ink.A(Ink.Brown, 0.94f), 18f, -38f, ColW - 30f, 70f,
+                  "In Noor\u2019s hand: The thread holds. Keep writing. <s>We were wrong about the machine.</s> Copies never keep a crossing-out.");
+            Leaf.Add(noor, () => 1f);
+
+            for (int i = 0; i < LastHour.Places.Length; i++)
+            {
+                var c = Cell("Folio " + i, 638f, TopY - i * RowH, RowH - 12f);
+                var f = st.FoliosFound().Count > i ? LastHour.ByFindOrder(i) : null;
+                if (f != null)
+                {
+                    var mark = MenuUi.Raw(c, "Rubric", Texture2D.whiteTexture, Ink.A(Ink.Rubric, 0.65f));
+                    MenuUi.At((RectTransform)mark.transform, new Vector2(0, 1), new Vector2(0, -10f), new Vector2(2f, 92f));
+                    Words(c, "Time", serif, 20f, Ink.Rubric, 18f, -6f, 90f, 28f, f.Time, 6f);
+                    Words(c, "Hand", italic, 17f, Ink.A(Ink.Brown, 0.75f), 100f, -9f, ColW - 110f, 24f, f.Hand == "Noor" ? "Noor\u2019s hand" : "Idris\u2019s hand");
+                    Words(c, "Text", italic, 19f, Ink.A(Ink.Black, 0.88f), 18f, -38f, ColW - 30f, 74f, f.Text);
+                }
+                else
+                {
+                    Words(c, "Unwritten", italic, 20f, Ink.A(Ink.Brown, 0.38f), 18f, -40f, ColW - 36f, 44f, "Not yet found.");
+                }
+                int k = i;
+                Leaf.Add(c, () => 1.5f + k * 0.5f);
+            }
         }
     }
 }

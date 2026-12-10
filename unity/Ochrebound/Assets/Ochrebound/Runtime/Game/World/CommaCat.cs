@@ -56,6 +56,13 @@ namespace Ochrebound.Game.World
         bool wantTremor; float tremorWakeAt = -1f;
         int lastFrame = -1;
 
+        /// <summary>Whether Comma is in the street at all (10 Dec 2026, Chapter 1): 0 while she is down the hatch under the
+        /// press, on the Listening Desk's warm roll, from the moment the page in Noor's hand is read until the chapter is done.
+        /// The night's lighting scales both of her drawings by it (NightOfTheBasin), and she is never woken while away.</summary>
+        public static float Presence = 1f;
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        static void ResetPresence() { Presence = 1f; }
+
         /// <summary>Where she lies along the street (world x of her middle).</summary>
         public float CentreX => transform.position.x + CentreOffset;
         /// <summary>QA: the loop she is in (0 asleep, 1 awake and looking), how many times children have woken her, and how many times a Giant's laugh has.</summary>
@@ -163,7 +170,7 @@ namespace Ochrebound.Game.World
                     if (Mathf.Abs(x - CentreX) < NoticeRadius && speed < 0.6f) near = true;
                 }
                 linger = near ? linger + dt : 0f;
-                if (linger >= NoticeAfter && t >= calmUntil && loop == SleepLoop) wantWake = true;
+                if (linger >= NoticeAfter && t >= calmUntil && loop == SleepLoop && Presence > 0.5f) wantWake = true;
             }
 
             // she changes what she is doing only on her resting drawing: the end of a loop (every loop starts and ends on
