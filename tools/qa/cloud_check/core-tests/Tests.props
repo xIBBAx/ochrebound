@@ -1,0 +1,15 @@
+<Project><ItemGroup>
+<Compile Include="$(MSBuildThisFileDirectory)../../../../unity/Ochrebound/Assets/Ochrebound/Tests/EditMode/MovementTests.cs" />
+<Compile Include="$(MSBuildThisFileDirectory)../../../../unity/Ochrebound/Assets/Ochrebound/Tests/EditMode/CinemaTests.cs" />
+<Compile Include="$(MSBuildThisFileDirectory)../../../../unity/Ochrebound/Assets/Ochrebound/Tests/EditMode/CameraFocusTests.cs" />
+<Compile Include="$(MSBuildThisFileDirectory)../../../../unity/Ochrebound/Assets/Ochrebound/Tests/EditMode/WallContactTests.cs" />
+<Compile Include="$(MSBuildThisFileDirectory)../../../../unity/Ochrebound/Assets/Ochrebound/Tests/EditMode/AtelierTests.cs" />
+<Compile Include="$(MSBuildThisFileDirectory)../../../../unity/Ochrebound/Assets/Ochrebound/Tests/EditMode/WorldStageTests.cs" />
+<Compile Include="$(MSBuildThisFileDirectory)../../../../unity/Ochrebound/Assets/Ochrebound/Tests/EditMode/SettingsDomainTests.cs" />
+<Compile Include="$(MSBuildThisFileDirectory)../../../../unity/Ochrebound/Assets/Ochrebound/Tests/EditMode/SettingsTests.cs" />
+<Compile Include="$(MSBuildThisFileDirectory)../../../../unity/Ochrebound/Assets/Ochrebound/Tests/EditMode/EconomyInvariantTests.cs" />
+<Compile Include="$(MSBuildThisFileDirectory)../../../../unity/Ochrebound/Assets/Ochrebound/Tests/EditMode/SaveHardeningTests.cs" />
+<Compile Include="$(MSBuildThisFileDirectory)../../../../unity/Ochrebound/Assets/Ochrebound/Tests/EditMode/WindAndClothTests.cs" />
+<Compile Include="$(MSBuildThisFileDirectory)../../../../unity/Ochrebound/Assets/Ochrebound/Tests/EditMode/ProgressionTests.cs" />
+<Compile Include="$(MSBuildThisFileDirectory)../../../../unity/Ochrebound/Assets/Ochrebound/Tests/EditMode/StoryTests.cs" />
+</ItemGroup></Project>
