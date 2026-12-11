@@ -116,6 +116,16 @@ flowchart TD
   - Persists as a deterministic logical slot-id JSON map (never Unity's ephemeral runtime action GUIDs) shared bidirectionally between `webgl_living.html` (`ochre.options.bindings`) and `GameControls.cs`.
   - Handles atomic conflict swaps when binding an already-assigned key, yields secondary defaults (Arrow keys and `Tab`) when claimed as a primary key, rejects OS/browser reserved keys, renders AZERTY/QWERTZ physical labels, cancels cleanly on window blur, and updates live world/HUD key glyphs via `InputGlyphTracker.cs`.
 
+### Pages, focus and Back (`Core/Ui/OptionsNav.cs`, `Core/Ui/UiRules.cs`, `Game/Menu/MenuUi.cs`)
+
+- **Options focus by zone:** the leaf names, the leaf's lines and the footer are separate zones. Left and Right on the names turn the leaf and the focus stays there; Down or Enter go to the first line that can be changed; Up from the first line goes back to the names. Left and Right on a line only step its value. Fixed lines are passed over. The web page mirrors the same rules, and its page focus follows the zone.
+- **Hover follows a moving pointer only (`HoverGate`):** after a key or the pad moves the focus, a page rebuilt or slid under a resting pointer cannot take it back. This was the cause of RIGHT on PERFORMANCE dropping into the list.
+- **Backdrops (`MenuUi.Backdrop`, `OutsideDismiss`):** the Options, the Field Ledger and the Sound Folio's full-size jacket close when a press begins and ends on the dimmed backdrop, with either button. A drag that starts on the card never closes it, the card catches presses on its own paper, and nothing behind a page can be clicked through it. Unsaved Options are asked about first. The Folio Reader and the Listening Desk keep their click-to-continue, and Back leaves them.
+- **One Back per key-down (`BackLatch`, `UiInput.TakeBack`):** Esc, Backspace or the pad's East close only the topmost page. Closing the Viewfinder, a folio, the Desk or the Options can never also pause or close the page under it on the same press.
+- **One clock (`TimeHolds`, `WorldTime`):** the pause, the Viewfinder's Freeze and the older pause each hold the world's clock and let go of their own hold. `Time.timeScale` has one writer, and a destroyed holder lets go by itself.
+- **Held directions repeat (`NavRepeat`):** one step on the press, then a steady repeat for keys, the D-pad and the stick.
+- **The browser's Esc:** in full screen the browser takes Esc to leave it. The page tells the game (`MenuRoot.PagePause`) and the street pauses as the Esc meant.
+
 ## 6. Web Shell, Composited Loader, and Mobile Gate
 
 - **Zero-stall GPU loader (`tools/web/menu/acrobat.js`, `tricks.*.css`, `shadow_tricks.py`):** 431 SDF-inked frames across 7 parkour tricks run strictly on CSS compositor `transform` and `opacity` timelines synchronized to one clock, staying smooth even during heavy WebAssembly compilation. `Spinner` lives in a sandboxed overlay isolated from option updates.
