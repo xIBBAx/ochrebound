@@ -33,8 +33,9 @@ The settings themselves are listed on [Booting behind the film](/web/boot#the-bu
 | The first frame | Inlines the tier rules and the loader's runner art into the page, so the first paint needs no extra request |
 | The loader | Checks the tricks timeline against the runner data |
 | Font coverage | Confirms every visible character exists in the self-hosted title font |
-| Content security policy | Hashes every inline script into the policy, sets `frame-ancestors 'none'` and `object-src 'none'` |
+| Content security policy | Hashes every inline script into the policy (the JSON-LD block is data, so it is kept as compact JSON and left out), sets `frame-ancestors 'none'` and `object-src 'none'` |
 | Caching | Revalidate the page; one-year immutable for `/Build/`, `/menu/`, `/film/`, `/music/` and streaming assets |
+| Discovery files | Writes `robots.txt` and `manifest.webmanifest`; a public build also writes `sitemap.xml`, `llms.txt` and the IndexNow key file, and a `--private` preview is marked `noindex` instead |
 | Deploy hygiene | Writes `.assetsignore` so Wrangler's own cache and config are never uploaded |
 
 ## 3. The deploy
