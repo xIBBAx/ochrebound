@@ -10,6 +10,7 @@
     }
   ],
   "assets": {
-    "directory": "../ochrebound-web/dist"
+    "directory": "../ochrebound-web/dist",
+    "not_found_handling": "404-page"
   }
 }

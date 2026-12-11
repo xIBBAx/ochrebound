@@ -6,8 +6,8 @@ A browser game cannot hide its engine's own files from a determined reader. It c
 presses a key:
 
 - **Minify at build, never in the source.** Every inline script and style through a real minifier with comments dropped, HTML
-  comments stripped. Fail the build if a listed word survives (tool names, people, dates, local paths). On a page served
-  `no-transform` this also cuts the bytes on the wire (34 % on the game's own page).
+  comments stripped. Fail the build if a listed word survives (tool names, people, dates, local paths). Then move the big
+  stylesheet and script into content-named files so the HTML stays small and the edge compresses everything.
 - **Do not ship source-only files.** Inputs inlined at build time (data URIs, inlined scripts) and editor-only previews stay out
   of the output folder. Fail the build if the page still references one.
 - **Test switches answer to a key.** Switches in the address (start in the street, teleport, show overlays) are stripped before

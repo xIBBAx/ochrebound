@@ -185,6 +185,66 @@ def seal(html: str) -> str:
     return html
 
 
+def externalize(html: str, out: Path) -> str:
+    """The sealed page's stylesheet and its largest inline script become menu/site.<hash>.css and .js (11 Dec 2026): the
+    HTML a visitor waits for drops from ~160 KB to a few KB, and both files are compressed at the edge and kept a year."""
+    styles = re.findall(r"<style>([\s\S]*?)</style>", html)
+    if len(styles) != 1:
+        raise SystemExit(f"expected the page's one <style>, found {len(styles)}")
+    # its url()s were written for the page at the site's root; the file lives in menu/
+    def rebase(m):
+        q, ref = m.group(1), m.group(2)
+        return f"url({q}{ref[5:] if ref.startswith('menu/') else '../' + ref}"
+    css = re.sub(r"url\((['\"]?)(?!data:|https?:|/|#)([^)'\"]+)", rebase, styles[0]).encode("utf-8")
+    cname = f"menu/site.{hashlib.sha256(css).hexdigest()[:12]}.css"
+    (out / cname).write_bytes(css)
+    html = html.replace(f"<style>{styles[0]}</style>", f'<link rel="stylesheet" href="{cname}">', 1)
+    scripts = [m for m in re.finditer(r"<script>([\s\S]*?)</script>", html)]
+    main = max(scripts, key=lambda m: len(m.group(1)))
+    if "ochreBootReport" not in main.group(1):
+        raise SystemExit("the page's main script was not the largest inline script")
+    js = main.group(1).encode("utf-8")
+    jname = f"menu/site.{hashlib.sha256(js).hexdigest()[:12]}.js"
+    (out / jname).write_bytes(js)
+    html = html[:main.start()] + f'<script src="{jname}"></script>' + html[main.end():]
+    for old in (out / "menu").glob("site.*"):
+        if old.name not in (Path(cname).name, Path(jname).name):
+            old.unlink()
+    return html
+
+
+NOT_FOUND = """<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Not found · Ochrebound</title>
+<meta name="robots" content="noindex">
+<link rel="icon" href="/menu/icon.svg" type="image/svg+xml">
+<style>
+@font-face { font-family: "Ochre Cormorant"; font-weight: 600; font-style: normal; font-display: swap; src: url(/menu/fonts/cormorant-600.woff2) format("woff2"); }
+@font-face { font-family: "Ochre Cormorant"; font-weight: 600; font-style: italic; font-display: swap; src: url(/menu/fonts/cormorant-600i.woff2) format("woff2"); }
+html, body { margin: 0; height: 100%; background: #f3e9dc; color: #2a1b12; font: 600 18px/1.5 "Ochre Cormorant", Georgia, serif; }
+main { min-height: 100%; display: grid; place-content: center; justify-items: center; gap: 18px; padding: 24px; text-align: center; }
+img { width: min(420px, 80vw); height: auto; mix-blend-mode: multiply; }
+h1 { margin: 0; font-size: 26px; letter-spacing: .14em; text-transform: uppercase; }
+p { margin: 0; max-width: 32em; font-style: italic; color: #583f30; }
+a { display: inline-flex; align-items: center; min-height: 44px; color: #9a3b22; text-underline-offset: 4px; letter-spacing: .12em; text-transform: uppercase; font-style: normal; }
+a:focus-visible { outline: 2px solid #9a3b22; outline-offset: 3px; }
+</style>
+</head>
+<body>
+<main>
+<img src="/menu/wordmark.svg" alt="" width="1100" height="96">
+<h1>This page is not in the Basin</h1>
+<p>The address leads nowhere in the Old Quarter. The game, the film and the Field Guide are a click away.</p>
+<a href="/">Back to the title page</a>
+</main>
+</body>
+</html>
+"""
+
+
 def drop_source_only(out: Path, html: str):
     for name in SOURCE_ONLY:
         if f"menu/{name}" in html:
@@ -356,10 +416,26 @@ def main():
         src_dir = Path(__file__).resolve().parent / sub
         if src_dir.is_dir():
             shutil.copytree(src_dir, out / sub, dirs_exist_ok=True)
+    # the first visit's download, as the title says it (11 Dec 2026): the data parts as sent, the engine's code and framework
+    # as the edge compresses them (brotli, measured here), and the giants' films the page holds before the street starts
+    import brotli
+    sent = sum(f["size"] for f in manifest["dataUrl"].get("parts", [manifest["dataUrl"]]))
+    for key in ("codeUrl", "frameworkUrl", "loaderUrl"):
+        v = manifest[key]
+        raw = b"".join((out / x["url"]).read_bytes() for x in v.get("parts", [v]))
+        sent += len(brotli.compress(raw, quality=5))
+    sent += sum(g["size"] for g in giants)
+    dl_mb = int(round(sent / 1e6 / 10.0) * 10)
+    print(f"first visit: about {dl_mb} MB")
+    # the title drawing at three widths (11 Dec 2026): a 1280 or 1366 laptop takes ~0.3 MB, not the 1.5 MB master
+    from PIL import Image as _Image
+    with _Image.open(out / "menu" / "folio.webp") as _f:
+        for w in (1280, 1920):
+            _f.convert("RGB").resize((w, round(_f.height * w / _f.width)), _Image.LANCZOS).save(out / "menu" / f"folio-{w}.webp", "WEBP", quality=84, method=6)
     site = a.site_url if a.site_url.endswith("/") else a.site_url + "/"
     html = (tpl.replace("/*MANIFEST*/null", json.dumps(manifest)).replace("/*FILM*/null", json.dumps(film)).replace("/*POSTER*/null", json.dumps(poster))
                .replace("/*GIANTS*/null", json.dumps(giants)).replace("/*AMBIENCE*/null", json.dumps(ambience or None)).replace("/*HOMEFILMS*/null", json.dumps(home_films)).replace("/*NIGHTFILMS*/null", json.dumps(night_films)).replace("/*MUSIC*/null", json.dumps(music)).replace("/*MENUMUSIC*/null", json.dumps(menu_music))
-               .replace("/*SITEURL*/", site).replace("/*TRICKS*/null", json.dumps(tricks_meta(out))))
+               .replace("/*SITEURL*/", site).replace("/*DLMB*/0", str(dl_mb)).replace("/*TRICKS*/null", json.dumps(tricks_meta(out))))
     # Frame 0 (28 Nov 2026): nothing the first paint waits for may be a request. The tier rules (1.7 KB) are inlined in place
     # of their render-blocking <script src>, and the runner's two drawings (13 KB) are data URIs in the page's own CSS
     here = Path(__file__).resolve().parent
@@ -391,6 +467,7 @@ def main():
     if a.private:
         html = html.replace('<meta charset="utf-8">', '<meta charset="utf-8">\n<meta name="robots" content="noindex, nofollow">', 1)
     html = seal(html)
+    html = externalize(html, out)
     drop_source_only(out, html)
     (out / "index.html").write_text(html, encoding="utf-8", newline="\n")
     inline_hashes = [
@@ -398,11 +475,10 @@ def main():
         for attrs, body in re.findall(r"<script(?![^>]*\bsrc=)([^>]*)>([\s\S]*?)</script>", html)
         if body.strip() and "ld+json" not in attrs
     ]
-    script_src = ["'self'", "'wasm-unsafe-eval'", "blob:"] + inline_hashes
-    connect_src = ["'self'", "blob:", "data:"]
-    if a.analytics_token:
-        script_src.append("https://static.cloudflareinsights.com")
-        connect_src.append("https://cloudflareinsights.com")
+    # the zone's Web Analytics may add its beacon to the page now the page can be transformed (compressed): it is allowed by
+    # name, so it never shows a CSP error
+    script_src = ["'self'", "'wasm-unsafe-eval'", "blob:"] + inline_hashes + ["https://static.cloudflareinsights.com"]
+    connect_src = ["'self'", "blob:", "data:", "https://cloudflareinsights.com"]
     csp = "; ".join([
         "default-src 'self'",
         "script-src " + " ".join(script_src),
@@ -440,12 +516,16 @@ def main():
         "  X-Content-Type-Options: nosniff",
         "  X-Frame-Options: DENY",
         "  Referrer-Policy: strict-origin-when-cross-origin",
+        "  Strict-Transport-Security: max-age=31536000; includeSubDomains",
+        "  Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=(), usb=(), serial=(), hid=(), midi=(), browsing-topics=(), gamepad=(self), fullscreen=(self)",
     ]
     if a.private:
         hdr.append("  X-Robots-Tag: noindex")
     # no-transform on the page itself (9 Dec 2026): the edge began injecting its analytics beacon into the HTML, which the
     # CSP then blocks with a console error; a response that forbids transformation is left exactly as written
-    hdr += ["/", "  Cache-Control: public, max-age=0, must-revalidate, no-transform", "/index.html", "  Cache-Control: public, max-age=0, must-revalidate, no-transform",
+    # the page itself revalidates on every visit and is compressed by the edge (11 Dec 2026: no-transform had kept the
+    # 158 KB page uncompressed)
+    hdr += ["/", "  Cache-Control: public, max-age=0, must-revalidate", "/index.html", "  Cache-Control: public, max-age=0, must-revalidate",
             "/Build/*", "  Cache-Control: public, max-age=31536000, immutable",
             "/menu/*", "  Cache-Control: public, max-age=31536000, immutable",
             "/vendor/*", "  Cache-Control: public, max-age=86400",            # imported by path (unversioned): a day
@@ -456,6 +536,7 @@ def main():
     (out / "_headers").write_text("\n".join(hdr) + "\n", encoding="utf-8", newline="\n")
     # wrangler deploys from this folder and keeps its own cache in it (.wrangler/cache/wrangler-account.json: the account's
     # id and name) plus a temp folder while it deploys; without this list both were served as public files (found 3 Dec 2026)
+    (out / "404.html").write_text(NOT_FOUND, encoding="utf-8", newline="\n")    # wrangler.jsonc: not_found_handling "404-page"
     (out / ".assetsignore").write_text(".wrangler\n.assetsignore\nwrangler.jsonc\nwrangler.toml\n", encoding="utf-8", newline="\n")
     over = [f for f in out.rglob("*") if f.is_file() and f.stat().st_size >= 25 * 1024 * 1024]
     if over:

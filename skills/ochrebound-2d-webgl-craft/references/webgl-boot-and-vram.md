@@ -19,8 +19,8 @@ Painterly High, cold cache: 30.8 s (with a 4.9 s main-thread stall) before; 2.76
 - An edge that compresses responses will double-encode a file you already compressed. Either ship raw and let it encode, or
   serve the pre-compressed file with a content type it leaves alone.
 - An edge that injects scripts into HTML (analytics beacons) collides with a strict Content-Security-Policy and logs an error
-  on every visit. Serve the page with `Cache-Control: no-transform`; it also stops the edge compressing that one file, so
-  minify it (see the sealed page reference).
+  on every visit. Allow the beacon's hosts by name in the policy rather than serving the page `no-transform`: that header also
+  stops the edge compressing the page (Ochrebound shipped 158 KB of raw HTML that way).
 - Keep every static file under the host's per-file limit (25 MiB on common hosts); split data into parts.
 - The engine must not reset main-loop timing after your frame-rate governor sets it. Re-send the interval periodically and
   verify the cap is really applied: measure frame intervals, not settings.

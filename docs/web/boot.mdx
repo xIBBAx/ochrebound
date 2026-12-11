@@ -61,7 +61,7 @@ Wait after the film ends, before and after this work, with the longest main-thre
 
 ## The page itself
 
-The page a visitor receives is sealed at build time: every inline script and style is minified with its comments removed, and the build stops if a tool name, a date or a local path survives. That took the page from 233 KB to 154 KB on the wire (it is served `no-transform`, so the edge does not compress it, and the edge no longer injects anything into it). Test switches in the address and the console answer only to a private test key or a local preview, and nothing on the title can be selected, dragged out or saved from a menu.
+The page a visitor receives is sealed at build time: every inline script and style is minified with its comments removed, and the build stops if a tool name, a date or a local path survives. Its stylesheet and main script then go to content-named files under `menu/`, so the HTML is about 24 KB and the edge compresses all three (the page used to be served `no-transform` and reached the browser as 158 KB raw). The Web Analytics beacon the edge may add is allowed by name in the Content-Security-Policy, so it never logs an error. Test switches in the address and the console answer only to a private test key or a local preview, and nothing on the title can be selected, dragged out or saved from a menu.
 
 ## The build settings, enforced in code
 
