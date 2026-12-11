@@ -1669,15 +1669,17 @@
   function keyName(id) { const s = CTRL_BY_ID[id]; const m = parseBindingsMap(opt.bindings); return formatKeyPath(m[id] || s.def); }
   function keyIs(e, id) { const path = codeToUnityPath(e.code || ""); const s = CTRL_BY_ID[id], m = parseBindingsMap(opt.bindings);
     return !!path && [m[id] || s.def, s.altPath].some((x) => x && x.toLowerCase() === path.toLowerCase()); }
-  let teachTimers = [];
+  let teachTimers = [], sayTimers = [];
+  // one prompt at a time: a new one cancels whatever the one before still had scheduled (its hold, its fade)
   function teachSay(text, after, hold) {
     const el = $("teach");
-    teachTimers.push(setTimeout(() => { el.textContent = text; el.hidden = false; requestAnimationFrame(() => requestAnimationFrame(() => el.classList.add("on"))); }, after));
-    if (hold) teachTimers.push(setTimeout(teachHide, after + hold));
+    sayTimers.forEach(clearTimeout); sayTimers = [];
+    sayTimers.push(setTimeout(() => { el.textContent = text; el.hidden = false; requestAnimationFrame(() => requestAnimationFrame(() => el.classList.add("on"))); }, after));
+    if (hold) sayTimers.push(setTimeout(teachHide, after + hold));
   }
-  function teachHide() { const el = $("teach"); el.classList.remove("on"); teachTimers.push(setTimeout(() => { if (!el.classList.contains("on")) el.hidden = true; }, 750)); }
+  function teachHide() { const el = $("teach"); el.classList.remove("on"); sayTimers.push(setTimeout(() => { if (!el.classList.contains("on")) el.hidden = true; }, 750)); }
   let teachDrop = () => {};
-  function teachStop() { teachTimers.forEach(clearTimeout); teachTimers = []; if (teachJob) teachDrop(); teachHide(); }
+  function teachStop() { teachTimers.forEach(clearTimeout); teachTimers = []; sayTimers.forEach(clearTimeout); sayTimers = []; if (teachJob) teachDrop(); teachHide(); }
   function teachStart() {
     teachStop();
     let step = 0, walked = 0;
