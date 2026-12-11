@@ -77,3 +77,13 @@ cinematic/home/check/*.mp4
 
 # Wrangler local state/cache
 .wrangler/
+
+# Private launch kit (media, drafts, reports): never published from this repo
+/marketing/
+# Local session notes and .NET build output from the core lint
+/CHECKPOINT_*.md
+/RESUME_*.md
+tools/qa/core_lint/bin/
+tools/qa/core_lint/obj/
+unity/Ochrebound/Assets/InitTestScene*.unity
+unity/Ochrebound/Assets/InitTestScene*.unity.meta

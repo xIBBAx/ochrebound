@@ -1,7 +1,7 @@
 """Host the Seedance reference images on fal storage and prove every URL works. No model is ever called.
 
-    python tools/cinematic/host_refs.py            # upload + validate + write manifests
-    python tools/cinematic/host_refs.py --dry-run  # check files, hashes, prompts only
+    python3 tools/cinematic/host_refs.py            # upload + validate + write manifests
+    python3 tools/cinematic/host_refs.py --dry-run  # check files, hashes, prompts only
 
 The key comes from the FAL_KEY environment variable or, failing that, from ~/.config/fal/key (one line, mode 600).
 It is never printed, logged or written anywhere. Uploads use fal_client.upload_file (fal storage). Only storage is

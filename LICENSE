@@ -1,6 +1,6 @@
-MIT License (Source Code, Shaders, Tools, and Scripts)
+MIT License
 
-Copyright (c) 2026 Ibrahim Sultan
+Copyright (c) 2026 Ibrahim Sultan (https://ibrahimsultan.com)
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"), to deal
@@ -19,39 +19,3 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
-
-================================================================================
-ORIGINAL ARTWORK, STORY, AUDIO, AND BRANDING (ALL RIGHTS RESERVED)
-================================================================================
-
-The MIT License above applies strictly to original source code in this
-repository, including C# runtime and editor scripts, HLSL shaders, JavaScript
-and HTML/CSS web delivery code, Python and shell pipeline/QA tools, automated
-tests, and build configuration files.
-
-Unless explicitly noted otherwise in docs/ASSET_LICENSES.md, all original
-creative works authored for Ochrebound are Copyright (c) 2026 Ibrahim Sultan,
-All Rights Reserved:
-
-  - Original painted environments, character illustrations, sprite atlases,
-    relief maps, UI artwork, and animated character/giant/home video loops
-  - Original story canon, dialogue, worldbuilding, characters (Ishia Sahar,
-    Kai Sahar, Orom-Bael, Ashkar-Dun, the King, the Queen, Comma), and
-    cinematic films
-  - Original musical score and bespoke sound design
-  - The Ochrebound name, title wordmark, and emblem
-
-You may inspect, study, compile, and run the complete project locally for
-personal play, learning, or contributing pull requests back to this repository.
-You may not redistribute, republish, sell, or host commercial or standalone
-derivatives built from Ochrebound's original artwork, story, films, audio, or
-branding without prior written permission from Ibrahim Sultan.
-
-================================================================================
-THIRD-PARTY FONTS, LIBRARIES, AND ASSETS
-================================================================================
-
-Third-party fonts (SIL Open Font License 1.1), CC0 audio and texture assets,
-Unity packages (Unity Companion License), and open-source JavaScript libraries
-remain subject to their respective upstream licenses. See docs/ASSET_LICENSES.md
-for the complete attribution ledger.
