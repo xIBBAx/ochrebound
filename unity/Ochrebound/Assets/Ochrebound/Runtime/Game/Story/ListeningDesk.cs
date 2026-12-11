@@ -258,7 +258,7 @@ namespace Ochrebound.Game.Story
             }
 
             bool ready = Time.unscaledTime - openedAt > 0.3f && !StampBusy;
-            if (ready && BackPressed()) { Close(); return; }
+            if (ready && BackPressed() && UiInput.TakeBack()) { Close(); return; }   // one layer: never the pause page too
 
             switch (session.Now)
             {

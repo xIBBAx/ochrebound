@@ -122,7 +122,7 @@ namespace Ochrebound.Game.Story
             float t = Time.unscaledTime;
             bool ready = t - openedAt > 0.3f;
             var kb = Keyboard.current; var g = Gamepad.current;
-            if (ready && ((kb != null && (kb.escapeKey.wasPressedThisFrame || kb.backspaceKey.wasPressedThisFrame)) || (g != null && g.buttonEast.wasPressedThisFrame))) { Close(); return; }
+            if (ready && ((kb != null && (kb.escapeKey.wasPressedThisFrame || kb.backspaceKey.wasPressedThisFrame)) || (g != null && g.buttonEast.wasPressedThisFrame)) && UiInput.TakeBack()) { Close(); return; }
             bool confirm = (kb != null && (kb.eKey.wasPressedThisFrame || kb.enterKey.wasPressedThisFrame || kb.spaceKey.wasPressedThisFrame || kb.numpadEnterKey.wasPressedThisFrame))
                            || (g != null && g.buttonSouth.wasPressedThisFrame)
                            || (GameControls.Interact != null && GameControls.Interact.WasPressedThisFrame());

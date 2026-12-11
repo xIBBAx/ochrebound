@@ -38,6 +38,7 @@ namespace Ochrebound.Game.Soundtrack
         public LivingJacket Jacket { get; }
         public bool IsOpen { get; private set; }
         public bool PosterUp { get; private set; }
+        RectTransform posterBack; Backdrop posterBackHit;
         public float Volume { get; private set; } = 1f;
         public bool Muted { get; private set; }
         public float Alpha => Group.alpha;
@@ -140,6 +141,11 @@ namespace Ochrebound.Game.Soundtrack
             int n = SoundtrackCatalog.Shelf.Count; float gap = 30f, wide = n * CoverSmall + (n - 1) * gap; shelfRt = MenuUi.Rect("Shelf", restRt); Top(shelfRt, 960f - wide * 0.5f, 880f, wide, 180f);
             for (int i = 0; i < n; i++) shelf.Add(AddCover(i, i * (CoverSmall + gap)));
 
+            // full size, the jacket stands alone: a press begun and ended anywhere outside it puts it back (11 Dec 2026: only F,
+            // the pad's North or a second click on the jacket itself did), and nothing behind it can be clicked meanwhile
+            posterBack = MenuUi.Stretch(MenuUi.Rect("Poster backdrop", content));
+            posterBackHit = MenuUi.Backdrop(posterBack, () => Poster(false), () => PosterUp);
+            posterBack.gameObject.SetActive(false);
             // the jacket, over everything, so it can come forward
             jacketRt = MenuUi.Rect("Jacket", content); Top(jacketRt, 100f, 150f, JacketSize, JacketSize);
             var shade = (RectTransform)MenuUi.Raw(jacketRt, "Shade", Ink.Radial(), new Color(0f, 0f, 0f, 0.75f)).transform; shade.anchorMin = new Vector2(-0.14f, -0.16f); shade.anchorMax = new Vector2(1.14f, 1.10f); shade.offsetMin = shade.offsetMax = Vector2.zero;
@@ -198,13 +204,13 @@ namespace Ochrebound.Game.Soundtrack
                 Fit();
                 foreach (var c in shelf) { c.Tex = Resources.Load<Texture2D>(c.Track.CoverPath); if (c.Tex == null) Debug.LogWarning("[Ochrebound] sound folio: no jacket for " + c.Track.Catalog); c.Img.texture = c.Tex; c.Img.color = new Color(0.6f, 0.6f, 0.6f, c.Tex != null ? 1f : 0f); }
                 if (StreetMusic.Instance != null) StreetMusic.Instance.FolioHold(true);
-                cue = -1; PosterUp = false; poster = 0f; fade = 0f; dragging = false;
+                cue = -1; Poster(false); poster = 0f; fade = 0f; dragging = false;
                 Bind(); Transport.Play();
                 Debug.Log("[Ochrebound] sound folio: open");
             }
             else
             {
-                Transport.Pause(); PosterUp = false;
+                Transport.Pause(); Poster(false);
                 if (StreetMusic.Instance != null) StreetMusic.Instance.FolioHold(false);
                 Debug.Log("[Ochrebound] sound folio: shut");
             }
@@ -240,7 +246,9 @@ namespace Ochrebound.Game.Soundtrack
         public void Choose(int i) { Transport.Choose(i); Bind(); }
         public void Step(int d) { Transport.Step(d); Bind(); }
         public void Toggle() => Transport.Toggle();
-        public void Poster(bool on) => PosterUp = on;
+        public void Poster(bool on) { PosterUp = on; if (posterBack != null && posterBack.gameObject.activeSelf != on) posterBack.gameObject.SetActive(on); }
+        /// <summary>The full-size jacket's backdrop (the tests press it).</summary>
+        public Backdrop PosterBackdrop => posterBackHit;
 
         public void SeekTo(float seconds)
         {
@@ -401,12 +409,12 @@ namespace Ochrebound.Game.Soundtrack
             Put(modeWord.T, ModeWords[(int)Transport.Repeat]);
             for (int i = 0; i < words.Count; i++)
             {
-                var w = words[i]; w.Lit = Mathf.MoveTowards(w.Lit, w.Over && rest.interactable ? 1f : 0f, dt * 6f); w.T.color = Color.Lerp(Ink.A(Cream, 0.72f), Cream, w.Lit); w.Rule.color = Ink.A(Brass, 0.9f * w.Lit);
+                var w = words[i]; w.Lit = Mathf.MoveTowards(w.Lit, w.Over && UiInput.Hover.Accepts && rest.interactable ? 1f : 0f, dt * 6f); w.T.color = Color.Lerp(Ink.A(Cream, 0.72f), Cream, w.Lit); w.Rule.color = Ink.A(Brass, 0.9f * w.Lit);
                 if (w.Lit > 0f) { var tr = w.T.rectTransform; float pw = w.T.preferredWidth, x = w.T.alignment == TextAlignmentOptions.TopRight ? tr.anchoredPosition.x + tr.sizeDelta.x - pw : w.T.alignment == TextAlignmentOptions.Top ? tr.anchoredPosition.x + (tr.sizeDelta.x - pw) * 0.5f : tr.anchoredPosition.x; var rr = (RectTransform)w.Rule.transform; rr.anchorMin = rr.anchorMax = rr.pivot = new Vector2(0f, 1f); rr.anchoredPosition = new Vector2(x - 2f, tr.anchoredPosition.y - 34f); rr.sizeDelta = new Vector2(pw * MenuUi.Ease(w.Lit), 8f); }
             }
             for (int i = 0; i < shelf.Count; i++)
             {
-                var c = shelf[i]; bool chosen = i == Transport.Chosen; c.Lit = Mathf.MoveTowards(c.Lit, chosen ? 1f : c.Over ? 0.5f : 0f, dt * 5f); float e = MenuUi.Ease(c.Lit), v = Mathf.Lerp(0.55f, 1f, e);
+                var c = shelf[i]; bool chosen = i == Transport.Chosen; c.Lit = Mathf.MoveTowards(c.Lit, chosen ? 1f : c.Over && UiInput.Hover.Accepts ? 0.5f : 0f, dt * 5f); float e = MenuUi.Ease(c.Lit), v = Mathf.Lerp(0.55f, 1f, e);
                 c.Rt.anchoredPosition = new Vector2(c.Rt.anchoredPosition.x, -34f + 8f * e); if (c.Tex != null) c.Img.color = new Color(v, v, v, 1f); c.Rule.color = Ink.A(Brass, chosen ? e : 0f); c.N.color = Color.Lerp(Ink.A(Cream, 0.72f), Brass, chosen ? e : 0f);
             }
         }
@@ -454,7 +462,8 @@ namespace Ochrebound.Game.Soundtrack
                 float x = g.leftStick.ReadValue().x; bool far = Mathf.Abs(x) > 0.6f; if (far && !padNavX) Step(x > 0f ? 1 : -1); padNavX = far;
                 back |= g.buttonEast.wasPressedThisFrame;
             }
-            if (back) { if (PosterUp) Poster(false); else Closed?.Invoke(); }
+            // one layer per Back: the full-size jacket first, then the folio (Menu.UiInput: never also the page under it)
+            if (back && UiInput.TakeBack()) { if (PosterUp) Poster(false); else Closed?.Invoke(); }
         }
 
         void Louder(float d) { Volume = Mathf.Clamp01(Mathf.Round((Volume + d) * 10f) / 10f); Muted = false; Keep(); }

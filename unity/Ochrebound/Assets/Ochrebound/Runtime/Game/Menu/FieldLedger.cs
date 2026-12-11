@@ -164,7 +164,7 @@ namespace Ochrebound.Game.Menu
             var root = MenuUi.Stretch(MenuUi.Rect("Field ledger", canvas));
             Group = MenuUi.Group(root);
             var dim = MenuUi.Stretch((RectTransform)MenuUi.Raw(root, "Dim", Texture2D.whiteTexture, Ink.A(Ink.Night, 0.38f)).transform);
-            MenuUi.HitArea(dim, () => { }, () => Closed?.Invoke());
+            MenuUi.Backdrop(dim, () => Closed?.Invoke());          // a press begun and ended outside the folio closes it
 
             panel = MenuUi.At(MenuUi.Rect("Folio", root), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(PanelW, PanelH));
             var paper = MenuUi.Stretch((RectTransform)MenuUi.Raw(panel, "Parchment", Ink.Paper(), Ink.A(Ink.Parchment, 0.97f)).transform);

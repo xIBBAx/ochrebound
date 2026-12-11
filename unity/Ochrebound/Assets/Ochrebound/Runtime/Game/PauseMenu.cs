@@ -105,7 +105,7 @@ namespace Ochrebound.Game
         {
             IsOpen = true; open = this;
             PlayerInput2D.Lock(this);
-            if (!InTitleScene) { Time.timeScale = 0f; AudioPause.Set(this, true); }
+            if (!InTitleScene) { Ochrebound.Game.Menu.WorldTime.Hold(this, true); AudioPause.Set(this, true); }
             Show(Page.Main);
         }
 
@@ -113,7 +113,7 @@ namespace Ochrebound.Game
         {
             IsOpen = false; if (open == this) open = null; ClosedFrame = Time.frameCount;
             if (Panel != null) Panel.gameObject.SetActive(false);
-            Time.timeScale = 1f; AudioPause.Set(this, false);
+            Ochrebound.Game.Menu.WorldTime.Hold(this, false); AudioPause.Set(this, false);   // its own hold only
             PlayerInput2D.Unlock(this, 0.15f);
         }
 

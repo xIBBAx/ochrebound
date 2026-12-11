@@ -44,8 +44,11 @@ namespace Ochrebound.Game.Menu
         readonly float[] actionLit = new float[3], actionW = new float[3];
         readonly List<Row> rows = new List<Row>();
         public readonly Drift Frame = new Drift(), Leaf = new Drift();
-        int tab, sel;            // sel -1 = the leaf names; rows.Count.. = the footer's words
-        bool asking;             // Esc with unsaved changes: the footer asks
+        // the focus (11 Dec 2026): one model for keys, pad and pointer, by zone (Core.Ui.OptionsNav): the leaf names, the
+        // leaf's lines, the footer. It replaces "sel" (-1 the names, rows.Count.. the footer), where the pointer's arrival on
+        // a line rebuilt under it took the focus away from the names (RIGHT on PERFORMANCE then changed a value)
+        readonly Ochrebound.Core.Ui.OptionsNav nav = new Ochrebound.Core.Ui.OptionsNav(3);
+        int tab;
         int listeningRow = -1, listenArmedFrame = -1;
         string listenFeedback; float listenFeedbackT;
         static readonly string[] TabNames = { "Performance", "Display & Sound", "Controls" };
@@ -53,7 +56,16 @@ namespace Ochrebound.Game.Menu
         float rowsTop, curRowH = RowH, curFont = 25f;
 
         public bool Open => Group.alpha > 0.01f && Group.blocksRaycasts;
-        public bool Asking => asking;
+        public bool Asking => nav.Asking;
+        /// <summary>Where the focus is (the tests read it).</summary>
+        public Ochrebound.Core.Ui.FocusZone Zone => nav.Zone;
+        public int FocusedRow => nav.Row;
+        public int FooterIndex => nav.FooterIndex;
+        public int RowCount => rows.Count;
+        /// <summary>A line's place on the page (the tests put the pointer there).</summary>
+        public RectTransform RowRect(int i) => i >= 0 && i < rows.Count ? rows[i].Rt : null;
+        /// <summary>The ledger's own card (a press on it must never close the page).</summary>
+        public RectTransform Card => panel;
         public bool Listening => listeningRow >= 0;
         public int Tab => tab;
 
@@ -63,8 +75,9 @@ namespace Ochrebound.Game.Menu
             var root = MenuUi.Stretch(MenuUi.Rect("Options", canvas));
             Group = MenuUi.Group(root);
             // the world stays softly visible behind a warm dimming
-            MenuUi.Stretch((RectTransform)MenuUi.Raw(root, "Dim", Texture2D.whiteTexture, Ink.A(Ink.Night, 0.38f)).transform);
-            panel = MenuUi.At(MenuUi.Rect("Ledger", root), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(PanelW, PanelH));
+            var dim = MenuUi.Stretch((RectTransform)MenuUi.Raw(root, "Dim", Texture2D.whiteTexture, Ink.A(Ink.Night, 0.38f)).transform);
+            MenuUi.Backdrop(dim, RequestClose);
+            panel = MenuUi.Card(MenuUi.At(MenuUi.Rect("Ledger", root), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(PanelW, PanelH)));
             var paper = MenuUi.Stretch((RectTransform)MenuUi.Raw(panel, "Parchment", Ink.Paper(), Ink.A(Ink.Parchment, 0.96f)).transform);
             paper.GetComponent<RawImage>().uvRect = new Rect(0, 0, PanelW / 256f, PanelH / 256f);
             FrameLines(panel, 14f, 1.6f, 0.55f); FrameLines(panel, 20f, 0.8f, 0.35f);
@@ -77,7 +90,7 @@ namespace Ochrebound.Game.Menu
                 t.text = TabNames[i].ToUpperInvariant(); t.characterSpacing = 14f; tabs[i] = t;
                 var rt = MenuUi.At((RectTransform)t.transform, new Vector2(0.5f, 1f), new Vector2(-300f + 300f * i, -96f), new Vector2(290f, 36f));
                 int k = i;
-                MenuUi.HitArea(rt, () => { }, () => { SetTab(k); sel = -1; });
+                MenuUi.HitArea(rt, () => { }, () => { var r = nav.ClickTab(k); if (r.Kind == Ochrebound.Core.Ui.NavKind.TabSwitched) SetTab(r.Value); });
             }
             tabRule = MenuUi.Raw(panel, "Leaf rule", Ink.Hairline(), Ink.A(Ink.Rubric, 0.85f));
             var sep = MenuUi.Raw(panel, "Rule under the leaves", Texture2D.whiteTexture, Ink.A(Ink.Black, 0.18f));
@@ -104,7 +117,7 @@ namespace Ochrebound.Game.Menu
                 actionRules[i] = MenuUi.Raw(ar, "Rule", Ink.Hairline(), Ink.A(Ink.Rubric, 0.85f));
                 var rr = (RectTransform)actionRules[i].transform; rr.anchorMin = rr.anchorMax = new Vector2(0, 0); rr.pivot = new Vector2(0, 0.5f); rr.anchoredPosition = new Vector2(-2f, 2f);
                 int k = i;
-                MenuUi.HitArea(ar, () => { if (Visible(k)) sel = rows.Count + k; }, () => Act(k));
+                MenuUi.HitArea(ar, () => { if (Visible(k)) nav.PointFooter(k); }, () => { if (Visible(k)) Act(k); });
             }
             status = MenuUi.Text(panel, "Now", style.Serif, 16f, Ink.A(Ink.Brown, 0.75f), TextAlignmentOptions.BottomRight);
             status.characterSpacing = 8f;
@@ -118,6 +131,7 @@ namespace Ochrebound.Game.Menu
             for (int i = 0; i < 3; i++) { int k = i; Frame.Add((RectTransform)actions[i].transform, () => 2f + k * 0.1f); }
             Frame.Add((RectTransform)status.transform, () => 2.5f);
             Frame.Snap(false);
+            nav.Open(0, true);
             SetTab(0);
             PerformanceGovernor.Changed += Refresh;
             SettingsService.Changed += OnSettingsDomains;
@@ -144,7 +158,7 @@ namespace Ochrebound.Game.Menu
         void BeginListen(int rowIndex)
         {
             if (rowIndex < 0 || rowIndex >= rows.Count || rows[rowIndex].Control == null) return;
-            sel = rowIndex;
+            nav.PointRow(rowIndex);
             listeningRow = rowIndex;
             listenArmedFrame = Time.frameCount;
             listenFeedback = null;
@@ -328,12 +342,14 @@ namespace Ochrebound.Game.Menu
                         }
                     }, false, actionOnly: true));
             }
+            nav.BeginRows();
+            foreach (var r in rows) nav.AddRow(!r.Static, !r.Static && !r.ActionOnly);
+            nav.EndRows();
             for (int i = 0; i < 3; i++) tabs[i].color = i == tab ? Ink.Rubric : Ink.A(Ink.Brown, 0.75f);
             tabs[tab].ForceMeshUpdate();
             var tr = (RectTransform)tabRule.transform; float tw = tabs[tab].preferredWidth;
             tr.anchorMin = tr.anchorMax = new Vector2(0.5f, 1f); tr.pivot = new Vector2(0f, 0.5f);
             tr.sizeDelta = new Vector2(tw, 8f); tr.anchoredPosition = new Vector2(-300f + 300f * tab - tw * 0.5f, -136f);
-            sel = Mathf.Clamp(sel, -1, rows.Count - 1);
             // the new leaf's rows sweep in, one after another (a new leaf starts hidden and drifts in)
             for (int i = 0; i < rows.Count; i++) { int k = i; Leaf.Add(rows[i].Rt, () => k); }
             Leaf.Snap(false);
@@ -367,9 +383,9 @@ namespace Ochrebound.Game.Menu
             return r;
         }
 
-        void Focus(int i) { if (!asking && !Listening) sel = i; }
+        void Focus(int i) { if (!Listening) nav.PointRow(i); }
 
-        bool Visible(int action) => action < 2 || asking;
+        bool Visible(int action) => action < 2 || nav.Asking;
 
         /// <summary>Settings changed: acts only when its own domains did (every value it shows).</summary>
         void OnSettingsDomains(Ochrebound.Core.Settings.SettingsDomain d) { if (d != Ochrebound.Core.Settings.SettingsDomain.None) Refresh(); }
@@ -399,8 +415,8 @@ namespace Ochrebound.Game.Menu
             CancelListen();
             listenFeedback = null; listenFeedbackT = 0f;
             MenuUi.Show(Group, on);
-            asking = false;
-            if (on) { sel = Mathf.Min(sel, rows.Count - 1); if (sel < 0 && rows.Count > 0) sel = 0; Refresh(); }
+            if (on) { nav.Open(tab, false); Refresh(); }
+            else if (nav.Asking) nav.EndAsk();
             Frame.Set(on, on ? 0.12f : 0f);         // after the page under it has begun to leave
             Leaf.Set(on, on ? 0.16f : 0f);
         }
@@ -412,9 +428,9 @@ namespace Ochrebound.Game.Menu
             {
                 case 0:   // the ink mark shows only if a save ever takes > 400 ms
                     { int mark = InkMark.Begin(); SettingsService.Commit(); InkMark.End(mark); }
-                    Debug.Log("[Ochrebound] options saved"); if (asking) { asking = false; Closed?.Invoke(); } break;
-                case 1: SettingsService.Revert(); Debug.Log("[Ochrebound] options discarded: back to the saved settings"); if (asking) { asking = false; Closed?.Invoke(); } else SetTab(tab); break;
-                case 2: asking = false; sel = Mathf.Clamp(sel, 0, rows.Count - 1); break;
+                    Debug.Log("[Ochrebound] options saved"); if (nav.Asking) { nav.EndAsk(); Closed?.Invoke(); } break;
+                case 1: SettingsService.Revert(); Debug.Log("[Ochrebound] options discarded: back to the saved settings"); if (nav.Asking) { nav.EndAsk(); Closed?.Invoke(); } else SetTab(tab); break;
+                case 2: nav.EndAsk(); break;
             }
             Refresh();
         }
@@ -423,41 +439,32 @@ namespace Ochrebound.Game.Menu
         public void RequestClose()
         {
             if (Listening) { CancelListen(); return; }
-            if (asking) { Act(2); return; }                  // Esc while asking = keep editing
+            if (nav.Asking) { Act(2); return; }              // Esc while asking = keep editing
             if (!SettingsService.Dirty) { Closed?.Invoke(); return; }
-            asking = true; sel = rows.Count;                 // the footer asks; SAVE is chosen
+            nav.Ask();                                       // the footer asks; SAVE is chosen
         }
 
-        /// <summary>Keys while open. leaf: -1 / +1 turns the leaf.</summary>
-        public void Keys(int nav, int change, bool confirm, bool back, int leaf)
+        /// <summary>Keys while open (MenuRoot reads them once a frame; nothing else moves this page's focus). nav: Up / Down;
+        /// change: Left / Right; leaf: -1 / +1 turns the leaf (Tab, Q / E, the shoulders).</summary>
+        public void Keys(int navStep, int change, bool confirm, bool back, int leaf)
         {
             if (Listening) return;
             if (back) { RequestClose(); return; }
-            int footer = rows.Count, last = footer + (asking ? 2 : 1);
-            if (asking)
-            {   // only the footer answers while asking
-                if (change != 0 || nav != 0) sel = Mathf.Clamp(sel + (change != 0 ? change : nav), footer, last);
-                if (confirm) Act(sel - footer);
-                return;
-            }
-            if (leaf != 0) { SetTab(tab + leaf); return; }
-            if (nav != 0) sel = Mathf.Clamp(sel + nav, -1, last);
-            if (sel < 0) { if (change != 0) SetTab(tab + change); if (confirm) SetTab(tab + 1); return; }
-            if (sel >= footer)
+            if (leaf != 0) { Do(nav.TurnLeaf(leaf)); return; }
+            if (navStep != 0) Do(nav.Vertical(navStep));
+            else if (change != 0) Do(nav.Horizontal(change));
+            else if (confirm) Do(nav.Confirm());
+        }
+
+        void Do(Ochrebound.Core.Ui.NavResult r)
+        {
+            switch (r.Kind)
             {
-                if (change != 0) sel = Mathf.Clamp(sel + change, footer, last);
-                if (confirm) Act(sel - footer);
-                return;
+                case Ochrebound.Core.Ui.NavKind.TabSwitched: SetTab(r.Value); break;
+                case Ochrebound.Core.Ui.NavKind.AdjustRow: rows[nav.Row].Change?.Invoke(r.Value); Refresh(); break;
+                case Ochrebound.Core.Ui.NavKind.ActivateRow: rows[r.Value].Change?.Invoke(1); Refresh(); break;
+                case Ochrebound.Core.Ui.NavKind.FooterAct: if (Visible(r.Value)) Act(r.Value); break;
             }
-            var r = rows[sel];
-            if (r.Static) return;
-            if (r.ActionOnly)
-            {
-                if (confirm) { r.Change?.Invoke(1); Refresh(); }
-                return;
-            }
-            if (change != 0) { r.Change?.Invoke(change); Refresh(); }
-            else if (confirm) { r.Change?.Invoke(1); Refresh(); }
         }
 
         public void Tick(float dt, float alphaTarget)
@@ -473,7 +480,7 @@ namespace Ochrebound.Game.Menu
             for (int i = 0; i < rows.Count; i++)
             {
                 var r = rows[i];
-                bool isLit = Listening ? i == listeningRow : i == sel;
+                bool isLit = Listening ? i == listeningRow : nav.Zone == Ochrebound.Core.Ui.FocusZone.Rows && i == nav.Row;
                 r.Lit = Mathf.MoveTowards(r.Lit, isLit ? 1f : 0f, dt * 5f);
                 float e = MenuUi.Ease(r.Lit);
                 r.L.color = Color.Lerp(Ink.A(Ink.Black, 0.85f), Ink.Rubric, r.Static ? 0f : e);
@@ -487,7 +494,7 @@ namespace Ochrebound.Game.Menu
                 bool vis = Visible(i);
                 actions[i].gameObject.SetActive(vis);
                 if (!vis) continue;
-                bool chosen = !Listening && sel == rows.Count + i;
+                bool chosen = !Listening && nav.Zone == Ochrebound.Core.Ui.FocusZone.Footer && nav.FooterIndex == i;
                 actionLit[i] = Mathf.MoveTowards(actionLit[i], chosen ? 1f : 0f, dt * 5f);
                 float e = MenuUi.Ease(actionLit[i]);
                 float rest = i < 2 ? (dirty ? 0.85f : 0.35f) : 0.85f;            // SAVE and DISCARD stay faint when there is nothing to keep
@@ -495,15 +502,18 @@ namespace Ochrebound.Game.Menu
                 ((RectTransform)actionRules[i].transform).sizeDelta = new Vector2(actionW[i] * e, 8f);
                 actionRules[i].uvRect = new Rect(0, 0, Mathf.Max(0.001f, e), 1);
             }
-            for (int i = 0; i < 3; i++) tabs[i].color = i == tab ? (sel < 0 ? Ink.Rubric : Ink.A(Ink.Rubric, 0.8f)) : Ink.A(Ink.Brown, 0.75f);
+            bool onTabs = !Listening && !nav.Asking && nav.Zone == Ochrebound.Core.Ui.FocusZone.Tabs;
+            for (int i = 0; i < 3; i++) tabs[i].color = i == tab ? (onTabs ? Ink.Rubric : Ink.A(Ink.Rubric, 0.8f)) : Ink.A(Ink.Brown, 0.75f);
+            // the leaf rule shows where the focus is: full under the names while they hold it, faint otherwise
+            tabRule.color = Ink.A(Ink.Rubric, onTabs ? 0.85f : 0.35f);
             note.text = Listening
                 ? (!string.IsNullOrEmpty(listenFeedback) ? listenFeedback : $"Press a key for {rows[listeningRow].Label}  \u00B7  Esc cancels.")
                 : !string.IsNullOrEmpty(listenFeedback) ? listenFeedback
-                : asking ? "Keep the changes you made?"
-                : sel >= 0 && sel < rows.Count ? rows[sel].Note
-                : sel == rows.Count ? (dirty ? "Keep these settings." : "Nothing to save.")
-                : sel == rows.Count + 1 ? (dirty ? "Return to the settings you saved." : "Nothing to discard.")
-                : "Turn the leaf with Tab, Q / E or the shoulder buttons.";
+                : nav.Asking ? "Keep the changes you made?"
+                : nav.Zone == Ochrebound.Core.Ui.FocusZone.Rows && nav.Row >= 0 && nav.Row < rows.Count ? rows[nav.Row].Note
+                : nav.Zone == Ochrebound.Core.Ui.FocusZone.Footer && nav.FooterIndex == 0 ? (dirty ? "Keep these settings." : "Nothing to save.")
+                : nav.Zone == Ochrebound.Core.Ui.FocusZone.Footer && nav.FooterIndex == 1 ? (dirty ? "Return to the settings you saved." : "Nothing to discard.")
+                : "Left and Right turn the leaf; Down goes to its settings.";
         }
     }
 }

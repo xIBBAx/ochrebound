@@ -59,6 +59,13 @@ namespace Ochrebound.Game.Menu
         /// <summary>The Sound Folio is open (SOUNDTRACK on the title, or the web page's).</summary>
         public static bool FolioOpen => Instance != null && Instance.page == Page.Folio;
         public static SoundFolio Folio => Instance != null ? Instance.folio : null;
+        /// <summary>The tests' view of the pages (11 Dec 2026): which page is up, the Options, and where each list's focus is.</summary>
+        public static string PageName => Instance != null ? Instance.page.ToString() : "";
+        public static OptionsLedger OptionsPage => Instance != null ? Instance.options : null;
+        public static int TitleChoice => Instance != null ? Instance.titleWords.Sel : -1;
+        public static int PauseChoice => Instance != null ? Instance.pauseWords.Sel : -1;
+        public static int TitleIndexOf(string label) => Instance != null ? Instance.titleWords.Items.FindIndex(i => i.Label == label) : -1;
+        public static int PauseIndexOf(string label) => Instance != null ? Instance.pauseWords.Items.FindIndex(i => i.Label == label) : -1;
 
         MenuStyle style;
         RectTransform canvasRt;
@@ -85,6 +92,9 @@ namespace Ochrebound.Game.Menu
         RectTransform titleRt, creedRt, ruleRt;
         float veilTarget, t;
         bool padStick;
+        // held directions in the pages repeat like a keyboard (11 Dec 2026: the pad's stick had to come back to the middle
+        // for every step, and a held key took one step)
+        readonly Ochrebound.Core.Ui.NavRepeat repV = new Ochrebound.Core.Ui.NavRepeat(), repH = new Ochrebound.Core.Ui.NavRepeat();
 
 #if UNITY_WEBGL && !UNITY_EDITOR
         [DllImport("__Internal")] static extern void OchreShowMenu();
@@ -224,7 +234,7 @@ namespace Ochrebound.Game.Menu
             }
         }
 
-        void OnApplicationFocus(bool hasFocus) { if (!hasFocus) options?.CancelListen(); }
+        void OnApplicationFocus(bool hasFocus) { if (!hasFocus) { options?.CancelListen(); repV.Reset(); repH.Reset(); padStick = false; } }
         public void CancelRebindListen() => options?.CancelListen();
 
         void ApplyUiScale()
@@ -543,7 +553,7 @@ namespace Ochrebound.Game.Menu
         {
             if (on == frozen) return;
             frozen = on;
-            Time.timeScale = on ? 0f : 1f;
+            WorldTime.Hold(this, on);                                         // the clock's one writer (Viewfinder holds it too)
             if (on) PlayerInput2D.Lock(this); else PlayerInput2D.Unlock(this, 0.25f);
         }
 
@@ -880,6 +890,17 @@ namespace Ochrebound.Game.Menu
             Debug.Log("[Ochrebound] page: the street waits under the film until the page sends it on");
         }
 
+        /// <summary>Web (11 Dec 2026): the browser took Esc to leave full screen, so the game never heard it. The page sends
+        /// this instead, and the street pauses as the Esc meant it to; any page already up (the pause, the Options, the
+        /// Viewfinder, a folio, the Desk) is left as it is, and the next Esc reaches it now the window is no longer full.</summary>
+        public void PagePause(string _)
+        {
+            if (page != Page.None || busy || StoryOverlay.Holding || StoryOverlay.Open || ViewfinderMode.Active) return;
+            if (SceneManager.GetActiveScene().name != StreetScene || PlayerInput2D.Blocked) return;
+            StartCoroutine(PauseIn());
+            Debug.Log("[Ochrebound] page: the window left full screen in play, the street pauses");
+        }
+
         /// <summary>Web: the page's title chose (story-new, story, continue, wander). The street resumes in that mode.</summary>
         public void PageMode(string m)
         {
@@ -935,13 +956,15 @@ namespace Ochrebound.Game.Menu
             float dt = Mathf.Min(Time.unscaledDeltaTime, 0.1f);
             t += dt;
             var k = Keyboard.current;
+            UiInput.TrackPointer();
             int nav = 0, change = 0, leaf = 0; bool confirm = false, back = false, postcard = false;
+            int holdV = 0, holdH = 0;                                         // the directions held this frame
             if (k != null)
             {
-                if (k.upArrowKey.wasPressedThisFrame || k.wKey.wasPressedThisFrame) nav = -1;
-                if (k.downArrowKey.wasPressedThisFrame || k.sKey.wasPressedThisFrame) nav = 1;
-                if (k.leftArrowKey.wasPressedThisFrame || k.aKey.wasPressedThisFrame) change = -1;
-                if (k.rightArrowKey.wasPressedThisFrame || k.dKey.wasPressedThisFrame) change = 1;
+                if (k.upArrowKey.isPressed || k.wKey.isPressed) holdV -= 1;
+                if (k.downArrowKey.isPressed || k.sKey.isPressed) holdV += 1;
+                if (k.leftArrowKey.isPressed || k.aKey.isPressed) holdH -= 1;
+                if (k.rightArrowKey.isPressed || k.dKey.isPressed) holdH += 1;
                 confirm = k.enterKey.wasPressedThisFrame || k.numpadEnterKey.wasPressedThisFrame || k.spaceKey.wasPressedThisFrame;
                 back = k.escapeKey.wasPressedThisFrame;
                 if (k.tabKey.wasPressedThisFrame || k.eKey.wasPressedThisFrame) leaf = 1;
@@ -953,18 +976,24 @@ namespace Ochrebound.Game.Menu
             {
                 Vector2 st = pad.leftStick.ReadValue();
                 bool stickUp = st.y > 0.6f, stickDown = st.y < -0.6f, stickLeft = st.x < -0.6f, stickRight = st.x > 0.6f;
-                if (pad.dpad.up.wasPressedThisFrame || (stickUp && !padStick)) nav = -1;
-                if (pad.dpad.down.wasPressedThisFrame || (stickDown && !padStick)) nav = 1;
-                if (pad.dpad.left.wasPressedThisFrame || (stickLeft && !padStick)) change = -1;
-                if (pad.dpad.right.wasPressedThisFrame || (stickRight && !padStick)) change = 1;
+                if (holdV == 0) holdV = pad.dpad.up.isPressed || stickUp ? -1 : pad.dpad.down.isPressed || stickDown ? 1 : 0;
+                if (holdH == 0) holdH = pad.dpad.left.isPressed || stickLeft ? -1 : pad.dpad.right.isPressed || stickRight ? 1 : 0;
                 padStick = stickUp || stickDown || stickLeft || stickRight;
                 confirm |= pad.buttonSouth.wasPressedThisFrame;
                 back |= pad.buttonEast.wasPressedThisFrame || (page != Page.None && pad.startButton.wasPressedThisFrame);
                 if (pad.rightShoulder.wasPressedThisFrame) leaf = 1;
                 if (pad.leftShoulder.wasPressedThisFrame) leaf = -1;
                 postcard |= pad.buttonNorth.wasPressedThisFrame;
-                if (page == Page.None && pad.startButton.wasPressedThisFrame && !busy && !StoryOverlay.Holding && SceneManager.GetActiveScene().name == StreetScene) StartCoroutine(PauseIn());
+                if (page == Page.None && pad.startButton.wasPressedThisFrame && !busy && !StoryOverlay.Holding && !ViewfinderMode.Active
+                    && SceneManager.GetActiveScene().name == StreetScene && UiInput.TakeBack()) StartCoroutine(PauseIn());
             }
+            // a held direction steps on the press, then repeats; in the street (no page) nothing is read from them here
+            nav = page == Page.None ? 0 : repV.Tick(holdV, dt);
+            change = page == Page.None ? 0 : repH.Tick(holdH, dt);
+            if (page == Page.None) { repV.Reset(); repH.Reset(); }
+            if (nav != 0 || change != 0 || leaf != 0 || confirm) UiInput.Keyed();   // a resting pointer no longer takes the focus
+            // one Back per key-down: a page that already closed on it this frame (the Viewfinder, a folio, the Desk) keeps it
+            if (back && UiInput.BackTaken) back = false;
             if (!busy)
             {
                 bool vfKey = GameControls.Viewfinder != null && GameControls.Viewfinder.WasPressedThisFrame();
@@ -979,32 +1008,36 @@ namespace Ochrebound.Game.Menu
                     case Page.Story:
                         if (nav != 0) storyWords.Move(nav);
                         if (confirm) storyWords.Confirm();
-                        else if (back || (k != null && k.bKey.wasPressedThisFrame)) CloseStory();
+                        else if ((back || (k != null && k.bKey.wasPressedThisFrame)) && UiInput.TakeBack()) CloseStory();
                         break;
                     case Page.Pause:
                         if (nav != 0) pauseWords.Move(nav);
                         if (confirm) pauseWords.Confirm();
-                        else if (back) Resume();
+                        else if (back && UiInput.TakeBack()) Resume();
                         else if (cardKey || postcard) KeepPostcard();
                         else if (vfKey) OpenViewfinderFromPause();
                         else if (ledgerKey) OpenLedger(Page.Pause);
                         break;
                     case Page.Options:
                         if (options.Listening) options.TickListen();
-                        else if (nav != 0 || change != 0 || confirm || back || leaf != 0) options.Keys(nav, change, confirm, back, leaf);
+                        else
+                        {
+                            if (back && !UiInput.TakeBack()) back = false;
+                            if (nav != 0 || change != 0 || confirm || back || leaf != 0) options.Keys(nav, change, confirm, back, leaf);
+                        }
                         break;
                     case Page.Ledger:
                         // a key that turns a leaf (Tab, E, Q) turns it, even when it is also the Field Ledger's own key (Tab
                         // became the ledger's second key with the customizable controls, and then shut the book under the
                         // reader instead of turning to Living Notes: 5 Dec 2026, LiveStreetTests); L and Esc still close it
-                        bool closeKey = back || (ledgerKey && leaf == 0);
+                        bool closeKey = (back && UiInput.TakeBack()) || (ledgerKey && leaf == 0);
                         if (change != 0 || leaf != 0 || confirm || closeKey) ledger.Keys(change, leaf, confirm, closeKey);
                         break;
                     case Page.Folio: break;                                              // the Sound Folio reads its own keys (SoundFolio.Keys)
                     case Page.None:
                         if (ViewfinderMode.Active) break;                                 // Viewfinder owns Esc / P / V while framing
                         if (StoryOverlay.Holding) break;                                  // the Desk or a folio owns Esc, and the key that shut it
-                        if (back && SceneManager.GetActiveScene().name == StreetScene) StartCoroutine(PauseIn());
+                        if (back && SceneManager.GetActiveScene().name == StreetScene && UiInput.TakeBack()) StartCoroutine(PauseIn());
                         else if (vfKey && SceneManager.GetActiveScene().name == StreetScene && !PlayerInput2D.Blocked) ViewfinderMode.Open();
                         else if (ledgerKey && SceneManager.GetActiveScene().name == StreetScene && !PlayerInput2D.Blocked) StartCoroutine(PauseIn(Page.Ledger));
                         else if (cardKey && SceneManager.GetActiveScene().name == StreetScene && !PlayerInput2D.Blocked) Postcard.KeepQuietly();

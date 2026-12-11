@@ -78,6 +78,32 @@ namespace Ochrebound.Game.Menu
 
         public static void Show(CanvasGroup g, bool on) { g.blocksRaycasts = on; g.interactable = on; }
 
+        /// <summary>A page's card catches every press on its own paper (11 Dec 2026): the drawn paper is no raycast target, so a
+        /// press on an empty part of the card would reach the backdrop behind it and close the page.</summary>
+        public static RectTransform Card(RectTransform rt)
+        {
+            var host = rt.GetComponent<Graphic>() != null ? Stretch(Rect("Card catch", rt)) : rt;
+            if (host != rt) host.SetAsFirstSibling();
+            var img = host.GetComponent<Image>() ?? host.gameObject.AddComponent<Image>();
+            img.color = new Color(0, 0, 0, 0); img.raycastTarget = true; img.canvasRenderer.cullTransparentMesh = true;
+            return rt;
+        }
+
+        /// <summary>A page's backdrop (11 Dec 2026): a full-screen catch behind the page's card that takes every press meant
+        /// for what lies beneath (nothing behind a page can be clicked through it), and closes the page when a press begins
+        /// and ends on it, with either button (Core.Ui.OutsideDismiss: a drag from the card that ends outside never closes).
+        /// The backdrop must be a sibling drawn before the card, never its parent. <paramref name="enabled"/> false: it still
+        /// takes the press, and closes nothing.</summary>
+        public static Backdrop Backdrop(RectTransform rt, Action dismiss, Func<bool> enabled = null)
+        {
+            var host = rt.GetComponent<Graphic>() != null ? Stretch(Rect("Backdrop", rt)) : rt;
+            var g = host.GetComponent<Graphic>();
+            if (g == null) { var img = host.gameObject.AddComponent<Image>(); img.color = new Color(0, 0, 0, 0); img.canvasRenderer.cullTransparentMesh = true; g = img; }
+            g.raycastTarget = true;
+            var b = host.gameObject.AddComponent<Backdrop>(); b.Dismiss = dismiss; b.Enabled = enabled;
+            return b;
+        }
+
         public static float Ease(float x) { x = Mathf.Clamp01(x); return x * x * (3f - 2f * x); }
     }
 
@@ -93,11 +119,17 @@ namespace Ochrebound.Game.Menu
         }
     }
 
-    /// <summary>Mouse hover / click / wheel relay for a row.</summary>
-    public sealed class Hit : MonoBehaviour, IPointerEnterHandler, IPointerClickHandler, IScrollHandler
+    /// <summary>Mouse hover / click / wheel relay for a row. Hover takes the focus only from a pointer that has moved since a
+    /// key or the pad last moved it (UiInput.Hover): a page rebuilt or slid under a resting pointer never steals the focus.
+    /// A pointer that moves inside a row it had entered while the keys held the focus takes it then.</summary>
+    public sealed class Hit : MonoBehaviour, IPointerEnterHandler, IPointerExitHandler, IPointerMoveHandler, IPointerClickHandler, IScrollHandler
     {
         public Action Enter, Click; public Action<int> Wheel;
-        public void OnPointerEnter(PointerEventData e) => Enter?.Invoke();
+        bool over, taken;
+        public void OnPointerEnter(PointerEventData e) { over = true; taken = false; TryTake(); }
+        public void OnPointerExit(PointerEventData e) { over = false; taken = false; }
+        public void OnPointerMove(PointerEventData e) { if (over && !taken) TryTake(); }
+        void TryTake() { UiInput.TrackPointer(); if (!UiInput.Hover.Accepts) return; taken = true; Enter?.Invoke(); }   // the pointer read first: the UI's events can run before MenuRoot's frame
         public void OnPointerClick(PointerEventData e) { if (e.button == PointerEventData.InputButton.Left) Click?.Invoke(); }
         public void OnScroll(PointerEventData e) { if (Mathf.Abs(e.scrollDelta.y) > 0.01f) Wheel?.Invoke(e.scrollDelta.y > 0 ? 1 : -1); }
     }
@@ -275,5 +307,91 @@ namespace Ochrebound.Game.Menu
             e.Off = off; e.Last = e.Rt.anchoredPosition;
             e.AppliedP = e.P; e.AppliedQuiet = quiet;
         }
+    }
+
+    /// <summary>See MenuUi.Backdrop.</summary>
+    public sealed class Backdrop : MonoBehaviour, IPointerDownHandler, IPointerUpHandler, IPointerClickHandler
+    {
+        public Action Dismiss; public Func<bool> Enabled;
+        readonly Ochrebound.Core.Ui.OutsideDismiss rule = new Ochrebound.Core.Ui.OutsideDismiss();
+        bool On => Enabled == null || Enabled();
+        public void OnPointerDown(PointerEventData e) => rule.Down(On && e.pointerPressRaycast.gameObject == gameObject);
+        public void OnPointerUp(PointerEventData e)
+        {
+            if (rule.Up(e.pointerCurrentRaycast.gameObject == gameObject) && On) Dismiss?.Invoke();
+        }
+        public void OnPointerClick(PointerEventData e) { }   // the click is the backdrop's: nothing under it hears it
+        void OnDisable() => rule.Cancel();
+    }
+
+    /// <summary>
+    /// The pages' shared input rules (11 Dec 2026): one Back per key-down (Core.Ui.BackLatch), a pointer that must move before
+    /// it takes the focus from the keys (Core.Ui.HoverGate), and the world's one clock holder (Core.Ui.TimeHolds).
+    /// </summary>
+    public static class UiInput
+    {
+        public static readonly Ochrebound.Core.Ui.HoverGate Hover = new Ochrebound.Core.Ui.HoverGate();
+        static readonly Ochrebound.Core.Ui.BackLatch back = new Ochrebound.Core.Ui.BackLatch();
+        static int pointerFrame = -1;
+
+        /// <summary>Take this frame's Back press. True for the first page that asks; every later page in the frame gets false.</summary>
+        public static bool TakeBack() => back.TryTake(Time.frameCount);
+        /// <summary>Some page has already acted on this frame's Back.</summary>
+        public static bool BackTaken => back.TakenOn(Time.frameCount);
+        /// <summary>A key or the pad moved a page's focus: hover waits for the pointer to move.</summary>
+        public static void Keyed() => Hover.Keyed();
+
+        /// <summary>Once a frame (MenuRoot.Update): where the pointer is.</summary>
+        public static void TrackPointer()
+        {
+            if (pointerFrame == Time.frameCount) return;
+            pointerFrame = Time.frameCount;
+            var m = UnityEngine.InputSystem.Mouse.current;
+            if (m != null) { var p = m.position.ReadValue(); Hover.Pointer(p.x, p.y); }
+        }
+
+        /// <summary>A Back pressed on this frame (Esc, Backspace outside a text field, the pad's East).</summary>
+        public static bool BackPressed()
+        {
+            var k = UnityEngine.InputSystem.Keyboard.current; var g = UnityEngine.InputSystem.Gamepad.current;
+            return (k != null && (k.escapeKey.wasPressedThisFrame || k.backspaceKey.wasPressedThisFrame)) || (g != null && g.buttonEast.wasPressedThisFrame);
+        }
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        static void Fresh() { back.Reset(); Hover.Reset(); pointerFrame = -1; }
+    }
+
+    /// <summary>
+    /// The world's clock (11 Dec 2026): the only writer of Time.timeScale. A page that freezes the world holds it; the
+    /// world runs again only when every holder has let go (a holder that was destroyed lets go by itself).
+    /// </summary>
+    public static class WorldTime
+    {
+        static readonly Ochrebound.Core.Ui.TimeHolds holds = new Ochrebound.Core.Ui.TimeHolds();
+        public static bool Frozen => holds.Frozen;
+        public static bool Holds(object owner) => holds.Holds(owner);
+
+        public static void Hold(object owner, bool on)
+        {
+            holds.Prune(Gone);
+            holds.Set(owner, on);
+            Sync();
+        }
+
+        /// <summary>Let go of every holder that no longer exists, and make the clock agree with who is left.</summary>
+        public static void Sync()
+        {
+            holds.Prune(Gone);
+            float want = holds.Frozen ? 0f : 1f;
+            if (Time.timeScale != want) Time.timeScale = want;
+        }
+
+        static bool Gone(object o) => o is UnityEngine.Object u && u == null;
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        static void Fresh() { holds.Clear(); }
+
+        /// <summary>Tests: nobody holds the clock, and it runs.</summary>
+        public static void Clear() { holds.Clear(); Time.timeScale = 1f; }
     }
 }

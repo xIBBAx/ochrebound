@@ -30,7 +30,6 @@ namespace Ochrebound.Game.World
         float zoom = 1f, targetZoom = 1f;
         Vector2 focus, targetFocus;
         float uiAlpha, guidesAlpha, stampAlpha, shutterAlpha;
-        bool hadPrevFreeze;
 
         Canvas canvas;
         CanvasScaler scaler;
@@ -70,6 +69,7 @@ namespace Ochrebound.Game.World
         {
             SettingsService.Changed -= OnSettingsDomains;
             if (active) CloseImmediate();
+            WorldTime.Hold(this, false);
             if (Instance == this) Instance = null;
         }
 
@@ -225,7 +225,6 @@ namespace Ochrebound.Game.World
             openFrame = Time.frameCount;
             worldFrozen = false;
             frameHidden = false;
-            hadPrevFreeze = Time.timeScale <= 0f;
             zoom = targetZoom = 1f;
             focus = targetFocus = new Vector2(cam.transform.position.x, cam.transform.position.y);
             StreetFraming.ClampViewfinder(ref focus, StreetFraming.LastBaseOrtho, zoom, cam.aspect);
@@ -246,7 +245,7 @@ namespace Ochrebound.Game.World
             if (worldFrozen)
             {
                 worldFrozen = false;
-                if (!hadPrevFreeze && !MenuRoot.Blocking) Time.timeScale = 1f;
+                WorldTime.Hold(this, false);                                  // its own hold only: a page's freeze is the page's
             }
             StreetFraming.ViewfinderActive = false;
             StreetFraming.ViewfinderZoom = 1f;
@@ -294,9 +293,11 @@ namespace Ochrebound.Game.World
                 var mouse = Mouse.current;
                 var pad = Gamepad.current;
 
-                bool exit = (kb != null && kb.escapeKey.wasPressedThisFrame)
-                            || (GameControls.Viewfinder != null && GameControls.Viewfinder.WasPressedThisFrame())
-                            || (pad != null && pad.buttonEast.wasPressedThisFrame);
+                // Back (Esc, Backspace, the pad's East) closes the Viewfinder and nothing else on that key-down (Menu.UiInput);
+                // the browser takes Esc to leave full screen, so Backspace and V close it too
+                bool back = (kb != null && (kb.escapeKey.wasPressedThisFrame || kb.backspaceKey.wasPressedThisFrame)) || (pad != null && pad.buttonEast.wasPressedThisFrame);
+                bool exit = (back && UiInput.TakeBack())
+                            || (GameControls.Viewfinder != null && GameControls.Viewfinder.WasPressedThisFrame());
                 if (exit) { CloseImmediate(); return; }
 
                 // Freeze / unfreeze world time cleanly (SceneLighting still shifts live while frozen!)
@@ -305,7 +306,7 @@ namespace Ochrebound.Game.World
                     || (pad != null && pad.buttonWest.wasPressedThisFrame))
                 {
                     worldFrozen = !worldFrozen;
-                    Time.timeScale = worldFrozen ? 0f : 1f;
+                    WorldTime.Hold(this, worldFrozen);
                     RefreshFooter();
                 }
                 if (GameControls.Hour != null && GameControls.Hour.WasPressedThisFrame())
