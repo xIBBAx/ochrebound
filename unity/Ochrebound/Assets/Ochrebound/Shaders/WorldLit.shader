@@ -94,7 +94,7 @@ Shader "Ochrebound/WorldLit"
                 half _Saturation, _Contrast, _Lift, _Brightness, _Haze, _Mist;
                 float _MistTop, _MistBottom;
                 half _CloudShadow; float _Warp; float4 _WarpRect; float4 _ParallaxF;
-                float4 _ReliefRect, _ReliefUvPerM, _ReliefStone; float _MipBiasGL; float4 _MainTex_TexelSize;
+                float4 _ReliefRect, _ReliefUvPerM, _ReliefStone; float _MipBiasGL;
                 float4 _NightCut0, _NightCut1, _NightCut2, _NightAt0, _NightAt1, _NightAt2;
              float _Premul; CBUFFER_END
             float _OchreCloudCut;   // global, not per material: the tier's share of the cloud shadows (0 = all, 1 = none; OchreShadowSystem)
@@ -157,7 +157,10 @@ Shader "Ochrebound/WorldLit"
                 // same paint, about a metre across on a plate) is brought down toward them, the warmer the more, so the stone
                 // reads evenly moonlit; shadows, edges and the brushwork's small marks are left exactly as painted. Plates
                 // only (a texture 2048+ wide): a figure's low mip is the whole figure. 0 by day and on Eco
-                if (_OchreNight > 0.001 && _OchreDelit > 0.0 && _MainTex_TexelSize.z >= 2048.0)
+                // the painting's width from the texture itself (11 Dec 2026): a _TexelSize in the material's constant buffer
+                // is refused by the 2D SRP Batcher, which then stopped batching every sprite drawn with this shader
+                uint mainW, mainH; _MainTex.GetDimensions(mainW, mainH);
+                if (_OchreNight > 0.001 && _OchreDelit > 0.0 && mainW >= 2048u)
                 {
                     half3 near = SAMPLE_TEXTURE2D_LOD(_MainTex, sampler_MainTex, uv, 7.0).rgb * color.rgb;
                     half L = dot(main.rgb, half3(0.299, 0.587, 0.114));
@@ -432,7 +435,7 @@ Shader "Ochrebound/WorldLit"
                 half _Saturation, _Contrast, _Lift, _Brightness, _Haze, _Mist;
                 float _MistTop, _MistBottom;
                 half _CloudShadow; float _Warp; float4 _WarpRect; float4 _ParallaxF;
-                float4 _ReliefRect, _ReliefUvPerM, _ReliefStone; float _MipBiasGL; float4 _MainTex_TexelSize;
+                float4 _ReliefRect, _ReliefUvPerM, _ReliefStone; float _MipBiasGL;
                 float4 _NightCut0, _NightCut1, _NightCut2, _NightAt0, _NightAt1, _NightAt2;
              float _Premul; CBUFFER_END
 
@@ -484,7 +487,7 @@ Shader "Ochrebound/WorldLit"
                 half _Saturation, _Contrast, _Lift, _Brightness, _Haze, _Mist;
                 float _MistTop, _MistBottom;
                 half _CloudShadow; float _Warp; float4 _WarpRect; float4 _ParallaxF;
-                float4 _ReliefRect, _ReliefUvPerM, _ReliefStone; float _MipBiasGL; float4 _MainTex_TexelSize;
+                float4 _ReliefRect, _ReliefUvPerM, _ReliefStone; float _MipBiasGL;
                 float4 _NightCut0, _NightCut1, _NightCut2, _NightAt0, _NightAt1, _NightAt2;
              float _Premul; CBUFFER_END
 
