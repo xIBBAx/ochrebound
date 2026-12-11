@@ -185,6 +185,8 @@
   #leaves button { position: relative; font: 600 2.05em var(--serif); letter-spacing: .16em; text-transform: uppercase; color: rgba(88,63,48,.75); background: none; border: 0; cursor: pointer; }
   #leaves button.on { color: var(--rubric); }
   #leaves button.on::after { content: ""; position: absolute; left: 0; right: 0; bottom: -.35em; height: .35em; background: var(--rule) center / 100% 100% no-repeat; }
+  /* the shown leaf's rule is full while the leaf names hold the focus (Left / Right turn the leaf), faint while a line does */
+  #leaves:not(.focus) button.on::after { opacity: .4; }
   #machine { margin: .5em 0 1.2em; font-style: italic; font-size: 1.9em; line-height: 1.32; color: rgba(88,63,48,.95); }
   #machine b { display: block; font-style: normal; font-weight: 600; font-size: .8em; letter-spacing: .22em; color: var(--rubric); margin-bottom: .2em; }
   #machine em { color: var(--rubric); font-style: italic; }
@@ -631,7 +633,7 @@
   <section class="sheet" role="dialog" aria-modal="true" aria-labelledby="ledger-h">
     <div class="sheet-scroll">
       <h2 class="d" id="ledger-h" style="--i:6;--o:6">OPTIONS</h2>
-      <nav id="leaves" class="d" style="--i:5;--o:5"><button type="button" data-leaf="0">Performance</button><button type="button" data-leaf="1">Display &amp; Sound</button><button type="button" data-leaf="2">Controls</button></nav>
+      <nav id="leaves" class="d" style="--i:5;--o:5" role="tablist" aria-label="Options leaves"><button type="button" role="tab" data-leaf="0">Performance</button><button type="button" role="tab" data-leaf="1">Display &amp; Sound</button><button type="button" role="tab" data-leaf="2">Controls</button></nav>
       <div id="machine" class="d" style="--i:4;--o:4"></div>
       <div id="rows"></div>
       <p id="lnote" class="d" style="--i:1;--o:1"></p>
@@ -1582,7 +1584,9 @@
       requestAnimationFrame(frame);
     });
   }
-  const drift = (el, on) => el.classList.toggle("gone", !on);
+  // a page that has drifted away can neither be clicked (pointer-events) nor reached with Tab (inert), so the keyboard's
+  // focus can never sit on an invisible word behind a dialog (11 Dec 2026)
+  const drift = (el, on) => { el.classList.toggle("gone", !on); el.inert = !on; };
   async function leaveTitle(withBleed) {
     if (window.__depthRest) window.__depthRest(true);   // the planes settle home before the colour bleeds into the drawing
     menuTheme(false);
@@ -1829,7 +1833,9 @@
     $("play").dataset.note = "Picks up in the Old Quarter where you left it.";
   }
   lists.title().forEach((b) => {
-    b.addEventListener("pointerenter", () => choose("title", lists.title().indexOf(b)));
+    // a pointer takes the title's choice only once it has moved since a key did (hoverOk, with the Options' rule)
+    const point = () => { const i = lists.title().indexOf(b); if (hoverOk() && sel.title !== i) choose("title", i); };
+    b.addEventListener("pointerenter", point); b.addEventListener("pointermove", point);
     b.addEventListener("focus", () => choose("title", lists.title().indexOf(b)));
   });
   choose("title", 0);
@@ -1885,6 +1891,7 @@
     if ($("title").hidden || busy || !$("welcome").hidden) return false;
     if (nativeKey(k)) return false;
     const p = page, inMenu = () => document.activeElement && document.activeElement.closest && document.activeElement.closest("#menu");
+    if (k === "ArrowDown" || k === "s" || k === "S" || k === "ArrowUp" || k === "w" || k === "W" || k === "Enter" || k === " ") pointerKeyed = true;
     if (k === "ArrowDown" || k === "s" || k === "S") { menuTheme(true); choose(p, sel[p] + 1); if (inMenu()) lists[p]()[sel[p]].focus(); return true; }
     if (k === "ArrowUp" || k === "w" || k === "W") { menuTheme(true); choose(p, sel[p] - 1); if (inMenu()) lists[p]()[sel[p]].focus(); return true; }
     if (k === "Enter" || k === " ") { const w = lists[p]()[sel[p]]; if (w) w.click(); return true; }
@@ -1903,7 +1910,7 @@
   window.addEventListener("wheel", (e) => { if (embedded && $("ledger").hidden) e.preventDefault(); }, { passive: false });
 
   // the gamepad on the page's own pages (the game reads it itself once it is up): stops completely during play or hidden tabs
-  let padPrev = {}, padOn = false, padRaf = 0;
+  let padPrev = {}, padOn = false, padRaf = 0, padHeld = {};
   function padStart() {
     if (padOn || $("title").hidden || leaving || document.hidden) return;
     const gp = (navigator.getGamepads ? Array.from(navigator.getGamepads()) : []).find((g) => g && g.connected);
@@ -1917,8 +1924,15 @@
     const b = (i) => !!(gp.buttons[i] && gp.buttons[i].pressed), ax = gp.axes || [];
     const now = { up: b(12) || ax[1] < -0.6, down: b(13) || ax[1] > 0.6, left: b(14) || ax[0] < -0.6, right: b(15) || ax[0] > 0.6, a: b(0), b: b(1), lb: b(4), rb: b(5), start: b(9) };
     const hit = (k) => now[k] && !padPrev[k];
-    if (hit("up")) key("ArrowUp"); if (hit("down")) key("ArrowDown"); if (hit("left")) key("ArrowLeft"); if (hit("right")) key("ArrowRight");
-    if (hit("a") || hit("start")) key("Enter"); if (hit("b")) key("Escape"); if (hit("rb")) key("Tab"); if (hit("lb")) key("Tab", true);
+    // a held direction steps on the press, then repeats after 420 ms every 110 ms (the game's NavRepeat)
+    const t = performance.now();
+    for (const [k, name] of [["up", "ArrowUp"], ["down", "ArrowDown"], ["left", "ArrowLeft"], ["right", "ArrowRight"]]) {
+      if (hit(k)) { key(name); padHeld[k] = t + 420; }
+      else if (now[k] && padHeld[k] && t >= padHeld[k]) { key(name); padHeld[k] = t + 110; }
+      else if (!now[k]) padHeld[k] = 0;
+    }
+    // the shoulders turn the Options' leaf (Tab moves the focus inside the Options, as on a keyboard)
+    if (hit("a") || hit("start")) key("Enter"); if (hit("b")) key("Escape"); if (hit("rb")) key("e"); if (hit("lb")) key("q");
     padPrev = now; padRaf = requestAnimationFrame(padLoop);
   }
   window.addEventListener("gamepadconnected", padStart);
@@ -2069,6 +2083,53 @@
 
   // ---- the Options ledger (the page's copy of the game's: Performance, Display & Sound, Controls) ----
   let leaf = 0, rsel = 0, rows = [], asking = false;
+  // ---- the Options' focus, by zone (11 Dec 2026; the game's Core.Ui.OptionsNav, rule for rule) ----
+  // tabs: Left / Right turn the leaf and keep the focus on the leaf names; Down or Enter go to the first line that can be
+  // changed. rows: Up / Down go between such lines (a fixed one is passed over), Up from the first returns to the names,
+  // Down from the last goes to the footer; Left / Right only step the line's value. foot: Left / Right between its words.
+  // The fault this replaces: a leaf name could hold the keyboard's focus while Left / Right still changed the highlighted
+  // line below, and a line rebuilt under a resting pointer took the highlight. The page's focus follows the zone.
+  let zone = "rows", fsel = 0;
+  const canFocus = (i) => !!(rows[i] && rows[i][3]);
+  const canStep = (i) => canFocus(i) && !rows[i][4];
+  const nextRow = (from, d) => { for (let i = from + d; i >= 0 && i < rows.length; i += d) if (canFocus(i)) return i; return -1; };
+  const footN = () => (asking ? 3 : 2);
+  function enterBody() { const r = nextRow(-1, 1); if (r >= 0) { zone = "rows"; rsel = r; } else { zone = "foot"; fsel = 0; } }
+  function vertical(d) {
+    if (zone === "tabs") { if (d > 0) enterBody(); }
+    else if (zone === "rows") { const r = nextRow(rsel, d); if (r >= 0) rsel = r; else if (d < 0) zone = "tabs"; else { zone = "foot"; fsel = 0; } }
+    else if (d < 0) { const r = nextRow(rows.length, -1); if (r >= 0) { zone = "rows"; rsel = r; } else zone = "tabs"; }
+    syncFocus();
+  }
+  function horizontal(d) {
+    if (zone === "tabs") { setLeaf(leaf + d, true); return; }
+    if (zone === "foot") { fsel = Math.max(0, Math.min(footN() - 1, fsel + d)); syncFocus(); return; }
+    if (canStep(rsel)) change(d);
+  }
+  function confirmKey() {
+    if (zone === "tabs") { enterBody(); syncFocus(); return; }
+    if (zone === "foot") { act(fsel); return; }
+    const r = rows[rsel]; if (!canFocus(rsel)) return;
+    if (r[4]) { r[3](1); refreshLedger(); } else change(1);
+  }
+  // the page's own focus goes where the zone is (keys only: a pointer's click already put it there)
+  function syncFocus() {
+    markRows();
+    let el = null;
+    if (zone === "tabs") el = document.querySelector('#leaves button[data-leaf="' + leaf + '"]');
+    else if (zone === "rows") { const row = $("rows").children[rsel]; el = row ? row.querySelector("button") : null; }
+    else el = document.querySelectorAll("#acts button")[fsel];
+    if (!el) el = $("ledger").querySelector(".sheet");
+    if (document.activeElement !== el) { try { el.focus({ preventScroll: true }); } catch (e) { el.focus(); } }
+  }
+  // a pointer that has not moved since a key moved the focus never takes it (a leaf rebuilt under it, a row sliding in)
+  let pointerKeyed = false, ptrX = -1, ptrY = -1;
+  window.addEventListener("pointermove", (e) => {
+    if (Math.abs(e.clientX - ptrX) <= 0.5 && Math.abs(e.clientY - ptrY) <= 0.5) return;
+    pointerKeyed = false;                                               // a real move (the same spot again is no move)
+    ptrX = e.clientX; ptrY = e.clientY;
+  }, { passive: true, capture: true });
+  const hoverOk = () => !pointerKeyed;
   let listeningRow = -1, listenNote = "", listenTimer = 0;
   function setListenNote(msg, ms) {
     clearTimeout(listenTimer); listenNote = msg || "";
@@ -2082,7 +2143,7 @@
   }
   function beginListen(idx) {
     if (asking || leaf !== 2 || idx < 0 || idx >= CTRL_SLOTS.length) return;
-    rsel = idx; listeningRow = idx; setListenNote("", 0);
+    rsel = idx; zone = "rows"; listeningRow = idx; setListenNote("", 0);
     refreshLedger(false);
   }
   const pct = (v) => Math.round(v * 100) + " %";
@@ -2182,7 +2243,7 @@
       rows.forEach((r, i) => {
         const kind = r[4] || "";
         const el = document.createElement("div");
-        el.className = "row d" + (r[3] ? "" : " static") + (kind === "reset" ? " reset-row" : "") + (i === rsel ? " on" : "") + (i === listeningRow ? " listening" : "");
+        el.className = "row d" + (r[3] ? "" : " static") + (kind === "reset" ? " reset-row" : "") + (zone === "rows" && i === rsel ? " on" : "") + (i === listeningRow ? " listening" : "");
         el.style.setProperty("--i", String(i)); el.style.setProperty("--o", String(rows.length - i));
         const l = document.createElement("span"); l.className = "l"; l.textContent = r[0];
         const v = document.createElement("span"); v.className = "v";
@@ -2191,21 +2252,23 @@
         if (r[3]) {
           const n = document.createElement("button"); n.type = "button"; n.textContent = "→";
           n.setAttribute("aria-label", (kind === "control" ? "Rebind " : "Change ") + r[0]);
-          n.addEventListener("click", (e) => { e.stopPropagation(); if (asking) return; rsel = i; if (kind) { r[3](1); refreshLedger(); } else change(1); });
+          n.addEventListener("click", (e) => { e.stopPropagation(); if (asking) return; rsel = i; zone = "rows"; if (kind) { r[3](1); refreshLedger(); } else change(1); });
           v.appendChild(n);
         }
         el.append(l, v);
-        el.addEventListener("pointerenter", () => { if (!asking && listeningRow < 0) { rsel = i; markRows(); } });
+        const point = () => { if (!asking && listeningRow < 0 && hoverOk() && canFocus(i) && !(zone === "rows" && rsel === i)) { rsel = i; zone = "rows"; markRows(); } };
+        el.addEventListener("pointerenter", point); el.addEventListener("pointermove", point);
         el.addEventListener("click", () => {
           if (asking) return;
           if (listeningRow >= 0 && listeningRow === i) { cancelListen("Kept previous key."); return; }
           if (listeningRow >= 0) cancelListen();
-          rsel = i;
+          if (!canFocus(i)) return;                                         // a fixed line takes no focus
+          rsel = i; zone = "rows";
           if (kind) { r[3](1); refreshLedger(); }
           else if (r[3]) change(1);
           else markRows();
         });
-        el.addEventListener("wheel", (e) => { if (!r[3] || kind || asking || listeningRow >= 0) return; e.preventDefault(); rsel = i; change(e.deltaY < 0 ? 1 : -1); }, { passive: false });
+        el.addEventListener("wheel", (e) => { if (!r[3] || kind || asking || listeningRow >= 0) return; e.preventDefault(); rsel = i; zone = "rows"; change(e.deltaY < 0 ? 1 : -1); }, { passive: false });
         host.appendChild(el);
       });
     } else {
@@ -2223,21 +2286,25 @@
     $("acts").classList.toggle("dirty", dirty());
     $("privacy").hidden = storageOk;
   }
-  // the footer: rsel = rows.length (SAVE), +1 (DISCARD), +2 (KEEP EDITING, only while asking)
+  // the footer's words: fsel 0 SAVE, 1 DISCARD, 2 KEEP EDITING (only while asking)
   function markRows() {
     document.querySelectorAll("#rows .row").forEach((el, i) => {
-      el.classList.toggle("on", (listeningRow >= 0 ? i === listeningRow : i === rsel) && !asking);
+      el.classList.toggle("on", (listeningRow >= 0 ? i === listeningRow : zone === "rows" && i === rsel) && !asking);
       el.classList.toggle("listening", i === listeningRow);
     });
     const acts = Array.from(document.querySelectorAll("#acts button"));
-    acts[2].hidden = !asking; acts.forEach((b, k) => { b.classList.toggle("on", listeningRow < 0 && rsel === rows.length + k); b.classList.toggle("ask", asking); });
+    acts[2].hidden = !asking; acts.forEach((b, k) => { b.classList.toggle("on", listeningRow < 0 && zone === "foot" && fsel === k); b.classList.toggle("ask", asking); });
+    $("leaves").classList.toggle("focus", zone === "tabs" && !asking && listeningRow < 0);
+    // one leaf name in the Tab order (the shown one); Left / Right move between them, as a tab list does
+    document.querySelectorAll("#leaves button").forEach((b) => { const on = +b.dataset.leaf === leaf; b.tabIndex = on ? 0 : -1; b.setAttribute("aria-selected", on ? "true" : "false"); });
     $("lnote").textContent = listeningRow >= 0
       ? (listenNote || `Press a key for ${CTRL_SLOTS[listeningRow].label}  ·  Esc cancels.`)
       : listenNote ? listenNote
       : asking ? "Keep the changes you made?"
-      : rows[rsel] ? rows[rsel][1]
-      : rsel === rows.length ? (dirty() ? "Keep these settings." : "Nothing to save.")
-      : rsel === rows.length + 1 ? (dirty() ? "Return to the settings you saved." : "Nothing to discard.") : "";
+      : zone === "rows" && rows[rsel] ? rows[rsel][1]
+      : zone === "foot" && fsel === 0 ? (dirty() ? "Keep these settings." : "Nothing to save.")
+      : zone === "foot" && fsel === 1 ? (dirty() ? "Return to the settings you saved." : "Nothing to discard.")
+      : "Left and Right turn the leaf; Down goes to its settings.";
   }
   function change(d) { const r = rows[rsel]; if (!r || !r[3]) return; r[3](d); preview(); refreshLedger(); }
   function act(k) {
@@ -2245,14 +2312,14 @@
     setListenNote("", 0);
     if (k === 0) { saveOpt(); if (asking) { asking = false; return closeLedger(true); } }
     else if (k === 1) { discardOpt(); if (asking) { asking = false; return closeLedger(true); } }
-    else { asking = false; rsel = 0; }
+    else { asking = false; enterBody(); }
     refreshLedger();
   }
-  document.querySelectorAll("#acts button").forEach((b) => { b.addEventListener("click", () => act(+b.dataset.act)); b.addEventListener("pointerenter", () => { if (listeningRow < 0) { rsel = rows.length + +b.dataset.act; markRows(); } }); });
+  document.querySelectorAll("#acts button").forEach((b) => { b.addEventListener("click", () => act(+b.dataset.act)); b.addEventListener("pointerenter", () => { const k = +b.dataset.act; if (listeningRow < 0 && hoverOk() && k < footN()) { zone = "foot"; fsel = k; markRows(); } }); });
   function openLedger() {
     ensureProbe();
     cancelListen(); setListenNote("", 0);
-    page = "ledger"; const L = $("ledger"); L.hidden = false; leaf = 0; rsel = 0; asking = false; refreshLedger(true);
+    page = "ledger"; const L = $("ledger"); L.hidden = false; leaf = 0; asking = false; zone = "rows"; rows = leafRows(); enterBody(); refreshLedger(true);
     drift($("words"), false); drift($("foot-l"), false);
     const sheet = L.querySelector(".sheet"); sheet.tabIndex = -1;
     try { sheet.focus({ preventScroll: true }); } catch (e) { sheet.focus(); }
@@ -2260,16 +2327,16 @@
   }
   function closeLedger(force) {
     cancelListen(); setListenNote("", 0);
-    if (!force && dirty()) { asking = true; rsel = rows.length; markRows(); return; }   // ask once: Save and close, Discard, Keep editing
+    if (!force && dirty()) { asking = true; zone = "foot"; fsel = 0; markRows(); return; }   // ask once: Save and close, Discard, Keep editing
     const L = $("ledger"); drift(L, false); page = "title";
     setTimeout(() => { if (page !== "ledger" && L.classList.contains("gone")) L.hidden = true; }, 320);
     setTimeout(() => { if (page === "title" && $("welcome").hidden && !busy) { drift($("words"), true); drift($("foot-l"), true); } }, 120);
-    if (!busy) { try { $("opts").focus({ preventScroll: true }); } catch (e) { $("opts").focus(); } }
+    if (!busy) { $("words").inert = false; $("foot-l").inert = false; try { $("opts").focus({ preventScroll: true }); } catch (e) { $("opts").focus(); } }
   }
   // Tab stays inside the Options: its leaves, its rows' changes, Save and Discard, round and round
   function ledgerTab(back) {
     const sheet = $("ledger").querySelector(".sheet");
-    const f = Array.from(sheet.querySelectorAll("button, a[href]")).filter((b) => !b.hidden && b.offsetParent !== null);
+    const f = Array.from(sheet.querySelectorAll("button, a[href]")).filter((b) => !b.hidden && b.offsetParent !== null && b.tabIndex >= 0);
     if (!f.length) return;
     const i = f.indexOf(document.activeElement);
     f[i < 0 ? (back ? f.length - 1 : 0) : (i + (back ? -1 : 1) + f.length) % f.length].focus();
@@ -2278,10 +2345,17 @@
   $("ledger").addEventListener("focusin", (e) => {
     const b = e.target; if (!b || b.tagName !== "BUTTON" || listeningRow >= 0) return;
     const row = b.closest(".row"), act = b.closest("#acts");
-    if (row) { const i = Array.from($("rows").children).indexOf(row); if (i >= 0 && i !== rsel) { rsel = i; markRows(); } }
-    else if (act && !b.hidden) { const k = +b.dataset.act; if (rows.length + k !== rsel) { rsel = rows.length + k; markRows(); } }
+    if (row) { const i = Array.from($("rows").children).indexOf(row); if (i >= 0 && canFocus(i) && !asking && !(zone === "rows" && i === rsel)) { rsel = i; zone = "rows"; markRows(); } }
+    else if (act && !b.hidden) { const k = +b.dataset.act; if (!(zone === "foot" && fsel === k)) { zone = "foot"; fsel = k; markRows(); } }
+    else if (b.closest("#leaves") && !asking && zone !== "tabs") { zone = "tabs"; markRows(); }
   });
-  function setLeaf(n) { cancelListen(); setListenNote("", 0); leaf = (n + 3) % 3; rsel = 0; const host = $("rows"); host.classList.add("gone"); refreshLedger(true); requestAnimationFrame(() => host.classList.remove("gone")); }
+  // a leaf turned (keys, a click on its name, Q / E): its lines are new, so the focus is on the leaf names
+  function setLeaf(n, keyed) {
+    if (asking) return;
+    cancelListen(); setListenNote("", 0); leaf = (n + 3) % 3; zone = "tabs"; rsel = -1;
+    const host = $("rows"); host.classList.add("gone"); refreshLedger(true); requestAnimationFrame(() => host.classList.remove("gone"));
+    if (keyed) syncFocus();
+  }
   // Capture-phase listener while rebinding a control: grabs every key cleanly before menu nav, scrolling, or Tab focus shift
   window.addEventListener("keydown", (e) => {
     if (listeningRow < 0 || $("ledger").hidden || leaf !== 2) return;
@@ -2334,37 +2408,38 @@
   window.addEventListener("contextmenu", (e) => { if (listeningRow >= 0) { e.preventDefault(); cancelListen("Kept previous key."); } });
   function ledgerKey(k, shift) {
     if (listeningRow >= 0) { if (k === "Escape") cancelListen("Kept previous key."); return true; }
-    const last = rows.length + (asking ? 2 : 1);
     if (k === "Escape" || k === "Backspace") { if (asking) act(2); else closeLedger(false); return true; }
     if (k === "Tab") { ledgerTab(shift); return true; }
-    if (nativeKey(k) && $("ledger").contains(document.activeElement)) return false;
-    if (asking) {
-      if (["ArrowLeft", "ArrowUp", "a", "A", "w", "W"].includes(k)) { rsel = Math.max(rows.length, rsel - 1); markRows(); return true; }
-      if (["ArrowRight", "ArrowDown", "d", "D", "s", "S"].includes(k)) { rsel = Math.min(last, rsel + 1); markRows(); return true; }
-      if (k === "Enter" || k === " ") { act(rsel - rows.length); return true; }
+    const H = ["ArrowLeft", "a", "A"].includes(k) ? -1 : ["ArrowRight", "d", "D"].includes(k) ? 1 : 0;
+    const V = ["ArrowUp", "w", "W"].includes(k) ? -1 : ["ArrowDown", "s", "S"].includes(k) ? 1 : 0;
+    const enter = k === "Enter" || k === " ";
+    if (H || V || enter || "qQeE".includes(k)) pointerKeyed = true;
+    if (asking) {                                                      // only the footer answers while asking
+      if (H || V) { fsel = Math.max(0, Math.min(2, fsel + (H || V))); syncFocus(); } else if (enter) act(fsel);
       return true;
     }
-    if (k === "q" || k === "Q" || k === "e" || k === "E") { setLeaf(leaf + (k === "q" || k === "Q" ? -1 : 1)); return true; }
-    if (k === "ArrowDown" || k === "s" || k === "S") { rsel = Math.min(last, rsel + 1); markRows(); return true; }
-    if (k === "ArrowUp" || k === "w" || k === "W") { rsel = Math.max(0, rsel - 1); markRows(); return true; }
-    if (rsel >= rows.length) {
-      if (k === "ArrowRight" || k === "d" || k === "D") { rsel = Math.min(last, rsel + 1); markRows(); return true; }
-      if (k === "ArrowLeft" || k === "a" || k === "A") { rsel = Math.max(rows.length, rsel - 1); markRows(); return true; }
-      if (k === "Enter" || k === " ") { act(rsel - rows.length); return true; }
-      return true;
-    }
-    const r = rows[rsel];
-    if (r && r[4]) {
-      if (k === "Enter" || k === " ") { r[3](1); refreshLedger(); return true; }
-      return true;
-    }
-    if (k === "ArrowRight" || k === "d" || k === "D" || k === "Enter" || k === " ") { change(1); return true; }
-    if (k === "ArrowLeft" || k === "a" || k === "A") { change(-1); return true; }
+    if (k === "q" || k === "Q" || k === "e" || k === "E") { setLeaf(leaf + (k === "q" || k === "Q" ? -1 : 1), true); return true; }
+    if (V) { vertical(V); return true; }
+    if (H) { horizontal(H); return true; }
+    if (enter) { confirmKey(); return true; }
     return true;
   }
-  document.querySelectorAll("#leaves button").forEach((b) => b.addEventListener("click", () => setLeaf(+b.dataset.leaf)));
-  $("ledger").addEventListener("click", (e) => { if (e.target === $("ledger")) closeLedger(false); });
+  document.querySelectorAll("#leaves button").forEach((b) => b.addEventListener("click", () => { if (asking) return; if (+b.dataset.leaf !== leaf) setLeaf(+b.dataset.leaf, false); else { zone = "tabs"; markRows(); } }));
+  // the backdrop (11 Dec 2026): it closes the Options only for a press begun AND ended on it, either button; a drag that
+  // began on the sheet (a scroll, a click held on a line) and ended outside closes nothing (a "click" fires on the common
+  // ancestor, which was the backdrop, and closed them). Unsaved changes are asked about first, as with Esc.
+  { let downOut = false;
+    $("ledger").addEventListener("pointerdown", (e) => { downOut = e.target === $("ledger"); });
+    $("ledger").addEventListener("pointerup", (e) => { const close = downOut && e.target === $("ledger"); downOut = false; if (close) closeLedger(false); });
+    $("ledger").addEventListener("pointercancel", () => { downOut = false; }); }
   document.addEventListener("fullscreenchange", () => refreshLedger(false));
+  // in full screen the browser takes Esc to leave it and the game never hears that Esc (11 Dec 2026): when the window
+  // leaves full screen in play, the game is told, and the street pauses as the Esc meant (MenuRoot.PagePause leaves any
+  // page already up as it is)
+  document.addEventListener("fullscreenchange", () => {
+    if (document.fullscreenElement || !leaving || !unity || !$("title").hidden || !$("ledger").hidden || !$("lost").hidden) return;
+    sendTo("Ochrebound Menu", "PagePause", "");
+  });
 
   // ---- the ink mark (owner, 29 Nov 2026): only when the visitor would otherwise wait, never for a hitch ----
   // One animation drives its opacity on the compositor: 400 ms of nothing, then a 160 ms fade in. A utility action rewinds
