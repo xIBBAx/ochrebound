@@ -431,6 +431,8 @@ def main():
     (out / "robots.txt").write_text("User-agent: *\nDisallow: /\n" if a.private else f"User-agent: *\nAllow: /\n\nSitemap: {site}sitemap.xml\n")
     if not a.private:
         (out / "llms.txt").write_text((Path(__file__).parent / "llms.txt").read_text(encoding="utf-8"), encoding="utf-8")
+        for key in Path(__file__).parent.glob("[0-9a-f]" * 32 + ".txt"):   # IndexNow ownership key
+            shutil.copyfile(key, out / key.name)
         (out / "sitemap.xml").write_text(f'<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"><url><loc>{site}</loc></url></urlset>\n')
     hdr = [
         "/*",

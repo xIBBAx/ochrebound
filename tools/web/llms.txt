@@ -12,6 +12,8 @@ Ochrebound is made by Ibrahim Sultan (IBBA), an AI/ML systems engineer in Mumbai
 - [Source code on GitHub](https://github.com/xIBBAx/ochrebound)
 - [Phase 1 release notes](https://github.com/xIBBAx/ochrebound/releases/tag/v1.0.0-phase1)
 - [Credits and tools](https://github.com/xIBBAx/ochrebound/blob/main/CREDITS.md)
+- [Trailer: real play from the live build](https://www.youtube.com/shorts/8ICOtczxOjc)
+- [Article: getting the WebGL wait from 30.8 s to 3 s](https://dev.to/xibbax/getting-a-painted-unity-webgl-game-from-308-s-to-3-s-of-waiting-12an)
 
 ## What is in Phase 1
 
