@@ -40,6 +40,9 @@ MAX_GIF_BYTES = int(6.0 * 1024 * 1024)
 MAX_EMDASHES_PER_DOC = 2
 
 FORBIDDEN_PATHS = ["/mnt/d", "C:\\Users", "D:\\ochrebound", "D:/ochrebound", "~/.venvs"]
+# Any user's home directory (/home/<name>/...), but not a project folder that happens to be called "home"
+# (cinematic/home/rest_a): the character before "/home/" must not be part of a path.
+PERSONAL_HOME = re.compile(r"(?<![\w./-])/home/[A-Za-z_][\w.-]*")
 FORBIDDEN_VENDORS = re.compile(
     r"\b(anthropic|openai|anomaly|claude|chatgpt|gemini|seedance|tripo|mixamo|midjourney|runwayml|kling)\b",
     re.I,
@@ -248,6 +251,8 @@ def audit_field_guide(errors: list[str], referenced_media: set[Path]) -> int:
         for pat in FORBIDDEN_PATHS:
             if pat in text:
                 errors.append(f"Personal path '{pat}' found in {rel}")
+        for m in PERSONAL_HOME.finditer(text):
+            errors.append(f"Personal path '{m.group(0)}' found in {rel}")
         for m in FORBIDDEN_VENDORS.finditer(text):
             errors.append(f"Vendor name '{m.group(0)}' found in {rel}")
         for m in re.finditer(r"""(?:["'(]|https://docs\.ochrebound\.ibrahimsultan\.com)(/media/[^"')\s]+)""", text):
@@ -308,6 +313,8 @@ def main():
         for pat in FORBIDDEN_PATHS:
             if pat in text:
                 errors.append(f"Personal path '{pat}' found in {rel_doc}")
+        for m in PERSONAL_HOME.finditer(text):
+            errors.append(f"Personal path '{m.group(0)}' found in {rel_doc}")
 
         for m in FORBIDDEN_VENDORS.finditer(text):
             errors.append(f"Vendor name '{m.group(0)}' found in {rel_doc}")
@@ -408,6 +415,8 @@ def main():
         for pat in FORBIDDEN_PATHS:
             if pat in m_text:
                 errors.append(f"Personal path '{pat}' found in MANIFEST.json")
+        for m in PERSONAL_HOME.finditer(m_text):
+            errors.append(f"Personal path '{m.group(0)}' found in MANIFEST.json")
         for m in FORBIDDEN_VENDORS.finditer(m_text):
             errors.append(f"Vendor name '{m.group(0)}' found in MANIFEST.json")
         man = json.loads(m_text)
