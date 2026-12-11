@@ -92,6 +92,8 @@ namespace Ochrebound.Game.World
         const string ArchAnswered = "Behind the mortar the hum has changed: three beats, a rest, and three beats again, as if something down there had answered.";
 
         const string HatchFirst = "Beside the press, a hatch in the paving stands propped open. Eleven steps go down into a warm draught that smells of paper-dust.";
+        // after dark (11 Dec 2026): every reading spot has its own night line, and the hatch had none
+        const string HatchFirstNight = "Beside the press, the hatch stands propped open. Lamplight comes up the eleven steps with a warm draught of paper-dust.";
         const string HatchWaiting = "The hatch beside the press, still propped open. Down there, the Desk is waiting to be answered.";
         const string HatchAfter = "The hatch to the cellar under the press. Down there, the Desk is still listening.";
         const string PressAway = "The top sheet is still warm, and Comma is not on it. Beside the press, the hatch stands open.";
@@ -99,14 +101,14 @@ namespace Ochrebound.Game.World
 
         void BuildStory()
         {
-            AddSite(HatchId, "THE HATCH", HatchFirst, HatchOffset + 4.46f, 0.8f, new Vector2(HatchOffset + 4.46f, 4.2f),
+            AddSite(HatchId, "THE HATCH", HatchFirst, HatchOffset + 4.46f, 0.8f, new Vector2(HatchOffset + 4.46f, 4.2f), HatchFirstNight,
                 kaiDay: "Comma went down there. Of course she did.", kaiNight: "There’s a lamp lit down there. Somebody lit it.");
             hatch = Sites[Sites.Count - 1];
             hatch.Hidden = true;
             for (int i = 0; i < LastHour.Places.Length; i++)
             {
                 var p = LastHour.Places[i];
-                AddSite("folio_" + p.Id, "A FOLDED PAGE", p.Lies, p.X, 0.85f, new Vector2(p.X, 0f), kaiDay: FolioKai, kaiNight: FolioKai);
+                AddSite("folio_" + p.Id, "A FOLDED PAGE", p.Lies, p.X, 0.85f, new Vector2(p.X, 0f), p.LiesNight ?? p.Lies, kaiDay: FolioKai, kaiNight: FolioKai);
                 var s = Sites[Sites.Count - 1];
                 s.Folio = p.Id; s.Hidden = true;
             }
@@ -123,6 +125,7 @@ namespace Ochrebound.Game.World
         void RestoreStory()
         {
             var st = StoryService.Story;
+            storyGeneration = StoryService.Generation;
             SyncToStory();
             chapterDoneAtLoad = st.Has(StoryBeats.ChapterDone);
             CommaCat.Presence = CommaAway(st) ? 0f : 1f;
@@ -169,6 +172,8 @@ namespace Ochrebound.Game.World
             }
             if (st.Has(StoryBeats.OrphanRead) && orphan != null && orphan.Inspected == 0) orphan.Inspected = 1;
         }
+
+        int storyGeneration = -1;
 
         static bool CommaAway(StoryLedger st) => st.Has(StoryBeats.HatchOpen) && !st.Has(StoryBeats.ChapterDone);
 
@@ -275,7 +280,7 @@ namespace Ochrebound.Game.World
                 else if (DressNoorHatch(st, waiting, ref aside, ref speaker, ref kaiNear)) { }
                 else
                 {
-                    slipBody.text = st.Has(StoryBeats.ChapterDone) ? HatchAfter : st.Has(StoryBeats.DeskFound) ? HatchWaiting : HatchFirst;
+                    slipBody.text = st.Has(StoryBeats.ChapterDone) ? HatchAfter : st.Has(StoryBeats.DeskFound) ? HatchWaiting : night ? HatchFirstNight : HatchFirst;
                     if (st.Has(StoryBeats.ChapterDone)) { aside = "It said to write whenever we need to."; speaker = "Kai: "; }
                     else if (st.Has(StoryBeats.DeskFound)) { aside = "We left it in the middle of a sentence."; speaker = "Ishia: "; kaiNear = true; }
                 }
@@ -400,8 +405,11 @@ namespace Ochrebound.Game.World
         {
             var st = StoryService.Story;
             // the watcher: the prologue's beats as the smooth pages record them
-            if (smoothTotal > 0 && smoothChecked == smoothTotal && !st.Has(StoryBeats.SmoothAll)) StoryService.Record(StoryBeats.SmoothAll);
-            if (OrphanRead && !st.Has(StoryBeats.OrphanRead))
+            // only into the story this street was built from: a street still standing while the ledger is replaced (a test's
+            // fresh sandbox before the next street loads, a QA jump) never writes its old progress into the new story
+            bool ownStory = storyGeneration == StoryService.Generation;
+            if (ownStory && smoothTotal > 0 && smoothChecked == smoothTotal && !st.Has(StoryBeats.SmoothAll)) StoryService.Record(StoryBeats.SmoothAll);
+            if (ownStory && OrphanRead && !st.Has(StoryBeats.OrphanRead))
             {
                 StoryService.Record(StoryBeats.OrphanRead);
                 StoryService.Record(StoryBeats.HatchOpen);           // and far back along the street, Comma is gone

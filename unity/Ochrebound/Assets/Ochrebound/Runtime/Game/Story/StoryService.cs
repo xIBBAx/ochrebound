@@ -39,10 +39,13 @@ namespace Ochrebound.Game.Story
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         static void ResetStatics()
         {
-            story = null; store = null; Sandbox = false; Recorded = null; OpenDeskOnArrival = false; SaveProblem = null;
+            story = null; store = null; Sandbox = false; Recorded = null; OpenDeskOnArrival = false; SaveProblem = null; Generation = 0;
         }
 
         public static StoryLedger Story { get { Ensure(); return story; } }
+        /// <summary>Which story the ledger is (11 Dec 2026): it changes whenever the ledger itself is replaced (a sandbox, a QA
+        /// jump), so a street still standing from before never writes its own old progress into a new story.</summary>
+        public static int Generation { get; private set; }
         public static bool Has(string beat) => Story.Has(beat);
         /// <summary>True once the story is kept on disk (a player that is not sandboxed).</summary>
         public static bool Persistent => store != null && !Sandbox;
@@ -84,7 +87,7 @@ namespace Ochrebound.Game.Story
         /// written anywhere. For tests and QA jumps; it lasts until the next Play (or the next call).</summary>
         public static void Sandboxed(string upTo = null)
         {
-            Sandbox = true; store = null; story = new StoryLedger(); OpenDeskOnArrival = false;
+            Sandbox = true; store = null; story = new StoryLedger(); OpenDeskOnArrival = false; Generation++;
             if (!string.IsNullOrEmpty(upTo)) JumpTo(upTo);
         }
 

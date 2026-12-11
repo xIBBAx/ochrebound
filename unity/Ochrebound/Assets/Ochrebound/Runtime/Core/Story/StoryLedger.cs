@@ -191,6 +191,9 @@ namespace Ochrebound.Core.Story
             public Hour When;
             /// <summary>How the scrap looks where it lies, before it is read.</summary>
             public string Lies;
+            /// <summary>How it lies after dark, where it can be found at any hour (null: the same words; a night-only place's
+            /// words are already the night's).</summary>
+            public string LiesNight;
         }
 
         public sealed class Folio
@@ -208,10 +211,12 @@ namespace Ochrebound.Core.Story
         /// <summary>Four scraps, four places; the hour they show at is part of finding them.</summary>
         public static readonly Place[] Places =
         {
-            new Place { Id = "well", X = 34.35f, When = Hour.Any, Lies = "A torn corner of a page, folded small and wedged between two stones of the well’s lip." },
+            new Place { Id = "well", X = 34.35f, When = Hour.Any, Lies = "A torn corner of a page, folded small and wedged between two stones of the well’s lip.",
+                LiesNight = "Something pale between two stones of the well’s lip, the only light thing on it after dark: a torn corner of a page, folded small." },
             new Place { Id = "forge", X = 21.55f, When = Hour.Night, Lies = "With the forge banked, something pale shows in the crack of the smithy door: a folded page." },
             new Place { Id = "steps", X = 42.85f, When = Hour.Day, Lies = "Under the first tread of the dye-makers’ stair, a page gone blue at one edge from the vats." },
-            new Place { Id = "scar", X = 51.20f, When = Hour.Any, Lies = "Pinned under a loose cobble where the street looks out at the Eastern Scar, a page folded in four." },
+            new Place { Id = "scar", X = 51.20f, When = Hour.Any, Lies = "Pinned under a loose cobble where the street looks out at the Eastern Scar, a page folded in four.",
+                LiesNight = "Pinned under a loose cobble where the Eastern Scar is only a darker dark, a page folded in four." },
         };
 
         /// <summary>Newest first: index 0 is the first folio found, whichever place it was found at.</summary>
