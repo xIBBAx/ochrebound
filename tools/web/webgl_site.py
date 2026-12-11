@@ -172,6 +172,8 @@ def seal(html: str) -> str:
         attrs, body = m.group(1), m.group(2)
         if "src=" in attrs or not body.strip():
             return m.group(0)
+        if "application/ld+json" in attrs:                       # data, never run: kept as compact JSON, not minified as code
+            return f"<script{attrs}>{json.dumps(json.loads(body), separators=(',', ':'))}</script>"
         return f"<script{attrs}>{minify(body, 'js')}</script>"
     html = re.sub(r"<script([^>]*)>([\s\S]*?)</script>", js, html)
     html = re.sub(r"<style([^>]*)>([\s\S]*?)</style>", lambda m: f"<style{m.group(1)}>{minify(m.group(2), 'css')}</style>", html)
@@ -393,8 +395,8 @@ def main():
     (out / "index.html").write_text(html, encoding="utf-8", newline="\n")
     inline_hashes = [
         f"'sha256-{base64.b64encode(hashlib.sha256(body.encode('utf-8')).digest()).decode('ascii')}'"
-        for body in re.findall(r"<script(?![^>]*\bsrc=)[^>]*>([\s\S]*?)</script>", html)
-        if body.strip()
+        for attrs, body in re.findall(r"<script(?![^>]*\bsrc=)([^>]*)>([\s\S]*?)</script>", html)
+        if body.strip() and "ld+json" not in attrs
     ]
     script_src = ["'self'", "'wasm-unsafe-eval'", "blob:"] + inline_hashes
     connect_src = ["'self'", "blob:", "data:"]
@@ -428,6 +430,7 @@ def main():
                   {"src": vq("menu/icon-maskable-512.png"), "sizes": "512x512", "type": "image/png", "purpose": "maskable"}]}, indent=1))
     (out / "robots.txt").write_text("User-agent: *\nDisallow: /\n" if a.private else f"User-agent: *\nAllow: /\n\nSitemap: {site}sitemap.xml\n")
     if not a.private:
+        (out / "llms.txt").write_text((Path(__file__).parent / "llms.txt").read_text(encoding="utf-8"), encoding="utf-8")
         (out / "sitemap.xml").write_text(f'<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"><url><loc>{site}</loc></url></urlset>\n')
     hdr = [
         "/*",

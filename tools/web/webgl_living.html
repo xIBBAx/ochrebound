@@ -20,8 +20,10 @@
 })();</script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Ochrebound</title>
-<meta name="description" content="Walk the sunlit quarter of the Ochre Basin beneath the Giants. A hand-painted world of ink, ochre and old ledgers, by Ibrahim Sultan.">
+<title>Ochrebound · a painted 2.5D platformer in your browser</title>
+<meta name="description" content="Ochrebound is a painted 2.5D platformer by Ibrahim Sultan, free to play in a desktop browser. Walk the sunlit Old Quarter of the Ochre Basin beneath the giants.">
+<meta name="author" content="Ibrahim Sultan">
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"VideoGame","@id":"https://ibrahimsultan.com/ochrebound#game","name":"Ochrebound","url":"https://ochrebound.ibrahimsultan.com/","description":"A painted 2.5D platformer played in a desktop browser. Two orphans, Ishia and Kai, live in the Old Quarter of the Ochre Basin, under the giants who keep their city.","image":"https://ochrebound.ibrahimsultan.com/menu/og-card.jpg","genre":["Platformer","Adventure","Mystery"],"gamePlatform":["Web browser","PC"],"operatingSystem":"Windows, macOS, Linux","applicationCategory":"Game","playMode":"SinglePlayer","inLanguage":"en","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"USD","url":"https://ochrebound.ibrahimsultan.com/","availability":"https://schema.org/InStock"},"sameAs":["https://ibrahimsultan.com/ochrebound","https://github.com/xIBBAx/ochrebound","https://docs.ochrebound.ibrahimsultan.com/"],"author":{"@id":"https://ibrahimsultan.com/#person"},"creator":{"@id":"https://ibrahimsultan.com/#person"}},{"@type":"Person","@id":"https://ibrahimsultan.com/#person","name":"Ibrahim Sultan","url":"https://ibrahimsultan.com/","sameAs":["https://github.com/xIBBAx","https://www.linkedin.com/in/-ibrahim-sultan/","https://x.com/Ibrahimsultan__"]}]}</script>
 <meta name="theme-color" content="#f3e9dc">
 <link rel="canonical" href="/*SITEURL*/">
 <meta property="og:type" content="website">
@@ -409,6 +411,10 @@
   .mg-btn.secondary { color: var(--walnut); border-color: rgba(42,27,18,.28); background: transparent; }
   .mg-status { margin-top: 11px; min-height: 18px; font: italic 600 14px/1.3 var(--serif); letter-spacing: .04em; color: rgba(88,63,48,.86); word-break: break-word; }
   .mg-status.ok { color: var(--rubric); }
+  .mg-links { margin-top: 14px; display: flex; flex-wrap: wrap; justify-content: center; gap: 6px 18px; font: 600 15px/1.4 var(--serif); letter-spacing: .03em; }
+  .mg-links a { color: var(--rubric); text-decoration: underline; text-underline-offset: 3px; padding: 6px 2px; }
+  .ns { max-width: 640px; margin: 12vh auto; padding: 0 24px; font: 18px/1.55 var(--serif); color: #2b1d14; }
+  .ns a { color: #8a2f1c; }
   /* Compact portrait phones (e.g. 360x640): keep the full bookplate and primary Copy button cleanly above the fold */
   @media (orientation: portrait) and (max-height: 690px) {
     .mg-frame { padding: 16px 16px 14px; }
@@ -472,10 +478,12 @@
           <button class="mg-btn secondary" id="mg-share" type="button" hidden>Share link</button>
         </nav>
         <p class="mg-status" id="mg-status" aria-live="polite">ochrebound.ibrahimsultan.com</p>
+        <p class="mg-links"><a href="https://ibrahimsultan.com/ochrebound">About the game</a><a href="https://github.com/xIBBAx/ochrebound">The code on GitHub</a><a href="https://docs.ochrebound.ibrahimsultan.com/">Field Guide</a></p>
       </div>
     </div>
   </article>
 </div>
+<noscript><main class="ns"><h1>Ochrebound</h1><p>A painted 2.5D platformer by Ibrahim Sultan, played in a desktop browser with a keyboard or a controller. Two orphans, Ishia and Kai, live in the Old Quarter of the Ochre Basin, under the giants who keep their city. Phase 1 is the Old Quarter by day and by night, Chapters 1 to 5 of the story, and the Sound Folio. The game needs JavaScript and WebGL 2.</p><p><a href="https://ibrahimsultan.com/ochrebound">About the game</a> · <a href="https://github.com/xIBBAx/ochrebound">Source on GitHub</a> · <a href="https://docs.ochrebound.ibrahimsultan.com/">Field Guide</a></p></main></noscript>
 <div id="f0" aria-hidden="true"><div class="swift"><i></i></div><div class="run"><div class="track"><span class="stones"></span><span class="arch"></span></div><div class="vault"><div class="runner"><i></i></div></div><b></b><b></b><b></b><span class="dust"></span><span class="dust"></span><span class="wind"></span><span class="wind"></span></div></div>
 <script>(function () {
   var forceDesktop = /[?&]force-desktop=1(?:&|$)/.test(location.search);

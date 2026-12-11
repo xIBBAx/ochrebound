@@ -1,0 +1,40 @@
+# Ochrebound
+
+> Ochrebound is a painted 2.5D platformer by Ibrahim Sultan, free to play in a desktop browser at https://ochrebound.ibrahimsultan.com/. Two orphans, Ishia and Kai, live in the Old Quarter of the Ochre Basin, under the giants who keep their city.
+
+Ochrebound is made by Ibrahim Sultan (IBBA), an AI/ML systems engineer in Mumbai, India, on a laptop with a GTX 1660 Ti. It is built with Unity 6.6 (URP 2D) and runs as WebGL 2 and WebAssembly, served from Cloudflare Workers. The source code is open under the MIT License; the art, story, characters, films and music are All Rights Reserved.
+
+## Play
+
+- [Play Ochrebound](https://ochrebound.ibrahimsultan.com/): desktop or laptop browser (Chrome, Edge, Firefox, Safari), keyboard or controller, nothing to install. Phones see a card with the link instead.
+- [Project page](https://ibrahimsultan.com/ochrebound)
+- [Field Guide](https://docs.ochrebound.ibrahimsultan.com/): how to play, the world, the craft and the web build
+- [Source code on GitHub](https://github.com/xIBBAx/ochrebound)
+- [Phase 1 release notes](https://github.com/xIBBAx/ochrebound/releases/tag/v1.0.0-phase1)
+- [Credits and tools](https://github.com/xIBBAx/ochrebound/blob/main/CREDITS.md)
+
+## What is in Phase 1
+
+- The Old Quarter: four painted panels of street, the siblings' home behind the laundry arch, and the High Parapet up the dye-makers' stair.
+- Five hours of the day, ending in Night of the Basin, when the lamps go out house by house and the giants keep watch behind the aqueduct.
+- Chapters 1 to 5 of the story, from the hatch by the press and the Listening Desk to the smooth page in Noor's hand.
+- Stitch: Ishia cuts ahead along the page and leaves ink husks behind.
+- The Sound Folio: every piece of the score on its own working machine. By day the street plays "The Old Quarter"; after dark it moves to "Night of the Basin".
+
+## Characters and places
+
+- Ishia Sahar (14) and Kai Sahar (16), orphaned siblings.
+- The King, the Queen, Orom-Bael (the sleeping mountain) and Ashkar-Dun: the giants of the Basin.
+- Comma, the Presshouse cat. Noor and Idris, the siblings' parents.
+
+## Measured
+
+- Wait after the opening film: 30.8 s before, 2.8 s now (WebAssembly streamed and compiled while the film plays).
+- WebAssembly: 44.6 MB before, 22.8 MB now, 8.2 MB over the network.
+- Street sprite video memory: 96.5 MB before, 19.7 MB now.
+- Painterly High holds 72 fps on a GTX 1660 Ti laptop.
+- 226 Unity tests, one of which keeps Ishia's scarf within 5 mm of her drawn neck through a rapid stitch.
+
+## Controls
+
+A and D walk, Space jumps, W climbs or enters, S comes down, E looks, Q stitches, H changes the hour, L opens the field ledger, V the viewfinder, P keeps a postcard, Esc pauses. Every key can be rebound.
