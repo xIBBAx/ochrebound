@@ -104,6 +104,7 @@ namespace Ochrebound.Game.Story
         {
             if (!Tracing || session.Now != DeskSession.Phase.Review) return;
             var t = session.Trace;
+            if (turning) TurnLeaf();
             int at = t.Page.IndexOfSource(sourceId);
             if (row < 0 || row >= t.Count || at < 0) return;
             cand[row] = at;
@@ -129,12 +130,10 @@ namespace Ochrebound.Game.Story
             var p = t.Page;
             pageTitle.text = p.Title;
             sendWord.text = "LAY IT OUT";
-            float y;
             if (review)
             {
                 pageLines.text = "";
-                ((RectTransform)pageRule.transform).sizeDelta = new Vector2(2f, 0f);
-                y = -48f;
+                reviewHint.text = t.Readings == 1 ? session.Lesson.ReviewHint : "Check the source struck through in the margin.";
             }
             else
             {
@@ -147,109 +146,36 @@ namespace Ochrebound.Game.Story
                     else sb.Append(p.Lines[i].Text);
                     var at = p.SourceById(t.TracedTo(i) ?? "");
                     if (at == null) continue;
-                    sb.Append("   <size=78%><color=").Append(RubricHex).Append('>');
+                    sb.Append("   <color=").Append(RubricHex).Append('>');
                     if (i == culprit) sb.Append("<s>").Append(at.Name).Append("</s>"); else sb.Append(at.Name);
-                    sb.Append("</color></size>");
+                    sb.Append("</color>");
                 }
                 pageLines.text = sb.ToString();
-                pageLines.color = Ink.A(Ink.Brown, 0.95f);
-                pageLines.lineSpacing = 6f;
-                float ph = pageLines.GetPreferredValues(pageLines.text, CW - 80f, 0f).y;
-                ((RectTransform)pageLines.transform).sizeDelta = new Vector2(CW - 80f, ph);
-                ((RectTransform)pageRule.transform).sizeDelta = new Vector2(2f, ph);
-                y = -40f - ph - 14f;
             }
-
-            reviewHint.gameObject.SetActive(review);
-            for (int i = 0; i < rows.Count; i++) rows[i].Rt.gameObject.SetActive(review && i < t.Count);
-            sendWord.gameObject.SetActive(review);
-            sendNote.gameObject.SetActive(review);
-            if (!review) return;
-
-            reviewHint.text = t.Readings == 1 ? session.Lesson.ReviewHint
-                : "Your notes are still in the margin. The one struck through is the one to look at again.";
-            ((RectTransform)reviewHint.transform).anchoredPosition = new Vector2(0f, y);
-            y -= 38f;
-            for (int i = 0; i < rows.Count && i < t.Count; i++) y = LayoutTraceRow(i, y) - 8f;
-            var sr = (RectTransform)sendWord.transform;
-            sr.anchoredPosition = new Vector2(48f, y - 6f);
-            bool sendSel = selRow >= t.Count;
-            sendWord.color = t.AllTraced ? (sendSel ? Ink.Rubric : Ink.A(Ink.Black, 0.85f)) : Ink.A(Ink.Brown, sendSel ? 0.7f : 0.42f);
-            sendWord.ForceMeshUpdate();
-            ((RectTransform)sendRule.transform).sizeDelta = new Vector2(sendSel ? sendWord.preferredWidth : 0f, 8f);
-            sendNote.text = t.AllTraced ? "The page goes back with your notes in its margin."
-                : nudge ? "Write where every line came from first." : "";
-            ((RectTransform)sendNote.transform).anchoredPosition = new Vector2(48f, y - 42f);
         }
 
-        float LayoutTraceRow(int i, float y)
+        float LayoutTraceRow(int i)
         {
             var t = session.Trace;
-            var line = t.Page.Lines[i];
-            var v = rows[i];
-            bool sel = i == selRow;
-            v.Rt.anchoredPosition = new Vector2(0f, y);
-            float ry = 0f;
-            v.Sel.enabled = sel;
-            v.Strike.enabled = false;
-            v.Print.enabled = false;
-
-            // the line as the page has it, and the margin beside it
-            float lineW = CW - 150f - MarginW;
-            v.After.text = line.Text;
-            v.After.color = Ink.A(Ink.Black, sel ? 0.92f : 0.78f);
-            float ah = v.After.GetPreferredValues(line.Text, lineW, 0f).y;
-            Place(v.After, 48f, ry, lineW, ah);
+            var v = PrepareRow(i, t.Page.Lines[i].Text);
             string at = t.TracedTo(i);
             v.From.gameObject.SetActive(at != null);
+            float y = TypeScale.Stack(v.After, Left, 0, CW - MarginW - Left - Space, 0);
             if (at != null)
             {
-                bool wrong = i == heldWrong;
                 string name = t.Page.SourceById(at).Name;
-                v.From.text = wrong ? "<s>" + name + "</s>" : name;
-                v.From.color = wrong ? Ink.A(Ink.Brown, 0.62f) : Ink.Rubric;
-                float fh = v.From.GetPreferredValues(v.From.text, MarginW, 0f).y;
-                Place(v.From, CW - MarginW - 12f, ry + 1f, MarginW, fh);
-                ah = Mathf.Max(ah, fh);
+                v.From.text = i == heldWrong ? "<s>" + name + "</s>" : name;
+                v.From.color = i == heldWrong ? Ink.Brown : Ink.Rubric;
+                y = Mathf.Max(y, TypeScale.Stack(v.From, CW - MarginW, 0, MarginW - Gap, 0));
             }
-            ry -= ah + 4f;
-
-            v.Why.gameObject.SetActive(sel);
-            v.Before.gameObject.SetActive(sel);
-            for (int a = 0; a < 3; a++) v.Acts[a].gameObject.SetActive(sel);
-            if (sel)
-            {
-                // the page it is being compared with: its name between « and », then every line of it
-                var src = t.Page.Sources[cand[i]];
-                bool written = at == src.Id;
-                ry -= 6f;
-                if (v.Before.text != CompareWord) v.Before.text = CompareWord;
-                v.Before.ForceMeshUpdate();
-                float cw = v.Before.preferredWidth;
-                Place(v.Before, 48f, ry + 1f, cw + 6f, 30f);
-                float ax = 48f + cw + 18f;
-                for (int a = 0; a < 3; a++)
-                {
-                    var txt = v.Acts[a];
-                    string word = a == 1 ? src.Name.ToUpperInvariant() : TraceActs[a];
-                    if (txt.text != word) txt.text = word;
-                    bool on = a == selAct;
-                    txt.color = on ? Ink.Rubric : a == 1 && written ? Ink.A(Ink.Brown, 0.62f) : Ink.A(Ink.Black, 0.8f);
-                    txt.ForceMeshUpdate();
-                    float w = txt.preferredWidth;
-                    Place(txt, ax, ry, w + 6f, 30f);
-                    ((RectTransform)v.ActRules[a].transform).sizeDelta = new Vector2(on ? w : 0f, 8f);
-                    ax += w + (a == 1 ? 26f : 22f);
-                }
-                ry -= 34f;
-                v.Why.text = SourceText(src, written);
-                float wh = v.Why.GetPreferredValues(v.Why.text, CW - 100f, 0f).y;
-                Place(v.Why, 64f, ry, CW - 116f, wh);
-                ry -= wh + 8f;
-            }
-            v.Rt.sizeDelta = new Vector2(CW, -ry);
-            ((RectTransform)v.Sel.transform).sizeDelta = new Vector2(3f, -ry - 6f);
-            return y + ry;
+            if (i != selRow) return y;
+            var source = t.Page.Sources[cand[i]];
+            v.Before.text = CompareWord;
+            float w = Mathf.Ceil(v.Before.preferredWidth) + Gap;
+            float line = TypeScale.Stack(v.Before, Left, y + Gap, w);
+            y = Mathf.Max(line, ActionLine(v, Left + w + Inset, y + Gap, source.Name.ToUpperInvariant()));
+            v.Why.text = SourceText(source, at == source.Id);
+            return TypeScale.Stack(v.Why, Left, y, CW - Left * 2);
         }
 
         static string SourceText(Provenance.Source s, bool written)

@@ -58,10 +58,17 @@ namespace Ochrebound.Game.Story
         }
 
         // ---- layout (canvas units at 1920 x 1080) ----
-        const float VW = 1180f, VH = 800f, PadX = 72f, PadTop = 58f, PadBottom = 52f;
+        const float VW = 1200f, VH = 800f, PadX = 64f, PadTop = 44f, PadBottom = 44f;
+        const float Gap = TypeScale.Gap, Inset = TypeScale.Inset, Space = TypeScale.Space;
+        const float Left = Space, Right = 56f;
+        float columnTop, columnHeight;
+        RectTransform column, actions;
+        CanvasGroup writing;
+        bool turning;
+        RawImage edge, footRule;
         const float CW = VW - 2f * PadX, CH = VH - PadTop - PadBottom;
         const string RubricHex = "#9A3B22";
-        static readonly Color DeskInk = new Color32(0x22, 0x1D, 0x2B, 0xFF);   // the other page's ink: darker, a little cold
+        static readonly Color DeskInk = Ink.Black;
         static readonly Color Brass = new Color32(0xC9, 0x9B, 0x48, 0xFF);
 
         bool open, built;
@@ -76,9 +83,9 @@ namespace Ochrebound.Game.Story
         CanvasGroup group;
         RectTransform vellum, content, shakeRt;
         TextMeshProUGUI heading, hint, plateText;
-        RawImage plateGlow, lamp;
+        RawImage lamp;
         Image commaImg;
-        float commaA, plateLit;
+        float commaA;
         TMP_FontAsset serif, italic;
         readonly List<Object> owned = new List<Object>();
 
@@ -148,19 +155,19 @@ namespace Ochrebound.Game.Story
             session = new DeskSession(StoryService.Story);
             recorded = 0;
             Drain();
-            transcript.Clear();
+            ResetColumn();
+            turning = false; writing.alpha = 1f;
             lastPhase = session.Now; lastIndex = -1;
             selRow = 0; selAct = 1; hold = 0f; stampAt = -1f; nudge = false; snapSeal = true; hintKey = -1;
             open = true; closingAt = -1f; openedAt = Time.unscaledTime;
             Visits++;
             PlayerInput2D.Lock(this);
-            float k = Mathf.Clamp(SettingsService.Current.UiScale, 0.9f, 1.3f);
+            float k = Mathf.Clamp(SettingsService.Current.UiScale, 0.9f, 1.015f);
             scaler.referenceResolution = new Vector2(1920f / k, 1080f / k);
             var lesson = session.Lesson;
             heading.text = session.Now == DeskSession.Phase.Revisit ? "THE LISTENING DESK" : "THE LISTENING DESK  ·  " + lesson.Name.ToUpperInvariant();
             sealTitle.text = lesson.SealTitle.ToUpperInvariant();
             sealLine.text = lesson.SealLine;
-            plateLit = StoryService.Has(StoryBeats.DeskFound) && !(lesson == DeskLessons.One && session.Now == DeskSession.Phase.Arrival) ? 1f : 0f;
             commaA = lesson == DeskLessons.One && session.Now == DeskSession.Phase.Arrival ? 1f : 0f;
             if (commaImg != null) commaImg.color = new Color(1f, 1f, 1f, commaA);
             canvas.enabled = true;
@@ -260,6 +267,15 @@ namespace Ochrebound.Game.Story
             bool ready = Time.unscaledTime - openedAt > 0.3f && !StampBusy;
             if (ready && BackPressed() && UiInput.TakeBack()) { Close(); return; }   // one layer: never the pause page too
 
+            if (turning)
+            {
+                var kb = Keyboard.current;
+                var pad = Gamepad.current;
+                bool input = (kb != null && kb.anyKey.wasPressedThisFrame) || (pad != null &&
+                    (pad.dpad.ReadValue().sqrMagnitude > 0 || pad.buttonSouth.wasPressedThisFrame || pad.leftStick.ReadValue().sqrMagnitude > .36f));
+                if (!input) { TickLines(udt); TickRoom(udt); return; }
+                TurnLeaf();
+            }
             switch (session.Now)
             {
                 case DeskSession.Phase.Review: TickReview(ready); break;
@@ -277,6 +293,7 @@ namespace Ochrebound.Game.Story
         public void Confirm()
         {
             if (!open || session == null) return;
+            if (turning) TurnLeaf();
             if (Revealing) { FinishLine(); return; }
             if (session.Now == DeskSession.Phase.End) { Close(); return; }
             if (session.Now == DeskSession.Phase.Review || session.Now == DeskSession.Phase.Seal || StampBusy) return;
@@ -291,15 +308,43 @@ namespace Ochrebound.Game.Story
         {
             var now = session.Now;
             bool newPhase = now != lastPhase || lastIndex < 0;
-            if (newPhase)
+            bool replace = newPhase && (now == DeskSession.Phase.Review || now == DeskSession.Phase.Answer || now == DeskSession.Phase.Seal);
+            if (replace)
             {
-                if (now == DeskSession.Phase.Review || now == DeskSession.Phase.Answer || now == DeskSession.Phase.Seal) transcript.Clear();
-                if (now == DeskSession.Phase.Review) { selRow = FirstUndecided(); selAct = 0; nudge = false; if (Tracing) BeginTrace(); }
-                if (now == DeskSession.Phase.Seal) { hold = 0f; stampAt = -1f; holdArmed = false; }
+                // Fade through blank vellum so a speaker can never share a pixel with a proposal.
+                turning = !SettingsService.Current.ReducedMotion && lastIndex >= 0 && writing.alpha > 0f;
+                writing.blocksRaycasts = false;
+                if (!turning) TurnLeaf();
             }
-            if (session.Current != null && (newPhase || session.LineIndex != lastIndex)) Append(session.Current);
+            else
+            {
+                if (session.Current != null && (newPhase || session.LineIndex != lastIndex)) Append(session.Current);
+                Layout();
+            }
             lastPhase = now; lastIndex = session.LineIndex;
+        }
+
+        void TurnLeaf()
+        {
+            turning = false;
+            writing.alpha = SettingsService.Current.ReducedMotion ? 1f : 0f;
+            ResetColumn();
+            if (session.Now == DeskSession.Phase.Review)
+            {
+                selRow = FirstUndecided(); selAct = 0; nudge = false;
+                if (Tracing) BeginTrace();
+            }
+            if (session.Now == DeskSession.Phase.Seal) { hold = 0f; stampAt = -1f; holdArmed = false; }
+            if (session.Current != null) Append(session.Current);
             Layout();
+            writing.blocksRaycasts = true;
+        }
+
+        void ResetColumn()
+        {
+            transcript.Clear();
+            BindColumn(); // also retire all pooled views when there is no next line to bind
+            column.gameObject.SetActive(false);
         }
 
         // =============================================================== the column
@@ -316,9 +361,11 @@ namespace Ochrebound.Game.Story
 
         void Append(DeskLine l)
         {
+            // The inscription is already set in brass. Pick it out there for that story beat.
+            if (l.Who == Who.Frame) return;
+            column.gameObject.SetActive(true);
             transcript.Add(l);
             if (transcript.Count > MaxLines) transcript.RemoveAt(0);
-            if (l.Who == Who.Frame) plateLit = Mathf.Max(plateLit, 0.001f);
             BindColumn();
         }
 
@@ -346,48 +393,20 @@ namespace Ochrebound.Game.Story
         void Style(LineView v, DeskLine l)
         {
             var t = v.T;
-            t.alignment = TextAlignmentOptions.TopLeft;
-            t.characterSpacing = 0f; t.fontStyle = FontStyles.Normal;
+            t.font = l.Who == Who.Room ? italic : serif;
+            t.color = l.Who == Who.Room ? Ink.Brown : Ink.Black;
             v.Start = 0f;
-            float indent = 0f;
-            v.Bar.enabled = false;
-            switch (l.Who)
+            v.Bar.enabled = l.Who == Who.Desk;
+            if (l.Who == Who.Kai || l.Who == Who.Ishia)
             {
-                case Who.Room:
-                    t.font = italic; t.fontSize = 24f; t.color = Ink.A(Ink.Brown, 0.92f); t.text = l.Text;
-                    break;
-                case Who.Ishia:
-                case Who.Kai:
-                    string name = l.Who == Who.Ishia ? "Ishia" : "Kai";
-                    if (l.Typed)
-                    {
-                        string label = name + " writes:  ";
-                        t.font = serif; t.fontSize = 25f; t.characterSpacing = 2f; t.color = Ink.A(Ink.Black, 0.92f);
-                        t.text = $"<color={RubricHex}><i>{label}</i></color>{l.Text}";
-                        v.Start = label.Length;
-                    }
-                    else
-                    {
-                        t.font = italic; t.fontSize = 26f; t.color = Ink.A(Ink.Black, 0.94f);
-                        t.text = $"<color={RubricHex}>{name}:</color> {l.Text}";
-                    }
-                    break;
-                case Who.Desk:
-                    t.font = serif; t.fontSize = 26f; t.color = DeskInk; t.text = l.Text;
-                    indent = 30f; v.Bar.enabled = true;
-                    break;
-                case Who.Frame:
-                    t.font = serif; t.fontSize = 22f; t.characterSpacing = 14f; t.color = Ink.Rubric;
-                    t.alignment = TextAlignmentOptions.Top; t.text = l.Text.ToUpperInvariant();
-                    break;
+                string label = (l.Who == Who.Ishia ? "Ishia" : "Kai") + (l.Typed ? " writes:" : ":");
+                t.text = $"<color={RubricHex}>{label}</color> {l.Text.TrimStart()}";
+                v.Start = label.Length + 1;
             }
-            var tr = (RectTransform)t.transform;
-            tr.anchoredPosition = new Vector2(indent, 0f);
-            tr.sizeDelta = new Vector2(CW - indent, 10f);
-            v.H = t.GetPreferredValues(t.text, CW - indent, 0f).y + 4f;
-            tr.sizeDelta = new Vector2(CW - indent, v.H);
+            else t.text = l.Text;
+            v.H = TypeScale.Stack(t, Left, 0, CW - Left - Space, 0);
             v.Rt.sizeDelta = new Vector2(CW, v.H);
-            ((RectTransform)v.Bar.transform).sizeDelta = new Vector2(3f, v.H - 6f);
+            v.Bar.rectTransform.sizeDelta = new Vector2(2f, v.H - Gap);
         }
 
         void FinishLine()
@@ -395,42 +414,33 @@ namespace Ochrebound.Game.Story
             for (int i = 0; i < pool.Count; i++) if (pool[i].Line != null) pool[i].T.maxVisibleCharacters = pool[i].Total;
         }
 
-        /// <summary>The column's top and bottom on the vellum for the phase (the page and the seal take the top in some).</summary>
-        void ColumnBand(out float top, out float bottom)
-        {
-            bottom = -CH;
-            switch (session.Now)
-            {
-                case DeskSession.Phase.Answer: top = -214f; break;
-                case DeskSession.Phase.Sealed: top = -300f; break;
-                default: top = 0f; break;
-            }
-        }
-
         void TickLines(float udt)
         {
-            if (transcript.Count == 0) return;
-            float top, bottom; ColumnBand(out top, out bottom);
-            bool showColumn = session.Now != DeskSession.Phase.Review && session.Now != DeskSession.Phase.Seal;
-            float y = bottom;
-            const float Gap = 14f;
-            for (int i = Mathf.Min(transcript.Count, MaxLines) - 1; i >= 0; i--)
+            if (turning)
+            {
+                writing.alpha = Mathf.MoveTowards(writing.alpha, 0f, udt / 0.1f);
+                if (writing.alpha > 0f) return;
+                TurnLeaf();
+            }
+            writing.alpha = Mathf.MoveTowards(writing.alpha, 1f, udt / 0.16f);
+            if (!column.gameObject.activeSelf) return;
+            // Scroll by whole lines, from the top down. Keep the last complete page of conversation.
+            float used = 0;
+            int first = transcript.Count;
+            while (first > 0 && used + pool[first - 1].H <= columnHeight)
+                used += pool[--first].H + Inset;
+            edge.enabled = first > 0;
+            float y = 0;
+            for (int i = 0; i < transcript.Count; ++i)
             {
                 var v = pool[i];
-                if (v.Line == null) continue;
-                if (v.Rate > 0f && v.T.maxVisibleCharacters < v.Total)
-                    v.T.maxVisibleCharacters = Mathf.Min(v.Total, (int)(v.Start + (Time.unscaledTime - v.ShownAt) * v.Rate));
-                y += v.H;
-                v.Rt.anchoredPosition = new Vector2(0f, y);
+                if (i < first) { v.G.alpha = 0f; continue; }
                 float age = Time.unscaledTime - v.ShownAt;
-                float fade = v.Rate > 0f ? 1f : Mathf.Clamp01(age / (SettingsService.Current.ReducedMotion ? 0.15f : 0.35f));
-                // older lines dim a little, and anything climbing past the band's top goes
-                int fromNewest = transcript.Count - 1 - i;
-                float dim = Mathf.Lerp(1f, 0.55f, Mathf.Clamp01(fromNewest / 6f));
-                float over = y > top ? 0f : 1f;
-                float a = showColumn ? fade * dim * over : 0f;
-                if (Mathf.Abs(v.G.alpha - a) > 0.002f) v.G.alpha = a;
-                y += Gap;
+                if (v.Rate > 0f && v.T.maxVisibleCharacters < v.Total)
+                    v.T.maxVisibleCharacters = Mathf.Min(v.Total, (int)(v.Start + age * v.Rate));
+                v.Rt.anchoredPosition = new Vector2(0, -y);
+                v.G.alpha = v.Rate > 0f || SettingsService.Current.ReducedMotion ? 1f : MenuUi.Ease(age / 0.2f);
+                y += v.H + Inset;
             }
         }
 
@@ -441,9 +451,8 @@ namespace Ochrebound.Game.Story
             float t = Time.unscaledTime;
             bool calm = SettingsService.Current.ReducedMotion;
             if (lamp != null) lamp.color = Ink.A(Ink.Gold, 0.20f + (calm ? 0f : 0.025f * Mathf.Sin(t * 1.7f) + 0.015f * Mathf.Sin(t * 4.3f + 1f)));
-            if (plateLit > 0f) plateLit = Mathf.MoveTowards(plateLit, 1f, udt / 1.4f);
-            if (plateGlow != null) plateGlow.color = Ink.A(Ink.Gold, 0.32f * MenuUi.Ease(plateLit) * (calm ? 1f : 0.85f + 0.15f * Mathf.Sin(t * 1.1f)));
-            if (plateText != null) plateText.color = Ink.A(new Color32(0x3A, 0x26, 0x10, 0xFF), 0.35f + 0.6f * MenuUi.Ease(plateLit));
+            bool inscription = session.Current != null && session.Current.Who == Who.Frame;
+            plateText.fontStyle = inscription ? FontStyles.Underline : FontStyles.Normal;
             // Comma: asleep on the roll when they come down, off it at Ishia's word, back on it at the end of the visit
             if (commaImg != null && commaImg.sprite != null)
             {
@@ -465,16 +474,20 @@ namespace Ochrebound.Game.Story
             }
             // the keys' line, written only when what it says changes (never a new string per frame)
             int hk = ((int)session.Now * 2 + (StampBusy ? 1 : 0)) * 2 + (Tracing ? 1 : 0);
+            bool pad = InputGlyphs.Current == InputGlyphs.Scheme.Gamepad;
+            hk = hk * 4 + (pad ? 1 : 0) + (InputGlyphs.PlayStation ? 2 : 0);
             if (hk == hintKey) return;
             hintKey = hk;
-            string k = KeyName();
+            string k = pad ? InputGlyphs.Token("confirm") : KeyName();
+            string back = pad ? InputGlyphs.Token("back") : "Esc";
+            string move = pad ? "D-pad" : "Arrows";
             hint.text = session.Now switch
             {
-                DeskSession.Phase.Review => Tracing ? $"UP, DOWN  ·  LINE      LEFT, RIGHT  ·  COMPARE      {k}  ·  WRITE IT BESIDE      ESC  ·  CLIMB BACK UP"
-                                                    : $"ARROWS  ·  CHOOSE      {k}  ·  DO IT      ESC  ·  CLIMB BACK UP",
-                DeskSession.Phase.Seal => StampBusy ? "" : $"HOLD {k}  ·  PRESS THE SEAL      ESC  ·  CLIMB BACK UP",
-                DeskSession.Phase.End => $"{k}  ·  CLIMB BACK UP",
-                _ => $"{k}  ·  GO ON      ESC  ·  CLIMB BACK UP",
+                DeskSession.Phase.Review => Tracing ? $"{move} to compare    ·    {k} to write    ·    {back} to leave"
+                    : $"{move} to choose    ·    {k} to confirm    ·    {back} to leave",
+                DeskSession.Phase.Seal => StampBusy ? "" : $"Hold {k} to press the seal    ·    {back} to leave",
+                DeskSession.Phase.End => $"{k} to climb back up",
+                _ => $"{k} to continue    ·    {back} to leave",
             };
         }
         bool lastOrphan;
@@ -520,6 +533,7 @@ namespace Ochrebound.Game.Story
         public void Do(int row, int act)
         {
             if (session == null || session.Now != DeskSession.Phase.Review) return;
+            if (turning) TurnLeaf();
             if (Tracing) { DoTrace(row, act); return; }
             var r = session.Review;
             if (row < 0 || row >= r.Count) return;
@@ -540,6 +554,7 @@ namespace Ochrebound.Game.Story
         public bool Send()
         {
             if (session == null || session.Now != DeskSession.Phase.Review) return false;
+            if (turning) TurnLeaf();
             if (Tracing ? !session.Trace.AllTraced : !session.Review.AllDecided)
             {
                 selRow = FirstUndecided(); selAct = 0; nudge = true;
@@ -570,6 +585,7 @@ namespace Ochrebound.Game.Story
         public bool PressSeal()
         {
             if (session == null || session.Now != DeskSession.Phase.Seal || StampBusy) return false;
+            if (turning) TurnLeaf();
             hold = 0f;
             stampAt = Time.unscaledTime;
             shakeUntil = Time.unscaledTime + 0.28f;
@@ -582,7 +598,7 @@ namespace Ochrebound.Game.Story
 
         void TickStamp(float udt)
         {
-            if (sealPrint == null) return;
+            if (sealPrint == null || turning) return;
             var now = session.Now;
             bool sealed_ = session.SealPressed || StoryService.Has(session.Lesson.Done);
             bool showSeal = now == DeskSession.Phase.Seal || ((now == DeskSession.Phase.Sealed || now == DeskSession.Phase.Orphan || now == DeskSession.Phase.Revisit || now == DeskSession.Phase.End) && sealed_);
@@ -601,10 +617,11 @@ namespace Ochrebound.Game.Story
             float words = stampAt >= 0f ? Mathf.Clamp01((t - stampAt - 0.3f) / 0.5f) : (sealed_ ? 1f : 0f);
             bool corner = now == DeskSession.Phase.Orphan || now == DeskSession.Phase.Revisit || now == DeskSession.Phase.End;
             sealTitle.color = Ink.A(Ink.Rubric, corner ? 0f : words);
-            sealLine.color = Ink.A(Ink.Brown, corner ? 0f : 0.92f * words);
+            sealLine.color = Ink.A(Ink.Brown, corner ? 0f : words);
             // after the seal it moves up out of the way of the words, and to the vellum's corner for the rest of the visit
-            Vector2 at = now == DeskSession.Phase.Seal ? sealHome : now == DeskSession.Phase.Sealed ? new Vector2(0f, -36f) : new Vector2(CW * 0.5f - 46f, 8f);
-            float scale = now == DeskSession.Phase.Seal ? 1f : now == DeskSession.Phase.Sealed ? 0.72f : 0.42f;
+            if (now == DeskSession.Phase.Sealed) snapSeal = true;
+            Vector2 at = now == DeskSession.Phase.Seal ? sealHome : now == DeskSession.Phase.Sealed ? new Vector2(0f, 0f) : new Vector2(CW * 0.5f - 36f, 0f);
+            float scale = now == DeskSession.Phase.Seal ? 1f : now == DeskSession.Phase.Sealed ? 1f : 0.32f;
             float k = calm || snapSeal ? 1f : 1f - Mathf.Exp(-udt * 6f);
             snapSeal = false;
             sealRt.anchoredPosition = Vector2.Lerp(sealRt.anchoredPosition, at, k);
@@ -620,9 +637,25 @@ namespace Ochrebound.Game.Story
             var now = session.Now;
             bool review = now == DeskSession.Phase.Review;
             bool page = review || now == DeskSession.Phase.Answer || now == DeskSession.Phase.Seal;
+            column.gameObject.SetActive(!review && now != DeskSession.Phase.Seal && transcript.Count > 0);
             reviewRt.gameObject.SetActive(page);
-            if (!page) return;
-            if (Tracing) { LayoutTrace(review); return; }
+            columnTop = now == DeskSession.Phase.Orphan || now == DeskSession.Phase.Revisit || now == DeskSession.Phase.End ? 80 : 0;
+            if (page)
+            {
+                if (Tracing) LayoutTrace(review); else LayoutProposal(review);
+                LayoutPage(review);
+            }
+            if (now == DeskSession.Phase.Sealed)
+            {
+                float offset = TypeScale.Stack(sealTitle, 0, 248, CW);
+                columnTop = TypeScale.Stack(sealLine, 0, offset, CW, Space);
+            }
+            columnHeight = CH - columnTop;
+            MenuUi.At(column, Vector2.up, new Vector2(0, -columnTop), new Vector2(CW, columnHeight));
+        }
+
+        void LayoutProposal(bool review)
+        {
             var r = session.Review;
             var p = r.Proposal;
             pageTitle.text = p.Title;
@@ -641,107 +674,137 @@ namespace Ochrebound.Game.Story
                 bool changed = false;
                 if (!review) foreach (var c in p.Changes) if (pressed.Contains(c.Id) && lines[i] == c.After) changed = true;
                 if (i == culpritLine) sb.Append("<u><color=").Append(RubricHex).Append('>').Append(lines[i]).Append("</color></u>");
-                else if (changed) sb.Append("<color=#221D2B>").Append(lines[i]).Append("</color>");
+                else if (changed) sb.Append("<color=#2A1C14>").Append(lines[i]).Append("</color>");
                 else sb.Append(lines[i]);
             }
             pageLines.text = sb.ToString();
-            pageLines.color = review ? Ink.A(Ink.Black, 0.86f) : Ink.A(Ink.Brown, 0.95f);
-            // four changes (Chapter 4 on) under a five-line page: the same vellum, set a little closer
-            bool dense = r.Count > 3;
-            pageLines.lineSpacing = dense ? 3f : 10f;
-            float ph = pageLines.GetPreferredValues(pageLines.text, CW - 80f, 0f).y;
-            var plr = (RectTransform)pageLines.transform; plr.sizeDelta = new Vector2(CW - 80f, ph);
-            ((RectTransform)pageRule.transform).sizeDelta = new Vector2(2f, ph);
-            float y = -40f - ph - 14f;
-
-            reviewHint.gameObject.SetActive(review);
-            for (int i = 0; i < rows.Count; i++) rows[i].Rt.gameObject.SetActive(review && i < r.Count);
-            sendWord.gameObject.SetActive(review);
-            sendNote.gameObject.SetActive(review);
-            if (!review) return;
-
-            reviewHint.text = r.Readings == 1 ? session.Lesson.ReviewHint : "The same changes again. What you asked is still answered.";
-            ((RectTransform)reviewHint.transform).anchoredPosition = new Vector2(0f, y);
-            y -= dense ? 34f : 40f;
-            for (int i = 0; i < rows.Count && i < r.Count; i++) y = LayoutRow(i, y) - (dense ? 5f : 10f);
-            var sr = (RectTransform)sendWord.transform;
-            sr.anchoredPosition = new Vector2(48f, y - 6f);
-            bool sendSel = selRow >= r.Count;
-            sendWord.color = r.AllDecided ? (sendSel ? Ink.Rubric : Ink.A(Ink.Black, 0.85f)) : Ink.A(Ink.Brown, sendSel ? 0.7f : 0.42f);
-            sendWord.ForceMeshUpdate();
-            ((RectTransform)sendRule.transform).sizeDelta = new Vector2(sendSel ? sendWord.preferredWidth : 0f, 8f);
-            if (r.AllDecided) nudge = false;
-            sendNote.text = r.AllDecided ? "The page goes back with only what you pressed." : nudge ? "Press or strike every change first." : "";
-            ((RectTransform)sendNote.transform).anchoredPosition = new Vector2(48f, y - 42f);
+            if (review) reviewHint.text = r.Readings == 1 ? session.Lesson.ReviewHint
+                : "Your earlier questions are still answered.";
         }
 
-        float LayoutRow(int i, float y)
+        // Header, original, instructions, changes and return line occupy disjoint bands.
+        // Answer uses exactly the space below the returned page for the new dialogue.
+        void LayoutPage(bool review)
+        {
+            float width = CW - Left * 2;
+            float top = TypeScale.Stack(pageTitle, Left, 0, width, Inset);
+            pageLines.lineSpacing = 0f;
+            pageLines.color = review ? Ink.Black : Ink.Brown;
+            float next = TypeScale.Stack(pageLines, Left, top, width, Inset);
+            MenuUi.At(pageRule.rectTransform, Vector2.up, new Vector2(Gap, -top),
+                new Vector2(2, Mathf.Max(0, next - top - Inset)));
+            actions.gameObject.SetActive(review);
+            reviewHint.gameObject.SetActive(review);
+            sendWord.gameObject.SetActive(review);
+            sendNote.gameObject.SetActive(review);
+            footRule.enabled = review;
+            if (!review)
+            {
+                columnTop = next + Gap;
+                sealHome = new Vector2(0, -Mathf.Max(columnTop, (CH + columnTop - 244) * .5f));
+                return;
+            }
+
+            int count = Tracing ? session.Trace.Count : session.Review.Count;
+            bool done = Tracing ? session.Trace.AllTraced : session.Review.AllDecided;
+            if (done) nudge = false;
+            bool chosen = selRow >= count;
+            sendWord.color = chosen ? Ink.Rubric : done ? Ink.Black : Ink.Brown;
+            sendNote.text = !nudge ? "" : Tracing ? "Give each line a source first." : "Press or strike each change first.";
+            float wordW = Mathf.Ceil(sendWord.preferredWidth) + Gap;
+            float noteX = Left + wordW + Space;
+            float footer = CH - Mathf.Max(TypeScale.Height(sendWord, wordW), TypeScale.Height(sendNote, CW - noteX));
+            TypeScale.Stack(sendWord, Left, footer, wordW);
+            TypeScale.Stack(sendNote, noteX, footer, CW - noteX);
+            sendRule.rectTransform.sizeDelta = new Vector2(chosen ? wordW : 0, Gap);
+            MenuUi.At(footRule.rectTransform, Vector2.up, new Vector2(Left, Inset - footer), new Vector2(96, Gap));
+            float start = TypeScale.Stack(reviewHint, Left, next, width, Inset);
+            float available = footer - Space - start;
+            MenuUi.At(actions, Vector2.up, new Vector2(0, -start), new Vector2(CW, available));
+
+            // Measure before placing. Scroll whole rows into view if a future lesson needs more space.
+            float height = 0;
+            for (int i = 0; i < rows.Count; ++i)
+            {
+                rows[i].Rt.gameObject.SetActive(i < count);
+                if (i >= count) continue;
+                float h = Tracing ? LayoutTraceRow(i) : LayoutRow(i);
+                rows[i].Rt.sizeDelta = new Vector2(CW, h);
+                rows[i].Sel.rectTransform.sizeDelta = new Vector2(2, h - 4);
+                height += h + Gap;
+            }
+            int first = 0;
+            while (height - Gap > available && first < Mathf.Min(selRow, count - 1))
+                height -= rows[first++].Rt.sizeDelta.y + Gap;
+            float y = 0;
+            float spacing = Mathf.Clamp(Gap + Mathf.Floor((available - height) / (4 * count)) * 4, Gap, Space);
+            for (int i = 0; i < count; ++i)
+            {
+                var rt = rows[i].Rt;
+                bool visible = i >= first && y + rt.sizeDelta.y <= available;
+                rt.gameObject.SetActive(visible);
+                if (!visible) continue;
+                rt.anchoredPosition = new Vector2(0, -y);
+                y += rt.sizeDelta.y + spacing;
+            }
+        }
+
+        RowView PrepareRow(int i, string text)
+        {
+            var v = rows[i];
+            bool sel = i == selRow;
+            v.Sel.enabled = sel;
+            v.Strike.enabled = v.Print.enabled = false;
+            v.After.text = text;
+            v.After.color = DeskInk;
+            v.Why.gameObject.SetActive(sel);
+            v.Before.gameObject.SetActive(sel);
+            for (int a = 0; a < 3; ++a) v.Acts[a].gameObject.SetActive(sel);
+            return v;
+        }
+
+        float LayoutRow(int i)
         {
             var r = session.Review;
             var c = r.Proposal.Changes[i];
-            var v = rows[i];
-            bool sel = i == selRow;
+            var v = PrepareRow(i, c.After);
             var mark = r.MarkOf(i);
-            v.Rt.anchoredPosition = new Vector2(0f, y);
-            float ry = 0f;
-            v.Sel.enabled = sel;
-            v.After.text = c.After;
-            v.After.color = mark == Review.Mark.Struck ? Ink.A(Ink.Brown, 0.5f) : DeskInk;
-            float ah = v.After.GetPreferredValues(c.After, CW - 150f, 0f).y;
-            ((RectTransform)v.After.transform).anchoredPosition = new Vector2(48f, ry);
-            ((RectTransform)v.After.transform).sizeDelta = new Vector2(CW - 150f, ah);
-            v.After.ForceMeshUpdate();
-            var strk = (RectTransform)v.Strike.transform;
+            float width = CW - Left - Right;
+            float y = TypeScale.Stack(v.After, Left, 0, width, 0);
             v.Strike.enabled = mark == Review.Mark.Struck;
-            strk.anchoredPosition = new Vector2(44f, ry - ah * 0.55f);
-            strk.sizeDelta = new Vector2(v.After.preferredWidth + 10f, 8f);
+            v.Strike.rectTransform.anchoredPosition = new Vector2(Left - 4, -y * .55f);
+            v.Strike.rectTransform.sizeDelta = new Vector2(Mathf.Min(width, v.After.preferredWidth) + Gap, Gap);
             v.Print.enabled = mark == Review.Mark.Pressed;
-            ((RectTransform)v.Print.transform).anchoredPosition = new Vector2(CW - 70f, ry + 8f);
-            ry -= ah + 4f;
-            v.Before.gameObject.SetActive(sel); v.Why.gameObject.SetActive(sel);
-            v.From.gameObject.SetActive(sel && r.Asked(i));
-            for (int a = 0; a < 3; a++) v.Acts[a].gameObject.SetActive(sel);
-            if (sel)
+            v.Print.rectTransform.anchoredPosition = new Vector2(CW - Right, Gap);
+            v.From.gameObject.SetActive(i == selRow && r.Asked(i));
+            if (i != selRow) return y;
+            v.Before.text = "As written: " + c.Before;
+            v.Why.text = c.Why;
+            y = TypeScale.Stack(v.Before, Left, y + 4, width, 4);
+            y = TypeScale.Stack(v.Why, Left, y, width, 4);
+            if (r.Asked(i))
             {
-                v.Before.text = "As written: " + c.Before;
-                float bh = v.Before.GetPreferredValues(v.Before.text, CW - 100f, 0f).y;
-                Place(v.Before, 48f, ry, CW - 100f, bh); ry -= bh + 4f;
-                v.Why.text = c.Why;
-                float wh = v.Why.GetPreferredValues(c.Why, CW - 100f, 0f).y;
-                Place(v.Why, 48f, ry, CW - 100f, wh); ry -= wh + 4f;
-                if (r.Asked(i))
-                {
-                    v.From.text = "Where from: " + c.From;
-                    float fh = v.From.GetPreferredValues(v.From.text, CW - 100f, 0f).y;
-                    Place(v.From, 48f, ry, CW - 100f, fh); ry -= fh + 6f;
-                }
-                ry -= 6f;
-                float ax = 48f;
-                for (int a = 0; a < 3; a++)
-                {
-                    var t = v.Acts[a];
-                    if (t.text != ActWords[a]) t.text = ActWords[a];
-                    bool on = a == selAct;
-                    bool done = (a == 0 && r.Asked(i)) || (a == 1 && mark == Review.Mark.Pressed) || (a == 2 && mark == Review.Mark.Struck);
-                    t.color = on ? Ink.Rubric : done ? Ink.A(Ink.Brown, 0.62f) : Ink.A(Ink.Black, 0.8f);
-                    t.ForceMeshUpdate();
-                    float w = t.preferredWidth;
-                    Place(t, ax, ry, w + 6f, 30f);
-                    var rr = (RectTransform)v.ActRules[a].transform;
-                    rr.sizeDelta = new Vector2(on ? w : 0f, 8f);
-                    ax += w + 54f;
-                }
-                ry -= 36f;
+                v.From.color = Ink.Rubric;
+                v.From.text = "Where from: " + c.From;
+                y = TypeScale.Stack(v.From, Left, y, width, 4);
             }
-            v.Rt.sizeDelta = new Vector2(CW, -ry);
-            ((RectTransform)v.Sel.transform).sizeDelta = new Vector2(3f, -ry - 6f);
-            return y + ry;
+            return ActionLine(v, Left, y + Gap, null);
         }
 
-        static void Place(TextMeshProUGUI t, float x, float y, float w, float h)
+        float ActionLine(RowView v, float x, float top, string source)
         {
-            var rt = (RectTransform)t.transform;
-            rt.anchoredPosition = new Vector2(x, y); rt.sizeDelta = new Vector2(w, h);
+            float bottom = top;
+            for (int a = 0; a < 3; ++a)
+            {
+                var t = v.Acts[a];
+                t.text = source == null ? ActWords[a] : a == 1 ? source : TraceActs[a];
+                t.color = a == selAct ? Ink.Rubric : Ink.Black;
+                float w = Mathf.Ceil(t.preferredWidth) + Gap;
+                bottom = Mathf.Max(bottom, TypeScale.Stack(t, x, top, w, Gap));
+                v.ActRules[a].rectTransform.sizeDelta = new Vector2(a == selAct ? w - Gap : 0, Gap);
+                x += w + (source == null ? Space * 2 : Inset);
+            }
+            return bottom;
         }
 
         // =============================================================== building the cellar
@@ -823,37 +886,44 @@ namespace Ochrebound.Game.Story
 
             // the brass plate under the roll, with Idris's line cut into it
             var plate = MenuUi.Raw(desk, "Plate", brass, Color.white);
-            var plr = MenuUi.At((RectTransform)plate.transform, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(720f, 48f));
-            plr.pivot = new Vector2(0.5f, 0.5f); plr.anchoredPosition = new Vector2(0f, 18f - VH * 0.5f - 74f);
-            plateGlow = MenuUi.Raw(desk, "Plate glow", Ink.Radial(), Ink.A(Ink.Gold, 0f));
-            var pgr = MenuUi.At((RectTransform)plateGlow.transform, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(900f, 150f));
-            pgr.pivot = new Vector2(0.5f, 0.5f); pgr.anchoredPosition = plr.anchoredPosition;
-            plateGlow.transform.SetSiblingIndex(plate.transform.GetSiblingIndex());
-            plateText = MenuUi.Text(plate.transform, "Engraving", serif, TypeRole.Label, Ink.A(Ink.Black, 0.5f), TextAlignmentOptions.Center);
-            plateText.characterSpacing = 10f;
+            var plr = MenuUi.At((RectTransform)plate.transform, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(856f, 60f));
+            plr.pivot = new Vector2(0.5f, 0.5f); plr.anchoredPosition = new Vector2(0f, 18f - VH * 0.5f - 76f);
+            // A brushed bed between the rolled lips keeps a constant backing under the engraving.
+            var bed = MenuUi.Raw(plr, "Brushed brass", Texture2D.whiteTexture, new Color32(0xDC, 0xB3, 0x6C, 0xE0));
+            MenuUi.At(bed.rectTransform, Vector2.one * .5f, Vector2.zero, new Vector2(852, 44));
+            foreach (float side in new[] { -1f, 1f })
+            {
+                var rivet = MenuUi.Raw(plr, "Pin", Ink.Radial(), Ink.Brown);
+                MenuUi.At(rivet.rectTransform, Vector2.one * .5f, new Vector2(400 * side, 0), new Vector2(14, 14));
+            }
+            plateText = MenuUi.Text(plate.transform, "Engraving", serif, TypeRole.Label, Ink.Black, TextAlignmentOptions.Center);
             string frameLine = "";
             foreach (var l in DeskChapter.Arrival) if (l.Who == Who.Frame) frameLine = l.Text;
             plateText.text = frameLine.ToUpperInvariant();
             MenuUi.Stretch((RectTransform)plateText.transform);
 
-            heading = MenuUi.Text(root, "Heading", serif, TypeRole.Label, Ink.A(Ink.Gold, 0.72f), TextAlignmentOptions.Center);
-            heading.characterSpacing = 26f;
-            MenuUi.At((RectTransform)heading.transform, new Vector2(0.5f, 1f), new Vector2(0f, -34f), new Vector2(900f, 30f));
-            hint = MenuUi.Text(root, "Hint", serif, TypeRole.Label, Ink.A(Ink.Vellum, 0.62f), TextAlignmentOptions.BottomRight);
-            hint.characterSpacing = 14f;
-            MenuUi.At((RectTransform)hint.transform, new Vector2(1f, 0f), new Vector2(-44f, 26f), new Vector2(1400f, 24f));
+            heading = MenuUi.Text(root, "Heading", serif, TypeRole.Label, Ink.Vellum, TextAlignmentOptions.Center);
+            heading.characterSpacing = 18f;
+            MenuUi.At(heading.rectTransform, new Vector2(.5f, 1f), new Vector2(0, -24), new Vector2(VW, 36));
+            hint = MenuUi.Text(root, "Hint", serif, TypeRole.Secondary, Ink.Vellum, TextAlignmentOptions.Center);
+            MenuUi.At(hint.rectTransform, new Vector2(.5f, 0), new Vector2(0, 12), new Vector2(VW, 32));
 
             content = MenuUi.Rect("Writing", vellum);
             content.anchorMin = content.anchorMax = new Vector2(0f, 1f); content.pivot = new Vector2(0f, 1f);
             content.anchoredPosition = new Vector2(PadX, -PadTop); content.sizeDelta = new Vector2(CW, CH);
 
+            writing = content.gameObject.AddComponent<CanvasGroup>();
+            column = MenuUi.At(MenuUi.Rect("Column", content), Vector2.up, Vector2.zero, new Vector2(CW, CH));
+            edge = MenuUi.Raw(column, "Earlier lines", Ink.Hairline(), Ink.Brown);
+            MenuUi.At(edge.rectTransform, Vector2.up, new Vector2(Left, 12), new Vector2(96, 8));
+            edge.enabled = false;
             for (int i = 0; i < MaxLines; i++)
             {
-                var rt = MenuUi.Rect("Line " + i, content);
+                var rt = MenuUi.Rect("Line " + i, column);
                 rt.anchorMin = rt.anchorMax = new Vector2(0f, 1f); rt.pivot = new Vector2(0f, 1f);
                 var g = rt.gameObject.AddComponent<CanvasGroup>(); g.alpha = 0f;
                 var t = MenuUi.Text(rt, "Text", italic, TypeRole.Body, Ink.Black, TextAlignmentOptions.TopLeft);
-                t.textWrappingMode = TextWrappingModes.Normal; t.lineSpacing = -2f;
+                t.textWrappingMode = TextWrappingModes.Normal;
                 var tr = (RectTransform)t.transform; tr.anchorMin = tr.anchorMax = new Vector2(0f, 1f); tr.pivot = new Vector2(0f, 1f);
                 var bar = MenuUi.Raw(rt, "Ochre rule", Texture2D.whiteTexture, Ink.A(Ink.Ochre, 0.75f));
                 var br = (RectTransform)bar.transform; br.anchorMin = br.anchorMax = new Vector2(0f, 1f); br.pivot = new Vector2(0f, 1f); br.anchoredPosition = new Vector2(8f, -4f);
@@ -872,18 +942,21 @@ namespace Ochrebound.Game.Story
             reviewRt.anchorMin = reviewRt.anchorMax = new Vector2(0f, 1f); reviewRt.pivot = new Vector2(0f, 1f);
             reviewRt.anchoredPosition = Vector2.zero; reviewRt.sizeDelta = new Vector2(CW, CH);
 
-            pageTitle = MenuUi.Text(reviewRt, "Title", italic, TypeRole.Body, Ink.Rubric, TextAlignmentOptions.Top);
-            Place(pageTitle, 0f, 0f, CW, 30f); Anchor(pageTitle.rectTransform);
+            pageTitle = MenuUi.Text(reviewRt, "Title", italic, TypeRole.Body, Ink.Rubric);
+            pageTitle.textWrappingMode = TextWrappingModes.Normal;
+            Anchor(pageTitle.rectTransform);
             pageRule = MenuUi.Raw(reviewRt, "Page rule", Texture2D.whiteTexture, Ink.A(Ink.Black, 0.22f));
             var prr = (RectTransform)pageRule.transform; Anchor(prr); prr.anchoredPosition = new Vector2(48f, -40f);
             pageLines = MenuUi.Text(reviewRt, "Page", serif, TypeRole.Body, Ink.Black, TextAlignmentOptions.TopLeft);
-            pageLines.textWrappingMode = TextWrappingModes.Normal; pageLines.lineSpacing = 10f;
+            pageLines.textWrappingMode = TextWrappingModes.Normal; pageLines.lineSpacing = 0;
             Anchor(pageLines.rectTransform); pageLines.rectTransform.anchoredPosition = new Vector2(66f, -40f);
 
-            reviewHint = MenuUi.Text(reviewRt, "How to read", italic, TypeRole.Secondary, Ink.A(Ink.Brown, 0.9f), TextAlignmentOptions.TopLeft);
+            reviewHint = MenuUi.Text(reviewRt, "How to read", italic, TypeRole.Secondary, Ink.Brown, TextAlignmentOptions.TopLeft);
             reviewHint.textWrappingMode = TextWrappingModes.Normal; Anchor(reviewHint.rectTransform);
             reviewHint.rectTransform.sizeDelta = new Vector2(CW, 30f);
 
+            actions = MenuUi.Rect("Actions", reviewRt);
+            footRule = MenuUi.Raw(reviewRt, "Return rule", Ink.Hairline(), Ink.Rubric);
             var thumb = Ink.Thumbprint();
             int most = 0;
             foreach (var l in DeskLessons.All)
@@ -891,14 +964,14 @@ namespace Ochrebound.Game.Story
             for (int i = 0; i < most; i++)
             {
                 var v = new RowView();
-                v.Rt = MenuUi.Rect("Change " + i, reviewRt); Anchor(v.Rt);
+                v.Rt = MenuUi.Rect("Change " + i, actions); Anchor(v.Rt);
                 int row = i;
                 v.Sel = MenuUi.Raw(v.Rt, "Chosen", Texture2D.whiteTexture, Ink.A(Ink.Rubric, 0.7f));
-                Anchor((RectTransform)v.Sel.transform); ((RectTransform)v.Sel.transform).anchoredPosition = new Vector2(26f, -2f);
+                Anchor((RectTransform)v.Sel.transform); ((RectTransform)v.Sel.transform).anchoredPosition = new Vector2(8f, -2f);
                 v.After = Txt(v.Rt, "Proposed", serif, TypeRole.Body, DeskInk);
                 MenuUi.HitArea((RectTransform)v.After.transform, () => { if (selRow != row) { selRow = row; Layout(); } }, () => { selRow = row; Layout(); });
-                v.Before = Txt(v.Rt, "As written", italic, TypeRole.Secondary, Ink.A(Ink.Brown, 0.72f));
-                v.Why = Txt(v.Rt, "Why", italic, TypeRole.Secondary, Ink.A(Ink.Black, 0.86f));
+                v.Before = Txt(v.Rt, "As written", italic, TypeRole.Secondary, Ink.Brown);
+                v.Why = Txt(v.Rt, "Why", italic, TypeRole.Secondary, Ink.Black);
                 v.From = Txt(v.Rt, "Where from", italic, TypeRole.Secondary, Ink.Rubric);
                 for (int a = 0; a < 3; a++)
                 {
@@ -924,7 +997,7 @@ namespace Ochrebound.Game.Story
             sendRule = MenuUi.Raw(sendWord.transform, "Rule", Ink.Hairline(), Ink.A(Ink.Rubric, 0.9f));
             var sdr = (RectTransform)sendRule.transform; sdr.anchorMin = sdr.anchorMax = new Vector2(0f, 0f); sdr.pivot = new Vector2(0f, 0.5f); sdr.anchoredPosition = new Vector2(-2f, 2f); sdr.sizeDelta = new Vector2(0f, 8f);
             MenuUi.HitArea(sendWord.rectTransform, () => { int n = Tracing ? session.Trace.Count : session.Review.Count; if (selRow != n) { selRow = n; Layout(); } }, () => Send());
-            sendNote = MenuUi.Text(reviewRt, "Send note", italic, TypeRole.Secondary, Ink.A(Ink.Brown, 0.85f), TextAlignmentOptions.TopLeft);
+            sendNote = MenuUi.Text(reviewRt, "Send note", italic, TypeRole.Secondary, Ink.Brown, TextAlignmentOptions.TopLeft);
             Anchor(sendNote.rectTransform); sendNote.rectTransform.sizeDelta = new Vector2(CW - 60f, 28f);
             reviewRt.gameObject.SetActive(false);
         }
@@ -932,7 +1005,7 @@ namespace Ochrebound.Game.Story
         TextMeshProUGUI Txt(RectTransform parent, string name, TMP_FontAsset f, TypeRole size, Color c)
         {
             var t = MenuUi.Text(parent, name, f, size, c, TextAlignmentOptions.TopLeft);
-            t.textWrappingMode = TextWrappingModes.Normal; t.lineSpacing = -2f;
+            t.textWrappingMode = TextWrappingModes.Normal;
             Anchor(t.rectTransform);
             return t;
         }
@@ -968,6 +1041,7 @@ namespace Ochrebound.Game.Story
             MenuUi.At(sealTitle.rectTransform, new Vector2(0.5f, 1f), new Vector2(0f, -250f), new Vector2(CW, 30f));
             sealLine = MenuUi.Text(sealRt, "Why", italic, TypeRole.Secondary, Ink.Brown, TextAlignmentOptions.Top);
             sealLine.text = DeskLessons.One.SealLine;
+            sealLine.textWrappingMode = TextWrappingModes.Normal;
             MenuUi.At(sealLine.rectTransform, new Vector2(0.5f, 1f), new Vector2(0f, -288f), new Vector2(CW, 30f));
             sealRt.gameObject.SetActive(false);
         }
