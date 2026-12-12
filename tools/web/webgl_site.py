@@ -220,7 +220,9 @@ NOT_FOUND = """<!doctype html>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Not found · Ochrebound</title>
 <meta name="robots" content="noindex">
-<link rel="icon" href="/menu/icon.svg" type="image/svg+xml">
+<link rel="icon" href="/menu/icon.svg" type="image/svg+xml" sizes="any">
+<link rel="icon" href="/menu/icon-32.png" type="image/png" sizes="32x32">
+<link rel="icon" href="/menu/icon-16.png" type="image/png" sizes="16x16">
 <style>
 @font-face { font-family: "Cormorant Garamond"; font-weight: 400; font-style: normal; font-display: swap; src: url(/menu/fonts/cormorant-600.woff2) format("woff2"); }
 @font-face { font-family: "Cormorant Garamond"; font-weight: 400; font-style: italic; font-display: swap; src: url(/menu/fonts/cormorant-600i.woff2) format("woff2"); }
@@ -499,8 +501,8 @@ def main():
     (out / "manifest.webmanifest").write_text(json.dumps({
         "name": "Ochrebound", "short_name": "Ochrebound", "start_url": "./", "display": "fullscreen", "orientation": "landscape",
         "background_color": "#120c09", "theme_color": "#f3e9dc", "description": "Walk the sunlit quarter of the Ochre Basin beneath the Giants.",
-        # Ochrebound's mark (29 Nov 2026: tools/web/menu/icon.svg and its renders), content-hashed like every /menu/ file,
-        # because /menu/* is cached for a year
+        # Content hashes keep the Presshouse marks current during the one-year menu cache.
+        # The maskable edition holds the complete O inside the platform's central safe circle.
         "icons": [{"src": vq("menu/icon-192.png"), "sizes": "192x192", "type": "image/png"},
                   {"src": vq("menu/icon-512.png"), "sizes": "512x512", "type": "image/png"},
                   {"src": vq("menu/icon-maskable-512.png"), "sizes": "512x512", "type": "image/png", "purpose": "maskable"}]}, indent=1))

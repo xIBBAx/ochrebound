@@ -89,17 +89,35 @@ Painted plates, sprite-sheet children, and animated colossi originate from three
 
 ## 6. Hand-Engraved Wordmark & Measured Typography
 
-Every letterform in Ochrebound was measured at `1000 px/em` before selection (`tools/qa/type_eval.py`) so thin strokes never break to grey at `720p`:
-
-- **Display:** Cormorant Garamond SemiBold & SemiBold Italic (titles, place ribbons, plaques).
-- **Body:** Newsreader 16pt Regular / Italic / Medium (hairlines twice as sturdy as Cormorant at reading sizes).
-- **UI & Technical:** IBM Plex Sans Medium / SemiBold (key hints, counts, small print).
-- **Arabic & Persian:** Amiri 1.003 shaped offline via HarfBuzz (`tools/art/arabic_plates.py`).
+The original type trials compared the strokes at 1000 pixels per em. The final interface uses Cormorant Garamond for
+headings, reading text and controls. Amiri 1.003 carries the Arabic and Persian names, shaped offline with HarfBuzz
+in `tools/art/arabic_plates.py`. The engraved wordmark has its own spacing and outline.
 
 <p align="center">
   <img src="../media/pipeline/wordmark_hand_engraved.jpg" alt="Ochrebound typographic specimen showing Ibrahim Sultan presents OCHREBOUND: To the world, for the world, with Iron-gall, Walnut, Rubric, and Vellum ink values." width="92%" /><br />
   <sub><em><strong>Manuscript Ink Palette &amp; Bookplate:</strong> Iron-gall <code>#2A1B12</code>, Walnut <code>#583F30</code>, Terracotta Rubric <code>#9A3B22</code>, and Cotton-Rag Vellum <code>#F3E9DC</code>.</em></sub>
 </p>
+
+### The Presshouse • 12 December 2026
+
+![The Presshouse, a pearwood stamp holding the aqueduct and the terracotta sun](../media/pipeline/presshouse.jpg)
+
+A scribe can finish the word and a mason can cut the same arch. **Noor** is the pen hand for letters. Its long
+descenders turn back toward the next line. **Lintel** pairs inscription capitals with quieter small capitals.
+Both carry an alternate O with the aqueduct in its counter. The engraved title, Cormorant reading text and
+shaped Amiri plates keep their original roles.
+
+**Cuts** collects thirty-two printer’s marks. Read the first row from the O through the High Parapet to the
+Eastern Scar. The walled arch starts the next row. The checked thumbprint belongs beside a tested page.
+Ishia’s scarf and Kai’s plumb bob sit side by side on the last row.
+
+![The oath in Noor above all thirty-two marks, including Comma, the Chalk-Moth and the Proof-Seal](../media/pipeline/presshouse_marks.jpg)
+
+The browser tab uses one opening at 16 pixels. The Field Guide keeps two at 24. From 32 pixels the bridge has
+three arches, and the large mark brings back the ledge and stone feet. The maskable version keeps every inked
+pixel inside a circle with radius 40% of the square. Run `python3 -I tools/qa/icon_check.py path/to/package`
+to verify the tab, Apple touch and app images against a packaged build. The two sheets above are type specimens.
+The game downloads no extra font files for them.
 
 ---
 
