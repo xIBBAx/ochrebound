@@ -6,7 +6,7 @@ const fs = require('node:fs'), path = require('node:path'), http = require('node
 const root = path.resolve(process.argv[2]), out = path.resolve(process.argv[3]);
 const before = process.argv.includes('--before'), quick = process.argv.includes('--quick');
 const sizes = [[1280,720],[1920,1080],[2560,1440],[1440,1080],[2560,1080]];
-const mime = {'.html':'text/html','.js':'text/javascript','.css':'text/css','.svg':'image/svg+xml',
+const mime = {'.html':'text/html','.js':'text/javascript','.mjs':'text/javascript','.css':'text/css','.svg':'image/svg+xml',
   '.woff2':'font/woff2','.webp':'image/webp','.wasm':'application/wasm','.mp4':'video/mp4','.ogg':'audio/ogg','.json':'application/json'};
 const server = http.createServer((req,res) => {
   const name = decodeURIComponent(req.url.split('?')[0]).slice(1) || 'index.html';
