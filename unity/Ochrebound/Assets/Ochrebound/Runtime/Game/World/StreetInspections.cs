@@ -272,20 +272,20 @@ namespace Ochrebound.Game.World
             var italic = style != null ? style.SerifItalic : null;
             slipUpright = serif; slipItalic = italic;
 
-            slipTitle = MenuUi.Text(slipRt, "Title", serif, 18f, Ink.Rubric, TextAlignmentOptions.TopLeft);
+            slipTitle = MenuUi.Text(slipRt, "Title", serif, TypeRole.Label, Ink.Rubric, TextAlignmentOptions.TopLeft);
             slipTitle.characterSpacing = 16f;
             MenuUi.At((RectTransform)slipTitle.transform, new Vector2(0, 1), new Vector2(36f, -18f), new Vector2(510f, 26f));
 
-            slipBody = MenuUi.Text(slipRt, "Body", italic, 23f, Ink.A(Ink.Black, 0.9f), TextAlignmentOptions.TopLeft);
+            slipBody = MenuUi.Text(slipRt, "Body", italic, TypeRole.Body, Ink.A(Ink.Black, 0.9f), TextAlignmentOptions.TopLeft);
             slipBody.textWrappingMode = TextWrappingModes.Normal; slipBody.lineSpacing = -5f;
             MenuUi.At((RectTransform)slipBody.transform, new Vector2(0, 1), new Vector2(36f, -48f), new Vector2(514f, 92f));
 
-            slipAside = MenuUi.Text(slipRt, "Kai", italic, 19f, Ink.A(Ink.Brown, 0.86f), TextAlignmentOptions.TopLeft);
+            slipAside = MenuUi.Text(slipRt, "Kai", italic, TypeRole.Secondary, Ink.A(Ink.Brown, 0.86f), TextAlignmentOptions.TopLeft);
             slipAside.textWrappingMode = TextWrappingModes.Normal; slipAside.lineSpacing = -4f;
             MenuUi.At((RectTransform)slipAside.transform, new Vector2(0, 1), new Vector2(36f, -120f), new Vector2(514f, 30f));
             slipAside.gameObject.SetActive(false);
 
-            slipHint = MenuUi.Text(slipRt, "Hint", serif, 13f, Ink.A(Ink.Brown, 0.6f), TextAlignmentOptions.BottomRight);
+            slipHint = MenuUi.Text(slipRt, "Hint", serif, TypeRole.Label, Ink.A(Ink.Brown, 0.6f), TextAlignmentOptions.BottomRight);
             slipHint.characterSpacing = 14f; slipHint.text = "E  \u00B7  CLOSE";
             MenuUi.At((RectTransform)slipHint.transform, new Vector2(1, 0), new Vector2(-18f, 10f), new Vector2(220f, 20f));
 

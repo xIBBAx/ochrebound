@@ -46,7 +46,7 @@ namespace Ochrebound.Game.World
         /// <summary>The sigils' order in place_sigils.png (tools/art/place_sigils.py ORDER).</summary>
         static readonly string[] SigilOrder = { "bridge", "door", "lane", "square", "steps", "parapet", "scar", "walled" };
         public static readonly Color IronGallDeep = new Color32(0x24, 0x16, 0x0E, 0xFF);
-        public const float NameSize = 38f, LineSize = 26f, RibbonHeight = 168f, RibbonPad = 200f;
+        public const float RibbonHeight = 168f, RibbonPad = 200f;
 
         /// <summary>The pause page's line, e.g. "Places walked · 4 of 8".</summary>
         public static string Tally { get { int n = 0; foreach (var p in Places) if (p.Seen) n++; return $"Places walked  ·  {n} of {Places.Count}"; } }
@@ -112,7 +112,7 @@ namespace Ochrebound.Game.World
                 ribbon.pixelsPerUnitMultiplier = paper.height / RibbonHeight;     // the tears scale with the strip's height
             }
             else { Debug.LogWarning("[Ochrebound] Resources/Menu/place_ribbon is missing: the place cards are drawn without their vellum"); ribbon.enabled = false; }
-            nameText = MenuUi.Text(root, "Name", style != null ? style.Serif : null, NameSize, IronGallDeep, TextAlignmentOptions.Center);
+            nameText = MenuUi.Text(root, "Name", style != null ? style.Serif : null, TypeRole.Heading, IronGallDeep, TextAlignmentOptions.Center);
             nameText.characterSpacing = 22f;
             MenuUi.At((RectTransform)nameText.transform, new Vector2(0.5f, 0.5f), new Vector2(0f, 30f), new Vector2(1400f, 50f));
             // the rule, drawn out to both sides from the sigil at its centre
@@ -129,7 +129,7 @@ namespace Ochrebound.Game.World
             MenuUi.At((RectTransform)sigil.transform, new Vector2(0.5f, 0.5f), new Vector2(0f, -6f), new Vector2(30f, 30f));
             ((RectTransform)sigil.transform).pivot = new Vector2(0.5f, 0.5f); ((RectTransform)sigil.transform).anchoredPosition = new Vector2(0f, -6f);
             if (sig == null) { Debug.LogWarning("[Ochrebound] Resources/Menu/place_sigils is missing: the place cards are drawn without their sigils"); sigil.enabled = false; }
-            lineText = MenuUi.Text(root, "Line", style != null ? style.SerifItalic : null, LineSize, Ink.A(Ink.Brown, 0.95f), TextAlignmentOptions.Center);
+            lineText = MenuUi.Text(root, "Line", style != null ? style.SerifItalic : null, TypeRole.Body, Ink.A(Ink.Brown, 0.95f), TextAlignmentOptions.Center);
             MenuUi.At((RectTransform)lineText.transform, new Vector2(0.5f, 0.5f), new Vector2(0f, -36f), new Vector2(1400f, 36f));
             // the drift: the epithet leaves first and returns last, the vellum leaves last and arrives first
             drift.Add((RectTransform)lineText.transform, () => 0f).Add((RectTransform)nameText.transform, () => 1f).Add(ribbonRt, () => 2f);

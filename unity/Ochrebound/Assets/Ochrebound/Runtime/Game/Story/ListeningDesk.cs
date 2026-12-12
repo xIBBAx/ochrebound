@@ -829,17 +829,17 @@ namespace Ochrebound.Game.Story
             var pgr = MenuUi.At((RectTransform)plateGlow.transform, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(900f, 150f));
             pgr.pivot = new Vector2(0.5f, 0.5f); pgr.anchoredPosition = plr.anchoredPosition;
             plateGlow.transform.SetSiblingIndex(plate.transform.GetSiblingIndex());
-            plateText = MenuUi.Text(plate.transform, "Engraving", serif, 17f, Ink.A(Ink.Black, 0.5f), TextAlignmentOptions.Center);
+            plateText = MenuUi.Text(plate.transform, "Engraving", serif, TypeRole.Label, Ink.A(Ink.Black, 0.5f), TextAlignmentOptions.Center);
             plateText.characterSpacing = 10f;
             string frameLine = "";
             foreach (var l in DeskChapter.Arrival) if (l.Who == Who.Frame) frameLine = l.Text;
             plateText.text = frameLine.ToUpperInvariant();
             MenuUi.Stretch((RectTransform)plateText.transform);
 
-            heading = MenuUi.Text(root, "Heading", serif, 20f, Ink.A(Ink.Gold, 0.72f), TextAlignmentOptions.Center);
+            heading = MenuUi.Text(root, "Heading", serif, TypeRole.Label, Ink.A(Ink.Gold, 0.72f), TextAlignmentOptions.Center);
             heading.characterSpacing = 26f;
             MenuUi.At((RectTransform)heading.transform, new Vector2(0.5f, 1f), new Vector2(0f, -34f), new Vector2(900f, 30f));
-            hint = MenuUi.Text(root, "Hint", serif, 15f, Ink.A(Ink.Vellum, 0.62f), TextAlignmentOptions.BottomRight);
+            hint = MenuUi.Text(root, "Hint", serif, TypeRole.Label, Ink.A(Ink.Vellum, 0.62f), TextAlignmentOptions.BottomRight);
             hint.characterSpacing = 14f;
             MenuUi.At((RectTransform)hint.transform, new Vector2(1f, 0f), new Vector2(-44f, 26f), new Vector2(1400f, 24f));
 
@@ -852,7 +852,7 @@ namespace Ochrebound.Game.Story
                 var rt = MenuUi.Rect("Line " + i, content);
                 rt.anchorMin = rt.anchorMax = new Vector2(0f, 1f); rt.pivot = new Vector2(0f, 1f);
                 var g = rt.gameObject.AddComponent<CanvasGroup>(); g.alpha = 0f;
-                var t = MenuUi.Text(rt, "Text", italic, 24f, Ink.Black, TextAlignmentOptions.TopLeft);
+                var t = MenuUi.Text(rt, "Text", italic, TypeRole.Body, Ink.Black, TextAlignmentOptions.TopLeft);
                 t.textWrappingMode = TextWrappingModes.Normal; t.lineSpacing = -2f;
                 var tr = (RectTransform)t.transform; tr.anchorMin = tr.anchorMax = new Vector2(0f, 1f); tr.pivot = new Vector2(0f, 1f);
                 var bar = MenuUi.Raw(rt, "Ochre rule", Texture2D.whiteTexture, Ink.A(Ink.Ochre, 0.75f));
@@ -872,15 +872,15 @@ namespace Ochrebound.Game.Story
             reviewRt.anchorMin = reviewRt.anchorMax = new Vector2(0f, 1f); reviewRt.pivot = new Vector2(0f, 1f);
             reviewRt.anchoredPosition = Vector2.zero; reviewRt.sizeDelta = new Vector2(CW, CH);
 
-            pageTitle = MenuUi.Text(reviewRt, "Title", italic, 22f, Ink.Rubric, TextAlignmentOptions.Top);
+            pageTitle = MenuUi.Text(reviewRt, "Title", italic, TypeRole.Body, Ink.Rubric, TextAlignmentOptions.Top);
             Place(pageTitle, 0f, 0f, CW, 30f); Anchor(pageTitle.rectTransform);
             pageRule = MenuUi.Raw(reviewRt, "Page rule", Texture2D.whiteTexture, Ink.A(Ink.Black, 0.22f));
             var prr = (RectTransform)pageRule.transform; Anchor(prr); prr.anchoredPosition = new Vector2(48f, -40f);
-            pageLines = MenuUi.Text(reviewRt, "Page", serif, 23f, Ink.Black, TextAlignmentOptions.TopLeft);
+            pageLines = MenuUi.Text(reviewRt, "Page", serif, TypeRole.Body, Ink.Black, TextAlignmentOptions.TopLeft);
             pageLines.textWrappingMode = TextWrappingModes.Normal; pageLines.lineSpacing = 10f;
             Anchor(pageLines.rectTransform); pageLines.rectTransform.anchoredPosition = new Vector2(66f, -40f);
 
-            reviewHint = MenuUi.Text(reviewRt, "How to read", italic, 20f, Ink.A(Ink.Brown, 0.9f), TextAlignmentOptions.TopLeft);
+            reviewHint = MenuUi.Text(reviewRt, "How to read", italic, TypeRole.Secondary, Ink.A(Ink.Brown, 0.9f), TextAlignmentOptions.TopLeft);
             reviewHint.textWrappingMode = TextWrappingModes.Normal; Anchor(reviewHint.rectTransform);
             reviewHint.rectTransform.sizeDelta = new Vector2(CW, 30f);
 
@@ -895,14 +895,14 @@ namespace Ochrebound.Game.Story
                 int row = i;
                 v.Sel = MenuUi.Raw(v.Rt, "Chosen", Texture2D.whiteTexture, Ink.A(Ink.Rubric, 0.7f));
                 Anchor((RectTransform)v.Sel.transform); ((RectTransform)v.Sel.transform).anchoredPosition = new Vector2(26f, -2f);
-                v.After = Txt(v.Rt, "Proposed", serif, 23f, DeskInk);
+                v.After = Txt(v.Rt, "Proposed", serif, TypeRole.Body, DeskInk);
                 MenuUi.HitArea((RectTransform)v.After.transform, () => { if (selRow != row) { selRow = row; Layout(); } }, () => { selRow = row; Layout(); });
-                v.Before = Txt(v.Rt, "As written", italic, 19f, Ink.A(Ink.Brown, 0.72f));
-                v.Why = Txt(v.Rt, "Why", italic, 20f, Ink.A(Ink.Black, 0.86f));
-                v.From = Txt(v.Rt, "Where from", italic, 20f, Ink.Rubric);
+                v.Before = Txt(v.Rt, "As written", italic, TypeRole.Secondary, Ink.A(Ink.Brown, 0.72f));
+                v.Why = Txt(v.Rt, "Why", italic, TypeRole.Secondary, Ink.A(Ink.Black, 0.86f));
+                v.From = Txt(v.Rt, "Where from", italic, TypeRole.Secondary, Ink.Rubric);
                 for (int a = 0; a < 3; a++)
                 {
-                    var t = Txt(v.Rt, ActNames[a], serif, 17f, Ink.Black);
+                    var t = Txt(v.Rt, ActNames[a], serif, TypeRole.Label, Ink.Black);
                     t.textWrappingMode = TextWrappingModes.NoWrap; t.characterSpacing = 12f; t.text = ActNames[a].ToUpperInvariant();
                     v.Acts[a] = t;
                     var rule = MenuUi.Raw(t.transform, "Rule", Ink.Hairline(), Ink.A(Ink.Rubric, 0.9f));
@@ -918,18 +918,18 @@ namespace Ochrebound.Game.Story
                 rows.Add(v);
             }
 
-            sendWord = MenuUi.Text(reviewRt, "Send", serif, 21f, Ink.Black, TextAlignmentOptions.TopLeft);
+            sendWord = MenuUi.Text(reviewRt, "Send", serif, TypeRole.Label, Ink.Black, TextAlignmentOptions.TopLeft);
             sendWord.characterSpacing = 16f; sendWord.text = SendWords;
             Anchor(sendWord.rectTransform); sendWord.rectTransform.sizeDelta = new Vector2(400f, 30f);
             sendRule = MenuUi.Raw(sendWord.transform, "Rule", Ink.Hairline(), Ink.A(Ink.Rubric, 0.9f));
             var sdr = (RectTransform)sendRule.transform; sdr.anchorMin = sdr.anchorMax = new Vector2(0f, 0f); sdr.pivot = new Vector2(0f, 0.5f); sdr.anchoredPosition = new Vector2(-2f, 2f); sdr.sizeDelta = new Vector2(0f, 8f);
             MenuUi.HitArea(sendWord.rectTransform, () => { int n = Tracing ? session.Trace.Count : session.Review.Count; if (selRow != n) { selRow = n; Layout(); } }, () => Send());
-            sendNote = MenuUi.Text(reviewRt, "Send note", italic, 19f, Ink.A(Ink.Brown, 0.85f), TextAlignmentOptions.TopLeft);
+            sendNote = MenuUi.Text(reviewRt, "Send note", italic, TypeRole.Secondary, Ink.A(Ink.Brown, 0.85f), TextAlignmentOptions.TopLeft);
             Anchor(sendNote.rectTransform); sendNote.rectTransform.sizeDelta = new Vector2(CW - 60f, 28f);
             reviewRt.gameObject.SetActive(false);
         }
 
-        TextMeshProUGUI Txt(RectTransform parent, string name, TMP_FontAsset f, float size, Color c)
+        TextMeshProUGUI Txt(RectTransform parent, string name, TMP_FontAsset f, TypeRole size, Color c)
         {
             var t = MenuUi.Text(parent, name, f, size, c, TextAlignmentOptions.TopLeft);
             t.textWrappingMode = TextWrappingModes.Normal; t.lineSpacing = -2f;
@@ -963,10 +963,10 @@ namespace Ochrebound.Game.Story
             spr.pivot = new Vector2(0.5f, 0.5f); spr.anchoredPosition = new Vector2(0f, -124f);
             spr.localRotation = Quaternion.Euler(0f, 0f, -6f);
 
-            sealTitle = MenuUi.Text(sealRt, "Seal", serif, 22f, Ink.Rubric, TextAlignmentOptions.Top);
+            sealTitle = MenuUi.Text(sealRt, "Seal", serif, TypeRole.Label, Ink.Rubric, TextAlignmentOptions.Top);
             sealTitle.characterSpacing = 18f; sealTitle.text = DeskLessons.One.SealTitle.ToUpperInvariant();
             MenuUi.At(sealTitle.rectTransform, new Vector2(0.5f, 1f), new Vector2(0f, -250f), new Vector2(CW, 30f));
-            sealLine = MenuUi.Text(sealRt, "Why", italic, 22f, Ink.Brown, TextAlignmentOptions.Top);
+            sealLine = MenuUi.Text(sealRt, "Why", italic, TypeRole.Secondary, Ink.Brown, TextAlignmentOptions.Top);
             sealLine.text = DeskLessons.One.SealLine;
             MenuUi.At(sealLine.rectTransform, new Vector2(0.5f, 1f), new Vector2(0f, -288f), new Vector2(CW, 30f));
             sealRt.gameObject.SetActive(false);

@@ -73,7 +73,7 @@ namespace Ochrebound.Game.Story
             words.characterSpacing = noor ? 3f : -1.5f;
             words.lineSpacing = noor ? 10f : 0f;
             words.rectTransform.localRotation = Quaternion.Euler(0f, 0f, noor ? 0.3f : -1.2f);
-            words.fontSize = noor ? 34f : 35f;
+            TypeScale.Apply(words, TypeRole.Heading);
             words.ForceMeshUpdate();
             total = words.textInfo.characterCount;
             words.maxVisibleCharacters = SettingsService.Current.ReducedMotion ? total : 0;
@@ -168,23 +168,23 @@ namespace Ochrebound.Game.Story
             torn = TornPage(360, 240);
             MenuUi.Stretch((RectTransform)MenuUi.Raw(panel, "Paper", torn, Color.white).transform);
 
-            time = MenuUi.Text(panel, "Time", serif, 30f, Ink.Rubric, TextAlignmentOptions.TopRight);
+            time = MenuUi.Text(panel, "Time", serif, TypeRole.Heading, Ink.Rubric, TextAlignmentOptions.TopRight);
             time.characterSpacing = 6f;
             MenuUi.At(time.rectTransform, new Vector2(1f, 1f), new Vector2(-70f, -52f), new Vector2(200f, 40f));
-            hand = MenuUi.Text(panel, "Hand", italic, 20f, Ink.A(Ink.Brown, 0.8f), TextAlignmentOptions.TopLeft);
+            hand = MenuUi.Text(panel, "Hand", italic, TypeRole.Secondary, Ink.A(Ink.Brown, 0.8f), TextAlignmentOptions.TopLeft);
             MenuUi.At(hand.rectTransform, new Vector2(0f, 1f), new Vector2(76f, -60f), new Vector2(400f, 30f));
 
-            words = MenuUi.Text(panel, "Words", italic, 34f, Ink.A(Ink.Black, 0.93f), TextAlignmentOptions.TopLeft);
+            words = MenuUi.Text(panel, "Words", italic, TypeRole.Heading, Ink.A(Ink.Black, 0.93f), TextAlignmentOptions.TopLeft);
             words.textWrappingMode = TextWrappingModes.Normal;
             MenuUi.At(words.rectTransform, new Vector2(0f, 1f), new Vector2(84f, -118f), new Vector2(PW - 168f, 230f));
 
             ishia = Said("Ishia", -372f); kai = Said("Kai", -414f);
             after1 = Said("All read, Ishia", -470f); after2 = Said("All read, Kai", -512f);
 
-            count = MenuUi.Text(root, "Count", serif, 17f, Ink.A(Ink.Vellum, 0.66f), TextAlignmentOptions.Center);
+            count = MenuUi.Text(root, "Count", serif, TypeRole.Label, Ink.A(Ink.Vellum, 0.66f), TextAlignmentOptions.Center);
             count.characterSpacing = 18f;
             MenuUi.At(count.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0f, PH * 0.5f + 64f), new Vector2(900f, 28f));
-            hint = MenuUi.Text(root, "Hint", serif, 15f, Ink.A(Ink.Vellum, 0.62f), TextAlignmentOptions.BottomRight);
+            hint = MenuUi.Text(root, "Hint", serif, TypeRole.Label, Ink.A(Ink.Vellum, 0.62f), TextAlignmentOptions.BottomRight);
             hint.characterSpacing = 14f;
             MenuUi.At(hint.rectTransform, new Vector2(1f, 0f), new Vector2(-44f, 26f), new Vector2(800f, 24f));
             canvas.enabled = false;
@@ -192,7 +192,7 @@ namespace Ochrebound.Game.Story
 
         TextMeshProUGUI Said(string name, float y)
         {
-            var t = MenuUi.Text(panel, name, italic, 23f, Ink.A(Ink.Brown, 0f), TextAlignmentOptions.TopLeft);
+            var t = MenuUi.Text(panel, name, italic, TypeRole.Body, Ink.A(Ink.Brown, 0f), TextAlignmentOptions.TopLeft);
             t.textWrappingMode = TextWrappingModes.Normal;
             MenuUi.At(t.rectTransform, new Vector2(0f, 1f), new Vector2(84f, y), new Vector2(PW - 168f, 40f));
             return t;

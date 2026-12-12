@@ -93,20 +93,20 @@ namespace Ochrebound.Game.Soundtrack
             var restRt = MenuUi.Stretch(MenuUi.Rect("Room", content)); rest = restRt.gameObject.AddComponent<CanvasGroup>();
 
             // the head
-            var head = Say(restRt, "Head", Serif, 40f, Cream, 100f, 44f, 900f, 52f); head.text = "The Sound Folio".ToUpperInvariant(); head.characterSpacing = 12f;
-            var sub = Say(restRt, "Sub", Italic, 25f, Ink.A(Cream, 0.72f), 102f, 98f, 900f, 34f); sub.text = "Ochrebound · Original Score and Pressing Archive";
+            var head = Say(restRt, "Head", Serif, TypeRole.Heading, Cream, 100f, 44f, 900f, 52f); head.text = "The Sound Folio".ToUpperInvariant(); head.characterSpacing = 12f;
+            var sub = Say(restRt, "Sub", Italic, TypeRole.Body, Ink.A(Cream, 0.72f), 102f, 98f, 900f, 34f); sub.text = "Ochrebound · Original Score and Pressing Archive";
             AddWord(restRt, "Back", 1820f, 56f, TextAlignmentOptions.TopRight, () => Closed?.Invoke());
 
             // the liner notes
-            catalog = Say(restRt, "Catalogue", Serif, 25f, Brass, 1460f, 150f, 370f, 34f); catalog.characterSpacing = 12f;
-            title = Say(restRt, "Title", Serif, 40f, Cream, 1460f, 186f, 370f, 100f, true); title.lineSpacing = -14f;
-            role = Say(restRt, "Role", Italic, 25f, Ink.A(Cream, 0.72f), 1460f, 290f, 370f, 34f);
+            catalog = Say(restRt, "Catalogue", Serif, TypeRole.Body, Brass, 1460f, 150f, 370f, 34f); catalog.characterSpacing = 12f;
+            title = Say(restRt, "Title", Serif, TypeRole.Heading, Cream, 1460f, 186f, 370f, 100f, true); title.lineSpacing = -14f;
+            role = Say(restRt, "Role", Italic, TypeRole.Body, Ink.A(Cream, 0.72f), 1460f, 290f, 370f, 34f);
             noteRule = MenuUi.Raw(restRt, "Rule", Ink.Hairline(), Ink.A(Brass, 0.75f)); Top((RectTransform)noteRule.transform, 1458f, 338f, 118f, 7f);
-            place = Say(restRt, "Place", Italic, 25f, Ink.A(Cream, 0.95f), 1460f, 362f, 370f, 70f, true);
-            key = Say(restRt, "Key", Serif, 25f, Ink.A(Cream, 0.95f), 1460f, 434f, 370f, 34f);
-            epigraph = Say(restRt, "Epigraph", Italic, 25f, Ink.A(Cream, 0.72f), 1460f, 486f, 370f, 170f, true); epigraph.lineSpacing = 4f;
-            playedBy = Say(restRt, "Played by", Italic, 22f, Ink.A(Brass, 0.95f), 1460f, 676f, 370f, 30f);
-            credit = Say(restRt, "Credit", Italic, 22f, Ink.A(Cream, 0.72f), 1460f, 646f, 370f, 30f);
+            place = Say(restRt, "Place", Italic, TypeRole.Body, Ink.A(Cream, 0.95f), 1460f, 362f, 370f, 70f, true);
+            key = Say(restRt, "Key", Serif, TypeRole.Body, Ink.A(Cream, 0.95f), 1460f, 434f, 370f, 34f);
+            epigraph = Say(restRt, "Epigraph", Italic, TypeRole.Body, Ink.A(Cream, 0.72f), 1460f, 486f, 370f, 170f, true); epigraph.lineSpacing = 4f;
+            playedBy = Say(restRt, "Played by", Italic, TypeRole.Secondary, Ink.A(Brass, 0.95f), 1460f, 676f, 370f, 30f);
+            credit = Say(restRt, "Credit", Italic, TypeRole.Secondary, Ink.A(Cream, 0.72f), 1460f, 646f, 370f, 30f);
 
             // the stage
             stageRt = MenuUi.Rect("Stage", restRt); Top(stageRt, 715f, 150f, FolioMachine.W, FolioMachine.H);
@@ -119,8 +119,8 @@ namespace Ochrebound.Game.Soundtrack
             var nib = MenuUi.Raw(bar, "Nib", Texture2D.whiteTexture, Brass); waveNib = (RectTransform)nib.transform; waveNib.anchorMin = waveNib.anchorMax = new Vector2(0f, 0.5f); waveNib.sizeDelta = new Vector2(3f, 76f);
             var hit = bar.gameObject.AddComponent<Image>(); hit.color = Color.clear; hit.canvasRenderer.cullTransparentMesh = true;
             var slide = bar.gameObject.AddComponent<Slide>(); slide.Held = Drag; slide.Moved = f => SeekTo(f * Transport.Length);
-            now = Say(restRt, "Now", Serif, 25f, Ink.A(Cream, 0.95f), 80f, 752f, 100f, 34f); now.alignment = TextAlignmentOptions.TopRight;
-            whole = Say(restRt, "Whole", Serif, 25f, Ink.A(Cream, 0.72f), 1740f, 752f, 100f, 34f);
+            now = Say(restRt, "Now", Serif, TypeRole.Body, Ink.A(Cream, 0.95f), 80f, 752f, 100f, 34f); now.alignment = TextAlignmentOptions.TopRight;
+            whole = Say(restRt, "Whole", Serif, TypeRole.Body, Ink.A(Cream, 0.72f), 1740f, 752f, 100f, 34f);
 
             // the transport
             const float wy = 826f;
@@ -151,14 +151,14 @@ namespace Ochrebound.Game.Soundtrack
             var shade = (RectTransform)MenuUi.Raw(jacketRt, "Shade", Ink.Radial(), new Color(0f, 0f, 0f, 0.75f)).transform; shade.anchorMin = new Vector2(-0.14f, -0.16f); shade.anchorMax = new Vector2(1.14f, 1.10f); shade.offsetMin = shade.offsetMax = Vector2.zero;
             var face = MenuUi.Stretch(MenuUi.Rect("Face", jacketRt)); Jacket = new LivingJacket(face, art);
             MenuUi.HitArea(face, null, () => Poster(!PosterUp));
-            posterHint = Say(content, "Poster hint", Serif, 22f, Ink.A(Cream, 0f), 1580f, 1012f, 300f, 34f); posterHint.alignment = TextAlignmentOptions.TopRight; posterHint.text = "F · Back"; posterHint.characterSpacing = 8f;
+            posterHint = Say(content, "Poster hint", Serif, TypeRole.Label, Ink.A(Cream, 0f), 1580f, 1012f, 300f, 34f); posterHint.alignment = TextAlignmentOptions.TopRight; posterHint.text = "F · Back"; posterHint.characterSpacing = 8f;
         }
 
         // ---------------------------------------------------------------- building
 
         static void Top(RectTransform rt, float x, float y, float w, float h) { rt.anchorMin = rt.anchorMax = rt.pivot = new Vector2(0f, 1f); rt.anchoredPosition = new Vector2(x, -y); rt.sizeDelta = new Vector2(w, h); }
 
-        TextMeshProUGUI Say(RectTransform parent, string name, TMP_FontAsset font, float size, Color c, float x, float y, float w, float h, bool wrap = false)
+        TextMeshProUGUI Say(RectTransform parent, string name, TMP_FontAsset font, TypeRole size, Color c, float x, float y, float w, float h, bool wrap = false)
         {
             var t = MenuUi.Text(parent, name, font, size, c); Top(t.rectTransform, x, y, w, h);
             if (wrap) t.textWrappingMode = TextWrappingModes.Normal;
@@ -174,7 +174,7 @@ namespace Ochrebound.Game.Soundtrack
 
         Word AddWord(RectTransform parent, string label, float x, float y, TextAlignmentOptions align, Action act)
         {
-            var w = new Word { Do = act }; w.T = MenuUi.Text(parent, label, Serif, 25f, Ink.A(Cream, 0.72f), align); w.T.characterSpacing = 10f; w.T.text = label.ToUpperInvariant();
+            var w = new Word { Do = act }; w.T = MenuUi.Text(parent, label, Serif, TypeRole.Body, Ink.A(Cream, 0.72f), align); w.T.characterSpacing = 10f; w.T.text = label.ToUpperInvariant();
             float wide = 250f, px = align == TextAlignmentOptions.TopRight ? x - wide : align == TextAlignmentOptions.Top ? x - wide * 0.5f : x; Top(w.T.rectTransform, px, y, wide, 36f);
             w.Rule = MenuUi.Raw(parent, label + " rule", Ink.Hairline(), Ink.A(Brass, 0f));
             var hitRt = MenuUi.Rect(label + " hit", parent); Top(hitRt, align == TextAlignmentOptions.Top ? x - 90f : align == TextAlignmentOptions.TopRight ? x - 130f : x - 10f, y - 6f, align == TextAlignmentOptions.Top ? 180f : align == TextAlignmentOptions.TopRight ? 140f : 270f, 46f);
@@ -185,7 +185,7 @@ namespace Ochrebound.Game.Soundtrack
         Cover AddCover(int i, float x)
         {
             var t = SoundtrackCatalog.Shelf[i]; var c = new Cover { Track = t, Rt = MenuUi.Rect(t.Catalog, shelfRt) }; Top(c.Rt, x, 34f, CoverSmall, CoverSmall);
-            c.N = MenuUi.Text(shelfRt, t.Catalog + " number", Serif, 22f, Ink.A(Cream, 0.72f)); Top(c.N.rectTransform, x, 0f, CoverSmall, 30f); c.N.text = t.Number; c.N.characterSpacing = 8f;
+            c.N = MenuUi.Text(shelfRt, t.Catalog + " number", Serif, TypeRole.Label, Ink.A(Cream, 0.72f)); Top(c.N.rectTransform, x, 0f, CoverSmall, 30f); c.N.text = t.Number; c.N.characterSpacing = 8f;
             c.Img = MenuUi.Raw(c.Rt, "Cover", null, new Color(1f, 1f, 1f, 0f)); MenuUi.Stretch((RectTransform)c.Img.transform);
             c.Rule = MenuUi.Raw(c.Rt, "Chosen", Texture2D.whiteTexture, Ink.A(Brass, 0f)); var rr = (RectTransform)c.Rule.transform; rr.anchorMin = new Vector2(0f, 0f); rr.anchorMax = new Vector2(1f, 0f); rr.pivot = new Vector2(0.5f, 1f); rr.anchoredPosition = new Vector2(0f, -8f); rr.sizeDelta = new Vector2(0f, 3f);
             var hit = MenuUi.HitArea(c.Rt, () => c.Over = true, () => { if (Transport.Chosen == i) { if (!Transport.Playing) Toggle(); } else { Choose(i); if (!Transport.Playing) Transport.Play(); } });

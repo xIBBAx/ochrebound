@@ -53,7 +53,7 @@ namespace Ochrebound.Game.Menu
         string listenFeedback; float listenFeedbackT;
         static readonly string[] TabNames = { "Performance", "Display & Sound", "Controls" };
         const float PanelW = 1180f, PanelH = 820f, RowH = 50f;
-        float rowsTop, curRowH = RowH, curFont = 25f;
+        float rowsTop, curRowH = RowH;
 
         public bool Open => Group.alpha > 0.01f && Group.blocksRaycasts;
         public bool Asking => nav.Asking;
@@ -81,12 +81,12 @@ namespace Ochrebound.Game.Menu
             var paper = MenuUi.Stretch((RectTransform)MenuUi.Raw(panel, "Parchment", Ink.Paper(), Ink.A(Ink.Parchment, 0.96f)).transform);
             paper.GetComponent<RawImage>().uvRect = new Rect(0, 0, PanelW / 256f, PanelH / 256f);
             FrameLines(panel, 14f, 1.6f, 0.55f); FrameLines(panel, 20f, 0.8f, 0.35f);
-            head = MenuUi.Text(panel, "Heading", style.Serif, 26f, Ink.A(Ink.Black, 0.85f), TextAlignmentOptions.Center);
+            head = MenuUi.Text(panel, "Heading", style.Serif, TypeRole.Body, Ink.A(Ink.Black, 0.85f), TextAlignmentOptions.Center);
             head.text = "OPTIONS"; head.characterSpacing = 30f;
             MenuUi.At((RectTransform)head.transform, new Vector2(0.5f, 1f), new Vector2(0, -42f), new Vector2(600f, 40f));
             for (int i = 0; i < 3; i++)
             {
-                var t = MenuUi.Text(panel, "Leaf " + TabNames[i], style.Serif, 21f, Ink.A(Ink.Brown, 0.8f), TextAlignmentOptions.Center);
+                var t = MenuUi.Text(panel, "Leaf " + TabNames[i], style.Serif, TypeRole.Label, Ink.A(Ink.Brown, 0.8f), TextAlignmentOptions.Center);
                 t.text = TabNames[i].ToUpperInvariant(); t.characterSpacing = 14f; tabs[i] = t;
                 var rt = MenuUi.At((RectTransform)t.transform, new Vector2(0.5f, 1f), new Vector2(-300f + 300f * i, -96f), new Vector2(290f, 36f));
                 int k = i;
@@ -96,20 +96,20 @@ namespace Ochrebound.Game.Menu
             var sep = MenuUi.Raw(panel, "Rule under the leaves", Texture2D.whiteTexture, Ink.A(Ink.Black, 0.18f));
             MenuUi.At((RectTransform)sep.transform, new Vector2(0.5f, 1f), new Vector2(0, -132f), new Vector2(PanelW - 120f, 1f));
             body = MenuUi.Stretch(MenuUi.Rect("Leaf", panel));
-            cardHead = MenuUi.Text(panel, "This machine (head)", style.Serif, 17f, Ink.Rubric, TextAlignmentOptions.TopLeft);
+            cardHead = MenuUi.Text(panel, "This machine (head)", style.Serif, TypeRole.Label, Ink.Rubric, TextAlignmentOptions.TopLeft);
             cardHead.text = "THIS MACHINE"; cardHead.characterSpacing = 22f;
             MenuUi.At((RectTransform)cardHead.transform, new Vector2(0, 1), new Vector2(80f, -150f), new Vector2(600f, 24f));
-            card = MenuUi.Text(panel, "This machine", style.SerifItalic, 21f, Ink.A(Ink.Brown, 0.95f), TextAlignmentOptions.TopLeft);
+            card = MenuUi.Text(panel, "This machine", style.SerifItalic, TypeRole.Secondary, Ink.A(Ink.Brown, 0.95f), TextAlignmentOptions.TopLeft);
             card.textWrappingMode = TextWrappingModes.Normal; card.lineSpacing = -8f;
             MenuUi.At((RectTransform)card.transform, new Vector2(0, 1), new Vector2(80f, -176f), new Vector2(PanelW - 160f, 100f));
-            note = MenuUi.Text(panel, "Note", style.SerifItalic, 22f, Ink.A(Ink.Brown, 0.92f), TextAlignmentOptions.TopLeft);
+            note = MenuUi.Text(panel, "Note", style.SerifItalic, TypeRole.Secondary, Ink.A(Ink.Brown, 0.92f), TextAlignmentOptions.TopLeft);
             note.textWrappingMode = TextWrappingModes.Normal;
             MenuUi.At((RectTransform)note.transform, new Vector2(0, 0), new Vector2(80f, 112f), new Vector2(PanelW - 160f, 40f));
             // the footer: SAVE · DISCARD (· KEEP EDITING when asking), with the state beside it
             string[] words = { "Save", "Discard", "Keep editing" };
             for (int i = 0; i < 3; i++)
             {
-                var a = MenuUi.Text(panel, "Footer " + words[i], style.Serif, 21f, Ink.A(Ink.Brown, 0.8f), TextAlignmentOptions.Left);
+                var a = MenuUi.Text(panel, "Footer " + words[i], style.Serif, TypeRole.Label, Ink.A(Ink.Brown, 0.8f), TextAlignmentOptions.Left);
                 a.text = words[i].ToUpperInvariant(); a.characterSpacing = 16f; actions[i] = a;
                 a.ForceMeshUpdate(); actionW[i] = a.preferredWidth;
                 var ar = MenuUi.At((RectTransform)a.transform, new Vector2(0, 0), new Vector2(80f + 190f * i, 50f), new Vector2(180f, 34f));
@@ -119,7 +119,7 @@ namespace Ochrebound.Game.Menu
                 int k = i;
                 MenuUi.HitArea(ar, () => { if (Visible(k)) nav.PointFooter(k); }, () => { if (Visible(k)) Act(k); });
             }
-            status = MenuUi.Text(panel, "Now", style.Serif, 16f, Ink.A(Ink.Brown, 0.75f), TextAlignmentOptions.BottomRight);
+            status = MenuUi.Text(panel, "Now", style.Serif, TypeRole.Label, Ink.A(Ink.Brown, 0.75f), TextAlignmentOptions.BottomRight);
             status.characterSpacing = 8f;
             MenuUi.At((RectTransform)status.transform, new Vector2(1, 0), new Vector2(-80f, 40f), new Vector2(PanelW - 640f, 26f));
             // the frame's drift: heading, leaves, the machine, the note and the footer (the rows have their own)
@@ -263,7 +263,6 @@ namespace Ochrebound.Game.Menu
             card.gameObject.SetActive(tab == 0); cardHead.gameObject.SetActive(tab == 0);
             rowsTop = tab == 0 ? -282f : tab == 2 ? -146f : -162f;
             curRowH = tab == 2 ? 36f : tab == 1 ? 48f : RowH;
-            curFont = tab == 2 ? 20f : 25f;
             if (tab == 0)
             {
                 Add("Quality", "Auto fits this machine and steps down quietly if the frame rate struggles.",
@@ -365,14 +364,14 @@ namespace Ochrebound.Game.Menu
             var r = new Row { Label = label, Note = noteText, Value = value, Change = change, Static = isStatic, ActionOnly = actionOnly, Control = control };
             int index = rows.Count;
             r.Rt = MenuUi.At(MenuUi.Rect(label, body), new Vector2(0.5f, 1f), new Vector2(0f, rowsTop - index * curRowH), new Vector2(PanelW - 160f, curRowH));
-            r.L = MenuUi.Text(r.Rt, "Label", style.Serif, curFont, Ink.A(Ink.Black, 0.85f), TextAlignmentOptions.Left); r.L.text = label;
+            r.L = MenuUi.Text(r.Rt, "Label", style.Serif, TypeRole.Secondary, Ink.A(Ink.Black, 0.85f), TextAlignmentOptions.Left); r.L.text = label;
             MenuUi.Stretch((RectTransform)r.L.transform);
             r.L.ForceMeshUpdate(); r.LabelW = r.L.preferredWidth;
-            r.V = MenuUi.Text(r.Rt, "Value", isStatic ? style.Serif : style.SerifItalic, curFont, Ink.A(Ink.Brown, 0.95f), TextAlignmentOptions.Right);
+            r.V = MenuUi.Text(r.Rt, "Value", isStatic ? style.Serif : style.SerifItalic, TypeRole.Secondary, Ink.A(Ink.Brown, 0.95f), TextAlignmentOptions.Right);
             var vr = MenuUi.Stretch((RectTransform)r.V.transform); vr.offsetMax = new Vector2(isStatic ? 0f : -34f, 0f);
             if (!isStatic)
             {
-                r.Right = MenuUi.Text(r.Rt, "More", style.Serif, actionOnly ? 17f : 20f, Ink.A(Ink.Brown, 0f), TextAlignmentOptions.Right); r.Right.text = "→";
+                r.Right = MenuUi.Text(r.Rt, "More", style.Serif, TypeRole.Label, Ink.A(Ink.Brown, 0f), TextAlignmentOptions.Right); r.Right.text = "→";
                 MenuUi.At((RectTransform)r.Right.transform, new Vector2(1, 0.5f), new Vector2(0, 0), new Vector2(26f, curRowH));
                 MenuUi.HitArea((RectTransform)r.Right.transform, () => Focus(index), () => { Focus(index); r.Change?.Invoke(1); Refresh(); });
             }

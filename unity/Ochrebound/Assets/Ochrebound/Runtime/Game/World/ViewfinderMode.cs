@@ -138,7 +138,7 @@ namespace Ochrebound.Game.World
             fw.anchoredPosition = new Vector2(0f, 44f); fw.sizeDelta = new Vector2(1320f, 78f);
 
             var style = MenuStyle.Load();
-            footerText = MenuUi.Text(root, "Margin hint", style != null ? style.SerifItalic : null, 20f, Ink.A(PlaceLedger.IronGallDeep, 0.94f), TextAlignmentOptions.Center);
+            footerText = MenuUi.Text(root, "Margin hint", style != null ? style.SerifItalic : null, TypeRole.Secondary, Ink.A(PlaceLedger.IronGallDeep, 0.94f), TextAlignmentOptions.Center);
             var ft = (RectTransform)footerText.transform;
             ft.anchorMin = ft.anchorMax = new Vector2(0.5f, 0f); ft.pivot = new Vector2(0.5f, 0.5f);
             ft.anchoredPosition = new Vector2(0f, 44f); ft.sizeDelta = new Vector2(1480f, 34f);
@@ -171,7 +171,7 @@ namespace Ochrebound.Game.World
             FrameLine("Rule bottom", new Vector2(0.036f, 0.118f), new Vector2(0.964f, 0.118f), new Vector2(-2f, -1.5f), new Vector2(2f, 0f));
             FrameLine("Rule left", new Vector2(0.036f, 0.118f), new Vector2(0.036f, 0.956f), new Vector2(-1.5f, -1.5f), new Vector2(0f, 1.5f));
             FrameLine("Rule right", new Vector2(0.964f, 0.118f), new Vector2(0.964f, 0.956f), new Vector2(0f, -1.5f), new Vector2(1.5f, 1.5f));
-            stampPreviewText = MenuUi.Text(stampRt, "Stamp caption", style != null ? style.SerifItalic : null, 25f, Ink.A(PlaceLedger.IronGallDeep, 0.88f), TextAlignmentOptions.MidlineLeft);
+            stampPreviewText = MenuUi.Text(stampRt, "Stamp caption", style != null ? style.SerifItalic : null, TypeRole.Body, Ink.A(PlaceLedger.IronGallDeep, 0.88f), TextAlignmentOptions.MidlineLeft);
             var st = (RectTransform)stampPreviewText.transform;
             st.anchorMin = st.anchorMax = new Vector2(0.036f, 0.076f); st.pivot = new Vector2(0f, 0.5f);
             st.anchoredPosition = Vector2.zero; st.sizeDelta = new Vector2(960f, 36f);

@@ -250,7 +250,7 @@ namespace Ochrebound.Game.World
                 cs.matchWidthOrHeight = 1f;
 
                 var style = MenuStyle.Load();
-                var txt = MenuUi.Text(cvGo.transform, "Stamp", style != null ? style.SerifItalic : null, 28f, new Color32(0x2A, 0x1B, 0x12, 0xE2), TextAlignmentOptions.MidlineLeft);
+                var txt = MenuUi.Text(cvGo.transform, "Stamp", style != null ? style.SerifItalic : null, TypeRole.Body, new Color32(0x2A, 0x1B, 0x12, 0xE2), TextAlignmentOptions.MidlineLeft);
                 txt.gameObject.layer = UiLayer;
                 txt.text = caption;
                 var tr = (RectTransform)txt.transform;
@@ -294,7 +294,7 @@ namespace Ochrebound.Game.World
                 var br = (RectTransform)noteBack.transform;
                 br.anchorMin = br.anchorMax = new Vector2(0f, 0f); br.pivot = new Vector2(0f, 0.5f);
                 br.anchoredPosition = new Vector2(22f, 54f); br.sizeDelta = new Vector2(560f, 76f);
-                note = MenuUi.Text(go.transform, "Note", style != null ? style.SerifItalic : null, 23f, Ink.A(PlaceLedger.IronGallDeep, 0f), TextAlignmentOptions.MidlineLeft);
+                note = MenuUi.Text(go.transform, "Note", style != null ? style.SerifItalic : null, TypeRole.Body, Ink.A(PlaceLedger.IronGallDeep, 0f), TextAlignmentOptions.MidlineLeft);
                 var nr = (RectTransform)note.transform;
                 nr.anchorMin = nr.anchorMax = new Vector2(0f, 0f); nr.pivot = new Vector2(0f, 0.5f);
                 nr.anchoredPosition = new Vector2(58f, 54f); nr.sizeDelta = new Vector2(960f, 36f);

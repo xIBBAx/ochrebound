@@ -26,12 +26,12 @@ namespace Ochrebound.Game.Menu
             rt.anchorMin = rt.anchorMax = anchor; rt.pivot = anchor; rt.anchoredPosition = pos; rt.sizeDelta = size; return rt;
         }
 
-        public static TextMeshProUGUI Text(Transform parent, string name, TMP_FontAsset font, float size, Color c, TextAlignmentOptions align = TextAlignmentOptions.TopLeft)
+        public static TextMeshProUGUI Text(Transform parent, string name, TMP_FontAsset font, TypeRole size, Color c, TextAlignmentOptions align = TextAlignmentOptions.TopLeft)
         {
             var rt = Rect(name, parent);
             var t = rt.gameObject.AddComponent<TextMeshProUGUI>();
             if (font != null) t.font = font;
-            t.fontSize = size; t.color = c; t.alignment = align; t.raycastTarget = false;
+            TypeScale.Apply(t, size); t.color = c; t.alignment = align; t.raycastTarget = false;
             t.textWrappingMode = TextWrappingModes.NoWrap; t.overflowMode = TextOverflowModes.Overflow;
             t.extraPadding = true;
             t.canvasRenderer.cullTransparentMesh = true;     // a line faded to nothing by its colour is not drawn at all
@@ -144,13 +144,14 @@ namespace Ochrebound.Game.Menu
         public RectTransform Root;
         public TextMeshProUGUI Note;
         readonly MenuStyle style;
-        readonly float size, step;
+        readonly float step;
+        readonly TypeRole size;
         public Action Moved;
         public Color Rest = Ink.A(Ink.Black, 0.80f), Chosen = Ink.Rubric;   // the words at rest and the chosen one
         public float Spacing = 14f;                                         // letter-spacing (em / 100)
         public float NoteWidth = 440f;
 
-        public WordList(RectTransform parent, MenuStyle style, float size = 30f, float step = 56f)
+        public WordList(RectTransform parent, MenuStyle style, TypeRole size = TypeRole.Body, float step = 56f)
         {
             this.style = style; this.size = size; this.step = step;
             Root = MenuUi.Rect("Words", parent); MenuUi.Stretch(Root);
@@ -183,7 +184,7 @@ namespace Ochrebound.Game.Menu
                 if (firstVisible < 0) firstVisible = i;
                 it.Text.ForceMeshUpdate();
                 float w = Mathf.Max(80f, it.Text.preferredWidth + 8f);
-                MenuUi.At(it.Row, new Vector2(0, 1), new Vector2(x, y), new Vector2(w, size * 1.5f));
+                MenuUi.At(it.Row, new Vector2(0, 1), new Vector2(x, y), new Vector2(w, TypeScale.Size(size) * 1.5f));
                 y -= step;
             }
             if (Sel < 0 || Sel >= Items.Count || !Items[Sel].Row.gameObject.activeSelf) Sel = Mathf.Max(0, firstVisible);
@@ -236,7 +237,7 @@ namespace Ochrebound.Game.Menu
         readonly List<El> els = new List<El>();
         float clock;
         bool on = true;
-        public float Stagger = 0.026f, Each = 0.17f, Travel = 12f;
+        public float Stagger = 0f, Each = 0.17f, Travel = 0f;
         public static bool Quiet => Ochrebound.Game.SettingsService.Current.ReducedMotion
                                     || Ochrebound.Game.Performance.PerformanceGovernor.ActiveTier == Ochrebound.Core.Performance.QualityTier.Eco;
 
