@@ -35,6 +35,9 @@ namespace Ochrebound.Tests
         {
             base.Setup();
             kb = InputSystem.AddDevice<Keyboard>();
+            // Scene reloads keep the session's place ledger. Start each test with a first visit,
+            // even when another climb has just shown the parapet in this Play Mode run.
+            foreach (var p in PlaceLedger.Places) { p.Seen = false; p.LeftAt = -1f; p.FarFrom = -1f; }
             GameControls.Fresh();          // a map built on this test's keyboard, carrying nothing from the test before it
             Time.captureDeltaTime = 1f / 60f;
             hadSettings = PlayerPrefs.HasKey("ochre.settings"); savedSettings = PlayerPrefs.GetString("ochre.settings", "");
