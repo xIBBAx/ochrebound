@@ -2,7 +2,7 @@
  "repository": "xIBBAx/ochrebound",
  "generated_utc": "2026-12-12",
  "asset_count": 106,
- "total_bytes": 58328340,
+ "total_bytes": 58329257,
  "total_mb": 55.63,
  "assets": [
   {
@@ -25,7 +25,7 @@
    "media_type": "still",
    "width": 1280,
    "height": 720,
-   "size_bytes": 367790
+   "size_bytes": 368707
   },
   {
    "path": "docs/media/live_street_walk.gif",
