@@ -90,9 +90,9 @@ const waitEval = async (page, fn, timeout = 30000) => {
     if (/Eco/.test(v) && !/Auto/.test(v)) break;
     await key('ArrowRight'); await sleep(120);
   }
-  await key('Escape'); await sleep(300); await key('Enter'); await sleep(2600);   // Save (asked once), then two healthy seconds
+  await key('Escape'); await sleep(300); await key('Enter'); await sleep(2600);   // Save (asked once), then two seconds drawn without losing the device
   const stored = await page.evaluate(() => JSON.parse(localStorage.getItem('ochre.options') || 'null'));
-  check('3 Eco saved and kept after two healthy seconds', stored && stored.quality === 0, stored);
+  check('3 Eco saved and kept after two seconds drawn without losing the device', stored && stored.quality === 0, stored);
 
   // 4. WANDER, the film skipped, the cover on Eco
   await page.click('#wander');

@@ -1045,10 +1045,13 @@
   if (osCalm) { const f = () => HANDLERS.accessibility(); if (osCalm.addEventListener) osCalm.addEventListener("change", f); else if (osCalm.addListener) osCalm.addListener(f); }
   Spinner.setCalm(calmNow());
 
-  // Kept by one rule (4 Dec 2026, owner): the picture (the PERF keys) is written only once it has drawn two seconds of
-  // healthy frames, never after the graphics device was lost; everything else at once. Until then the stored copy keeps the
-  // last picture that ran well (`good`: what is stored was stored by this rule), so a set that loses the device is never the
-  // next visit's. Spam is coalesced: each change restarts the two seconds for the latest set only.
+  // Kept by one rule (4 Dec 2026, owner; amended 12 Dec with his yes): the picture (the PERF keys) is written once it has
+  // drawn for two seconds, six frames at least, without the graphics device being lost; everything else at once. The first
+  // rule asked for every frame under 100 ms, so a heavy picture on a slow card was never kept (Painterly High on an Intel
+  // UHD: not within 60 s, 12 Dec) and a reload brought the old one back. Until it is kept the stored copy holds the last
+  // picture that ran (`good`), so a set that loses the device is never the next visit's, and a loss after it was kept still
+  // starts the next visit one step lighter (revertPicture). Spam is coalesced: each change restarts the count for the latest
+  // set only.
   const pick = (o, keys) => Object.fromEntries(keys.map((k) => [k, o[k]]));
   const good = pick(saved, PERF);
   let previewTimer = 0, storeJob = 0;
@@ -1057,13 +1060,12 @@
     const job = ++storeJob;
     store(Object.assign({}, o, good));                                  // at once: everything but an untried picture
     if (PERF.every((k) => o[k] === good[k])) return;
-    const t0 = performance.now(); let last = t0, goodSince = t0;
+    const t0 = performance.now(); let frames = 0;
     const f = (t) => {
       if (job !== storeJob) return;                                     // a newer set: only the latest is ever kept
       if (hw.ctxLost) { console.warn("Ochrebound: the picture just chosen lost the graphics device: the last one that ran well stays"); return; }
-      if (t - last > 100) goodSince = t;                                // a stalled frame starts the two seconds again
-      last = t;
-      if (t - goodSince >= 2000) { Object.assign(good, pick(o, PERF)); store(o); console.info("Ochrebound: the picture ran two healthy seconds and is kept"); return; }
+      frames++;                                                         // a frame that arrived: the device is drawing, slow or not
+      if (t - t0 >= 2000 && frames >= 6) { Object.assign(good, pick(o, PERF)); store(o); console.info("Ochrebound: the picture drew for two seconds without losing the device and is kept"); return; }
       requestAnimationFrame(f);
     };
     requestAnimationFrame(f);
