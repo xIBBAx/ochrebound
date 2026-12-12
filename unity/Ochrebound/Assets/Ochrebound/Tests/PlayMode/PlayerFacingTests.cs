@@ -24,7 +24,7 @@ namespace Ochrebound.Tests
         {
             base.Setup();
             kb = InputSystem.AddDevice<Keyboard>();
-            GameControls.Ensure();
+            GameControls.Fresh();          // a map on this test's keyboard: Ensure() kept the last test's, so E went nowhere after another test
             Time.captureDeltaTime = 1f / 60f;
             hadSettings = PlayerPrefs.HasKey("ochre.settings"); savedSettings = PlayerPrefs.GetString("ochre.settings", "");
             savedRm = PlayerPrefs.GetInt("ochre.reduced_motion", 0); savedSc = PlayerPrefs.GetInt("ochre.sound_captions", 0);
