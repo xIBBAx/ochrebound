@@ -1,5 +1,6 @@
 using Ochrebound.Core.Performance;
 using Ochrebound.Game.Performance;
+using Ochrebound.Game.Rendering;
 using UnityEngine;
 
 namespace Ochrebound.Game.World
@@ -30,14 +31,16 @@ namespace Ochrebound.Game.World
 
         void OnEnable() { PerformanceGovernor.Changed += ApplyTier; ApplyTier(); }
         void OnDisable() { PerformanceGovernor.Changed -= ApplyTier; }
+        void OnDestroy() { if (parts != null) foreach (var r in parts) RenderHolds.Set(this, r, false); }
 
         void ApplyTier()
         {
             bool want = PerformanceGovernor.ActiveTier >= MinTier;
             if (want == shown) return;
             shown = want;
-            // the High Parapet hides and restores the street's renderers; only ever switch what this model drew itself
-            foreach (var r in parts) if (r != null) r.forceRenderingOff = !want;
+            // a hold of its own (Rendering.RenderHolds): the High Parapet holds the street's renderers too, and the model is
+            // drawn only when neither does, whichever lets go first
+            foreach (var r in parts) RenderHolds.Set(this, r, !want);
         }
 
         void LateUpdate()

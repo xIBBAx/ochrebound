@@ -337,7 +337,8 @@ namespace Ochrebound.Game.Rendering
             for (int i = 0; i < contacts.Count && n < 8; i++)
             {
                 var ct = contacts[i];
-                if (ct.Sr == null || !ct.Sr.gameObject.activeInHierarchy) continue;
+                // held off the screen (the street under the High Parapet's view: RenderHolds) is not there to cast an oval
+                if (ct.Sr == null || !ct.Sr.gameObject.activeInHierarchy || RenderHolds.Held(ct.Sr)) continue;
                 if (ct.Gs != null && !ct.Gs.Grounded) continue;
                 var b = SpriteBoundsWorld(ct.Sr);
                 ell[n] = new Vector4(b.center.x, b.center.y, b.extents.x, b.extents.y);
@@ -402,7 +403,7 @@ namespace Ochrebound.Game.Rendering
             for (int i = 0; i < casters.Count; i++)
             {
                 var c2 = casters[i];
-                if (c2.From > set || c2.Sr == null || !c2.Sr.enabled || !c2.Sr.gameObject.activeInHierarchy || c2.Sr.sprite == null) continue;
+                if (c2.From > set || !RenderHolds.Drawn(c2.Sr) || c2.Sr.sprite == null) continue;   // a figure not drawn casts nothing
                 if (c2.Bird != null && !c2.Bird.Perched) continue;                         // airborne birds do not cast a cornice shadow in mid-air
                 if (c2.From == ShadowSet.Heroes && comp != null && c2.Sr.sortingOrder <= comp.sortingOrder) continue;   // inside HomeArch: behind composite quad
                 var bb = SpriteBoundsWorld(c2.Sr);

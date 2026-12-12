@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using Ochrebound.Core.Movement;
+using Ochrebound.Game.Rendering;
 using UnityEngine;
 
 namespace Ochrebound.Game.World
@@ -122,10 +123,16 @@ namespace Ochrebound.Game.World
         DepthClimbPath path;
         readonly List<ParallaxLayer> planes = new List<ParallaxLayer>();
         readonly List<ParallaxLayer> streetPlanes = new List<ParallaxLayer>();
-        readonly List<Renderer> streetR = new List<Renderer>(); readonly List<Behaviour> streetLights = new List<Behaviour>();
-        // only what Swap(true) actually hid is restored on Swap(false) (1 Dec 2026: blindly setting r.enabled = true on all
-        // streetR turned on disabled occluders like HomeArch's occluder and hidden PigeonFlock flight sprites)
-        readonly List<Renderer> hiddenR = new List<Renderer>(); readonly List<Behaviour> hiddenLights = new List<Behaviour>();
+        // the street's planes and its effects' roots; their renderers are gathered at each swap, so whatever the street made
+        // after it started (the night's added windows, its fog) goes with it too
+        readonly List<Transform> streetRoots = new List<Transform>(); readonly List<Behaviour> streetLights = new List<Behaviour>();
+        // what the view holds off the screen while its painting stands in (Rendering.RenderHolds, 12 Dec 2026). It used to
+        // switch them off (enabled), and every owner that animates a street renderer switched some back on under the view: an
+        // hour changed on the parapet brought the night's stalls over the terrace, then the day's stall and its bookbinder,
+        // cut off at the street's lowered height. A hold outlasts all of that, and letting go draws each renderer as its owner
+        // left it (no renderer is ever switched on here: 1 Dec 2026, a blind restore had turned on HomeArch's occluder)
+        readonly List<Renderer> heldR = new List<Renderer>(256), gathered = new List<Renderer>(256);
+        readonly List<Behaviour> hiddenLights = new List<Behaviour>();
         static readonly string[] StreetNatureEffects = { "Leaves off the fig", "Leaves by the dye-makers' stair", "Forge embers", "Chalk dust toward the Scar" };
         Renderer[] parapetR, foliageR;
         float k, target, stillFor, standX, ix0, kaiX, kaiPhase, foliageFy, camY, halfH;
@@ -136,7 +143,7 @@ namespace Ochrebound.Game.World
         /// depth's share of R against its host plane. 0 in the street.</summary>
         static readonly int VistaRiseId = Shader.PropertyToID("_OchreVistaRise");
         void Awake() { Instance = this; Shader.SetGlobalFloat(VistaRiseId, 0f); }
-        void OnDestroy() { if (Instance == this) Instance = null; GlobalWindField.Altitude = 1f; Shader.SetGlobalFloat(VistaRiseId, 0f); }
+        void OnDestroy() { ReleaseStreet(); if (Instance == this) Instance = null; GlobalWindField.Altitude = 1f; Shader.SetGlobalFloat(VistaRiseId, 0f); }
 
         void Start()
         {
@@ -147,14 +154,15 @@ namespace Ochrebound.Game.World
                 planes.Add(pl);
                 if (pl.name == "Plane L3" || pl.name == "Plane L4" || pl.name == "Plane L5") streetPlanes.Add(pl);
             }
-            foreach (var pl in streetPlanes) foreach (var r in pl.GetComponentsInChildren<Renderer>(true)) streetR.Add(r);
+            foreach (var pl in streetPlanes) streetRoots.Add(pl.transform);
             foreach (var n in StreetEffects)
                 foreach (var go in FindObjectsByType<Transform>(FindObjectsSortMode.None))
                     if (go.parent == null && go.name == n)
                     {
                         foreach (var b in go.GetComponents<Behaviour>()) if (b is UnityEngine.Rendering.Universal.Light2D) streetLights.Add(b);
-                        foreach (var r in go.GetComponentsInChildren<Renderer>(true)) streetR.Add(r);
+                        streetRoots.Add(go);
                     }
+            int streetRenderers = GatherStreet();
             parapetR = Parapet != null ? Parapet.GetComponentsInChildren<Renderer>(true) : new Renderer[0];
             foliageR = Foliage != null ? Foliage.GetComponentsInChildren<Renderer>(true) : new Renderer[0];
             foreach (var r in parapetR) r.enabled = false;
@@ -165,8 +173,34 @@ namespace Ochrebound.Game.World
                 Parapet.Offset = new Vector2(RefCameraX * (1f - ParapetFy), camY + Lift - camY * ParapetFy + (1f - ParapetFy) * Rise - TEnd);
             }
             if (Foliage != null) PlaceLeaves();
-            Debug.Log($"[Ochrebound] vista: {planes.Count} planes ({streetPlanes.Count} street), {streetR.Count} street renderers, parapet {(Parapet != null)}, leaves {(Foliage != null)} (fy {foliageFy:0.00})");
+            Debug.Log($"[Ochrebound] vista: {planes.Count} planes ({streetPlanes.Count} street), {streetRenderers} street renderers, parapet {(Parapet != null)}, leaves {(Foliage != null)} (fy {foliageFy:0.00})");
+            heldR.Clear();
         }
+
+        /// <summary>The street's renderers as they are now, into heldR: under its planes and its effects' roots, and the
+        /// street-level effects made at run time outside them (NatureFX's fig leaves, embers and chalk; the chalk-moths).
+        /// Inactive ones too: an object switched on under the view would otherwise draw.</summary>
+        int GatherStreet()
+        {
+            heldR.Clear();
+            foreach (var root in streetRoots) if (root != null) { root.GetComponentsInChildren(true, gathered); heldR.AddRange(gathered); }
+            if (NatureFX.Instance != null)
+                foreach (Transform ch in NatureFX.Instance.transform)
+                    if (System.Array.IndexOf(StreetNatureEffects, ch.name) >= 0) { ch.GetComponentsInChildren(true, gathered); heldR.AddRange(gathered); }
+            foreach (var cm in FindObjectsByType<ChalkMoths>()) { cm.GetComponentsInChildren(true, gathered); heldR.AddRange(gathered); }
+            gathered.Clear();
+            return heldR.Count;
+        }
+
+        /// <summary>Let go of every street renderer the view holds: each is drawn again by its own switch.</summary>
+        void ReleaseStreet()
+        {
+            foreach (var r in heldR) RenderHolds.Set(this, r, false);
+            heldR.Clear();
+        }
+
+        /// <summary>QA: the renderers the view holds now (empty in the street).</summary>
+        public IReadOnlyList<Renderer> Held => heldR;
 
         /// <summary>The leaves ride with the camera across and pass it vertically: their speed is set so their lower tips
         /// enter the top of the frame at LeavesIn of the rise and their upper tips leave the bottom at LeavesOut.</summary>
@@ -234,23 +268,19 @@ namespace Ochrebound.Game.World
             swapped = toParapet;
             if (toParapet)
             {
-                hiddenR.Clear(); hiddenLights.Clear();
-                void Hide(Renderer r) { if (r != null && r.enabled) { r.enabled = false; hiddenR.Add(r); } }
-                foreach (var r in streetR) Hide(r);
-                // runtime-spawned street-level effects (NatureFX leaves/embers/chalk, ChalkMoths): keep parapet leaves & valley fog alive
-                if (NatureFX.Instance != null)
-                    foreach (Transform ch in NatureFX.Instance.transform)
-                        if (System.Array.IndexOf(StreetNatureEffects, ch.name) >= 0)
-                            foreach (var r in ch.GetComponentsInChildren<Renderer>(false)) Hide(r);
-                foreach (var cm in FindObjectsByType<ChalkMoths>(FindObjectsSortMode.None))
-                    foreach (var r in cm.GetComponentsInChildren<Renderer>(false)) Hide(r);
+                // the street's renderers, held off the screen whatever their owners switch meanwhile (the parapet's leaves and
+                // the valley's fog are not the street's and stay alive)
+                ReleaseStreet();
+                GatherStreet();
+                foreach (var r in heldR) RenderHolds.Set(this, r, true);
+                hiddenLights.Clear();
                 foreach (var b in streetLights) if (b != null && b.enabled) { b.enabled = false; hiddenLights.Add(b); }
             }
             else
             {
-                foreach (var r in hiddenR) if (r != null) r.enabled = true;
+                ReleaseStreet();
                 foreach (var b in hiddenLights) if (b != null) b.enabled = true;
-                hiddenR.Clear(); hiddenLights.Clear();
+                hiddenLights.Clear();
             }
             foreach (var r in parapetR) if (r != null) r.enabled = toParapet;
             GlobalWindField.Altitude = toParapet ? Breeze : 1f;

@@ -626,6 +626,174 @@ namespace Ochrebound.Tests
             Assert.That(ishia.DrawOverride is Vector3 up && up.y > path.Bottom.y + 0.5f, Is.True, "she is on her way up the treads");
         }
 
+        /// <summary>(12 Dec 2026, reproduced on the live site: an hour changed on the High Parapet brought the street's night
+        /// stalls over the terrace, and after the night the day's stall and its bookbinder, cut off at the street's lowered
+        /// height.) On the parapet nothing of the street is drawn, through every hour (the night faded in and out twice) and
+        /// every line of the picture the Options offer, at night and by day; the children and the parapet's painting are. Back
+        /// down, nothing of the street is left held, and at night its night stalls are drawn as the night has them.</summary>
+        [UnityTest]
+        public IEnumerator TheHighParapetHoldsTheStreetThroughEveryHourAndPicture()
+        {
+            yield return Street(43.1f);
+            yield return MenuThenWander();
+            var path = DepthClimbPath.Instance;
+            Assert.That(path, Is.Not.Null, "the climb to the High Parapet is in the street");
+            var night = NightOfTheBasin.Instance;
+            Assert.That(night, Is.Not.Null, "the night is in the street");
+            var (ishia, kai) = Kids();
+            ishia.Teleport(new Vector2(path.FootX, Ground(path.FootX, ishia)));
+            kai.Teleport(new Vector2(path.FootX - 1.2f, Ground(path.FootX - 1.2f, kai)));
+            yield return Frames(30);
+            yield return Tap(kb.wKey);
+            for (int i = 0; i < 900 && !(path.Vista != null && path.Vista.OnParapet && path.Vista.Settled); i++) yield return null;
+            Assert.That(path.Vista != null && path.Vista.OnParapet && path.Vista.Settled, Is.True, "on the High Parapet, the crane settled");
+            var vista = path.Vista;
+            var street = StreetRenderers(vista);
+            Assert.That(street.Count, Is.GreaterThan(100), "the street's renderers are found");
+            string at = "on arrival";
+            var found = new List<string>();                                          // every step's findings, reported together
+            IEnumerator Hour(int h)
+            {
+                SettingsService.Preview(s => { s.SunHour = h; s.HourFromClock = false; });
+                for (float k = 0f; k < 3f; k += Time.deltaTime) yield return null;          // the light's own fade, ~1.5 s
+                at = "hour " + SceneLighting.HourName(h);
+            }
+            IEnumerator Picture(System.Action<GameSettings> edit, string what)
+            {
+                SettingsService.Preview(edit);
+                yield return Frames(20);
+                at = what;
+            }
+            yield return Frames(2);
+            OnlyTheParapet(street, ishia, kai, vista, at, found);
+            // the hours as H turns them, through the night twice (its stalls fade in, then the day's stall and bookbinder)
+            foreach (int h in new[] { GameSettings.SunMorning, GameSettings.SunDusk, GameSettings.SunOvercast, GameSettings.SunNight,
+                                      GameSettings.SunAfternoon, GameSettings.SunNight })
+            { yield return Hour(h); OnlyTheParapet(street, ishia, kai, vista, at, found); }
+            // every line of the picture, at night (the stalls are in) and then by day
+            for (int pass = 0; pass < 2; pass++)
+            {
+                string when = pass == 0 ? " at night" : " by day";
+                if (pass == 1) { yield return Hour(GameSettings.SunAfternoon); OnlyTheParapet(street, ishia, kai, vista, at, found); }
+                foreach (int q in new[] { 2, 1, 0, -1, 3 }) { yield return Picture(s => s.Quality = q, $"quality {q}{when}"); OnlyTheParapet(street, ishia, kai, vista, at, found); }
+                foreach (float rs in GameSettings.RenderScales) { yield return Picture(s => s.RenderScale = rs, $"resolution {rs}{when}"); OnlyTheParapet(street, ishia, kai, vista, at, found); }
+                foreach (int p in new[] { 0, 1, 2, -1 }) { yield return Picture(s => s.Print = p, $"film print {p}{when}"); OnlyTheParapet(street, ishia, kai, vista, at, found); }
+                foreach (int m in new[] { 0, 1, 2, -1 }) { yield return Picture(s => s.Motion = m, $"world life {m}{when}"); OnlyTheParapet(street, ishia, kai, vista, at, found); }
+                foreach (int c in GameSettings.FpsCaps) { yield return Picture(s => s.FpsCap = c, $"frame cap {c}{when}"); OnlyTheParapet(street, ishia, kai, vista, at, found); }
+                foreach (bool on in new[] { true, false }) { yield return Picture(s => s.CoolLaptop = on, $"cool laptop {on}{when}"); OnlyTheParapet(street, ishia, kai, vista, at, found); }
+                foreach (bool on in new[] { true, false }) { yield return Picture(s => s.ReducedMotion = on, $"reduced motion {on}{when}"); OnlyTheParapet(street, ishia, kai, vista, at, found); }
+                if (pass == 0) continue;
+                yield return Hour(GameSettings.SunNight);
+            }
+            Assert.That(found, Is.Empty, "on the parapet:\n" + string.Join("\n", found));
+            // down the stair at night: the street comes back as its owners have it now
+            yield return Tap(kb.sKey);
+            for (int i = 0; i < 900 && path.State != DepthClimbPath.Stage.Street; i++) yield return null;
+            for (int i = 0; i < 300 && vista.OnParapet; i++) yield return null;
+            yield return Frames(30);
+            Assert.That(path.State, Is.EqualTo(DepthClimbPath.Stage.Street), "S brought them back down");
+            Assert.That(vista.OnParapet, Is.False, "the street is the set again");
+            var held = new List<string>();
+            foreach (var r in street) if (RenderHolds.Held(r)) held.Add(r.name);
+            Assert.That(held, Is.Empty, $"nothing of the street is left held ({held.Count})");
+            Assert.That(vista.Held.Count, Is.EqualTo(0), "the view holds nothing in the street");
+            int stalls = 0;
+            if (night.RetireNight != null)
+                foreach (var n in night.RetireNight)
+                    if (n != null) { stalls++; Assert.That(RenderHolds.Drawn(n), Is.True, $"{n.name}: the night's stall is drawn in the street at night"); }
+            Assert.That(stalls, Is.GreaterThan(0), "the street has night stalls to show");
+        }
+
+        /// <summary>(12 Dec 2026) The other places a player changes the hour or the picture in: the street itself and the
+        /// children's home behind the laundry arch. Through every hour and every quality preset the street holds nothing and
+        /// draws the children; at home they stay hidden inside while the room's film stays up; back out, they are drawn.</summary>
+        [UnityTest]
+        public IEnumerator TheStreetAndHomeKeepTheirPictureThroughEveryHourAndQuality()
+        {
+            yield return Street(16.8f);
+            yield return MenuThenWander();
+            var home = HomeArch.Instance;
+            Assert.That(home, Is.Not.Null, "the laundry arch leads home");
+            var vista = VistaOverlookZone.Instance;
+            var (ishia, kai) = Kids();
+            var iSr = home.IshiaAnim.Sprite; var kSr = home.KaiAnim.Sprite;
+            var found = new List<string>();
+            IEnumerator Cycle(string where, System.Func<string> check)
+            {
+                foreach (int h in new[] { GameSettings.SunMorning, GameSettings.SunDusk, GameSettings.SunOvercast, GameSettings.SunNight, GameSettings.SunAfternoon })
+                {
+                    SettingsService.Preview(s => { s.SunHour = h; s.HourFromClock = false; });
+                    for (float k = 0f; k < 2.5f; k += Time.deltaTime) yield return null;
+                    var p = check(); if (p != null) found.Add($"{where}, hour {SceneLighting.HourName(h)}: {p}");
+                }
+                foreach (int q in new[] { 2, 1, 0, -1, 3 })
+                {
+                    SettingsService.Preview(s => s.Quality = q);
+                    yield return Frames(20);
+                    var p = check(); if (p != null) found.Add($"{where}, quality {q}: {p}");
+                }
+            }
+            string InStreet()
+            {
+                if (vista != null && vista.Held.Count > 0) return $"the parapet's view holds {vista.Held.Count} renderers in the street";
+                if (!RenderHolds.Drawn(iSr) || !RenderHolds.Drawn(kSr)) return "a child is not drawn";
+                return null;
+            }
+            yield return Cycle("in the street", InStreet);
+            ishia.Teleport(new Vector2(home.CentreX, Ground(home.CentreX, ishia)));
+            kai.Teleport(new Vector2(home.CentreX - 1.2f, Ground(home.CentreX - 1.2f, kai)));
+            yield return Frames(40);
+            yield return Tap(kb.wKey);
+            for (int i = 0; i < 900 && home.State != HomeArch.Stage.Inside; i++) yield return null;
+            Assert.That(home.State, Is.EqualTo(HomeArch.Stage.Inside), "W took them home");
+            var film = HomeFilm.Instance;
+            Assert.That(film, Is.Not.Null, "the house has its room");
+            for (float k = 0f; k < 12f && film.Visible < 0.999f; k += Time.unscaledDeltaTime) yield return null;
+            string AtHome()
+            {
+                if (iSr.enabled || kSr.enabled) return "a child is drawn over the room";
+                if (film.Visible < 0.999f) return $"the room's film is not up ({film.Visible:0.000})";
+                return null;
+            }
+            yield return Cycle("at home", AtHome);
+            yield return Tap(kb.sKey);
+            for (float k = 0f; k < 30f && home.State != HomeArch.Stage.Street; k += Time.unscaledDeltaTime) yield return null;
+            Assert.That(home.State, Is.EqualTo(HomeArch.Stage.Street), "S brought them back to the street");
+            yield return Frames(30);
+            var back = InStreet(); if (back != null) found.Add("back in the street: " + back);
+            Assert.That(found, Is.Empty, string.Join("\n", found));
+        }
+
+        /// <summary>Everything the street draws: under its three planes and its effects' roots (the view's own list is not
+        /// what is tested).</summary>
+        static List<Renderer> StreetRenderers(VistaOverlookZone vista)
+        {
+            var list = new List<Renderer>();
+            foreach (var pl in Object.FindObjectsByType<ParallaxLayer>())
+                if (pl.name == "Plane L3" || pl.name == "Plane L4" || pl.name == "Plane L5") list.AddRange(pl.GetComponentsInChildren<Renderer>(true));
+            foreach (var t in Object.FindObjectsByType<Transform>())
+                if (t.parent == null && System.Array.IndexOf(vista.StreetEffects, t.name) >= 0) list.AddRange(t.GetComponentsInChildren<Renderer>(true));
+            return list;
+        }
+
+        /// <summary>On the parapet: no street renderer drawn (enabled, unheld, in an active object); the children and the
+        /// parapet's own painting drawn. What is wrong is added to <paramref name="found"/>.</summary>
+        static void OnlyTheParapet(List<Renderer> street, PlatformerController ishia, PlatformerController kai, VistaOverlookZone vista, string when, List<string> found)
+        {
+            Assert.That(vista.OnParapet, Is.True, $"{when}: still on the parapet");
+            var drawn = new List<string>();
+            foreach (var r in street) if (RenderHolds.Drawn(r)) drawn.Add(r.name);
+            if (drawn.Count > 0) found.Add($"{when}: {drawn.Count} of the street's renderers drawn over the parapet ({string.Join(", ", drawn.GetRange(0, Mathf.Min(8, drawn.Count)))})");
+            foreach (var kid in new[] { ishia, kai })
+            {
+                var sr = kid.Visual != null ? kid.Visual.GetComponent<SpriteRenderer>() : null;
+                if (!(sr != null && RenderHolds.Drawn(sr))) found.Add($"{when}: {kid.name} is not drawn on the terrace");
+            }
+            bool painting = false;
+            if (vista.Parapet != null) foreach (var r in vista.Parapet.GetComponentsInChildren<Renderer>()) painting |= RenderHolds.Drawn(r);
+            if (!painting) found.Add($"{when}: the parapet's painting is not drawn");
+        }
+
         /// <summary>(29 Nov 2026) W under the laundry arch takes both children home: they go in over the sill, are drawn
         /// behind the arch's stone, and are gone (drawings, scarf and shadows), nobody laughing at the empty street; S
         /// brings them back out, drawn in front of the street again, standing apart, the input theirs again.</summary>
