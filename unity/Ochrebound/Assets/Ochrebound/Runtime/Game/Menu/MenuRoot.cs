@@ -88,7 +88,7 @@ namespace Ochrebound.Game.Menu
         // Contextual Drift (MenuUi.Drift): the title's words, the Story leaf and the pause each come and go element by element
         readonly Drift titleDrift = new Drift(), storyDrift = new Drift(), pauseDrift = new Drift();
         CanvasGroup storyGroup; WordList storyWords;
-        TextMeshProUGUI placesLine, keptLine, pauseFoot; float keptT = -99f;
+        TextMeshProUGUI keptLine; float keptT = -99f;
         RectTransform titleRt, creedRt, ruleRt;
         float veilTarget, t;
         bool padStick;
@@ -218,20 +218,6 @@ namespace Ochrebound.Game.Menu
         void OnSettingsDomains(Ochrebound.Core.Settings.SettingsDomain d)
         {
             if ((d & Ochrebound.Core.Settings.SettingsDomain.Hud) != 0) ApplyUiScale();
-            if ((d & Ochrebound.Core.Settings.SettingsDomain.Controls) != 0) RefreshControlLabels();
-        }
-
-        void RefreshControlLabels()
-        {
-            string h = GameControls.KeyShort("hour"), r = GameControls.KeyShort("rest"), c = GameControls.KeyShort("beckon"),
-                   v = GameControls.KeyShort("viewfinder"), l = GameControls.KeyShort("ledger"), p = GameControls.KeyShort("postcard");
-            if (pauseFoot != null) pauseFoot.text = $"{h} Light  \u00B7  {r} Rest  \u00B7  {c} Beckon  \u00B7  {v} Frame  \u00B7  {l} Ledger";
-            if (pauseWords != null && pauseWords.Items.Count >= 4)
-            {
-                pauseWords.Items[1].Note = $"Places walked and quiet notes from the street ({l})";
-                pauseWords.Items[2].Note = $"Compose a clean frame, freeze the air, or shift the light ({v})";
-                pauseWords.Items[3].Note = $"A clean picture of this view, saved for you ({p})";
-            }
         }
 
         void OnApplicationFocus(bool hasFocus) { if (!hasFocus) { options?.CancelListen(); repV.Reset(); repH.Reset(); padStick = false; } }
@@ -239,7 +225,7 @@ namespace Ochrebound.Game.Menu
 
         void ApplyUiScale()
         {
-            float k = Mathf.Clamp(SettingsService.Current.UiScale, 0.9f, 1.3f);
+            float k = Mathf.Clamp(SettingsService.Current.UiScale, 0.9f, Mathf.Min(1.24f, (float)Screen.width / Screen.height * 1080 / 1300));
             scaler.referenceResolution = new Vector2(1920f / k, 1080f / k);
         }
 
@@ -377,10 +363,10 @@ namespace Ochrebound.Game.Menu
             blockGroup = block.gameObject.AddComponent<CanvasGroup>();
             // the bookplate's credit (owner, 29 Nov 2026), above the engraved mark: IBRAHIM SULTAN in spaced capitals, then
             // "presents" in walnut italic (the page's #presents); the mark itself keeps its place
-            var by = MenuUi.Text(block, "Ibrahim Sultan", Serif, TypeRole.Label, Ink.A(IronGall, 0.8f), TextAlignmentOptions.TopLeft);
+            var by = MenuUi.Text(block, "Ibrahim Sultan", Serif, TypeRole.Label, IronGall, TextAlignmentOptions.TopLeft);
             by.text = "IBRAHIM SULTAN"; by.characterSpacing = 36f;
             MenuUi.At((RectTransform)by.transform, new Vector2(0, 1), new Vector2(2f, -44f), new Vector2(900f, 26f));
-            var presents = MenuUi.Text(block, "presents", Italic, TypeRole.Body, Ink.A(Walnut, 0.86f), TextAlignmentOptions.TopLeft);
+            var presents = MenuUi.Text(block, "presents", Italic, TypeRole.Body, Walnut, TextAlignmentOptions.TopLeft);
             presents.text = "presents"; presents.characterSpacing = 4f;
             MenuUi.At((RectTransform)presents.transform, new Vector2(0, 1), new Vector2(3f, -72f), new Vector2(900f, 30f));
             // everything above the drawing's aqueduct (its left end sits ~58 % down, ~22 % in): measured on the live page
@@ -403,17 +389,17 @@ namespace Ochrebound.Game.Menu
             creed.text = "To the world, for the world."; creed.characterSpacing = 8f;
             MenuUi.At((RectTransform)creed.transform, new Vector2(0, 1), new Vector2(4f, -218f), new Vector2(900f, 40f));
             creedRt = (RectTransform)creed.transform;
-            var rule = MenuUi.Raw(block, "Rubric rule", Ink.Hairline(), Ink.A(Ink.Rubric, 0.7f));
+            var rule = MenuUi.Raw(block, "Rubric rule", Ink.Hairline(), Color.clear);
             MenuUi.At((RectTransform)rule.transform, new Vector2(0, 1), new Vector2(4f, -264f), new Vector2(118f, 7f));
             ruleRt = (RectTransform)rule.transform;
-            titleWords = new WordList(block, style, TypeRole.Body, 52f) { Rest = Ink.A(Walnut, 0.95f), Chosen = IronGall, Spacing = 12f };
-            titleWords.Note = MenuUi.Text(block, "Note", Italic, TypeRole.Body, Ink.A(Walnut, 0.9f), TextAlignmentOptions.TopLeft);
+            titleWords = new WordList(block, style, TypeRole.Body, 52f) { Rest = IronGall, Chosen = IronGall, Spacing = 12f };
+            titleWords.Note = MenuUi.Text(block, "Note", Italic, TypeRole.Body, Walnut, TextAlignmentOptions.TopLeft);
             // 10 Dec 2026: STORY's leaf begins Chapter 1 (the street, then straight down the hatch to the Listening Desk);
             // WANDER is still the way in through the opening teaser, and reaches the same hatch by reading the street.
             // The chronicle's code stays for Act I's launch (StoryChronicle, Choose(PlayMode.Story ...)).
-            titleWords.Add("Story", "Chapter 1: The Desk wakes", OpenStory);
-            titleWords.Add("Wander", "Walk the sunlit quarter at your own pace", () => Choose(PlayMode.Wander, false, false, true));
-            titleWords.Add("Soundtrack", "The Sound Folio: every piece, and the machine that plays it", () => OpenFolio(Page.Title));
+            titleWords.Add("Story", "Follow Comma down the hatch.", OpenStory);
+            titleWords.Add("Wander", "Explore the Old Quarter.", () => Choose(PlayMode.Wander, false, false, true));
+            titleWords.Add("Soundtrack", "Listen to the score.", () => OpenFolio(Page.Title));
             titleWords.Add("Options", "Picture, sound and controls", () => OpenOptions(Page.Title));
 #if !UNITY_WEBGL
             titleWords.Add("Quit", "Close Ochrebound", Quit);
@@ -436,41 +422,30 @@ namespace Ochrebound.Game.Menu
         {
             var root = MenuUi.Stretch(MenuUi.Rect("Pause", canvasRt));
             pauseGroup = MenuUi.Group(root);
-            var wash = (RectTransform)MenuUi.Raw(root, "Paper", Ink.WashLeft(), Ink.A(PaperTone, 0.9f)).transform;
-            wash.anchorMin = Vector2.zero; wash.anchorMax = new Vector2(0.55f, 1f); wash.offsetMin = wash.offsetMax = Vector2.zero;
+            var wash = (RectTransform)MenuUi.Raw(root, "Paper", Ink.WashLeft(), PaperTone).transform;
+            wash.anchorMin = Vector2.zero; wash.anchorMax = new Vector2(0.72f, 1f); wash.offsetMin = wash.offsetMax = Vector2.zero;
             var pb = MenuUi.Rect("Words block", root);
             pb.anchorMin = pb.anchorMax = new Vector2(0.115f, 1f); pb.pivot = new Vector2(0f, 1f); pb.anchoredPosition = Vector2.zero; pb.sizeDelta = new Vector2(900f, 1080f);
             var head = MenuUi.Text(pb, "Paused", Italic, TypeRole.Heading, IronGall, TextAlignmentOptions.TopLeft);
             head.text = "Paused";
             MenuUi.At((RectTransform)head.transform, new Vector2(0, 1), new Vector2(0f, -224f), new Vector2(600f, 60f));
             var rule = MenuUi.Raw(pb, "Rubric rule", Ink.Hairline(), Ink.A(Ink.Rubric, 0.7f));
-            MenuUi.At((RectTransform)rule.transform, new Vector2(0, 1), new Vector2(2f, -300f), new Vector2(110f, 7f));
-            pauseWords = new WordList(pb, style, TypeRole.Body, 52f) { Rest = Ink.A(Walnut, 0.95f), Chosen = IronGall, Spacing = 12f };
-            pauseWords.Note = MenuUi.Text(pb, "Note", Italic, TypeRole.Body, Ink.A(Walnut, 0.9f), TextAlignmentOptions.TopLeft);
-            pauseWords.Add("Resume", "Back to the street", Resume);
-            pauseWords.Add("Field Ledger", "Places walked and quiet notes from the street (L)", () => OpenLedger(Page.Pause));
-            pauseWords.Add("Frame a Postcard", "Compose a clean frame, freeze the air, or shift the light (V)", OpenViewfinderFromPause);
-            pauseWords.Add("Keep a Postcard", "A clean picture of this view, saved for you (P)", KeepPostcard);
-            pauseWords.Add("Options", "Picture, sound and controls", () => OpenOptions(Page.Pause));
-            pauseWords.Add("Main menu", "Back to the title page", ToTitle);
+            MenuUi.At((RectTransform)rule.transform, new Vector2(0, 1), new Vector2(0f, -288f), new Vector2(110f, 7f));
+            pauseWords = new WordList(pb, style, TypeRole.Body, 52f) { Rest = IronGall, Chosen = IronGall, Spacing = 12f };
+            pauseWords.Add("Resume", null, Resume);
+            pauseWords.Add("Field Ledger", null, () => OpenLedger(Page.Pause));
+            pauseWords.Add("Open viewfinder", null, OpenViewfinderFromPause);
+            pauseWords.Add("Save a postcard", null, KeepPostcard);
+            pauseWords.Add("Options", null, () => OpenOptions(Page.Pause));
+            pauseWords.Add("Main menu", null, ToTitle);
 #if !UNITY_WEBGL
-            pauseWords.Add("Quit", "Close Ochrebound", Quit);
+            pauseWords.Add("Quit", null, Quit);
 #endif
-            // a small tally of the places the children have walked into (PlaceLedger) and notes witnessed (FieldLedger)
-            placesLine = MenuUi.Text(pb, "Places walked", Italic, TypeRole.Secondary, Ink.A(Walnut, 0.85f), TextAlignmentOptions.TopLeft);
-            MenuUi.At((RectTransform)placesLine.transform, new Vector2(0, 1), new Vector2(4f, -314f), new Vector2(760f, 30f));
             keptLine = MenuUi.Text(pb, "Postcard kept", Italic, TypeRole.Secondary, Ink.A(Walnut, 0f), TextAlignmentOptions.TopLeft);
             keptLine.textWrappingMode = TextWrappingModes.Normal;
-            MenuUi.At((RectTransform)keptLine.transform, new Vector2(0, 1), new Vector2(4f, -812f), new Vector2(760f, 60f));
-            pauseFoot = MenuUi.Text(pb, "Quiet keys", Italic, TypeRole.Secondary, Ink.A(Walnut, 0.78f), TextAlignmentOptions.BottomLeft);
-            pauseFoot.characterSpacing = 1.6f;
-            RefreshControlLabels();
-            var fr = (RectTransform)pauseFoot.transform;
-            fr.anchorMin = fr.anchorMax = fr.pivot = new Vector2(0f, 0f);
-            fr.anchoredPosition = new Vector2(4f, 52f); fr.sizeDelta = new Vector2(680f, 26f);
-            pauseDrift.Add((RectTransform)pauseWords.Note.transform, () => 0f).Add(fr, () => 0.4f);
+            MenuUi.At((RectTransform)keptLine.transform, new Vector2(0, 1), new Vector2(0f, -732f), new Vector2(760f, 60f));
             for (int i = 0; i < pauseWords.Items.Count; i++) { int k = i; pauseDrift.Add(pauseWords.Items[i].Row, () => 1f + (pauseWords.Sel == k ? 0.5f : 0f) + k * 0.01f); }
-            pauseDrift.Add((RectTransform)placesLine.transform, () => 2.5f).Add((RectTransform)rule.transform, () => 3f).Add((RectTransform)head.transform, () => 4f);
+            pauseDrift.Add((RectTransform)rule.transform, () => 3f).Add((RectTransform)head.transform, () => 4f);
             pauseDrift.Snap(false);
         }
 
@@ -495,8 +470,8 @@ namespace Ochrebound.Game.Menu
             body.text = "The Desk wakes. Comma has gone down a hatch under the Presshouse, and something down there answers when you write.";
             body.textWrappingMode = TextWrappingModes.Normal; body.lineSpacing = 6f;
             MenuUi.At((RectTransform)body.transform, new Vector2(0, 1), new Vector2(4f, -240f), new Vector2(760f, 92f));
-            storyWords = new WordList(sb, style, TypeRole.Body, 52f) { Rest = Ink.A(Walnut, 0.95f), Chosen = IronGall, Spacing = 12f };
-            storyWords.Note = MenuUi.Text(sb, "Note", Italic, TypeRole.Body, Ink.A(Walnut, 0.9f), TextAlignmentOptions.TopLeft);
+            storyWords = new WordList(sb, style, TypeRole.Body, 52f) { Rest = IronGall, Chosen = IronGall, Spacing = 12f };
+            storyWords.Note = MenuUi.Text(sb, "Note", Italic, TypeRole.Body, Walnut, TextAlignmentOptions.TopLeft);
             chapterWord = storyWords.Add("Begin", "Down the hatch under the Presshouse, where the Listening Desk waits", BeginChapter);
             storyWords.Add("Back", "Return to the title page (Esc)", CloseStory);
             storyWords.Layout(4f, -380f);
@@ -562,7 +537,6 @@ namespace Ochrebound.Game.Menu
             menuOverWorld = overWorld;
             if (overWorld && StreetMusic.Instance != null) StreetMusic.Instance.Hold(true);
             page = Page.Title;
-            titleWords.Layout(4f, -300f);
             titleWords.Sel = 1;                                               // WANDER, the way in (STORY goes straight to Chapter 1)
             titleWords.Layout(4f, -300f);
             titleDrift.Set(true, 0.05f);
@@ -731,8 +705,8 @@ namespace Ochrebound.Game.Menu
             else
             {
                 page = Page.Pause;
-                pauseWords.Layout(4f, -356f); pauseWords.Sel = 0;
-                placesLine.text = FieldLedger.CombinedTally;
+                pauseWords.Layout(0f, -324f); pauseWords.Sel = 0;
+
                 keptLine.color = Ink.A(Walnut, 0f); keptT = -99f;
                 pauseDrift.Set(true, 0.08f);
             }
@@ -765,7 +739,7 @@ namespace Ochrebound.Game.Menu
         void PostcardKept(string where)
         {
             keptT = t;
-            keptLine.text = where != null ? "Postcard kept  \u00B7  " + where : "The postcard could not be kept on this machine.";
+            keptLine.text = where != null ? "Postcard saved." : "This device could not save the postcard.";
         }
 
         void ClearFrozen()
@@ -841,7 +815,7 @@ namespace Ochrebound.Game.Menu
             if (ledgerFrom == Page.Pause)
             {
                 page = Page.Pause;
-                placesLine.text = FieldLedger.CombinedTally;
+
                 pauseDrift.Set(true, 0.1f);
             }
             else Resume();

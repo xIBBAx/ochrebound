@@ -232,7 +232,7 @@ namespace Ochrebound.Game
                 footer = Line("Footer", ui, 1.05f, TextAlignmentOptions.Center, Width, 0.5f, InkPalette.Soft);
                 version = Line("Version", ui, 1.0f, TextAlignmentOptions.Center, Width, 0.5f, InkPalette.Soft);
                 marker = Line("Marker", Text, 1.6f, TextAlignmentOptions.MidlineLeft, 0.3f, 0f, InkPalette.Ink);
-                marker.text = "—";
+                marker.text = "·";
             }
             while (labels.Count < rows.Count)
             {
