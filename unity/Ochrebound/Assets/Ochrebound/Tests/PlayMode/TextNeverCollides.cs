@@ -422,6 +422,7 @@ namespace Ochrebound.Tests
                 yield return viewport.Set(size.w, size.h);
                 yield return Still("home-key", Sample);
             }
+            home.gameObject.SetActive(false);   // like the card and the film: its key slip would sit over the next test's Desk
             Finish("extras");
         }
 
