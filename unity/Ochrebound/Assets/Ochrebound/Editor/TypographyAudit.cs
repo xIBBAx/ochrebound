@@ -5,6 +5,7 @@ using System.Linq;
 using Ochrebound.Core.Progress;
 using Ochrebound.Game;
 using Ochrebound.Game.World;
+using Ochrebound.Game.Menu;
 using TMPro;
 using UnityEditor;
 using UnityEditor.SceneManagement;
@@ -27,23 +28,49 @@ namespace Ochrebound.EditorTools
         [Serializable] class Row
         {
             public string scene, path, font, text, backingFrom, role = "";
-            public float fontSize, em1080, em720, alpha, overflow, lines;
+            public float fontSize, em1080, em720, alpha, overflow, lines, addedStrokeEm;
             public float[] color, backing;
             public bool anchored, decal, onPaper, fitsPaper = true;
             public string missing = "", note = "";
             public float[] safeMinMax;
             public float[] bounds;       // world x0, y0, x1, y1 of the drawn text   // worst viewport x0, x1, y0, y1 over the tested aspects (camera-held only)
         }
-        [Serializable] class Report { public List<Row> rows = new List<Row>(); }
+        [Serializable] class Capture
+        {
+            public string file, sha256;
+            public int states;
+        }
+        [Serializable] class Report
+        {
+            public List<Row> rows = new List<Row>();
+            public List<Capture> runtime = new List<Capture>();
+        }
+
+        // The live pages are constructed in Play Mode. Record exactly the per-glyph data the
+        // editor measured, without materialising all of the character rectangles a second time.
+        static Capture ReadCapture(string suite)
+        {
+            var name = suite + "-glyphs.jsonl";
+            var path = Path.Combine(Application.dataPath, "../Logs", name);
+            int states = File.ReadLines(path).Count();
+            var result = File.ReadLines(Path.Combine(Application.dataPath, "../Logs", suite + "-checks.txt")).First();
+            if (states == 0 || result != $"{states} measurements, 0 failures")
+                throw new InvalidDataException($"Run TextNeverCollides first. {suite} recorded {result}");
+            using (var sha = System.Security.Cryptography.SHA256.Create())
+            using (var data = File.OpenRead(path))
+                return new Capture { file = name, states = states, sha256 = BitConverter.ToString(sha.ComputeHash(data)).Replace("-", "").ToLowerInvariant() };
+        }
 
         static readonly Dictionary<string, Texture2D> texCache = new Dictionary<string, Texture2D>();
 
         public static void Run()
         {
             var rep = new Report();
-            foreach (var sc in EditorBuildSettings.scenes.Where(s => s.enabled))
+            foreach (var suite in new[] { "desk", "pages", "calm", "extras" }) rep.runtime.Add(ReadCapture(suite));
+            // Explicit allow-list. The historical build settings are not the WebGL player.
+            foreach (var sc in new[] { HeroFrameBuilder.ScenePath, SelectSceneBuilder.ScenePath, GateRoomBuilder.ScenePath })
             {
-                var scene = EditorSceneManager.OpenScene(sc.path, OpenSceneMode.Single);
+                var scene = EditorSceneManager.OpenScene(sc, OpenSceneMode.Single);
                 var cam = UnityEngine.Object.FindObjectsByType<Camera>(FindObjectsInactive.Include, FindObjectsSortMode.None)
                           .OrderByDescending(c => c.CompareTag("MainCamera")).FirstOrDefault();
                 if (cam == null) continue;
@@ -53,6 +80,11 @@ namespace Ochrebound.EditorTools
                 Color lightMul = light != null ? light.color * light.intensity : Color.white;
                 // everything visible for measuring (the scene is never saved)
                 foreach (var go in scene.GetRootGameObjects()) foreach (var t in go.GetComponentsInChildren<Transform>(true)) t.gameObject.SetActive(true);
+                if (sc == SelectSceneBuilder.ScenePath)
+                    UnityEngine.Object.FindAnyObjectByType<CharacterSelect>().PrepareType();
+                else if (sc == GateRoomBuilder.ScenePath)
+                    foreach (var text in UnityEngine.Object.FindObjectsByType<TextMeshPro>(FindObjectsInactive.Include))
+                        TypeScale.World(text);
                 var pauses = UnityEngine.Object.FindObjectsByType<PauseMenu>(FindObjectsInactive.Include, FindObjectsSortMode.None);
                 foreach (var pm in pauses) pm.Show(PauseMenu.Page.Main);
                 // runtime-built text, with its real content: Ishia's, then Kai's
@@ -65,8 +97,8 @@ namespace Ochrebound.EditorTools
                     foreach (var at in atelierRows) at.Render(c, p.State, who);
                     foreach (var ip in inspects) if (ip.Line != null) ip.Line.text = InspectPoint.LineFor(ip.Id, who);
                     var lane = UnityEngine.Object.FindObjectsByType<StoryLane>(FindObjectsInactive.Include, FindObjectsSortMode.None).FirstOrDefault();
-                    if (who == "ishia") Measure(rep, sc.path, cam, ortho, lightMul, "", t => t.GetComponentInParent<StoryLane>() == null);
-                    else Measure(rep, sc.path, cam, ortho, lightMul, "kai",
+                    if (who == "ishia") Measure(rep, sc, cam, ortho, lightMul, "", t => t.GetComponentInParent<StoryLane>() == null);
+                    else Measure(rep, sc, cam, ortho, lightMul, "kai",
                                  t => t.GetComponentInParent<Atelier>() != null || (t.name == "Line" && t.GetComponentInParent<InspectPoint>() != null));
                     // every inspect line as it is really read: in the story lane, slip fitted, footnote on the Pillars
                     if (lane != null)
@@ -74,18 +106,18 @@ namespace Ochrebound.EditorTools
                         {
                             bool pillar = id.EndsWith("_door") || id.EndsWith("_shutter");
                             lane.Show(lane, InspectPoint.LineFor(id, who), pillar ? InspectPoint.IndependenceNote : null);
-                            Measure(rep, sc.path, cam, ortho, lightMul, $"lane:{who}:{id}", t => t.GetComponentInParent<StoryLane>() != null);
+                            Measure(rep, sc, cam, ortho, lightMul, $"lane:{who}:{id}", t => t.GetComponentInParent<StoryLane>() != null);
                         }
                 }
                 foreach (var page in new[] { PauseMenu.Page.Settings, PauseMenu.Page.Controls })
                 {
                     foreach (var pm in pauses) pm.Show(page);
-                    Measure(rep, sc.path, cam, ortho, lightMul, "pause:" + page, t => t.GetComponentInParent<PauseMenu>() != null);
+                    Measure(rep, sc, cam, ortho, lightMul, "pause:" + page, t => t.GetComponentInParent<PauseMenu>() != null);
                 }
             }
             var outPath = Path.GetFullPath(Path.Combine(Application.dataPath, "../Logs/type_audit.json"));
             File.WriteAllText(outPath, JsonUtility.ToJson(rep, true));
-            Debug.Log($"Ochrebound type audit: {rep.rows.Count} texts -> {outPath}");
+            Debug.Log($"Ochrebound type audit: {rep.rows.Count} scene texts and {rep.runtime.Sum(r => r.states)} runtime frames -> {outPath}");
         }
 
         static void Measure(Report rep, string scenePath, Camera cam, float ortho, Color lightMul, string tag, Func<TextMeshPro, bool> which)
@@ -97,6 +129,13 @@ namespace Ochrebound.EditorTools
                 t.ForceMeshUpdate(true, true);
                 var row = new Row { scene = scenePath, path = PathOf(t.transform), font = FontFile(t.font), text = t.GetParsedText(), fontSize = t.fontSize };
                 row.role = tag;
+                // TMP_SDF.shader shifts the threshold on both sides by
+                // FaceDilate * ScaleRatioA * GradientScale / 2 atlas pixels.
+                var mat = t.fontSharedMaterial;
+                if (mat != null && mat.HasProperty(ShaderUtilities.ID_FaceDilate))
+                    row.addedStrokeEm = mat.GetFloat(ShaderUtilities.ID_FaceDilate)
+                        * mat.GetFloat(ShaderUtilities.ID_ScaleRatio_A) * mat.GetFloat(ShaderUtilities.ID_GradientScale)
+                        / Mathf.Max(1, t.font.faceInfo.pointSize);
                 float emWorld = t.fontSize * 0.1f * Mathf.Abs(t.transform.lossyScale.y);
                 row.em1080 = emWorld * 1080f / (2f * ortho);
                 row.em720 = emWorld * 720f / (2f * ortho);

@@ -1,6 +1,6 @@
 """Typography gates for Ochrebound, from measurements only (no captures).
 
-    tools/unity.sh typeaudit        # Unity: measures every text in every scene -> unity/Ochrebound/Logs/type_audit.json
+    Run TextNeverCollides in the GUI, then tools/unity.sh typeaudit to join the runtime and scene measurements.
     ~/.venvs/ochrebound/bin/python -I tools/qa/type_check.py [--out captures/qa/type_report]
 
 Gates (each text the game draws; diegetic decals such as the rubber stamp are reported, not gated):
@@ -107,12 +107,92 @@ def plate_hairline(png):
     return float(np.percentile(w, 5)) if len(w) else 0.0
 
 
+def rect(r):
+    return r["x"], r["y"], r["x"] + r["width"], r["y"] + r["height"]
+
+
+def overlaps(a, b):
+    return a[2] > b[0] and a[0] < b[2] and a[1] < b[3] and a[3] > b[1]
+
+
+def collisions(blocks):
+    """Reject intersecting ink, not adjacent boxes with shared leading or padding."""
+    seen = []
+    for block in blocks:
+        glyphs = [rect(g) for g in block["ink"]]
+        xs, ys, xe, ye = zip(*glyphs)
+        box = min(xs), min(ys), max(xe), max(ye)
+        for name, bounds, letters in seen:
+            if overlaps(box, bounds) and any(overlaps(a, b) for a in glyphs for b in letters):
+                yield name + " / " + block["name"]
+        seen.append((block["name"], box, glyphs))
+
+
+def runtime_checks(audit_path, captures, metrics, ok, fail):
+    """Recompute from the GUI editor's glyphs. Reject truncated, stale or incomplete suites."""
+    import hashlib
+
+    expected = {(1280,720), (1920,1080), (2560,1440), (1440,1080), (2560,1080)}
+    required = {name + "-glyphs.jsonl" for name in ("desk", "pages", "calm", "extras")}
+    if required != {item["file"] for item in captures}:
+        raise SystemExit("Run TextNeverCollides in the GUI and export typeaudit first.")
+    count = 0
+    for capture in captures:
+        file = audit_path.with_name(capture["file"])
+        digest = hashlib.sha256()
+        resolutions = set()
+        reviews = set()
+        with file.open("rb") as frames:
+            for number, line in enumerate(frames, 1):
+                digest.update(line)
+                frame = json.loads(line)
+                w, h = frame["width"], frame["height"]
+                resolutions.add((w, h))
+                state, blocks = frame["state"], frame["blocks"]
+                where = f"{file.stem}:{number} {state} {w}x{h}"
+                count += len(blocks)
+                sizes = sorted({round(b["size"], 3) for b in blocks})
+                conflicts = list(collisions(blocks))
+                (ok if not conflicts else fail)(where, "collide", conflicts, "disjoint glyphs")
+                (ok if 0 < len(sizes) <= 4 else fail)(where, "sizes", sizes, "1 to 4 sizes")
+                outside, small, faces = [], [], set()
+                for block in blocks:
+                    l, bottom, r, top = rect(block["paper"])
+                    if any(x < max(l, 0) - .001 or y < max(bottom, 0) - .001 or
+                           xx > min(w, r) + .001 or yy > min(h, top) + .001
+                           for x, y, xx, yy in map(rect, block["ink"])):
+                        outside.append(block["name"])
+                    font = block["font"].removesuffix(" SDF")
+                    if font not in {"CormorantGaramond-SemiBold", "CormorantGaramond-SemiBoldItalic"}:
+                        faces.add(font)
+                        continue
+                    if font not in metrics:
+                        metrics[font] = type_eval.measure(font_file(font))
+                    body = block["em"] * metrics[font]["body"] * 1080 / h
+                    if body < 18 - .001:
+                        small.append([block["name"], round(body, 2)])
+                (fail if faces else ok)(where, "family", sorted(faces), "only the two Cormorant masters")
+                (fail if outside else ok)(where, "fits_paper", outside, "inside sheet and viewport")
+                (fail if small else ok)(where, "size", small, "18px at 1080p, 12px at 720p")
+                if "Review" in state and state.startswith("desk-"):
+                    reviews.add((w, h, state.split("-")[1],state.split("-")[-1]))
+        if number != capture["states"] or digest.hexdigest() != capture["sha256"]:
+            raise SystemExit(f"{file.name} changed since the editor export")
+        (ok if resolutions == expected else fail)(file.name, "coverage", sorted(resolutions), "all five resolutions")
+        if file.name == "desk-glyphs.jsonl":
+            missing = sorted((w,h,str(ch),calm) for w,h in expected for ch in range(1,6)
+                             for calm in ("True","False") if (w,h,str(ch),calm) not in reviews)
+            (fail if missing else ok)(file.name, "reviews", missing, "every lesson in both motion modes")
+    return count
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--audit", default=str(ROOT / "unity/Ochrebound/Logs/type_audit.json"))
     ap.add_argument("--out", default=str(ROOT / "captures/qa/type_report"))
     a = ap.parse_args()
-    rows = json.loads(Path(a.audit).read_text())["rows"]
+    audit = json.loads(Path(a.audit).read_text())
+    rows = audit["rows"]
     metrics, findings = {}, []
 
     def fail(where, check, value, limit):
@@ -121,6 +201,7 @@ def main():
     def ok(where, check, value, limit):
         findings.append({"where": where, "check": check, "value": value, "limit": limit, "pass": True})
 
+    count = runtime_checks(Path(a.audit), audit.get("runtime", []), metrics, ok, fail)
     report = []
     for r in rows:
         f = r["font"]
@@ -132,7 +213,7 @@ def main():
         display = f.startswith("Cormorant")
         body1080 = m["body"] * r["em1080"] if m else 0
         body720 = m["body"] * r["em720"] if m else 0
-        hair720 = m["hairline"] * r["em720"] if m else 0
+        hair720 = (m["hairline"] + r.get("addedStrokeEm", 0)) * r["em720"] if m else 0
         fg = over(r["color"], r["backing"], r["alpha"])
         cr = contrast(fg, r["backing"])
         need = 3.0 if display else 4.5
@@ -193,7 +274,7 @@ def main():
     out.parent.mkdir(parents=True, exist_ok=True)
     out.with_suffix(".json").write_text(json.dumps({"fonts": metrics, "texts": report, "findings": findings}, indent=1, ensure_ascii=False))
     fails = [f for f in findings if not f["pass"]]
-    print(f"{len(findings) - len(fails)}/{len(findings)} type checks pass ({len(rows)} texts measured)")
+    print(f"{len(findings) - len(fails)}/{len(findings)} type checks pass ({len(rows)} scene texts and {count} runtime blocks)")
     for f in fails:
         print("FAIL", f["check"], f["where"], f["value"], f["limit"])
     sys.exit(1 if fails else 0)
