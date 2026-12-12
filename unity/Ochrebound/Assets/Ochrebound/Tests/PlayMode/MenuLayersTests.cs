@@ -364,7 +364,7 @@ namespace Ochrebound.Tests
                     for (int row = 0; row < 14 && Options.Zone == FocusZone.Rows; row++)
                     {
                         string label = Options.RowRect(Options.FocusedRow).name;
-                        if (leaf < 2 && label != "Hour of Day" && label != "Window")
+                        if (leaf < 2 && label != "Hour of day" && label != "Window")
                         {   // every setting stepped one way and back, quickly, the way a restless hand does
                             yield return Tap(kb.leftArrowKey); yield return Tap(kb.rightArrowKey);
                         }

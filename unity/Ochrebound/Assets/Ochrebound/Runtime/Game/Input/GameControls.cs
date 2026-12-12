@@ -105,16 +105,16 @@ namespace Ochrebound.Game
                 new Row { Id = "left",       Label = "Walk left",       Note = "Walking only. Kai keeps close to Ishia.",                                              Action = Move,       Binding = 1, DefaultPath = "<Keyboard>/a",     AltPath = "<Keyboard>/leftArrow",  AltLabel = "\u2190", PadHint = "Stick" },
                 new Row { Id = "right",      Label = "Walk right",      Note = "Walking only. Kai keeps close to Ishia.",                                              Action = Move,       Binding = 2, DefaultPath = "<Keyboard>/d",     AltPath = "<Keyboard>/rightArrow", AltLabel = "\u2192", PadHint = "Stick" },
                 new Row { Id = "jump",       Label = "Jump",            Note = "A short hop over a step or a gap.",                                                    Action = Jump,       Binding = 0, DefaultPath = "<Keyboard>/space", PadHint = "pad" },
-                new Row { Id = "climb",      Label = "Climb / Enter",   Note = "Up a stair, through the arch, or into a path where one invites you.",                  Action = Climb,      Binding = 0, DefaultPath = "<Keyboard>/w",     AltPath = "<Keyboard>/upArrow",    AltLabel = "\u2191", PadHint = "D-pad" },
+                new Row { Id = "climb",      Label = "Climb or enter",   Note = "Up a stair, through the arch, or into a path where one invites you.",                  Action = Climb,      Binding = 0, DefaultPath = "<Keyboard>/w",     AltPath = "<Keyboard>/upArrow",    AltLabel = "\u2191", PadHint = "D-pad" },
                 new Row { Id = "descend",    Label = "Come down",       Note = "Step back down a stair or leave a room back to the street.",                           Action = Descend,    Binding = 0, DefaultPath = "<Keyboard>/s",     AltPath = "<Keyboard>/downArrow",  AltLabel = "\u2193", PadHint = "D-pad" },
-                new Row { Id = "interact",   Label = "Look, read",      Note = "Inspect a quiet mark, press stack or sealed stone.",                                   Action = Interact,   Binding = 0, DefaultPath = "<Keyboard>/e",     PadHint = "pad" },
+                new Row { Id = "interact",   Label = "Look or read",      Note = "Inspect a quiet mark, press stack or sealed stone.",                                   Action = Interact,   Binding = 0, DefaultPath = "<Keyboard>/e",     PadHint = "pad" },
                 new Row { Id = "stitch",     Label = "Stitch ahead",    Note = "Snap forward through the ochre seam in the direction you face.",                       Action = Stitch,     Binding = 0, DefaultPath = "<Keyboard>/q",     PadHint = "pad" },
-                new Row { Id = "rest",       Label = "Rest, gaze",      Note = "Pause to turn and look out over the quarter together.",                                Action = Rest,       Binding = 0, DefaultPath = "<Keyboard>/r" },
+                new Row { Id = "rest",       Label = "Rest or gaze",      Note = "Pause to turn and look out over the quarter together.",                                Action = Rest,       Binding = 0, DefaultPath = "<Keyboard>/r" },
                 new Row { Id = "beckon",     Label = "Beckon",          Note = "Call softly to birds, moths and Comma on the sheets.",                                 Action = Beckon,     Binding = 0, DefaultPath = "<Keyboard>/c" },
-                new Row { Id = "hour",       Label = "Hour of Day",     Note = "Cycle the sunlight over the quarter without breaking stride.",                         Action = Hour,       Binding = 0, DefaultPath = "<Keyboard>/h" },
+                new Row { Id = "hour",       Label = "Hour of day",     Note = "Cycle the sunlight over the quarter without breaking stride.",                         Action = Hour,       Binding = 0, DefaultPath = "<Keyboard>/h" },
                 new Row { Id = "viewfinder", Label = "Viewfinder",      Note = "Frame and compose a quiet picture of the street (Esc returns).",                       Action = Viewfinder, Binding = 0, DefaultPath = "<Keyboard>/v" },
-                new Row { Id = "ledger",     Label = "Field Ledger",    Note = "Open Ishia and Kai\u2019s street notebook of places walked and quiet notes.",          Action = Ledger,     Binding = 0, DefaultPath = "<Keyboard>/l",     AltPath = "<Keyboard>/tab",        AltLabel = "Tab" },
-                new Row { Id = "postcard",   Label = "Keep a Postcard", Note = "A clean picture of the view, saved for you.",                                          Action = Postcard,   Binding = 0, DefaultPath = "<Keyboard>/p",     PadHint = "pad" },
+                new Row { Id = "ledger",     Label = "Field ledger",    Note = "Open Ishia and Kai\u2019s street notebook of places walked and quiet notes.",          Action = Ledger,     Binding = 0, DefaultPath = "<Keyboard>/l",     AltPath = "<Keyboard>/tab",        AltLabel = "Tab" },
+                new Row { Id = "postcard",   Label = "Save a postcard", Note = "A clean picture of the view, saved for you.",                                          Action = Postcard,   Binding = 0, DefaultPath = "<Keyboard>/p",     PadHint = "pad" },
             };
 
             Map.Enable();
@@ -215,7 +215,7 @@ namespace Ochrebound.Game
             }
             if (IsOsShortcut(n))
             {
-                reason = "Shift and Num Lock are reserved by the system (Sticky and Toggle Keys). Choose another key.";
+                reason = "The system uses that key. Choose another.";
                 return true;
             }
             if (string.Equals(n, "<Keyboard>/capsLock", StringComparison.OrdinalIgnoreCase) || string.Equals(n, "<Keyboard>/scrollLock", StringComparison.OrdinalIgnoreCase))
