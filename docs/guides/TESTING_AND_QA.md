@@ -18,20 +18,21 @@ Every push to `main` and every pull request runs the `content` job in `.github/w
 The `unity` job in `.github/workflows/checks.yml` runs automatically when `UNITY_LICENSE`, `UNITY_EMAIL`, and `UNITY_PASSWORD` secrets are configured. Locally, run via `tools/unity.sh`:
 
 ```bash
-tools/unity.sh test edit   # EditMode suite (23 files, 173 tests)
+tools/unity.sh test edit   # EditMode suite (35 files, 290 tests)
 tools/unity.sh test play   # PlayMode suite (graphical Editor recommended for WaitForEndOfFrame tests)
 ```
 
 ### EditMode Coverage (`unity/Ochrebound/Assets/Ochrebound/Tests/EditMode/`)
 
 - **Engine-free Core:** `MovementTests`, `WallContactTests`, `WindAndClothTests`, `CameraFocusTests`, `HardwareTierTests`, `SettingsDomainTests`, `SettingsTests`, `ProgressionTests`, `EconomyInvariantTests`, `SaveHardeningTests`, `ArabicShaperTests`, `AtelierTests`, `CinemaTests`, `FilmCatalogTests`, `ParityTests`, `WorldStageTests`
-- **Controls, Night, and Rendering:** `ControlsRebindTests` (21 tests covering 13 play actions, atomic swaps, secondary arrow/Tab yielding, reserved-key rejection, JSON persistence), `NightModeTests` (lunar phase math, meteor shower calendar, luminous night shaders, empty night stalls, chroma-matted giant night loops, valley mist), `VistaWindowTests` (the High Parapet's 87 lit windows: each on a window of the painting, none in the sky behind its cut-out skyline), `StreetWindowTests` (the street's 20 lit windows: each on its panel's window with a dark opening for the shaped light, the panels read from the scene, the baked list in agreement, a household behind every lit window), `TownNightTests` (the quarter's night house by house: never all dark, one lamp out at a time, nobody in bed at nightfall on any day of the year, the bakers up before every dawn, the better lamps up later, the player's night playing its arc and holding, figures at the window never appearing inside the glass), `StitchHuskTests`, `CinemaPrintTests`, `FacadeReliefDataTests`, `DyeTests`, `FontCoverageTests`
+- **Controls, Night, and Rendering:** `ControlsRebindTests` (21 tests covering 13 play actions, atomic swaps, secondary arrow/Tab yielding, reserved-key rejection, JSON persistence), `NightModeTests` (lunar phase math, meteor shower calendar, luminous night shaders, empty night stalls, chroma-matted giant night loops, valley mist), `VistaWindowTests` (the High Parapet's 87 lit windows: each on a window of the painting, none in the sky behind its cut-out skyline), `StreetWindowTests` (the street's 20 lit windows: each on its panel's window with a dark opening for the shaped light, the panels read from the scene, the baked list in agreement, a household behind every lit window), `TownNightTests` (the quarter's night house by house: never all dark, one lamp out at a time, nobody in bed at nightfall on any day of the year, the bakers up before every dawn, the better lamps up later, the player's night playing its arc and holding, figures at the window never appearing inside the glass), `RenderHoldsTests` (a held renderer stays off the screen whatever its own switch does, holders compose, letting go switches nothing on), `StitchHuskTests`, `CinemaPrintTests`, `FacadeReliefDataTests`, `DyeTests`, `FontCoverageTests`
 
 ### PlayMode Coverage (`unity/Ochrebound/Assets/Ochrebound/Tests/PlayMode/`)
 
 - `StitchFrameTests`: Verifies `StitchStep` and `StitchInk` frame-0 teleport timing, husk capture, and zero-pop scarf carry (`5/5` tests).
-- `LiveStreetTests`: End-to-end Old Quarter street assertions (`40/40` tests), including `NightFallsOnTheWholeStreetAndTheDayComesBackWhole`, `EachSettingTouchesOnlyItsOwnDomain`, and `RebindingStitchKeyMovesStitchAndUpdatesGlyphs`.
-- `PlayerFacingTests` and `ThresholdEndingTests`: In-world interaction and ending checks.
+- `LiveStreetTests`: End-to-end Old Quarter street assertions (`45` tests), including `TheHighParapetHoldsTheStreetThroughEveryHourAndPicture`, `TheStreetAndHomeKeepTheirPictureThroughEveryHourAndQuality`, `NightFallsOnTheWholeStreetAndTheDayComesBackWhole`, `EachSettingTouchesOnlyItsOwnDomain`, and `RebindingStitchKeyMovesStitchAndUpdatesGlyphs`.
+- `MenuLayersTests` (`13`), `ChapterOneTests` (`9`), `SoundFolioTests` (`4`) and `TextNeverCollides` (`2`): the menus' layers and Back, Chapter 1 on a sandboxed story, the Sound Folio, and text that never overlaps at five screen sizes.
+- `PlayerFacingTests` and `ThresholdEndingTests`: load the earlier Sunlit Margin scene and are not part of the live game's gate.
 
 ## 3. Full Local Gate Script (`tools/verify_all.sh`)
 

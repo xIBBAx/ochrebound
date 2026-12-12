@@ -66,7 +66,7 @@ Close any interactive Unity Editor instance holding the project lock before runn
 
 ```bash
 tools/unity.sh setup        # Import art, rebuild scenes, apply project settings
-tools/unity.sh test edit    # Run Unity EditMode test suite (173 tests)
+tools/unity.sh test edit    # Run Unity EditMode test suite (290 tests)
 tools/unity.sh test play    # Run Unity PlayMode test suite
 tools/unity.sh build        # Build Windows Standalone player
 ```

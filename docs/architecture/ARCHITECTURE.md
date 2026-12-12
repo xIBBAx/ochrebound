@@ -48,10 +48,10 @@ All C# code under `unity/Ochrebound/Assets/Ochrebound/` is split into five expli
 | Assembly | Path | Engine Refs | Responsibility |
 | :--- | :--- | :--- | :--- |
 | `Ochrebound.Core` | `Runtime/Core/` | **None** (`noEngineReferences: true`) | `MovementModel`, `MovementTuning`, `WallContactModel`, `WindField`, `VerletRope`, `ClothMaterial`, `CameraFocusModel`, `QualityTiers`, `GameSettings`, `SettingsDomain`, `ArabicShaper`, `SaveStore`, `Economy`, `CinematicSession` |
-| `Ochrebound.Game` | `Runtime/Game/` | URP 2D, Input System, Cinemachine, Timeline, TMP, UI | Runtime behaviours: `PlatformerController`, `CharacterAnimationDriver`, `ScarfRibbon`, `StitchStep`, `StitchInk`, `GameControls`, `SettingsService`, `WebOptions`, `WebSync`, `PerformanceGovernor`, `TextureBudget`, `CinemaPrintFeature`, `OchreShadowSystem`, `World/*`, `Audio/*`, `Menu/*` |
+| `Ochrebound.Game` | `Runtime/Game/` | URP 2D, Input System, Cinemachine, Timeline, TMP, UI | Runtime behaviours: `PlatformerController`, `CharacterAnimationDriver`, `ScarfRibbon`, `StitchStep`, `StitchInk`, `GameControls`, `SettingsService`, `WebOptions`, `WebSync`, `PerformanceGovernor`, `TextureBudget`, `CinemaPrintFeature`, `OchreShadowSystem`, `RenderHolds`, `World/*`, `Audio/*`, `Menu/*` |
 | `Ochrebound.Editor` | `Editor/` | Editor-only (`Core` + `Game`) | Scene builders (`HeroFrameBuilder`, `HeroFrameLiving`, `NightBuilder`, `MenuBuilder`), art importers (`CharacterArtImporter`, `FacadeReliefImport`), `OchreboundBuild`, `WebShaderStripping`, `TypographyAudit` |
-| `Ochrebound.Tests.EditMode` | `Tests/EditMode/` | Editor-only | 23 test files (`173` tests) covering `Core` math, `NightMode`, `SettingsDomain`, `ControlsRebind`, `HardwareTier`, `Dye`, `FacadeReliefData`, and `FontCoverage` |
-| `Ochrebound.Tests.PlayMode` | `Tests/PlayMode/` | Runtime + Input TestFramework | `StitchFrameTests` (`5`), `LiveStreetTests` (`40`), `PlayerFacingTests`, and `ThresholdEndingTests` |
+| `Ochrebound.Tests.EditMode` | `Tests/EditMode/` | Editor-only | 35 test files (`290` tests) covering `Core` math, `NightMode`, `SettingsDomain`, `ControlsRebind`, `HardwareTier`, `RenderHolds`, `Dye`, `FacadeReliefData`, and `FontCoverage` |
+| `Ochrebound.Tests.PlayMode` | `Tests/PlayMode/` | Runtime + Input TestFramework | `LiveStreetTests` (`45`), `MenuLayersTests` (`13`), `ChapterOneTests` (`9`), `StitchFrameTests` (`5`), `SoundFolioTests` (`4`), `TextNeverCollides` (`2`); `PlayerFacingTests` and `ThresholdEndingTests` load the earlier Sunlit Margin scene and are not run |
 
 ## 3. Rendering Stack (URP 2D + HLSL)
 
@@ -89,6 +89,7 @@ flowchart TB
   - The child's real sprite is never hidden: `StitchInk` leaves a charcoal/ochre ink husk (`OchreStitchHusk.shader`) captured from the exact departing sheet page, snaps a crackling midpoint-displaced seam (`OchreStitchInk.shader`), and carries `ScarfRibbon` without velocity pops.
 - **No slide transitions:** The Title Folio uses a plain crossfade; pixel-dissolve page transitions were removed after review.
 - **High Parapet framing:** On the overlook terrace (`VistaOverlookZone.cs`), Ishia and Kai face away over the Basin (side-on only while walking); `border_clip_audit.py` enforces zero flat-cut giant silhouettes.
+- **High Parapet hold (`Rendering/RenderHolds.cs`):** while the parapet's painting stands in, the view holds the street's renderers off the screen through `Renderer.forceRenderingOff`, which only `RenderHolds` writes. The street's own systems keep switching `enabled` (the night's stalls, the porter's sacks, grass by tier) without ever drawing over the terrace, and letting go on the way down leaves each renderer as its owner set it. `StreetModel3D`'s tier hide is a hold of its own, so the two compose.
 
 ## 5. `SettingsDomain` Isolation and Bidirectional `GameControls`
 

@@ -53,11 +53,12 @@ Profiled against the live site on a GTX 1660 Ti laptop in Chrome. How each was d
 | Wait after the opening film | 30.8 s | 2.8 s | Raw `.wasm` streamed and compiled while the film plays; `.data` in gzip parts cached per build |
 | WebAssembly | 44.6 MB | 22.8 MB (8.2 MB on the wire) | IL2CPP `OptimizeSize`, `DiskSizeLTO`, high stripping; the edge compresses it |
 | Street sprite VRAM | 96.5 MB | 19.7 MB | BC7 on odd-sized painted plates, mipmaps off where they never minify |
-| Late frames | up to 35 % | under 1.1 % | Frame caps actually applied; Painterly High holds 72 fps |
+| Late frames | up to 35 % | under 1.1 % | Frame caps actually applied; Painterly High holds 72 fps by day |
 | Phones | full download | 0 MB | A card on the first frame asks for a computer before any engine file is requested |
 
-226 Unity tests: 179 EditMode and 47 PlayMode in the live street. One of them holds Ishia's cloth scarf within
-5 mm of her drawn neck on every frame of a rapid stitch.
+368 Unity tests: 290 EditMode and 78 PlayMode in the live game. One of them holds Ishia's cloth scarf within
+5 mm of her drawn neck on every frame of a rapid stitch. Another climbs to the High Parapet, turns every hour and
+every picture setting, and fails if a single piece of the street draws over the view.
 
 ## Controls
 
