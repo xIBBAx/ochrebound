@@ -102,6 +102,8 @@ namespace Ochrebound.Game.Rendering
         readonly List<Hearth> hearths = new List<Hearth>(3);
         ShadowSet set = ShadowSet.Contact;
         Camera cam; RenderTexture rt, tmp; Material coverMat, compMat, dappleMat;
+        float reduce = 1f;                             // the coverage's size under the canvas's (EnsureTargets)
+        static bool QaShadowFull => LaunchArgs.Value("ochre-shadow-full") == "1";
         MeshRenderer comp, dapple; Mesh compMesh, bandMesh, dappleMesh;
         CommandBuffer cmd; MaterialPropertyBlock mpb;
         readonly Vector4[] ell = new Vector4[8]; readonly Vector4[] ellA = new Vector4[2]; readonly Vector4[] warm = new Vector4[3];
@@ -301,7 +303,13 @@ namespace Ochrebound.Game.Rendering
         void EnsureTargets()
         {
             if (cam == null) return;
-            float k = set == ShadowSet.Painterly ? 1f : 0.5f;
+            // Painterly: the coverage at the SCREEN's own resolution. A chosen Painterly High draws the web canvas at twice the
+            // screen's pixels (PerformanceGovernor.CanvasScale), and the coverage with its two blurs followed it to four times
+            // the screen's pixels (1.1 ms a frame on a GTX 1660 Ti, 13 Dec 2026) for soft shadows the browser then halves. The
+            // blur's radius is divided by the same factor (OnBeginCamera), so its reach in uv, and the penumbra on screen, are as
+            // before. ?ochre-shadow-full=1 keeps the whole canvas for a QA A/B
+            reduce = set == ShadowSet.Painterly && !QaShadowFull ? Mathf.Max(1f, PerformanceGovernor.CanvasScale) : 1f;
+            float k = set == ShadowSet.Painterly ? 1f / reduce : 0.5f;
             int w = Mathf.Max(64, Mathf.RoundToInt(cam.pixelWidth * k)), h = Mathf.Max(64, Mathf.RoundToInt(cam.pixelHeight * k));
             if (rt != null && w == lastW && h == lastH) return;
             ReleaseTargets();                                                      // a resize or a DPR change: the old size goes
@@ -428,7 +436,7 @@ namespace Ochrebound.Game.Rendering
                 int passes = set == ShadowSet.Painterly ? 2 : 1;
                 for (int p = 0; p < passes; p++)
                 {
-                    float r = set == ShadowSet.Painterly ? 1.5f + p : 1f;
+                    float r = set == ShadowSet.Painterly ? (1.5f + p) / reduce : 1f;     // the same reach on screen at any coverage size
                     cmd.SetGlobalVector(BlurId, new Vector4(r / rt.width, 0f, 0f, 0f)); cmd.Blit(rt, tmp, coverMat, PassBlur);
                     cmd.SetGlobalVector(BlurId, new Vector4(0f, r / rt.height, 0f, 0f)); cmd.Blit(tmp, rt, coverMat, PassBlur);
                 }

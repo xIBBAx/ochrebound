@@ -268,6 +268,9 @@ namespace Ochrebound.Game.Performance
 
         /// <summary>The canvas's backing pixels per screen pixel, as the page last set them (1 off the web).</summary>
         float canvasScale = 1f;
+        /// <summary>The same, for the systems that size their own targets by the screen (OchreShadowSystem): 2 when a chosen
+        /// Painterly High draws the web canvas at twice the screen's pixels, 1 everywhere else.</summary>
+        public static float CanvasScale { get; private set; } = 1f;
         int lastMsaa = -1;
 
         /// <summary>The tier's MSAA, or none where the canvas is rendered at twice the screen's pixels or more
@@ -291,7 +294,7 @@ namespace Ochrebound.Game.Performance
             if (force || Mathf.Abs(d - lastDpr) > 0.001f || Mathf.Abs(ss - lastSupersample) > 0.5f)
             {
                 lastDpr = d; lastSupersample = ss;
-                try { OchreSetMaxDpr(d, ss); canvasScale = OchreCanvasScale(); } catch (Exception e) { Ochrebound.Core.Diag.Fallback("web canvas pixel ratio", e); }
+                try { OchreSetMaxDpr(d, ss); canvasScale = OchreCanvasScale(); CanvasScale = canvasScale; } catch (Exception e) { Ochrebound.Core.Diag.Fallback("web canvas pixel ratio", e); }
             }
 #endif
         }
