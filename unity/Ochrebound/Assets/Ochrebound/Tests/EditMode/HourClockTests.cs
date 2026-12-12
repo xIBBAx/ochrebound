@@ -58,7 +58,7 @@ namespace Ochrebound.Tests
             StringAssert.Contains($"720 + {HourClock.HalfSwing} * Math.cos(2 * Math.PI * (day - 172) / 365.25)", html);
             StringAssert.Contains($"rise = {HourClock.SolarNoon} - half, set = {HourClock.SolarNoon} + half", html);
             StringAssert.Contains($"m < rise - {HourClock.MorningLead} ? 4 : m < rise + {HourClock.AfternoonAfter} ? 1 : m < set - {HourClock.DuskLead} ? 0 : m < set + {HourClock.NightAfter} ? 2 : 4", html);
-            StringAssert.Contains("\"As Outside\"", html);
+            StringAssert.Contains("opt.hour_clock ? \"Local time\"", html);
             StringAssert.Contains("hour_clock: 0", html);
         }
     }
