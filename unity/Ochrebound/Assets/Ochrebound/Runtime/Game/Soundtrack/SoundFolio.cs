@@ -105,8 +105,8 @@ namespace Ochrebound.Game.Soundtrack
             place = Say(restRt, "Place", Italic, TypeRole.Body, Ink.A(Cream, 0.95f), 1460f, 362f, 370f, 70f, true);
             key = Say(restRt, "Key", Serif, TypeRole.Body, Ink.A(Cream, 0.95f), 1460f, 434f, 370f, 34f);
             epigraph = Say(restRt, "Epigraph", Italic, TypeRole.Body, Ink.A(Cream, 0.72f), 1460f, 486f, 370f, 170f, true); epigraph.lineSpacing = 4f;
-            playedBy = Say(restRt, "Played by", Italic, TypeRole.Secondary, Ink.A(Brass, 0.95f), 1460f, 676f, 370f, 30f);
-            credit = Say(restRt, "Credit", Italic, TypeRole.Secondary, Ink.A(Cream, 0.72f), 1460f, 646f, 370f, 30f);
+            playedBy = Say(restRt, "Played by", Italic, TypeRole.Body, Ink.A(Brass, 0.95f), 1460f, 676f, 370f, 30f);
+            credit = Say(restRt, "Credit", Italic, TypeRole.Body, Ink.A(Cream, 0.72f), 1460f, 646f, 370f, 30f);
 
             // the stage
             stageRt = MenuUi.Rect("Stage", restRt); Top(stageRt, 715f, 150f, FolioMachine.W, FolioMachine.H);
@@ -151,7 +151,7 @@ namespace Ochrebound.Game.Soundtrack
             var shade = (RectTransform)MenuUi.Raw(jacketRt, "Shade", Ink.Radial(), new Color(0f, 0f, 0f, 0.75f)).transform; shade.anchorMin = new Vector2(-0.14f, -0.16f); shade.anchorMax = new Vector2(1.14f, 1.10f); shade.offsetMin = shade.offsetMax = Vector2.zero;
             var face = MenuUi.Stretch(MenuUi.Rect("Face", jacketRt)); Jacket = new LivingJacket(face, art);
             MenuUi.HitArea(face, null, () => Poster(!PosterUp));
-            posterHint = Say(content, "Poster hint", Serif, TypeRole.Label, Ink.A(Cream, 0f), 1580f, 1012f, 300f, 34f); posterHint.alignment = TextAlignmentOptions.TopRight; posterHint.text = "F · Back"; posterHint.characterSpacing = 8f;
+            posterHint = Say(content, "Poster hint", Serif, TypeRole.Body, Ink.A(Cream, 0f), 1580f, 1012f, 300f, 34f); posterHint.alignment = TextAlignmentOptions.TopRight; posterHint.text = "F · Back"; posterHint.characterSpacing = 8f;
         }
 
         // ---------------------------------------------------------------- building
@@ -185,7 +185,7 @@ namespace Ochrebound.Game.Soundtrack
         Cover AddCover(int i, float x)
         {
             var t = SoundtrackCatalog.Shelf[i]; var c = new Cover { Track = t, Rt = MenuUi.Rect(t.Catalog, shelfRt) }; Top(c.Rt, x, 34f, CoverSmall, CoverSmall);
-            c.N = MenuUi.Text(shelfRt, t.Catalog + " number", Serif, TypeRole.Label, Ink.A(Cream, 0.72f)); Top(c.N.rectTransform, x, 0f, CoverSmall, 30f); c.N.text = t.Number; c.N.characterSpacing = 8f;
+            c.N = MenuUi.Text(shelfRt, t.Catalog + " number", Serif, TypeRole.Body, Ink.A(Cream, 0.72f)); Top(c.N.rectTransform, x, 0f, CoverSmall, 30f); c.N.text = t.Number; c.N.characterSpacing = 8f;
             c.Img = MenuUi.Raw(c.Rt, "Cover", null, new Color(1f, 1f, 1f, 0f)); MenuUi.Stretch((RectTransform)c.Img.transform);
             c.Rule = MenuUi.Raw(c.Rt, "Chosen", Texture2D.whiteTexture, Ink.A(Brass, 0f)); var rr = (RectTransform)c.Rule.transform; rr.anchorMin = new Vector2(0f, 0f); rr.anchorMax = new Vector2(1f, 0f); rr.pivot = new Vector2(0.5f, 1f); rr.anchoredPosition = new Vector2(0f, -8f); rr.sizeDelta = new Vector2(0f, 3f);
             var hit = MenuUi.HitArea(c.Rt, () => c.Over = true, () => { if (Transport.Chosen == i) { if (!Transport.Playing) Toggle(); } else { Choose(i); if (!Transport.Playing) Transport.Play(); } });
