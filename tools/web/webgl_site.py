@@ -222,12 +222,12 @@ NOT_FOUND = """<!doctype html>
 <meta name="robots" content="noindex">
 <link rel="icon" href="/menu/icon.svg" type="image/svg+xml">
 <style>
-@font-face { font-family: "Ochre Cormorant"; font-weight: 600; font-style: normal; font-display: swap; src: url(/menu/fonts/cormorant-600.woff2) format("woff2"); }
-@font-face { font-family: "Ochre Cormorant"; font-weight: 600; font-style: italic; font-display: swap; src: url(/menu/fonts/cormorant-600i.woff2) format("woff2"); }
-html, body { margin: 0; height: 100%; background: #f3e9dc; color: #2a1b12; font: 600 18px/1.5 "Ochre Cormorant", Georgia, serif; }
+@font-face { font-family: "Cormorant Garamond"; font-weight: 400; font-style: normal; font-display: swap; src: url(/menu/fonts/cormorant-600.woff2) format("woff2"); }
+@font-face { font-family: "Cormorant Garamond"; font-weight: 400; font-style: italic; font-display: swap; src: url(/menu/fonts/cormorant-600i.woff2) format("woff2"); }
+html, body { margin: 0; height: 100%; background: #f3e9dc; color: #2a1b12; font: 400 18px/1.5 "Cormorant Garamond"; }
 main { min-height: 100%; display: grid; place-content: center; justify-items: center; gap: 18px; padding: 24px; text-align: center; }
 img { width: min(420px, 80vw); height: auto; mix-blend-mode: multiply; }
-h1 { margin: 0; font-size: 26px; letter-spacing: .14em; text-transform: uppercase; }
+h1 { margin: 0; font-size: 26px; font-weight: 400; letter-spacing: .14em; text-transform: uppercase; }
 p { margin: 0; max-width: 32em; font-style: italic; color: #583f30; }
 a { display: inline-flex; align-items: center; min-height: 44px; color: #9a3b22; text-underline-offset: 4px; letter-spacing: .12em; text-transform: uppercase; font-style: normal; }
 a:focus-visible { outline: 2px solid #9a3b22; outline-offset: 3px; }
@@ -509,7 +509,7 @@ def main():
         (out / "llms.txt").write_text((Path(__file__).parent / "llms.txt").read_text(encoding="utf-8"), encoding="utf-8")
         for key in Path(__file__).parent.glob("[0-9a-f]" * 32 + ".txt"):   # IndexNow ownership key
             shutil.copyfile(key, out / key.name)
-        (out / "sitemap.xml").write_text(f'<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"><url><loc>{site}</loc></url></urlset>\n')
+        (out / "sitemap.xml").write_text(f'<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1"><url><loc>{site}</loc><image:image><image:loc>{site}menu/og-card.jpg</image:loc></image:image><image:image><image:loc>{site}title.webp</image:loc></image:image></url></urlset>\n')
     hdr = [
         "/*",
         f"  Content-Security-Policy: {csp}",
