@@ -1,9 +1,9 @@
 {
  "repository": "xIBBAx/ochrebound",
- "generated_utc": "2026-12-09",
- "asset_count": 104,
- "total_bytes": 57577902,
- "total_mb": 54.91,
+ "generated_utc": "2026-12-12",
+ "asset_count": 106,
+ "total_bytes": 58209008,
+ "total_mb": 55.51,
  "assets": [
   {
    "path": "docs/media/hero_street.jpg",
@@ -1152,6 +1152,28 @@
    "width": 1440,
    "height": 810,
    "size_bytes": 221072
+  },
+  {
+   "path": "docs/media/pipeline/presshouse.jpg",
+   "exhibit": "pipeline",
+   "title": "The Presshouse of Ochrebound",
+   "provenance": "Typeset in Ochrebound Noor and Lintel over a generated illustration of a carved printing block",
+   "status": "specimen",
+   "media_type": "still",
+   "width": 1536,
+   "height": 1024,
+   "size_bytes": 456256
+  },
+  {
+   "path": "docs/media/pipeline/presshouse_marks.jpg",
+   "exhibit": "pipeline",
+   "title": "Thirty-two marks and the Ochre Oath",
+   "provenance": "Original Ochrebound woodcuts and a type specimen in Noor and Lintel",
+   "status": "specimen",
+   "media_type": "still",
+   "width": 1536,
+   "height": 1120,
+   "size_bytes": 174850
   }
  ]
 }
