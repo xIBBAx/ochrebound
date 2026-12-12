@@ -84,6 +84,8 @@
   #folio .plate.p-titan { animation: titan-breath 7.4s ease-in-out infinite; }
   #folio .plate.p-clouds { animation: cloud-drift 150s ease-in-out infinite alternate; }
   #folio[data-calm] .plate { animation: none; }
+  /* Keep the drawing in place when compositing the ink planes is starving input. */
+  #folio[data-rest], #folio[data-rest] :is(.plate, #shade, .fibre) { animation-play-state: paused; }
   @keyframes titan-breath { 0%, 100% { transform: scaleY(1); } 42% { transform: scaleY(1.013); } }
   @keyframes cloud-drift { from { transform: translate3d(-1.2%, 0, 0); } to { transform: translate3d(1.2%, 0, 0); } }
   /* the walk remembered: the Field Ledger's thumbprint, pressed in once */
@@ -136,6 +138,24 @@
   #menu { margin-top: 9vh; display: flex; flex-direction: column; align-items: flex-start; }
   .word { position: relative; text-transform: uppercase; letter-spacing: .1em; line-height: 1.2; }
   #menu button { height: 7.6vh; min-height: 40px; font-size: var(--heading); text-align: left; }
+  /* Same 4 x 3 press sheet as the in-game pause. Keep the words as the hit targets. */
+  #menu button, #skip { display: flex; align-items: center; gap: .46em; }
+  #menu button::before, #skip::before {
+    content: ""; flex: none; width: 1.04em; height: 1.04em;
+    background-color: currentColor;
+    -webkit-mask: url("menu/presshouse.svg") var(--cut, 0% 0%) / 400% 300% no-repeat;
+    mask: url("menu/presshouse.svg") var(--cut, 0% 0%) / 400% 300% no-repeat;
+  }
+  #chapter { --cut: 33.33333% 0%; }
+  #sound { --cut: 66.66667% 0%; }
+  #opts { --cut: 100% 0%; }
+  #skip { --cut: 100% 100%; }
+  #menu .on::before { color: var(--rubric); }
+  @media (forced-colors: active) {
+    #menu button::before, #skip::before { forced-color-adjust: none; background-color: ButtonText; }
+    #menu button:disabled::before { background-color: GrayText; }
+  }
+  #menu button:disabled { cursor: default; color: var(--walnut); -webkit-text-fill-color: currentColor; }
   #menu button:focus-visible, #acts .on:focus-visible, #leaves .on:focus-visible { outline: none; }
   #menu button:focus-visible .w::after, #leaves .on:focus-visible::after, #acts .on:focus-visible::after {
     content: ""; position: absolute; left: 0; right: 0; bottom: -6px; height: 2px;
@@ -433,7 +453,7 @@
     </div>
   </article>
 </div>
-<noscript><main class="ns"><h1>Ochrebound</h1><p>A painted 2.5D platformer by Ibrahim Sultan, played in a desktop browser with a keyboard or a controller. Two orphans, Ishia and Kai, live in the Old Quarter of the Ochre Basin, under the giants who keep their city. Phase 1 is the Old Quarter by day and by night, Chapters 1 to 5 of the story, and the Sound Folio. The game needs JavaScript and WebGL 2.</p><p><a href="https://ibrahimsultan.com/ochrebound">About the game</a> · <a href="https://github.com/xIBBAx/ochrebound">Source on GitHub</a> · <a href="https://docs.ochrebound.ibrahimsultan.com/">Field Guide</a></p></main></noscript>
+<noscript><main class="ns"><h1>Ochrebound</h1><p>A painted 2.5D platformer by Ibrahim Sultan, played in a desktop browser with a keyboard or a controller. Two orphans, Ishia and Kai, live in the Old Quarter of the Ochre Basin, under the giants who keep their city. Choose Wander to explore the Old Quarter by day and by night, or Soundtrack to hear the score. Chapter 1 is in production. The game needs JavaScript and WebGL 2.</p><p><a href="https://ibrahimsultan.com/ochrebound">About the game</a> · <a href="https://github.com/xIBBAx/ochrebound">Source on GitHub</a> · <a href="https://docs.ochrebound.ibrahimsultan.com/">Field Guide</a></p></main></noscript>
 <div id="f0" aria-hidden="true"><div class="swift"><i></i></div><div class="run"><div class="track"><span class="stones"></span><span class="arch"></span></div><div class="vault"><div class="runner"><i></i></div></div><b></b><b></b><b></b><span class="dust"></span><span class="dust"></span><span class="wind"></span><span class="wind"></span></div></div>
 <script>(function () {
   var forceDesktop = /[?&]force-desktop=1(?:&|$)/.test(location.search);
@@ -475,14 +495,14 @@
     <h1 id="mark" class="d" style="--i:8;--o:7"><img draggable="false" src="menu/wordmark.svg" alt="" width="1100" height="96"><span class="vh">Ochrebound</span></h1>
     <p id="creed" class="d" style="--i:7;--o:6">To the world, for the world.</p>
     <nav id="menu" aria-label="Main menu">
-      <button class="word d" id="play" type="button" style="--i:5;--o:1" data-note="Follow Comma beneath the Presshouse."><span class="w">Play &middot; Chapter 1</span></button>
-      <button class="word d" id="wander" type="button" style="--i:4;--o:2" data-note="Watch the film, then explore the Old Quarter."><span class="w">Wander</span></button>
-      <button class="word d" id="sound" type="button" style="--i:3;--o:3" data-note="Listen to the music of the Basin."><span class="w">Soundtrack</span></button>
+      <button class="word d" id="wander" type="button" style="--i:5;--o:1" data-note="Explore the Old Quarter."><span class="w">Wander</span></button>
+      <button class="word d" id="chapter" type="button" style="--i:4;--o:2" disabled aria-label="Chapter 1, locked" title="Chapter 1 is in production."><span class="w">Chapter 1</span></button>
+      <button class="word d" id="sound" type="button" style="--i:3;--o:3" data-note="Listen to the score."><span class="w">Soundtrack</span></button>
       <button class="word d" id="opts" type="button" style="--i:3;--o:3" data-note="Set the picture, sound and controls."><span class="w">Options</span></button>
     </nav>
     <p class="note d" id="note" style="--i:2;--o:4" aria-live="polite"></p>
   </div>
-  <nav id="foot-l" class="d" style="--i:0;--o:6" aria-label="About Ochrebound"><a href="https://www.youtube.com/shorts/8ICOtczxOjc" target="_blank" rel="noopener">Trailer</a><i aria-hidden="true">&middot;</i><a href="https://ibrahimsultan.com/ochrebound" target="_blank" rel="noopener">About the game</a><i aria-hidden="true">&middot;</i><a href="https://github.com/xIBBAx/ochrebound" target="_blank" rel="noopener">GitHub</a><i aria-hidden="true">&middot;</i><a href="https://docs.ochrebound.ibrahimsultan.com/" target="_blank" rel="noopener">Field Guide</a></nav>
+  <nav id="foot-l" class="d" style="--i:0;--o:6" aria-label="About Ochrebound"><a href="https://www.youtube.com/shorts/8ICOtczxOjc" target="_blank" rel="noopener">Trailer</a><i aria-hidden="true">&middot;</i><a href="https://ibrahimsultan.com/ochrebound" target="_blank" rel="noopener" aria-label="About the game">About</a><i aria-hidden="true">&middot;</i><a href="https://github.com/xIBBAx/ochrebound" target="_blank" rel="noopener">GitHub</a><i aria-hidden="true">&middot;</i><a href="https://docs.ochrebound.ibrahimsultan.com/" target="_blank" rel="noopener">Field Guide</a></nav>
 </div>
 <div class="layer gone" id="ledger" hidden>
   <section class="sheet" role="dialog" aria-modal="true" aria-labelledby="ledger-h">
@@ -1676,9 +1696,9 @@
     }, { once: true });
     return { stop: () => { stop = true; } };
   }
-  // straight in (no film): the capillary bleed, the gold, the street (STORY's Chapter 1, SOUNDTRACK, and the ?autostart test route)
+  // straight in (no film): the capillary bleed, the gold, the street (WANDER with the film skipped, or SOUNDTRACK)
   async function straightIn(mode) {
-    if (busy) return; busy = true; pendingMode = mode;
+    if (busy) return; busy = true; pendingMode = mode === "soundtrack" ? "soundtrack" : "wander";
     prefetch(); fetchGame().catch((e) => console.error(e));
     await leaveTitle(true);
     intoGame();
@@ -1686,17 +1706,12 @@
 
   // ---- the title's words (keyboard, mouse, gamepad) ----
   let page = "title";                                                   // title | ledger
-  const lists = { title: () => Array.from(document.querySelectorAll("#menu .word")).filter((b) => !b.hidden) };
+  const lists = { title: () => Array.from(document.querySelectorAll("#menu .word:enabled")).filter((b) => !b.hidden) };
   const notes = { title: $("note") };
-  const sel = { title: 0 };                                             // PLAY is the way in
+  const sel = { title: 0 };
   function choose(p, i, explain = true) { const w = lists[p](); sel[p] = Math.max(0, Math.min(w.length - 1, i)); w.forEach((b, k) => b.classList.toggle("on", k === sel[p])); notes[p].textContent = explain && w[sel[p]] ? w[sel[p]].dataset.note : ""; }
-  // a returning player continues Chapter 1 (the game keeps the place; the page only names it)
   const lsGet = (k) => { try { return localStorage.getItem(k); } catch (e) { return null; } };
   const lsSet = (k, v) => { try { localStorage.setItem(k, v); } catch (e) { console.info("Ochrebound: " + k + " not kept (" + e + ")"); } };
-  if (+(lsGet("ochre.story.notes") || 0) > 0 || lsGet("ochre.ch1") === "1") {
-    $("play").querySelector(".w").textContent = "Continue · Chapter 1";
-    $("play").dataset.note = "Return to your place in the Old Quarter.";
-  }
   lists.title().forEach((b) => {
     // a pointer takes the title's choice only once it has moved since a key did (hoverOk, with the Options' rule)
     const point = () => { const i = lists.title().indexOf(b); if (hoverOk() && (sel.title !== i || !notes.title.textContent)) choose("title", i); };
@@ -1709,9 +1724,7 @@
   });
   choose("title", 0, false);
   // the colour drawing for the way in comes when a way in is pointed at or focused, not with the title
-  for (const id of ["play", "sound"]) for (const ev of ["pointerenter", "focus"]) $(id).addEventListener(ev, () => loadBleed(), { once: true });
-  // PLAY: straight in under the gold (no film), and the game opens the Listening Desk at the hatch
-  $("play").addEventListener("click", () => { mark("chapter-1"); straightIn("chapter-1"); });
+  for (const id of ["wander", "sound"]) for (const ev of ["pointerenter", "focus"]) $(id).addEventListener(ev, () => loadBleed(), { once: true });
   // WANDER: the opening film, then the street; a visitor who skipped the film last time goes straight in (Options: Opening Film)
   const filmSkipped = () => lsGet("ochre.film") === "skip";
   $("wander").addEventListener("click", () => { if (filmSkipped() && FILM) { mark("wander"); straightIn("wander"); } else teaser(); });
@@ -1733,7 +1746,7 @@
   }
   function skipFilm() { lsSet("ochre.film", "skip"); intoGame(); }
   $("skip").addEventListener("click", skipFilm);
-  const wake = (e) => { const t = e.target; if (t && t.closest && t.closest("#wander, #sound, #play")) return; if (!busy && !$("title").hidden && $("welcome").hidden) menuTheme(true); };
+  const wake = (e) => { const t = e.target; if (t && t.closest && t.closest("#wander, #sound, #chapter")) return; if (!busy && !$("title").hidden && $("welcome").hidden) menuTheme(true); };
   window.addEventListener("pointerdown", wake, { passive: true });
   // a focused link or button of the page's own (the footer, a dialog's links) takes Enter and Space itself
   const nativeKey = (k) => {
@@ -2501,12 +2514,25 @@
     const planes = Object.keys(AMP).map((id) => $(id));
     let loading = false, ready = false, raf = 0, last = 0, lastMove = -1e9, px = 0, py = 0, quick = false;
     const cam = { x: 0, y: 0, vx: 0, vy: 0 };
+    // Three long frames close together are a sustained stall, not one decode.
+    // Hold the actual painted pose until the pointer moves or the page returns.
+    // This never changes a preference or the two-second graphics save check.
+    let slowAt = 0, stalls = 0;
+    function wakeDrawing() {
+      if (!folio.hasAttribute("data-rest")) return;
+      folio.removeAttribute("data-rest");
+      stalls = 0; last = 0;
+    }
     const live = () => !$("title").hidden && document.visibilityState === "visible";
     const frame = (t) => {
       raf = 0;
       const calm = calmNow();
       folio.toggleAttribute("data-calm", calm);
       if (!ready || !live()) return;
+      if (!quick && !calm && last && t - last > 85) {
+        if (!stalls || t - slowAt > 2000) { slowAt = t; stalls = 0; }
+        if (++stalls >= 3) { folio.setAttribute("data-rest", ""); return; }
+      }
       const dt = Math.min(0.05, last ? (t - last) / 1000 : 0.016); last = t;
       // the target: the pointer while it moves (and 6 s after), else a slow drift of its own (two unrelated periods)
       let tx = 0, ty = 0;
@@ -2524,8 +2550,8 @@
       raf = requestAnimationFrame(frame);
     };
     const kick = () => { if (!raf) { last = 0; raf = requestAnimationFrame(frame); } };
-    window.__depthRest = (q) => { quick = !!q; kick(); };
-    document.addEventListener("visibilitychange", kick);
+    window.__depthRest = (q) => { wakeDrawing(); quick = !!q; kick(); };
+    document.addEventListener("visibilitychange", () => { wakeDrawing(); kick(); });
     const load = () => {
       if (loading) return; loading = true;
       new Promise((res) => res(JSON.parse(folio.dataset.depth || "null"))).then((d) => {
@@ -2549,7 +2575,7 @@
       if (!calmNow()) load();
       px = Math.max(-1, Math.min(1, e.clientX / Math.max(1, innerWidth) * 2 - 1));
       py = Math.max(-1, Math.min(1, e.clientY / Math.max(1, innerHeight) * 2 - 1));
-      lastMove = performance.now(); quick = false; kick();
+      wakeDrawing(); lastMove = performance.now(); quick = false; kick();
     }, { passive: true });
     document.documentElement.addEventListener("mouseleave", () => { lastMove = -1e9; });
     // a visitor who stays on the title sees it come alive without moving the mouse (never on a data-saving or slow line)
@@ -2603,7 +2629,7 @@
     try { await navigator.clipboard.writeText(u); $("w-copy").textContent = "Link copied"; }
     catch (e) { console.warn("Ochrebound: the clipboard refused the link: " + e); $("w-copy").textContent = u.replace(/^https?:\/\//, ""); }
   });
-  $("w-enter").addEventListener("click", () => { waived = true; $("welcome").hidden = true; if (page === "title") { drift($("words"), true); drift($("foot-l"), true); $("play").focus(); } });
+  $("w-enter").addEventListener("click", () => { waived = true; $("welcome").hidden = true; if (page === "title") { drift($("words"), true); drift($("foot-l"), true); $("wander").focus(); } });
   $("l-copy").addEventListener("click", async () => {
     const u = location.href.split("#")[0];
     try { await navigator.clipboard.writeText(u); $("l-copy").textContent = "Link copied"; }

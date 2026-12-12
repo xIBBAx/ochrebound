@@ -15,11 +15,11 @@ Ochrebound is made by Ibrahim Sultan (IBBA), an AI/ML systems engineer in Mumbai
 - [Trailer: real play from the live build](https://www.youtube.com/shorts/8ICOtczxOjc)
 - [Article: getting the WebGL wait from 30.8 s to 3 s](https://dev.to/xibbax/getting-a-painted-unity-webgl-game-from-308-s-to-3-s-of-waiting-12an)
 
-## What is in Phase 1
+## Available now
 
 - The Old Quarter: four painted panels of street, the siblings' home behind the laundry arch, and the High Parapet up the dye-makers' stair.
 - Five hours of the day, ending in Night of the Basin, when the lamps go out house by house and the giants keep watch behind the aqueduct.
-- Chapters 1 to 5 of the story, from the hatch by the press and the Listening Desk to the smooth page in Noor's hand.
+- Wander is open for free exploration. Story mode is locked while Chapter 1 is in production.
 - Stitch: Ishia cuts ahead along the page and leaves ink husks behind.
 - The Sound Folio: every piece of the score on its own working machine. By day the street plays "The Old Quarter"; after dark it moves to "Night of the Basin".
 

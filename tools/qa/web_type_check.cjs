@@ -90,8 +90,37 @@ async function check(browser,url,w,h,zoom,calm,mobile=false) {
     if (calm) await page.evaluate(()=>window.dispatchEvent(new Event('gamepadconnected')));
     await snap('title');
     expect(!(await page.textContent('#note')).trim(),'default note');
-    for (const item of ['play','wander','sound','opts']) {
-      if (item==='play') await page.focus('#play');
+    const locked = async () => page.evaluate(() => {
+      const chapter = document.querySelector('#chapter');
+      const wander = document.querySelector('#wander');
+      if (!chapter || !chapter.disabled || !chapter.offsetHeight ||
+          chapter.textContent.trim() !== 'Chapter 1' || chapter.getAttribute('aria-label') !== 'Chapter 1, locked') return false;
+      chapter.focus();
+      chapter.click();
+      return !document.querySelector('#title').hidden && chapter !== document.activeElement &&
+        wander.matches('#menu button:first-child:enabled.on') && !chapter.classList.contains('on');
+    });
+    if (!before) {
+      expect(await locked(), 'chapter open on first visit');
+      expect(await page.evaluate(async()=>{
+        const buttons=[...document.querySelectorAll('#menu button')];
+        const marks=buttons.map(b=>getComputedStyle(b,'::before'));
+        if (marks.length!==4 || new Set(marks.map(m=>m.maskPosition)).size!==4 ||
+            marks.some(m=>parseFloat(m.width)<20 || !m.maskImage.includes('presshouse.svg'))) return false;
+        const sheet=new Image();
+        sheet.src=marks[0].maskImage.match(/url\(["']?([^"')]+)/)[1];
+        await sheet.decode();
+        return sheet.naturalWidth===256 && sheet.naturalHeight===192;
+      }), 'missing or duplicated title mark');
+      await page.focus('#wander'); await key('Tab');
+      expect(await page.evaluate(()=>document.activeElement.id==='sound'), 'tab stops on chapter');
+      await key('Shift+Tab');
+      expect(await page.evaluate(()=>document.activeElement.id==='wander'), 'reverse tab stops on chapter');
+      await snap('locked');
+    }
+    const options = before ? ['play','wander','sound','opts'] : ['wander','sound','opts'];
+    for (const item of options) {
+      if (item===options[0]) await page.focus('#'+item);
       else if (calm) await pad(13); else await key('ArrowDown');
       expect(await page.locator('#'+item+'.on').count() && (await page.textContent('#note')).trim(),'focus '+item);
       await snap(item);
@@ -150,12 +179,17 @@ async function check(browser,url,w,h,zoom,calm,mobile=false) {
       // then reopen the sheet from a new document to exercise the GPU check.
       await page.waitForFunction(()=>document.querySelector('#now').textContent==='Saved' &&
         JSON.parse(localStorage.getItem('ochre.options')||'{}').quality===3,null,{timeout:15000});
-      await page.evaluate(()=>localStorage.setItem('ochre.ch1','1'));
+      await page.evaluate(()=>{
+        localStorage.setItem('ochre.ch1','1');
+        localStorage.setItem('ochre.story.notes','4');
+      });
       await page.reload({waitUntil:'domcontentloaded'});
       await page.waitForFunction(()=>window.__titleReady || document.querySelector('#ink.in'));
       await page.waitForTimeout(capture?940:400);
-      await page.focus('#play'); await snap('continue');
-      expect((await page.textContent('#play')).includes('Continue'),'returning player');
+      expect(await locked(),'returning player offered chapter');
+      expect(await page.evaluate(()=>localStorage.getItem('ochre.ch1')==='1' &&
+        localStorage.getItem('ochre.story.notes')==='4'),'chapter progress changed');
+      await page.focus('#wander'); await snap('returning');
       await page.evaluate(()=>document.documentElement.style.setProperty('--ui','1.3'));
       await snap('large-title');
       await page.evaluate(()=>document.documentElement.style.setProperty('--ui','1'));

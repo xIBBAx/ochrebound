@@ -34,6 +34,35 @@ def check_page(root, name):
     return page.icons
 
 
+def check_menu(root):
+    # The browser masks the vector sheet. Unity reads the same cells from the
+    # top down in its transparent texture. The order is part of the UI contract.
+    vector = root / "menu/presshouse.svg"
+    sheet = ET.parse(vector).getroot()
+    names = "swift lock sound tuning resume ledger viewfinder letter ochrebound door quill film".split()
+    cells = sheet.findall("{http://www.w3.org/2000/svg}path")
+    if sheet.get("viewBox") != "0 0 256 192" or [cell.get("id") for cell in cells] != names:
+        raise ValueError("Wrong Presshouse menu sheet or cell order")
+    for i, cell in enumerate(cells):
+        if not cell.get("d") or cell.get("transform") != f"translate({i % 4 * 64} {i // 4 * 64})":
+            raise ValueError(f"Missing or misplaced cut: {names[i]}")
+    css, = (root / "menu").glob("site.*.css")
+    digest = sha256(vector.read_bytes()).hexdigest()[:10]
+    if f"presshouse.svg?v={digest}" not in css.read_text(encoding="utf-8"):
+        raise ValueError("Menu refers to an old Presshouse sheet")
+    project = Path(__file__).resolve().parents[2] / "unity/Ochrebound"
+    with Image.open(project / "Assets/Ochrebound/Resources/Menu/presshouse.png") as im:
+        if im.size != (384, 288) or "A" not in im.getbands():
+            raise ValueError("The menu atlas must have twelve transparent 96 px cells")
+        alpha = im.getchannel("A")
+        for i, name in enumerate(names):
+            x, y = i % 4 * 96, i // 4 * 96
+            box = alpha.crop((x, y, x + 96, y + 96)).getbbox()
+            if not box or min(box[:2]) < 2 or max(box[2:]) > 94:
+                raise ValueError(f"Empty or bleeding menu cut: {name}")
+    print(f"{len(cells)} menu cuts verified")
+
+
 def check(root):
     root = Path(root)
     assets = []
@@ -78,6 +107,7 @@ def check(root):
                     raise ValueError(f"Clipped by an app mask at {radius / n:.2%} of the side")
                 print(f"Mask radius used {radius / n:.2%}, allowed 40%")
     print(f"{len(assets)} icon references verified")
+    check_menu(root)
 
 
 if __name__ == "__main__":
