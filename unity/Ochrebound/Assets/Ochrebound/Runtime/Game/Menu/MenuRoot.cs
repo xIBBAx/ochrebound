@@ -959,8 +959,13 @@ namespace Ochrebound.Game.Menu
             UiInput.TrackPointer();
             int nav = 0, change = 0, leaf = 0; bool confirm = false, back = false, postcard = false;
             int holdV = 0, holdH = 0;                                         // the directions held this frame
+            int tapV = 0, tapH = 0;                                           // and pressed this frame (a tap can be down and up in one frame)
             if (k != null)
             {
+                if (k.upArrowKey.wasPressedThisFrame || k.wKey.wasPressedThisFrame) tapV = -1;
+                if (k.downArrowKey.wasPressedThisFrame || k.sKey.wasPressedThisFrame) tapV = 1;
+                if (k.leftArrowKey.wasPressedThisFrame || k.aKey.wasPressedThisFrame) tapH = -1;
+                if (k.rightArrowKey.wasPressedThisFrame || k.dKey.wasPressedThisFrame) tapH = 1;
                 if (k.upArrowKey.isPressed || k.wKey.isPressed) holdV -= 1;
                 if (k.downArrowKey.isPressed || k.sKey.isPressed) holdV += 1;
                 if (k.leftArrowKey.isPressed || k.aKey.isPressed) holdH -= 1;
@@ -976,6 +981,8 @@ namespace Ochrebound.Game.Menu
             {
                 Vector2 st = pad.leftStick.ReadValue();
                 bool stickUp = st.y > 0.6f, stickDown = st.y < -0.6f, stickLeft = st.x < -0.6f, stickRight = st.x > 0.6f;
+                if (tapV == 0) tapV = pad.dpad.up.wasPressedThisFrame ? -1 : pad.dpad.down.wasPressedThisFrame ? 1 : 0;
+                if (tapH == 0) tapH = pad.dpad.left.wasPressedThisFrame ? -1 : pad.dpad.right.wasPressedThisFrame ? 1 : 0;
                 if (holdV == 0) holdV = pad.dpad.up.isPressed || stickUp ? -1 : pad.dpad.down.isPressed || stickDown ? 1 : 0;
                 if (holdH == 0) holdH = pad.dpad.left.isPressed || stickLeft ? -1 : pad.dpad.right.isPressed || stickRight ? 1 : 0;
                 padStick = stickUp || stickDown || stickLeft || stickRight;
@@ -990,6 +997,10 @@ namespace Ochrebound.Game.Menu
             // a held direction steps on the press, then repeats; in the street (no page) nothing is read from them here
             nav = page == Page.None ? 0 : repV.Tick(holdV, dt);
             change = page == Page.None ? 0 : repH.Tick(holdH, dt);
+            // a press always steps once, held or not by the time the frame reads it (a quick tap, a slow frame, a macro key):
+            // the hold only adds the repeats (12 Dec 2026, live: four quick taps on the pause page moved nothing)
+            if (page != Page.None && nav == 0 && tapV != 0 && holdV != tapV) nav = tapV;
+            if (page != Page.None && change == 0 && tapH != 0 && holdH != tapH) change = tapH;
             if (page == Page.None) { repV.Reset(); repH.Reset(); }
             if (nav != 0 || change != 0 || leaf != 0 || confirm) UiInput.Keyed();   // a resting pointer no longer takes the focus
             // one Back per key-down: a page that already closed on it this frame (the Viewfinder, a folio, the Desk) keeps it

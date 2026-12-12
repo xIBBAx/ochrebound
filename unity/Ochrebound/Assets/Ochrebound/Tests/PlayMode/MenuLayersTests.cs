@@ -247,6 +247,28 @@ namespace Ochrebound.Tests
             Assert.That(turns, Is.GreaterThanOrEqualTo(3), "one turn on the press, then a steady repeat (the focus never went into the lines)");
         }
 
+        /// <summary>A tap that goes down and up inside one frame (a quick finger, a slow frame, a macro key, automation) still steps
+        /// once: the held-key repeat (12 Dec 2026) had read only keys still held, and four such taps on the live pause page moved
+        /// nothing.</summary>
+        [UnityTest]
+        public IEnumerator AQuickTapStepsTheMenuOnce()
+        {
+            yield return Boot();
+            int at = MenuRoot.TitleChoice;
+            Press(kb.downArrowKey, queueEventOnly: true); Release(kb.downArrowKey, queueEventOnly: true);   // down and up in one frame
+            yield return null; yield return null;
+            Assert.That(MenuRoot.TitleChoice, Is.EqualTo(at + 1), "one quick tap, one step");
+            yield return Frames(30);
+            Assert.That(MenuRoot.TitleChoice, Is.EqualTo(at + 1), "and no repeat from a key no longer held");
+            yield return TitleTo("Options");
+            yield return Until(() => Options.Group.alpha > 0.99f, 3f, "the Options are up");
+            Press(kb.upArrowKey, queueEventOnly: true); Release(kb.upArrowKey, queueEventOnly: true); yield return null; yield return null;
+            Assert.That(Options.Zone, Is.EqualTo(FocusZone.Tabs));
+            Press(kb.rightArrowKey, queueEventOnly: true); Release(kb.rightArrowKey, queueEventOnly: true); yield return null; yield return null;
+            Assert.That(Options.Tab, Is.EqualTo(1), "a quick RIGHT on the names turns the leaf");
+            Assert.That(Options.Zone, Is.EqualTo(FocusZone.Tabs));
+        }
+
         // ---------------------------------------------------------------- the backdrops
 
         [UnityTest]
