@@ -145,6 +145,11 @@ async function check(browser,url,w,h,zoom,calm,mobile=false) {
       await button('ArrowLeft',14); await button('Escape',1);
       await button('Enter',0); await page.waitForTimeout(450);
       expect(await page.isHidden('#ledger'),'explicit save');
+      expect(await page.textContent('#now')==='Saving…','premature save confirmation');
+      // Graphics need two steady seconds. Verify the UI and the stored choice,
+      // then reopen the sheet from a new document to exercise the GPU check.
+      await page.waitForFunction(()=>document.querySelector('#now').textContent==='Saved' &&
+        JSON.parse(localStorage.getItem('ochre.options')||'{}').quality===3,null,{timeout:15000});
       await page.evaluate(()=>localStorage.setItem('ochre.ch1','1'));
       await page.reload({waitUntil:'domcontentloaded'});
       await page.waitForFunction(()=>window.__titleReady || document.querySelector('#ink.in'));
@@ -154,6 +159,12 @@ async function check(browser,url,w,h,zoom,calm,mobile=false) {
       await page.evaluate(()=>document.documentElement.style.setProperty('--ui','1.3'));
       await snap('large-title');
       await page.evaluate(()=>document.documentElement.style.setProperty('--ui','1'));
+      await page.click('#opts'); await page.waitForSelector('#ledger:not(.gone)');
+      await page.waitForTimeout(350);
+      expect(await page.textContent('#rows .row:first-child .vt')==='Painterly High','preset after reload');
+      expect(await page.textContent('#now')==='Saved','saved state after reload');
+      await snap('saved');
+      await key('Escape'); await page.waitForTimeout(480);
     }
     // Force the same public display states a failed context, download or video would set.
     await page.evaluate(()=>{
