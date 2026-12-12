@@ -56,7 +56,7 @@ Profiled against the live site on a GTX 1660 Ti laptop in Chrome. How each was d
 | Late frames | up to 35 % | under 1.1 % | Frame caps actually applied; Painterly High holds 72 fps by day |
 | Phones | full download | 0 MB | A card on the first frame asks for a computer before any engine file is requested |
 
-368 Unity tests: 290 EditMode and 78 PlayMode in the live game. One of them holds Ishia's cloth scarf within
+369 Unity tests: 291 EditMode and 78 PlayMode in the live game. One of them holds Ishia's cloth scarf within
 5 mm of her drawn neck on every frame of a rapid stitch. Another climbs to the High Parapet, turns every hour and
 every picture setting, and fails if a single piece of the street draws over the view.
 

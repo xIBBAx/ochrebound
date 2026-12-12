@@ -18,7 +18,7 @@ Every push to `main` and every pull request runs the `content` job in `.github/w
 The `unity` job in `.github/workflows/checks.yml` runs automatically when `UNITY_LICENSE`, `UNITY_EMAIL`, and `UNITY_PASSWORD` secrets are configured. Locally, run via `tools/unity.sh`:
 
 ```bash
-tools/unity.sh test edit   # EditMode suite (35 files, 290 tests)
+tools/unity.sh test edit   # EditMode suite (35 files, 291 tests)
 tools/unity.sh test play   # PlayMode suite (graphical Editor recommended for WaitForEndOfFrame tests)
 ```
 
