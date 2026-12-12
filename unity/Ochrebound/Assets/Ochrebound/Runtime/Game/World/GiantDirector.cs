@@ -47,6 +47,10 @@ namespace Ochrebound.Game.World
         readonly List<float> noticeWeights = new List<float>(4);
         readonly Dictionary<GiantActor, List<int>> bags = new Dictionary<GiantActor, List<int>>();
         readonly Dictionary<GiantActor, List<int>> nightBags = new Dictionary<GiantActor, List<int>>();
+        // reused, never built per call (13 Dec 2026: at night the bags and these lists were new on every pick, about 55 B a
+        // frame on the heap in the editor's profile); the rng is drawn in the same order, so every choice is as before
+        readonly List<int> laughPool = new List<int>(8);
+        readonly List<Transform> targetPool = new List<Transform>(8);
 
         /// <summary>The town is under curfew: the hour has turned to Night (past half of SceneLighting's eased weight).</summary>
         public static bool Curfew => SceneLighting.Night > 0.5f;
@@ -87,7 +91,7 @@ namespace Ochrebound.Game.World
             var store = night ? nightBags : bags;
             if (!store.TryGetValue(g, out var bag) || bag.Count == 0)
             {
-                bag = new List<int>();
+                if (bag == null) bag = new List<int>(8); else bag.Clear();
                 for (int i = 0; i < g.Loops.Length; i++) if (!g.Loops[i].Laugh && g.IsNight(i) == night) bag.Add(i);
                 for (int i = bag.Count - 1; i > 0; i--) { int j = rng.Next(i + 1); (bag[i], bag[j]) = (bag[j], bag[i]); }
                 if (bag.Count > 1 && bag[0] == g.LastHelp) (bag[0], bag[bag.Count - 1]) = (bag[bag.Count - 1], bag[0]);
@@ -99,7 +103,7 @@ namespace Ochrebound.Game.World
 
         int PickLaugh(GiantActor g, int not)
         {
-            var ls = new List<int>();
+            var ls = laughPool; ls.Clear();
             for (int i = 0; i < g.Loops.Length; i++) if (g.Loops[i].Laugh && i != not) ls.Add(i);
             if (ls.Count == 0) for (int i = 0; i < g.Loops.Length; i++) if (g.Loops[i].Laugh) ls.Add(i);
             return ls.Count == 0 ? -1 : ls[rng.Next(ls.Count)];
@@ -118,7 +122,7 @@ namespace Ochrebound.Game.World
 
         Transform PickTarget(Camera cam)
         {
-            var on = new List<Transform>();
+            var on = targetPool; on.Clear();
             if (Workers != null && rng.NextDouble() < WorkerChance)
                 foreach (var w in Workers)
                     if (w != null && w.gameObject.activeInHierarchy && cam != null && Mathf.Abs(w.position.x - cam.transform.position.x) < cam.orthographicSize * cam.aspect)
