@@ -138,7 +138,20 @@ namespace Ochrebound.Game.Menu
     /// itself beneath it; one italic line below says what it does (the Pentiment cue, kept quiet).</summary>
     public sealed class WordList
     {
-        public sealed class Item { public string Label, Note; public Action Do; public Func<bool> Visible; public TextMeshProUGUI Text; public RawImage Rule; public RectTransform Row; public float Lit; }
+        // Rows of tools/web/menu/presshouse.svg, rasterised at 96 px per cell.
+        public enum Cut { None = -1, Swift, Lock, Sound, Tuning, Resume, Ledger, Viewfinder, Letter, Seal, Door, Quill, Film }
+        const float MarkSize = 28f, Indent = MarkSize + 12f;
+        Texture2D cuts;
+        public sealed class Item
+        {
+            public string Label, Note;
+            public Action Do;
+            public Func<bool> Visible;
+            public TextMeshProUGUI Text;
+            public RawImage Rule, Mark;
+            public RectTransform Row;
+            public float Lit;
+        }
         public readonly List<Item> Items = new List<Item>();
         public int Sel;
         public RectTransform Root;
@@ -157,7 +170,7 @@ namespace Ochrebound.Game.Menu
             Root = MenuUi.Rect("Words", parent); MenuUi.Stretch(Root);
         }
 
-        public Item Add(string label, string note, Action act, Func<bool> visible = null)
+        public Item Add(string label, string note, Action act, Func<bool> visible = null, Cut cut = Cut.None)
         {
             var it = new Item { Label = label, Note = note, Do = act, Visible = visible };
             it.Row = MenuUi.Rect(label, Root);
@@ -166,6 +179,20 @@ namespace Ochrebound.Game.Menu
             MenuUi.Stretch((RectTransform)it.Text.transform);
             it.Rule = MenuUi.Raw(it.Row, "Rule", Ink.Hairline(), Ink.A(Ink.Rubric, 0.9f));
             var rr = (RectTransform)it.Rule.transform; rr.anchorMin = rr.anchorMax = new Vector2(0, 0); rr.pivot = new Vector2(0, 0.5f); rr.anchoredPosition = new Vector2(-2f, 4f); rr.sizeDelta = new Vector2(0f, 9f);
+            if (cut != Cut.None)
+            {
+                if (cuts == null) cuts = Resources.Load<Texture2D>("Menu/presshouse");
+                if (cuts != null)
+                {
+                    int cell = (int)cut;
+                    it.Mark = MenuUi.Raw(it.Row, cut.ToString(), cuts, Rest);
+                    it.Mark.uvRect = new Rect(cell % 4 / 4f, (2 - cell / 4) / 3f, 1f / 4, 1f / 3);
+                    MenuUi.At(it.Mark.rectTransform, new Vector2(0f, 0.5f), new Vector2(0f, 1f), new Vector2(MarkSize, MarkSize));
+                    it.Text.rectTransform.offsetMin = new Vector2(Indent, 0);
+                    rr.anchoredPosition += new Vector2(Indent, 0);
+                }
+                else if (cut == Cut.Lock) it.Text.text += " \u00b7 LOCKED";
+            }
             int index = Items.Count;
             // A word with no action is a printed status. It still takes a full row.
             if (act != null) MenuUi.HitArea(it.Row, () => { if (Sel != index) { Sel = index; Moved?.Invoke(); } }, () => { Sel = index; it.Do?.Invoke(); });
@@ -184,7 +211,7 @@ namespace Ochrebound.Game.Menu
                 if (!vis) continue;
                 if (firstVisible < 0 && it.Do != null) firstVisible = i;
                 it.Text.ForceMeshUpdate();
-                float w = Mathf.Max(80f, it.Text.preferredWidth + 8f);
+                float w = Mathf.Max(80f, it.Text.preferredWidth + 8f) + (it.Mark != null ? Indent : 0f);
                 MenuUi.At(it.Row, new Vector2(0, 1), new Vector2(x, y), new Vector2(w, TypeScale.Size(size) * 1.5f));
                 y -= step;
             }
@@ -217,6 +244,7 @@ namespace Ochrebound.Game.Menu
                 it.Lit = Mathf.MoveTowards(it.Lit, i == Sel ? 1f : 0f, dt * 4.5f);
                 float e = MenuUi.Ease(it.Lit);
                 it.Text.color = it.Do == null ? Ink.A(Rest, 0.78f) : Color.Lerp(Rest, Chosen, e);
+                if (it.Mark != null) it.Mark.color = Color.Lerp(it.Text.color, Ink.Rubric, e);
                 float w = it.Text.preferredWidth * 0.96f;
                 ((RectTransform)it.Rule.transform).sizeDelta = new Vector2(w * e, 9f);
                 it.Rule.uvRect = new Rect(0, 0, Mathf.Max(0.001f, e), 1);

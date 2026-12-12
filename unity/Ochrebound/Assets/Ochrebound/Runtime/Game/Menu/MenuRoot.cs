@@ -395,14 +395,14 @@ namespace Ochrebound.Game.Menu
             titleWords = new WordList(block, style, TypeRole.Body, 52f) { Rest = IronGall, Chosen = IronGall, Spacing = 12f };
             titleWords.Note = MenuUi.Text(block, "Note", Italic, TypeRole.Body, Walnut, TextAlignmentOptions.TopLeft);
             if (StoryService.ChapterAvailable)
-                titleWords.Add("Story", "Follow Comma down the hatch.", OpenStory);
-            titleWords.Add("Wander", "Explore the Old Quarter.", () => Choose(PlayMode.Wander, false, false, true));
+                titleWords.Add("Story", "Follow Comma down the hatch.", OpenStory, cut: WordList.Cut.Quill);
+            titleWords.Add("Wander", "Explore the Old Quarter.", () => Choose(PlayMode.Wander, false, false, true), cut: WordList.Cut.Swift);
             if (!StoryService.ChapterAvailable)
-                titleWords.Add("Chapter 1 \u00b7 Locked", null, null);
-            titleWords.Add("Soundtrack", "Listen to the score.", () => OpenFolio(Page.Title));
-            titleWords.Add("Options", "Picture, sound and controls", () => OpenOptions(Page.Title));
+                titleWords.Add("Chapter 1", null, null, cut: WordList.Cut.Lock);
+            titleWords.Add("Soundtrack", "Listen to the score.", () => OpenFolio(Page.Title), cut: WordList.Cut.Sound);
+            titleWords.Add("Options", "Picture, sound and controls", () => OpenOptions(Page.Title), cut: WordList.Cut.Tuning);
 #if !UNITY_WEBGL
-            titleWords.Add("Quit", "Close Ochrebound", Quit);
+            titleWords.Add("Quit", "Close Ochrebound", Quit, cut: WordList.Cut.Door);
 #endif
             // the drift's order (Gemini's spec): the note, the unchosen words, the chosen word, the rubric and creed, the title
             titleDrift.Add((RectTransform)titleWords.Note.transform, () => 0f);
@@ -432,14 +432,14 @@ namespace Ochrebound.Game.Menu
             var rule = MenuUi.Raw(pb, "Rubric rule", Ink.Hairline(), Ink.A(Ink.Rubric, 0.7f));
             MenuUi.At((RectTransform)rule.transform, new Vector2(0, 1), new Vector2(0f, -288f), new Vector2(110f, 7f));
             pauseWords = new WordList(pb, style, TypeRole.Body, 52f) { Rest = IronGall, Chosen = IronGall, Spacing = 12f };
-            pauseWords.Add("Resume", null, Resume);
-            pauseWords.Add("Field Ledger", null, () => OpenLedger(Page.Pause));
-            pauseWords.Add("Open viewfinder", null, OpenViewfinderFromPause);
-            pauseWords.Add("Save a postcard", null, KeepPostcard);
-            pauseWords.Add("Options", null, () => OpenOptions(Page.Pause));
-            pauseWords.Add("Main menu", null, ToTitle);
+            pauseWords.Add("Resume", null, Resume, cut: WordList.Cut.Resume);
+            pauseWords.Add("Field Ledger", null, () => OpenLedger(Page.Pause), cut: WordList.Cut.Ledger);
+            pauseWords.Add("Open viewfinder", null, OpenViewfinderFromPause, cut: WordList.Cut.Viewfinder);
+            pauseWords.Add("Save a postcard", null, KeepPostcard, cut: WordList.Cut.Letter);
+            pauseWords.Add("Options", null, () => OpenOptions(Page.Pause), cut: WordList.Cut.Tuning);
+            pauseWords.Add("Main menu", null, ToTitle, cut: WordList.Cut.Seal);
 #if !UNITY_WEBGL
-            pauseWords.Add("Quit", null, Quit);
+            pauseWords.Add("Quit", null, Quit, cut: WordList.Cut.Door);
 #endif
             keptLine = MenuUi.Text(pb, "Postcard kept", Italic, TypeRole.Secondary, Ink.A(Walnut, 0f), TextAlignmentOptions.TopLeft);
             keptLine.textWrappingMode = TextWrappingModes.Normal;
