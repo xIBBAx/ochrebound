@@ -66,7 +66,7 @@ namespace Ochrebound.EditorTools
         public static void Run()
         {
             var rep = new Report();
-            foreach (var suite in new[] { "desk", "pages", "calm", "extras" }) rep.runtime.Add(ReadCapture(suite));
+            foreach (var suite in new[] { "desk", "pages", "calm", "extras", "keys" }) rep.runtime.Add(ReadCapture(suite));
             // Explicit allow-list. The historical build settings are not the WebGL player.
             foreach (var sc in new[] { HeroFrameBuilder.ScenePath, SelectSceneBuilder.ScenePath, GateRoomBuilder.ScenePath })
             {
@@ -80,6 +80,21 @@ namespace Ochrebound.EditorTools
                 Color lightMul = light != null ? light.color * light.intensity : Color.white;
                 // everything visible for measuring (the scene is never saved)
                 foreach (var go in scene.GetRootGameObjects()) foreach (var t in go.GetComponentsInChildren<Transform>(true)) t.gameObject.SetActive(true);
+                // The three scene keys are disabled outside their reach. Force their
+                // actual mesh here so the backing sample has a non-zero area.
+                void ExposeKey(TextMeshPro key)
+                {
+                    if (key == null) return;
+                    key.enabled = true;
+                    TypeScale.StreetKey(key);
+                }
+                foreach (var stair in UnityEngine.Object.FindObjectsByType<DepthClimbPath>(FindObjectsInactive.Include))
+                    ExposeKey(stair.Glyph);
+                foreach (var arch in UnityEngine.Object.FindObjectsByType<HomeArch>(FindObjectsInactive.Include))
+                {
+                    ExposeKey(arch.GlyphW);
+                    ExposeKey(arch.GlyphS);
+                }
                 if (sc == SelectSceneBuilder.ScenePath)
                     UnityEngine.Object.FindAnyObjectByType<CharacterSelect>().PrepareType();
                 else if (sc == GateRoomBuilder.ScenePath)
@@ -129,6 +144,13 @@ namespace Ochrebound.EditorTools
                 t.ForceMeshUpdate(true, true);
                 var row = new Row { scene = scenePath, path = PathOf(t.transform), font = FontFile(t.font), text = t.GetParsedText(), fontSize = t.fontSize };
                 row.role = tag;
+                // The enter cue retires before the exit cue appears inside the room.
+                if (t.name == "S glyph" && t.GetComponentInParent<HomeArch>() != null) row.role = "inside";
+                // PoseTitle fades the opening credits out before the candidate captions appear.
+                // The runtime gate also measures both arrangements in all five aspect ratios.
+                if (scenePath == SelectSceneBuilder.ScenePath && t.transform.parent == null &&
+                    (t.name == "Version" || t.name == "Independence" || t.name == "Press any key"))
+                    row.role = "opening";
                 // TMP_SDF.shader shifts the threshold on both sides by
                 // FaceDilate * ScaleRatioA * GradientScale / 2 atlas pixels.
                 var mat = t.fontSharedMaterial;

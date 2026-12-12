@@ -133,7 +133,7 @@ def runtime_checks(audit_path, captures, metrics, ok, fail):
     import hashlib
 
     expected = {(1280,720), (1920,1080), (2560,1440), (1440,1080), (2560,1080)}
-    required = {name + "-glyphs.jsonl" for name in ("desk", "pages", "calm", "extras")}
+    required = {name + "-glyphs.jsonl" for name in ("desk", "pages", "calm", "extras", "keys")}
     if required != {item["file"] for item in captures}:
         raise SystemExit("Run TextNeverCollides in the GUI and export typeaudit first.")
     count = 0
@@ -210,7 +210,7 @@ def main():
             metrics[f] = type_eval.measure(ff) if ff else None
         m = metrics[f]
         where = f"{Path(r['scene']).stem}:{r['path']}" + (f" [{r['role']}]" if r.get("role") else "")
-        display = f.startswith("Cormorant")
+        display = f.startswith("Cormorant") and r["em1080"] >= 36
         body1080 = m["body"] * r["em1080"] if m else 0
         body720 = m["body"] * r["em720"] if m else 0
         hair720 = (m["hairline"] + r.get("addedStrokeEm", 0)) * r["em720"] if m else 0

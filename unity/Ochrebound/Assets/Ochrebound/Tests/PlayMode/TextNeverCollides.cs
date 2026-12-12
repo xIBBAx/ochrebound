@@ -407,13 +407,79 @@ namespace Ochrebound.Tests
             home.enabled = false;
             Invoke(home, "Build");
             Field<CanvasGroup>(home, "group").alpha = 1;
-            Field<TextMeshProUGUI>(home, "glyph").color = Ink.Vellum;
+            Invoke(home, "SetKeyAlpha", 1f);
             foreach (var size in Sizes)
             {
                 yield return viewport.Set(size.w, size.h);
                 yield return Still("home-key", Sample);
             }
             Finish("extras");
+        }
+
+        [UnityTest, Timeout(180000)]
+        public IEnumerator StreetKeys()
+        {
+            report = new StreamWriter(Path.Combine(Logs, "keys-glyphs.jsonl"));
+            var settings = SettingsService.Current;
+            int hour = settings.SunHour;
+            bool clock = settings.HourFromClock;
+            float dt = Time.captureDeltaTime;
+            try
+            {
+                Time.captureDeltaTime = 1f / 24f;
+                EditorSceneManager.LoadSceneInPlayMode("Assets/Ochrebound/Scenes/HeroFrame_OldQuarter.unity",
+                    new LoadSceneParameters(LoadSceneMode.Single));
+                yield return null;
+                yield return null;
+                if (MenuRoot.Instance != null) MenuRoot.Instance.PageMode("wander");
+                for (int i = 0; i < 40; i++) yield return null;
+                var kids = Object.FindObjectsByType<PlatformerController>();
+                var steps = DepthClimbPath.Instance;
+                var arch = HomeArch.Instance;
+                var place = PlaceLedger.Instance;
+                var point = StreetInspections.Instance.Sites[0];
+                Assert.AreEqual(2, kids.Length);
+                foreach (var size in Sizes)
+                {
+                    yield return viewport.Set(size.w, size.h);
+                    foreach (bool night in new[] { false, true })
+                    {
+                        SettingsService.Preview(s => { s.HourFromClock = false; s.SunHour = night ? 4 : 0; });
+                        foreach (var cue in new[] { ("steps", steps.FootX, steps.Glyph), ("home", arch.CentreX, arch.GlyphW),
+                                                    ("inspect", point.X, point.Cue) })
+                        {
+                            foreach (var kid in kids)
+                            {
+                                float x = cue.Item2 - (kid.GetComponent<Companion>() ? 1.2f : 0f);
+                                var floor = Physics2D.Raycast(new Vector2(x, 9f), Vector2.down, 20f, kid.WorldMask);
+                                Assert.IsNotNull(floor.collider);
+                                kid.Teleport(new Vector2(x, floor.point.y));
+                            }
+                            for (int i = 0; i < 40; ++i) yield return null;
+                            Field<Drift>(place, "drift").Snap(false);
+                            yield return new WaitForEndOfFrame();
+                            string name = "key-" + cue.Item1 + (night ? "-night" : "-day");
+                            foreach (var kid in kids)
+                            {
+                                var animator = kid.GetComponent<CharacterAnimationDriver>();
+                                if (animator == null || animator.Sprite == null) continue;
+                                var body = animator.Sprite.bounds;
+                                var ink = cue.Item3.GetComponent<MeshRenderer>().bounds;
+                                Assert.IsFalse(Rect.MinMaxRect(body.min.x, body.min.y, body.max.x, body.max.y)
+                                    .Overlaps(Rect.MinMaxRect(ink.min.x, ink.min.y, ink.max.x, ink.max.y)), name + " behind the character");
+                            }
+                            Measure(name, name);
+                            Assert.IsTrue(cue.Item3.enabled && cue.Item3.color.a > .02f, $"{name} x {steps.Ishia.RenderPosition.x} target {cue.Item2} state {steps.State} blocked {PlayerInput2D.Blocked} menu {MenuRoot.Blocking} time {Time.timeScale} alpha {cue.Item3.color.a}");
+                        }
+                    }
+                }
+                Finish("keys");
+            }
+            finally
+            {
+                SettingsService.Preview(s => { s.SunHour = hour; s.HourFromClock = clock; });
+                Time.captureDeltaTime = dt;
+            }
         }
 
         [UnityTest, Timeout(270000)]
