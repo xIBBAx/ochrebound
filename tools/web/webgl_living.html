@@ -2436,6 +2436,9 @@
   // in full screen the browser takes Esc to leave it and the game never hears that Esc (11 Dec 2026): when the window
   // leaves full screen in play, the game is told, and the street pauses as the Esc meant (MenuRoot.PagePause leaves any
   // page already up as it is)
+  // (checked with a real full screen and the browser's own Esc, 12 Dec 2026: the street pauses, nothing else changes. A
+  // synthetic "fullscreenchange" with no full screen behind it is not a test of this: Unity's own listener restores the
+  // canvas's full-screen size on it and the picture breaks)
   document.addEventListener("fullscreenchange", () => {
     if (document.fullscreenElement || !leaving || !unity || !$("title").hidden || !$("ledger").hidden || !$("lost").hidden) return;
     sendTo("Ochrebound Menu", "PagePause", "");
