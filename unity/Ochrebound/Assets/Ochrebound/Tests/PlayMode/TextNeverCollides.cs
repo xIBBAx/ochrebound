@@ -130,6 +130,15 @@ namespace Ochrebound.Tests
 
         static Rect Paper(TMP_Text label, Camera cam)
         {
+            if (cam != null && label.transform.Find("Key slip") is Transform backing &&
+                backing.TryGetComponent<SpriteRenderer>(out var stock))
+            {
+                var bounds = stock.bounds;
+                var lo = cam.WorldToScreenPoint(bounds.min);
+                var hi = cam.WorldToScreenPoint(bounds.max);
+                return Rect.MinMaxRect(Mathf.Max(0, lo.x), Mathf.Max(0, lo.y),
+                    Mathf.Min(Screen.width, hi.x), Mathf.Min(Screen.height, hi.y));
+            }
             for (var p = label.transform.parent; p; p = p.parent)
             {
                 if (!(p is RectTransform rt)) continue;
@@ -468,6 +477,9 @@ namespace Ochrebound.Tests
                                 Assert.IsFalse(Rect.MinMaxRect(body.min.x, body.min.y, body.max.x, body.max.y)
                                     .Overlaps(Rect.MinMaxRect(ink.min.x, ink.min.y, ink.max.x, ink.max.y)), name + " behind the character");
                             }
+                            var slip = cue.Item3.GetComponentInChildren<SpriteRenderer>();
+                            Assert.IsTrue(slip != null && slip.enabled && slip.color.a > .8f, name + " missing paper");
+                            StringAssert.Contains("Unlit", slip.sharedMaterial.shader.name);
                             Measure(name, name);
                             Assert.IsTrue(cue.Item3.enabled && cue.Item3.color.a > .02f, $"{name} x {steps.Ishia.RenderPosition.x} target {cue.Item2} state {steps.State} blocked {PlayerInput2D.Blocked} menu {MenuRoot.Blocking} time {Time.timeScale} alpha {cue.Item3.color.a}");
                         }

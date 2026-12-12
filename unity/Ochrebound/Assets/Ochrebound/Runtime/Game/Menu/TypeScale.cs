@@ -52,6 +52,7 @@ namespace Ochrebound.Game.Menu
         // Cut the cue from the ledger stock. One shared texture and sprite, even
         // when the key is rebound while the player is standing at a landmark.
         static Sprite keyStock;
+        static Material stockMaterial;
         public static SpriteRenderer StreetKey(TextMeshPro t, bool atLandmark = false)
         {
             if (t == null) return null;
@@ -81,6 +82,15 @@ namespace Ochrebound.Game.Menu
             var back = new GameObject("Key slip").AddComponent<SpriteRenderer>();
             back.transform.SetParent(t.transform, false);
             back.sprite = keyStock;
+            // The ink is unlit. The paper must not pick up the copper firelight or
+            // the dark ambient pass independently of the letter at night.
+            if (stockMaterial == null)
+            {
+                var unlit = Shader.Find("Universal Render Pipeline/2D/Sprite-Unlit-Default");
+                if (unlit != null)
+                    stockMaterial = new Material(unlit) { name = "Key paper", hideFlags = HideFlags.HideAndDontSave };
+            }
+            if (stockMaterial != null) back.sharedMaterial = stockMaterial;
             back.sortingLayerID = t.sortingLayerID;
             back.sortingOrder = t.sortingOrder - 1;
             back.color = Ink.Vellum;
