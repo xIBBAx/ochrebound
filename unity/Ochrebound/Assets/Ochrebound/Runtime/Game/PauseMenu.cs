@@ -246,11 +246,14 @@ namespace Ochrebound.Game
         {
             title.text = page == Page.Main ? (InTitleScene ? "Ochrebound" : "Paused") : page == Page.Settings ? "Settings" : page == Page.Recollections ? "Recollections" : "Controls";
             title.transform.localPosition = new Vector3(0, 1.95f, 0);
-            float left = -Width / 2f + 0.25f, right = Width / 2f - 0.05f, y = 1.35f, step = rows.Count > 8 ? 0.33f : 0.4f;
+            float left = -Width / 2f + 0.25f, right = Width / 2f - 0.05f, y = 1.44f;
+            // The bindings leaf has fifteen rows. Hold the top and bottom of the column
+            // independently of the number of bindings, keeping two lines for the footer.
+            float step = Mathf.Min(.4f, 3.2f / Mathf.Max(1, rows.Count - 1));
             for (int i = 0; i < rows.Count; i++)
             {
                 var r = rows[i]; bool on = i == sel;
-                labels[i].text = r.Label; labels[i].fontStyle = on ? FontStyles.Bold : FontStyles.Normal;
+                labels[i].text = r.Label; labels[i].fontStyle = FontStyles.Normal;
                 labels[i].transform.localPosition = new Vector3(left + 0.22f, y, 0);
                 values[i].text = r.Value != null ? r.Value() : "";
                 values[i].transform.localPosition = new Vector3(right, y, 0);
