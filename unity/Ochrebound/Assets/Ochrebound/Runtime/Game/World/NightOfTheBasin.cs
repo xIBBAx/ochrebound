@@ -875,10 +875,12 @@ namespace Ochrebound.Game.World
         {
             if (Streak == null) return;
             if (calm || w < 0.85f) { wishAsked = false; if (streakT >= 0f) { streakT = -1f; Alpha(Streak, 0f); } return; }
-            if (wishAsked)
-            {   // a beat after they settle, as if the sky had been waiting for someone to look
+            if (wishAsked && streakT < 0f)
+            {   // a beat after they settle, as if the sky had been waiting for someone to look. A star already crossing when they
+                // look up finishes first, and theirs is answered after it (12 Dec 2026: the wish was dropped, no star and no
+                // ledger note, whenever they rested during one)
                 wishAsked = false;
-                if (streakT < 0f) { nextStreak = now + Mathf.Lerp(1.4f, 2.2f, Rand()); Wishes++; Ochrebound.Game.Menu.FieldLedger.Witness("wish"); Debug.Log("[Ochrebound] night: a shooting star for the children looking up"); }
+                nextStreak = now + Mathf.Lerp(1.4f, 2.2f, Rand()); Wishes++; Ochrebound.Game.Menu.FieldLedger.Witness("wish"); Debug.Log("[Ochrebound] night: a shooting star for the children looking up");
             }
             // a shower adds its meteors to the sky's own: at the Geminids' peak about one every five to nine seconds
             float rate = 1f + (showerIdx >= 0 ? Showers[showerIdx].Gain * ShowerActivity : 0f);
