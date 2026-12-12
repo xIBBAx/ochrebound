@@ -116,7 +116,7 @@ namespace Ochrebound.Game.Story
         }
         RectTransform reviewRt, sealRt;
         TextMeshProUGUI pageTitle, pageLines, reviewHint, sendWord, sendNote;
-        RawImage pageRule, sendRule;
+        RawImage pageRule, sourceRule, sendRule;
         readonly List<RowView> rows = new List<RowView>();
         int selRow, selAct = 1;
         bool nudge;
@@ -311,6 +311,13 @@ namespace Ochrebound.Game.Story
             bool replace = newPhase && (now == DeskSession.Phase.Review || now == DeskSession.Phase.Answer || now == DeskSession.Phase.Seal);
             if (replace)
             {
+                // Navigation belongs to the phase, even while the previous ink fades.
+                if (session.Now == DeskSession.Phase.Review)
+                {
+                    selRow = FirstUndecided(); selAct = 0; nudge = false;
+                    if (Tracing) BeginTrace();
+                }
+                if (session.Now == DeskSession.Phase.Seal) { hold = 0f; stampAt = -1f; holdArmed = false; }
                 // Fade through blank vellum so a speaker can never share a pixel with a proposal.
                 turning = !SettingsService.Current.ReducedMotion && lastIndex >= 0 && writing.alpha > 0f;
                 writing.blocksRaycasts = false;
@@ -329,12 +336,6 @@ namespace Ochrebound.Game.Story
             turning = false;
             writing.alpha = SettingsService.Current.ReducedMotion ? 1f : 0f;
             ResetColumn();
-            if (session.Now == DeskSession.Phase.Review)
-            {
-                selRow = FirstUndecided(); selAct = 0; nudge = false;
-                if (Tracing) BeginTrace();
-            }
-            if (session.Now == DeskSession.Phase.Seal) { hold = 0f; stampAt = -1f; holdArmed = false; }
             if (session.Current != null) Append(session.Current);
             Layout();
             writing.blocksRaycasts = true;
@@ -682,6 +683,27 @@ namespace Ochrebound.Game.Story
                 : "Your earlier questions are still answered.";
         }
 
+        // A proofreader's mark connects the selected change to its source, including wrapped lines.
+        void MarkOriginal(bool review, float top)
+        {
+            sourceRule.enabled = false;
+            if (!review || Tracing || selRow >= session.Review.Count) return;
+            var p = session.Review.Proposal;
+            int line = System.Array.IndexOf(p.Page, p.Changes[selRow].Before);
+            if (line < 0) return;
+            int start = 0;
+            for (int i = 0; i < line; i++) start += p.Page[i].Length + 1;
+            pageLines.ForceMeshUpdate();
+            var info = pageLines.textInfo;
+            int end = start + p.Page[line].Length - 1;
+            if (end < start || end >= info.characterCount) return;
+            float a = info.lineInfo[info.characterInfo[start].lineNumber].ascender;
+            float b = info.lineInfo[info.characterInfo[end].lineNumber].descender;
+            MenuUi.At(sourceRule.rectTransform, Vector2.up, new Vector2(Gap, a - top),
+                new Vector2(TypeScale.Unit, a - b));
+            sourceRule.enabled = true;
+        }
+
         // Header, original, instructions, changes and return line occupy disjoint bands.
         // Answer uses exactly the space below the returned page for the new dialogue.
         void LayoutPage(bool review)
@@ -693,6 +715,7 @@ namespace Ochrebound.Game.Story
             float next = TypeScale.Stack(pageLines, Left, top, width, Inset);
             MenuUi.At(pageRule.rectTransform, Vector2.up, new Vector2(Gap, -top),
                 new Vector2(2, Mathf.Max(0, next - top - Inset)));
+            MarkOriginal(review, top);
             actions.gameObject.SetActive(review);
             reviewHint.gameObject.SetActive(review);
             sendWord.gameObject.SetActive(review);
@@ -778,10 +801,16 @@ namespace Ochrebound.Game.Story
             v.Print.rectTransform.anchoredPosition = new Vector2(CW - Right, Gap);
             v.From.gameObject.SetActive(i == selRow && r.Asked(i));
             if (i != selRow) return y;
-            v.Before.text = "As written: " + c.Before;
+            // When the original is already visible above, the margin mark makes a second copy redundant.
+            bool needsOriginal = System.Array.IndexOf(r.Proposal.Page, c.Before) < 0;
+            v.Before.gameObject.SetActive(needsOriginal);
+            if (needsOriginal)
+            {
+                v.Before.text = "As written: " + c.Before;
+                y = TypeScale.Stack(v.Before, Left, y + TypeScale.Unit, width, 0);
+            }
             v.Why.text = c.Why;
-            y = TypeScale.Stack(v.Before, Left, y + 4, width, 4);
-            y = TypeScale.Stack(v.Why, Left, y, width, 4);
+            y = TypeScale.Stack(v.Why, Left, y + TypeScale.Unit, width, TypeScale.Unit);
             if (r.Asked(i))
             {
                 v.From.color = Ink.Rubric;
@@ -827,7 +856,7 @@ namespace Ochrebound.Game.Story
             var root = MenuUi.Stretch(MenuUi.Rect("Cellar", transform));
             group = root.gameObject.AddComponent<CanvasGroup>(); group.alpha = 0f;
 
-            var dark = MenuUi.Stretch((RectTransform)MenuUi.Raw(root, "Dark", Texture2D.whiteTexture, Ink.A(Ink.Night, 0.97f)).transform);
+            var dark = MenuUi.Stretch((RectTransform)MenuUi.Raw(root, "Dark", Texture2D.whiteTexture, Ink.Night).transform);
             MenuUi.HitArea(dark, null, ClickConfirm);
             var stone = MenuUi.Raw(root, "Stone", Ink.Paper(), new Color(0.42f, 0.30f, 0.20f, 0.10f));
             MenuUi.Stretch((RectTransform)stone.transform); stone.uvRect = new Rect(0, 0, 1920f / 256f * 0.5f, 1080f / 256f * 0.5f);
@@ -947,6 +976,8 @@ namespace Ochrebound.Game.Story
             Anchor(pageTitle.rectTransform);
             pageRule = MenuUi.Raw(reviewRt, "Page rule", Texture2D.whiteTexture, Ink.A(Ink.Black, 0.22f));
             var prr = (RectTransform)pageRule.transform; Anchor(prr); prr.anchoredPosition = new Vector2(48f, -40f);
+            sourceRule = MenuUi.Raw(reviewRt, "Original line", Texture2D.whiteTexture, Ink.Rubric);
+            sourceRule.raycastTarget = false;
             pageLines = MenuUi.Text(reviewRt, "Page", serif, TypeRole.Body, Ink.Black, TextAlignmentOptions.TopLeft);
             pageLines.textWrappingMode = TextWrappingModes.Normal; pageLines.lineSpacing = 0;
             Anchor(pageLines.rectTransform); pageLines.rectTransform.anchoredPosition = new Vector2(66f, -40f);
