@@ -66,8 +66,8 @@ const waitEval = async (page, fn, timeout = 30000) => {
   await key('ArrowRight', 15, 25);                                     // Quality: Auto, Eco, Laptop Cool, Balanced, High, round again (spam)
   await key('ArrowDown'); await key('ArrowRight', 4, 25);              // Frame Cap
   await key('ArrowDown'); await key('ArrowRight', 3, 25);              // Resolution
-  await key('Tab'); await sleep(300);                                  // Display & Sound
-  await key('ArrowDown'); await key('ArrowRight', 2, 25);              // UI Size
+  await key('e'); await sleep(300);                                    // Display & Sound (E turns the leaf; Tab walks the page's focus)
+  await key('ArrowDown', 2); await key('ArrowRight', 2, 25);           // into the rows at Window, then UI Size
   await key('ArrowDown'); await key('ArrowLeft', 2, 25);               // Volume
   await key('ArrowDown', 2); await key('ArrowRight', 2, 25);           // Hour of Day
   await sleep(400);
@@ -84,7 +84,7 @@ const waitEval = async (page, fn, timeout = 30000) => {
   await key('ArrowRight'); await sleep(300);
   h = await health();
   check('3 Reduced Motion off: no host calm', !h.calm && Object.values(h.hosts).every((x) => !x.calm), { calm: h.calm });
-  await key('Tab', 2); await sleep(300);                               // back to Performance
+  await key('q'); await sleep(300); await key('ArrowDown');            // back to Performance, into the rows at Quality
   for (let i = 0; i < 6; i++) {                                        // Quality to Eco
     const v = await page.evaluate(() => { const r = document.querySelector('#rows > *'); return r ? r.textContent : ''; });
     if (/Eco/.test(v) && !/Auto/.test(v)) break;
