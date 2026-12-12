@@ -166,7 +166,7 @@
   #leaves { justify-content: center; margin-bottom: var(--gap); }
   #leaves .on { color: var(--rubric); }
   #leaves:not(.focus) .on:not(:focus-visible)::after { opacity: 0; }
-  #machine, #lnote, #privacy { font-style: italic; line-height: 1.2; color: var(--walnut); text-wrap: pretty; }
+  #machine, #lnote { font-style: italic; line-height: 1.2; color: var(--walnut); text-wrap: pretty; }
   #machine { text-align: center; }
   #rows { display: flex; flex: 1 0 auto; flex-direction: column; justify-content: center; }
   .row { display: flex; position: relative; align-items: center; justify-content: space-between; cursor: pointer;
@@ -490,8 +490,7 @@
       <div id="machine" class="d" style="--i:4;--o:4"></div>
       <div id="rows"></div>
       <p id="lnote" class="d" style="--i:1;--o:1"></p>
-      <div id="foot" class="d" style="--i:0;--o:0"><div id="acts"><button type="button" data-act="0">Save</button><button type="button" data-act="1">Discard</button><button type="button" data-act="2" hidden>Keep editing</button></div><p id="now"></p></div>
-      <p id="privacy" hidden>Settings last until you close this window.</p>
+      <div id="foot" class="d" style="--i:0;--o:0"><div id="acts"><button type="button" data-act="0">Save</button><button type="button" data-act="1">Discard</button><button type="button" data-act="2" hidden>Keep editing</button></div><p id="now" role="status" aria-atomic="true"></p></div>
     </div>
   </section>
 </div>
@@ -911,8 +910,16 @@
   }
   function ensureProbe() { if (!probed) { probeGpu(); settleGpu(); } }
   const dirty = () => JSON.stringify(opt) !== JSON.stringify(saved);
+  // Graphics are committed only after two seconds of steady frames. Do not
+  // announce a saved preset while a reload would still restore the old one.
+  function saveStatus() {
+    const pending = PERF.some(k => saved[k] !== good[k]);
+    const line = dirty() ? "Unsaved changes" : !storageOk ? "This visit only" : pending ? "Saving…" : "Saved";
+    if ($("now").textContent !== line) $("now").textContent = line;
+  }
   function store(o) {
     try { localStorage.setItem("ochre.options", JSON.stringify(o)); storageOk = true; } catch (e) { storageOk = false; console.warn("Ochrebound: options not kept (private window?): " + e); }
+    saveStatus();
   }
   // what the game was last told, so an unchanged set is never sent again (each send makes the game diff it)
   let pushed = { preview: "", saved: "" };
@@ -2131,9 +2138,8 @@
       });
     }
     markRows();
-    $("now").textContent = dirty() ? "Unsaved changes" : "Saved";
+    saveStatus();
     $("acts").classList.toggle("dirty", dirty());
-    $("privacy").hidden = storageOk;
   }
   // the footer's words: fsel 0 SAVE, 1 DISCARD, 2 KEEP EDITING (only while asking)
   function markRows() {
