@@ -43,26 +43,26 @@ namespace Ochrebound.Game.Menu
 
             var act = MenuUi.At(MenuUi.Rect("Act", canvas), new Vector2(0.5f, 1f), new Vector2(0f, -120f), new Vector2(1300f, 280f));
             actGroup = MenuUi.Group(act);
-            MenuUi.Stretch((RectTransform)MenuUi.Raw(act, "Light", Ink.Radial(), Ink.A(Ink.Vellum, 0.78f)).transform);
+            MenuUi.Stretch((RectTransform)MenuUi.Raw(act, "Light", Ink.Paper(), Ink.Vellum).transform);
             actNum = MenuUi.Text(act, "Act", serif, TypeRole.Label, Ink.Rubric, TextAlignmentOptions.Center); actNum.characterSpacing = 34f;
             MenuUi.At((RectTransform)actNum.transform, new Vector2(0.5f, 1f), new Vector2(0f, -54f), new Vector2(900f, 30f));
-            actTitle = MenuUi.Text(act, "Title", serif, TypeRole.Display, Ink.A(Ink.Black, 0.94f), TextAlignmentOptions.Center); actTitle.characterSpacing = 4f;
+            actTitle = MenuUi.Text(act, "Title", serif, TypeRole.Display, Ink.Black, TextAlignmentOptions.Center); actTitle.characterSpacing = 4f;
             MenuUi.At((RectTransform)actTitle.transform, new Vector2(0.5f, 1f), new Vector2(0f, -88f), new Vector2(1100f, 76f));
-            actLine = MenuUi.Text(act, "Line", italic, TypeRole.Body, Ink.A(Ink.Brown, 0.95f), TextAlignmentOptions.Center);
+            actLine = MenuUi.Text(act, "Line", italic, TypeRole.Body, Ink.Brown, TextAlignmentOptions.Center);
             MenuUi.At((RectTransform)actLine.transform, new Vector2(0.5f, 1f), new Vector2(0f, -176f), new Vector2(1100f, 40f));
 
             slip = MenuUi.At(MenuUi.Rect("Margin note", canvas), new Vector2(0f, 0f), new Vector2(60f, 66f), new Vector2(600f, 170f));
             slipGroup = MenuUi.Group(slip);
-            var paper = MenuUi.Stretch((RectTransform)MenuUi.Raw(slip, "Paper", Ink.Paper(), Ink.A(Ink.Parchment, 0.9f)).transform);
+            var paper = MenuUi.Stretch((RectTransform)MenuUi.Raw(slip, "Paper", Ink.Paper(), Ink.Parchment).transform);
             paper.GetComponent<RawImage>().uvRect = new Rect(0, 0, 600f / 256f, 170f / 256f);
-            var edge = MenuUi.Raw(slip, "Rule", Texture2D.whiteTexture, Ink.A(Ink.Rubric, 0.55f));
+            var edge = MenuUi.Raw(slip, "Rule", Texture2D.whiteTexture, Ink.Rubric);
             var er = (RectTransform)edge.transform; er.anchorMin = new Vector2(0, 0); er.anchorMax = new Vector2(0, 1); er.offsetMin = new Vector2(14f, 16f); er.offsetMax = new Vector2(15.5f, -16f);
             slipName = MenuUi.Text(slip, "Name", serif, TypeRole.Label, Ink.Rubric, TextAlignmentOptions.TopLeft); slipName.characterSpacing = 16f;
             MenuUi.At((RectTransform)slipName.transform, new Vector2(0, 1), new Vector2(36f, -18f), new Vector2(540f, 26f));
-            slipText = MenuUi.Text(slip, "Text", italic, TypeRole.Body, Ink.A(Ink.Black, 0.88f), TextAlignmentOptions.TopLeft);
+            slipText = MenuUi.Text(slip, "Text", italic, TypeRole.Body, Ink.Black, TextAlignmentOptions.TopLeft);
             slipText.textWrappingMode = TextWrappingModes.Normal; slipText.lineSpacing = -6f;
             MenuUi.At((RectTransform)slipText.transform, new Vector2(0, 1), new Vector2(36f, -48f), new Vector2(540f, 110f));
-            slipHint = MenuUi.Text(slip, "Hint", serif, TypeRole.Label, Ink.A(Ink.Brown, 0.55f), TextAlignmentOptions.BottomRight); slipHint.characterSpacing = 14f;
+            slipHint = MenuUi.Text(slip, "Hint", serif, TypeRole.Label, Ink.Brown, TextAlignmentOptions.TopLeft); slipHint.characterSpacing = 8f;
             RefreshHint();
             MenuUi.At((RectTransform)slipHint.transform, new Vector2(1, 0), new Vector2(-18f, 10f), new Vector2(300f, 20f));
 
@@ -109,7 +109,7 @@ namespace Ochrebound.Game.Menu
         {
             float dt = Mathf.Min(Time.unscaledDeltaTime, 0.1f), now = Time.unscaledTime;
             bool story = Session.Mode == PlayMode.Story && table != null;
-            bool blocked = MenuRoot.Blocking;
+            bool blocked = MenuRoot.Blocking || StreetInspections.SlipVisible || ViewfinderMode.Active;
             var k = Keyboard.current;
             bool turn = !blocked && ((GameControls.Interact != null && GameControls.Interact.WasPressedThisFrame())
                         || (k != null && (k.enterKey.wasPressedThisFrame || k.numpadEnterKey.wasPressedThisFrame)));
@@ -130,19 +130,24 @@ namespace Ochrebound.Game.Menu
                 if (!slipOn && queue.Count > 0 && now >= nextAllowed) Open(queue.Dequeue(), lead != null ? lead.transform.position.x : 0f);
             }
             if (slipOn && (now > slipUntil || turn || !story)) { slipOn = false; nextAllowed = now + 4f; }
-            slipGroup.alpha = Mathf.MoveTowards(slipGroup.alpha, slipOn && !blocked ? 1f : 0f, dt * (slipOn ? 1.1f : 0.8f));
+            slipGroup.alpha = blocked ? 0 : Mathf.MoveTowards(slipGroup.alpha, slipOn ? 1f : 0f, dt * (slipOn ? 1.1f : 0.8f));
+        }
+
+        void SetSlip(Beat b)
+        {
+            slipName.text = (b.name ?? "").ToUpperInvariant();
+            slipText.text = b.text;
+            float y = TypeScale.Stack(slipName, 36, 20, 528);
+            y = TypeScale.Stack(slipText, 36, y, 528, TypeScale.Inset);
+            float h = TypeScale.Stack(slipHint, 36, y, 528, TypeScale.Inset);
+            slip.sizeDelta = new Vector2(600f, h);
+            slip.GetComponentInChildren<RawImage>().uvRect = new Rect(0, 0, 600f / 256f, h / 256f);
         }
 
         void Open(Beat b, float x)
         {
             if (Session.BeatSeen(b.id)) return;
-            slipName.text = (b.name ?? "").ToUpperInvariant();
-            slipText.text = b.text;
-            slipText.ForceMeshUpdate();
-            float h = Mathf.Max(130f, 70f + slipText.preferredHeight + 22f);
-            slip.sizeDelta = new Vector2(600f, h);
-            ((RectTransform)slipText.transform).sizeDelta = new Vector2(540f, slipText.preferredHeight + 8f);
-            slip.GetComponentInChildren<RawImage>().uvRect = new Rect(0, 0, 600f / 256f, h / 256f);
+            SetSlip(b);
             slipOn = true;
             slipUntil = Time.unscaledTime + Mathf.Clamp(4.5f + b.text.Length * 0.055f, 6f, 12f);
             Session.MarkBeat(b.id, x);

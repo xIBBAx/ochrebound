@@ -799,7 +799,7 @@ namespace Ochrebound.Game.Menu
             options.Show(false);
             page = optionsFrom;
             if (page == Page.Title) { titleWords.Layout(4f, -300f); titleDrift.Set(true, 0.1f); }
-            else pauseDrift.Set(true, 0.1f);
+            else pauseDrift.Set(true, 0.28f);
         }
 
         void OpenLedger(Page from)
@@ -816,7 +816,7 @@ namespace Ochrebound.Game.Menu
             {
                 page = Page.Pause;
 
-                pauseDrift.Set(true, 0.1f);
+                pauseDrift.Set(true, 0.28f);
             }
             else Resume();
         }
@@ -1040,6 +1040,9 @@ namespace Ochrebound.Game.Menu
             bool sketchOn = pauseOn || page == Page.Ledger;
             pauseGroup.alpha = Mathf.MoveTowards(pauseGroup.alpha, pauseOn ? 1f : 0f, dt * 6f);
             MenuUi.Show(pauseGroup, page == Page.Pause);
+            // A fast return and a second choice can outrun the departing sheet's fade.
+            if (page == Page.Ledger) options.Group.alpha = 0;
+            if (page == Page.Options) ledger.Group.alpha = 0;
             options.Tick(dt, page == Page.Options ? 1f : 0f);
             ledger.Tick(dt, page == Page.Ledger ? 1f : 0f);
             folio.Tick(dt, page == Page.Folio ? 1f : 0f);

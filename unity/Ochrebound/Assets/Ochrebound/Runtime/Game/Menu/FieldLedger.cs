@@ -146,7 +146,7 @@ namespace Ochrebound.Game.Menu
         readonly RectTransform panel, body;
         readonly TextMeshProUGUI[] tabs = new TextMeshProUGUI[3];
         readonly RawImage tabRule, closeRule;
-        readonly TextMeshProUGUI head, caption, tally, creed, closeWord;
+        readonly TextMeshProUGUI head, caption, tally, closeWord;
         readonly Texture2D sigils;
         int tab;
         float closeLit, closeW;
@@ -176,53 +176,50 @@ namespace Ochrebound.Game.Menu
             var serif = style != null ? style.Serif : null;
             var italic = style != null ? style.SerifItalic : null;
 
-            head = MenuUi.Text(panel, "Heading", serif, TypeRole.Body, Ink.A(Ink.Black, 0.88f), TextAlignmentOptions.Center);
+            head = MenuUi.Text(panel, "Heading", serif, TypeRole.Body, Ink.Black, TextAlignmentOptions.Center);
             head.text = "FIELD LEDGER"; head.characterSpacing = 30f;
             MenuUi.At((RectTransform)head.transform, new Vector2(0.5f, 1f), new Vector2(0, -40f), new Vector2(700f, 40f));
 
             for (int i = 0; i < tabs.Length; i++)
             {
-                var t = MenuUi.Text(panel, "Leaf " + TabNames[i], serif, TypeRole.Label, Ink.A(Ink.Brown, 0.8f), TextAlignmentOptions.Center);
+                var t = MenuUi.Text(panel, "Leaf " + TabNames[i], serif, TypeRole.Label, Ink.Brown, TextAlignmentOptions.Center);
                 t.text = TabNames[i].ToUpperInvariant(); t.characterSpacing = 14f; tabs[i] = t;
                 var rt = MenuUi.At((RectTransform)t.transform, new Vector2(0.5f, 1f), new Vector2(TabX(i, 2), -92f), new Vector2(330f, 34f));
                 int k = i;
                 MenuUi.HitArea(rt, () => { }, () => SetTab(k));
             }
-            tabRule = MenuUi.Raw(panel, "Leaf rule", Ink.Hairline(), Ink.A(Ink.Rubric, 0.85f));
-            var sep = MenuUi.Raw(panel, "Rule under leaves", Texture2D.whiteTexture, Ink.A(Ink.Black, 0.18f));
+            tabRule = MenuUi.Raw(panel, "Leaf rule", Ink.Hairline(), Ink.Rubric);
+            var sep = MenuUi.Raw(panel, "Rule under leaves", Texture2D.whiteTexture, Ink.Black);
             MenuUi.At((RectTransform)sep.transform, new Vector2(0.5f, 1f), new Vector2(0, -128f), new Vector2(PanelW - 120f, 1f));
 
-            caption = MenuUi.Text(panel, "Caption", italic, TypeRole.Secondary, Ink.A(Ink.Brown, 0.88f), TextAlignmentOptions.Center);
+            caption = MenuUi.Text(panel, "Caption", italic, TypeRole.Secondary, Ink.Brown, TextAlignmentOptions.Center);
             caption.text = "Every checked page carries an ochre thumbprint.";
             MenuUi.At((RectTransform)caption.transform, new Vector2(0.5f, 1f), new Vector2(0, -142f), new Vector2(900f, 28f));
 
             body = MenuUi.Stretch(MenuUi.Rect("Entries", panel));
 
-            var footSep = MenuUi.Raw(panel, "Footer rule", Texture2D.whiteTexture, Ink.A(Ink.Black, 0.14f));
+            var footSep = MenuUi.Raw(panel, "Footer rule", Texture2D.whiteTexture, Ink.Black);
             MenuUi.At((RectTransform)footSep.transform, new Vector2(0.5f, 0f), new Vector2(0, 92f), new Vector2(PanelW - 120f, 1f));
 
-            closeWord = MenuUi.Text(panel, "Close", serif, TypeRole.Label, Ink.A(Ink.Brown, 0.85f), TextAlignmentOptions.Left);
+            closeWord = MenuUi.Text(panel, "Close", serif, TypeRole.Label, Ink.Brown, TextAlignmentOptions.Left);
             closeWord.text = "CLOSE"; closeWord.characterSpacing = 16f;
             closeWord.ForceMeshUpdate(); closeW = closeWord.preferredWidth * 0.96f;
             var cr = MenuUi.At((RectTransform)closeWord.transform, new Vector2(0, 0), new Vector2(72f, 46f), new Vector2(140f, 32f));
             cr.pivot = new Vector2(0f, 0.5f);
-            closeRule = MenuUi.Raw(cr, "Rule", Ink.Hairline(), Ink.A(Ink.Rubric, 0.85f));
+            closeRule = MenuUi.Raw(cr, "Rule", Ink.Hairline(), Ink.Rubric);
             var crr = (RectTransform)closeRule.transform; crr.anchorMin = crr.anchorMax = new Vector2(0, 0); crr.pivot = new Vector2(0, 0.5f); crr.anchoredPosition = new Vector2(-2f, 2f); crr.sizeDelta = new Vector2(0f, 8f);
             MenuUi.HitArea(cr, () => closeHover = true, () => Closed?.Invoke());
 
-            tally = MenuUi.Text(panel, "Tally", serif, TypeRole.Label, Ink.A(Ink.Brown, 0.78f), TextAlignmentOptions.Center);
-            tally.characterSpacing = 10f;
+            tally = MenuUi.Text(panel, "Tally", serif, TypeRole.Label, Ink.Brown, TextAlignmentOptions.Center);
+            tally.characterSpacing = 6f;
             MenuUi.At((RectTransform)tally.transform, new Vector2(0.5f, 0f), new Vector2(0f, 44f), new Vector2(560f, 26f));
 
-            creed = MenuUi.Text(panel, "Creed", italic, TypeRole.Secondary, Ink.A(Ink.Brown, 0.78f), TextAlignmentOptions.Right);
-            creed.text = "To the world, for the world.";
-            MenuUi.At((RectTransform)creed.transform, new Vector2(1, 0), new Vector2(-72f, 44f), new Vector2(360f, 28f));
 
             Frame.Add((RectTransform)head.transform, () => 6f);
             for (int i = 0; i < tabs.Length; i++) { int k = i; Frame.Add((RectTransform)tabs[i].transform, () => 5f + k * 0.1f); }
             Frame.Add((RectTransform)tabRule.transform, () => 5.5f);
             Frame.Add((RectTransform)caption.transform, () => 4.2f);
-            Frame.Add((RectTransform)closeWord.transform, () => 2f).Add((RectTransform)tally.transform, () => 2.2f).Add((RectTransform)creed.transform, () => 2.4f);
+            Frame.Add((RectTransform)closeWord.transform, () => 2f).Add((RectTransform)tally.transform, () => 2.2f);
             Frame.Snap(false);
             SetTab(0);
         }
@@ -270,7 +267,7 @@ namespace Ochrebound.Game.Menu
             Group.alpha = Mathf.MoveTowards(Group.alpha, targetAlpha, dt * (targetAlpha > Group.alpha ? 4.5f : 6f));
             Frame.Tick(dt); Leaf.Tick(dt);
             closeLit = Mathf.MoveTowards(closeLit, closeHover ? 1f : 0f, dt * 5f);
-            closeWord.color = Color.Lerp(Ink.A(Ink.Brown, 0.85f), Ink.Rubric, MenuUi.Ease(closeLit));
+            closeWord.color = Color.Lerp(Ink.Brown, Ink.Rubric, MenuUi.Ease(closeLit));
             ((RectTransform)closeRule.transform).sizeDelta = new Vector2(closeW * MenuUi.Ease(closeLit), 8f);
             closeHover = false;
         }
@@ -278,13 +275,13 @@ namespace Ochrebound.Game.Menu
         void RebuildLeaf()
         {
             Leaf.Clear();
-            foreach (Transform c in body) UnityEngine.Object.Destroy(c.gameObject);
+            foreach (Transform c in body) { c.gameObject.SetActive(false); UnityEngine.Object.Destroy(c.gameObject); }
             int shown = TabCount;
             if (tab >= shown) tab = 0;
             for (int i = 0; i < tabs.Length; i++)
             {
                 tabs[i].gameObject.SetActive(i < shown);
-                tabs[i].color = i == tab ? Ink.Rubric : Ink.A(Ink.Brown, 0.72f);
+                tabs[i].color = i == tab ? Ink.Rubric : Ink.Brown;
                 var trt = (RectTransform)tabs[i].transform;
                 if (Mathf.Abs(trt.anchoredPosition.x - TabX(i, shown)) > 0.5f) trt.anchoredPosition = new Vector2(TabX(i, shown), -92f);
             }
@@ -297,6 +294,8 @@ namespace Ochrebound.Game.Menu
                 ? "Places introduce themselves only when you walk into them. Every walked place carries an ochre thumbprint."
                 : tab == 1 ? "Quiet things noticed along the street, left blank until Ishia and Kai witness them."
                 : "Pages in their parents\u2019 hands, in the order found. Each one found was written earlier than the last.";
+            if (tab == 0 && PlaceLedger.SeenCount == 0) caption.text = "Places appear here as you find them.";
+            if (tab == 1 && WitnessedCount == 0) caption.text = "Notes appear here as you explore the street.";
             tally.text = shown == 3
                 ? $"{PlaceLedger.SeenCount} OF {PlaceLedger.Places.Count} PLACES   \u00B7   {WitnessedCount} OF {Notes.Count} NOTES   \u00B7   {StoryService.FoliosFound} OF {LastHour.Places.Length} FOLIOS"
                 : $"{PlaceLedger.SeenCount} OF {PlaceLedger.Places.Count} PLACES   \u00B7   {WitnessedCount} OF {Notes.Count} NOTES";
@@ -332,11 +331,11 @@ namespace Ochrebound.Game.Menu
                                 MenuUi.At((RectTransform)sg.transform, new Vector2(0, 1), new Vector2(0, -4f), new Vector2(28f, 28f));
                             }
                         }
-                        var nm = MenuUi.Text(cell, "Name", serif, TypeRole.Label, Ink.A(Ink.Black, 0.9f), TextAlignmentOptions.TopLeft);
+                        var nm = MenuUi.Text(cell, "Name", serif, TypeRole.Label, Ink.Black, TextAlignmentOptions.TopLeft);
                         nm.text = p.Name; nm.characterSpacing = 12f;
                         MenuUi.At((RectTransform)nm.transform, new Vector2(0, 1), new Vector2(38f, -6f), new Vector2(ColW - 92f, 28f));
 
-                        var ep = MenuUi.Text(cell, "Note", italic, TypeRole.Secondary, Ink.A(Ink.Brown, 0.92f), TextAlignmentOptions.TopLeft);
+                        var ep = MenuUi.Text(cell, "Note", italic, TypeRole.Secondary, Ink.Brown, TextAlignmentOptions.TopLeft);
                         ep.textWrappingMode = TextWrappingModes.Normal; ep.lineSpacing = -4f;
                         ep.text = PlaceNotes.TryGetValue(p.Id, out string noteStr) ? noteStr : p.Line;
                         MenuUi.At((RectTransform)ep.transform, new Vector2(0, 1), new Vector2(38f, -38f), new Vector2(ColW - 96f, 66f));
@@ -347,8 +346,8 @@ namespace Ochrebound.Game.Menu
                     }
                     else
                     {
-                        var blank = MenuUi.Text(cell, "Unwritten", italic, TypeRole.Secondary, Ink.A(Ink.Brown, 0.38f), TextAlignmentOptions.MidlineLeft);
-                        blank.text = "An unwritten leaf.";
+                        var blank = MenuUi.Text(cell, "Unwritten", italic, TypeRole.Secondary, Ink.Brown, TextAlignmentOptions.MidlineLeft);
+                        blank.text = "";
                         MenuUi.At((RectTransform)blank.transform, new Vector2(0, 1), new Vector2(12f, -30f), new Vector2(ColW - 24f, 44f));
                     }
                     int k = i;
@@ -372,14 +371,14 @@ namespace Ochrebound.Game.Menu
 
                     if (n.Seen)
                     {
-                        var mark = MenuUi.Raw(cell, "Rubric", Texture2D.whiteTexture, Ink.A(Ink.Rubric, 0.65f));
+                        var mark = MenuUi.Raw(cell, "Rubric", Texture2D.whiteTexture, Ink.Rubric);
                         MenuUi.At((RectTransform)mark.transform, new Vector2(0, 1), new Vector2(0, -10f), new Vector2(2f, 92f));
 
-                        var title = MenuUi.Text(cell, "Title", serif, TypeRole.Label, Ink.A(Ink.Black, 0.9f), TextAlignmentOptions.TopLeft);
+                        var title = MenuUi.Text(cell, "Title", serif, TypeRole.Label, Ink.Black, TextAlignmentOptions.TopLeft);
                         title.text = n.Title; title.characterSpacing = 12f;
                         MenuUi.At((RectTransform)title.transform, new Vector2(0, 1), new Vector2(18f, -6f), new Vector2(ColW - 76f, 28f));
 
-                        var desc = MenuUi.Text(cell, "Text", italic, TypeRole.Secondary, Ink.A(Ink.Brown, 0.94f), TextAlignmentOptions.TopLeft);
+                        var desc = MenuUi.Text(cell, "Text", italic, TypeRole.Secondary, Ink.Brown, TextAlignmentOptions.TopLeft);
                         desc.textWrappingMode = TextWrappingModes.Normal; desc.lineSpacing = -3f;
                         desc.text = n.Text;
                         MenuUi.At((RectTransform)desc.transform, new Vector2(0, 1), new Vector2(18f, -40f), new Vector2(ColW - 82f, 70f));   // three lines inside the row
@@ -390,8 +389,8 @@ namespace Ochrebound.Game.Menu
                     }
                     else
                     {
-                        var blank = MenuUi.Text(cell, "Unwritten", italic, TypeRole.Secondary, Ink.A(Ink.Brown, 0.38f), TextAlignmentOptions.MidlineLeft);
-                        blank.text = "Still unwritten.";
+                        var blank = MenuUi.Text(cell, "Unwritten", italic, TypeRole.Secondary, Ink.Brown, TextAlignmentOptions.MidlineLeft);
+                        blank.text = "";
                         MenuUi.At((RectTransform)blank.transform, new Vector2(0, 1), new Vector2(18f, -46f), new Vector2(ColW - 36f, 44f));
                     }
                     int k = i;
@@ -412,8 +411,6 @@ namespace Ochrebound.Game.Menu
             RectTransform Cell(string name, float x, float y, float h)
             {
                 var c = MenuUi.At(MenuUi.Rect(name, body), new Vector2(0, 1), new Vector2(x, y), new Vector2(ColW, h));
-                var rule = MenuUi.Raw(c, "Bottom rule", Texture2D.whiteTexture, Ink.A(Ink.Black, 0.12f));
-                MenuUi.At((RectTransform)rule.transform, new Vector2(0, 0), new Vector2(0, 4f), new Vector2(ColW, 1f));
                 return c;
             }
             TextMeshProUGUI Words(RectTransform c, string name, TMP_FontAsset f, TypeRole size, Color col, float x, float y, float w, float h, string text, float spacing = 0f)
@@ -436,8 +433,8 @@ namespace Ochrebound.Game.Menu
                 var pr = MenuUi.At((RectTransform)print.transform, new Vector2(0, 1), new Vector2(6f + 9f * i, -14f - 5f * i), new Vector2(96f, 118f));
                 pr.localRotation = Quaternion.Euler(0f, 0f, -6f + 11f * i);
             }
-            Words(seal, "Seal", serif, TypeRole.Label, Ink.A(Ink.Black, 0.9f), 124f, -18f, ColW - 130f, 56f, latest.SealTitle.ToUpperInvariant(), 10f);
-            Words(seal, "Why", italic, TypeRole.Secondary, Ink.A(Ink.Brown, 0.94f), 124f, -84f, ColW - 130f, 70f, latest.SealLine);
+            Words(seal, "Seal", serif, TypeRole.Label, Ink.Black, 124f, -18f, ColW - 130f, 56f, latest.SealTitle.ToUpperInvariant(), 10f);
+            Words(seal, "Why", italic, TypeRole.Secondary, Ink.Brown, 124f, -84f, ColW - 130f, 70f, latest.SealLine);
             string tally = latest == DeskLessons.Five
                 ? "Five prints, the whole First Pillar. The smooth page hangs over Orrin\u2019s press, every line traced, and one shutter of the Spire stands open."
                 : latest == DeskLessons.Four
@@ -447,18 +444,18 @@ namespace Ochrebound.Game.Menu
                 : latest == DeskLessons.Two
                     ? "On Kai\u2019s tally of the Shared Bridge: the dye cart crosses in two loads, and every new brace has its tick."
                     : "On Kai\u2019s tally of the Shared Bridge: thirty-nine planks ring true, and seventeen is still cracked.";
-            Words(seal, "Kai's tally", italic, TypeRole.Secondary, Ink.A(Ink.Brown, 0.75f), 124f, -160f, ColW - 130f, 60f, tally);
+            Words(seal, "Kai's tally", italic, TypeRole.Secondary, Ink.Brown, 124f, -160f, ColW - 130f, 60f, tally);
             Leaf.Add(seal, () => 0f);
 
             var desk = Cell("Desk", 74f, TopY - RowH * 2f, RowH - 12f);
-            Words(desk, "Title", serif, TypeRole.Label, Ink.A(Ink.Black, 0.9f), 18f, -6f, ColW - 30f, 28f, "THE LISTENING DESK", 12f);
-            Words(desk, "Text", italic, TypeRole.Secondary, Ink.A(Ink.Brown, 0.94f), 18f, -38f, ColW - 30f, 70f,
+            Words(desk, "Title", serif, TypeRole.Label, Ink.Black, 18f, -6f, ColW - 30f, 28f, "THE LISTENING DESK", 12f);
+            Words(desk, "Text", italic, TypeRole.Secondary, Ink.Brown, 18f, -38f, ColW - 30f, 70f,
                   "Under the Presshouse. It says where every change comes from, and changes nothing until a person presses it.");
             Leaf.Add(desk, () => 0.5f);
 
             var noor = Cell("Noor's page", 74f, TopY - RowH * 3f, RowH - 12f);
-            Words(noor, "Title", serif, TypeRole.Label, Ink.A(Ink.Black, 0.9f), 18f, -6f, ColW - 30f, 28f, "THE PAGE WITH NO ORIGINAL", 12f);
-            Words(noor, "Text", italic, TypeRole.Secondary, Ink.A(Ink.Brown, 0.94f), 18f, -38f, ColW - 30f, 70f,
+            Words(noor, "Title", serif, TypeRole.Label, Ink.Black, 18f, -6f, ColW - 30f, 28f, "THE PAGE WITH NO ORIGINAL", 12f);
+            Words(noor, "Text", italic, TypeRole.Secondary, Ink.Brown, 18f, -38f, ColW - 30f, 70f,
                   "In Noor\u2019s hand: The thread holds. Keep writing. <s>We were wrong about the machine.</s> Copies never keep a crossing-out.");
             Leaf.Add(noor, () => 1f);
 
@@ -468,15 +465,15 @@ namespace Ochrebound.Game.Menu
                 var f = st.FoliosFound().Count > i ? LastHour.ByFindOrder(i) : null;
                 if (f != null)
                 {
-                    var mark = MenuUi.Raw(c, "Rubric", Texture2D.whiteTexture, Ink.A(Ink.Rubric, 0.65f));
+                    var mark = MenuUi.Raw(c, "Rubric", Texture2D.whiteTexture, Ink.Rubric);
                     MenuUi.At((RectTransform)mark.transform, new Vector2(0, 1), new Vector2(0, -10f), new Vector2(2f, 92f));
                     Words(c, "Time", serif, TypeRole.Label, Ink.Rubric, 18f, -6f, 90f, 28f, f.Time, 6f);
-                    Words(c, "Hand", italic, TypeRole.Secondary, Ink.A(Ink.Brown, 0.75f), 100f, -9f, ColW - 110f, 24f, f.Hand == "Noor" ? "Noor\u2019s hand" : "Idris\u2019s hand");
-                    Words(c, "Text", italic, TypeRole.Secondary, Ink.A(Ink.Black, 0.88f), 18f, -38f, ColW - 30f, 74f, f.Text);
+                    Words(c, "Hand", italic, TypeRole.Secondary, Ink.Brown, 100f, -9f, ColW - 110f, 24f, f.Hand == "Noor" ? "Noor\u2019s hand" : "Idris\u2019s hand");
+                    Words(c, "Text", italic, TypeRole.Secondary, Ink.Black, 18f, -38f, ColW - 30f, 74f, f.Text);
                 }
                 else
                 {
-                    Words(c, "Unwritten", italic, TypeRole.Secondary, Ink.A(Ink.Brown, 0.38f), 18f, -40f, ColW - 36f, 44f, "Not yet found.");
+                    Words(c, "Unwritten", italic, TypeRole.Secondary, Ink.Brown, 18f, -40f, ColW - 36f, 44f, "");
                 }
                 int k = i;
                 Leaf.Add(c, () => 1.5f + k * 0.5f);
