@@ -18,7 +18,7 @@ Every push to `main` and every pull request runs the `content` job in `.github/w
 The `unity` job in `.github/workflows/checks.yml` runs automatically when `UNITY_LICENSE`, `UNITY_EMAIL`, and `UNITY_PASSWORD` secrets are configured. Locally, run via `tools/unity.sh`:
 
 ```bash
-tools/unity.sh test edit   # EditMode suite (35 files, 291 tests)
+tools/unity.sh test edit   # EditMode suite (35 files, 293 tests)
 tools/unity.sh test play   # PlayMode suite (graphical Editor recommended for WaitForEndOfFrame tests)
 ```
 
@@ -31,7 +31,7 @@ tools/unity.sh test play   # PlayMode suite (graphical Editor recommended for Wa
 
 - `StitchFrameTests`: Verifies `StitchStep` and `StitchInk` frame-0 teleport timing, husk capture, and zero-pop scarf carry (`5/5` tests).
 - `LiveStreetTests`: End-to-end Old Quarter street assertions (`45` tests), including `TheHighParapetHoldsTheStreetThroughEveryHourAndPicture`, `TheStreetAndHomeKeepTheirPictureThroughEveryHourAndQuality`, `NightFallsOnTheWholeStreetAndTheDayComesBackWhole`, `EachSettingTouchesOnlyItsOwnDomain`, and `RebindingStitchKeyMovesStitchAndUpdatesGlyphs`.
-- `MenuLayersTests` (`13`), `ChapterOneTests` (`9`), `SoundFolioTests` (`4`) and `TextNeverCollides` (`2`): the menus' layers and Back, Chapter 1 on a sandboxed story, the Sound Folio, and text that never overlaps at five screen sizes.
+- `MenuLayersTests` (`14`), `ChapterOneTests` (`9`), `SoundFolioTests` (`4`) and `TextNeverCollides` (`5`): the menus' layers and Back, Chapter 1 on a sandboxed story, the Sound Folio, and text that never overlaps at five screen sizes.
 - `PlayerFacingTests` and `ThresholdEndingTests`: load the earlier Sunlit Margin scene and are not part of the live game's gate.
 
 ## 3. Full Local Gate Script (`tools/verify_all.sh`)

@@ -72,4 +72,6 @@ Two more small courtesies: switching away from the window drops the game to abou
 
 When you choose Painterly High yourself, the page draws the canvas at twice your screen's pixels in windows up to 1920 wide, so every pixel you see is already the average of four. Multisample anti-aliasing on top of that only cost time: about 2 ms a frame at night on a GTX 1660 Ti and 14 percent on an Intel UHD. The game now draws without it whenever the canvas is twice the screen or more. Wider windows, Retina and 4K screens and every other tier keep it.
 
+The street's shadows follow the same reasoning. On a supersampled canvas they were drawn and softened at the canvas's full size, four times the screen's pixels. They are now drawn at the screen's own resolution with the blur scaled to match, so they reach as far and look the same, and the four softening passes went from 1.15 ms to 0.30 ms a frame on the GTX 1660 Ti.
+
 A picture you save is remembered once it has drawn for two seconds without the graphics card being lost. The page used to wait for two seconds of frames under 100 ms each, which a slow integrated card never managed on a heavier choice, so a reload quietly brought the old picture back. If the card is lost before the two seconds are up, the last picture that ran is kept instead.
