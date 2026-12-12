@@ -31,7 +31,10 @@ namespace Ochrebound.Core.Movement
         public float TimeToApex = 0.36f;        // s
         public float JumpCutGravity = 2.6f;     // gravity multiplier after an early release (variable height)
         public float FallGravity = 1.55f;       // heavier on the way down: lands with weight
-        public float ApexHangSpeed = 1.6f;      // |vy| below this near the apex...
+        // 13 Dec 2026 (owner's yes to the feel audit): 1.6 -> 1.2. At 1.6 m/s (29 % of the launch) the hang held a full jump
+        // at the top for 0.458 s, past the 0.25-0.45 s a grounded platformer reads as weighty; at 1.2 (22 %) a held jump peaks
+        // at 1.022 m at 0.433 s with 0.833 s of air (was 1.057 m, 0.883 s), inside the owner's 0.85-1.15 m human jump
+        public float ApexHangSpeed = 1.2f;      // |vy| below this near the apex...
         public float ApexHangGravity = 0.5f;    // ...gravity is halved while jump is held
         public float MaxFallSpeed = 17f;
         public float CoyoteTime = 0.10f;        // s after walking off a ledge that a jump still works

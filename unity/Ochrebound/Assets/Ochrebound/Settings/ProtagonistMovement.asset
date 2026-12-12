@@ -28,7 +28,7 @@ MonoBehaviour:
     TimeToApex: 0.36
     JumpCutGravity: 2.6
     FallGravity: 1.55
-    ApexHangSpeed: 1.6
+    ApexHangSpeed: 1.2
     ApexHangGravity: 0.5
     MaxFallSpeed: 17
     CoyoteTime: 0.1
