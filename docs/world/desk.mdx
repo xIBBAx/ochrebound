@@ -1,17 +1,15 @@
 ---
 title: "The Listening Desk"
-description: "Chapters 1 to 5: the hatch beside the press, the desk under it that answers, its five lessons, the Last Hour's folded pages, what the town builds, and the smooth page traced line by line."
+description: "A preview of the story in production. The children find a desk beneath the Presshouse. Something on the other page writes back."
 ---
 
-Under the Presshouse, eleven steps down, Noor and Idris Sahar built a desk of brass and vellum over the Seam. For three years nobody wrote at it. In Chapter 1 their children do, and something on the other page writes back.
+**Story preview.** Chapter 1 is in production. In [Wander](/start/tour) you can read the pages in the street. The hatch stays closed, and Comma stays by the press.
 
-## Finding the hatch
+## Beneath the Presshouse
 
-The way down is the end of the prologue. Read each true line at its own place, check the three smooth pages against them, and a fourth page comes down by the Walled-Up Arch: one in Noor's hand, with no original anywhere in the quarter. Read it, and far back along the street the press gives one indignant yowl. Comma has gone.
+Eleven steps down, Noor and Idris Sahar built a desk of brass and vellum over the Seam. For three years nobody wrote at it. In Chapter 1 their children do, and something on the other page writes back.
 
-Beside the press a hatch in the paving now stands propped open. Lamplight comes up out of it, brighter after dark. Press <kbd>E</kbd> to read it and <kbd>E</kbd> again to go down.
-
-From the title page, **STORY** takes the prologue as read: the street opens at the hatch and the Desk opens a breath later. Its word says where you are: *Begin*, then *Continue*, then *Return to the Desk*. **WANDER** reaches the same hatch the slow way.
+The chapter begins with a fourth page by the Walled-Up Arch. The handwriting is Noor's. Unlike the three smooth copies, this page has no original anywhere in the quarter. When the children read it, they hear a yowl from the press. Comma has gone. A strip of lamplight falls across the paving beside the open hatch.
 
 ## The Desk
 
@@ -134,7 +132,7 @@ From the first seal, the Field Ledger (<kbd>L</kbd>) gains a third page, **The L
     The story is engine-free and tested on its own: `Runtime/Core/Story/` holds the chapter's beats (`StoryLedger.cs`), the lesson as a proposal with its review and verdict (`DeskLesson.cs`) every line of Chapter 1 (`DeskChapter.cs`) and the later lessons as data (`DeskLessons.cs`). The game draws it: `Runtime/Game/Story/` holds `StoryService` (the story's own save, `story.ochre`, apart from `progress.ochre`), `ListeningDesk` and `FolioReader`, and `StreetInspections.Story.cs` puts the hatch, the folded pages, Hesper's chalk and Orrin's request in the street (`StreetInspections.Saba.cs` Saba's page, cans and slate; `StreetInspections.Noor.cs` the smooth page and the traced one), and finishes the town's work in its own time. A page to trace is a `Provenance` (`Provenance.cs`: its sources, and the words tying each line to one, validated for fairness), read by `ListeningDesk.Trace.cs`.
   </Accordion>
   <Accordion title="Jumping to a beat">
-    A desktop build takes `-ochre-story BEAT` (or `fresh`), with beats `smooth.all`, `orphan.read`, `ch1.hatch`, `ch1.desk`, `ch1.lesson`, `ch1.done`, `ch2.asked` to `ch2.built`, `ch3.asked` to `ch3.built`, `ch4.asked` to `ch4.built`, `ch5.asked` to `ch5.done` and `folio.well` style ids. The jump is memory only and never writes a save. On the web the same jump is `?ochre-story=ch1.hatch`, honoured only on a local or QA page; the public site strips it.
+    In the Unity editor, use the story sandbox to rehearse a beat in memory. For example, `StoryService.Sandboxed(StoryBeats.HatchOpen)` starts at the hatch without touching player saves. Public builds ignore chapter jumps.
   </Accordion>
   <Accordion title="Tests">
     `StoryTests` and `LessonTests` (EditMode) prove the story's order through five chapters, every lesson's verdicts against its own page, the smooth page fair to trace, and the folios read backwards. `ChapterOneTests` (PlayMode) play the chapter in the live street with simulated keys: the hatch opening, the whole lesson with a wrong reading and then a true one, the seal held down, Esc never pausing the street, the folios at their hours, the title's STORY going straight down the hatch, Chapters 2 to 4 from the bridge, the press and the dye vats to the fourth seal, and the smooth page traced with the arrows to the fifth. Every one runs on a sandboxed story and checks that the player's saves are untouched.

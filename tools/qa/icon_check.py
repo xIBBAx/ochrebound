@@ -34,6 +34,41 @@ def check_page(root, name):
     return page.icons
 
 
+def check_sheet(root, filename, names):
+    vector = root / "menu" / filename
+    sheet = ET.parse(vector).getroot()
+    cells = sheet.findall("{http://www.w3.org/2000/svg}path")
+    if sheet.get("viewBox") != f"0 0 256 {len(names) // 4 * 64}" or [cell.get("id") for cell in cells] != names:
+        raise ValueError(f"Wrong {filename} sheet or cell order")
+    for i, cell in enumerate(cells):
+        if not cell.get("d") or cell.get("transform") != f"translate({i % 4 * 64} {i // 4 * 64})":
+            raise ValueError(f"Missing or misplaced cut: {names[i]}")
+    css, = (root / "menu").glob("site.*.css")
+    digest = sha256(vector.read_bytes()).hexdigest()[:10]
+    if f"{filename}?v={digest}" not in css.read_text(encoding="utf-8"):
+        raise ValueError(f"Menu refers to an old {filename}")
+
+
+def check_menu(root):
+    # Unity reads the first twelve cells from the top down. Each browser mask
+    # uses the same 64-unit grid, including the smaller footer and mobile marks.
+    names = "swift lock sound tuning resume ledger viewfinder letter ochrebound door quill film".split()
+    links = "comma-fork link return frame gauge display pad check".split()
+    check_sheet(root, "presshouse.svg", names)
+    check_sheet(root, "presslinks.svg", links)
+    project = Path(__file__).resolve().parents[2] / "unity/Ochrebound"
+    with Image.open(project / "Assets/Ochrebound/Resources/Menu/presshouse.png") as im:
+        if im.size != (384, 288) or "A" not in im.getbands():
+            raise ValueError("The menu atlas must have twelve transparent 96 px cells")
+        alpha = im.getchannel("A")
+        for i, name in enumerate(names):
+            x, y = i % 4 * 96, i // 4 * 96
+            box = alpha.crop((x, y, x + 96, y + 96)).getbbox()
+            if not box or min(box[:2]) < 2 or max(box[2:]) > 94:
+                raise ValueError(f"Empty or bleeding menu cut: {name}")
+    print(f"{len(names) + len(links)} menu cuts verified")
+
+
 def check(root):
     root = Path(root)
     assets = []
@@ -78,6 +113,7 @@ def check(root):
                     raise ValueError(f"Clipped by an app mask at {radius / n:.2%} of the side")
                 print(f"Mask radius used {radius / n:.2%}, allowed 40%")
     print(f"{len(assets)} icon references verified")
+    check_menu(root)
 
 
 if __name__ == "__main__":

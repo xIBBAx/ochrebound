@@ -65,7 +65,7 @@ namespace Ochrebound.Game.World
         Phase phase;
         float armedFor, enterAt = -1f, cue, fade, parkedFor; bool parked;
         Action onOut; bool outCalled, outPending; float outPendingFor;
-        Canvas canvas; CanvasGroup group; TextMeshProUGUI glyph; Material shadeMat;
+        Canvas canvas; CanvasGroup group; TextMeshProUGUI glyph; Image keyFace;
         System.Random rng;
 
         void Awake()
@@ -229,24 +229,29 @@ namespace Ochrebound.Game.World
                 vp.errorReceived += (_, msg) => { s.Failed = true; Debug.LogWarning($"[Ochrebound] home film {idx}: {msg}"); };
                 s.Vp = vp;
             }
-            // Give the exit key a dark contour over the pale parts of the film.
-            glyph = MakeS(cgo.transform, "S", MenuStyle.Load(), Ink.A(Ink.Vellum, 0f));
-            shadeMat = new Material(glyph.fontSharedMaterial) { name = "Home key", hideFlags = HideFlags.DontSave };
-            shadeMat.EnableKeyword("OUTLINE_ON");
-            shadeMat.SetFloat(ShaderUtilities.ID_OutlineWidth, .30f);
-            shadeMat.SetColor(ShaderUtilities.ID_OutlineColor, Ink.Night);
-            ShaderUtilities.UpdateShaderRatios(shadeMat);
-            glyph.fontSharedMaterial = shadeMat;
-            glyph.UpdateMeshPadding();
+            var plate = new GameObject("Key slip", typeof(Image));
+            plate.transform.SetParent(cgo.transform, false);
+            keyFace = plate.GetComponent<Image>();
+            keyFace.raycastTarget = false;
+            keyFace.sprite = TypeScale.KeyStock;
+            keyFace.type = Image.Type.Sliced;
+            keyFace.pixelsPerUnitMultiplier = 1.666667f; // 100 native canvas units to a 60-unit key
+            keyFace.color = Ink.A(Color.white, 0f);
+            var rt = keyFace.rectTransform;
+            rt.anchorMin = rt.anchorMax = new Vector2(.5f, 0f);
+            rt.anchoredPosition = new Vector2(0f, 92f);
+            glyph = MakeS(plate.transform, "S", MenuStyle.Load(), Ink.A(Ink.Vellum, 0f));
             RefreshKeyGlyph();
         }
 
         /// <summary>Keep the room's exit glyph matched to the active Descend key binding.</summary>
         public void RefreshKeyGlyph()
         {
-            string s = GameControls.KeyShort("descend");
+            string s = TypeScale.KeyName("descend");
             if (string.IsNullOrEmpty(s)) s = "S";
-            if (glyph != null) glyph.text = s;
+            if (glyph == null) return;
+            glyph.text = s;
+            keyFace.rectTransform.sizeDelta = new Vector2(Mathf.Max(60f, glyph.preferredWidth + 28f), 60f);
         }
 
         static TextMeshProUGUI MakeS(Transform parent, string name, MenuStyle style, Color c)
@@ -254,9 +259,11 @@ namespace Ochrebound.Game.World
             var gg = new GameObject(name, typeof(TextMeshProUGUI)); gg.transform.SetParent(parent, false);
             var g = gg.GetComponent<TextMeshProUGUI>();
             if (style != null && style.Serif != null) g.font = style.Serif;
-            g.text = "S"; TypeScale.Apply(g, TypeRole.Display); g.alignment = TextAlignmentOptions.Center; g.raycastTarget = false; g.color = c;
-            var gr = g.rectTransform; gr.anchorMin = gr.anchorMax = new Vector2(0.5f, 0f); gr.pivot = new Vector2(0.5f, 0f);
-            gr.anchoredPosition = new Vector2(0f, 44f); gr.sizeDelta = new Vector2(640f, 96f);
+            g.text = "S"; TypeScale.Apply(g, TypeRole.Heading); g.alignment = TextAlignmentOptions.Midline; g.raycastTarget = false; g.color = c;
+            g.textWrappingMode = TextWrappingModes.NoWrap;
+            var gr = g.rectTransform;
+            gr.anchorMin = Vector2.zero; gr.anchorMax = Vector2.one;
+            gr.offsetMin = gr.offsetMax = Vector2.zero;
             return g;
         }
 
@@ -287,14 +294,15 @@ namespace Ochrebound.Game.World
                 slots[i] = null;
             }
             if (canvas != null) Destroy(canvas.gameObject);
-            if (shadeMat != null) Destroy(shadeMat);
-            canvas = null; group = null; glyph = null; shadeMat = null;
+            canvas = null; group = null; glyph = null; keyFace = null;
         }
 
         // ------------------------------------------------------------------------------------------------ each frame
         void SetKeyAlpha(float a)
         {
-            var gc = glyph.color; gc.a = a; glyph.color = gc;
+            a = Mathf.SmoothStep(0f, 1f, a);
+            keyFace.color = Ink.A(Color.white, a);
+            glyph.color = Ink.A(Ink.Vellum, a);
         }
 
         void Update()
@@ -395,14 +403,13 @@ namespace Ochrebound.Game.World
                 any |= s.A > 0f;
             }
 
-            if (glyph != null) glyph.transform.SetAsLastSibling();
             bool up = (phase == Phase.Rest || (phase == Phase.Leaving && !outCalled)) && any;   // nothing to show yet: the street
             fade = Mathf.MoveTowards(fade, up ? 1f : 0f, dt / (up ? FadeIn : FadeOut));
             if (group != null) group.alpha = Mathf.SmoothStep(0f, 1f, fade);
             if (glyph != null)
             {
-                float breathe = SettingsService.Current.ReducedMotion ? 1f : 0.94f + 0.06f * Mathf.Sin(LiveClock.Time * 2f * Mathf.PI / 3.4f);
-                float ga = phase == Phase.Rest || (phase == Phase.Leaving && !outCalled) ? cue * breathe : 0f;   // (a second S skips the way out)
+
+                float ga = phase == Phase.Rest || (phase == Phase.Leaving && !outCalled) ? cue : 0f;   // (a second S skips the way out)
                 SetKeyAlpha(ga);
             }
             if (phase == Phase.Leaving && outCalled && fade <= 0f) Stop();

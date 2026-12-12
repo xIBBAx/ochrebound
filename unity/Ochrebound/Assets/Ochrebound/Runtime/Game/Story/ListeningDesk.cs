@@ -51,6 +51,7 @@ namespace Ochrebound.Game.Story
         /// <summary>Go down the hatch: open the Desk where the story stands (made the first time it is needed).</summary>
         public static ListeningDesk Descend()
         {
+            if (!StoryService.ChapterAvailable) return null;
             if (IsOpen) return Instance;
             if (Instance == null) new GameObject("Listening Desk").AddComponent<ListeningDesk>();
             Instance.Open();

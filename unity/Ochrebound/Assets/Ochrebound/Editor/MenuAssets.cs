@@ -34,14 +34,15 @@ namespace Ochrebound.EditorTools
                 if (ti.textureType != TextureImporterType.Default) { ti.textureType = TextureImporterType.Default; dirty = true; }
                 // the loading runner's drawings shrink on small screens: mip levels keep the silhouette clean (each drawing sits
                 // in its own padded cell, so a mip never bleeds one drawing into the next)
-                bool mips = p.EndsWith("/runner.png") || p.EndsWith("/runner_ready.png");
+                bool cuts = p.EndsWith("/presshouse.png");
+                bool mips = cuts || p.EndsWith("/runner.png") || p.EndsWith("/runner_ready.png");
                 if (ti.mipmapEnabled != mips) { ti.mipmapEnabled = mips; dirty = true; }
                 if (ti.wrapMode != TextureWrapMode.Clamp) { ti.wrapMode = TextureWrapMode.Clamp; dirty = true; }
                 bool data = p.EndsWith("bleed.png");                          // the bleed order is data, not colour
                 if (ti.sRGBTexture == data) { ti.sRGBTexture = !data; dirty = true; }
                 // the two marks (the engraved wordmark, the postcard's corner mark) are ink on transparency: their colour is
                 // bled under the clear texels so scaling never draws a dark fringe
-                bool mark = p.EndsWith("wordmark.png") || p.EndsWith("postcard_mark.png") || p.EndsWith("/runner.png") || p.EndsWith("/runner_ready.png")
+                bool mark = cuts || p.EndsWith("wordmark.png") || p.EndsWith("postcard_mark.png") || p.EndsWith("/runner.png") || p.EndsWith("/runner_ready.png")
                             || p.EndsWith("place_ribbon.png") || p.EndsWith("place_sigils.png");
                 if (ti.alphaIsTransparency != mark) { ti.alphaIsTransparency = mark; dirty = true; }
                 if (ti.npotScale != TextureImporterNPOTScale.None) { ti.npotScale = TextureImporterNPOTScale.None; dirty = true; }
@@ -50,7 +51,7 @@ namespace Ochrebound.EditorTools
                 { st.overridden = true; st.format = TextureImporterFormat.BC7; st.maxTextureSize = 4096; st.compressionQuality = 100; ti.SetPlatformTextureSettings(st); dirty = true; }
                 // on the web the page draws the title and the loader, so the menu's paintings and the runner ship as 32 px stubs;
                 // what the game itself draws there keeps its size: the postcard's mark, the place cards' vellum and sigils
-                int webMax = p.EndsWith("postcard_mark.png") || p.EndsWith("place_ribbon.png") || p.EndsWith("place_sigils.png") ? 1024 : 32;
+                int webMax = cuts || p.EndsWith("postcard_mark.png") || p.EndsWith("place_ribbon.png") || p.EndsWith("place_sigils.png") ? 1024 : 32;
                 var wg = ti.GetPlatformTextureSettings("WebGL");
                 if (!wg.overridden || wg.maxTextureSize != webMax)
                 { wg.overridden = true; wg.maxTextureSize = webMax; wg.format = TextureImporterFormat.RGBA32; ti.SetPlatformTextureSettings(wg); dirty = true; }

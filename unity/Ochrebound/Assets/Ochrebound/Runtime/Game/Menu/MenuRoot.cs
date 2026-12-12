@@ -394,15 +394,15 @@ namespace Ochrebound.Game.Menu
             ruleRt = (RectTransform)rule.transform;
             titleWords = new WordList(block, style, TypeRole.Body, 52f) { Rest = IronGall, Chosen = IronGall, Spacing = 12f };
             titleWords.Note = MenuUi.Text(block, "Note", Italic, TypeRole.Body, Walnut, TextAlignmentOptions.TopLeft);
-            // 10 Dec 2026: STORY's leaf begins Chapter 1 (the street, then straight down the hatch to the Listening Desk);
-            // WANDER is still the way in through the opening teaser, and reaches the same hatch by reading the street.
-            // The chronicle's code stays for Act I's launch (StoryChronicle, Choose(PlayMode.Story ...)).
-            titleWords.Add("Story", "Follow Comma down the hatch.", OpenStory);
-            titleWords.Add("Wander", "Explore the Old Quarter.", () => Choose(PlayMode.Wander, false, false, true));
-            titleWords.Add("Soundtrack", "Listen to the score.", () => OpenFolio(Page.Title));
-            titleWords.Add("Options", "Picture, sound and controls", () => OpenOptions(Page.Title));
+            if (StoryService.ChapterAvailable)
+                titleWords.Add("Story", "Follow Comma down the hatch.", OpenStory, cut: WordList.Cut.Quill);
+            titleWords.Add("Wander", "Explore the Old Quarter.", () => Choose(PlayMode.Wander, false, false, true), cut: WordList.Cut.Swift);
+            if (!StoryService.ChapterAvailable)
+                titleWords.Add("Chapter 1", null, null, cut: WordList.Cut.Lock);
+            titleWords.Add("Soundtrack", "Listen to the score.", () => OpenFolio(Page.Title), cut: WordList.Cut.Sound);
+            titleWords.Add("Options", "Picture, sound and controls", () => OpenOptions(Page.Title), cut: WordList.Cut.Tuning);
 #if !UNITY_WEBGL
-            titleWords.Add("Quit", "Close Ochrebound", Quit);
+            titleWords.Add("Quit", "Close Ochrebound", Quit, cut: WordList.Cut.Door);
 #endif
             // the drift's order (Gemini's spec): the note, the unchosen words, the chosen word, the rubric and creed, the title
             titleDrift.Add((RectTransform)titleWords.Note.transform, () => 0f);
@@ -432,14 +432,14 @@ namespace Ochrebound.Game.Menu
             var rule = MenuUi.Raw(pb, "Rubric rule", Ink.Hairline(), Ink.A(Ink.Rubric, 0.7f));
             MenuUi.At((RectTransform)rule.transform, new Vector2(0, 1), new Vector2(0f, -288f), new Vector2(110f, 7f));
             pauseWords = new WordList(pb, style, TypeRole.Body, 52f) { Rest = IronGall, Chosen = IronGall, Spacing = 12f };
-            pauseWords.Add("Resume", null, Resume);
-            pauseWords.Add("Field Ledger", null, () => OpenLedger(Page.Pause));
-            pauseWords.Add("Open viewfinder", null, OpenViewfinderFromPause);
-            pauseWords.Add("Save a postcard", null, KeepPostcard);
-            pauseWords.Add("Options", null, () => OpenOptions(Page.Pause));
-            pauseWords.Add("Main menu", null, ToTitle);
+            pauseWords.Add("Resume", null, Resume, cut: WordList.Cut.Resume);
+            pauseWords.Add("Field Ledger", null, () => OpenLedger(Page.Pause), cut: WordList.Cut.Ledger);
+            pauseWords.Add("Open viewfinder", null, OpenViewfinderFromPause, cut: WordList.Cut.Viewfinder);
+            pauseWords.Add("Save a postcard", null, KeepPostcard, cut: WordList.Cut.Letter);
+            pauseWords.Add("Options", null, () => OpenOptions(Page.Pause), cut: WordList.Cut.Tuning);
+            pauseWords.Add("Main menu", null, ToTitle, cut: WordList.Cut.Seal);
 #if !UNITY_WEBGL
-            pauseWords.Add("Quit", null, Quit);
+            pauseWords.Add("Quit", null, Quit, cut: WordList.Cut.Door);
 #endif
             keptLine = MenuUi.Text(pb, "Postcard kept", Italic, TypeRole.Secondary, Ink.A(Walnut, 0f), TextAlignmentOptions.TopLeft);
             keptLine.textWrappingMode = TextWrappingModes.Normal;
@@ -486,14 +486,14 @@ namespace Ochrebound.Game.Menu
         /// <summary>STORY's first word: Chapter 1 from where the story stands, straight into the street at the hatch.</summary>
         void BeginChapter()
         {
-            if (busy) return;
+            if (busy || !StoryService.ChapterAvailable) return;
             StoryService.BeginChapterOne();
             Choose(PlayMode.Wander, false, false, false);
         }
 
         void OpenStory()
         {
-            if (busy) return;
+            if (busy || !StoryService.ChapterAvailable) return;
             if (chapterWord != null) { chapterWord.Text.text = StoryService.ChapterWord.ToUpperInvariant(); storyWords.Layout(4f, -380f); }
             page = Page.Story; storyWords.Sel = 0;
             titleDrift.Set(false); storyDrift.Set(true, 0.14f);
@@ -537,7 +537,7 @@ namespace Ochrebound.Game.Menu
             menuOverWorld = overWorld;
             if (overWorld && StreetMusic.Instance != null) StreetMusic.Instance.Hold(true);
             page = Page.Title;
-            titleWords.Sel = 1;                                               // WANDER, the way in (STORY goes straight to Chapter 1)
+            titleWords.Sel = TitleIndexOf("Wander");
             titleWords.Layout(4f, -300f);
             titleDrift.Set(true, 0.05f);
         }
@@ -553,7 +553,7 @@ namespace Ochrebound.Game.Menu
 
         void Choose(PlayMode mode, bool newStory, bool resume, bool teaser = false)
         {
-            if (busy) return;
+            if (busy || (!StoryService.ChapterAvailable && (mode == PlayMode.Story || newStory || resume))) return;
             StartCoroutine(Enter(mode, newStory, resume, teaser));
         }
 
@@ -892,6 +892,9 @@ namespace Ochrebound.Game.Menu
             page = Page.None;
             Freeze(false);
             ClearFrozen();
+            // Cached pages can still request a restart, checkpoint or chapter.
+            // Resolve the request before touching the chronicle or moving the children.
+            if (!StoryService.ChapterAvailable) m = "wander";
             bool newStory = m == "story-new";
             if (newStory) Session.NewStory();
             if (m == "chapter-1") { StoryService.BeginChapterOne(); m = "wander"; }
@@ -921,7 +924,7 @@ namespace Ochrebound.Game.Menu
         public string ChapterWordForPage => StoryService.ChapterWord;
 
         /// <summary>Web: what the page knows about a saved story (CONTINUE STORY), asked when its title opens.</summary>
-        public bool HasSavedStory => Session.HasStory && Session.BeatsSeen > 0;
+        public bool HasSavedStory => StoryService.ChapterAvailable && Session.HasStory && Session.BeatsSeen > 0;
 
         // ---------------------------------------------------------------- per frame
 

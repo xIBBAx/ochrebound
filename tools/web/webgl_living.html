@@ -84,6 +84,8 @@
   #folio .plate.p-titan { animation: titan-breath 7.4s ease-in-out infinite; }
   #folio .plate.p-clouds { animation: cloud-drift 150s ease-in-out infinite alternate; }
   #folio[data-calm] .plate { animation: none; }
+  /* Keep the drawing in place when compositing the ink planes is starving input. */
+  #folio[data-rest], #folio[data-rest] :is(.plate, #shade, .fibre) { animation-play-state: paused; }
   @keyframes titan-breath { 0%, 100% { transform: scaleY(1); } 42% { transform: scaleY(1.013); } }
   @keyframes cloud-drift { from { transform: translate3d(-1.2%, 0, 0); } to { transform: translate3d(1.2%, 0, 0); } }
   /* the walk remembered: the Field Ledger's thumbprint, pressed in once */
@@ -136,6 +138,43 @@
   #menu { margin-top: 9vh; display: flex; flex-direction: column; align-items: flex-start; }
   .word { position: relative; text-transform: uppercase; letter-spacing: .1em; line-height: 1.2; }
   #menu button { height: 7.6vh; min-height: 40px; font-size: var(--heading); text-align: left; }
+  /* Same 4 x 3 press sheet as the in-game pause. Keep the words as the hit targets. */
+  #menu button, #skip { display: flex; align-items: center; gap: .46em; }
+  #menu button::before, #skip::before, [data-print]::before {
+    content: ""; flex: none; width: 1.04em; height: 1.04em;
+    background-color: currentColor;
+    -webkit-mask: url("menu/presshouse.svg") var(--cut, 0% 0%) / 400% 300% no-repeat;
+    mask: url("menu/presshouse.svg") var(--cut, 0% 0%) / 400% 300% no-repeat;
+  }
+  #chapter { --cut: 33.33333% 0%; }
+  #sound { --cut: 66.66667% 0%; }
+  #opts { --cut: 100% 0%; }
+  /* Small cuts share the menu's ink. Keep accessible names on the links themselves. */
+  [data-print] { display: inline-flex; align-items: center; gap: .38em; vertical-align: middle; }
+  #skip, [data-print="trailer"] { --cut: 100% 100%; }
+  [data-print="about"] { --cut: 0% 100%; }
+  [data-print="guide"] { --cut: 33.33333% 50%; }
+  [data-print="listen"] { --cut: 66.66667% 0%; }
+  [data-print="share"] { --cut: 100% 50%; }
+  [data-print="edit"] { --cut: 66.66667% 100%; }
+  :is([data-print="github"], [data-print="link"], [data-print="return"], [data-print="frame"],
+      [data-print="gauge"], [data-print="display"], [data-print="pad"], [data-print="check"])::before {
+    -webkit-mask-image: url("menu/presslinks.svg"); mask-image: url("menu/presslinks.svg");
+    -webkit-mask-size: 400% 200%; mask-size: 400% 200%;
+  }
+  [data-print="link"] { --cut: 33.33333% 0%; }
+  [data-print="return"] { --cut: 66.66667% 0%; }
+  [data-print="frame"] { --cut: 100% 0%; }
+  [data-print="gauge"] { --cut: 0% 100%; }
+  [data-print="display"] { --cut: 33.33333% 100%; }
+  [data-print="pad"] { --cut: 66.66667% 100%; }
+  [data-print="check"] { --cut: 100% 100%; }
+  #menu .on::before { color: var(--rubric); }
+  @media (forced-colors: active) {
+    #menu button::before, #skip::before, [data-print]::before { forced-color-adjust: none; background-color: ButtonText; }
+    #menu button:disabled::before { background-color: GrayText; }
+  }
+  #menu button:disabled { cursor: default; color: var(--walnut); -webkit-text-fill-color: currentColor; }
   #menu button:focus-visible, #acts .on:focus-visible, #leaves .on:focus-visible { outline: none; }
   #menu button:focus-visible .w::after, #leaves .on:focus-visible::after, #acts .on:focus-visible::after {
     content: ""; position: absolute; left: 0; right: 0; bottom: -6px; height: 2px;
@@ -148,9 +187,10 @@
     content: ""; position: absolute; bottom: -6px; left: 0; right: 0; height: 5px; background: var(--rule) center / 100% 100% no-repeat;
   }
   #note { margin-top: 4vh; font-size: var(--body); color: var(--iron); font-style: italic; }
-  #foot-l { bottom: 5vh; display: flex; gap: var(--inset); color: var(--iron); align-items: center; }
+  #foot-l { bottom: max(2vh, 5vh - 10px); display: flex; gap: clamp(16px, 1.6vw, 36px); color: var(--iron); align-items: center; }
+  #foot-l a { min-height: 44px; white-space: nowrap; }
+  #foot-l a:is(:hover,:focus-visible)::before, .mg-links a:is(:hover,:focus-visible)::before { color: var(--rubric); }
   #foot-l a, #leaves button, #acts button { text-transform: uppercase; letter-spacing: .08em; }
-  #foot-l i { display: none; }
   #foot-l a:is(:hover,:focus-visible), .leaf .word:hover { text-decoration: underline; text-underline-offset: var(--unit); }
   @media (max-aspect-ratio: 3/2) {
     :root { --edge: 6vw; }
@@ -165,7 +205,7 @@
     display: flex; flex-direction: column; gap: 1.6vh; }
   #ledger h2 { font-size: var(--heading); font-weight: 400; letter-spacing: .18em; text-align: center; line-height: 1.1; }
   #leaves, #acts, #foot { display: flex; gap: min(4vw, 5vh); align-items: center; }
-  #leaves { justify-content: center; margin-bottom: var(--gap); }
+  #leaves { justify-content: center; gap: min(2.5vw, 3vh); margin-bottom: var(--gap); }
   #leaves .on { color: var(--rubric); }
   #leaves:not(.focus) .on:not(:focus-visible)::after { opacity: 0; }
   #machine, #lnote { font-style: italic; line-height: 1.2; color: var(--walnut); text-wrap: pretty; }
@@ -183,7 +223,7 @@
   .row.on::before { content: ""; position: absolute; left: calc(-1 * var(--inset)); width: 2px; height: 1em; background: var(--rubric); }
   #lnote { min-height: 2.4em; }
   #foot { justify-content: space-between; padding: 1vh 0; }
-  #acts { gap: min(3vw, 4vh); }
+  #acts { gap: min(2vw, 3vh); }
   #now { color: var(--walnut); }
   @media (max-height: 650px) {
     #words { top: 8vh; }
@@ -376,6 +416,12 @@
     text-align: center; color: var(--iron); bottom: 13vh; font-size: var(--body); padding: var(--gap) var(--space);
     white-space: nowrap; background: linear-gradient(90deg, transparent, var(--paper) var(--space), var(--paper) calc(100% - var(--space)), transparent);
     opacity: 0; transition: opacity .28s; }
+  #teach:not(.top) { display: flex; align-items: center; gap: 1.4em; }
+  #teach span { display: inline-flex; align-items: center; gap: .38em; }
+  #teach kbd { display: inline-grid; place-content: center; padding: 0 .36em; min-width: 1.64em; height: 1.64em;
+    font: inherit; line-height: 1; color: var(--paper); background: linear-gradient(var(--iron), var(--night));
+    --cut: .2em; clip-path: polygon(var(--cut) 0, calc(100% - var(--cut)) 0, 100% var(--cut), 100% calc(100% - var(--cut)),
+      calc(100% - var(--cut)) 100%, var(--cut) 100%, 0 calc(100% - var(--cut)), 0 var(--cut)); }
   #teach.on { opacity: 1; }
   #teach.top { bottom: auto; top: 2vh; font-size: var(--label); font-style: italic; }
   .mg-frame { width: min(100%, 560px); margin: auto; }
@@ -390,7 +436,7 @@
   .mg-btn, .mg-links a { display: inline-flex; align-items: center; min-height: 44px; color: var(--rubric); }
   .mg-status:empty { display: none; }
   .mg-status { overflow-wrap: anywhere; }
-  .mg-links { display: flex; justify-content: center; gap: var(--inset); flex-wrap: wrap; }
+  .mg-links { display: flex; justify-content: center; gap: 0 clamp(10px, 3vw, 24px); flex-wrap: wrap; }
   .mg-links a { color: var(--iron); }
   .ns { max-width: 40em; margin: 12vh auto; padding: var(--space); font-size: var(--body); background: var(--paper); }
   @media (max-height: 690px) {
@@ -423,17 +469,17 @@
         <h2 class="mg-title">Play on a desktop or laptop.</h2>
         <p class="mg-desc">Bring a keyboard or a controller to the Old Quarter.</p>
         <nav class="mg-actions" aria-label="Watch or open on your computer">
-          <a class="mg-btn" href="https://www.youtube.com/shorts/8ICOtczxOjc" target="_blank" rel="noopener">Watch the trailer</a>
-          <button class="mg-btn secondary" id="mg-copy" type="button">Copy game link</button>
-          <button class="mg-btn secondary" id="mg-share" type="button" hidden>Share link</button>
+          <a class="mg-btn" href="https://www.youtube.com/shorts/8ICOtczxOjc" target="_blank" rel="noopener" data-print="trailer">Watch the trailer</a>
+          <button class="mg-btn secondary" id="mg-copy" data-print="link" type="button">Copy game link</button>
+          <button class="mg-btn secondary" id="mg-share" data-print="share" type="button" hidden>Share link</button>
         </nav>
         <p class="mg-status" id="mg-status" aria-live="polite"></p>
-        <p class="mg-links"><a href="https://ibrahimsultan.com/ochrebound" target="_blank" rel="noopener">About the game</a><a href="https://github.com/xIBBAx/ochrebound" target="_blank" rel="noopener">GitHub</a><a href="https://docs.ochrebound.ibrahimsultan.com/" target="_blank" rel="noopener">Field Guide</a></p>
+        <p class="mg-links"><a href="https://ibrahimsultan.com/ochrebound" target="_blank" rel="noopener" aria-label="About the game" data-print="about">About</a><a href="https://github.com/xIBBAx/ochrebound" target="_blank" rel="noopener" data-print="github">GitHub</a><a href="https://docs.ochrebound.ibrahimsultan.com/" target="_blank" rel="noopener" data-print="guide">Field Guide</a></p>
       </div>
     </div>
   </article>
 </div>
-<noscript><main class="ns"><h1>Ochrebound</h1><p>A painted 2.5D platformer by Ibrahim Sultan, played in a desktop browser with a keyboard or a controller. Two orphans, Ishia and Kai, live in the Old Quarter of the Ochre Basin, under the giants who keep their city. Phase 1 is the Old Quarter by day and by night, Chapters 1 to 5 of the story, and the Sound Folio. The game needs JavaScript and WebGL 2.</p><p><a href="https://ibrahimsultan.com/ochrebound">About the game</a> · <a href="https://github.com/xIBBAx/ochrebound">Source on GitHub</a> · <a href="https://docs.ochrebound.ibrahimsultan.com/">Field Guide</a></p></main></noscript>
+<noscript><main class="ns"><h1>Ochrebound</h1><p>A painted 2.5D platformer by Ibrahim Sultan, played in a desktop browser with a keyboard or a controller. Two orphans, Ishia and Kai, live in the Old Quarter of the Ochre Basin, under the giants who keep their city. Choose Wander to explore the Old Quarter by day and by night, or Soundtrack to hear the score. Chapter 1 is in production. The game needs JavaScript and WebGL 2.</p><p><a href="https://ibrahimsultan.com/ochrebound" data-print="about">About the game</a> · <a href="https://github.com/xIBBAx/ochrebound" data-print="github">Source on GitHub</a> · <a href="https://docs.ochrebound.ibrahimsultan.com/" data-print="guide">Field Guide</a></p></main></noscript>
 <div id="f0" aria-hidden="true"><div class="swift"><i></i></div><div class="run"><div class="track"><span class="stones"></span><span class="arch"></span></div><div class="vault"><div class="runner"><i></i></div></div><b></b><b></b><b></b><span class="dust"></span><span class="dust"></span><span class="wind"></span><span class="wind"></span></div></div>
 <script>(function () {
   var forceDesktop = /[?&]force-desktop=1(?:&|$)/.test(location.search);
@@ -475,24 +521,24 @@
     <h1 id="mark" class="d" style="--i:8;--o:7"><img draggable="false" src="menu/wordmark.svg" alt="" width="1100" height="96"><span class="vh">Ochrebound</span></h1>
     <p id="creed" class="d" style="--i:7;--o:6">To the world, for the world.</p>
     <nav id="menu" aria-label="Main menu">
-      <button class="word d" id="play" type="button" style="--i:5;--o:1" data-note="Follow Comma beneath the Presshouse."><span class="w">Play &middot; Chapter 1</span></button>
-      <button class="word d" id="wander" type="button" style="--i:4;--o:2" data-note="Watch the film, then explore the Old Quarter."><span class="w">Wander</span></button>
-      <button class="word d" id="sound" type="button" style="--i:3;--o:3" data-note="Listen to the music of the Basin."><span class="w">Soundtrack</span></button>
+      <button class="word d" id="wander" type="button" style="--i:5;--o:1" data-note="Explore the Old Quarter."><span class="w">Wander</span></button>
+      <button class="word d" id="chapter" type="button" style="--i:4;--o:2" disabled aria-label="Chapter 1, locked" title="Chapter 1 is in production."><span class="w">Chapter 1</span></button>
+      <button class="word d" id="sound" type="button" style="--i:3;--o:3" data-note="Listen to the score."><span class="w">Soundtrack</span></button>
       <button class="word d" id="opts" type="button" style="--i:3;--o:3" data-note="Set the picture, sound and controls."><span class="w">Options</span></button>
     </nav>
     <p class="note d" id="note" style="--i:2;--o:4" aria-live="polite"></p>
   </div>
-  <nav id="foot-l" class="d" style="--i:0;--o:6" aria-label="About Ochrebound"><a href="https://www.youtube.com/shorts/8ICOtczxOjc" target="_blank" rel="noopener">Trailer</a><i aria-hidden="true">&middot;</i><a href="https://ibrahimsultan.com/ochrebound" target="_blank" rel="noopener">About the game</a><i aria-hidden="true">&middot;</i><a href="https://github.com/xIBBAx/ochrebound" target="_blank" rel="noopener">GitHub</a><i aria-hidden="true">&middot;</i><a href="https://docs.ochrebound.ibrahimsultan.com/" target="_blank" rel="noopener">Field Guide</a></nav>
+  <nav id="foot-l" class="d" style="--i:0;--o:6" aria-label="About Ochrebound"><a href="https://www.youtube.com/shorts/8ICOtczxOjc" target="_blank" rel="noopener" data-print="trailer">Trailer</a><a href="https://ibrahimsultan.com/ochrebound" target="_blank" rel="noopener" aria-label="About the game" data-print="about">About</a><a href="https://github.com/xIBBAx/ochrebound" target="_blank" rel="noopener" data-print="github">GitHub</a><a href="https://docs.ochrebound.ibrahimsultan.com/" target="_blank" rel="noopener" data-print="guide">Field Guide</a></nav>
 </div>
 <div class="layer gone" id="ledger" hidden>
   <section class="sheet" role="dialog" aria-modal="true" aria-labelledby="ledger-h">
     <div class="sheet-scroll">
       <h2 class="d" id="ledger-h" style="--i:6;--o:6">OPTIONS</h2>
-      <nav id="leaves" class="d" style="--i:5;--o:5" role="tablist" aria-label="Options leaves"><button type="button" role="tab" data-leaf="0">Performance</button><button type="button" role="tab" data-leaf="1">Display &amp; Sound</button><button type="button" role="tab" data-leaf="2">Controls</button></nav>
+      <nav id="leaves" class="d" style="--i:5;--o:5" role="tablist" aria-label="Options leaves"><button type="button" role="tab" data-leaf="0" data-print="gauge">Performance</button><button type="button" role="tab" data-leaf="1" data-print="display">Display &amp; Sound</button><button type="button" role="tab" data-leaf="2" data-print="pad">Controls</button></nav>
       <div id="machine" class="d" style="--i:4;--o:4"></div>
       <div id="rows"></div>
       <p id="lnote" class="d" style="--i:1;--o:1"></p>
-      <div id="foot" class="d" style="--i:0;--o:0"><div id="acts"><button type="button" data-act="0">Save</button><button type="button" data-act="1">Discard</button><button type="button" data-act="2" hidden>Keep editing</button></div><p id="now" role="status" aria-atomic="true"></p></div>
+      <div id="foot" class="d" style="--i:0;--o:0"><div id="acts"><button type="button" data-act="0" data-print="check">Save</button><button type="button" data-act="1" data-print="return">Discard</button><button type="button" data-act="2" data-print="edit" hidden>Keep editing</button></div><p id="now" role="status" aria-atomic="true"></p></div>
     </div>
   </section>
 </div>
@@ -500,21 +546,25 @@
   <section role="dialog" aria-modal="true" aria-labelledby="w-title" aria-describedby="w-say">
     <h2 id="w-title">WEBGL 2 IS UNAVAILABLE</h2>
     <p id="w-say">This browser couldn't start WebGL 2, which Ochrebound needs to draw the Old Quarter. Try an up-to-date Chrome, Edge, Firefox or Safari with hardware acceleration turned on, then reload. Or watch the trailer, or read the Field Guide.</p>
-    <nav><button class="word on" id="w-reload" type="button" hidden>Reload</button><button class="word on" id="w-fs" type="button" hidden>Full screen</button><a class="word" id="w-trailer" href="https://www.youtube.com/shorts/8ICOtczxOjc" target="_blank" rel="noopener">Watch the trailer</a><a class="word" id="w-guide" href="https://docs.ochrebound.ibrahimsultan.com/" target="_blank" rel="noopener">Field Guide</a><button class="word" id="w-copy" type="button">Copy link</button><button class="word" id="w-listen" type="button" hidden>Listen</button><button class="word quiet" id="w-enter" type="button" hidden>Enter anyway</button></nav>
+    <nav><button class="word on" id="w-reload" data-print="return" type="button" hidden>Reload</button><button class="word on" id="w-fs" data-print="frame" type="button" hidden>Full screen</button><a class="word" id="w-trailer" href="https://www.youtube.com/shorts/8ICOtczxOjc" target="_blank" rel="noopener" data-print="trailer">Watch the trailer</a><a class="word" id="w-guide" href="https://docs.ochrebound.ibrahimsultan.com/" target="_blank" rel="noopener" data-print="guide">Field Guide</a><button class="word" id="w-copy" data-print="link" type="button">Copy link</button><button class="word" id="w-listen" data-print="listen" type="button" hidden>Listen</button><button class="word quiet" id="w-enter" data-print="swift" type="button" hidden>Enter anyway</button></nav>
   </section>
 </div>
 <div class="layer leaf" id="lost" hidden>
   <section role="alertdialog" aria-label="The picture stopped">
     <h2>THE PICTURE STOPPED</h2>
     <p>The computer reset its graphics while Ochrebound was drawing. Reload to return to the street. Your place is safe.</p>
-    <nav><button class="word on" id="l-reload" type="button">Reload</button><button class="word" id="l-copy" type="button">Copy link</button><a class="word" href="https://www.youtube.com/shorts/8ICOtczxOjc" target="_blank" rel="noopener">Watch the trailer</a></nav>
+    <nav><button class="word on" id="l-reload" data-print="return" type="button">Reload</button><button class="word" id="l-copy" data-print="link" type="button">Copy link</button><a class="word" href="https://www.youtube.com/shorts/8ICOtczxOjc" target="_blank" rel="noopener" data-print="trailer">Watch the trailer</a></nav>
   </section>
 </div>
 <div class="layer" id="presenting" hidden aria-hidden="true"><div class="plate"><span>Ibrahim Sultan</span><em>presents</em><i></i><img src="menu/wordmark.svg" alt="" draggable="false"></div></div>
 <div class="layer" id="film" hidden><video id="vid" playsinline preload="none"></video></div>
 <div id="filmbar" hidden><div class="fl"><i role="progressbar" aria-label="The street loading" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><b id="fbar"></b></i><span id="fstate" aria-live="polite">Loading the street&hellip;</span></div><button id="skip" type="button">Skip film &middot; Esc</button></div>
 <div class="layer" id="gold"><div class="titan"></div><div class="swift"><i></i></div><div class="run" id="grun"><div class="track"><span class="stones"></span><span class="arch"></span></div><div class="vault"><div class="runner"><i></i></div></div><b></b><b></b><b></b><span class="dust"></span><span class="dust"></span><span class="wind"></span><span class="wind"></span></div><i id="gline" role="progressbar" aria-label="Ochrebound loading" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><b id="bar"></b></i><p id="gpct" aria-hidden="true">0 %</p><div id="glines" aria-hidden="true"><em>Inking the Basin…</em><em>Waking the Aqueducts…</em><em>Opening the Ledger…</em></div></div>
-<p id="teach" aria-live="polite" hidden></p>
+<p id="teach" aria-live="polite" aria-atomic="true" hidden></p>
+<template id="teach-walk"><span><kbd data-key="left">A</kbd> <kbd data-key="right">D</kbd> Walk</span></template>
+<template id="teach-jump"><span><kbd data-key="jump">Space</kbd> Jump</span></template>
+<template id="teach-read"><span><kbd data-key="interact">E</kbd> Look and read</span></template>
+<template id="teach-stitch"><span><kbd data-key="stitch">Q</kbd> Stitch</span> <span><kbd data-key="hour">H</kbd> Change the hour</span></template>
 <div id="pause" aria-hidden="true"><div class="titan"></div><div class="run"><div class="track"><span class="stones"></span><span class="arch"></span></div><div class="vault"><div class="runner"><i></i></div></div><b></b><b></b><b></b><span class="dust"></span><span class="dust"></span><span class="wind"></span><span class="wind"></span></div><p id="pline"></p></div>
 <div id="busy" role="status" aria-label="Working"><svg viewBox="0 0 26 26" width="26" height="26" aria-hidden="true"><path d="M13.00 2.45 L14.15 2.54 L15.27 2.76 L16.36 3.09 L17.41 3.54 L18.40 4.10 L19.32 4.77 L20.16 5.52 L20.91 6.36 L21.56 7.28 L22.11 8.26 L22.54 9.29 L22.87 10.36 L23.07 11.45 L23.15 12.56 L23.11 13.66 L22.95 14.75 L22.68 15.82 L22.29 16.85 L21.79 17.82 L21.19 18.74 L20.50 19.58 L19.72 20.33 L18.87 21.00 L17.95 21.57 L16.98 22.03 L15.96 22.39 L14.92 22.63 L13.85 22.76 L12.79 22.77 L11.73 22.66 L10.69 22.44 L9.68 22.11 L8.72 21.68 L7.81 21.14 L6.97 20.51 L6.21 19.79 L5.53 19.00 L4.94 18.14 L4.44 17.22 L4.06 16.26 L3.78 15.26 L3.60 14.24 L3.55 13.21 L3.60 12.18 L3.76 11.16 L4.03 10.17 L4.41 9.22 L4.88 8.31 L5.18 8.49 L4.75 9.37 L4.42 10.29 L4.19 11.25 L4.07 12.22 L4.06 13.20 L4.15 14.16 L4.35 15.12 L4.65 16.04 L5.05 16.92 L5.55 17.75 L6.12 18.52 L6.78 19.22 L7.51 19.84 L8.30 20.38 L9.14 20.83 L10.02 21.18 L10.94 21.43 L11.87 21.58 L12.81 21.63 L13.75 21.57 L14.67 21.41 L15.57 21.16 L16.44 20.81 L17.25 20.36 L18.01 19.84 L18.71 19.23 L19.34 18.56 L19.88 17.82 L20.34 17.03 L20.71 16.19 L20.99 15.33 L21.17 14.44 L21.25 13.54 L21.23 12.64 L21.12 11.75 L20.91 10.88 L20.60 10.04 L20.21 9.25 L19.74 8.50 L19.19 7.81 L18.57 7.19 L17.88 6.64 L17.15 6.17 L16.37 5.78 L15.55 5.49 L14.71 5.28 L13.86 5.17 L13.00 5.15 Z" fill="#1e1410" fill-opacity=".86"/><circle cx="10.77" cy="4.07" r="1.9" fill="#9a3b22"/></svg></div>
 <script>
@@ -1530,7 +1580,7 @@
       teachSay("Drag to seek · F for full size · Esc to return", 1200, 9000);
       setTimeout(() => $("teach").classList.remove("top"), 12000);
     }
-    if (mode === "wander" && lsGet("ochre.taught") !== "1") teachStart();
+    if (mode === "wander" && !padUsed && lsGet("ochre.taught") !== "1") teachStart();
   }
   // the prompts read the player's own keys (Options: Controls), inked in and fading out, one at a time
   let teachJob = null;
@@ -1542,7 +1592,16 @@
   function teachSay(text, after, hold) {
     const el = $("teach");
     sayTimers.forEach(clearTimeout); sayTimers = [];
-    sayTimers.push(setTimeout(() => { el.textContent = text; el.hidden = false; requestAnimationFrame(() => requestAnimationFrame(() => el.classList.add("on"))); }, after));
+    sayTimers.push(setTimeout(() => {
+      const line = $("teach-" + text);
+      if (line) {
+        const prompt = line.content.cloneNode(true);
+        for (const key of prompt.querySelectorAll("kbd")) key.textContent = keyName(key.dataset.key);
+        el.replaceChildren(prompt);
+      } else el.textContent = text;
+      el.hidden = false;
+      requestAnimationFrame(() => requestAnimationFrame(() => el.classList.add("on")));
+    }, after));
     if (hold) sayTimers.push(setTimeout(teachHide, after + hold));
   }
   function teachHide() { const el = $("teach"); el.classList.remove("on"); sayTimers.push(setTimeout(() => { if (!el.classList.contains("on")) el.hidden = true; }, 750)); }
@@ -1554,18 +1613,18 @@
     let step = 0, walked = 0;
     const held = new Set();
     const next = (n, text, after) => { step = n; teachHide(); teachSay(text, after || 700, 14000); };
-    const end = () => { if (!teachJob) return; step = 4; teachHide(); teachSay(keyName("stitch") + " · stitch     " + keyName("hour") + " · change the hour", 900, 8000); lsSet("ochre.taught", "1"); drop(); };
-    teachSay(keyName("left") + " / " + keyName("right") + " · walk", 1500, 14000);
+    const end = () => { if (!teachJob) return; step = 4; teachHide(); teachSay("stitch", 900, 8000); lsSet("ochre.taught", "1"); drop(); };
+    teachSay("walk", 1500, 14000);
     const up = (e) => { held.delete(e.code); };
     teachJob = (e) => {
       if (e.key === "Escape") { teachStop(); return; }                  // the game's pause: the lesson waits for another visit
       if (e.repeat) return;
       if (keyIs(e, "left") || keyIs(e, "right")) held.add(e.code);
-      if (step === 1 && keyIs(e, "jump")) next(2, keyName("interact") + " · look and read", 1500);
-      else if (step === 2 && keyIs(e, "interact")) { step = 3; teachHide(); }
+      if (step === 1 && keyIs(e, "jump")) next(2, "read", 1500);
+      else if (step === 2 && keyIs(e, "interact")) { step = 3; sayTimers.forEach(clearTimeout); sayTimers = []; teachHide(); }
     };
     // a second and a bit of walking (the keys held, however the keyboard repeats) moves the lesson on to the jump
-    const walk = setInterval(() => { if (step === 0 && held.size) { walked += 200; if (walked >= 1200) next(1, keyName("jump") + " · jump"); } }, 200);
+    const walk = setInterval(() => { if (step === 0 && held.size) { walked += 200; if (walked >= 1200) next(1, "jump"); } }, 200);
     const drop = () => { clearInterval(walk); window.removeEventListener("keydown", teachJob, true); window.removeEventListener("keyup", up, true); teachJob = null; };
     teachDrop = drop;
     window.addEventListener("keydown", teachJob, true); window.addEventListener("keyup", up, true);
@@ -1676,9 +1735,9 @@
     }, { once: true });
     return { stop: () => { stop = true; } };
   }
-  // straight in (no film): the capillary bleed, the gold, the street (STORY's Chapter 1, SOUNDTRACK, and the ?autostart test route)
+  // straight in (no film): the capillary bleed, the gold, the street (WANDER with the film skipped, or SOUNDTRACK)
   async function straightIn(mode) {
-    if (busy) return; busy = true; pendingMode = mode;
+    if (busy) return; busy = true; pendingMode = mode === "soundtrack" ? "soundtrack" : "wander";
     prefetch(); fetchGame().catch((e) => console.error(e));
     await leaveTitle(true);
     intoGame();
@@ -1686,17 +1745,12 @@
 
   // ---- the title's words (keyboard, mouse, gamepad) ----
   let page = "title";                                                   // title | ledger
-  const lists = { title: () => Array.from(document.querySelectorAll("#menu .word")).filter((b) => !b.hidden) };
+  const lists = { title: () => Array.from(document.querySelectorAll("#menu .word:enabled")).filter((b) => !b.hidden) };
   const notes = { title: $("note") };
-  const sel = { title: 0 };                                             // PLAY is the way in
+  const sel = { title: 0 };
   function choose(p, i, explain = true) { const w = lists[p](); sel[p] = Math.max(0, Math.min(w.length - 1, i)); w.forEach((b, k) => b.classList.toggle("on", k === sel[p])); notes[p].textContent = explain && w[sel[p]] ? w[sel[p]].dataset.note : ""; }
-  // a returning player continues Chapter 1 (the game keeps the place; the page only names it)
   const lsGet = (k) => { try { return localStorage.getItem(k); } catch (e) { return null; } };
   const lsSet = (k, v) => { try { localStorage.setItem(k, v); } catch (e) { console.info("Ochrebound: " + k + " not kept (" + e + ")"); } };
-  if (+(lsGet("ochre.story.notes") || 0) > 0 || lsGet("ochre.ch1") === "1") {
-    $("play").querySelector(".w").textContent = "Continue · Chapter 1";
-    $("play").dataset.note = "Return to your place in the Old Quarter.";
-  }
   lists.title().forEach((b) => {
     // a pointer takes the title's choice only once it has moved since a key did (hoverOk, with the Options' rule)
     const point = () => { const i = lists.title().indexOf(b); if (hoverOk() && (sel.title !== i || !notes.title.textContent)) choose("title", i); };
@@ -1709,9 +1763,7 @@
   });
   choose("title", 0, false);
   // the colour drawing for the way in comes when a way in is pointed at or focused, not with the title
-  for (const id of ["play", "sound"]) for (const ev of ["pointerenter", "focus"]) $(id).addEventListener(ev, () => loadBleed(), { once: true });
-  // PLAY: straight in under the gold (no film), and the game opens the Listening Desk at the hatch
-  $("play").addEventListener("click", () => { mark("chapter-1"); straightIn("chapter-1"); });
+  for (const id of ["wander", "sound"]) for (const ev of ["pointerenter", "focus"]) $(id).addEventListener(ev, () => loadBleed(), { once: true });
   // WANDER: the opening film, then the street; a visitor who skipped the film last time goes straight in (Options: Opening Film)
   const filmSkipped = () => lsGet("ochre.film") === "skip";
   $("wander").addEventListener("click", () => { if (filmSkipped() && FILM) { mark("wander"); straightIn("wander"); } else teaser(); });
@@ -1733,7 +1785,7 @@
   }
   function skipFilm() { lsSet("ochre.film", "skip"); intoGame(); }
   $("skip").addEventListener("click", skipFilm);
-  const wake = (e) => { const t = e.target; if (t && t.closest && t.closest("#wander, #sound, #play")) return; if (!busy && !$("title").hidden && $("welcome").hidden) menuTheme(true); };
+  const wake = (e) => { const t = e.target; if (t && t.closest && t.closest("#wander, #sound, #chapter")) return; if (!busy && !$("title").hidden && $("welcome").hidden) menuTheme(true); };
   window.addEventListener("pointerdown", wake, { passive: true });
   // a focused link or button of the page's own (the footer, a dialog's links) takes Enter and Space itself
   const nativeKey = (k) => {
@@ -1767,7 +1819,9 @@
   window.addEventListener("wheel", (e) => { if (embedded && $("ledger").hidden) e.preventDefault(); }, { passive: false });
 
   // the gamepad on the page's own pages (the game reads it itself once it is up): stops completely during play or hidden tabs
-  let padPrev = {}, padOn = false, padRaf = 0, padHeld = {};
+  let padPrev = {}, padOn = false, padRaf = 0, padHeld = {}, padUsed = false;
+  window.addEventListener("keydown", () => { padUsed = false; }, true);
+  window.addEventListener("pointerdown", () => { padUsed = false; }, true);
   function padStart() {
     if (padOn || $("title").hidden || leaving || document.hidden) return;
     const gp = (navigator.getGamepads ? Array.from(navigator.getGamepads()) : []).find((g) => g && g.connected);
@@ -1780,6 +1834,7 @@
     if (!gp) { padOn = false; padRaf = 0; return; }
     const b = (i) => !!(gp.buttons[i] && gp.buttons[i].pressed), ax = gp.axes || [];
     const now = { up: b(12) || ax[1] < -0.6, down: b(13) || ax[1] > 0.6, left: b(14) || ax[0] < -0.6, right: b(15) || ax[0] > 0.6, a: b(0), b: b(1), lb: b(4), rb: b(5), start: b(9) };
+    if (Object.values(now).some(Boolean)) padUsed = true;
     const hit = (k) => now[k] && !padPrev[k];
     // a held direction steps on the press, then repeats after 420 ms every 110 ms (the game's NavRepeat)
     const t = performance.now();
@@ -2501,12 +2556,25 @@
     const planes = Object.keys(AMP).map((id) => $(id));
     let loading = false, ready = false, raf = 0, last = 0, lastMove = -1e9, px = 0, py = 0, quick = false;
     const cam = { x: 0, y: 0, vx: 0, vy: 0 };
+    // Three long frames close together are a sustained stall, not one decode.
+    // Hold the actual painted pose until the pointer moves or the page returns.
+    // This never changes a preference or the two-second graphics save check.
+    let slowAt = 0, stalls = 0;
+    function wakeDrawing() {
+      if (!folio.hasAttribute("data-rest")) return;
+      folio.removeAttribute("data-rest");
+      stalls = 0; last = 0;
+    }
     const live = () => !$("title").hidden && document.visibilityState === "visible";
     const frame = (t) => {
       raf = 0;
       const calm = calmNow();
       folio.toggleAttribute("data-calm", calm);
       if (!ready || !live()) return;
+      if (!quick && !calm && last && t - last > 85) {
+        if (!stalls || t - slowAt > 2000) { slowAt = t; stalls = 0; }
+        if (++stalls >= 3) { folio.setAttribute("data-rest", ""); return; }
+      }
       const dt = Math.min(0.05, last ? (t - last) / 1000 : 0.016); last = t;
       // the target: the pointer while it moves (and 6 s after), else a slow drift of its own (two unrelated periods)
       let tx = 0, ty = 0;
@@ -2524,8 +2592,8 @@
       raf = requestAnimationFrame(frame);
     };
     const kick = () => { if (!raf) { last = 0; raf = requestAnimationFrame(frame); } };
-    window.__depthRest = (q) => { quick = !!q; kick(); };
-    document.addEventListener("visibilitychange", kick);
+    window.__depthRest = (q) => { wakeDrawing(); quick = !!q; kick(); };
+    document.addEventListener("visibilitychange", () => { wakeDrawing(); kick(); });
     const load = () => {
       if (loading) return; loading = true;
       new Promise((res) => res(JSON.parse(folio.dataset.depth || "null"))).then((d) => {
@@ -2549,7 +2617,7 @@
       if (!calmNow()) load();
       px = Math.max(-1, Math.min(1, e.clientX / Math.max(1, innerWidth) * 2 - 1));
       py = Math.max(-1, Math.min(1, e.clientY / Math.max(1, innerHeight) * 2 - 1));
-      lastMove = performance.now(); quick = false; kick();
+      wakeDrawing(); lastMove = performance.now(); quick = false; kick();
     }, { passive: true });
     document.documentElement.addEventListener("mouseleave", () => { lastMove = -1e9; });
     // a visitor who stays on the title sees it come alive without moving the mouse (never on a data-saving or slow line)
@@ -2603,7 +2671,7 @@
     try { await navigator.clipboard.writeText(u); $("w-copy").textContent = "Link copied"; }
     catch (e) { console.warn("Ochrebound: the clipboard refused the link: " + e); $("w-copy").textContent = u.replace(/^https?:\/\//, ""); }
   });
-  $("w-enter").addEventListener("click", () => { waived = true; $("welcome").hidden = true; if (page === "title") { drift($("words"), true); drift($("foot-l"), true); $("play").focus(); } });
+  $("w-enter").addEventListener("click", () => { waived = true; $("welcome").hidden = true; if (page === "title") { drift($("words"), true); drift($("foot-l"), true); $("wander").focus(); } });
   $("l-copy").addEventListener("click", async () => {
     const u = location.href.split("#")[0];
     try { await navigator.clipboard.writeText(u); $("l-copy").textContent = "Link copied"; }

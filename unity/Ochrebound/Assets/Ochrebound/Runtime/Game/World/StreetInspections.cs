@@ -18,7 +18,7 @@ namespace Ochrebound.Game.World
     ///   4. The Walled-Up Arch (x 59.95 m) — wakes the canon three-beat acoustic harmonic resonance behind the sealed
     ///      brickwork (three concentric parchment-ochre wash rings on a three-beat cadence, warm mortar seam breath,
     ///      mortar dust sifting from the keystone, Chalk-Moths swirling, and the Field Ledger's "The Listening Stone" seal).
-    /// Zero HUD clutter while walking: an inked Cormorant E breathes softly on the stone only while Ishia stands grounded
+    /// Zero HUD clutter while walking: an inked Cormorant E appears on the stone only while Ishia stands grounded
     /// beside a landmark (matching HomeArch and DepthClimbPath's inked W). Scaled time (LiveClock): Esc freezes every ring
     /// and fade where it is. Zero audio changes; allocation-free per frame.
     /// </summary>
@@ -123,6 +123,7 @@ namespace Ochrebound.Game.World
             BuildSlip(style);
             BuildArchResonance();
             SettingsService.Changed += OnSettingsDomains;
+            InputGlyphs.Changed += RefreshKeyGlyphs;
             ApplyScale();
             RefreshKeyGlyphs();
         }
@@ -157,6 +158,7 @@ namespace Ochrebound.Game.World
         void OnDestroy()
         {
             SettingsService.Changed -= OnSettingsDomains;
+            InputGlyphs.Changed -= RefreshKeyGlyphs;
             ForgetStory();
             DoorPulseBoost = 0f;
             if (doorLight != null && doorBaseIntensity >= 0f && SceneLighting.Instance == null) doorLight.intensity = doorBaseIntensity;
@@ -352,7 +354,7 @@ namespace Ochrebound.Game.World
 
         void RefreshKeyGlyphs()
         {
-            string k = GameControls.KeyShort("interact");
+            string k = TypeScale.KeyName("interact");
             if (string.IsNullOrEmpty(k)) k = "E";
             for (int i = 0; i < Sites.Count; i++)
                 if (Sites[i].Cue != null)
@@ -398,13 +400,13 @@ namespace Ochrebound.Game.World
             }
 
             // quiet E cue on the nearest landmark (never while the slip is already open for that landmark)
-            float breathe = SettingsService.Current.ReducedMotion ? 1f : .94f + .06f * Mathf.Sin(LiveClock.Time * 2f * Mathf.PI / 3.4f);
+
             for (int i = 0; i < Sites.Count; i++)
             {
                 var s = Sites[i];
                 bool want = nearest == s && !(slipOn && shownSite == s);
-                s.CueAlpha = Mathf.MoveTowards(s.CueAlpha, want ? 1f : 0f, dt / (want ? 0.55f : 0.3f));
-                TypeScale.ShowKey(s.Cue, s.CueHalo, onParapet ? 0f : s.CueAlpha * breathe);
+                s.CueAlpha = TypeScale.KeyFade(s.CueAlpha, want, dt);
+                TypeScale.ShowKey(s.Cue, s.CueHalo, onParapet ? 0f : s.CueAlpha);
             }
 
             bool pressedE = free && !onParapet && GameControls.Interact != null && GameControls.Interact.WasPressedThisFrame();

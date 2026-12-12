@@ -232,6 +232,8 @@ img { width: min(420px, 80vw); height: auto; mix-blend-mode: multiply; }
 h1 { margin: 0; font-size: 26px; font-weight: 400; letter-spacing: .14em; text-transform: uppercase; }
 p { margin: 0; max-width: 32em; font-style: italic; color: #583f30; }
 a { display: inline-flex; align-items: center; min-height: 44px; color: #9a3b22; text-underline-offset: 4px; letter-spacing: .12em; text-transform: uppercase; font-style: normal; }
+a::before { content: ""; width: 1.12em; height: 1.12em; margin-right: .45em; background: currentColor;
+  -webkit-mask: url("/MENU_SWIFT") 0 0 / 400% 300% no-repeat; mask: url("/MENU_SWIFT") 0 0 / 400% 300% no-repeat; }
 a:focus-visible { outline: 2px solid #9a3b22; outline-offset: 3px; }
 </style>
 </head>
@@ -538,7 +540,8 @@ def main():
     (out / "_headers").write_text("\n".join(hdr) + "\n", encoding="utf-8", newline="\n")
     # wrangler deploys from this folder and keeps its own cache in it (.wrangler/cache/wrangler-account.json: the account's
     # id and name) plus a temp folder while it deploys; without this list both were served as public files (found 3 Dec 2026)
-    (out / "404.html").write_text(NOT_FOUND, encoding="utf-8", newline="\n")    # wrangler.jsonc: not_found_handling "404-page"
+    failure = NOT_FOUND.replace("MENU_SWIFT", vq("menu/presshouse.svg"))
+    (out / "404.html").write_text(failure, encoding="utf-8", newline="\n")
     (out / ".assetsignore").write_text(".wrangler\n.assetsignore\nwrangler.jsonc\nwrangler.toml\n", encoding="utf-8", newline="\n")
     over = [f for f in out.rglob("*") if f.is_file() and f.stat().st_size >= 25 * 1024 * 1024]
     if over:

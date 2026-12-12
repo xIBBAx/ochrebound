@@ -20,11 +20,12 @@ Desktop or laptop, keyboard or controller, nothing to install. [Project page](ht
 
 ## What is in Phase 1
 
-Phase 1 is the Old Quarter: four painted panels of street, the siblings' home behind the laundry arch, the High
-Parapet up the dye-makers' stair, and five hours of the day ending in the night. Chapters 1 to 5 of the story are
-playable in the same street, from the hatch by the press and the Listening Desk to the smooth page in Noor's
-hand. The title page has a Soundtrack room, the Sound Folio, where each piece of the score plays on its own
-working machine.
+Choose **Wander** to explore the Old Quarter. Walk the length of the street, step through the laundry arch
+to visit the siblings' home, or climb the dye-makers' stair to the High Parapet. Stay for all five hours
+of light and watch the windows go dark across the valley.
+
+**Soundtrack** opens the Sound Folio, where each piece of the score plays on its own machine.
+**Chapter 1** is locked while the story is in production.
 
 <table>
   <tr>

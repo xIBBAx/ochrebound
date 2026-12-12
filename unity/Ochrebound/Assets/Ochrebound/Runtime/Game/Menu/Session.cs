@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using Ochrebound.Game.Story;
 using UnityEngine;
 
 namespace Ochrebound.Game.Menu
@@ -27,6 +28,7 @@ namespace Ochrebound.Game.Menu
 
         public static void Set(PlayMode m)
         {
+            if (!StoryService.ChapterAvailable) m = PlayMode.Wander;
             Mode = m;
             PlayerPrefs.SetInt(ModeKey, (int)m);
             if (m == PlayMode.Story && PlayerPrefs.GetInt(StartedKey, 0) == 0) PlayerPrefs.SetInt(StartedKey, 1);
@@ -53,7 +55,7 @@ namespace Ochrebound.Game.Menu
 
         public static void MarkBeat(string id, float x)
         {
-            if (!Seen.Add(id)) return;
+            if (!StoryService.ChapterAvailable || !Seen.Add(id)) return;
             PlayerPrefs.SetString(BeatsKey, string.Join(",", Seen));
             PlayerPrefs.SetFloat(LastXKey, x);
             Flush();
@@ -66,6 +68,7 @@ namespace Ochrebound.Game.Menu
         /// <summary>STORY from the start: the chronicle is read again from its first page.</summary>
         public static void NewStory()
         {
+            if (!StoryService.ChapterAvailable) return;
             seen = new HashSet<string>(StringComparer.Ordinal);
             PlayerPrefs.SetString(BeatsKey, "");
             PlayerPrefs.DeleteKey(LastXKey);

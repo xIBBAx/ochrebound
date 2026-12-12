@@ -50,6 +50,24 @@ function measure() {
   if (!runs.length) errors.push('no visible type');
   return {sizes:[...sizes],runs,errors};
 }
+async function verifyPrints(page, group, expected) {
+  return page.evaluate(async ({group, expected})=>{
+    const items=[...document.querySelectorAll(group)];
+    if (items.map(n=>n.dataset.print).join(' ')!==expected) return false;
+    const marks=items.map(n=>getComputedStyle(n,'::before'));
+    const cells=new Set(marks.map(m=>m.maskImage+' '+m.maskPosition));
+    if (cells.size!==items.length || marks.some(m=>parseFloat(m.width)<16 || !m.maskImage.includes('.svg'))) return false;
+    const images=new Set(marks.map(m=>m.maskImage.match(/url\(["']?([^"')]+)/)[1]));
+    for (const url of images) {
+      const img=new Image();
+      img.src=url;
+      await img.decode();
+      if (img.naturalWidth!==256 || img.naturalHeight!==(url.includes('presslinks')?128:192)) return false;
+    }
+    return true;
+  },{group,expected});
+}
+
 async function check(browser,url,w,h,zoom,calm,mobile=false) {
   const tag=w+'x'+h, dir=path.join(out,tag), id=tag+' @'+zoom+(calm?' calm':'');
   const capture=zoom===1 && (!calm || mobile) && (w<=1920 || quick);
@@ -82,6 +100,10 @@ async function check(browser,url,w,h,zoom,calm,mobile=false) {
     if(mobile) {
       await page.waitForSelector('#mobile-gate');
       await page.evaluate(()=>document.getElementById('mg-img').decode());
+      if (!before) {
+        expect(await verifyPrints(page,'.mg-links a','about github guide'), 'phone links');
+        expect(await verifyPrints(page,'.mg-actions > *','trailer link share'), 'phone actions');
+      }
       await snap('mobile');
       await page.click('#mg-copy'); await snap('copied'); return;
     }
@@ -90,8 +112,40 @@ async function check(browser,url,w,h,zoom,calm,mobile=false) {
     if (calm) await page.evaluate(()=>window.dispatchEvent(new Event('gamepadconnected')));
     await snap('title');
     expect(!(await page.textContent('#note')).trim(),'default note');
-    for (const item of ['play','wander','sound','opts']) {
-      if (item==='play') await page.focus('#play');
+    const locked = async () => page.evaluate(() => {
+      const chapter = document.querySelector('#chapter');
+      const wander = document.querySelector('#wander');
+      if (!chapter || !chapter.disabled || !chapter.offsetHeight ||
+          chapter.textContent.trim() !== 'Chapter 1' || chapter.getAttribute('aria-label') !== 'Chapter 1, locked') return false;
+      chapter.focus();
+      chapter.click();
+      return !document.querySelector('#title').hidden && chapter !== document.activeElement &&
+        wander.matches('#menu button:first-child:enabled.on') && !chapter.classList.contains('on');
+    });
+    if (!before) {
+      expect(await locked(), 'chapter open on first visit');
+      expect(await verifyPrints(page,'#foot-l a','trailer about github guide'), 'footer marks');
+      expect(await verifyPrints(page,'#leaves button','gauge display pad'), 'options marks');
+      expect(await verifyPrints(page,'#acts button','check return edit'), 'save marks');
+      expect(await page.evaluate(async()=>{
+        const buttons=[...document.querySelectorAll('#menu button')];
+        const marks=buttons.map(b=>getComputedStyle(b,'::before'));
+        if (marks.length!==4 || new Set(marks.map(m=>m.maskPosition)).size!==4 ||
+            marks.some(m=>parseFloat(m.width)<20 || !m.maskImage.includes('presshouse.svg'))) return false;
+        const sheet=new Image();
+        sheet.src=marks[0].maskImage.match(/url\(["']?([^"')]+)/)[1];
+        await sheet.decode();
+        return sheet.naturalWidth===256 && sheet.naturalHeight===192;
+      }), 'missing or duplicated title mark');
+      await page.focus('#wander'); await key('Tab');
+      expect(await page.evaluate(()=>document.activeElement.id==='sound'), 'tab stops on chapter');
+      await key('Shift+Tab');
+      expect(await page.evaluate(()=>document.activeElement.id==='wander'), 'reverse tab stops on chapter');
+      await snap('locked');
+    }
+    const options = before ? ['play','wander','sound','opts'] : ['wander','sound','opts'];
+    for (const item of options) {
+      if (item===options[0]) await page.focus('#'+item);
       else if (calm) await pad(13); else await key('ArrowDown');
       expect(await page.locator('#'+item+'.on').count() && (await page.textContent('#note')).trim(),'focus '+item);
       await snap(item);
@@ -150,12 +204,17 @@ async function check(browser,url,w,h,zoom,calm,mobile=false) {
       // then reopen the sheet from a new document to exercise the GPU check.
       await page.waitForFunction(()=>document.querySelector('#now').textContent==='Saved' &&
         JSON.parse(localStorage.getItem('ochre.options')||'{}').quality===3,null,{timeout:15000});
-      await page.evaluate(()=>localStorage.setItem('ochre.ch1','1'));
+      await page.evaluate(()=>{
+        localStorage.setItem('ochre.ch1','1');
+        localStorage.setItem('ochre.story.notes','4');
+      });
       await page.reload({waitUntil:'domcontentloaded'});
       await page.waitForFunction(()=>window.__titleReady || document.querySelector('#ink.in'));
       await page.waitForTimeout(capture?940:400);
-      await page.focus('#play'); await snap('continue');
-      expect((await page.textContent('#play')).includes('Continue'),'returning player');
+      expect(await locked(),'returning player offered chapter');
+      expect(await page.evaluate(()=>localStorage.getItem('ochre.ch1')==='1' &&
+        localStorage.getItem('ochre.story.notes')==='4'),'chapter progress changed');
+      await page.focus('#wander'); await snap('returning');
       await page.evaluate(()=>document.documentElement.style.setProperty('--ui','1.3'));
       await snap('large-title');
       await page.evaluate(()=>document.documentElement.style.setProperty('--ui','1'));
@@ -184,7 +243,13 @@ async function check(browser,url,w,h,zoom,calm,mobile=false) {
           el.getAnimations({subtree:true}).forEach(anim=>{anim.pause();anim.currentTime=1000;});
         }
         if(id==='pause') document.querySelector('#pline').textContent='Returning to the street…';
-        if(id==='teach') { el.classList.toggle('top',name==='folio');el.textContent=copy;el.classList.add('on'); }
+        if(id==='teach') {
+          el.classList.toggle('top',name==='folio');
+          const template=document.getElementById('teach-'+name);
+          if(template) el.replaceChildren(template.content.cloneNode(true));
+          else el.textContent=copy;
+          el.classList.add('on');
+        }
         if(name==='ready'){ document.querySelector('#fstate').textContent='Ready';document.querySelector('#skip').textContent='Enter the street →'; }
         if(id==='welcome') {
           const small=name==='small';
@@ -199,6 +264,9 @@ async function check(browser,url,w,h,zoom,calm,mobile=false) {
         }
       },[name,element,copy]);
       await snap(name);
+      if(!before && element==='teach' && name!=='folio') {
+        expect(await page.locator('#teach kbd').count()===(['walk','stitch'].includes(name)?2:1), name+' keys');
+      }
       await page.evaluate(id=>document.getElementById(id).hidden=true,element);
     }
     await page.goto(url+'404.html');await snap('404');

@@ -49,10 +49,58 @@ namespace Ochrebound.Game.Menu
             }
         }
 
-        // Cut the cue from the ledger stock. One shared texture and sprite, even
-        // when the key is rebound while the player is standing at a landmark.
+        // The face and the cut edge stay the same width on a single letter or a long binding.
+        // Share a single nine-sliced sprite between world-space keys and the film canvas.
         static Sprite keyStock;
         static Material stockMaterial;
+        public static Sprite KeyStock
+        {
+            get
+            {
+                if (keyStock != null) return keyStock;
+                const int n = 128;
+                var tex = new Texture2D(n, n, TextureFormat.RGBA32, true)
+                {
+                    name = "Presshouse key", hideFlags = HideFlags.HideAndDontSave,
+                    wrapMode = TextureWrapMode.Clamp, filterMode = FilterMode.Trilinear
+                };
+                var pixels = new Color32[n * n];
+                for (int y = 0; y < n; ++y)
+                for (int x = 0; x < n; ++x)
+                {
+                    float dx = Mathf.Abs(x + .5f - n / 2), dy = Mathf.Abs(y + .5f - n / 2);
+                    float edge = Mathf.Min(60f - Mathf.Max(dx, dy), (104f - dx - dy) * .7071f);
+                    // The top catches the light. A narrow ink edge holds against pale stone.
+                    Color face = Color.Lerp(Ink.Night, Ink.Black, y / 128f);
+                    Color rim = Color.Lerp(Ink.Black, Ink.Vellum, .6f + .4f * y / 128f);
+                    Color key = Color.Lerp(Ink.Night, rim, Mathf.Clamp01(edge - 2f));
+                    key = Color.Lerp(key, face, Mathf.Clamp01(edge - 7f));
+                    pixels[y * n + x] = Ink.A(key, Mathf.Clamp01(edge + .5f));
+                }
+                tex.SetPixels32(pixels);
+                tex.Apply(true, true);
+                keyStock = Sprite.Create(tex, new Rect(0, 0, n, n), Vector2.one * .5f, n,
+                    0, SpriteMeshType.FullRect, Vector4.one * 32f);
+                keyStock.hideFlags = HideFlags.HideAndDontSave;
+                keyStock.name = tex.name;
+                return keyStock;
+            }
+        }
+
+        public static string KeyName(string action)
+        {
+            string label = InputGlyphs.Token(action);
+            if (string.IsNullOrEmpty(label)) return GameControls.KeyShort(action);
+            if (label != "D-pad") return label;
+            return action == "climb" ? "D-pad up" : action == "descend" ? "D-pad down" : label;
+        }
+
+        public static float KeyFade(float alpha, bool visible, float dt)
+        {
+            if (SettingsService.Current.ReducedMotion) return visible ? 1f : 0f;
+            return Mathf.MoveTowards(alpha, visible ? 1f : 0f, dt / (visible ? .22f : .16f));
+        }
+
         public static SpriteRenderer StreetKey(TextMeshPro t, bool atLandmark = false)
         {
             if (t == null) return null;
@@ -66,34 +114,27 @@ namespace Ochrebound.Game.Menu
             t.alignment = TextAlignmentOptions.Midline;
             t.textWrappingMode = TextWrappingModes.NoWrap;
             World(t);
-            t.color = Ink.Black;
+            t.color = Ink.Vellum;
             var mat = t.fontMaterial;
-            mat.SetFloat(ShaderUtilities.ID_FaceDilate, .18f);
+            mat.SetFloat(ShaderUtilities.ID_FaceDilate, .13f);
             ShaderUtilities.UpdateShaderRatios(mat);
             t.UpdateMeshPadding();
-            if (keyStock == null)
-            {
-                var paper = Ink.Paper();
-                keyStock = Sprite.Create(paper, new Rect(0, 0, paper.width, paper.height),
-                    Vector2.one * .5f, paper.width, 0, SpriteMeshType.FullRect);
-                keyStock.hideFlags = HideFlags.HideAndDontSave;
-                keyStock.name = "slip";
-            }
             var back = new GameObject("Key slip").AddComponent<SpriteRenderer>();
             back.transform.SetParent(t.transform, false);
-            back.sprite = keyStock;
+            back.sprite = KeyStock;
+            back.drawMode = SpriteDrawMode.Sliced;
             // The ink is unlit. The paper must not pick up the copper firelight or
             // the dark ambient pass independently of the letter at night.
             if (stockMaterial == null)
             {
                 var unlit = Shader.Find("Universal Render Pipeline/2D/Sprite-Unlit-Default");
                 if (unlit != null)
-                    stockMaterial = new Material(unlit) { name = "Key paper", hideFlags = HideFlags.HideAndDontSave };
+                    stockMaterial = new Material(unlit) { name = "Key face", hideFlags = HideFlags.HideAndDontSave };
             }
             if (stockMaterial != null) back.sharedMaterial = stockMaterial;
             back.sortingLayerID = t.sortingLayerID;
             back.sortingOrder = t.sortingOrder - 1;
-            back.color = Ink.Vellum;
+            back.color = Color.white;
             back.enabled = t.enabled;
             FitKey(t, back);
             return back;
@@ -103,17 +144,20 @@ namespace Ochrebound.Game.Menu
         {
             if (t == null || back == null) return;
             var size = t.GetPreferredValues(t.text, Mathf.Infinity, Mathf.Infinity);
-            back.transform.localScale = new Vector3(Mathf.Max(.34f, size.x + .10f), .34f, 1f);
+            const float height = .48f;
+            back.transform.localScale = new Vector3(height, height, 1f);
+            back.size = new Vector2(Mathf.Max(1f, (size.x + .20f) / height), 1f);
         }
 
         public static void ShowKey(TextMeshPro t, SpriteRenderer back, float opacity)
         {
             if (t == null) return;
+            opacity = Mathf.SmoothStep(0f, 1f, opacity);
             t.enabled = opacity > .001f;
-            t.color = Ink.A(Ink.Black, opacity);
+            t.color = Ink.A(Ink.Vellum, opacity);
             if (back == null) return;
             back.enabled = t.enabled;
-            back.color = Ink.A(Ink.Vellum, opacity);
+            back.color = Ink.A(Color.white, opacity);
         }
 
         // Always measure the same width and spacing that will be typeset. Zero is a constrained TMP height.
