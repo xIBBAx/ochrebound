@@ -167,7 +167,8 @@ namespace Ochrebound.Game.Menu
             it.Rule = MenuUi.Raw(it.Row, "Rule", Ink.Hairline(), Ink.A(Ink.Rubric, 0.9f));
             var rr = (RectTransform)it.Rule.transform; rr.anchorMin = rr.anchorMax = new Vector2(0, 0); rr.pivot = new Vector2(0, 0.5f); rr.anchoredPosition = new Vector2(-2f, 4f); rr.sizeDelta = new Vector2(0f, 9f);
             int index = Items.Count;
-            MenuUi.HitArea(it.Row, () => { if (Sel != index) { Sel = index; Moved?.Invoke(); } }, () => { Sel = index; it.Do?.Invoke(); });
+            // A word with no action is a printed status. It still takes a full row.
+            if (act != null) MenuUi.HitArea(it.Row, () => { if (Sel != index) { Sel = index; Moved?.Invoke(); } }, () => { Sel = index; it.Do?.Invoke(); });
             Items.Add(it);
             return it;
         }
@@ -181,13 +182,13 @@ namespace Ochrebound.Game.Menu
                 var it = Items[i]; bool vis = it.Visible == null || it.Visible();
                 it.Row.gameObject.SetActive(vis);
                 if (!vis) continue;
-                if (firstVisible < 0) firstVisible = i;
+                if (firstVisible < 0 && it.Do != null) firstVisible = i;
                 it.Text.ForceMeshUpdate();
                 float w = Mathf.Max(80f, it.Text.preferredWidth + 8f);
                 MenuUi.At(it.Row, new Vector2(0, 1), new Vector2(x, y), new Vector2(w, TypeScale.Size(size) * 1.5f));
                 y -= step;
             }
-            if (Sel < 0 || Sel >= Items.Count || !Items[Sel].Row.gameObject.activeSelf) Sel = Mathf.Max(0, firstVisible);
+            if (Sel < 0 || Sel >= Items.Count || Items[Sel].Do == null || !Items[Sel].Row.gameObject.activeSelf) Sel = Mathf.Max(0, firstVisible);
             if (Note != null)
             {   // never wider than the bare paper the words stand on; a long note takes a second line
                 Note.textWrappingMode = TextWrappingModes.Normal;
@@ -202,7 +203,7 @@ namespace Ochrebound.Game.Menu
             for (int k = 0; k < Items.Count; k++)
             {
                 i = (i + d + Items.Count) % Items.Count;
-                if (Items[i].Row.gameObject.activeSelf) { Sel = i; Moved?.Invoke(); return; }
+                if (Items[i].Do != null && Items[i].Row.gameObject.activeSelf) { Sel = i; Moved?.Invoke(); return; }
             }
         }
 
@@ -215,7 +216,7 @@ namespace Ochrebound.Game.Menu
                 var it = Items[i];
                 it.Lit = Mathf.MoveTowards(it.Lit, i == Sel ? 1f : 0f, dt * 4.5f);
                 float e = MenuUi.Ease(it.Lit);
-                it.Text.color = Color.Lerp(Rest, Chosen, e);
+                it.Text.color = it.Do == null ? Ink.A(Rest, 0.78f) : Color.Lerp(Rest, Chosen, e);
                 float w = it.Text.preferredWidth * 0.96f;
                 ((RectTransform)it.Rule.transform).sizeDelta = new Vector2(w * e, 9f);
                 it.Rule.uvRect = new Rect(0, 0, Mathf.Max(0.001f, e), 1);

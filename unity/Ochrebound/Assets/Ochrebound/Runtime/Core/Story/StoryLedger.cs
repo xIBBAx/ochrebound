@@ -142,6 +142,18 @@ namespace Ochrebound.Core.Story
             foreach (var e in ledger) if (!TryRecord(e.Id, out _)) break;
         }
 
+        /// <summary>A separate street ledger. The original, including any chapter progress, stays intact.</summary>
+        public StoryLedger ForWander()
+        {
+            var street = new StoryLedger();
+            foreach (var e in Ledger)
+            {
+                if (e.Id != StoryBeats.SmoothAll && e.Id != StoryBeats.OrphanRead) break;
+                street.TryRecord(e.Id, out _);
+            }
+            return street;
+        }
+
         public IReadOnlyList<LedgerEvent> Ledger => Progression.Ledger;
 
         public bool Has(string beat) => Progression.State.WorldEvents.Contains(beat);

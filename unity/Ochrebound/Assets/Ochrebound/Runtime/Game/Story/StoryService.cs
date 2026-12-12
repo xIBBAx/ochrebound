@@ -15,8 +15,7 @@ namespace Ochrebound.Game.Story
     /// Where it is kept:
     ///   the player (desktop and web)  story.ochre under persistentDataPath (the web flushes it to IndexedDB);
     ///   the editor                    memory only, fresh on every Play (the owner's editor save is never touched by a test);
-    ///   -ochre-story BEAT             memory only, the chapter already walked up to BEAT ("fresh" for none): a QA jump,
-    ///                                 also ?ochre-story=ch1.hatch on the web;
+    ///   -ochre-story BEAT             memory only, the chapter already walked up to BEAT ("fresh" for none): an editor QA jump;
     ///   Sandboxed()                   memory only, and no Proof-Seal is written to the progress save (PlayMode tests).
     /// Each lesson's Proof-Seal (the first is the one the Atelier has always asked for) is recorded in the progress save
     /// the moment its page comes back true, and the braced bridge of Chapter 2 as the progress catalog's own world event;
@@ -32,7 +31,13 @@ namespace Ochrebound.Game.Story
         /// <summary>A beat was recorded (its id). The street, the ledger and the Desk listen.</summary>
         public static event Action<string> Recorded;
         /// <summary>The title's STORY asked for Chapter 1: the street opens the Desk as soon as the children are in it.</summary>
-        public static bool OpenDeskOnArrival;
+        public static bool OpenDeskOnArrival { get; private set; }
+
+        // Only an editor rehearsal can enter the chapter while it is in production.
+        // In particular a URL, a stale page and a pre-release save cannot opt a player in.
+        public static bool ChapterAvailable => Application.isEditor && Sandbox;
+
+        public static void ClearArrival() => OpenDeskOnArrival = false;
         /// <summary>Why the story save could not be written last time, or null.</summary>
         public static string SaveProblem { get; private set; }
 
@@ -53,7 +58,7 @@ namespace Ochrebound.Game.Story
         static void Ensure()
         {
             if (story != null) return;
-            string jump = LaunchArgs.Value("ochre-story");
+            string jump = Application.isEditor ? LaunchArgs.Value("ochre-story") : null;
             if (!string.IsNullOrEmpty(jump))
             {
                 Sandboxed(jump == "fresh" || jump == "1" ? null : jump);
@@ -73,6 +78,13 @@ namespace Ochrebound.Game.Story
                 story = new StoryLedger(ledger);
                 if (story.Ledger.Count < ledger.Count)
                     Debug.LogWarning($"Ochrebound story save: kept {story.Ledger.Count} of {ledger.Count} beats (the rest were out of order)");
+                if (!ChapterAvailable && story.Has(StoryBeats.HatchOpen))
+                {
+                    // A returning player may already be below the press. Never save a
+                    // shortened street view over their chapter or its backup.
+                    story = story.ForWander();
+                    store = null;
+                }
             }
             catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException || ex is NotSupportedException)
             {
@@ -95,7 +107,7 @@ namespace Ochrebound.Game.Story
         /// order (a folio: the whole chapter, then that folio). Returns false if the beat is unknown.</summary>
         public static bool JumpTo(string beat)
         {
-            if (string.IsNullOrEmpty(beat)) return false;
+            if (!ChapterAvailable || string.IsNullOrEmpty(beat)) return false;
             var line = StoryBeats.Line;
             int upTo = -1;
             for (int i = 0; i < line.Count; i++) if (line[i] == beat) upTo = i;
@@ -112,6 +124,7 @@ namespace Ochrebound.Game.Story
         public static bool Record(string beat)
         {
             var s = Story;
+            if (!ChapterAvailable && beat != StoryBeats.SmoothAll && beat != StoryBeats.OrphanRead) return false;
             if (string.IsNullOrEmpty(beat) || s.Has(beat)) return false;
             if (!s.TryRecord(beat, out string why))
             {
@@ -155,6 +168,7 @@ namespace Ochrebound.Game.Story
         /// and the Desk opens once the children stand in the street.</summary>
         public static void BeginChapterOne()
         {
+            if (!ChapterAvailable) return;
             OpenDeskOnArrival = true;
             JumpTo(StoryBeats.HatchOpen);
             Debug.Log("[Ochrebound] story: Chapter 1 chosen from the title");
@@ -166,6 +180,7 @@ namespace Ochrebound.Game.Story
         {
             get
             {
+                if (!ChapterAvailable) return "Locked";
                 var l = DeskLessons.Current(Story);
                 if (l == DeskLessons.One && !Has(StoryBeats.DeskFound)) return "Begin";
                 return l != null ? "Continue" : "Return to the Desk";

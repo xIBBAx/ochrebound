@@ -394,11 +394,11 @@ namespace Ochrebound.Game.Menu
             ruleRt = (RectTransform)rule.transform;
             titleWords = new WordList(block, style, TypeRole.Body, 52f) { Rest = IronGall, Chosen = IronGall, Spacing = 12f };
             titleWords.Note = MenuUi.Text(block, "Note", Italic, TypeRole.Body, Walnut, TextAlignmentOptions.TopLeft);
-            // 10 Dec 2026: STORY's leaf begins Chapter 1 (the street, then straight down the hatch to the Listening Desk);
-            // WANDER is still the way in through the opening teaser, and reaches the same hatch by reading the street.
-            // The chronicle's code stays for Act I's launch (StoryChronicle, Choose(PlayMode.Story ...)).
-            titleWords.Add("Story", "Follow Comma down the hatch.", OpenStory);
+            if (StoryService.ChapterAvailable)
+                titleWords.Add("Story", "Follow Comma down the hatch.", OpenStory);
             titleWords.Add("Wander", "Explore the Old Quarter.", () => Choose(PlayMode.Wander, false, false, true));
+            if (!StoryService.ChapterAvailable)
+                titleWords.Add("Chapter 1 \u00b7 Locked", null, null);
             titleWords.Add("Soundtrack", "Listen to the score.", () => OpenFolio(Page.Title));
             titleWords.Add("Options", "Picture, sound and controls", () => OpenOptions(Page.Title));
 #if !UNITY_WEBGL
@@ -486,14 +486,14 @@ namespace Ochrebound.Game.Menu
         /// <summary>STORY's first word: Chapter 1 from where the story stands, straight into the street at the hatch.</summary>
         void BeginChapter()
         {
-            if (busy) return;
+            if (busy || !StoryService.ChapterAvailable) return;
             StoryService.BeginChapterOne();
             Choose(PlayMode.Wander, false, false, false);
         }
 
         void OpenStory()
         {
-            if (busy) return;
+            if (busy || !StoryService.ChapterAvailable) return;
             if (chapterWord != null) { chapterWord.Text.text = StoryService.ChapterWord.ToUpperInvariant(); storyWords.Layout(4f, -380f); }
             page = Page.Story; storyWords.Sel = 0;
             titleDrift.Set(false); storyDrift.Set(true, 0.14f);
@@ -537,7 +537,7 @@ namespace Ochrebound.Game.Menu
             menuOverWorld = overWorld;
             if (overWorld && StreetMusic.Instance != null) StreetMusic.Instance.Hold(true);
             page = Page.Title;
-            titleWords.Sel = 1;                                               // WANDER, the way in (STORY goes straight to Chapter 1)
+            titleWords.Sel = TitleIndexOf("Wander");
             titleWords.Layout(4f, -300f);
             titleDrift.Set(true, 0.05f);
         }
@@ -553,7 +553,7 @@ namespace Ochrebound.Game.Menu
 
         void Choose(PlayMode mode, bool newStory, bool resume, bool teaser = false)
         {
-            if (busy) return;
+            if (busy || (!StoryService.ChapterAvailable && (mode == PlayMode.Story || newStory || resume))) return;
             StartCoroutine(Enter(mode, newStory, resume, teaser));
         }
 
@@ -892,6 +892,9 @@ namespace Ochrebound.Game.Menu
             page = Page.None;
             Freeze(false);
             ClearFrozen();
+            // Cached pages can still request a restart, checkpoint or chapter.
+            // Resolve the request before touching the chronicle or moving the children.
+            if (!StoryService.ChapterAvailable) m = "wander";
             bool newStory = m == "story-new";
             if (newStory) Session.NewStory();
             if (m == "chapter-1") { StoryService.BeginChapterOne(); m = "wander"; }
@@ -921,7 +924,7 @@ namespace Ochrebound.Game.Menu
         public string ChapterWordForPage => StoryService.ChapterWord;
 
         /// <summary>Web: what the page knows about a saved story (CONTINUE STORY), asked when its title opens.</summary>
-        public bool HasSavedStory => Session.HasStory && Session.BeatsSeen > 0;
+        public bool HasSavedStory => StoryService.ChapterAvailable && Session.HasStory && Session.BeatsSeen > 0;
 
         // ---------------------------------------------------------------- per frame
 

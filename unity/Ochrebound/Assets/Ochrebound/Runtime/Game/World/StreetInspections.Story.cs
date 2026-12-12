@@ -410,10 +410,9 @@ namespace Ochrebound.Game.World
             bool ownStory = storyGeneration == StoryService.Generation;
             if (ownStory && smoothTotal > 0 && smoothChecked == smoothTotal && !st.Has(StoryBeats.SmoothAll)) StoryService.Record(StoryBeats.SmoothAll);
             if (ownStory && OrphanRead && !st.Has(StoryBeats.OrphanRead))
-            {
                 StoryService.Record(StoryBeats.OrphanRead);
-                StoryService.Record(StoryBeats.HatchOpen);           // and far back along the street, Comma is gone
-            }
+            if (ownStory && StoryService.ChapterAvailable && st.Has(StoryBeats.OrphanRead) && !st.Has(StoryBeats.HatchOpen))
+                StoryService.Record(StoryBeats.HatchOpen);
 
             bool hatchOpen = st.Has(StoryBeats.HatchOpen);
             hatch.Hidden = !hatchOpen || !hatchPlaced;
@@ -462,7 +461,7 @@ namespace Ochrebound.Game.World
                 if (openDeskAt < 0f) openDeskAt = Time.unscaledTime + 1.5f;
                 else if (Time.unscaledTime >= openDeskAt)
                 {
-                    StoryService.OpenDeskOnArrival = false; openDeskAt = -1f;
+                    StoryService.ClearArrival(); openDeskAt = -1f;
                     ListeningDesk.Descend();
                 }
             }

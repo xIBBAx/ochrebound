@@ -23,6 +23,31 @@ namespace Ochrebound.Tests
         // ---- the ledger ----
 
         [Test]
+        public void WanderKeepsStreetDiscoveriesWithoutChangingTheChapter()
+        {
+            for (int n = 0; n <= Chapter.Length; n++)
+            {
+                var saved = Through(Chapter.Take(n).ToArray());
+                var street = saved.ForWander();
+                Assert.AreNotSame(saved, street);
+                CollectionAssert.AreEqual(Chapter.Take(Math.Min(n, 2)), street.Ledger.Select(e => e.Id));
+                Assert.IsFalse(street.Has(StoryBeats.HatchOpen));
+                CollectionAssert.AreEqual(Chapter.Take(n), saved.Ledger.Select(e => e.Id));
+            }
+        }
+
+        [Test]
+        public void AFoundFolioStaysInTheSaveAndOutOfWander()
+        {
+            var saved = Through(Chapter);
+            Assert.IsTrue(saved.TryRecord(StoryBeats.FolioPrefix + LastHour.Places[0].Id, out _));
+            var street = saved.ForWander();
+            Assert.IsEmpty(street.FoliosFound());
+            Assert.AreEqual(1, saved.FoliosFound().Count);
+            Assert.AreEqual(2, street.Ledger.Count);
+        }
+
+        [Test]
         public void TheChapterIsALineNeverAWeb()
         {
             var s = new StoryLedger();
