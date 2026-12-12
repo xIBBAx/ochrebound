@@ -237,6 +237,7 @@ namespace Ochrebound.Game.Menu
         static string PrintName(PrintMode p) => p == PrintMode.Full ? "Full" : p == PrintMode.StillGrain ? "Still grain" : "Off";
         static string LifeName(MotionDensity m) => m == MotionDensity.Minimal ? "Quiet" : m == MotionDensity.Standard ? "Lively" : "Bustling";
         static string TrackName(int t) => t == GameSettings.SoundtrackLoFi ? "Lo-Fi Ambient" : t == GameSettings.SoundtrackOff ? "Off" : "Original Score";
+        static string ShakeName(int v) => v == GameSettings.ShakeOff ? "Off" : v == GameSettings.ShakeSoft ? "Soft" : "Full";
         static TierSettings TierDefaults => HardwareClassifier.Settings(PerformanceGovernor.ActiveTier);
 
         static int Cycle(int[] vals, int cur, int d) { int i = Array.IndexOf(vals, cur); if (i < 0) i = 0; return vals[(i + d + vals.Length) % vals.Length]; }
@@ -306,6 +307,8 @@ namespace Ochrebound.Game.Menu
                     d => Edit(s => s.WindMood = Cycle(new[] { GameSettings.WindStill, GameSettings.WindGentle, GameSettings.WindBrisk, GameSettings.WindGusts }, s.WindMood, d)));
                 Add("Reduced motion", "Calmer menus and camera: no drifting, swaying or shaking.",
                     () => S.ReducedMotion ? "On" : "Off", d => Edit(s => s.ReducedMotion = !s.ReducedMotion));
+                Add("Shake", "How much the street shakes when a giant laughs.",
+                    () => ShakeName(S.Shake), d => Edit(s => s.Shake = Cycle(new[] { GameSettings.ShakeOff, GameSettings.ShakeSoft, GameSettings.ShakeFull }, s.Shake, d)));
                 AddStatic("Framing", "Composed for 16:9 to 21:9. Other shapes get clean bars, never a cropped view.", "16:9 to 21:9");
             }
             else

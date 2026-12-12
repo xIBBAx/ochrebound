@@ -210,15 +210,16 @@ namespace Ochrebound.Game.World
             float t = LiveClock.Time, age = t - t0;
             if (age < 0f || age > 4f) { if (Tremor != Vector2.zero || (ring != null && ring.enabled)) Settle(); return; }
             bool still = SettingsService.Current.ReducedMotion;
+            float share = Ochrebound.Core.Settings.GameSettings.ShakeShare(SettingsService.Current.Shake);   // Options: Shake
             if (!spilled && age >= 0.12f) Spill();
             if (!impacted && age >= Anticipation) Impact(t);
             // beat 2: the tremor (the human-scale planes and the children's drawings read it this frame)
             float ta = age - Anticipation;
             Vector2 off = Vector2.zero;
-            if (!still && ta >= 0f && ta < TremorSeconds)
+            if (!still && share > 0f && ta >= 0f && ta < TremorSeconds)
             {
                 float env = Mathf.Exp(-ta * Decay) * Mathf.Clamp01(ta / 0.05f);
-                off = new Vector2(Mathf.Sin(2f * Mathf.PI * F1 * ta + 0.7f), 0.6f * Mathf.Sin(2f * Mathf.PI * F2 * ta + 2.3f)) * (TremorMetres * strength * env);
+                off = new Vector2(Mathf.Sin(2f * Mathf.PI * F1 * ta + 0.7f), 0.6f * Mathf.Sin(2f * Mathf.PI * F2 * ta + 2.3f)) * (TremorMetres * strength * env * share);
             }
             Tremor = off;
             Ripples(age);

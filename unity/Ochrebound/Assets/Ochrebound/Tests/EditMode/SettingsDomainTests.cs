@@ -16,6 +16,7 @@ namespace Ochrebound.Tests
         static readonly Dictionary<string, (Action<GameSettings> Change, SettingsDomain Domain)> Fields = new Dictionary<string, (Action<GameSettings>, SettingsDomain)>
         {
             ["ReducedMotion"] = (s => s.ReducedMotion = !s.ReducedMotion, SettingsDomain.Accessibility),
+            ["Shake"] = (s => s.Shake = GameSettings.ShakeSoft, SettingsDomain.Accessibility),
             ["SoundCaptions"] = (s => s.SoundCaptions = !s.SoundCaptions, SettingsDomain.Accessibility),
             ["CaptionScale"] = (s => s.CaptionScale = 1.5f, SettingsDomain.Accessibility),
             ["Master"] = (s => s.Master = 0.4f, SettingsDomain.Audio),

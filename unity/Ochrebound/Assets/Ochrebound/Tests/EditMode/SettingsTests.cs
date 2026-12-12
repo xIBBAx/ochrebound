@@ -50,6 +50,20 @@ namespace Ochrebound.Tests
         }
 
         [Test]
+        public void TheShakeSurvivesARoundTripClampsAndDefaultsToFull()
+        {
+            Assert.That(new GameSettings().Shake, Is.EqualTo(GameSettings.ShakeFull), "as authored until a player chooses");
+            var s = new GameSettings { Shake = GameSettings.ShakeSoft };
+            Assert.That(GameSettings.Parse(s.Serialize()).Shake, Is.EqualTo(GameSettings.ShakeSoft));
+            Assert.That(GameSettings.Parse("shake=0").Shake, Is.EqualTo(GameSettings.ShakeOff));
+            Assert.That(GameSettings.Parse("shake=9").Shake, Is.EqualTo(GameSettings.ShakeFull), "an unknown value: Full");
+            Assert.That(GameSettings.Parse("reduced_motion=1").Shake, Is.EqualTo(GameSettings.ShakeFull), "an older file: Full");
+            Assert.That(GameSettings.ShakeShare(GameSettings.ShakeOff), Is.EqualTo(0f));
+            Assert.That(GameSettings.ShakeShare(GameSettings.ShakeSoft), Is.EqualTo(0.5f));
+            Assert.That(GameSettings.ShakeShare(GameSettings.ShakeFull), Is.EqualTo(1f));
+        }
+
+        [Test]
         public void LoadFreshUnreadableAndNewerVersionsGiveTheDefaults()
         {
             var a = GameSettings.Load(null, "GPU A", out var oa);

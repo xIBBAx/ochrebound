@@ -26,7 +26,7 @@ namespace Ochrebound.Core.Settings
         Hud = 16,
         /// <summary>The quarter's hour and wind (the world's own atmosphere).</summary>
         World = 32,
-        /// <summary>Reduced Motion and the sound captions.</summary>
+        /// <summary>Reduced Motion, the shake and the sound captions.</summary>
         Accessibility = 64,
         All = Audio | Graphics | Display | Controls | Hud | World | Accessibility,
     }
@@ -39,6 +39,9 @@ namespace Ochrebound.Core.Settings
     public sealed class GameSettings
     {
         public bool ReducedMotion;
+        /// <summary>How hard the street shakes when a giant laughs (13 Dec 2026): 2 Full (as authored), 1 Soft (half), 0 Off.
+        /// Reduced Motion stills it whatever this says.</summary>
+        public int Shake = ShakeFull;
         public bool SoundCaptions;
         public float CaptionScale = 1f;          // 1.0 .. 2.0 (Game Accessibility Guidelines: 100-200 %)
         public float Master = 1f, Ambience = 0.8f, World = 1f, Interface = 0.8f;
@@ -72,6 +75,9 @@ namespace Ochrebound.Core.Settings
         /// <summary>The hours in the order H and the Options picker step through them.</summary>
         public static readonly int[] SunHours = { SunAfternoon, SunMorning, SunDusk, SunOvercast, SunNight };
         public const int WindStill = 0, WindGentle = 1, WindBrisk = 2, WindGusts = 3;
+        public const int ShakeOff = 0, ShakeSoft = 1, ShakeFull = 2;
+        /// <summary>The share of the authored shake each choice keeps (Off, Soft, Full).</summary>
+        public static float ShakeShare(int shake) => shake <= ShakeOff ? 0f : shake == ShakeSoft ? 0.5f : 1f;
 
         public static readonly float[] CaptionScales = { 1f, 1.25f, 1.5f, 1.75f, 2f };
         public static readonly int[] FpsCaps = { -1, 30, 45, 60, 0 };
@@ -97,6 +103,7 @@ namespace Ochrebound.Core.Settings
             c.Soundtrack = Soundtrack < 0 || Soundtrack > 2 ? SoundtrackOriginal : Soundtrack;
             c.SunHour = SunHour < 0 || SunHour > SunNight ? SunAfternoon : SunHour;
             c.WindMood = WindMood < 0 || WindMood > 3 ? WindGentle : WindMood;
+            c.Shake = Shake < ShakeOff || Shake > ShakeFull ? ShakeFull : Shake;
             c.Gpu = Gpu ?? "";
             return c;
         }
@@ -105,7 +112,7 @@ namespace Ochrebound.Core.Settings
         public bool SameAs(GameSettings o)
         {
             if (o == null) return false;
-            return ReducedMotion == o.ReducedMotion && SoundCaptions == o.SoundCaptions
+            return ReducedMotion == o.ReducedMotion && Shake == o.Shake && SoundCaptions == o.SoundCaptions
                 && Math.Abs(CaptionScale - o.CaptionScale) < 1e-4f
                 && Math.Abs(Master - o.Master) < 1e-4f && Math.Abs(Ambience - o.Ambience) < 1e-4f
                 && Math.Abs(World - o.World) < 1e-4f && Math.Abs(Interface - o.Interface) < 1e-4f
@@ -135,7 +142,7 @@ namespace Ochrebound.Core.Settings
             if (!string.Equals(Bindings ?? "", o.Bindings ?? "", StringComparison.Ordinal)) d |= SettingsDomain.Controls;
             if (F(UiScale, o.UiScale)) d |= SettingsDomain.Hud;
             if (SunHour != o.SunHour || WindMood != o.WindMood || HourFromClock != o.HourFromClock) d |= SettingsDomain.World;
-            if (ReducedMotion != o.ReducedMotion || SoundCaptions != o.SoundCaptions || F(CaptionScale, o.CaptionScale)) d |= SettingsDomain.Accessibility;
+            if (ReducedMotion != o.ReducedMotion || Shake != o.Shake || SoundCaptions != o.SoundCaptions || F(CaptionScale, o.CaptionScale)) d |= SettingsDomain.Accessibility;
             return d;
         }
 
@@ -145,6 +152,7 @@ namespace Ochrebound.Core.Settings
             var sb = new StringBuilder();
             sb.Append("schema_version=").Append(SchemaVersion.ToString(ci)).Append('\n');
             sb.Append("reduced_motion=").Append(ReducedMotion ? 1 : 0).Append('\n');
+            sb.Append("shake=").Append(Shake.ToString(ci)).Append('\n');
             sb.Append("sound_captions=").Append(SoundCaptions ? 1 : 0).Append('\n');
             sb.Append("caption_scale=").Append(CaptionScale.ToString("0.###", ci)).Append('\n');
             sb.Append("master=").Append(Master.ToString("0.###", ci)).Append('\n');
@@ -185,6 +193,7 @@ namespace Ochrebound.Core.Settings
                 switch (k)
                 {
                     case "reduced_motion": s.ReducedMotion = B(s.ReducedMotion); break;
+                    case "shake": s.Shake = I(s.Shake); break;
                     case "sound_captions": s.SoundCaptions = B(s.SoundCaptions); break;
                     case "caption_scale": s.CaptionScale = F(s.CaptionScale); break;
                     case "master": s.Master = F(s.Master); break;

@@ -471,7 +471,7 @@ namespace Ochrebound.Game.Story
             else if (session.Now != DeskSession.Phase.End) lastOrphan = false;
             if (shakeRt != null)
             {
-                float s = t < shakeUntil && !calm ? (shakeUntil - t) / 0.28f : 0f;
+                float s = t < shakeUntil && !calm ? (shakeUntil - t) / 0.28f * Ochrebound.Core.Settings.GameSettings.ShakeShare(SettingsService.Current.Shake) : 0f;   // Options: Shake
                 shakeRt.anchoredPosition = s > 0f ? new Vector2(Mathf.Sin(t * 91f) * 5f * s, Mathf.Cos(t * 77f) * 4f * s) : Vector2.zero;
             }
             // the keys' line, written only when what it says changes (never a new string per frame)
