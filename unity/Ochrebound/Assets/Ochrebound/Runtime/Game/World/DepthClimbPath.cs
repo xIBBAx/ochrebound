@@ -9,7 +9,7 @@ namespace Ochrebound.Game.World
     /// The dye-makers' stair, the street's one secret (owner, 28 Nov 2026; ArtDirection/refs/steer/stair_ref.webp). The stair
     /// is painted on Panel 4 rising straight back into the depth from the street (feet x 43.0, y 2.0) to the landing under
     /// the aqueduct (x 43.3, y 4.95), where the treads are 0.62 of their width at the foot. Nothing marks it, except that
-    /// when Ishia comes within reach of its foot a small inked W breathes near the bottom step and the stair's fireflies gather. W (Up, d-pad up; Space is only
+    /// when Ishia comes within reach of its foot a small inked W appears near the bottom step and the stair's fireflies gather. W (Up, d-pad up; Space is only
     /// ever a jump) takes her up, Kai a couple of steps behind and to her right: their drawings walk the treads one step
     /// per tread, shrinking into the depth, behind the stonework (the balustrade with its sphere finial, the pot of jasmine
     /// and the ivy on the bakery wall are drawn over them while they climb), fine mortar dust off each tread they plant on.
@@ -76,11 +76,13 @@ namespace Ochrebound.Game.World
             Instance = this; SetOccluders(false);
             keySlip = TypeScale.StreetKey(Glyph);
             SettingsService.Changed += OnSettingsDomains;
+            InputGlyphs.Changed += RefreshKeyGlyph;
             RefreshKeyGlyph();
         }
         void OnDestroy()
         {
             SettingsService.Changed -= OnSettingsDomains;
+            InputGlyphs.Changed -= RefreshKeyGlyph;
             PlayerInput2D.Unlock(this);
             if (State != Stage.Street) CameraFocus.XOverride = null;
             if (Instance == this) Instance = null;
@@ -93,7 +95,7 @@ namespace Ochrebound.Game.World
 
         void RefreshKeyGlyph()
         {
-            string w = GameControls.KeyShort("climb");
+            string w = TypeScale.KeyName("climb");
             if (Glyph != null && !string.IsNullOrEmpty(w)) Glyph.text = w;
             TypeScale.FitKey(Glyph, keySlip);
         }
@@ -205,11 +207,11 @@ namespace Ochrebound.Game.World
             }
             // the cue: wherever W works, only while she is free (never over a page)
             bool cue = State == Stage.Street && free && InReach() && !PlayerInput2D.Blocked;
-            glyphA = Mathf.MoveTowards(glyphA, cue ? 1f : 0f, dt / (cue ? 0.6f : 0.35f));
+            glyphA = TypeScale.KeyFade(glyphA, cue, dt);
             if (Glyph != null)
             {
-                float breathe = SettingsService.Current.ReducedMotion ? 1f : .94f + .06f * Mathf.Sin(LiveClock.Time * 2f * Mathf.PI / 3.4f);
-                TypeScale.ShowKey(Glyph, keySlip, glyphA * breathe);
+
+                TypeScale.ShowKey(Glyph, keySlip, glyphA);
             }
         }
 

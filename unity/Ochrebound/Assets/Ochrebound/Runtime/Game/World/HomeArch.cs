@@ -11,12 +11,12 @@ namespace Ochrebound.Game.World
     /// vanish a couple of seconds, then S and they come back"). Measured on Panel 2's street plate (tools/art/home_arch.py,
     /// Art/HeroFrame/Panel2/home_arch.json).
     ///
-    /// When Ishia stands under the arch a small inked W breathes on its sill. W (Up, d-pad up) takes her home, Kai a beat
+    /// When Ishia stands under the arch a small inked W appears on its sill. W (Up, d-pad up) takes her home, Kai a beat
     /// behind: each walks to the threshold, turns away from us, steps over the sill and climbs the alley's stair, drawn
     /// smaller with every tread, into the shade under the houses, where they are gone. The arch's stone, the oil jar on
     /// the sill and the sticks against the jamb are drawn over them from the moment their feet cross the sill (their
     /// drawings drop under World's "Occluder home arch"; on the street they are always in front of it). While they are in,
-    /// an inked S breathes on the sill; S (Down, d-pad down) brings them back down the stair, out of the shade, into the
+    /// an inked S appears on the sill; S (Down, d-pad down) brings them back down the stair, out of the shade, into the
     /// street again, Kai stepping aside so the two stand apart. As on the stair, the bodies never leave the street (physics,
     /// camera and colliders stay put); only the drawings go in. Scaled time: Esc freezes them mid-step.
     ///
@@ -92,9 +92,16 @@ namespace Ochrebound.Game.World
             entrySlip = TypeScale.StreetKey(GlyphW);
             exitSlip = TypeScale.StreetKey(GlyphS);
             SettingsService.Changed += OnSettingsDomains;
+            InputGlyphs.Changed += RefreshKeyGlyphs;
             RefreshKeyGlyphs();
         }
-        void OnDestroy() { SettingsService.Changed -= OnSettingsDomains; PlayerInput2D.Unlock(this); if (Instance == this) Instance = null; }
+        void OnDestroy()
+        {
+            SettingsService.Changed -= OnSettingsDomains;
+            InputGlyphs.Changed -= RefreshKeyGlyphs;
+            PlayerInput2D.Unlock(this);
+            if (Instance == this) Instance = null;
+        }
 
         void OnSettingsDomains(Ochrebound.Core.Settings.SettingsDomain d)
         {
@@ -103,7 +110,7 @@ namespace Ochrebound.Game.World
 
         void RefreshKeyGlyphs()
         {
-            string w = GameControls.KeyShort("climb"), s = GameControls.KeyShort("descend");
+            string w = TypeScale.KeyName("climb"), s = TypeScale.KeyName("descend");
             if (GlyphW != null && !string.IsNullOrEmpty(w)) GlyphW.text = w;
             if (GlyphS != null && !string.IsNullOrEmpty(s)) GlyphS.text = s;
             TypeScale.FitKey(GlyphW, entrySlip);
@@ -194,11 +201,11 @@ namespace Ochrebound.Game.World
             }
             bool cueW = State == Stage.Street && free && InReach() && !PlayerInput2D.Blocked;
             bool cueS = State == Stage.Inside && free && insideFor > 1.2f;      // while they leave too: a second S skips it
-            glyphWA = Mathf.MoveTowards(glyphWA, cueW ? 1f : 0f, dt / (cueW ? 0.6f : 0.35f));
-            glyphSA = Mathf.MoveTowards(glyphSA, cueS ? 1f : 0f, dt / (cueS ? 0.8f : 0.3f));
-            float breathe = SettingsService.Current.ReducedMotion ? 1f : .94f + .06f * Mathf.Sin(LiveClock.Time * 2f * Mathf.PI / 3.4f);
-            TypeScale.ShowKey(GlyphW, entrySlip, glyphWA * breathe);
-            TypeScale.ShowKey(GlyphS, exitSlip, glyphSA * breathe);
+            glyphWA = TypeScale.KeyFade(glyphWA, cueW, dt);
+            glyphSA = TypeScale.KeyFade(glyphSA, cueS, dt);
+
+            TypeScale.ShowKey(GlyphW, entrySlip, glyphWA);
+            TypeScale.ShowKey(GlyphS, exitSlip, glyphSA);
             if (film != null) film.SetCue(glyphSA);
         }
 
