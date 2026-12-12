@@ -129,7 +129,7 @@ namespace Ochrebound.Game.World
             MenuUi.At((RectTransform)sigil.transform, new Vector2(0.5f, 0.5f), new Vector2(0f, -6f), new Vector2(30f, 30f));
             ((RectTransform)sigil.transform).pivot = new Vector2(0.5f, 0.5f); ((RectTransform)sigil.transform).anchoredPosition = new Vector2(0f, -6f);
             if (sig == null) { Debug.LogWarning("[Ochrebound] Resources/Menu/place_sigils is missing: the place cards are drawn without their sigils"); sigil.enabled = false; }
-            lineText = MenuUi.Text(root, "Line", style != null ? style.SerifItalic : null, TypeRole.Body, Ink.A(Ink.Brown, 0.95f), TextAlignmentOptions.Center);
+            lineText = MenuUi.Text(root, "Line", style != null ? style.SerifItalic : null, TypeRole.Body, Ink.Brown, TextAlignmentOptions.Center);
             MenuUi.At((RectTransform)lineText.transform, new Vector2(0.5f, 0.5f), new Vector2(0f, -36f), new Vector2(1400f, 36f));
             // the drift: the epithet leaves first and returns last, the vellum leaves last and arrives first
             drift.Add((RectTransform)lineText.transform, () => 0f).Add((RectTransform)nameText.transform, () => 1f).Add(ribbonRt, () => 2f);
@@ -209,7 +209,8 @@ namespace Ochrebound.Game.World
             else breath = Mathf.MoveTowards(breath, 0f, dt / 1.8f);
             drift.Tick(dt);
             // between places nothing of the card is drawn (an alpha-0 card still costs its draw calls)
-            bool live = current != null || queue.Count > 0 || !drift.Settled;
+            bool live = !blocked && !Story.FolioReader.Visible && !ViewfinderMode.Active
+                && (current != null || queue.Count > 0 || !drift.Settled);
             if (cardCanvas.enabled != live) cardCanvas.enabled = live;
         }
 

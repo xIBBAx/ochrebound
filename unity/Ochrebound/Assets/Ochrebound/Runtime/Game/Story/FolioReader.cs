@@ -19,6 +19,7 @@ namespace Ochrebound.Game.Story
     public sealed class FolioReader : MonoBehaviour
     {
         public static FolioReader Instance { get; private set; }
+        public static bool Visible => Instance != null && (Instance.open || Instance.alpha > 0f);
         public static bool IsOpen => Instance != null && Instance.open;
         /// <summary>QA: the folio on show, and how many have been read since the game started.</summary>
         public static LastHour.Folio Showing => IsOpen ? Instance.folio : null;
@@ -27,7 +28,7 @@ namespace Ochrebound.Game.Story
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         static void ResetStatics() { Instance = null; Reads = 0; }
 
-        const float PW = 900f, PH = 600f;
+        const float PW = 960f, PH = 640f;
         const string RubricHex = "#9A3B22";
 
         bool open, built;
@@ -70,10 +71,10 @@ namespace Ochrebound.Game.Story
             count.text = $"THE LAST HOUR  ·  {number} OF {of}";
             words.text = f.Text;
             // the two hands: his hurried and leaning, hers careful, upright, a little wider
+            TypeScale.Apply(words, TypeRole.Heading);
             words.characterSpacing = noor ? 3f : -1.5f;
             words.lineSpacing = noor ? 10f : 0f;
             words.rectTransform.localRotation = Quaternion.Euler(0f, 0f, noor ? 0.3f : -1.2f);
-            TypeScale.Apply(words, TypeRole.Heading);
             words.ForceMeshUpdate();
             total = words.textInfo.characterCount;
             words.maxVisibleCharacters = SettingsService.Current.ReducedMotion ? total : 0;
@@ -81,6 +82,16 @@ namespace Ochrebound.Game.Story
             kai.text = $"<color={RubricHex}>Kai:</color> {f.Kai}";
             after1.text = $"<color={RubricHex}>Ishia:</color> {LastHour.AllReadIshia}";
             after2.text = $"<color={RubricHex}>Kai:</color> {LastHour.AllReadKai}";
+            // Measure the full text before the pen starts. The final reply can span two lines.
+            float inner = PW - 168;
+            float top = TypeScale.Stack(words, 84, 112, inner, TypeScale.Space);
+            float replies = TypeScale.Height(ishia, inner) + TypeScale.Height(kai, inner) + TypeScale.Gap;
+            if (allRead) replies += TypeScale.Inset + TypeScale.Height(after1, inner) + TypeScale.Height(after2, inner) + TypeScale.Gap;
+            float y = Mathf.Max(top, PH - 72 - replies);
+            y = TypeScale.Stack(ishia, 84, y, inner);
+            y = TypeScale.Stack(kai, 84, y, inner, TypeScale.Inset);
+            y = TypeScale.Stack(after1, 84, y, inner);
+            TypeScale.Stack(after2, 84, y, inner);
             string k = GameControls.KeyShort("interact"); if (string.IsNullOrEmpty(k)) k = "E";
             hint.text = $"{k}  ·  FOLD IT AWAY";
             float s = Mathf.Clamp(SettingsService.Current.UiScale, 0.9f, 1.3f);
@@ -158,7 +169,7 @@ namespace Ochrebound.Game.Story
 
             var root = MenuUi.Stretch(MenuUi.Rect("Folio", transform));
             group = root.gameObject.AddComponent<CanvasGroup>(); group.alpha = 0f;
-            var dim = MenuUi.Stretch((RectTransform)MenuUi.Raw(root, "Dim", Texture2D.whiteTexture, Ink.A(Ink.Night, 0.62f)).transform);
+            var dim = MenuUi.Stretch((RectTransform)MenuUi.Raw(root, "Dim", Texture2D.whiteTexture, Ink.A(Ink.Night, 0.93f)).transform);
             MenuUi.HitArea(dim, null, ClickConfirm);
             var glow = MenuUi.Raw(root, "Warmth", Ink.Radial(), Ink.A(Ink.Gold, 0.18f));
             MenuUi.At((RectTransform)glow.transform, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(PW + 700f, PH + 520f));
@@ -170,31 +181,30 @@ namespace Ochrebound.Game.Story
 
             time = MenuUi.Text(panel, "Time", serif, TypeRole.Heading, Ink.Rubric, TextAlignmentOptions.TopRight);
             time.characterSpacing = 6f;
-            MenuUi.At(time.rectTransform, new Vector2(1f, 1f), new Vector2(-70f, -52f), new Vector2(200f, 40f));
-            hand = MenuUi.Text(panel, "Hand", italic, TypeRole.Secondary, Ink.A(Ink.Brown, 0.8f), TextAlignmentOptions.TopLeft);
-            MenuUi.At(hand.rectTransform, new Vector2(0f, 1f), new Vector2(76f, -60f), new Vector2(400f, 30f));
+            MenuUi.At(time.rectTransform, new Vector2(1f, 1f), new Vector2(-84f, -52f), new Vector2(200f, 40f));
+            hand = MenuUi.Text(panel, "Hand", italic, TypeRole.Secondary, Ink.Brown, TextAlignmentOptions.TopLeft);
+            MenuUi.At(hand.rectTransform, new Vector2(0f, 1f), new Vector2(84f, -60f), new Vector2(400f, 30f));
 
-            words = MenuUi.Text(panel, "Words", italic, TypeRole.Heading, Ink.A(Ink.Black, 0.93f), TextAlignmentOptions.TopLeft);
+            words = MenuUi.Text(panel, "Words", italic, TypeRole.Heading, Ink.Black, TextAlignmentOptions.TopLeft);
             words.textWrappingMode = TextWrappingModes.Normal;
             MenuUi.At(words.rectTransform, new Vector2(0f, 1f), new Vector2(84f, -118f), new Vector2(PW - 168f, 230f));
 
-            ishia = Said("Ishia", -372f); kai = Said("Kai", -414f);
-            after1 = Said("All read, Ishia", -470f); after2 = Said("All read, Kai", -512f);
+            ishia = Said("Ishia"); kai = Said("Kai");
+            after1 = Said("All read, Ishia"); after2 = Said("All read, Kai");
 
-            count = MenuUi.Text(root, "Count", serif, TypeRole.Label, Ink.A(Ink.Vellum, 0.66f), TextAlignmentOptions.Center);
+            count = MenuUi.Text(root, "Count", serif, TypeRole.Label, Ink.Vellum, TextAlignmentOptions.Center);
             count.characterSpacing = 18f;
-            MenuUi.At(count.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0f, PH * 0.5f + 64f), new Vector2(900f, 28f));
-            hint = MenuUi.Text(root, "Hint", serif, TypeRole.Label, Ink.A(Ink.Vellum, 0.62f), TextAlignmentOptions.BottomRight);
+            MenuUi.At(count.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0f, PH * 0.5f + 56f), new Vector2(900f, 28f));
+            hint = MenuUi.Text(root, "Hint", serif, TypeRole.Label, Ink.Vellum, TextAlignmentOptions.Center);
             hint.characterSpacing = 14f;
-            MenuUi.At(hint.rectTransform, new Vector2(1f, 0f), new Vector2(-44f, 26f), new Vector2(800f, 24f));
+            MenuUi.At(hint.rectTransform, new Vector2(.5f, .5f), new Vector2(0, -PH * .5f - 52), new Vector2(PW, 32));
             canvas.enabled = false;
         }
 
-        TextMeshProUGUI Said(string name, float y)
+        TextMeshProUGUI Said(string name)
         {
             var t = MenuUi.Text(panel, name, italic, TypeRole.Body, Ink.A(Ink.Brown, 0f), TextAlignmentOptions.TopLeft);
             t.textWrappingMode = TextWrappingModes.Normal;
-            MenuUi.At(t.rectTransform, new Vector2(0f, 1f), new Vector2(84f, y), new Vector2(PW - 168f, 40f));
             return t;
         }
 

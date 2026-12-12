@@ -68,6 +68,7 @@ namespace Ochrebound.Game.World
 
         Canvas slipCanvas;
         CanvasGroup slipGroup;
+        public static bool SlipVisible => Instance != null && Instance.slipGroup != null && Instance.slipGroup.alpha > .02f;
         RectTransform slipRt;
         TextMeshProUGUI slipTitle, slipBody, slipHint, slipAside;
         RawImage slipSeal;
@@ -256,11 +257,11 @@ namespace Ochrebound.Game.World
             slipRt = MenuUi.At(MenuUi.Rect("Slip", canvasRt), new Vector2(0f, 0f), new Vector2(60f, 64f), new Vector2(620f, 166f));
             slipGroup = slipRt.gameObject.AddComponent<CanvasGroup>(); slipGroup.alpha = 0f; slipGroup.interactable = false; slipGroup.blocksRaycasts = false;
 
-            var paper = MenuUi.Stretch((RectTransform)MenuUi.Raw(slipRt, "Paper", Ink.Paper(), Ink.A(Ink.Parchment, 0.94f)).transform);
+            var paper = MenuUi.Stretch((RectTransform)MenuUi.Raw(slipRt, "Paper", Ink.Paper(), Ink.Parchment).transform);
             paper.GetComponent<RawImage>().uvRect = new Rect(0, 0, 620f / 256f, 166f / 256f);
 
             // subtle hairline frame + left rubric rule
-            var rule = MenuUi.Raw(slipRt, "Rubric", Texture2D.whiteTexture, Ink.A(Ink.Rubric, 0.65f));
+            var rule = MenuUi.Raw(slipRt, "Rubric", Texture2D.whiteTexture, Ink.Rubric);
             var er = (RectTransform)rule.transform; er.anchorMin = new Vector2(0, 0); er.anchorMax = new Vector2(0, 1); er.offsetMin = new Vector2(14f, 16f); er.offsetMax = new Vector2(16f, -16f);
 
             var seal = MenuUi.Raw(slipRt, "Thumbprint", Ink.Thumbprint(), Ink.A(Color.white, 0.62f));
@@ -276,17 +277,17 @@ namespace Ochrebound.Game.World
             slipTitle.characterSpacing = 16f;
             MenuUi.At((RectTransform)slipTitle.transform, new Vector2(0, 1), new Vector2(36f, -18f), new Vector2(510f, 26f));
 
-            slipBody = MenuUi.Text(slipRt, "Body", italic, TypeRole.Body, Ink.A(Ink.Black, 0.9f), TextAlignmentOptions.TopLeft);
+            slipBody = MenuUi.Text(slipRt, "Body", italic, TypeRole.Body, Ink.Black, TextAlignmentOptions.TopLeft);
             slipBody.textWrappingMode = TextWrappingModes.Normal; slipBody.lineSpacing = -5f;
             MenuUi.At((RectTransform)slipBody.transform, new Vector2(0, 1), new Vector2(36f, -48f), new Vector2(514f, 92f));
 
-            slipAside = MenuUi.Text(slipRt, "Kai", italic, TypeRole.Secondary, Ink.A(Ink.Brown, 0.86f), TextAlignmentOptions.TopLeft);
+            slipAside = MenuUi.Text(slipRt, "Kai", italic, TypeRole.Secondary, Ink.Brown, TextAlignmentOptions.TopLeft);
             slipAside.textWrappingMode = TextWrappingModes.Normal; slipAside.lineSpacing = -4f;
             MenuUi.At((RectTransform)slipAside.transform, new Vector2(0, 1), new Vector2(36f, -120f), new Vector2(514f, 30f));
             slipAside.gameObject.SetActive(false);
 
-            slipHint = MenuUi.Text(slipRt, "Hint", serif, TypeRole.Label, Ink.A(Ink.Brown, 0.6f), TextAlignmentOptions.BottomRight);
-            slipHint.characterSpacing = 14f; slipHint.text = "E  \u00B7  CLOSE";
+            slipHint = MenuUi.Text(slipRt, "Hint", serif, TypeRole.Label, Ink.Brown, TextAlignmentOptions.TopLeft);
+            slipHint.characterSpacing = 8f; slipHint.text = "E  \u00B7  CLOSE";
             MenuUi.At((RectTransform)slipHint.transform, new Vector2(1, 0), new Vector2(-18f, 10f), new Vector2(220f, 20f));
 
             slipCanvas.enabled = false;
@@ -445,7 +446,7 @@ namespace Ochrebound.Game.World
             }
             float targetA = slipOn && !MenuRoot.Blocking ? 1f : 0f;
             float udt = Mathf.Min(Time.unscaledDeltaTime, 0.1f);
-            slipGroup.alpha = Mathf.MoveTowards(slipGroup.alpha, targetA, udt * (targetA > slipGroup.alpha ? 3.2f : 2.2f));
+            slipGroup.alpha = MenuRoot.Blocking || ViewfinderMode.Active ? 0f : Mathf.MoveTowards(slipGroup.alpha, targetA, udt * (targetA > slipGroup.alpha ? 3.2f : 2.2f));
             bool showCanvas = slipGroup.alpha > 0.001f;
             if (slipCanvas.enabled != showCanvas) slipCanvas.enabled = showCanvas;
 
@@ -472,26 +473,21 @@ namespace Ochrebound.Game.World
             string speaker = "Kai: ";
             DressSlip(s, ref aside, ref speaker, ref kaiNear);
             DressStory(s, ref aside, ref speaker, ref kaiNear);
-            slipBody.ForceMeshUpdate();
+            float y = TypeScale.Stack(slipTitle, 36, 20, 514);
+            y = TypeScale.Stack(slipBody, 36, y, 514);
             bool showAside = kaiNear && !string.IsNullOrEmpty(aside);
-            float asideH = 0f;
             if (slipAside != null)
             {
                 slipAside.gameObject.SetActive(showAside);
                 if (showAside)
                 {
                     slipAside.text = speaker + aside;
-                    slipAside.ForceMeshUpdate();
-                    asideH = slipAside.preferredHeight + 10f;
-                    var ar = (RectTransform)slipAside.transform;
-                    ar.anchoredPosition = new Vector2(36f, -48f - slipBody.preferredHeight - 10f);
-                    ar.sizeDelta = new Vector2(514f, slipAside.preferredHeight + 6f);
+                    y = TypeScale.Stack(slipAside, 36, y, 514);
                     if (speaker == "Kai: ") KaiAsides++;
                 }
             }
-            float h = Mathf.Max(140f, 68f + slipBody.preferredHeight + asideH + 28f);
+            float h = TypeScale.Stack(slipHint, 36, y + TypeScale.Gap, 514, TypeScale.Inset);
             slipRt.sizeDelta = new Vector2(620f, h);
-            ((RectTransform)slipBody.transform).sizeDelta = new Vector2(514f, slipBody.preferredHeight + 8f);
             var paper = slipRt.Find("Paper")?.GetComponent<RawImage>();
             if (paper != null) paper.uvRect = new Rect(0, 0, 620f / 256f, h / 256f);
             slipOn = true;
