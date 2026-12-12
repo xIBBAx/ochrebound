@@ -197,13 +197,13 @@
   .imprints a::before { width: var(--mark); height: var(--mark); }
   .imprints a span { position: absolute; bottom: 100%; left: 50%; transform: translateX(-50%);
     white-space: nowrap; line-height: 1.25; letter-spacing: .035em; opacity: 0; pointer-events: none; }
-  .imprints a:is(:focus-visible,:active)::before { color: var(--rubric); }
-  .imprints a:is(:focus-visible,:active) span { opacity: 1; }
+  .imprints.keyed a.on:focus::before, .imprints a:is(:focus-visible,:active)::before { color: var(--rubric); }
+  .imprints.keyed a.on:focus span, .imprints a:is(:focus-visible,:active) span { opacity: 1; }
   @media (hover: hover) {
-    .imprints a:hover::before { color: var(--rubric); }
-    .imprints a:hover span { opacity: 1; pointer-events: auto; }
-    .imprints:has(a:hover) a:not(:hover)::before { color: var(--iron); }
-    .imprints:has(a:hover) a:not(:hover) span { opacity: 0; }
+    .imprints:not(.keyed) a:hover::before { color: var(--rubric); }
+    .imprints:not(.keyed) a:hover span { opacity: 1; pointer-events: auto; }
+    .imprints:not(.keyed):has(a:hover) a:not(:hover)::before { color: var(--iron); }
+    .imprints:not(.keyed):has(a:hover) a:not(:hover) span { opacity: 0; }
   }
   #leaves button, #acts button { text-transform: uppercase; letter-spacing: .08em; }
   .leaf .word:hover { text-decoration: underline; text-underline-offset: var(--unit); }
@@ -1768,21 +1768,27 @@
 
   // ---- the title's words (keyboard, mouse, gamepad) ----
   let page = "title";                                                   // title | ledger
-  const lists = { title: () => Array.from(document.querySelectorAll("#menu .word:enabled")).filter((b) => !b.hidden) };
+  const lists = { title: () => Array.from(document.querySelectorAll("#menu .word:enabled, #foot-l a")).filter((b) => !b.hidden) };
   const notes = { title: $("note") };
   const sel = { title: 0 };
-  function choose(p, i, explain = true) { const w = lists[p](); sel[p] = Math.max(0, Math.min(w.length - 1, i)); w.forEach((b, k) => b.classList.toggle("on", k === sel[p])); notes[p].textContent = explain && w[sel[p]] ? w[sel[p]].dataset.note : ""; }
+  function choose(p, i, explain = true) { const w = lists[p](); sel[p] = Math.max(0, Math.min(w.length - 1, i)); w.forEach((b, k) => b.classList.toggle("on", k === sel[p])); notes[p].textContent = explain && w[sel[p]] ? (w[sel[p]].dataset.note || "") : ""; }
   const lsGet = (k) => { try { return localStorage.getItem(k); } catch (e) { return null; } };
   const lsSet = (k, v) => { try { localStorage.setItem(k, v); } catch (e) { console.info("Ochrebound: " + k + " not kept (" + e + ")"); } };
   lists.title().forEach((b) => {
     // a pointer takes the title's choice only once it has moved since a key did (hoverOk, with the Options' rule)
-    const point = () => { const i = lists.title().indexOf(b); if (hoverOk() && (sel.title !== i || !notes.title.textContent)) choose("title", i); };
+    const point = () => { const i = lists.title().indexOf(b); if (hoverOk() && (sel.title !== i || (b.dataset.note && !notes.title.textContent))) choose("title", i); };
     b.addEventListener("pointerenter", point); b.addEventListener("pointermove", point);
     b.addEventListener("pointerleave", () => {
-      if (hoverOk()) notes.title.textContent = b.matches(":focus-visible") ? b.dataset.note : "";
+      if (hoverOk()) notes.title.textContent = b.matches(":focus-visible") ? (b.dataset.note || "") : "";
     });
     b.addEventListener("blur", () => { notes.title.textContent = ""; });
-    b.addEventListener("focus", () => choose("title", lists.title().indexOf(b)));
+    b.addEventListener("focus", () => {
+      if (b.matches(":focus-visible")) {
+        pointerKeyed = true;
+        $("foot-l").classList.add("keyed");
+      }
+      choose("title", lists.title().indexOf(b));
+    });
   });
   choose("title", 0, false);
   // the colour drawing for the way in comes when a way in is pointed at or focused, not with the title
@@ -1810,7 +1816,7 @@
   $("skip").addEventListener("click", skipFilm);
   const wake = (e) => { const t = e.target; if (t && t.closest && t.closest("#wander, #sound, #chapter")) return; if (!busy && !$("title").hidden && $("welcome").hidden) menuTheme(true); };
   window.addEventListener("pointerdown", wake, { passive: true });
-  // a focused link or button of the page's own (the footer, a dialog's links) takes Enter and Space itself
+  // Dialog controls keep their native keyboard behaviour.
   const nativeKey = (k) => {
     if (k !== "Enter" && k !== " ") return false;
     const a = document.activeElement;
@@ -1821,12 +1827,27 @@
     if (!leaving && !$("film").hidden && (k === "Escape" || k === " " || k === "Enter")) { skipFilm(); return true; }
     if (!$("ledger").hidden) return ledgerKey(k, shift);
     if ($("title").hidden || busy || !$("welcome").hidden) return false;
-    if (nativeKey(k)) return false;
-    const p = page, inMenu = () => document.activeElement && document.activeElement.closest && document.activeElement.closest("#menu");
-    if (k === "ArrowDown" || k === "s" || k === "S" || k === "ArrowUp" || k === "w" || k === "W" || k === "Enter" || k === " ") pointerKeyed = true;
-    if (k === "ArrowDown" || k === "s" || k === "S") { menuTheme(true); choose(p, sel[p] + 1); if (inMenu()) lists[p]()[sel[p]].focus(); return true; }
-    if (k === "ArrowUp" || k === "w" || k === "W") { menuTheme(true); choose(p, sel[p] - 1); if (inMenu()) lists[p]()[sel[p]].focus(); return true; }
-    if (k === "Enter" || k === " ") { const w = lists[p]()[sel[p]]; if (w) w.click(); return true; }
+    const items = lists.title(), firstLink = items.findIndex((item) => item.closest("#foot-l"));
+    const i = sel.title, onLink = firstLink >= 0 && i >= firstLink;
+    const vertical = ["ArrowDown", "s", "S"].includes(k) ? 1 : ["ArrowUp", "w", "W"].includes(k) ? -1 : 0;
+    const across = ["ArrowRight", "d", "D"].includes(k) ? 1 : ["ArrowLeft", "a", "A"].includes(k) ? -1 : 0;
+    if (vertical || (onLink && across)) {
+      pointerKeyed = true;
+      $("foot-l").classList.add("keyed");
+      menuTheme(true);
+      // The four links share one row immediately beneath Options.
+      const next = !onLink ? i + vertical : vertical < 0 ? firstLink - 1 :
+        Math.max(firstLink, Math.min(items.length - 1, i + across));
+      choose("title", next);
+      items[sel.title].focus({ preventScroll: true });
+      return true;
+    }
+    if (k === "Enter" || k === " ") {
+      if (nativeKey(k) && !document.activeElement.closest("#foot-l")) return false;
+      pointerKeyed = true;
+      items[i].click();
+      return true;
+    }
     return false;
   }
   // inside a portal's frame (itch.io and others) the arrows and Space must never scroll the host page: they are the game's;
@@ -2061,6 +2082,7 @@
   let pointerKeyed = false, ptrX = -1, ptrY = -1;
   window.addEventListener("pointermove", (e) => {
     if (Math.abs(e.clientX - ptrX) <= 0.5 && Math.abs(e.clientY - ptrY) <= 0.5) return;
+    if (pointerKeyed) $("foot-l").classList.remove("keyed");
     pointerKeyed = false;                                               // a real move (the same spot again is no move)
     ptrX = e.clientX; ptrY = e.clientY;
   }, { passive: true, capture: true });
