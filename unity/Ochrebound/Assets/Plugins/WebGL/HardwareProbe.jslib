@@ -71,6 +71,9 @@ mergeInto(LibraryManager.library, {
     Module.devicePixelRatio = d;
     window.ochreCanvasDpr = d;
   },
+  // the canvas's backing pixels per screen pixel (1: none; 2: a chosen Painterly High in a 1920 wide window), read after
+  // OchreSetMaxDpr: at 2 or more MSAA adds nothing (TierResolver.MsaaUnder, PerformanceGovernor.ApplyMsaa)
+  OchreCanvasScale: function () { var dev = window.devicePixelRatio || 1; return (Module.devicePixelRatio || dev) / dev; },
   // 1 while the page is visible and its window has the focus (alt-tab, minimise or another tab -> 0)
   OchrePageActive: function () { return (!document.hidden && document.hasFocus()) ? 1 : 0; },
   // 1 when the browser tab is completely hidden behind another tab or minimised (deep idle rest -> 2 fps)
@@ -82,7 +85,7 @@ mergeInto(LibraryManager.library, {
     var n = lengthBytesUTF8(s) + 1, b = _malloc(n); stringToUTF8(s, b, n); return b;
   },
   // the game saved its Options: the page applies only what changed and keeps them by its own rule (a heavier picture is
-  // written only after two seconds of healthy frames, never after the graphics device was lost: 4 Dec 2026)
+  // written only once it has drawn for two seconds without the graphics device being lost: 4 Dec 2026, amended 12 Dec)
   OchrePageOptionsSet: function (ptr) {
     var s = UTF8ToString(ptr);
     if (typeof window.ochreOptionsFromGame === "function") { window.ochreOptionsFromGame(s); return; }

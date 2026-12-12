@@ -83,6 +83,7 @@ namespace Ochrebound.Game.Performance
 #if UNITY_WEBGL && !UNITY_EDITOR
         [DllImport("__Internal")] static extern void OchreSetFrameInterval(int n);
         [DllImport("__Internal")] static extern void OchreSetMaxDpr(float x, float supersampleWidth);
+        [DllImport("__Internal")] static extern float OchreCanvasScale();
         [DllImport("__Internal")] static extern int OchrePageActive();
         [DllImport("__Internal")] static extern int OchrePageHidden();
 #endif
@@ -178,13 +179,13 @@ namespace Ochrebound.Game.Performance
             ActiveTier = TierResolver.ActiveTier(c.Preset, HardwareProfiler.BaseDetected, effectiveSteps);
             Current = TierResolver.Resolve(ActiveTier, c);
             var u = Urp;
-            int msaa = QaMsaa > 0 ? QaMsaa : Current.Msaa;
-            if (u != null) { u.renderScale = Current.RenderScale; u.msaaSampleCount = Mathf.Min(msaa, authoredMsaa); }   // never above the authored MSAA
+            if (u != null) u.renderScale = Current.RenderScale;
             CinemaPrint.Mode = Current.Print;
             GiantActor.CullOffscreen = Current.CullOffscreenVideo;
             ApplyShaderBudgets();
             ApplyFrameRate();
             ApplyDpr();
+            ApplyMsaa();
             ApplyScene();
             budgetNow = Budget(Current.FpsCap);
             upBudgetNow = c.Preset == QualityPreset.Auto && WatchdogSteps > 0 && PressureSteps < WatchdogSteps && ActiveTier < HardwareProfiler.BaseDetected
@@ -265,6 +266,24 @@ namespace Ochrebound.Game.Performance
 #endif
         }
 
+        /// <summary>The canvas's backing pixels per screen pixel, as the page last set them (1 off the web).</summary>
+        float canvasScale = 1f;
+        int lastMsaa = -1;
+
+        /// <summary>The tier's MSAA, or none where the canvas is rendered at twice the screen's pixels or more
+        /// (TierResolver.MsaaUnder); a QA ?ochre-msaa wins. Never above the pipeline asset's authored MSAA.</summary>
+        void ApplyMsaa()
+        {
+            var u = Urp; if (u == null) return;
+            int msaa = Mathf.Min(QaMsaa > 0 ? QaMsaa : TierResolver.MsaaUnder(Current.Msaa, canvasScale), authoredMsaa);
+            if (u.msaaSampleCount != msaa) u.msaaSampleCount = msaa;
+            if (msaa != lastMsaa)
+            {
+                lastMsaa = msaa;
+                if (msaa < Current.Msaa && QaMsaa == 0) Debug.Log($"[Ochrebound] MSAA off: the canvas is drawn at {canvasScale:0.0}x the screen's pixels");
+            }
+        }
+
         void ApplyDpr(bool force = false)
         {
 #if UNITY_WEBGL && !UNITY_EDITOR
@@ -272,7 +291,7 @@ namespace Ochrebound.Game.Performance
             if (force || Mathf.Abs(d - lastDpr) > 0.001f || Mathf.Abs(ss - lastSupersample) > 0.5f)
             {
                 lastDpr = d; lastSupersample = ss;
-                try { OchreSetMaxDpr(d, ss); } catch (Exception e) { Ochrebound.Core.Diag.Fallback("web canvas pixel ratio", e); }
+                try { OchreSetMaxDpr(d, ss); canvasScale = OchreCanvasScale(); } catch (Exception e) { Ochrebound.Core.Diag.Fallback("web canvas pixel ratio", e); }
             }
 #endif
         }
@@ -333,7 +352,7 @@ namespace Ochrebound.Game.Performance
             Ochrebound.Game.Menu.MenuRoot.Instance?.CancelRebindListen();
         }
         /// <summary>Web: browser DPR or display zoom changed (re-apply canvas DPR ceiling).</summary>
-        public void PageDpr(string _) => ApplyDpr(force: true);
+        public void PageDpr(string _) { ApplyDpr(force: true); ApplyMsaa(); }
         /// <summary>Web: display refresh rate re-measured (e.g. window moved across monitors).</summary>
         public void PageDisplayHz(string hzText)
         {

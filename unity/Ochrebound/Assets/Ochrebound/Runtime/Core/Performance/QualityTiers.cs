@@ -100,6 +100,13 @@ namespace Ochrebound.Core.Performance
     /// </summary>
     public static class TierResolver
     {
+        /// <summary>The MSAA to draw with when the web canvas is rendered <paramref name="supersample"/> times the screen's own
+        /// pixels across (12 Dec 2026, owner's yes). At 2x or more every pixel shown is the mean of four or more rendered ones,
+        /// which already smooths every edge MSAA would, and the painted alpha edges it cannot, so the multisampled target only
+        /// costs (measured on live: 2.0 ms a frame at night on a GTX 1660 Ti, 14 % on an Intel UHD). Below 2x (a wide window,
+        /// a Retina or 4K screen, every tier but a chosen Painterly High) the tier's own MSAA stays.</summary>
+        public static int MsaaUnder(int msaa, float supersample) => supersample >= 1.99f ? 1 : msaa;
+
         public static QualityTier ActiveTier(QualityPreset preset, QualityTier detected, int watchdogSteps)
         {
             if (preset != QualityPreset.Auto) return (QualityTier)(int)preset;

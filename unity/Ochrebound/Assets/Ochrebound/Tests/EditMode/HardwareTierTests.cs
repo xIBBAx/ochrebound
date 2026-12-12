@@ -14,6 +14,22 @@ namespace Ochrebound.Tests
         static HardwareProfile Web(string gpu, int threads, int deviceMemoryGb, int detectTier, float dpr = 1f) =>
             new HardwareProfile { IsWeb = true, GpuName = gpu, LogicalCores = threads, SystemMemoryMB = deviceMemoryGb * 1024, WebGpuTier = detectTier, DevicePixelRatio = dpr };
 
+        /// <summary>12 Dec 2026: MSAA comes off only where the canvas is drawn at twice the screen's pixels or more (a chosen
+        /// Painterly High in a window up to 1920 wide); a wide window, a Retina or 4K screen and every other tier keep theirs.</summary>
+        [Test]
+        public void ASupersampledCanvasDrawsWithoutMsaaAndNothingElseLosesIt()
+        {
+            int high = HardwareClassifier.Settings(QualityTier.PainterlyHigh).Msaa;
+            Assert.That(high, Is.EqualTo(4), "Painterly High is authored with 4x MSAA");
+            Assert.That(TierResolver.MsaaUnder(high, 2f), Is.EqualTo(1), "2x the screen's pixels: four samples under every pixel already");
+            Assert.That(TierResolver.MsaaUnder(high, 2.5f), Is.EqualTo(1));
+            Assert.That(TierResolver.MsaaUnder(high, 1.5f), Is.EqualTo(4), "a 2560 wide window is drawn at 1.5x: MSAA stays");
+            Assert.That(TierResolver.MsaaUnder(high, 1.333f), Is.EqualTo(4), "a Retina screen keeps its MSAA");
+            Assert.That(TierResolver.MsaaUnder(high, 1f), Is.EqualTo(4), "no supersample: the tier's own MSAA");
+            Assert.That(TierResolver.MsaaUnder(HardwareClassifier.Settings(QualityTier.Balanced).Msaa, 1f), Is.EqualTo(2), "Balanced keeps its 2x");
+            Assert.That(TierResolver.MsaaUnder(1, 2f), Is.EqualTo(1));
+        }
+
         [Test]
         public void AFourCoreIntelUhdLaptopOnBatteryRunsEco()
         {
