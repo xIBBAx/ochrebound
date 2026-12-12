@@ -94,6 +94,36 @@ async function check(browser,url,w,h,zoom,calm,mobile=false) {
     for (const msg of result.errors) errors.push(id+' '+name+' '+msg);
     if (capture) await page.screenshot({path:path.join(dir,name+'.jpg'),quality:94});
   };
+  const checkLinks=async selector=>{
+    const links=page.locator(selector+' a');
+    const names=['Trailer','About','GitHub','Field Guide'];
+    expect(await verifyPrints(page,selector+' a','trailer about github guide'), 'four link marks');
+    const positions=()=>links.evaluateAll(nodes=>nodes.map(a=>{
+      const {x,y,width,height}=a.getBoundingClientRect();
+      return [x,y,width,height];
+    }));
+    const captions=()=>links.evaluateAll(nodes=>nodes.filter(a=>
+      +getComputedStyle(a.querySelector('span')).opacity>0).map(a=>a.innerText.trim()));
+    const rest=await positions();
+    expect(rest.every(([, ,w,h])=>w>=44 && h>=44),'small footer target');
+    expect(!(await captions()).length,'footer names visible at rest');
+    if(mobile) return;
+    for(let i=0;i<names.length;i++){
+      await links.nth(i).hover();
+      expect((await captions()).join()===names[i],'hover '+names[i]);
+      expect(JSON.stringify(await positions())===JSON.stringify(rest),'moving footer');
+      await snap('link-'+['trailer','about','github','guide'][i]);
+    }
+    await page.mouse.move(1,1);
+    expect(!(await captions()).length,'footer names after pointer left');
+    await page.focus('#opts');
+    for(const name of names){
+      await key('Tab');
+      expect((await captions()).join()===name,'keyboard '+name);
+    }
+    await page.focus('#wander');
+    expect(!(await captions()).length,'footer names after focus left');
+  };
   try {
     await page.goto(url,{waitUntil:'domcontentloaded'});
     await page.evaluate(()=>document.fonts.ready);
@@ -101,8 +131,8 @@ async function check(browser,url,w,h,zoom,calm,mobile=false) {
       await page.waitForSelector('#mobile-gate');
       await page.evaluate(()=>document.getElementById('mg-img').decode());
       if (!before) {
-        expect(await verifyPrints(page,'.mg-links a','about github guide'), 'phone links');
-        expect(await verifyPrints(page,'.mg-actions > *','trailer link share'), 'phone actions');
+        await checkLinks('.mg-links');
+        expect(await verifyPrints(page,'.mg-actions > *','link share'), 'phone actions');
       }
       await snap('mobile');
       await page.click('#mg-copy'); await snap('copied'); return;
@@ -124,7 +154,7 @@ async function check(browser,url,w,h,zoom,calm,mobile=false) {
     });
     if (!before) {
       expect(await locked(), 'chapter open on first visit');
-      expect(await verifyPrints(page,'#foot-l a','trailer about github guide'), 'footer marks');
+      await checkLinks('#foot-l');
       expect(await verifyPrints(page,'#leaves button','gauge display pad'), 'options marks');
       expect(await verifyPrints(page,'#acts button','check return edit'), 'save marks');
       expect(await page.evaluate(async()=>{

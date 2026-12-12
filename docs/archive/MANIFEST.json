@@ -2,8 +2,8 @@
  "repository": "xIBBAx/ochrebound",
  "generated_utc": "2026-12-12",
  "asset_count": 106,
- "total_bytes": 58329257,
- "total_mb": 55.63,
+ "total_bytes": 58319443,
+ "total_mb": 55.62,
  "assets": [
   {
    "path": "docs/media/hero_street.jpg",
@@ -25,7 +25,7 @@
    "media_type": "still",
    "width": 1280,
    "height": 720,
-   "size_bytes": 368707
+   "size_bytes": 358893
   },
   {
    "path": "docs/media/live_street_walk.gif",

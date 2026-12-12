@@ -187,11 +187,26 @@
     content: ""; position: absolute; bottom: -6px; left: 0; right: 0; height: 5px; background: var(--rule) center / 100% 100% no-repeat;
   }
   #note { margin-top: 4vh; font-size: var(--body); color: var(--iron); font-style: italic; }
-  #foot-l { bottom: max(2vh, 5vh - 10px); display: flex; gap: clamp(16px, 1.6vw, 36px); color: var(--iron); align-items: center; }
-  #foot-l a { min-height: 44px; white-space: nowrap; }
-  #foot-l a:is(:hover,:focus-visible)::before, .mg-links a:is(:hover,:focus-visible)::before { color: var(--rubric); }
-  #foot-l a, #leaves button, #acts button { text-transform: uppercase; letter-spacing: .08em; }
-  #foot-l a:is(:hover,:focus-visible), .leaf .word:hover { text-decoration: underline; text-underline-offset: var(--unit); }
+  /* Keep the links stationary when their names appear. */
+  .imprints { --mark: clamp(24px, 1.4em, 36px); --hit: max(44px, 2em);
+    display: flex; align-items: center; justify-content: center; gap: clamp(8px, 1vw, 18px); }
+  #foot-l { bottom: max(2vh, 5vh - 10px); margin-left: calc((var(--mark) - var(--hit)) / 2); }
+  .imprints a { position: relative; justify-content: center; width: var(--hit); height: var(--hit);
+    color: var(--iron); touch-action: manipulation; }
+  .imprints a:focus-visible { outline-offset: -2px; }
+  .imprints a::before { width: var(--mark); height: var(--mark); }
+  .imprints a span { position: absolute; bottom: 100%; left: 50%; transform: translateX(-50%);
+    white-space: nowrap; line-height: 1.25; letter-spacing: .035em; opacity: 0; pointer-events: none; }
+  .imprints a:is(:focus-visible,:active)::before { color: var(--rubric); }
+  .imprints a:is(:focus-visible,:active) span { opacity: 1; }
+  @media (hover: hover) {
+    .imprints a:hover::before { color: var(--rubric); }
+    .imprints a:hover span { opacity: 1; pointer-events: auto; }
+    .imprints:has(a:hover) a:not(:hover)::before { color: var(--iron); }
+    .imprints:has(a:hover) a:not(:hover) span { opacity: 0; }
+  }
+  #leaves button, #acts button { text-transform: uppercase; letter-spacing: .08em; }
+  .leaf .word:hover { text-decoration: underline; text-underline-offset: var(--unit); }
   @media (max-aspect-ratio: 3/2) {
     :root { --edge: 6vw; }
     #scrim { background: linear-gradient(90deg, rgba(243,233,220,.95), rgba(243,233,220,.83) 34%, transparent 66%); }
@@ -433,11 +448,10 @@
   .mg-title { font-size: var(--heading); font-weight: 400; }
   .mg-desc, .mg-status { font-size: var(--body); font-style: italic; }
   .mg-actions { display: grid; justify-items: center; }
-  .mg-btn, .mg-links a { display: inline-flex; align-items: center; min-height: 44px; color: var(--rubric); }
+  .mg-btn { display: inline-flex; align-items: center; min-height: 44px; color: var(--rubric); }
   .mg-status:empty { display: none; }
   .mg-status { overflow-wrap: anywhere; }
-  .mg-links { display: flex; justify-content: center; gap: 0 clamp(10px, 3vw, 24px); flex-wrap: wrap; }
-  .mg-links a { color: var(--iron); }
+  .mg-links { padding-top: 1.25em; }
   .ns { max-width: 40em; margin: 12vh auto; padding: var(--space); font-size: var(--body); background: var(--paper); }
   @media (max-height: 690px) {
     .mg-body, .mg-copy, .mg-lead { gap: var(--gap); }
@@ -468,13 +482,17 @@
       <div class="mg-copy">
         <h2 class="mg-title">Play on a desktop or laptop.</h2>
         <p class="mg-desc">Bring a keyboard or a controller to the Old Quarter.</p>
-        <nav class="mg-actions" aria-label="Watch or open on your computer">
-          <a class="mg-btn" href="https://www.youtube.com/shorts/8ICOtczxOjc" target="_blank" rel="noopener" data-print="trailer">Watch the trailer</a>
+        <nav class="mg-actions" aria-label="Copy or share the game link">
           <button class="mg-btn secondary" id="mg-copy" data-print="link" type="button">Copy game link</button>
           <button class="mg-btn secondary" id="mg-share" data-print="share" type="button" hidden>Share link</button>
         </nav>
         <p class="mg-status" id="mg-status" aria-live="polite"></p>
-        <p class="mg-links"><a href="https://ibrahimsultan.com/ochrebound" target="_blank" rel="noopener" aria-label="About the game" data-print="about">About</a><a href="https://github.com/xIBBAx/ochrebound" target="_blank" rel="noopener" data-print="github">GitHub</a><a href="https://docs.ochrebound.ibrahimsultan.com/" target="_blank" rel="noopener" data-print="guide">Field Guide</a></p>
+        <nav class="mg-links imprints" aria-label="About Ochrebound">
+          <a href="https://www.youtube.com/shorts/8ICOtczxOjc" target="_blank" rel="noopener" data-print="trailer"><span>Trailer</span></a>
+          <a href="https://ibrahimsultan.com/ochrebound" target="_blank" rel="noopener" aria-label="About the game" data-print="about"><span>About</span></a>
+          <a href="https://github.com/xIBBAx/ochrebound" target="_blank" rel="noopener" data-print="github"><span>GitHub</span></a>
+          <a href="https://docs.ochrebound.ibrahimsultan.com/" target="_blank" rel="noopener" data-print="guide"><span>Field Guide</span></a>
+        </nav>
       </div>
     </div>
   </article>
@@ -528,7 +546,12 @@
     </nav>
     <p class="note d" id="note" style="--i:2;--o:4" aria-live="polite"></p>
   </div>
-  <nav id="foot-l" class="d" style="--i:0;--o:6" aria-label="About Ochrebound"><a href="https://www.youtube.com/shorts/8ICOtczxOjc" target="_blank" rel="noopener" data-print="trailer">Trailer</a><a href="https://ibrahimsultan.com/ochrebound" target="_blank" rel="noopener" aria-label="About the game" data-print="about">About</a><a href="https://github.com/xIBBAx/ochrebound" target="_blank" rel="noopener" data-print="github">GitHub</a><a href="https://docs.ochrebound.ibrahimsultan.com/" target="_blank" rel="noopener" data-print="guide">Field Guide</a></nav>
+  <nav id="foot-l" class="d imprints" style="--i:0;--o:6" aria-label="About Ochrebound">
+    <a href="https://www.youtube.com/shorts/8ICOtczxOjc" target="_blank" rel="noopener" data-print="trailer"><span>Trailer</span></a>
+    <a href="https://ibrahimsultan.com/ochrebound" target="_blank" rel="noopener" aria-label="About the game" data-print="about"><span>About</span></a>
+    <a href="https://github.com/xIBBAx/ochrebound" target="_blank" rel="noopener" data-print="github"><span>GitHub</span></a>
+    <a href="https://docs.ochrebound.ibrahimsultan.com/" target="_blank" rel="noopener" data-print="guide"><span>Field Guide</span></a>
+  </nav>
 </div>
 <div class="layer gone" id="ledger" hidden>
   <section class="sheet" role="dialog" aria-modal="true" aria-labelledby="ledger-h">
