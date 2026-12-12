@@ -216,4 +216,3 @@ async function check(browser,url,w,h,zoom,calm,mobile=false) {
     if(errors.length && !before) process.exitCode=1;
   }
 })().catch(e=>{console.error(e);server.close();process.exitCode=1;});
-

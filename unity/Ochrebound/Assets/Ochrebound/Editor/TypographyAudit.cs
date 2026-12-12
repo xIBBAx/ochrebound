@@ -235,7 +235,8 @@ namespace Ochrebound.EditorTools
             from = null; under = null;
             int order = t.sortingOrder;
             string card = CardOf(t.transform);
-            var cands = sprites.Where(s => s.sprite != null && s.enabled && s.sortingOrder < order && s.sortingLayerID == t.sortingLayerID
+            var cands = sprites.Where(s => s.sprite != null && s.enabled
+                                           && (s.transform.parent == t.transform || s.transform.parent == null || !s.transform.parent.TryGetComponent<TextMeshPro>(out _)) && s.sortingOrder < order && s.sortingLayerID == t.sortingLayerID
                                            && (card == null || CardOf(s.transform) == null || CardOf(s.transform) == card)
                                            && (IsPaper(s) || s.color.a > 0.05f) && s.bounds.Contains(new Vector3(centre.x, centre.y, s.bounds.center.z)))
                                .OrderByDescending(s => s.sortingOrder).ToList();
@@ -282,6 +283,7 @@ namespace Ochrebound.EditorTools
         static Texture2D Readable(Texture2D src)
         {
             var path = AssetDatabase.GetAssetPath(src);
+            if (string.IsNullOrEmpty(path) && src.isReadable) return src;
             if (string.IsNullOrEmpty(path) || !path.EndsWith(".png", StringComparison.OrdinalIgnoreCase)) return null;
             if (texCache.TryGetValue(path, out var t) && t != null) return t;
             var full = Path.GetFullPath(Path.Combine(Application.dataPath, "..", path));
