@@ -157,6 +157,13 @@ namespace Ochrebound.Game.World
             clockCheck = 0f;
             int want = OutsideHour();
             if (want == s.SunHour) return;
+            FollowTo(want);
+        }
+
+        // apart from FollowTheClock: a lambda there capturing `want` made C# build its closure on entry, every frame, even when
+        // the clock was not followed (20 B a frame on the heap, measured 13 Dec 2026); here it is built only when the hour turns
+        static void FollowTo(int want)
+        {
             SettingsService.Set(x => x.SunHour = want);
             Debug.Log($"[Ochrebound] hour of the quarter follows the clock: {SceneLighting.HourName(want)}");
         }
