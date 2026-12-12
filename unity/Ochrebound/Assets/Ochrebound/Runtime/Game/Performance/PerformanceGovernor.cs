@@ -178,7 +178,8 @@ namespace Ochrebound.Game.Performance
             ActiveTier = TierResolver.ActiveTier(c.Preset, HardwareProfiler.BaseDetected, effectiveSteps);
             Current = TierResolver.Resolve(ActiveTier, c);
             var u = Urp;
-            if (u != null) { u.renderScale = Current.RenderScale; u.msaaSampleCount = Mathf.Min(Current.Msaa, authoredMsaa); }   // never above the authored MSAA
+            int msaa = QaMsaa > 0 ? QaMsaa : Current.Msaa;
+            if (u != null) { u.renderScale = Current.RenderScale; u.msaaSampleCount = Mathf.Min(msaa, authoredMsaa); }   // never above the authored MSAA
             CinemaPrint.Mode = Current.Print;
             GiantActor.CullOffscreen = Current.CullOffscreenVideo;
             ApplyShaderBudgets();
@@ -191,6 +192,11 @@ namespace Ochrebound.Game.Performance
             dog.Reset();
             Changed?.Invoke();
         }
+
+        /// <summary>QA only (12 Dec 2026): ?ochre-msaa=1, 2 or 4 draws the chosen tier's picture with that many MSAA samples,
+        /// so what the samples cost can be measured against the same picture. The page strips every ochre-* switch from a
+        /// visitor's address, so no player can reach it.</summary>
+        static int QaMsaa => int.TryParse(LaunchArgs.Value("ochre-msaa"), out int n) && (n == 1 || n == 2 || n == 4) ? n : 0;
 
         static readonly int ReliefScaleId = Shader.PropertyToID("_OchreReliefScale"), HeatScaleId = Shader.PropertyToID("_OchreHeatScale"),
             DelitId = Shader.PropertyToID("_OchreDelit");
