@@ -3,6 +3,7 @@ using System.IO;
 using System.Reflection;
 using NUnit.Framework;
 using Ochrebound.Core.Settings;
+using Ochrebound.Core.Story;
 using Ochrebound.Core.Ui;
 using Ochrebound.Game;
 using Ochrebound.Game.Menu;
@@ -337,6 +338,62 @@ namespace Ochrebound.Tests
             Assert.That(MenuRoot.PageName, Is.EqualTo("Title"));
             Assert.That(MenuRoot.TitleChoice, Is.EqualTo(MenuRoot.TitleIndexOf("Soundtrack")), "the focus is back on SOUNDTRACK");
         }
+
+#if UNITY_EDITOR
+        [UnityTest]
+        public IEnumerator WanderKeepsTheChapterClosedFromTitleToStreet()
+        {
+            // A normal editor session starts outside the rehearsal sandbox. Ensure()
+            // still uses memory only, so this does not exercise the owner's save.
+            typeof(StoryService).GetMethod("ResetStatics", BindingFlags.Static | BindingFlags.NonPublic).Invoke(null, null);
+            yield return Boot();
+            Assert.IsFalse(StoryService.ChapterAvailable);
+            Assert.AreEqual("Title", MenuRoot.PageName);
+            Assert.AreEqual(0, MenuRoot.TitleChoice);
+            Assert.AreEqual(0, MenuRoot.TitleIndexOf("Wander"));
+            Assert.AreEqual(1, MenuRoot.TitleIndexOf("Chapter 1"));
+            const BindingFlags flags = BindingFlags.Instance | BindingFlags.NonPublic;
+            var menu = MenuRoot.Instance;
+            var words = (WordList)typeof(MenuRoot).GetField("titleWords", flags).GetValue(menu);
+            var chapter = words.Items[1];
+            Assert.IsNull(chapter.Do);
+            Assert.IsNotNull(chapter.Mark, "chapter lock");
+            Assert.IsFalse(chapter.Mark.raycastTarget);
+            Assert.AreEqual("Lock", chapter.Mark.name);
+            yield return Tap(kb.downArrowKey);
+            Assert.AreEqual(MenuRoot.TitleIndexOf("Soundtrack"), MenuRoot.TitleChoice);
+            yield return Tap(pad.dpad.up);
+            Assert.AreEqual(0, MenuRoot.TitleChoice);
+
+            int read = Session.BeatsSeen;
+            foreach (string stale in new[] { "chapter-1", "story", "continue", "story-new" })
+            {
+                menu.PageMode(stale);
+                Assert.AreEqual(Ochrebound.Game.Menu.PlayMode.Wander, Session.Mode);
+                Assert.AreEqual(read, Session.BeatsSeen);
+                Assert.IsFalse(StoryService.OpenDeskOnArrival);
+            }
+            Assert.IsTrue(StoryService.Record(StoryBeats.SmoothAll));
+            Assert.IsTrue(StoryService.Record(StoryBeats.OrphanRead));
+            Assert.IsFalse(StoryService.Record(StoryBeats.HatchOpen));
+            Assert.IsFalse(StoryService.JumpTo(StoryBeats.ChapterDone));
+            StoryService.BeginChapterOne();
+            Assert.IsNull(ListeningDesk.Descend());
+            yield return Frames(120);
+            Assert.IsTrue(StoryService.Has(StoryBeats.OrphanRead));
+            Assert.IsFalse(StoryService.Has(StoryBeats.HatchOpen));
+            Assert.IsFalse(StoryService.OpenDeskOnArrival || ListeningDesk.IsOpen);
+            yield return Pause();
+            var pause = (WordList)typeof(MenuRoot).GetField("pauseWords", flags).GetValue(menu);
+            var cells = new HashSet<Rect>();
+            foreach (var item in pause.Items)
+            {
+                Assert.IsNotNull(item.Mark, item.Label);
+                Assert.IsTrue(cells.Add(item.Mark.uvRect), item.Label);
+                Assert.IsFalse(item.Mark.raycastTarget);
+            }
+        }
+#endif
 
         // ---------------------------------------------------------------- the Options in play leave the street as it was
 
