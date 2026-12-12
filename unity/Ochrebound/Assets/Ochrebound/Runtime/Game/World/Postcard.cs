@@ -290,7 +290,7 @@ namespace Ochrebound.Game.World
                 noteScaler.screenMatchMode = UnityEngine.UI.CanvasScaler.ScreenMatchMode.MatchWidthOrHeight; noteScaler.matchWidthOrHeight = 1f;
                 var style = MenuStyle.Load();
                 // Feathered parchment wash behind the ink so the whisper reads cleanly over both bright stone and dark shadow (zero hard box)
-                noteBack = MenuUi.Raw(go.transform, "Wash", Ink.Radial(), Ink.A(Ink.Parchment, 0f));
+                noteBack = MenuUi.Raw(go.transform, "Wash", Ink.Paper(), Ink.A(Ink.Parchment, 0f));
                 var br = (RectTransform)noteBack.transform;
                 br.anchorMin = br.anchorMax = new Vector2(0f, 0f); br.pivot = new Vector2(0f, 0.5f);
                 br.anchoredPosition = new Vector2(22f, 54f); br.sizeDelta = new Vector2(560f, 76f);
@@ -300,6 +300,10 @@ namespace Ochrebound.Game.World
                 nr.anchoredPosition = new Vector2(58f, 54f); nr.sizeDelta = new Vector2(960f, 36f);
                 go.AddComponent<NoteFader>();
             }
+            // While composing, reserve the lower margin for the Viewfinder controls.
+            float y = ViewfinderMode.Active ? 148 : 56;
+            note.rectTransform.anchoredPosition = new Vector2(56, y);
+            noteBack.rectTransform.anchoredPosition = new Vector2(20, y);
             note.text = text;
             note.ForceMeshUpdate();
             if (noteBack != null)
@@ -341,15 +345,22 @@ namespace Ochrebound.Game.World
             void Update()
             {
                 if (note == null || noteCanvas == null) return;
+                float y = ViewfinderMode.Active ? 148 : 56;
+                if (note.rectTransform.anchoredPosition.y != y)
+                {
+                    note.rectTransform.anchoredPosition = new Vector2(56, y);
+                    noteBack.rectTransform.anchoredPosition = new Vector2(20, y);
+                }
                 float age = Time.unscaledTime - noteAt;
                 float a = Mathf.Clamp01(age / 0.22f) * Mathf.Clamp01(1f - (age - 2.6f) / 0.75f);
-                if (a <= 0.001f)
+                if (a <= 0.001f || MenuRoot.Blocking || StreetInspections.SlipVisible)
                 {
                     note.color = Ink.A(PlaceLedger.IronGallDeep, 0f);
                     if (noteBack != null) noteBack.color = Ink.A(Ink.Parchment, 0f);
                     if (noteCanvas.enabled) noteCanvas.enabled = false;
                     return;
                 }
+                noteCanvas.enabled = true;
                 float e = MenuUi.Ease(a);
                 note.color = Ink.A(PlaceLedger.IronGallDeep, 0.94f * e);
                 if (noteBack != null) noteBack.color = Ink.A(Ink.Parchment, 0.90f * e);

@@ -131,14 +131,14 @@ namespace Ochrebound.Game.World
             Corner(new Vector2(0f, 0f), new Vector2(InsetX, InsetY), 0f, 90f, Vector2.right, Vector2.up);
             Corner(new Vector2(1f, 0f), new Vector2(-InsetX, InsetY), 180f, 90f, Vector2.left, Vector2.up);
 
-            // Quiet bottom margin whisper (feathered vellum wash + deep iron-gall Cormorant italic; zero box)
-            footerWash = MenuUi.Raw(root, "Margin wash", Ink.Radial(), Ink.A(Ink.Parchment, 0.88f));
+            // Keep a strip of paper behind the first and last keys, even against the night sky.
+            footerWash = MenuUi.Raw(root, "Margin wash", Ink.Paper(), Ink.A(Ink.Parchment, 0.96f));
             var fw = (RectTransform)footerWash.transform;
             fw.anchorMin = fw.anchorMax = new Vector2(0.5f, 0f); fw.pivot = new Vector2(0.5f, 0.5f);
             fw.anchoredPosition = new Vector2(0f, 44f); fw.sizeDelta = new Vector2(1320f, 78f);
 
             var style = MenuStyle.Load();
-            footerText = MenuUi.Text(root, "Margin hint", style != null ? style.SerifItalic : null, TypeRole.Secondary, Ink.A(PlaceLedger.IronGallDeep, 0.94f), TextAlignmentOptions.Center);
+            footerText = MenuUi.Text(root, "Margin hint", style != null ? style.SerifItalic : null, TypeRole.Secondary, PlaceLedger.IronGallDeep, TextAlignmentOptions.Center);
             var ft = (RectTransform)footerText.transform;
             ft.anchorMin = ft.anchorMax = new Vector2(0.5f, 0f); ft.pivot = new Vector2(0.5f, 0.5f);
             ft.anchoredPosition = new Vector2(0f, 44f); ft.sizeDelta = new Vector2(1480f, 34f);
@@ -171,7 +171,7 @@ namespace Ochrebound.Game.World
             FrameLine("Rule bottom", new Vector2(0.036f, 0.118f), new Vector2(0.964f, 0.118f), new Vector2(-2f, -1.5f), new Vector2(2f, 0f));
             FrameLine("Rule left", new Vector2(0.036f, 0.118f), new Vector2(0.036f, 0.956f), new Vector2(-1.5f, -1.5f), new Vector2(0f, 1.5f));
             FrameLine("Rule right", new Vector2(0.964f, 0.118f), new Vector2(0.964f, 0.956f), new Vector2(0f, -1.5f), new Vector2(1.5f, 1.5f));
-            stampPreviewText = MenuUi.Text(stampRt, "Stamp caption", style != null ? style.SerifItalic : null, TypeRole.Body, Ink.A(PlaceLedger.IronGallDeep, 0.88f), TextAlignmentOptions.MidlineLeft);
+            stampPreviewText = MenuUi.Text(stampRt, "Stamp caption", style != null ? style.SerifItalic : null, TypeRole.Body, PlaceLedger.IronGallDeep, TextAlignmentOptions.MidlineLeft);
             var st = (RectTransform)stampPreviewText.transform;
             st.anchorMin = st.anchorMax = new Vector2(0.036f, 0.076f); st.pivot = new Vector2(0f, 0.5f);
             st.anchoredPosition = Vector2.zero; st.sizeDelta = new Vector2(960f, 36f);
@@ -181,7 +181,7 @@ namespace Ochrebound.Game.World
 
         void AddGuide(RectTransform parent, string name, Vector2 amin, Vector2 amax, Vector2 omin, Vector2 omax)
         {
-            var r = (RectTransform)MenuUi.Raw(parent, name, Texture2D.whiteTexture, Ink.A(PlaceLedger.IronGallDeep, 0.24f)).transform;
+            var r = (RectTransform)MenuUi.Raw(parent, name, Texture2D.whiteTexture, PlaceLedger.IronGallDeep).transform;
             r.anchorMin = amin; r.anchorMax = amax; r.offsetMin = omin; r.offsetMax = omax;
         }
 
@@ -194,7 +194,7 @@ namespace Ochrebound.Game.World
             hr.localRotation = Quaternion.Euler(0f, 0f, angle);
             cornerHalos[idx] = halo;
 
-            var line = MenuUi.Raw(parent, "Corner ink " + idx, Ink.Hairline(), Ink.A(PlaceLedger.IronGallDeep, 0.84f));
+            var line = MenuUi.Raw(parent, "Corner ink " + idx, Ink.Hairline(), PlaceLedger.IronGallDeep);
             var lr = (RectTransform)line.transform;
             lr.anchorMin = lr.anchorMax = anchor; lr.pivot = new Vector2(0.5f, 0.5f);
             lr.anchoredPosition = pos; lr.sizeDelta = size;
@@ -269,7 +269,7 @@ namespace Ochrebound.Game.World
             string timeWord = worldFrozen ? "Frozen" : "Freeze";
             string stampWord = marginStamp ? "Stamped" : "Margin";
             string jKey = GameControls.KeyShort("jump"), hKey = GameControls.KeyShort("hour"), pKey = GameControls.KeyShort("postcard");
-            string text = $"WASD Pan  \u00B7  Q / E Zoom  \u00B7  {jKey} {timeWord}  \u00B7  {hKey} {hour}  \u00B7  G Guides  \u00B7  M {stampWord}  \u00B7  {pKey} Keep  \u00B7  Esc Back";
+            string text = $"WASD Pan  \u00B7  Q / E Zoom  \u00B7  {jKey} {timeWord}  \u00B7  {hKey} {hour}  \u00B7  G Guides  \u00B7  M {stampWord}  \u00B7  {pKey} Save  \u00B7  Esc Back";
             if (stampPreviewText != null) stampPreviewText.text = StampCaption();
             if (text == lastFooter) return;
             lastFooter = text;
@@ -277,8 +277,8 @@ namespace Ochrebound.Game.World
             footerText.ForceMeshUpdate();
             if (footerWash != null)
             {
-                float w = Mathf.Clamp(footerText.preferredWidth + 168f, 680f, 1820f);
-                ((RectTransform)footerWash.transform).sizeDelta = new Vector2(w, 78f);
+                float w = Mathf.Clamp(footerText.preferredWidth + TypeScale.Margin, 0f, 1820f);
+                ((RectTransform)footerWash.transform).sizeDelta = new Vector2(w, TypeScale.Margin);
             }
         }
 
@@ -388,13 +388,13 @@ namespace Ochrebound.Game.World
                     if (corners[i] != null) corners[i].color = Ink.A(PlaceLedger.IronGallDeep, 0.84f * cornerFade);
                     if (cornerHalos[i] != null) cornerHalos[i].color = Ink.A(Ink.Parchment, 0.62f * cornerFade);
                 }
-                if (footerWash != null) footerWash.color = Ink.A(Ink.Parchment, Mathf.Lerp(0.88f, 0f, MenuUi.Ease(stampAlpha)));
+                if (footerWash != null) footerWash.color = Ink.A(Ink.Parchment, Mathf.Lerp(0.96f, 0f, MenuUi.Ease(stampAlpha)));
                 if (footerText != null)
                 {
                     float s = MenuUi.Ease(stampAlpha);
                     var ft = (RectTransform)footerText.transform;
                     ft.anchoredPosition = new Vector2(0f, Mathf.Lerp(44f, 24f, s));
-                    footerText.color = Ink.A(PlaceLedger.IronGallDeep, Mathf.Lerp(0.94f, 0.64f, s));
+                    footerText.color = PlaceLedger.IronGallDeep;
                 }
                 float sh = Mathf.Sin(shutterAlpha * Mathf.PI) * 0.16f;
                 shutterImg.color = Ink.A(Ink.Parchment, sh);
