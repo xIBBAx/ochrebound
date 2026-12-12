@@ -268,5 +268,27 @@ namespace Ochrebound.Tests
             r.Reset();
             Assert.That(r.Tick(-1, 0.016f), Is.EqualTo(-1), "after a reset (focus lost) a held key starts over");
         }
+
+        [Test]
+        public void EveryPressStepsOnceEvenInsideOneSlowFrame()
+        {
+            var q = new TapQueue();
+            Assert.That(q.Step(1, 0, false), Is.EqualTo(1), "a quick tap (down and up in one frame): one step");
+            Assert.That(q.Step(0, 0, false), Is.EqualTo(0), "and nothing after it");
+            Assert.That(q.Step(2, 0, false), Is.EqualTo(1), "two taps in one slow frame: one step now");
+            Assert.That(q.Step(0, 0, false), Is.EqualTo(1), "and the second the next frame");
+            Assert.That(q.Step(0, 0, false), Is.EqualTo(0), "then nothing");
+            Assert.That(q.Step(1, 1, true), Is.EqualTo(1), "a press still held: the hold's own step is that press");
+            Assert.That(q.Step(0, 0, false), Is.EqualTo(0), "never stepped twice");
+            Assert.That(q.Step(2, 1, true), Is.EqualTo(1), "a tap then a press held, in one frame: one step now");
+            Assert.That(q.Step(0, 0, false), Is.EqualTo(1), "the other the next frame");
+            Assert.That(q.Step(0, 1, false), Is.EqualTo(1), "the hold's repeats go on as before");
+            Assert.That(q.Step(-1, 0, false), Is.EqualTo(-1), "the other way");
+            Assert.That(q.Step(9, 0, false), Is.EqualTo(1), "a burst");
+            int more = 0; for (int i = 0; i < 10; i++) more += q.Step(0, 0, false);
+            Assert.That(more, Is.EqualTo(TapQueue.Most - 1), "never runs on past its limit");
+            q.Step(3, 0, false); q.Clear();
+            Assert.That(q.Step(0, 0, false), Is.EqualTo(0), "cleared when the menu closes");
+        }
     }
 }

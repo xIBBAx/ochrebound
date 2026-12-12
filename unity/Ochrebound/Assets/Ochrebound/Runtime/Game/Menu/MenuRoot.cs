@@ -95,6 +95,10 @@ namespace Ochrebound.Game.Menu
         // held directions in the pages repeat like a keyboard (11 Dec 2026: the pad's stick had to come back to the middle
         // for every step, and a held key took one step)
         readonly Ochrebound.Core.Ui.NavRepeat repV = new Ochrebound.Core.Ui.NavRepeat(), repH = new Ochrebound.Core.Ui.NavRepeat();
+        // every press of a direction, counted as its event arrives (OnInputEvent), so several inside one slow frame each step
+        // (TapQueue, 13 Dec 2026); the hold's direction last frame tells a hold that began from one that goes on
+        readonly Ochrebound.Core.Ui.TapQueue tapsV = new Ochrebound.Core.Ui.TapQueue(), tapsH = new Ochrebound.Core.Ui.TapQueue();
+        int pressesV, pressesH, lastHoldV, lastHoldH;
 
 #if UNITY_WEBGL && !UNITY_EDITOR
         [DllImport("__Internal")] static extern void OchreShowMenu();
@@ -150,6 +154,29 @@ namespace Ochrebound.Game.Menu
             SettingsService.Changed += OnSettingsDomains;
             ApplyUiScale();
         }
+
+        // hooked while enabled: the input manager live at that moment (a test fixture installs its own) gets the listener
+        void OnEnable() => InputSystem.onEvent += OnInputEvent;
+        void OnDisable() { InputSystem.onEvent -= OnInputEvent; pressesV = pressesH = 0; }
+
+        // one press is the event that takes a direction from up to down; the device still holds the state before the event
+        void OnInputEvent(UnityEngine.InputSystem.LowLevel.InputEventPtr e, InputDevice d)
+        {
+            if (!e.IsA<UnityEngine.InputSystem.LowLevel.StateEvent>() && !e.IsA<UnityEngine.InputSystem.LowLevel.DeltaStateEvent>()) return;
+            if (d is Keyboard k)
+            {
+                pressesV += Down(k.downArrowKey, e) + Down(k.sKey, e) - Down(k.upArrowKey, e) - Down(k.wKey, e);
+                pressesH += Down(k.rightArrowKey, e) + Down(k.dKey, e) - Down(k.leftArrowKey, e) - Down(k.aKey, e);
+            }
+            else if (d is Gamepad g)
+            {
+                pressesV += Down(g.dpad.down, e) - Down(g.dpad.up, e);
+                pressesH += Down(g.dpad.right, e) - Down(g.dpad.left, e);
+            }
+        }
+
+        static int Down(UnityEngine.InputSystem.Controls.ButtonControl b, UnityEngine.InputSystem.LowLevel.InputEventPtr e)
+            => b.ReadValueFromEvent(e, out float now) && now >= b.pressPointOrDefault && b.ReadValue() < b.pressPointOrDefault ? 1 : 0;
 
         void OnDestroy()
         {
@@ -972,13 +999,19 @@ namespace Ochrebound.Game.Menu
                     && SceneManager.GetActiveScene().name == StreetScene && UiInput.TakeBack()) StartCoroutine(PauseIn());
             }
             // a held direction steps on the press, then repeats; in the street (no page) nothing is read from them here
-            nav = page == Page.None ? 0 : repV.Tick(holdV, dt);
-            change = page == Page.None ? 0 : repH.Tick(holdH, dt);
+            int stepV = page == Page.None ? 0 : repV.Tick(holdV, dt), stepH = page == Page.None ? 0 : repH.Tick(holdH, dt);
+            bool beganV = holdV != 0 && holdV != lastHoldV, beganH = holdH != 0 && holdH != lastHoldH;
+            lastHoldV = holdV; lastHoldH = holdH;
+            // the presses since last frame, as their events arrived; if none were counted (no listener yet) the frame's own
+            // "pressed this frame" stands in for one
+            int pv = pressesV, ph = pressesH; pressesV = pressesH = 0;
+            if (pv == 0) pv = tapV;
+            if (ph == 0) ph = tapH;
             // a press always steps once, held or not by the time the frame reads it (a quick tap, a slow frame, a macro key):
-            // the hold only adds the repeats (12 Dec 2026, live: four quick taps on the pause page moved nothing)
-            if (page != Page.None && nav == 0 && tapV != 0 && holdV != tapV) nav = tapV;
-            if (page != Page.None && change == 0 && tapH != 0 && holdH != tapH) change = tapH;
-            if (page == Page.None) { repV.Reset(); repH.Reset(); }
+            // the hold only adds the repeats (12 Dec 2026, live: four quick taps on the pause page moved nothing); several
+            // presses inside one slow frame step once each, a frame apart (13 Dec 2026)
+            if (page == Page.None) { repV.Reset(); repH.Reset(); tapsV.Clear(); tapsH.Clear(); }
+            else { nav = tapsV.Step(pv, stepV, beganV); change = tapsH.Step(ph, stepH, beganH); }
             if (nav != 0 || change != 0 || leaf != 0 || confirm) UiInput.Keyed();   // a resting pointer no longer takes the focus
             // one Back per key-down: a page that already closed on it this frame (the Viewfinder, a folio, the Desk) keeps it
             if (back && UiInput.BackTaken) back = false;

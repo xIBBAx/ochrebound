@@ -108,4 +108,32 @@ namespace Ochrebound.Core.Ui
 
         public void Reset() { dir = 0; held = 0f; }
     }
+
+    /// <summary>
+    /// Every press of a menu direction steps once, even when several arrive inside one frame (13 Dec 2026). The Input System
+    /// keeps one "pressed this frame" per key, so two taps inside one slow frame (Painterly High on an integrated card draws
+    /// about four frames a second) stepped the menu once and the second was lost. The extra presses wait here and step one a
+    /// frame; the hold's own first step (NavRepeat) is one of them and is never taken twice.
+    /// </summary>
+    public sealed class TapQueue
+    {
+        public const int Most = 4;                       // a burst never runs on for more than four steps
+        int pending;
+
+        public int Pending => pending;
+
+        /// <summary>This frame's step (-1, 0, +1). <paramref name="presses"/>: the signed count of new presses (+1 down or right,
+        /// -1 up or left); <paramref name="held"/>: the hold's step this frame (NavRepeat.Tick); <paramref name="began"/>: the
+        /// hold began this frame, so its step is one of the presses.</summary>
+        public int Step(int presses, int held, bool began)
+        {
+            pending = Math.Max(-Most, Math.Min(Most, pending + presses));
+            if (began && held != 0 && Math.Sign(pending) == held) pending -= held;
+            if (held != 0) return held;
+            if (pending == 0) return 0;
+            int s = Math.Sign(pending); pending -= s; return s;
+        }
+
+        public void Clear() => pending = 0;
+    }
 }

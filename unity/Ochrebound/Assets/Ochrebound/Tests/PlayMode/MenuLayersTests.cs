@@ -270,6 +270,25 @@ namespace Ochrebound.Tests
             Assert.That(Options.Zone, Is.EqualTo(FocusZone.Tabs));
         }
 
+        /// <summary>Two taps inside one frame step twice, as two taps a frame apart do (13 Dec 2026): on a slow picture (an
+        /// integrated card at about four frames a second) the second of two quick taps was lost, so a menu needed more presses
+        /// than it showed.</summary>
+        [UnityTest]
+        public IEnumerator TwoTapsInsideOneFrameStepTwice()
+        {
+            yield return Boot();
+            int at = MenuRoot.TitleChoice;
+            yield return Tap(kb.downArrowKey); yield return Tap(kb.downArrowKey);
+            int two = MenuRoot.TitleChoice;
+            yield return Tap(kb.upArrowKey); yield return Tap(kb.upArrowKey);
+            Assert.That(MenuRoot.TitleChoice, Is.EqualTo(at), "back where it began");
+            for (int i = 0; i < 2; i++) { Press(kb.downArrowKey, queueEventOnly: true); Release(kb.downArrowKey, queueEventOnly: true); }
+            yield return Frames(3);
+            Assert.That(MenuRoot.TitleChoice, Is.EqualTo(two), "two taps inside one frame: two steps");
+            yield return Frames(30);
+            Assert.That(MenuRoot.TitleChoice, Is.EqualTo(two), "and no more");
+        }
+
         // ---------------------------------------------------------------- the backdrops
 
         [UnityTest]
