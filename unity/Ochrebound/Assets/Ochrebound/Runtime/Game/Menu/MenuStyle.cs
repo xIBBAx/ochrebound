@@ -107,7 +107,7 @@ namespace Ochrebound.Game.Menu
                 byte c = (byte)(255 * (0.955f + 0.03f * v + 0.015f * fine));
                 px[y * N + x] = new Color32(c, c, c, 255);
             }
-            t.SetPixels32(px); t.Apply(false, true); return paper = t;
+            t.SetPixels32(px); t.Apply(false, !Application.isEditor); return paper = t; // The Editor samples the stock under each key.
         }
 
         /// <summary>The golden breath between the menu, the film and the street (the web page's #gold, the same colours).</summary>

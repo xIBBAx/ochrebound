@@ -166,12 +166,10 @@ namespace Ochrebound.Game.World
         }
 
         MenuStyle siteStyle;
-        Sprite siteHalo;
 
         void BuildSites(MenuStyle style)
         {
             siteStyle = style;
-            siteHalo = SoftGlowSprite(64);
             void Add(string id, string title, string note, float x, float reach, Vector2 cuePos, string night = null, string kaiDay = null, string kaiNight = null)
                 => AddSite(id, title, note, x, reach, cuePos, night, kaiDay, kaiNight);
 
@@ -220,27 +218,16 @@ namespace Ochrebound.Game.World
 
         void AddSite(string id, string title, string note, float x, float reach, Vector2 cuePos, string night = null, string kaiDay = null, string kaiNight = null)
         {
-            var style = siteStyle; var haloSp = siteHalo;
+            var style = siteStyle;
             var s = new Site { Id = id, Title = title, Note = note, NightNote = night, X = x, Reach = reach, CuePos = cuePos, KaiNote = kaiDay, KaiNight = kaiNight };
-            var hGo = new GameObject($"E halo ({id})"); hGo.transform.SetParent(transform, false);
-            hGo.transform.position = new Vector3(cuePos.x, cuePos.y, 0f);
-            hGo.transform.localScale = new Vector3(0.32f, 0.32f, 1f);
-            var hsr = hGo.AddComponent<SpriteRenderer>();
-            hsr.sprite = haloSp; hsr.sortingOrder = 11; hsr.color = new Color(0.985f, 0.953f, 0.886f, 0f); hsr.enabled = false;
-            s.CueHalo = hsr;
-
             var gGo = new GameObject($"E glyph ({id})"); gGo.transform.SetParent(transform, false);
             var tmp = gGo.AddComponent<TextMeshPro>();
             tmp.rectTransform.sizeDelta = new Vector2(2f, 2f);
             gGo.transform.position = new Vector3(cuePos.x, cuePos.y, 0f);
             if (style != null && style.Serif != null) tmp.font = style.Serif;
-            tmp.text = "E"; tmp.fontSize = 2f; tmp.alignment = TextAlignmentOptions.Center;
-            tmp.textWrappingMode = TextWrappingModes.NoWrap;
-            tmp.color = new Color(0.165f, 0.106f, 0.071f, 0f); tmp.sortingOrder = 12;
-            tmp.ForceMeshUpdate();
-            float h = tmp.textBounds.size.y;
-            if (h > 1e-4f) gGo.transform.localScale = Vector3.one * (0.20f / h);
+            tmp.text = "E";
             tmp.enabled = false;
+            s.CueHalo = TypeScale.StreetKey(tmp, true);
             s.Cue = tmp;
             Sites.Add(s);
         }
@@ -368,7 +355,11 @@ namespace Ochrebound.Game.World
             string k = GameControls.KeyShort("interact");
             if (string.IsNullOrEmpty(k)) k = "E";
             for (int i = 0; i < Sites.Count; i++)
-                if (Sites[i].Cue != null) Sites[i].Cue.text = k;
+                if (Sites[i].Cue != null)
+                {
+                    Sites[i].Cue.text = k;
+                    TypeScale.FitKey(Sites[i].Cue, Sites[i].CueHalo);
+                }
             if (slipHint != null) slipHint.text = $"{k}  \u00B7  CLOSE";
         }
 
@@ -413,16 +404,7 @@ namespace Ochrebound.Game.World
                 var s = Sites[i];
                 bool want = nearest == s && !(slipOn && shownSite == s);
                 s.CueAlpha = Mathf.MoveTowards(s.CueAlpha, want ? 1f : 0f, dt / (want ? 0.55f : 0.3f));
-                if (s.Cue != null)
-                {
-                    s.Cue.enabled = s.CueAlpha > 0.001f && !onParapet;
-                    var c = s.Cue.color; c.a = 0.86f * s.CueAlpha * breathe; s.Cue.color = c;
-                }
-                if (s.CueHalo != null)
-                {
-                    s.CueHalo.enabled = s.CueAlpha > 0.001f && !onParapet;
-                    var hc = s.CueHalo.color; hc.a = 0.54f * s.CueAlpha * breathe; s.CueHalo.color = hc;
-                }
+                TypeScale.ShowKey(s.Cue, s.CueHalo, onParapet ? 0f : s.CueAlpha * breathe);
             }
 
             bool pressedE = free && !onParapet && GameControls.Interact != null && GameControls.Interact.WasPressedThisFrame();

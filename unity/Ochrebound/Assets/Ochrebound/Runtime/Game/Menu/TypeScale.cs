@@ -49,25 +49,61 @@ namespace Ochrebound.Game.Menu
             }
         }
 
-        // These keys sit in the deep doorways of L4 at the street camera's longer distance.
-        public static void StreetKey(TextMeshPro t)
+        // Cut the cue from the ledger stock. One shared texture and sprite, even
+        // when the key is rebound while the player is standing at a landmark.
+        static Sprite keyStock;
+        public static SpriteRenderer StreetKey(TextMeshPro t, bool atLandmark = false)
         {
-            if (t == null) return;
-            // Match the existing Presshouse cue line. A letter at ankle height can be
-            // hidden by the child's drawing at precisely the point the key works.
-            Vector3 at = t.transform.position;
-            t.transform.position = new Vector3(at.x, 4.35f, at.z);
+            if (t == null) return null;
+            if (!atLandmark)
+            {
+                Vector3 at = t.transform.position;
+                t.transform.position = new Vector3(at.x, 4.35f, at.z);
+            }
             t.sortingOrder = 12;
             t.fontSize = 3f;
+            t.alignment = TextAlignmentOptions.Midline;
+            t.textWrappingMode = TextWrappingModes.NoWrap;
             World(t);
-            t.color = Ink.A(Ink.Vellum, .85f);
+            t.color = Ink.Black;
             var mat = t.fontMaterial;
             mat.SetFloat(ShaderUtilities.ID_FaceDilate, .18f);
-            mat.EnableKeyword("OUTLINE_ON");
-            mat.SetFloat(ShaderUtilities.ID_OutlineWidth, .28f);
-            mat.SetColor(ShaderUtilities.ID_OutlineColor, Ink.Night);
             ShaderUtilities.UpdateShaderRatios(mat);
             t.UpdateMeshPadding();
+            if (keyStock == null)
+            {
+                var paper = Ink.Paper();
+                keyStock = Sprite.Create(paper, new Rect(0, 0, paper.width, paper.height),
+                    Vector2.one * .5f, paper.width, 0, SpriteMeshType.FullRect);
+                keyStock.hideFlags = HideFlags.HideAndDontSave;
+                keyStock.name = "slip";
+            }
+            var back = new GameObject("Key slip").AddComponent<SpriteRenderer>();
+            back.transform.SetParent(t.transform, false);
+            back.sprite = keyStock;
+            back.sortingLayerID = t.sortingLayerID;
+            back.sortingOrder = t.sortingOrder - 1;
+            back.color = Ink.Vellum;
+            back.enabled = t.enabled;
+            FitKey(t, back);
+            return back;
+        }
+
+        public static void FitKey(TextMeshPro t, SpriteRenderer back)
+        {
+            if (t == null || back == null) return;
+            var size = t.GetPreferredValues(t.text, Mathf.Infinity, Mathf.Infinity);
+            back.transform.localScale = new Vector3(Mathf.Max(.34f, size.x + .10f), .34f, 1f);
+        }
+
+        public static void ShowKey(TextMeshPro t, SpriteRenderer back, float opacity)
+        {
+            if (t == null) return;
+            t.enabled = opacity > .001f;
+            t.color = Ink.A(Ink.Black, opacity);
+            if (back == null) return;
+            back.enabled = t.enabled;
+            back.color = Ink.A(Ink.Vellum, opacity);
         }
 
         // Always measure the same width and spacing that will be typeset. Zero is a constrained TMP height.

@@ -71,6 +71,7 @@ namespace Ochrebound.Game.World
             public bool Gone, Moved, OnBody;                                       // OnBody: the street end is where its own body stands
         }
         Walker wi, wk;
+        SpriteRenderer entrySlip, exitSlip;
         float glyphWA, glyphSA, insideFor, oldKeepClear, handBackUntil = -1f;
         HomeFilm film; bool leaving, rearm; float leaveAt = -1f;
         PlayerInput2D.IScript kaiScript; PlatformerController oldKeep;
@@ -88,7 +89,8 @@ namespace Ochrebound.Game.World
             // their room, while they are in it (HomeFilm: the films of the two at home, and the way out)
             film = GetComponent<HomeFilm>();
             if (film == null) film = gameObject.AddComponent<HomeFilm>();
-            TypeScale.StreetKey(GlyphW); TypeScale.StreetKey(GlyphS);
+            entrySlip = TypeScale.StreetKey(GlyphW);
+            exitSlip = TypeScale.StreetKey(GlyphS);
             SettingsService.Changed += OnSettingsDomains;
             RefreshKeyGlyphs();
         }
@@ -104,6 +106,8 @@ namespace Ochrebound.Game.World
             string w = GameControls.KeyShort("climb"), s = GameControls.KeyShort("descend");
             if (GlyphW != null && !string.IsNullOrEmpty(w)) GlyphW.text = w;
             if (GlyphS != null && !string.IsNullOrEmpty(s)) GlyphS.text = s;
+            TypeScale.FitKey(GlyphW, entrySlip);
+            TypeScale.FitKey(GlyphS, exitSlip);
             if (film != null) film.RefreshKeyGlyph();
         }
 
@@ -193,16 +197,9 @@ namespace Ochrebound.Game.World
             glyphWA = Mathf.MoveTowards(glyphWA, cueW ? 1f : 0f, dt / (cueW ? 0.6f : 0.35f));
             glyphSA = Mathf.MoveTowards(glyphSA, cueS ? 1f : 0f, dt / (cueS ? 0.8f : 0.3f));
             float breathe = SettingsService.Current.ReducedMotion ? 1f : .94f + .06f * Mathf.Sin(LiveClock.Time * 2f * Mathf.PI / 3.4f);
-            Glyph(GlyphW, glyphWA * breathe);
-            Glyph(GlyphS, glyphSA * breathe);
+            TypeScale.ShowKey(GlyphW, entrySlip, glyphWA * breathe);
+            TypeScale.ShowKey(GlyphS, exitSlip, glyphSA * breathe);
             if (film != null) film.SetCue(glyphSA);
-        }
-
-        static void Glyph(TextMeshPro g, float a)
-        {
-            if (g == null) return;
-            g.enabled = a > 0.001f;
-            var c = g.color; c.a = 0.85f * a; g.color = c;
         }
 
         Walker Make(PlatformerController b, CharacterAnimationDriver a, float side, float lag)

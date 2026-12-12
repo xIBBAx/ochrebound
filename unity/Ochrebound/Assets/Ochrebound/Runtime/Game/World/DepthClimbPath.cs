@@ -59,6 +59,7 @@ namespace Ochrebound.Game.World
             public float U;                                                  // how far up the stair the drawing is, 0..1
         }
         Walker wi, wk;
+        SpriteRenderer keySlip;
         float glyphA, oldKeepClear, pendingUntil = -1f, handBackUntil = -1f;
         int dir = 1;                                                         // Up: +1 up, -1 back to the street; Down: +1 down, -1 back up
         /// <summary>QA: which way the children are going in Up or Down (+1 up / down, -1 turned round by a press).</summary>
@@ -73,7 +74,7 @@ namespace Ochrebound.Game.World
         void Awake()
         {
             Instance = this; SetOccluders(false);
-            TypeScale.StreetKey(Glyph);
+            keySlip = TypeScale.StreetKey(Glyph);
             SettingsService.Changed += OnSettingsDomains;
             RefreshKeyGlyph();
         }
@@ -94,6 +95,7 @@ namespace Ochrebound.Game.World
         {
             string w = GameControls.KeyShort("climb");
             if (Glyph != null && !string.IsNullOrEmpty(w)) Glyph.text = w;
+            TypeScale.FitKey(Glyph, keySlip);
         }
 
         void SetOccluders(bool on) { if (Occluders != null) foreach (var o in Occluders) if (o != null) o.enabled = on; }
@@ -206,9 +208,8 @@ namespace Ochrebound.Game.World
             glyphA = Mathf.MoveTowards(glyphA, cue ? 1f : 0f, dt / (cue ? 0.6f : 0.35f));
             if (Glyph != null)
             {
-                Glyph.enabled = glyphA > 0.001f;
                 float breathe = SettingsService.Current.ReducedMotion ? 1f : .94f + .06f * Mathf.Sin(LiveClock.Time * 2f * Mathf.PI / 3.4f);
-                var c = Glyph.color; c.a = 0.85f * glyphA * breathe; Glyph.color = c;
+                TypeScale.ShowKey(Glyph, keySlip, glyphA * breathe);
             }
         }
 
