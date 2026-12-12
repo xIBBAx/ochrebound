@@ -36,6 +36,7 @@ namespace Ochrebound.Game
         public SpriteRenderer Wash;               // full-screen paper sheet for the dissolve
         public TextMeshPro Prompt;                // the key hints: hidden while the Atelier (with its own hints) is open
         float promptAlpha = -1f;
+        TextMeshPro independence, version;
         // the Title: the name over the cast standing in shade; any key brings the choice in (Core.Cinema.GameFlow)
         public TextMeshPro TitleText, Question, PressKey;
         public TextMeshPro AtelierTab;            // touch screens: tap to open the Atelier for the focused character
@@ -60,8 +61,34 @@ namespace Ochrebound.Game
         float confirmT, navCooldown, t;
         bool demo;
 
+        // The bookplate belongs to the opening alone. Both lines in the serialized
+        // scene were below the lower camera edge, and competed with the Atelier.
+        public void PrepareType()
+        {
+            foreach (var text in FindObjectsByType<TextMeshPro>(FindObjectsInactive.Include))
+            {
+                if (text.gameObject.scene != gameObject.scene) continue;
+                Menu.TypeScale.World(text);
+                if (text.name == "Independence") independence = text;
+                if (text.TryGetComponent<VersionLabel>(out _)) version = text;
+            }
+            if (independence != null)
+            {
+                independence.text = "An independent personal project by Ibrahim Sultan.";
+                independence.transform.position = new Vector3(0, -.80f, 0);
+            }
+            if (version != null)
+            {
+                version.alignment = TextAlignmentOptions.Center;
+                version.transform.position = new Vector3(0, -1.08f, 0);
+                version.rectTransform.sizeDelta = new Vector2(6f, .3f);
+            }
+            if (Prompt != null) Prompt.transform.position = new Vector3(0, -1.34f, 0);
+        }
+
         void Start()
         {
+            PrepareType();
             // capture switch: -ochre-spawn X (with -ochre-character) goes straight into the town, standing at x
             if (LaunchArgs.Has("ochre-spawn") && Application.CanStreamedLevelBeLoaded(NextScene)) { SceneManager.LoadScene(NextScene); return; }
             var script = LaunchArgs.Value("ochre-script");
@@ -79,7 +106,7 @@ namespace Ochrebound.Game
             if (Prompt != null) promptAlpha = Prompt.alpha;
             titlePhase = !demo && TitleText != null;
             if (titlePhase) { PoseTitle(0f); foreach (var c in Candidates) c.Lit = 0f; }
-            else flow.Begin();
+            else { PoseTitle(1f); flow.Begin(); }
         }
 
         /// <summary>k = 0: the title alone; 1: the select screen.</summary>
@@ -95,12 +122,37 @@ namespace Ochrebound.Game
             float fade = Mathf.Clamp01((k - 0.35f) / 0.65f);
             if (Question != null) Question.alpha = fade;
             if (Prompt != null) Prompt.alpha = promptAlpha * fade;
-            if (PressKey != null) PressKey.alpha = 1f - Mathf.Clamp01(k / 0.3f);
+            float credit = 1f - Mathf.Clamp01(k / .3f);
+            if (PressKey != null) PressKey.alpha = credit;
+            if (independence != null) independence.alpha = credit;
+            if (version != null) version.alpha = credit;
             foreach (var c in Candidates)
             {
                 if (c.Name != null) c.Name.alpha = fade;
                 if (c.Epithet != null) c.Epithet.alpha = fade;
                 if (c.Line != null) c.Line.alpha = 0f;
+            }
+        }
+
+        // The Atelier opens beside the selected character. Its paper replaces the name
+        // and epithet on the far side, even while the paper is still coming into view.
+        public void ShowCandidateLabels(Candidate beside)
+        {
+            bool narrow = (float)Screen.width / Screen.height < 1.74f;
+            if (beside != null && Atelier != null)
+            {
+                // Five world units high. Leave the torn edge and a small clear margin on the sheet.
+                float x = Mathf.Clamp(2.5f * Screen.width / Screen.height - 2.3f, 0f, 2.05f);
+                Atelier.transform.position = new Vector3(beside.Root.position.x < 0 ? x : -x, .4f, -.5f);
+                if (Prompt != null) Prompt.alpha = 0;
+                if (AtelierTab != null) AtelierTab.alpha = 0;
+            }
+            foreach (var c in Candidates)
+            {
+                bool draw = beside == null || (!narrow && c == beside);
+                if (c.Name != null) c.Name.enabled = draw;
+                if (c.Line != null) c.Line.enabled = draw && beside == null;
+                if (c.Epithet != null) c.Epithet.enabled = draw;
             }
         }
 
@@ -189,6 +241,7 @@ namespace Ochrebound.Game
                 if (promptAlpha < 0f) promptAlpha = Prompt.alpha;
                 Prompt.alpha = Mathf.MoveTowards(Prompt.alpha, Atelier != null && Atelier.IsOpen ? 0f : promptAlpha, dt * 5f);
             }
+            if (Atelier != null && !Atelier.IsOpen && Atelier.ClosedFrame == Time.frameCount) ShowCandidateLabels(null);
             if (Atelier != null && (Atelier.IsOpen || Atelier.ClosedFrame == Time.frameCount)) { t += dt; return; }
             if (PauseMenu.AnyOpen || PauseMenu.ClosedFrame == Time.frameCount) { t += dt; return; }
             if (AtelierTab != null) AtelierTab.alpha = Mathf.MoveTowards(AtelierTab.alpha, InputGlyphs.Current == InputGlyphs.Scheme.Touch && !confirmed ? 1f : 0f, dt * 5f);
@@ -197,7 +250,7 @@ namespace Ochrebound.Game
                 if (AtelierTab != null && AtelierTab.alpha > 0.5f && PointerUi.Hit(new[] { AtelierTab }, tap) == 0 && Atelier != null)
                 {
                     var c0 = Candidates[index];
-                    Atelier.transform.position = new Vector3(c0.Root.position.x < 0f ? 2.05f : -2.05f, 0.4f, -0.5f);
+                    ShowCandidateLabels(c0);
                     Atelier.Open(c0.Id, c0.Dye, c0.Anim);
                     return;
                 }
@@ -212,7 +265,7 @@ namespace Ochrebound.Game
                 {
                     var c = Candidates[index];
                     // beside the one trying the dye on, never over them
-                    Atelier.transform.position = new Vector3(c.Root.position.x < 0f ? 2.05f : -2.05f, 0.4f, -0.5f);
+                    ShowCandidateLabels(c);
                     Atelier.Open(c.Id, c.Dye, c.Anim);
                     return;
                 }

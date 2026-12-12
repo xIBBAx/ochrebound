@@ -49,7 +49,7 @@ namespace Ochrebound.Game
         {
             var go = new GameObject(name); go.transform.SetParent(transform, false);
             var t = go.AddComponent<TextMeshPro>();
-            t.font = f; t.fontSize = size; t.alignment = align; t.textWrappingMode = TextWrappingModes.NoWrap;
+            t.font = f; t.fontSize = size; Menu.TypeScale.World(t); t.alignment = align; t.textWrappingMode = TextWrappingModes.NoWrap;
             t.rectTransform.pivot = new Vector2(pivotX, 0.5f);
             t.rectTransform.sizeDelta = new Vector2(width, 0.5f);
             go.transform.localPosition = pos;
@@ -78,7 +78,7 @@ namespace Ochrebound.Game
                 footer = Line("Footer", ui, 1.15f, new Vector3(0, -1.66f, 0), TextAlignmentOptions.Center, Width);
                 footer.color = InkPalette.Soft;
                 marker = Line("Marker", Text, 1.6f, Vector3.zero, TextAlignmentOptions.MidlineLeft, 0.3f, 0f);
-                marker.text = "\u2014";
+                marker.text = "·";
             }
             title.text = "The Atelier";
             purse.text = $"{state.Inkmarks} Inkmarks";
@@ -118,7 +118,7 @@ namespace Ochrebound.Game
                 n.transform.localPosition = new Vector3(left + 0.24f, y, 0);
                 note.transform.localPosition = new Vector3(right, y, 0);
                 n.text = r.Item.Name;
-                n.fontStyle = on ? FontStyles.Bold : FontStyles.Normal;          // the real Medium weight (TypeBuilder pairs it)
+                n.fontStyle = FontStyles.Normal; // the margin mark carries selection without switching to a fallback font
                 n.color = locked ? InkPalette.Muted : InkPalette.Ink;
                 note.text = r.Note;
                 note.color = locked ? InkPalette.Muted : InkPalette.Soft;
