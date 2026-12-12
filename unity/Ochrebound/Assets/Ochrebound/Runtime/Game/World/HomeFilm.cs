@@ -229,10 +229,11 @@ namespace Ochrebound.Game.World
                 vp.errorReceived += (_, msg) => { s.Failed = true; Debug.LogWarning($"[Ochrebound] home film {idx}: {msg}"); };
                 s.Vp = vp;
             }
-            // One exit glyph with an SDF outline stays legible over both the rug and the doorway.
+            // Give the exit key a dark contour over the pale parts of the film.
             glyph = MakeS(cgo.transform, "S", MenuStyle.Load(), Ink.A(Ink.Vellum, 0f));
             shadeMat = new Material(glyph.fontSharedMaterial) { name = "Home key", hideFlags = HideFlags.DontSave };
-            shadeMat.SetFloat(ShaderUtilities.ID_OutlineWidth, .22f);
+            shadeMat.EnableKeyword("OUTLINE_ON");
+            shadeMat.SetFloat(ShaderUtilities.ID_OutlineWidth, .30f);
             shadeMat.SetColor(ShaderUtilities.ID_OutlineColor, Ink.Night);
             ShaderUtilities.UpdateShaderRatios(shadeMat);
             glyph.fontSharedMaterial = shadeMat;
@@ -246,7 +247,6 @@ namespace Ochrebound.Game.World
             string s = GameControls.KeyShort("descend");
             if (string.IsNullOrEmpty(s)) s = "S";
             if (glyph != null) glyph.text = s;
-
         }
 
         static TextMeshProUGUI MakeS(Transform parent, string name, MenuStyle style, Color c)
@@ -292,6 +292,11 @@ namespace Ochrebound.Game.World
         }
 
         // ------------------------------------------------------------------------------------------------ each frame
+        void SetKeyAlpha(float a)
+        {
+            var gc = glyph.color; gc.a = a; glyph.color = gc;
+        }
+
         void Update()
         {
             if (phase == Phase.Off) return;
@@ -398,8 +403,7 @@ namespace Ochrebound.Game.World
             {
                 float breathe = SettingsService.Current.ReducedMotion ? 1f : 0.94f + 0.06f * Mathf.Sin(LiveClock.Time * 2f * Mathf.PI / 3.4f);
                 float ga = phase == Phase.Rest || (phase == Phase.Leaving && !outCalled) ? cue * breathe : 0f;   // (a second S skips the way out)
-                var gc = glyph.color; gc.a = ga; glyph.color = gc;
-
+                SetKeyAlpha(ga);
             }
             if (phase == Phase.Leaving && outCalled && fade <= 0f) Stop();
         }
