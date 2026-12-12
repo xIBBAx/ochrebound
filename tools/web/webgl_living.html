@@ -496,6 +496,8 @@
                    background: linear-gradient(90deg, rgba(243,233,220,0), rgba(243,233,220,.92) 1.4em, rgba(243,233,220,.92) calc(100% - 1.4em), rgba(243,233,220,0)); }
   #teach { bottom: 13vh; font: 600 22px/1.3 var(--serif); font-style: normal; letter-spacing: .08em; }
   #teach.on { opacity: 1; }
+  /* over the Sound Folio the band above its jacket is empty; its transport and shelf sit where the street's prompts go */
+  #teach.top { bottom: auto; top: max(10px, 3vh); white-space: nowrap; font-size: 17px; letter-spacing: .04em; padding: .35em 1.4em; }
   /* short desktop windows (1280 x 720 and 1366 x 768 at 125 %): the column tightens so the menu, the note and the Options never clip */
   @media (any-pointer: fine) and (max-height: 650px) {
     .block { width: min(64vw, 900px); }
@@ -1664,7 +1666,9 @@
   function arrived(mode) {
     if (mode === "soundtrack" && lsGet("ochre.taught.folio") !== "1") {
       lsSet("ochre.taught.folio", "1");
+      $("teach").classList.add("top");
       teachSay("Drag along the ink line to move through a piece · F: full size · Esc: back", 1200, 9000);
+      setTimeout(() => $("teach").classList.remove("top"), 12000);
     }
     if (mode === "wander" && lsGet("ochre.taught") !== "1") teachStart();
   }
@@ -1686,6 +1690,7 @@
   function teachStop() { teachTimers.forEach(clearTimeout); teachTimers = []; sayTimers.forEach(clearTimeout); sayTimers = []; if (teachJob) teachDrop(); teachHide(); }
   function teachStart() {
     teachStop();
+    $("teach").classList.remove("top");                                // the street's prompts sit low, under the children
     let step = 0, walked = 0;
     const held = new Set();
     const next = (n, text, after) => { step = n; teachHide(); teachSay(text, after || 700, 14000); };
