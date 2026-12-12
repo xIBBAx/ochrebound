@@ -2147,12 +2147,12 @@
     // one leaf name in the Tab order (the shown one); Left / Right move between them, as a tab list does
     document.querySelectorAll("#leaves button").forEach((b) => { const on = +b.dataset.leaf === leaf; b.tabIndex = on ? 0 : -1; b.setAttribute("aria-selected", on ? "true" : "false"); });
     $("lnote").textContent = listeningRow >= 0
-      ? (listenNote || `Press a key for ${CTRL_SLOTS[listeningRow].label}  ·  Esc cancels.`)
+      ? (listenNote || "Esc keeps the previous key.")
       : listenNote ? listenNote
       : asking ? "Keep the changes you made?"
       : zone === "rows" && rows[rsel] ? rows[rsel][1]
-      : zone === "foot" && fsel === 0 ? (dirty() ? "Keep these settings." : "Nothing to save.")
-      : zone === "foot" && fsel === 1 ? (dirty() ? "Return to the settings you saved." : "Nothing to discard.")
+      : zone === "foot" && fsel === 0 ? (dirty() ? "Keep these settings." : "")
+      : zone === "foot" && fsel === 1 ? (dirty() ? "Restore your saved settings." : "")
       : "";
   }
   function change(d) { const r = rows[rsel]; if (!r || !r[3]) return; r[3](d); preview(); refreshLedger(); }

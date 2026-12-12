@@ -509,7 +509,7 @@ namespace Ochrebound.Game.Menu
             // the leaf rule shows where the focus is: full under the names while they hold it, faint otherwise
             tabRule.color = Ink.A(Ink.Rubric, onTabs ? 0.85f : 0.35f);
             note.text = Listening
-                ? (!string.IsNullOrEmpty(listenFeedback) ? listenFeedback : $"Press a key for {rows[listeningRow].Label}  \u00B7  Esc cancels.")
+                ? (!string.IsNullOrEmpty(listenFeedback) ? listenFeedback : "Esc keeps the previous key.")
                 : !string.IsNullOrEmpty(listenFeedback) ? listenFeedback
                 : nav.Asking ? "Keep the changes you made?"
                 : nav.Zone == Ochrebound.Core.Ui.FocusZone.Rows && nav.Row >= 0 && nav.Row < rows.Count ? rows[nav.Row].Note
