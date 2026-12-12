@@ -217,7 +217,7 @@ namespace Ochrebound.Game
         {
             var go = new GameObject(name); go.transform.SetParent(Panel, false);
             var t = go.AddComponent<TextMeshPro>();
-            t.font = f; t.fontSize = size; t.alignment = align; t.textWrappingMode = TextWrappingModes.NoWrap;
+            t.font = f; t.fontSize = size; Menu.TypeScale.World(t); t.alignment = align; t.textWrappingMode = TextWrappingModes.NoWrap;
             t.rectTransform.pivot = new Vector2(pivotX, 0.5f); t.rectTransform.sizeDelta = new Vector2(width, 0.5f);
             t.color = c; t.sortingOrder = SortingOrder + 1;
             return t;

@@ -26,6 +26,29 @@ namespace Ochrebound.Game.Menu
             t.enableAutoSizing = false;
         }
 
+        // Scene type is in tenths of a metre. The older, serialised camera pages use a
+        // different projection from the WebGL canvas, but the same four optical roles.
+        public static void World(TextMeshPro t)
+        {
+            var style = MenuStyle.Load();
+            if (style == null) return;
+            bool italic = t.font != null && t.font.name.Contains("Italic");
+            t.font = italic ? style.SerifItalic : style.Serif;
+            float size = t.fontSize;
+            t.fontSize = size >= 4f ? 5.2f : size >= 3f ? 3f : size >= 1.5f ? 1.7f : 1.16f;
+            t.enableAutoSizing = false;
+            t.fontWeight = FontWeight.Regular;
+            // At small world sizes the thin parts of a serif can drop out after projection.
+            // Expand the signed-distance contour by a fraction of a pixel on each side.
+            if (t.fontSize < 3f)
+            {
+                var mat = t.fontMaterial;
+                mat.SetFloat(ShaderUtilities.ID_FaceDilate, t.fontSize < 1.5f ? .22f : .12f);
+                ShaderUtilities.UpdateShaderRatios(mat);
+                t.UpdateMeshPadding();
+            }
+        }
+
         // Always measure the same width and spacing that will be typeset. Zero is a constrained TMP height.
         public static float Height(TMP_Text t, float width)
         {

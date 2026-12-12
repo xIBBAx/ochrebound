@@ -21,7 +21,11 @@ namespace Ochrebound.Game
 
         Pad[] All => new[] { Left, Right, Jump, Look, Pause };
 
-        void Start() { SetAlpha(0f); }
+        void Start()
+        {
+            foreach (var pad in All) if (pad?.Label != null) Menu.TypeScale.World(pad.Label);
+            SetAlpha(0f);
+        }
 
         static bool Hit(Pad p, Vector2 w)
         {
