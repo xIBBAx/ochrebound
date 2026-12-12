@@ -49,6 +49,27 @@ namespace Ochrebound.Game.Menu
             }
         }
 
+        // These keys sit in the deep doorways of L4 at the street camera's longer distance.
+        public static void StreetKey(TextMeshPro t)
+        {
+            if (t == null) return;
+            // Match the existing Presshouse cue line. A letter at ankle height can be
+            // hidden by the child's drawing at precisely the point the key works.
+            Vector3 at = t.transform.position;
+            t.transform.position = new Vector3(at.x, 4.35f, at.z);
+            t.sortingOrder = 12;
+            t.fontSize = 3f;
+            World(t);
+            t.color = Ink.A(Ink.Vellum, .85f);
+            var mat = t.fontMaterial;
+            mat.SetFloat(ShaderUtilities.ID_FaceDilate, .18f);
+            mat.EnableKeyword("OUTLINE_ON");
+            mat.SetFloat(ShaderUtilities.ID_OutlineWidth, .28f);
+            mat.SetColor(ShaderUtilities.ID_OutlineColor, Ink.Night);
+            ShaderUtilities.UpdateShaderRatios(mat);
+            t.UpdateMeshPadding();
+        }
+
         // Always measure the same width and spacing that will be typeset. Zero is a constrained TMP height.
         public static float Height(TMP_Text t, float width)
         {

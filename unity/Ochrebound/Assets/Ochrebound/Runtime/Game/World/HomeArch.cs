@@ -88,6 +88,7 @@ namespace Ochrebound.Game.World
             // their room, while they are in it (HomeFilm: the films of the two at home, and the way out)
             film = GetComponent<HomeFilm>();
             if (film == null) film = gameObject.AddComponent<HomeFilm>();
+            TypeScale.StreetKey(GlyphW); TypeScale.StreetKey(GlyphS);
             SettingsService.Changed += OnSettingsDomains;
             RefreshKeyGlyphs();
         }
@@ -191,7 +192,7 @@ namespace Ochrebound.Game.World
             bool cueS = State == Stage.Inside && free && insideFor > 1.2f;      // while they leave too: a second S skips it
             glyphWA = Mathf.MoveTowards(glyphWA, cueW ? 1f : 0f, dt / (cueW ? 0.6f : 0.35f));
             glyphSA = Mathf.MoveTowards(glyphSA, cueS ? 1f : 0f, dt / (cueS ? 0.8f : 0.3f));
-            float breathe = 0.82f + 0.18f * Mathf.Sin(LiveClock.Time * 2f * Mathf.PI / 3.4f);
+            float breathe = SettingsService.Current.ReducedMotion ? 1f : .94f + .06f * Mathf.Sin(LiveClock.Time * 2f * Mathf.PI / 3.4f);
             Glyph(GlyphW, glyphWA * breathe);
             Glyph(GlyphS, glyphSA * breathe);
             if (film != null) film.SetCue(glyphSA);
@@ -201,7 +202,7 @@ namespace Ochrebound.Game.World
         {
             if (g == null) return;
             g.enabled = a > 0.001f;
-            var c = g.color; c.a = 0.62f * a; g.color = c;
+            var c = g.color; c.a = 0.85f * a; g.color = c;
         }
 
         Walker Make(PlatformerController b, CharacterAnimationDriver a, float side, float lag)

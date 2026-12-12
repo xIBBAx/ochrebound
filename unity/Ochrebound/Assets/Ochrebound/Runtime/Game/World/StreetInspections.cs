@@ -407,7 +407,7 @@ namespace Ochrebound.Game.World
             }
 
             // quiet E cue on the nearest landmark (never while the slip is already open for that landmark)
-            float breathe = 0.82f + 0.18f * Mathf.Sin(LiveClock.Time * 2f * Mathf.PI / 3.4f);
+            float breathe = SettingsService.Current.ReducedMotion ? 1f : .94f + .06f * Mathf.Sin(LiveClock.Time * 2f * Mathf.PI / 3.4f);
             for (int i = 0; i < Sites.Count; i++)
             {
                 var s = Sites[i];

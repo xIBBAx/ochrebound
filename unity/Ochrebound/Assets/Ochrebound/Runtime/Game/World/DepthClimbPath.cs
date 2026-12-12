@@ -73,6 +73,7 @@ namespace Ochrebound.Game.World
         void Awake()
         {
             Instance = this; SetOccluders(false);
+            TypeScale.StreetKey(Glyph);
             SettingsService.Changed += OnSettingsDomains;
             RefreshKeyGlyph();
         }
@@ -206,8 +207,8 @@ namespace Ochrebound.Game.World
             if (Glyph != null)
             {
                 Glyph.enabled = glyphA > 0.001f;
-                float breathe = 0.82f + 0.18f * Mathf.Sin(LiveClock.Time * 2f * Mathf.PI / 3.4f);
-                var c = Glyph.color; c.a = 0.62f * glyphA * breathe; Glyph.color = c;
+                float breathe = SettingsService.Current.ReducedMotion ? 1f : .94f + .06f * Mathf.Sin(LiveClock.Time * 2f * Mathf.PI / 3.4f);
+                var c = Glyph.color; c.a = 0.85f * glyphA * breathe; Glyph.color = c;
             }
         }
 
