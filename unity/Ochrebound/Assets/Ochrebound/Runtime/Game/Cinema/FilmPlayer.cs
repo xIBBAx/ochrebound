@@ -1,3 +1,4 @@
+using Ochrebound.Game.Menu;
 using System;
 using System.IO;
 using Ochrebound.Core.Cinema;
@@ -51,7 +52,7 @@ namespace Ochrebound.Game.Cinema
             return root.Contains("://") ? root + "/" + film.File : Path.Combine(root, film.File);
         }
 
-        void Build()
+        void BuildCanvas()
         {
             var canvasGo = new GameObject("Film canvas", typeof(Canvas), typeof(CanvasScaler));
             canvasGo.transform.SetParent(transform, false);
@@ -65,14 +66,17 @@ namespace Ochrebound.Game.Cinema
             var imgGo = new GameObject("Picture", typeof(RawImage), typeof(AspectRatioFitter)); imgGo.transform.SetParent(canvasGo.transform, false);
             image = imgGo.GetComponent<RawImage>(); image.texture = rt; image.color = new Color(1, 1, 1, 0);
             var fit = imgGo.GetComponent<AspectRatioFitter>(); fit.aspectMode = AspectRatioFitter.AspectMode.FitInParent; fit.aspectRatio = 16f / 9f;
-            var hintGo = new GameObject("Skip hint", typeof(TextMeshProUGUI)); hintGo.transform.SetParent(canvasGo.transform, false);
-            hint = hintGo.GetComponent<TextMeshProUGUI>();
-            hint.text = "Hold to skip"; hint.fontSize = 30; hint.alignment = TextAlignmentOptions.BottomRight; hint.color = new Color(0.96f, 0.93f, 0.87f, 0f);
+            hint = MenuUi.Text(canvasGo.transform, "Skip hint", MenuStyle.Load().Serif, TypeRole.Body, Ink.Vellum);
+            hint.text = "Hold to skip"; hint.alignment = TextAlignmentOptions.BottomRight; hint.color = new Color(0.96f, 0.93f, 0.87f, 0f);
             var hr = hint.rectTransform; hr.anchorMin = new Vector2(1, 0); hr.anchorMax = new Vector2(1, 0); hr.pivot = new Vector2(1, 0); hr.anchoredPosition = new Vector2(-48, 40); hr.sizeDelta = new Vector2(600, 60);
             var barGo = new GameObject("Skip progress", typeof(Image)); barGo.transform.SetParent(canvasGo.transform, false);
             bar = barGo.GetComponent<Image>(); bar.color = new Color(0.96f, 0.93f, 0.87f, 0.85f);
             var br = bar.rectTransform; br.anchorMin = new Vector2(1, 0); br.anchorMax = new Vector2(1, 0); br.pivot = new Vector2(1, 0); br.anchoredPosition = new Vector2(-48, 30); br.sizeDelta = new Vector2(0, 3);
+        }
 
+        void Build()
+        {
+            BuildCanvas();
             video = gameObject.AddComponent<VideoPlayer>();
             video.playOnAwake = false; video.source = VideoSource.Url; video.url = UrlFor(Film);
             video.renderMode = VideoRenderMode.RenderTexture; video.targetTexture = rt;

@@ -65,7 +65,7 @@ namespace Ochrebound.Game.World
         Phase phase;
         float armedFor, enterAt = -1f, cue, fade, parkedFor; bool parked;
         Action onOut; bool outCalled, outPending; float outPendingFor;
-        Canvas canvas; CanvasGroup group; TextMeshProUGUI glyph, glyphShade; Material shadeMat;
+        Canvas canvas; CanvasGroup group; TextMeshProUGUI glyph; Material shadeMat;
         System.Random rng;
 
         void Awake()
@@ -229,18 +229,14 @@ namespace Ochrebound.Game.World
                 vp.errorReceived += (_, msg) => { s.Failed = true; Debug.LogWarning($"[Ochrebound] home film {idx}: {msg}"); };
                 s.Vp = vp;
             }
-            // the way out, offered as on the sill: one S in the book's serif, breathing with the sill's own (HomeArch drives
-            // it). The room's floor under it is a busy rug, so a soft shade of ink sits under the letter (the same S dilated
-            // and softened: the SDF's base path, no shader keyword a WebGL build could strip)
-            var style = MenuStyle.Load();
-            glyphShade = MakeS(cgo.transform, "S shade", style, new Color(0.11f, 0.07f, 0.04f, 0f));
-            shadeMat = new Material(glyphShade.fontSharedMaterial) { name = "Home S shade", hideFlags = HideFlags.DontSave };
-            shadeMat.SetFloat(ShaderUtilities.ID_FaceDilate, 0.4f);
-            shadeMat.SetFloat(ShaderUtilities.ID_OutlineSoftness, 0.6f);
+            // One exit glyph with an SDF outline stays legible over both the rug and the doorway.
+            glyph = MakeS(cgo.transform, "S", MenuStyle.Load(), Ink.A(Ink.Vellum, 0f));
+            shadeMat = new Material(glyph.fontSharedMaterial) { name = "Home key", hideFlags = HideFlags.DontSave };
+            shadeMat.SetFloat(ShaderUtilities.ID_OutlineWidth, .22f);
+            shadeMat.SetColor(ShaderUtilities.ID_OutlineColor, Ink.Night);
             ShaderUtilities.UpdateShaderRatios(shadeMat);
-            glyphShade.fontSharedMaterial = shadeMat;
-            glyphShade.UpdateMeshPadding();
-            glyph = MakeS(cgo.transform, "S", style, new Color(0.97f, 0.93f, 0.85f, 0f));
+            glyph.fontSharedMaterial = shadeMat;
+            glyph.UpdateMeshPadding();
             RefreshKeyGlyph();
         }
 
@@ -250,7 +246,7 @@ namespace Ochrebound.Game.World
             string s = GameControls.KeyShort("descend");
             if (string.IsNullOrEmpty(s)) s = "S";
             if (glyph != null) glyph.text = s;
-            if (glyphShade != null) glyphShade.text = s;
+
         }
 
         static TextMeshProUGUI MakeS(Transform parent, string name, MenuStyle style, Color c)
@@ -258,9 +254,9 @@ namespace Ochrebound.Game.World
             var gg = new GameObject(name, typeof(TextMeshProUGUI)); gg.transform.SetParent(parent, false);
             var g = gg.GetComponent<TextMeshProUGUI>();
             if (style != null && style.Serif != null) g.font = style.Serif;
-            g.text = "S"; g.fontSize = 64f; g.alignment = TextAlignmentOptions.Center; g.raycastTarget = false; g.color = c;
+            g.text = "S"; TypeScale.Apply(g, TypeRole.Display); g.alignment = TextAlignmentOptions.Center; g.raycastTarget = false; g.color = c;
             var gr = g.rectTransform; gr.anchorMin = gr.anchorMax = new Vector2(0.5f, 0f); gr.pivot = new Vector2(0.5f, 0f);
-            gr.anchoredPosition = new Vector2(0f, 44f); gr.sizeDelta = new Vector2(160f, 96f);
+            gr.anchoredPosition = new Vector2(0f, 44f); gr.sizeDelta = new Vector2(640f, 96f);
             return g;
         }
 
@@ -292,7 +288,7 @@ namespace Ochrebound.Game.World
             }
             if (canvas != null) Destroy(canvas.gameObject);
             if (shadeMat != null) Destroy(shadeMat);
-            canvas = null; group = null; glyph = null; glyphShade = null; shadeMat = null;
+            canvas = null; group = null; glyph = null; shadeMat = null;
         }
 
         // ------------------------------------------------------------------------------------------------ each frame
@@ -393,17 +389,17 @@ namespace Ochrebound.Game.World
                 if (i == showing) s.Img.transform.SetSiblingIndex(slots.Length - 1);
                 any |= s.A > 0f;
             }
-            if (glyphShade != null) glyphShade.transform.SetAsLastSibling();
+
             if (glyph != null) glyph.transform.SetAsLastSibling();
             bool up = (phase == Phase.Rest || (phase == Phase.Leaving && !outCalled)) && any;   // nothing to show yet: the street
             fade = Mathf.MoveTowards(fade, up ? 1f : 0f, dt / (up ? FadeIn : FadeOut));
             if (group != null) group.alpha = Mathf.SmoothStep(0f, 1f, fade);
             if (glyph != null)
             {
-                float breathe = 0.82f + 0.18f * Mathf.Sin(LiveClock.Time * 2f * Mathf.PI / 3.4f);
-                float ga = phase == Phase.Rest || (phase == Phase.Leaving && !outCalled) ? 0.8f * cue * breathe : 0f;   // (a second S skips the way out)
+                float breathe = SettingsService.Current.ReducedMotion ? 1f : 0.94f + 0.06f * Mathf.Sin(LiveClock.Time * 2f * Mathf.PI / 3.4f);
+                float ga = phase == Phase.Rest || (phase == Phase.Leaving && !outCalled) ? cue * breathe : 0f;   // (a second S skips the way out)
                 var gc = glyph.color; gc.a = ga; glyph.color = gc;
-                if (glyphShade != null) { var sc = glyphShade.color; sc.a = 0.55f * ga; glyphShade.color = sc; }
+
             }
             if (phase == Phase.Leaving && outCalled && fade <= 0f) Stop();
         }

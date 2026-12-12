@@ -1,3 +1,4 @@
+using Ochrebound.Game.Menu;
 using Ochrebound.Core.Cinema;
 using TMPro;
 using UnityEngine;
@@ -90,23 +91,21 @@ namespace Ochrebound.Game.World
             var go = new GameObject("Threshold card", typeof(Canvas), typeof(CanvasScaler));
             go.transform.SetParent(transform, false);
             card = go.GetComponent<Canvas>(); card.renderMode = RenderMode.ScreenSpaceOverlay; card.sortingOrder = 31000;
-            var sc = go.GetComponent<CanvasScaler>(); sc.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize; sc.referenceResolution = new Vector2(1920, 1080); sc.matchWidthOrHeight = 0.5f;
+            var sc = go.GetComponent<CanvasScaler>(); sc.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize; sc.referenceResolution = new Vector2(1920, 1080); sc.matchWidthOrHeight = 1f;
             veil = new GameObject("Veil", typeof(Image)).GetComponent<Image>(); veil.transform.SetParent(go.transform, false);
             var vr = veil.rectTransform; vr.anchorMin = Vector2.zero; vr.anchorMax = Vector2.one; vr.offsetMin = vr.offsetMax = Vector2.zero;
             veil.color = new Color(0.06f, 0.05f, 0.04f, 0f);
-            heading = Label("The door is open", Display, 64, new Vector2(0, 150));
-            line = Label("The path inside is not written yet.", Text, 36, new Vector2(0, 70));
-            for (int i = 0; i < items.Length; i++) items[i] = Label(Options[i], Text, 34, new Vector2(0, -40 - i * 64));
+            heading = Label("The door is open", TypeRole.Display, new Vector2(0, 152));
+            line = Label("The path inside is not written yet.", TypeRole.Body, new Vector2(0, 72));
+            for (int i = 0; i < items.Length; i++) items[i] = Label(Options[i], TypeRole.Body, new Vector2(0, -40 - i * 64));
             ShowCard(false);
         }
 
-        TextMeshProUGUI Label(string s, TMP_FontAsset font, float size, Vector2 pos)
+        TextMeshProUGUI Label(string s, TypeRole role, Vector2 pos)
         {
-            var l = new GameObject(s, typeof(TextMeshProUGUI)).GetComponent<TextMeshProUGUI>();
-            l.transform.SetParent(card.transform, false);
-            if (font != null) l.font = font;
-            l.text = s; l.fontSize = size; l.alignment = TextAlignmentOptions.Center; l.color = new Color(0.95f, 0.91f, 0.84f, 1f);
-            var r = l.rectTransform; r.anchorMin = r.anchorMax = new Vector2(0.5f, 0.5f); r.sizeDelta = new Vector2(1400, size * 1.6f); r.anchoredPosition = pos;
+            var l = MenuUi.Text(card.transform, s, MenuStyle.Load().Serif, role, Ink.Vellum, TextAlignmentOptions.Center);
+            l.text = s;
+            MenuUi.At(l.rectTransform, Vector2.one * .5f, pos, new Vector2(1200, TypeScale.Height(l, 1200)));
             return l;
         }
 
@@ -122,9 +121,9 @@ namespace Ochrebound.Game.World
         {
             for (int i = 0; i < items.Length; i++)
             {
-                items[i].fontStyle = i == Selected ? FontStyles.Bold : FontStyles.Normal;
+                items[i].fontStyle = i == Selected ? FontStyles.Underline : FontStyles.Normal;
                 items[i].color = i == Selected ? new Color(0.98f, 0.86f, 0.62f, 1f) : new Color(0.85f, 0.81f, 0.74f, 0.85f);
-                items[i].text = (i == Selected ? "›  " : "") + Options[i];
+                items[i].text = Options[i];
             }
         }
 
