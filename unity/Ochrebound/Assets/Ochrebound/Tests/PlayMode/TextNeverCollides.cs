@@ -429,6 +429,8 @@ namespace Ochrebound.Tests
         public IEnumerator StreetKeys()
         {
             report = new StreamWriter(Path.Combine(Logs, "keys-glyphs.jsonl"));
+            var device = InputGlyphs.Current;
+            bool playStation = InputGlyphs.PlayStation;
             var settings = SettingsService.Current;
             int hour = settings.SunHour;
             bool clock = settings.HourFromClock;
@@ -448,6 +450,20 @@ namespace Ochrebound.Tests
                 var place = PlaceLedger.Instance;
                 var point = StreetInspections.Instance.Sites[0];
                 Assert.AreEqual(2, kids.Length);
+                InputGlyphs.Use(InputGlyphs.Scheme.Gamepad);
+                Assert.AreEqual("X", point.Cue.text);
+                Assert.AreEqual("D-pad up", steps.Glyph.text);
+                Assert.AreEqual(steps.Glyph.text, arch.GlyphW.text);
+                Assert.AreEqual("D-pad down", arch.GlyphS.text);
+                InputGlyphs.Use(InputGlyphs.Scheme.Gamepad, true);
+                Assert.AreEqual("Square", point.Cue.text);
+                var key = point.Cue.GetComponentInChildren<SpriteRenderer>();
+                Assert.AreEqual(SpriteDrawMode.Sliced, key.drawMode);
+                Assert.AreSame(key.sprite, arch.GlyphW.GetComponentInChildren<SpriteRenderer>().sprite);
+                float longWidth = key.size.x;
+                InputGlyphs.Use(InputGlyphs.Scheme.Keyboard);
+                Assert.AreEqual(GameControls.KeyShort("interact"), point.Cue.text);
+                if (point.Cue.text.Length == 1) Assert.Greater(longWidth, key.size.x);
                 foreach (var size in Sizes)
                 {
                     yield return viewport.Set(size.w, size.h);
@@ -489,6 +505,7 @@ namespace Ochrebound.Tests
             }
             finally
             {
+                InputGlyphs.Use(device, playStation);
                 SettingsService.Preview(s => { s.SunHour = hour; s.HourFromClock = clock; });
                 Time.captureDeltaTime = dt;
             }
