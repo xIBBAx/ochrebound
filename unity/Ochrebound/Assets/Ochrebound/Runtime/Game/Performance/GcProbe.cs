@@ -17,6 +17,9 @@ namespace Ochrebound.Game.Performance
     ///   -ochre-gc-seconds S      how long to record once the street is live (default 60, after a 5 s warm-up)
     ///   -ochre-gc-walk           drive Ishia: walk right 6 s, stand 2 s, left 6 s, stand 2 s, a jump every 9 s
     ///   -ochre-gc-timing         also read the engine's frame timings each frame (an observer of its own: off by default)
+    ///   -ochre-gc-profile        Development players: the Profiler's own record of the window, with the call stack of every
+    ///                            managed allocation, saved and offered as a download (ochre_gc.raw; open it in the editor's
+    ///                            Profiler), so each allocation of the web player is laid at its script and line (13 Dec 2026)
     ///   -ochre-gc-off A,B        QA bisect (13 Dec 2026): when recording starts, every Behaviour whose type is named A or B is
     ///                            switched off ("Game" = every behaviour of the game's own code but the player's body and this
     ///                            probe), so the heap's growth can be laid at one system's door
@@ -35,7 +38,7 @@ namespace Ochrebound.Game.Performance
     /// </summary>
     public sealed class GcProbe : MonoBehaviour, PlayerInput2D.IScript
     {
-        string file, off; float seconds = 60f; bool walk, readTimings;
+        string file, off, profileFile; float seconds = 60f; bool walk, readTimings, profile;
         ProfilerRecorder bytesRec, countRec, drawRec, passRec, batchRec, gcUsedRec, gcResRec, sysRec;
         float[] dt; long[] bytes; int[] allocs, draws, passes, batches; long[] gcUsed; int n, cap;
         long gcUsed0, gcRes0, sys0; int collections0;
@@ -60,6 +63,7 @@ namespace Ochrebound.Game.Performance
             walk = LaunchArgs.Has("ochre-gc-walk");
             readTimings = LaunchArgs.Has("ochre-gc-timing");
             off = LaunchArgs.Value("ochre-gc-off");
+            profile = LaunchArgs.Has("ochre-gc-profile") && Debug.isDebugBuild;
             cap = Mathf.CeilToInt(seconds * 300f) + 16;             // up to 300 fps
             dt = new float[cap]; bytes = new long[cap]; allocs = new int[cap];
             draws = new int[cap]; passes = new int[cap]; batches = new int[cap]; gcUsed = new long[cap];
@@ -83,6 +87,32 @@ namespace Ochrebound.Game.Performance
         }
 
         static long Value(ProfilerRecorder r) => r.Valid ? r.LastValue : -1;
+
+#if UNITY_WEBGL && !UNITY_EDITOR
+        [System.Runtime.InteropServices.DllImport("__Internal")] static extern void OchreDownloadFile(string path, string name);
+#endif
+        // -ochre-gc-profile: the Profiler writes its binary log (file.raw) for the window, allocation call stacks on
+        void ProfileOn()
+        {
+            profileFile = Path.Combine(Application.temporaryCachePath, "ochre_gc");
+            UnityEngine.Profiling.Profiler.logFile = profileFile;
+            UnityEngine.Profiling.Profiler.enableBinaryLog = true;
+            UnityEngine.Profiling.Profiler.enableAllocationCallstacks = true;
+            UnityEngine.Profiling.Profiler.enabled = true;
+            Debug.Log($"[Ochrebound] GC probe: the Profiler records to {profileFile}.raw");
+        }
+
+        void ProfileOff()
+        {
+            UnityEngine.Profiling.Profiler.enabled = false;
+            UnityEngine.Profiling.Profiler.enableBinaryLog = false;
+            UnityEngine.Profiling.Profiler.logFile = "";
+            string raw = profileFile + ".raw";
+            Debug.Log($"[Ochrebound] GC probe: profile written, {(File.Exists(raw) ? new FileInfo(raw).Length : -1)} bytes at {raw}");
+#if UNITY_WEBGL && !UNITY_EDITOR
+            try { OchreDownloadFile(raw, "ochre_gc.raw"); } catch (System.Exception e) { Ochrebound.Core.Diag.Fallback("GC probe profile download", e); }
+#endif
+        }
 
         // QA bisect (-ochre-gc-off): off before the window opens (this allocates once, outside it)
         void SwitchOff(string list)
@@ -128,6 +158,7 @@ namespace Ochrebound.Game.Performance
                 if (liveFor >= 5f)
                 {
                     if (!string.IsNullOrEmpty(off)) SwitchOff(off);
+                    if (profile) ProfileOn();
                     recording = true; n = 0; recorded = 0f;
                     gcUsed0 = Value(gcUsedRec); gcRes0 = Value(gcResRec); sys0 = Value(sysRec); collections0 = System.GC.CollectionCount(0);
                     Debug.Log($"[Ochrebound] GC probe recording on {HardwareClassifier.Label(PerformanceGovernor.ActiveTier)}");
@@ -162,6 +193,7 @@ namespace Ochrebound.Game.Performance
         void Finish()
         {
             done = true;
+            if (profile) ProfileOff();
             if (driven != null && ReferenceEquals(driven.Script, this)) driven.Script = null;
             var ci = CultureInfo.InvariantCulture;
             long sum = 0, max = 0; int withGc = 0, allocSum = 0;

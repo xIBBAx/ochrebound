@@ -178,8 +178,11 @@ namespace Ochrebound.EditorTools
             var web = UnityEditor.Build.NamedBuildTarget.WebGL;
             PlayerSettings.SetManagedStrippingLevel(web, ManagedStrippingLevel.High);
             PlayerSettings.SetIl2CppCodeGeneration(web, UnityEditor.Build.Il2CppCodeGeneration.OptimizeSize);
-            WebCodeOptimization("DiskSizeLTO");
-            EditorUserBuildSettings.development = false;
+            // QA only (13 Dec 2026): OCHRE_WEB_DEV=1 builds a Development player (the Profiler and the per-frame GC counters
+            // work there: GcProbe -ochre-gc-profile); every release build is as before
+            bool dev = System.Environment.GetEnvironmentVariable("OCHRE_WEB_DEV") == "1";
+            WebCodeOptimization(dev ? "RuntimeSpeed" : "DiskSizeLTO");
+            EditorUserBuildSettings.development = dev;
             PlayerSettings.WebGL.initialMemorySize = 256;
             PlayerSettings.WebGL.maximumMemorySize = 4096;
             PlayerSettings.WebGL.memoryGrowthMode = WebGLMemoryGrowthMode.Geometric;
@@ -195,7 +198,7 @@ namespace Ochrebound.EditorTools
                     scenes = new[] { HeroFrameBuilder.ScenePath },
                     locationPathName = "Builds/WebGLLiving",
                     target = BuildTarget.WebGL,
-                    options = BuildOptions.None,
+                    options = dev ? BuildOptions.Development : BuildOptions.None,
                 });
             Debug.Log($"Ochrebound WebGL living build: {r.summary.result}, {r.summary.totalSize / (1024 * 1024)} MB, {r.summary.totalTime}");
             if (r.summary.result != BuildResult.Succeeded) EditorApplication.Exit(1);

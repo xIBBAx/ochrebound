@@ -73,6 +73,18 @@ mergeInto(LibraryManager.library, {
   },
   // the canvas's backing pixels per screen pixel (1: none; 2: a chosen Painterly High in a 1920 wide window), read after
   // OchreSetMaxDpr: at 2 or more MSAA adds nothing (TierResolver.MsaaUnder, PerformanceGovernor.ApplyMsaa)
+  // QA (GcProbe -ochre-gc-profile, 13 Dec 2026): a file the player wrote in its own file system, offered as a download
+  OchreDownloadFile__deps: ["$FS"],
+  OchreDownloadFile: function (pathPtr, namePtr) {
+    try {
+      var data = FS.readFile(UTF8ToString(pathPtr));
+      var url = URL.createObjectURL(new Blob([data], { type: "application/octet-stream" }));
+      var a = document.createElement("a"); a.href = url; a.download = UTF8ToString(namePtr);
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(function () { URL.revokeObjectURL(url); }, 60000);
+      console.info("Ochrebound: offered " + UTF8ToString(namePtr) + " (" + data.length + " bytes)");
+    } catch (e) { console.warn("Ochrebound: could not offer the file: " + e); }
+  },
   OchreCanvasScale: function () { var dev = window.devicePixelRatio || 1; return (Module.devicePixelRatio || dev) / dev; },
   // 1 while the page is visible and its window has the focus (alt-tab, minimise or another tab -> 0)
   OchrePageActive: function () { return (!document.hidden && document.hasFocus()) ? 1 : 0; },
