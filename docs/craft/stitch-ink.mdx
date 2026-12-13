@@ -58,7 +58,7 @@ Ishia's scarf is a live cloth simulation, and a teleport is the fastest way to b
 
 ## Built to survive button-mashing
 
-Husks and seams are pooled when the street loads, so a press allocates nothing. Each child has at most three husks and two seams alive; the oldest gives way. It all runs on scaled time, so pausing holds a stitch mid-air like everything else. And it is silent: no sound was added for it.
+Husks and seams are pooled when the street loads, so a press allocates nothing. The drawings the husks are cut from are measured at load too, all 1,287 of both children, read where the sprite keeps them rather than copied, so even that leaves no garbage for the browser to collect. Each child has at most three husks and two seams alive; the oldest gives way. It all runs on scaled time, so pausing holds a stitch mid-air like everything else. And it is silent: no sound was added for it.
 
 <Note>
   `StitchFrameTests` (PlayMode) checks the press-frame timing, that each husk samples the right sheet page, one impact frame per stitch and never on consecutive frames, and the scarf on the drawn neck.
