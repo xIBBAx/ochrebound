@@ -17,6 +17,9 @@ namespace Ochrebound.Game.Performance
     ///   -ochre-gc-seconds S      how long to record once the street is live (default 60, after a 5 s warm-up)
     ///   -ochre-gc-walk           drive Ishia: walk right 6 s, stand 2 s, left 6 s, stand 2 s, a jump every 9 s
     ///   -ochre-gc-timing         also read the engine's frame timings each frame (an observer of its own: off by default)
+    ///   -ochre-gc-off A,B        QA bisect (13 Dec 2026): when recording starts, every Behaviour whose type is named A or B is
+    ///                            switched off ("Game" = every behaviour of the game's own code but the player's body and this
+    ///                            probe), so the heap's growth can be laid at one system's door
     /// It is NOT an automation route: the menu, the film and the performance governor run as they do for a player (the
     /// tier is the one saved in Options), so each tier can be measured. Recording waits until the street is live (menu and
     /// film gone, time running). Everything per frame goes into preallocated arrays (the probe allocates nothing while it
@@ -32,7 +35,7 @@ namespace Ochrebound.Game.Performance
     /// </summary>
     public sealed class GcProbe : MonoBehaviour, PlayerInput2D.IScript
     {
-        string file; float seconds = 60f; bool walk, readTimings;
+        string file, off; float seconds = 60f; bool walk, readTimings;
         ProfilerRecorder bytesRec, countRec, drawRec, passRec, batchRec, gcUsedRec, gcResRec, sysRec;
         float[] dt; long[] bytes; int[] allocs, draws, passes, batches; long[] gcUsed; int n, cap;
         long gcUsed0, gcRes0, sys0; int collections0;
@@ -56,6 +59,7 @@ namespace Ochrebound.Game.Performance
             if (float.TryParse(LaunchArgs.Value("ochre-gc-seconds") ?? "", NumberStyles.Float, CultureInfo.InvariantCulture, out var s) && s > 1f) seconds = s;
             walk = LaunchArgs.Has("ochre-gc-walk");
             readTimings = LaunchArgs.Has("ochre-gc-timing");
+            off = LaunchArgs.Value("ochre-gc-off");
             cap = Mathf.CeilToInt(seconds * 300f) + 16;             // up to 300 fps
             dt = new float[cap]; bytes = new long[cap]; allocs = new int[cap];
             draws = new int[cap]; passes = new int[cap]; batches = new int[cap]; gcUsed = new long[cap];
@@ -79,6 +83,24 @@ namespace Ochrebound.Game.Performance
         }
 
         static long Value(ProfilerRecorder r) => r.Valid ? r.LastValue : -1;
+
+        // QA bisect (-ochre-gc-off): off before the window opens (this allocates once, outside it)
+        void SwitchOff(string list)
+        {
+            var names = new System.Collections.Generic.HashSet<string>(list.Split(','), System.StringComparer.Ordinal);
+            bool game = names.Contains("Game");
+            int n = 0;
+            foreach (var b in FindObjectsByType<Behaviour>(FindObjectsInactive.Exclude))
+            {
+                if (b == null || b == this || !b.enabled) continue;
+                var t = b.GetType();
+                bool ours = t.Namespace != null && t.Namespace.StartsWith("Ochrebound.Game", System.StringComparison.Ordinal)
+                    && !(b is PlatformerController) && !(b is PlayerInput2D);
+                if (names.Contains(t.Name) || (game && ours)) { b.enabled = false; n++; }
+            }
+            if (names.Contains("AudioListener")) AudioListener.pause = true;
+            Debug.Log($"[Ochrebound] GC probe: switched off {n} behaviours ({list})");
+        }
 
         static bool StreetLive() => SceneManager.GetActiveScene().name == MenuRoot.StreetScene && !MenuRoot.Blocking && Time.timeScale > 0f;
 
@@ -105,6 +127,7 @@ namespace Ochrebound.Game.Performance
                 }
                 if (liveFor >= 5f)
                 {
+                    if (!string.IsNullOrEmpty(off)) SwitchOff(off);
                     recording = true; n = 0; recorded = 0f;
                     gcUsed0 = Value(gcUsedRec); gcRes0 = Value(gcResRec); sys0 = Value(sysRec); collections0 = System.GC.CollectionCount(0);
                     Debug.Log($"[Ochrebound] GC probe recording on {HardwareClassifier.Label(PerformanceGovernor.ActiveTier)}");
