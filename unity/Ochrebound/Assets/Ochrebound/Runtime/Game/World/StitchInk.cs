@@ -1,5 +1,8 @@
 using System.Collections.Generic;
+using Unity.Collections;
 using UnityEngine;
+using UnityEngine.Rendering;
+using UnityEngine.U2D;
 
 namespace Ochrebound.Game.World
 {
@@ -90,7 +93,7 @@ namespace Ochrebound.Game.World
         /// <summary>A drawing, measured once: its local -> uv map on its sheet page (exact for any packing without warping),
         /// the rectangle of its own pixels on that page (half a texel in: never a neighbour's), its mesh's extent.</summary>
         public sealed class Measure { public Vector3 U, V; public Rect Uv, Box; }
-        static readonly Dictionary<Sprite, Measure> measures = new Dictionary<Sprite, Measure>();
+        static readonly Dictionary<Sprite, Measure> measures = new Dictionary<Sprite, Measure>(2048);   // both children: 1287 (13 Dec 2026), never regrown
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         static void ResetStatics() { measures.Clear(); }
 
@@ -99,10 +102,30 @@ namespace Ochrebound.Game.World
         {
             if (sp == null) return null;
             if (measures.TryGetValue(sp, out var m)) return m;
-            var v = sp.vertices; var uv = sp.uv; var tex = sp.texture;
-            if (v == null || v.Length < 3 || tex == null || !Fit(v, uv, 0, out var U) || !Fit(v, uv, 1, out var V)) { measures[sp] = null; return null; }
-            Vector2 lo = v[0], hi = v[0];
-            for (int i = 1; i < v.Length; i++) { lo = Vector2.Min(lo, v[i]); hi = Vector2.Max(hi, v[i]); }
+            var tex = sp.texture;
+            // read in place (13 Dec 2026): sp.vertices and sp.uv each return a new copy, and measuring every drawing of both
+            // children that way left about 0.6 MB of garbage in the first seconds of every walk (the web player's own
+            // Profiler); the same numbers, read where they are
+            Vector3 U, V; Vector2 lo, hi;
+            if (sp.HasVertexAttribute(VertexAttribute.Position) && sp.HasVertexAttribute(VertexAttribute.TexCoord0))
+            {
+                // the positions copied into a buffer kept for every drawing (a second attribute read releases the first's slice)
+                var pos = sp.GetVertexAttribute<Vector3>(VertexAttribute.Position);
+                int count = pos.Length;
+                if (posBuf.Length < count) posBuf = new Vector2[Mathf.NextPowerOfTwo(count)];
+                for (int i = 0; i < count; i++) posBuf[i] = new Vector2(pos[i].x, pos[i].y);
+                var tc = sp.GetVertexAttribute<Vector2>(VertexAttribute.TexCoord0);
+                if (count < 3 || tc.Length != count || tex == null || !Fit(posBuf, count, tc, 0, out U) || !Fit(posBuf, count, tc, 1, out V)) { measures[sp] = null; return null; }
+                lo = hi = posBuf[0];
+                for (int i = 1; i < count; i++) { lo = Vector2.Min(lo, posBuf[i]); hi = Vector2.Max(hi, posBuf[i]); }
+            }
+            else
+            {
+                var v = sp.vertices; var uv = sp.uv;
+                if (v == null || v.Length < 3 || tex == null || !Fit(v, uv, 0, out U) || !Fit(v, uv, 1, out V)) { measures[sp] = null; return null; }
+                lo = v[0]; hi = v[0];
+                for (int i = 1; i < v.Length; i++) { lo = Vector2.Min(lo, v[i]); hi = Vector2.Max(hi, v[i]); }
+            }
             var r = sp.packed ? sp.textureRect : sp.rect;
             float tw = tex.width, th = tex.height;
             var uvRect = Rect.MinMaxRect((r.xMin + 0.5f) / tw, (r.yMin + 0.5f) / th, (r.xMax - 0.5f) / tw, (r.yMax - 0.5f) / th);
@@ -137,7 +160,7 @@ namespace Ochrebound.Game.World
         // the arrival, a beat after the press for Kai
         float arriveAt = -10f, travelX; bool kicked = true; Vector2 lastTravel; float pendingSeamAt = -10f; Vector2 pendingA, pendingB;
         bool warpOn;
-        readonly List<Sprite> toMeasure = new List<Sprite>(256); int measureAt;
+        readonly List<Sprite> toMeasure = new List<Sprite>(2048); int measureAt;                       // sized for both children's drawings
         int SeamOrder => Partner != null && Partner.shownValid ? Mathf.Min(shownOrder, Partner.shownOrder) - 1 : shownOrder - 1;
 
         void Awake()
@@ -593,6 +616,20 @@ namespace Ochrebound.Game.World
         // ------------------------------------------------------------------------------------------------ measuring
         /// <summary>uv[axis] = r.x * x + r.y * y + r.z over the sprite's vertices (normal equations, 3x3; exact for any
         /// packing without warping).</summary>
+        static Vector2[] posBuf = new Vector2[256];
+
+        // the same least-squares fit, on the sprite's own uv data (no copy) and its positions in the kept buffer
+        static bool Fit(Vector2[] v, int count, NativeSlice<Vector2> uv, int axis, out Vector3 r)
+        {
+            double sxx = 0, sxy = 0, syy = 0, sx = 0, sy = 0, n = count, tx = 0, ty = 0, t1 = 0;
+            for (int i = 0; i < count; i++)
+            {
+                double x = v[i].x, y = v[i].y, u = axis == 0 ? uv[i].x : uv[i].y;
+                sxx += x * x; sxy += x * y; syy += y * y; sx += x; sy += y; tx += x * u; ty += y * u; t1 += u;
+            }
+            return Solve(sxx, sxy, syy, sx, sy, n, tx, ty, t1, out r);
+        }
+
         static bool Fit(Vector2[] v, Vector2[] uv, int axis, out Vector3 r)
         {
             double sxx = 0, sxy = 0, syy = 0, sx = 0, sy = 0, n = v.Length, tx = 0, ty = 0, t1 = 0;
@@ -601,6 +638,11 @@ namespace Ochrebound.Game.World
                 double x = v[i].x, y = v[i].y, u = axis == 0 ? uv[i].x : uv[i].y;
                 sxx += x * x; sxy += x * y; syy += y * y; sx += x; sy += y; tx += x * u; ty += y * u; t1 += u;
             }
+            return Solve(sxx, sxy, syy, sx, sy, n, tx, ty, t1, out r);
+        }
+
+        static bool Solve(double sxx, double sxy, double syy, double sx, double sy, double n, double tx, double ty, double t1, out Vector3 r)
+        {
             double det = sxx * (syy * n - sy * sy) - sxy * (sxy * n - sy * sx) + sx * (sxy * sy - syy * sx);
             r = Vector3.zero;
             if (System.Math.Abs(det) < 1e-12) return false;
