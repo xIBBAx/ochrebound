@@ -1,6 +1,7 @@
 using System;
 using System.Collections;
 using System.Collections.Generic;
+using System.Runtime.InteropServices;
 using Ochrebound.Core.Soundtrack;
 using UnityEngine;
 using UnityEngine.Networking;
@@ -23,6 +24,33 @@ namespace Ochrebound.Game.Soundtrack
             "menu" => "Audio/menu_theme", "street" => "Audio/street_theme", "night" => "Audio/night_theme", "citadel" => "Audio/cloud_citadel",
             "arch" => "Audio/film_score", "guide" => "Audio/ochre_and_stone", "lofi" => "Audio/lofi_again", _ => null,
         };
+
+#if UNITY_WEBGL && !UNITY_EDITOR
+        [DllImport("__Internal")] static extern string OchreMenuMusicUrl();
+#endif
+
+        /// <summary>Canonical fetch URL on WebGL: for "menu", reuses the page shell's exact URL so both share one HTTP cache entry.</summary>
+        public static string ResolveWebUrl(string id, string streamingAssetsPath, string version, string pageMenuUrl, string absoluteUrl)
+        {
+            if (id == "menu" && !string.IsNullOrWhiteSpace(pageMenuUrl))
+            {
+                if (pageMenuUrl.Contains("://")) return pageMenuUrl;
+                if (!string.IsNullOrWhiteSpace(absoluteUrl) && Uri.TryCreate(absoluteUrl, UriKind.Absolute, out var baseUri)
+                    && Uri.TryCreate(baseUri, pageMenuUrl, out var resolved))
+                    return resolved.AbsoluteUri;
+                return pageMenuUrl;
+            }
+            return streamingAssetsPath + "/soundtrack/music/" + id + ".m4a?v=" + version;
+        }
+
+        static string PageMenuMusicUrl()
+        {
+#if UNITY_WEBGL && !UNITY_EDITOR
+            try { return OchreMenuMusicUrl(); } catch { return ""; }
+#else
+            return "";
+#endif
+        }
 
         readonly MonoBehaviour host;
         readonly Dictionary<string, AudioClip> fetched = new Dictionary<string, AudioClip>();
@@ -51,7 +79,7 @@ namespace Ochrebound.Game.Soundtrack
         IEnumerator Fetch(string id, int mine)
         {
             AudioClip clip = null; string problem = null;
-            string url = Application.streamingAssetsPath + "/soundtrack/music/" + id + ".m4a?v=" + SoundFolioArt.Version;
+            string url = ResolveWebUrl(id, Application.streamingAssetsPath, SoundFolioArt.Version, PageMenuMusicUrl(), Application.absoluteURL);
             using (var r = UnityWebRequestMultimedia.GetAudioClip(url, AudioType.ACC))
             {
                 ((DownloadHandlerAudioClip)r.downloadHandler).compressed = true;      // the browser plays it as it is: never a minute of raw samples in memory

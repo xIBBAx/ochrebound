@@ -4,7 +4,7 @@
 
 # Ochrebound
 
-A painted 2.5D platformer you play in the browser. Two orphans, Ishia and Kai, live in the Old Quarter of the
+A painted 2.5D exploration game you play in the browser (Wander is open now; story chapters are in production). Two orphans, Ishia and Kai, live in the Old Quarter of the
 Ochre Basin, under the giants who keep their city. Made by [Ibrahim Sultan](https://ibrahimsultan.com) on a laptop
 with a GTX 1660 Ti.
 
@@ -56,7 +56,7 @@ Profiled against the live site on a GTX 1660 Ti laptop in Chrome. How each was d
 | Late frames | up to 35 % | under 1.1 % | Frame caps actually applied; Painterly High holds 72 fps by day |
 | Phones | full download | 0 MB | A card on the first frame asks for a computer before any engine file is requested |
 
-375 Unity tests: 293 EditMode and 82 PlayMode in the live game. One of them holds Ishia's cloth scarf within
+377 Unity tests: 295 EditMode and 82 PlayMode in the live game. One of them holds Ishia's cloth scarf within
 5 mm of her drawn neck on every frame of a rapid stitch. Another climbs to the High Parapet, turns every hour and
 every picture setting, and fails if a single piece of the street draws over the view.
 

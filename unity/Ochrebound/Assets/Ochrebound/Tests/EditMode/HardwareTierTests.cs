@@ -457,5 +457,39 @@ namespace Ochrebound.Tests
             Assert.That(web, Is.GreaterThanOrEqualTo(0)); Assert.That(win, Is.GreaterThanOrEqualTo(0));
             Assert.That(web, Is.EqualTo(win), "the website's quality level is the editor's and the Windows build's (skin weights, filtering, particles)");
         }
+
+        [Test]
+        public void QualityPresetsOrderLightestToHeaviestAndSyncCoolLaptopLabel()
+        {
+            Assert.That(HardwareClassifier.Label((QualityTier)0), Is.EqualTo("Eco"));
+            Assert.That(HardwareClassifier.Label((QualityTier)1), Is.EqualTo("Laptop Cool"));
+            Assert.That(HardwareClassifier.Label((QualityTier)2), Is.EqualTo("Balanced"));
+            Assert.That(HardwareClassifier.Label((QualityTier)3), Is.EqualTo("Painterly High"));
+            Assert.That(TierResolver.CoolLaptopLabel(false, QualityTier.Eco), Is.EqualTo("On (from preset)"));
+            Assert.That(TierResolver.CoolLaptopLabel(false, QualityTier.LaptopCool), Is.EqualTo("On (from preset)"));
+            Assert.That(TierResolver.CoolLaptopLabel(false, QualityTier.Balanced), Is.EqualTo("Off"));
+            Assert.That(TierResolver.CoolLaptopLabel(false, QualityTier.PainterlyHigh), Is.EqualTo("Off"));
+            Assert.That(TierResolver.CoolLaptopLabel(true, QualityTier.PainterlyHigh), Is.EqualTo("On"));
+            Assert.That(TierResolver.CoolLaptopLabel(true, QualityTier.LaptopCool), Is.EqualTo("On"));
+        }
+
+        [Test]
+        public void MenuRecordingReusesCanonicalWebShellUrl()
+        {
+            string url = Ochrebound.Game.Soundtrack.ScoreRecordings.ResolveWebUrl(
+                "menu",
+                "https://ochrebound.ibrahimsultan.com/StreamingAssets",
+                "abcd1234",
+                "StreamingAssets/soundtrack/music/menu.m4a?v=18cedc622a",
+                "https://ochrebound.ibrahimsultan.com/");
+            Assert.That(url, Is.EqualTo("https://ochrebound.ibrahimsultan.com/StreamingAssets/soundtrack/music/menu.m4a?v=18cedc622a"));
+            string other = Ochrebound.Game.Soundtrack.ScoreRecordings.ResolveWebUrl(
+                "night",
+                "https://ochrebound.ibrahimsultan.com/StreamingAssets",
+                "abcd1234",
+                "StreamingAssets/soundtrack/music/menu.m4a?v=18cedc622a",
+                "https://ochrebound.ibrahimsultan.com/");
+            Assert.That(other, Is.EqualTo("https://ochrebound.ibrahimsultan.com/StreamingAssets/soundtrack/music/night.m4a?v=abcd1234"));
+        }
     }
 }

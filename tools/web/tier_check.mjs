@@ -44,4 +44,22 @@ const hiOpt = { quality: 3, cool_laptop: 0 }, auto = { quality: -1, cool_laptop:
 const ss = [T.canvasRatio(hiOpt, 3, 1, 1920), T.canvasRatio(hiOpt, 3, 1, 2560), T.canvasRatio(hiOpt, 3, 1, 3840), T.canvasRatio(hiOpt, 3, 2, 1920), T.canvasRatio(auto, 3, 1, 1920), T.canvasRatio({ quality: 3, cool_laptop: 1 }, 3, 1, 1920)];
 const okss = ss[0] === 2 && ss[1] === 1.5 && ss[2] === 1 && ss[3] === 2 && ss[4] === 1 && ss[5] === 1; if (!okss) bad++;
 console.log(`${okss ? "ok  " : "FAIL"} chosen High renders as wide as the editor's Game view: ${ss.slice(0, 4).join(", ")}; Auto ${ss[4]}; Cool laptop ${ss[5]}`);
+// Preset ordering lightest -> heaviest and Cool laptop preset-sync display
+const orderOk = JSON.stringify(T.LABEL) === JSON.stringify(["Eco", "Laptop Cool", "Balanced", "Painterly High"]);
+if (!orderOk) bad++;
+console.log(`${orderOk ? "ok  " : "FAIL"} preset order lightest to heaviest: ${T.LABEL.join(" -> ")}`);
+const coolLabels = [
+  T.coolLaptopLabel({ quality: 0, cool_laptop: 0 }, 3),
+  T.coolLaptopLabel({ quality: 1, cool_laptop: 0 }, 3),
+  T.coolLaptopLabel({ quality: 2, cool_laptop: 0 }, 3),
+  T.coolLaptopLabel({ quality: 3, cool_laptop: 0 }, 3),
+  T.coolLaptopLabel({ quality: 3, cool_laptop: 1 }, 3),
+  T.coolLaptopLabel({ quality: -1, cool_laptop: 0 }, 1),
+  T.coolLaptopLabel({ quality: -1, cool_laptop: 0 }, 3),
+];
+const coolOk = coolLabels[0] === "On (from preset)" && coolLabels[1] === "On (from preset)"
+  && coolLabels[2] === "Off" && coolLabels[3] === "Off" && coolLabels[4] === "On"
+  && coolLabels[5] === "On (from preset)" && coolLabels[6] === "Off";
+if (!coolOk) bad++;
+console.log(`${coolOk ? "ok  " : "FAIL"} cool laptop label sync: ${coolLabels.join(", ")}`);
 console.log(bad ? `${bad} FAILED` : "all passed"); process.exit(bad ? 1 : 0);

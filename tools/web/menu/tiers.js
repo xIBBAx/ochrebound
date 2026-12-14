@@ -75,6 +75,12 @@
   // the tier actually played: a fixed preset wins; Auto = the machine's
   function active(quality, detected) { return quality >= 0 && quality <= 3 ? quality : detected; }
 
+  // Cool laptop display state: explicit On wins, otherwise Eco and Laptop Cool already enforce the thermal envelope
+  function coolLaptopLabel(opt, detected) {
+    if (opt && opt.cool_laptop) return "On";
+    return active(opt ? opt.quality : -1, detected) <= 1 ? "On (from preset)" : "Off";
+  }
+
   // the canvas's pixel-ratio ceiling for the chosen options (Cool laptop mode holds it at 1.25)
   function maxDpr(opt, detected) {
     let d = MAX_DPR[active(opt.quality, detected)];
@@ -105,5 +111,5 @@
     return { tier, fps, scale, dpr, ss };
   }
 
-  root.OchreTiers = { LABEL, MAX_DPR, FPS, SCALE, PRINT, MOTION, EDITOR_WIDTH, classify, applyEnvironment, active, maxDpr, canvasRatio, resolve };
+  root.OchreTiers = { LABEL, MAX_DPR, FPS, SCALE, PRINT, MOTION, EDITOR_WIDTH, classify, applyEnvironment, active, coolLaptopLabel, maxDpr, canvasRatio, resolve };
 })(typeof window !== "undefined" ? window : globalThis);

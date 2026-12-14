@@ -44,7 +44,7 @@ Whenever a foreground plane scrolls faster than the plane behind it, previously 
 Because URP 2D hearth lights (the Door's glow, the blacksmith's forge, the brick kiln oven, and hanging street lanterns) illuminate both the characters and the limestone facades dynamically, every street plate carries a paired tangent-space normal map (`_n.png`).
 
 <p align="center">
-  <img src="../media/pipeline/normal_maps_overview.jpg" alt="Side-by-side comparison of hand-painted gouache play planes L4 for Panels I and II against their paired tangent-space normal maps L4_n." width="100%" /><br />
+  <img src="../media/pipeline/normal_maps_overview.jpg" alt="Side-by-side comparison of painted gouache play planes L4 for Panels I and II against their paired tangent-space normal maps L4_n." width="100%" /><br />
   <sub><em><strong>Panels I &amp; II Albedo vs. Normals:</strong> Stone ashlar joints, timber rafters, roof tiles, and brick arches catch warm hearth bounces without breaking painted ink edges.</em></sub>
 </p>
 

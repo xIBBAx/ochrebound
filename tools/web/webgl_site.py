@@ -16,6 +16,7 @@ assets immutable for a year, the page itself always revalidated, nothing marked 
 """
 import argparse
 import base64
+from datetime import datetime, timezone
 import hashlib
 import json
 import re
@@ -406,7 +407,12 @@ def main():
                         str(out / "music" / "lofi.m4a")], check=True)
         music = "music/lofi.m4a"
     menu_music = None
-    if a.menu_music:
+    sa_menu_music = out / "StreamingAssets" / "soundtrack" / "music" / "menu.m4a"
+    if sa_menu_music.is_file():
+        # Reuse the canonical StreamingAssets copy so the web shell and Unity Sound Folio share one cached URL
+        # instead of shipping and downloading a second copy at /music/menu.m4a.
+        menu_music = "StreamingAssets/soundtrack/music/menu.m4a?v=" + hashlib.sha256(sa_menu_music.read_bytes()).hexdigest()[:10]
+    elif a.menu_music:
         import subprocess
         (out / "music").mkdir(exist_ok=True)
         subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", a.menu_music, "-c:a", "aac", "-b:a", "160k", "-movflags", "+faststart",
@@ -513,7 +519,8 @@ def main():
         (out / "llms.txt").write_text((Path(__file__).parent / "llms.txt").read_text(encoding="utf-8"), encoding="utf-8")
         for key in Path(__file__).parent.glob("[0-9a-f]" * 32 + ".txt"):   # IndexNow ownership key
             shutil.copyfile(key, out / key.name)
-        (out / "sitemap.xml").write_text(f'<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1"><url><loc>{site}</loc><image:image><image:loc>{site}menu/og-card.jpg</image:loc></image:image><image:image><image:loc>{site}title.webp</image:loc></image:image></url></urlset>\n')
+        lastmod = datetime.now(timezone.utc).strftime("%Y-%m-%d")
+        (out / "sitemap.xml").write_text(f'<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1"><url><loc>{site}</loc><lastmod>{lastmod}</lastmod><image:image><image:loc>{site}menu/og-card.jpg</image:loc></image:image><image:image><image:loc>{site}title.webp</image:loc></image:image></url></urlset>\n')
     hdr = [
         "/*",
         f"  Content-Security-Policy: {csp}",
@@ -543,6 +550,8 @@ def main():
     failure = NOT_FOUND.replace("MENU_SWIFT", vq("menu/presshouse.svg"))
     (out / "404.html").write_text(failure, encoding="utf-8", newline="\n")
     (out / ".assetsignore").write_text(".wrangler\n.assetsignore\nwrangler.jsonc\nwrangler.toml\n", encoding="utf-8", newline="\n")
+    if (out / "StreamingAssets" / "soundtrack" / "music" / "menu.m4a").is_file() and (out / "music" / "menu.m4a").is_file():
+        raise SystemExit("duplicate menu.m4a in dist: ship StreamingAssets/soundtrack/music/menu.m4a only")
     over = [f for f in out.rglob("*") if f.is_file() and f.stat().st_size >= 25 * 1024 * 1024]
     if over:
         raise SystemExit(f"over 25 MiB: {[str(f) for f in over]}")

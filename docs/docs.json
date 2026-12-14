@@ -2,7 +2,7 @@
   "$schema": "https://mintlify.com/docs.json",
   "theme": "maple",
   "name": "Ochrebound Field Guide",
-  "description": "The field guide to Ochrebound: a hand-painted 2D adventure in the sunlit Old Quarter of the Ochre Basin. How to play, how the world was painted, and how it runs in a browser.",
+  "description": "The field guide to Ochrebound: a painted 2.5D exploration game in the sunlit Old Quarter of the Ochre Basin (Wander open now, story chapters in production). How to play, how the world was built, and how it runs in a browser.",
   "colors": {
     "primary": "#9A3B22",
     "light": "#E2B56E",

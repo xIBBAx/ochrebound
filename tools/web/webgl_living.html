@@ -20,10 +20,10 @@
   }
 })();</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Ochrebound by Ibrahim Sultan · Play in your browser</title>
-<meta name="description" content="Ochrebound is a painted 2.5D platformer by Ibrahim Sultan, free to play in a desktop browser. Walk the sunlit Old Quarter of the Ochre Basin beneath the giants.">
+<title>Ochrebound — Painted 2.5D Exploration Game in Your Browser by Ibrahim Sultan</title>
+<meta name="description" content="Ochrebound is a painted 2.5D exploration game by Ibrahim Sultan, free to play in a desktop browser. Wander is open now; story chapters are in production.">
 <meta name="author" content="Ibrahim Sultan">
-<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"VideoGame","@id":"https://ibrahimsultan.com/ochrebound#game","name":"Ochrebound","url":"https://ochrebound.ibrahimsultan.com/","description":"A painted 2.5D platformer played in a desktop browser. Two orphans, Ishia and Kai, live in the Old Quarter of the Ochre Basin, under the giants who keep their city.","image":"https://ochrebound.ibrahimsultan.com/menu/og-card.jpg","genre":["Platformer","Adventure","Mystery"],"gamePlatform":["Web browser","PC"],"operatingSystem":"Windows, macOS, Linux","applicationCategory":"Game","playMode":"SinglePlayer","inLanguage":"en","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"USD","url":"https://ochrebound.ibrahimsultan.com/","availability":"https://schema.org/InStock"},"sameAs":["https://ibrahimsultan.com/ochrebound","https://github.com/xIBBAx/ochrebound","https://docs.ochrebound.ibrahimsultan.com/","https://www.youtube.com/shorts/8ICOtczxOjc"],"author":{"@id":"https://ibrahimsultan.com/#person"},"creator":{"@id":"https://ibrahimsultan.com/#person"},"trailer":{"@type":"VideoObject","name":"Ochrebound: painted 2.5D browser game, built solo on a GTX 1660 Ti","description":"Real play captured from the live build of Ochrebound by Ibrahim Sultan.","url":"https://www.youtube.com/shorts/8ICOtczxOjc","embedUrl":"https://www.youtube.com/embed/8ICOtczxOjc","thumbnailUrl":"https://i.ytimg.com/vi/8ICOtczxOjc/hqdefault.jpg","uploadDate":"2026-12-11T05:10:00Z","duration":"PT38S"}},{"@type":"Person","@id":"https://ibrahimsultan.com/#person","name":"Ibrahim Sultan","url":"https://ibrahimsultan.com/","image":"https://ibrahimsultan.com/media/portrait.jpg","sameAs":["https://github.com/xIBBAx","https://www.linkedin.com/in/-ibrahim-sultan/","https://x.com/Ibrahimsultan__"]}]}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"WebSite","@id":"https://ochrebound.ibrahimsultan.com/#website","name":"Ochrebound","alternateName":["Ochrebound game","Ochrebound by Ibrahim Sultan"],"url":"https://ochrebound.ibrahimsultan.com/","inLanguage":"en","publisher":{"@id":"https://ibrahimsultan.com/#person"}},{"@type":"VideoGame","@id":"https://ibrahimsultan.com/ochrebound#game","name":"Ochrebound","url":"https://ochrebound.ibrahimsultan.com/","isPartOf":{"@id":"https://ochrebound.ibrahimsultan.com/#website"},"description":"A painted 2.5D exploration game played in a desktop browser. Wander is open now; story chapters are in production. Two orphans, Ishia and Kai, live in the Old Quarter of the Ochre Basin, under the giants who keep their city.","image":"https://ochrebound.ibrahimsultan.com/menu/og-card.jpg","genre":["Exploration","Adventure","Mystery"],"gamePlatform":["Web browser","PC"],"operatingSystem":"Windows, macOS, Linux","applicationCategory":"Game","playMode":"SinglePlayer","inLanguage":"en","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"USD","url":"https://ochrebound.ibrahimsultan.com/","availability":"https://schema.org/InStock"},"sameAs":["https://ibrahimsultan.com/ochrebound","https://github.com/xIBBAx/ochrebound","https://docs.ochrebound.ibrahimsultan.com/","https://xibbax.itch.io/ochrebound","https://www.igdb.com/games/ochrebound","https://kotaku.com/games/ochrebound","https://www.gamedev.net/projects/833-ochrebound/","https://thevibe100.benchcraftdesk.co.uk/new/#app-ochrebound","https://www.youtube.com/watch?v=kPoG3Jyg4Gs","https://www.youtube.com/shorts/8ICOtczxOjc"],"author":{"@id":"https://ibrahimsultan.com/#person"},"creator":{"@id":"https://ibrahimsultan.com/#person"},"trailer":{"@type":"VideoObject","name":"Ochrebound: painted 2.5D browser game, built solo on a GTX 1660 Ti","description":"Real play captured from the live build of Ochrebound by Ibrahim Sultan.","url":"https://www.youtube.com/shorts/8ICOtczxOjc","embedUrl":"https://www.youtube.com/embed/8ICOtczxOjc","thumbnailUrl":"https://i.ytimg.com/vi/8ICOtczxOjc/hqdefault.jpg","uploadDate":"2026-12-11T05:10:00Z","duration":"PT38S"}},{"@type":"Person","@id":"https://ibrahimsultan.com/#person","name":"Ibrahim Sultan","url":"https://ibrahimsultan.com/","image":"https://ibrahimsultan.com/media/portrait.jpg","sameAs":["https://github.com/xIBBAx","https://www.linkedin.com/in/-ibrahim-sultan/","https://x.com/Ibrahimsultan__"]}]}</script>
 <meta name="theme-color" content="#f3e9dc">
 <link rel="canonical" href="/*SITEURL*/">
 <meta property="og:type" content="website">
@@ -172,9 +172,15 @@
   #menu .on::before { color: var(--rubric); }
   @media (forced-colors: active) {
     #menu button::before, #skip::before, [data-print]::before { forced-color-adjust: none; background-color: ButtonText; }
-    #menu button:disabled::before { background-color: GrayText; }
+    #menu button:disabled::before, #menu button.locked::before { background-color: GrayText; }
   }
-  #menu button:disabled { cursor: default; color: var(--walnut); -webkit-text-fill-color: currentColor; }
+  #menu button:disabled, #menu button.locked { color: var(--walnut); -webkit-text-fill-color: currentColor; }
+  #menu button:disabled { cursor: default; }
+  #menu button.locked { cursor: pointer; opacity: .82; }
+  #menu button.locked:hover, #menu button.locked:focus-visible { opacity: 1; }
+  #menu .soon { margin-left: .55em; padding: .14em .48em .1em; border: 1px solid currentColor; border-radius: 2px;
+    font-size: .46em; letter-spacing: .16em; text-transform: uppercase; line-height: 1; opacity: .8; }
+  #note.callout { color: var(--rubric); }
   #menu button:focus-visible, #acts .on:focus-visible, #leaves .on:focus-visible { outline: none; }
   #menu button:focus-visible .w::after, #leaves .on:focus-visible::after, #acts .on:focus-visible::after {
     content: ""; position: absolute; left: 0; right: 0; bottom: -6px; height: 2px;
@@ -447,6 +453,8 @@
   .mg-plate img { display: block; width: 100%; height: min(26dvh, 50vw); object-fit: cover; }
   .mg-title { font-size: var(--heading); font-weight: 400; }
   .mg-desc, .mg-status { font-size: var(--body); font-style: italic; }
+  .mg-desc { max-width: 34em; margin: 0 auto; line-height: 1.4; }
+  .mg-inline { text-decoration: underline; text-underline-offset: .18em; color: var(--iron); }
   .mg-actions { display: grid; justify-items: center; }
   .mg-btn { display: inline-flex; align-items: center; min-height: 44px; color: var(--rubric); }
   .mg-status:empty { display: none; }
@@ -481,7 +489,7 @@
       </div>
       <div class="mg-copy">
         <h2 class="mg-title">Play on a desktop or laptop.</h2>
-        <p class="mg-desc">Bring a keyboard or a controller to the Old Quarter.</p>
+        <p class="mg-desc"><a class="mg-inline" href="https://ibrahimsultan.com/ochrebound" target="_blank" rel="noopener">Ochrebound</a> is a painted 2.5D exploration game by Ibrahim Sultan, free to play in a desktop browser with a keyboard or controller. Two orphans, Ishia and Kai, live in the Old Quarter of the Ochre Basin beneath the giants who keep their city. Wander is open now; story chapters are in production. Read the <a class="mg-inline" href="https://docs.ochrebound.ibrahimsultan.com/" target="_blank" rel="noopener">Field Guide</a> or open this link on your computer.</p>
         <nav class="mg-actions" aria-label="Copy or share the game link">
           <button class="mg-btn secondary" id="mg-copy" data-print="link" type="button">Copy game link</button>
           <button class="mg-btn secondary" id="mg-share" data-print="share" type="button" hidden>Share link</button>
@@ -497,7 +505,7 @@
     </div>
   </article>
 </div>
-<noscript><main class="ns"><h1>Ochrebound</h1><p>A painted 2.5D platformer by Ibrahim Sultan, played in a desktop browser with a keyboard or a controller. Two orphans, Ishia and Kai, live in the Old Quarter of the Ochre Basin, under the giants who keep their city. Choose Wander to explore the Old Quarter by day and by night, or Soundtrack to hear the score. Chapter 1 is in production. The game needs JavaScript and WebGL 2.</p><p><a href="https://ibrahimsultan.com/ochrebound" data-print="about">About the game</a> · <a href="https://github.com/xIBBAx/ochrebound" data-print="github">Source on GitHub</a> · <a href="https://docs.ochrebound.ibrahimsultan.com/" data-print="guide">Field Guide</a></p></main></noscript>
+<noscript><main class="ns"><h1>Ochrebound</h1><p>A painted 2.5D exploration game by Ibrahim Sultan, played in a desktop browser with a keyboard or a controller. Wander is open now; story chapters are in production. Two orphans, Ishia and Kai, live in the Old Quarter of the Ochre Basin, under the giants who keep their city. Choose Wander to explore the Old Quarter by day and by night, or Soundtrack to hear the score. The game needs JavaScript and WebGL 2.</p><p><a href="https://ibrahimsultan.com/ochrebound" data-print="about">About the game</a> · <a href="https://github.com/xIBBAx/ochrebound" data-print="github">Source on GitHub</a> · <a href="https://docs.ochrebound.ibrahimsultan.com/" data-print="guide">Field Guide</a></p></main></noscript>
 <div id="f0" aria-hidden="true"><div class="swift"><i></i></div><div class="run"><div class="track"><span class="stones"></span><span class="arch"></span></div><div class="vault"><div class="runner"><i></i></div></div><b></b><b></b><b></b><span class="dust"></span><span class="dust"></span><span class="wind"></span><span class="wind"></span></div></div>
 <script>(function () {
   var forceDesktop = /[?&]force-desktop=1(?:&|$)/.test(location.search);
@@ -540,7 +548,7 @@
     <p id="creed" class="d" style="--i:7;--o:6">To the world, for the world.</p>
     <nav id="menu" aria-label="Main menu">
       <button class="word d" id="wander" type="button" style="--i:5;--o:1" data-note="Explore the Old Quarter."><span class="w">Wander</span></button>
-      <button class="word d" id="chapter" type="button" style="--i:4;--o:2" disabled aria-label="Chapter 1, locked" title="Chapter 1 is in production."><span class="w">Chapter 1</span></button>
+      <button class="word d locked" id="chapter" type="button" style="--i:4;--o:2" aria-disabled="true" aria-label="Chapter 1, coming soon" data-note="Chapter 1 is still in production. Explore Wander in the meantime." title="Chapter 1 is in production."><span class="w">Chapter 1</span><span class="soon" aria-hidden="true">Soon</span></button>
       <button class="word d" id="sound" type="button" style="--i:3;--o:3" data-note="Listen to the score."><span class="w">Soundtrack</span></button>
       <button class="word d" id="opts" type="button" style="--i:3;--o:3" data-note="Set the picture, sound and controls."><span class="w">Options</span></button>
     </nav>
@@ -567,15 +575,15 @@
 </div>
 <div class="layer leaf" id="welcome" hidden>
   <section role="dialog" aria-modal="true" aria-labelledby="w-title" aria-describedby="w-say">
-    <h2 id="w-title">WEBGL 2 IS UNAVAILABLE</h2>
-    <p id="w-say">This browser couldn't start WebGL 2, which Ochrebound needs to draw the Old Quarter. Try an up-to-date Chrome, Edge, Firefox or Safari with hardware acceleration turned on, then reload. Or watch the trailer, or read the Field Guide.</p>
+    <h2 id="w-title"></h2>
+    <p id="w-say"></p>
     <nav><button class="word on" id="w-reload" data-print="return" type="button" hidden>Reload</button><button class="word on" id="w-fs" data-print="frame" type="button" hidden>Full screen</button><a class="word" id="w-trailer" href="https://www.youtube.com/shorts/8ICOtczxOjc" target="_blank" rel="noopener" data-print="trailer">Watch the trailer</a><a class="word" id="w-guide" href="https://docs.ochrebound.ibrahimsultan.com/" target="_blank" rel="noopener" data-print="guide">Field Guide</a><button class="word" id="w-copy" data-print="link" type="button">Copy link</button><button class="word" id="w-listen" data-print="listen" type="button" hidden>Listen</button><button class="word quiet" id="w-enter" data-print="swift" type="button" hidden>Enter anyway</button></nav>
   </section>
 </div>
 <div class="layer leaf" id="lost" hidden>
-  <section role="alertdialog" aria-label="The picture stopped">
-    <h2>THE PICTURE STOPPED</h2>
-    <p>The computer reset its graphics while Ochrebound was drawing. Reload to return to the street. Your place is safe.</p>
+  <section role="alertdialog" aria-labelledby="l-title" aria-describedby="l-say">
+    <h2 id="l-title"></h2>
+    <p id="l-say"></p>
     <nav><button class="word on" id="l-reload" data-print="return" type="button">Reload</button><button class="word" id="l-copy" data-print="link" type="button">Copy link</button><a class="word" href="https://www.youtube.com/shorts/8ICOtczxOjc" target="_blank" rel="noopener" data-print="trailer">Watch the trailer</a></nav>
   </section>
 </div>
@@ -598,6 +606,7 @@
   { const make = document.createElement.bind(document);
     document.createElement = function (tag, opts) { const el = make(tag, opts); if (String(tag).toLowerCase() === "video") el.preload = "auto"; return el; }; }
   const M = /*MANIFEST*/null, FILM = /*FILM*/null, POSTER = /*POSTER*/null, GIANTS = /*GIANTS*/null, AMBIENCE = /*AMBIENCE*/null, HOMEFILMS = /*HOMEFILMS*/null, NIGHTFILMS = /*NIGHTFILMS*/null, MENUMUSIC = /*MENUMUSIC*/null, TRICKS = /*TRICKS*/null, DLMB = /*DLMB*/0;
+  window.ochreMenuMusicUrl = MENUMUSIC || "";
   const $ = (id) => document.getElementById(id);
   // the street's place beds (water at the well, the forge's and ovens' fire, the parapet's breeze): the engine's soundscape
   // reads these addresses and fetches each bed the first time it is wanted
@@ -607,6 +616,8 @@
   // Strict mobile gate: stops here on phones and touch-only tablets before a single byte of the WebGL engine, film,
   // giant clips, acrobatics or GPU benchmark tables is ever requested (zero OOM crash risk, < 300 KB total transfer).
   if (deviceInfo.isMobile) {
+    const dt = $("title");
+    if (dt) dt.remove();
     const img = $("mg-img");
     if (img && img.dataset.src) img.src = img.dataset.src;
     const canonical = location.href.split("#")[0].split("?")[0];
@@ -647,6 +658,7 @@
     }
     return;
   }
+  { const mg = $("mobile-gate"); if (mg) mg.remove(); }
   // Desktop confirmed: attach the preloaded title drawing immediately (mobile never fetched it)
   { const inkEl = $("ink"); if (inkEl && !inkEl.getAttribute("src") && inkEl.dataset.src) { if (inkEl.dataset.srcset) inkEl.srcset = inkEl.dataset.srcset; inkEl.src = inkEl.dataset.src; } }
   const T = window.OchreTiers;
@@ -1574,7 +1586,7 @@
       pace(false);
       console.error(e);
       gold.classList.remove("wait", "breathe"); Spinner.hide("gold");
-      $("lost").hidden = false; $("l-reload").focus();
+      showLost();
       return;
     }
     await settled(2500);                                                // the engine's first frames run smooth
@@ -1769,21 +1781,29 @@
   }
 
   // ---- the title's words (keyboard, mouse, gamepad) ----
-  let page = "title";                                                   // title | ledger
-  const lists = { title: () => Array.from(document.querySelectorAll("#menu .word:enabled, #foot-l a")).filter((b) => !b.hidden) };
+  let page = "title", lockedNoteTimer = 0;                              // title | ledger
+  const lists = { title: () => Array.from(document.querySelectorAll("#menu .word:enabled:not(.locked), #foot-l a")).filter((b) => !b.hidden) };
   const notes = { title: $("note") };
   const sel = { title: 0 };
-  function choose(p, i, explain = true) { const w = lists[p](); sel[p] = Math.max(0, Math.min(w.length - 1, i)); w.forEach((b, k) => b.classList.toggle("on", k === sel[p])); notes[p].textContent = explain && w[sel[p]] ? (w[sel[p]].dataset.note || "") : ""; }
+  function clearLockedNote() { clearTimeout(lockedNoteTimer); lockedNoteTimer = 0; notes.title.classList.remove("callout"); }
+  function showLockedChapter() {
+    clearLockedNote();
+    choose("title", 0, false);
+    notes.title.textContent = $("chapter").dataset.note || "Chapter 1 is still in production. Explore Wander in the meantime.";
+    notes.title.classList.add("callout");
+    lockedNoteTimer = setTimeout(() => { lockedNoteTimer = 0; notes.title.classList.remove("callout"); }, 4500);
+  }
+  function choose(p, i, explain = true) { const w = lists[p](); sel[p] = Math.max(0, Math.min(w.length - 1, i)); w.forEach((b, k) => b.classList.toggle("on", k === sel[p])); if (p === "title" && explain) clearLockedNote(); if (explain || !lockedNoteTimer) notes[p].textContent = explain && w[sel[p]] ? (w[sel[p]].dataset.note || "") : ""; }
   const lsGet = (k) => { try { return localStorage.getItem(k); } catch (e) { return null; } };
   const lsSet = (k, v) => { try { localStorage.setItem(k, v); } catch (e) { console.info("Ochrebound: " + k + " not kept (" + e + ")"); } };
   lists.title().forEach((b) => {
     // a pointer takes the title's choice only once it has moved since a key did (hoverOk, with the Options' rule)
-    const point = () => { const i = lists.title().indexOf(b); if (hoverOk() && (sel.title !== i || (b.dataset.note && !notes.title.textContent))) choose("title", i); };
+    const point = () => { const i = lists.title().indexOf(b); if (hoverOk() && (sel.title !== i || (b.dataset.note && !notes.title.textContent) || lockedNoteTimer)) choose("title", i); };
     b.addEventListener("pointerenter", point); b.addEventListener("pointermove", point);
     b.addEventListener("pointerleave", () => {
-      if (hoverOk()) notes.title.textContent = b.matches(":focus-visible") ? (b.dataset.note || "") : "";
+      if (hoverOk() && !lockedNoteTimer) notes.title.textContent = b.matches(":focus-visible") ? (b.dataset.note || "") : "";
     });
-    b.addEventListener("blur", () => { notes.title.textContent = ""; });
+    b.addEventListener("blur", () => { if (!lockedNoteTimer) notes.title.textContent = ""; });
     b.addEventListener("focus", () => {
       if (b.matches(":focus-visible")) {
         pointerKeyed = true;
@@ -1792,6 +1812,11 @@
       choose("title", lists.title().indexOf(b));
     });
   });
+  $("chapter").addEventListener("click", showLockedChapter);
+  $("chapter").addEventListener("pointerenter", () => { if (hoverOk() && !lockedNoteTimer) notes.title.textContent = $("chapter").dataset.note || ""; });
+  $("chapter").addEventListener("pointerleave", () => { if (hoverOk() && !lockedNoteTimer) notes.title.textContent = ""; });
+  $("chapter").addEventListener("focus", () => { if (!lockedNoteTimer) notes.title.textContent = $("chapter").dataset.note || ""; });
+  $("chapter").addEventListener("blur", () => { if (!lockedNoteTimer) notes.title.textContent = ""; });
   choose("title", 0, false);
   // the colour drawing for the way in comes when a way in is pointed at or focused, not with the title
   for (const id of ["wander", "sound"]) for (const ev of ["pointerenter", "focus"]) $(id).addEventListener(ev, () => loadBleed(), { once: true });
@@ -2123,8 +2148,8 @@
         () => opt.print < 0 ? `Auto · ${T.PRINT[a]}` : ["Full", "Still grain", "Off"][opt.print], (d) => { opt.print = cyc([-1, 0, 1, 2], opt.print, d); }],
       ["World life", "How many townsfolk, birds and drifting motes are at work around you.",
         () => opt.motion < 0 ? `Auto · ${LIFE[T.MOTION[a]] || T.MOTION[a]}` : ["Quiet", "Lively", "Bustling"][opt.motion], (d) => { opt.motion = cyc([-1, 0, 1, 2], opt.motion, d); }],
-      ["Cool laptop", "Holds 45 fps, lightens the effects and rests when the window is in the background.",
-        () => opt.cool_laptop ? "On" : "Off", () => { opt.cool_laptop = opt.cool_laptop ? 0 : 1; }],
+      ["Cool laptop", "Active under Eco and Laptop Cool. On higher presets, holds 45 fps, lightens effects and rests in the background.",
+        () => T.coolLaptopLabel(opt, detected().tier), () => { opt.cool_laptop = opt.cool_laptop ? 0 : 1; }],
     ];
     if (leaf === 1) return [
       ["Window", "Full screen in the browser. Esc returns to the page.", () => document.fullscreenElement ? "Full screen" : "In the page",
@@ -2726,6 +2751,12 @@
     try { await navigator.clipboard.writeText(u); $("l-copy").textContent = "Link copied"; }
     catch (e) { console.warn("Ochrebound: the clipboard refused the link: " + e); $("l-copy").textContent = u.replace(/^https?:\/\//, ""); }
   });
+  function showLost() {
+    const t = $("l-title"), s = $("l-say");
+    if (t && !t.textContent) t.textContent = "THE PICTURE STOPPED";
+    if (s && !s.textContent) s.textContent = "The computer reset its graphics while Ochrebound was drawing. Reload to return to the street. Your place is safe.";
+    $("lost").hidden = false; $("l-reload").focus();
+  }
   $("cv").addEventListener("webglcontextlost", (e) => {
     e.preventDefault();                                                 // the WebGL spec: only a cancelled loss is ever restored
     hw.ctxLost = true;
@@ -2733,7 +2764,7 @@
     try { sessionStorage.setItem("ochre.ctx_lost", "1"); } catch (err) { console.warn("Ochrebound: could not store graphics recovery flag: " + err); }
     console.warn("Ochrebound: the graphics device was lost");
     $("cv").style.visibility = "hidden";                                // the card rests on the night, never on a dead frame
-    $("lost").hidden = false; $("l-reload").focus();
+    showLost();
   }, false);
   // the browser hands back a fresh context, but the engine cannot rebuild its picture in one (its textures, buffers and
   // shaders belonged to the lost one: hiding the card here left a blank canvas, measured 3 Dec 2026 on the live build).

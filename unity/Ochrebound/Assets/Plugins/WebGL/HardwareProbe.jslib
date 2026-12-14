@@ -112,5 +112,10 @@ mergeInto(LibraryManager.library, {
   OchreShowMenu: function () {
     if (typeof window.ochreShowMenu === "function") window.ochreShowMenu();
     else console.warn("Ochrebound: this page has no main menu to return to");
+  },
+  // canonical menu theme URL used by the web shell so Unity Sound Folio reuses the exact cached URL
+  OchreMenuMusicUrl: function () {
+    var s = typeof window.ochreMenuMusicUrl === "string" ? window.ochreMenuMusicUrl : "";
+    var n = lengthBytesUTF8(s) + 1, b = _malloc(n); stringToUTF8(s, b, n); return b;
   }
 });

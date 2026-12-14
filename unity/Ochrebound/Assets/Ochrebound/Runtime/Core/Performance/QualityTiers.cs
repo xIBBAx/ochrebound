@@ -114,6 +114,10 @@ namespace Ochrebound.Core.Performance
             return (QualityTier)Math.Max(0, Math.Min(3, t));
         }
 
+        /// <summary>Display label for the Cool laptop row: explicit On wins, otherwise Eco and Laptop Cool already enforce it.</summary>
+        public static string CoolLaptopLabel(bool coolLaptop, QualityTier activeTier) =>
+            coolLaptop ? "On" : activeTier <= QualityTier.LaptopCool ? "On (from preset)" : "Off";
+
         public static TierSettings Resolve(QualityTier tier, PerfChoices c)
         {
             var s = HardwareClassifier.Settings(tier);

@@ -279,8 +279,8 @@ namespace Ochrebound.Game.Menu
                 Add("World life", "Choose how busy the street feels.",
                     () => S.Motion < 0 ? $"Auto · {LifeName(TierDefaults.Motion)}" : LifeName((MotionDensity)S.Motion),
                     d => Edit(s => s.Motion = Cycle(new[] { -1, 0, 1, 2 }, s.Motion, d)));
-                Add("Cool laptop", "Holds 45 fps, lightens the effects and rests when the window is in the background.",
-                    () => S.CoolLaptop ? "On" : "Off", d => Edit(s => s.CoolLaptop = !s.CoolLaptop));
+                Add("Cool laptop", "Active under Eco and Laptop Cool. On higher presets, holds 45 fps, lightens effects and rests in the background.",
+                    () => TierResolver.CoolLaptopLabel(S.CoolLaptop, TierDefaults.Tier), d => Edit(s => s.CoolLaptop = !s.CoolLaptop));
             }
             else if (tab == 1)
             {
