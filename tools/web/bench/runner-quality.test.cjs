@@ -1,7 +1,7 @@
 'use strict';
 const assert = require('node:assert/strict');
 const test = require('node:test');
-const {cacheGate, settleAndClose} = require('./runner-quality.cjs');
+const {cacheGate, settleAndClose, waitForBoot} = require('./runner-quality.cjs');
 const observed = (build, entries, available = true) => ({before:{build,cache:{available,entries}}});
 
 test('an observed empty build cache is required for cold and seed', () => {
@@ -38,4 +38,48 @@ test('valid visits still settle before closing the browser page', async () => {
 
 test('a page lost after a valid cold sample does not advance to warm', async () => {
   await assert.rejects(settleAndClose({isClosed:() => true}, true, true), /before settling/);
+});
+
+const phaseLimits = {filmMs:720000, postFilmMs:240000, totalMs:960000};
+
+test('a late natural-film transition leaves its own bounded playable budget', async () => {
+  let now = 0;
+  const p = {};
+  await waitForBoot(async (mark, timeout) => {
+    if (mark === 'film-end') { assert.equal(timeout, 720000); now += 604261; }
+    else { assert.equal(timeout, 240000); now += 106612; }
+  }, phaseLimits, p, () => now);
+  assert.deepEqual(p.observedMs, {'film-end':604261, playable:710873});
+  assert.equal(p.phase, 'complete');
+});
+
+for (const stuck of ['film-end','playable']) {
+  test('a stuck ' + stuck + ' phase fails and never becomes a complete visit', async () => {
+    let now = 0;
+    const p = {};
+    await assert.rejects(waitForBoot(async (mark, timeout) => {
+      if (mark === stuck) { now += timeout; throw Error('mock timeout'); }
+      now += 602000;
+    }, phaseLimits, p, () => now), new RegExp(stuck + ' was not observed'));
+    assert.equal(p.phase, stuck);
+    assert.equal(p.observedMs.playable, undefined);
+  });
+}
+
+test('an earlier individual timeout never extends the absolute boot budget', async () => {
+  let now = 0;
+  const p = {};
+  await assert.rejects(waitForBoot(async (mark, timeout) => {
+    if (mark === 'film-end') now += 700000;
+    else { assert.equal(timeout, 100000); now += timeout + 1; }
+  }, {...phaseLimits,totalMs:800000}, p, () => now), /playable arrived after/);
+});
+
+test('the existing single 600-second budget is unchanged for other runs', async () => {
+  let now = 0;
+  await waitForBoot(async (mark, timeout) => {
+    assert.equal(mark,'playable');
+    assert.equal(timeout,600000);
+    now += 70000;
+  }, {totalMs:600000}, {}, () => now);
 });

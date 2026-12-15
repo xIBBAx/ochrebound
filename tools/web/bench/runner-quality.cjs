@@ -30,4 +30,28 @@ async function settleAndClose(page, valid, pageCrashed) {
   }
 }
 
-module.exports = {cacheGate, settleAndClose};
+// Playwright's wait operation supplies the per-mark timeout. We also reject
+// observations outside the monotonic phase and total budgets (even if the
+// renderer reports late after a long main-thread block).
+async function waitForBoot(waitForMark, limits, progress, now = () => performance.now()) {
+  const start = now();
+  const hardDeadline = start + limits.totalMs;
+  progress.limits = {...limits};
+  progress.observedMs = {};
+  const wait = async (mark, maxMs) => {
+    progress.phase = mark;
+    const current = now();
+    const deadline = Math.min(hardDeadline, current + maxMs);
+    const waitMs = Math.floor(deadline - current);
+    if (waitMs <= 0) throw Error(mark + ': total boot deadline reached');
+    try { await waitForMark(mark, waitMs); }
+    catch (cause) { throw Error(mark + ' was not observed before its ' + waitMs + ' ms deadline: ' + cause, {cause}); }
+    if (now() > deadline) throw Error(mark + ' arrived after its deadline');
+    progress.observedMs[mark] = Math.round(now() - start);
+  };
+  if (limits.filmMs !== undefined) await wait('film-end', limits.filmMs);
+  await wait('playable', limits.postFilmMs ?? limits.totalMs);
+  progress.phase = 'complete';
+}
+
+module.exports = {cacheGate, settleAndClose, waitForBoot};

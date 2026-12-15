@@ -86,7 +86,10 @@ jobs:
   chrome:
     name: Google Chrome cold and warm (Windows smoke)
     runs-on: windows-2025
-    timeout-minutes: 28
+    # Two visits, each bounded at 16 min after click, plus navigation and setup.
+    timeout-minutes: 45
+    env:
+      OCHRE_CI_WINDOWS_BOOT_PHASES: '1'
     defaults:
       run:
         working-directory: tools/web/bench
