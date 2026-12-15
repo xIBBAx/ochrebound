@@ -1200,27 +1200,43 @@
     if (!cacheReady) cacheReady = (async () => {
       if (!window.caches) return null;
       const c = await caches.open(CACHE);
-      caches.keys().then((ks) => Promise.all(ks.filter((k) => k.indexOf("ochrebound-build") === 0 && k !== CACHE).map((k) => caches.delete(k).then((gone) => { if (gone) console.info("Ochrebound: an older build's cache (" + k + ") was let go"); }))))
+      caches.keys().then((ks) => Promise.all(ks.filter((k) => k.startsWith("ochrebound-build-") && k !== CACHE).map((k) => caches.delete(k).then((gone) => { if (gone) console.info("Ochrebound: an older build's cache (" + k + ") was let go"); }))))
         .catch((e) => console.warn("Ochrebound: older build caches not cleared: " + e));
       return c;
     })().catch((e) => { console.warn("Ochrebound: build cache unavailable, every part comes from the network: " + e); return null; });
     return cacheReady;
   }
   const cached = new Map();
-  async function fetchCached(url, priority, onStream) {
+  async function fetchCached(part, priority, onStream, reload = false) {
+    const { url, size } = part;
     if (cached.has(url)) return cached.get(url);
     const job = (async () => {
       let cache = null;
-      try { cache = await buildCache(); const hit = cache && await cache.match(url); if (hit) { const b = await hit.blob(); got += b.size; progress(); return b; } } catch (e) { console.warn("Ochrebound: build cache unavailable, fetching " + url + ": " + e); cache = null; }
-      let lastErr = null;
+      try {
+        cache = await buildCache();
+        const hit = cache && !reload && await cache.match(url);
+        if (hit) {
+          const blob = await hit.blob();
+          if (blob.size === size) { got += size; progress(); return blob; }
+          console.warn("Ochrebound: incomplete stored part, fetching " + url);
+          reload = true;
+        }
+        if (cache && reload) await cache.delete(url);
+      } catch (e) {
+        console.warn("Ochrebound: build cache unavailable, fetching " + url + ": " + e);
+        cache = null;
+      }
+      let lastErr;
       for (let attempt = 0; attempt < 3; attempt++) {
         let partGot = 0;
         try {
-          const res = await fetch(url, { priority: priority || "low" });
+          const res = await fetch(url, {
+            priority: priority || "low", cache: reload || attempt ? "reload" : "default",
+          });
           if (!res.ok) {
-            const err = new Error(url + ": " + res.status);
-            if (res.status >= 500 && attempt < 2) { lastErr = err; await new Promise((r) => setTimeout(r, 300 * (attempt + 1) * (attempt + 1))); continue; }
-            throw err;
+            lastErr = new Error(url + ": " + res.status);
+            if (res.status < 500 && res.status !== 408 && res.status !== 429) break;
+            throw lastErr;
           }
           if (onStream && res.body) onStream(res.clone());
           const chunks = [];
@@ -1231,6 +1247,9 @@
             const buf = new Uint8Array(await res.arrayBuffer());
             chunks.push(buf); partGot = buf.length; got += buf.length; progress();
           }
+          // A stream can end cleanly at the wrong byte. Keep it out of both
+          // caches and undo its contribution before a fresh network attempt.
+          if (partGot !== size) throw new Error(url + ": read " + partGot + " of " + size + " bytes");
           const blob = new Blob(chunks);
           if (cache) {
             const stored = cache.put(url, new Response(blob)).catch(e =>
@@ -1246,8 +1265,9 @@
           if (attempt < 2) { await new Promise((r) => setTimeout(r, 300 * (attempt + 1) * (attempt + 1))); continue; }
         }
       }
-      cached.delete(url);
-      throw lastErr || new Error(url + ": fetch failed");
+      // The in-flight read and the later ordered decode share this result,
+      // including a terminal failure. Do not spend a second retry budget.
+      throw lastErr;
     })();
     cached.set(url, job);
     return job;
@@ -1274,10 +1294,11 @@
     if (f.raw && parts.length > 1 && typeof Blob.prototype.stream === "function") {
       const unzip = new DecompressionStream("gzip");
       const reading = new Response(unzip.readable).blob();
+      let downloadError;
       const feeding = (async () => {
         try {
           for (let i = 0; i < parts.length; ++i) {
-            const part = await fetchCached(parts[i].url);
+            const part = await fetchCached(parts[i]).catch(e => { downloadError = e; throw e; });
             await part.stream().pipeTo(unzip.writable, { preventClose: i + 1 < parts.length });
           }
         } catch (e) {
@@ -1290,13 +1311,37 @@
         if (data.size !== f.raw) throw new Error("Unpacked game size mismatch");
         return URL.createObjectURL(data);
       } catch (e) {
+        // A failed transfer already used its retry budget. Only the decoder
+        // benefits from a second pass over the assembled bytes.
+        if (downloadError) throw downloadError;
         console.warn("Ochrebound: streaming data failed, retrying the combined file: " + e);
       }
     }
-    const blobs = await Promise.all(parts.map(part => fetchCached(part.url)));
+    const blobs = await Promise.all(parts.map(part => fetchCached(part)));
+    if (f.raw && parts.length > 1) await repairParts(parts, blobs);
     const data = await inflate(new Blob(blobs));
     if (f.raw && data.size !== f.raw) throw new Error("Unpacked game size mismatch");
     return URL.createObjectURL(data);
+  }
+  function reloadPart(part) {
+    cached.delete(part.url);
+    got -= part.size;
+    return fetchCached(part, "high", null, true);
+  }
+  // Only on the fallback path. The packer names each cut with the first
+  // six bytes of its SHA-256. Read one cut at a time so a single damaged
+  // block does not cost a second download of the entire street.
+  async function repairParts(parts, blobs) {
+    if (!window.crypto?.subtle) return;
+    for (let i = 0; i < parts.length; i++) {
+      const part = parts[i], stamp = /\.([a-f0-9]{12})\.part$/.exec(part.url);
+      if (!stamp) continue;
+      const digest = await crypto.subtle.digest("SHA-256", await blobs[i].arrayBuffer());
+      const hash = Array.from(new Uint8Array(digest, 0, 6), b => b.toString(16).padStart(2, "0")).join("");
+      if (hash === stamp[1]) continue;
+      console.warn("Ochrebound: replacing damaged part " + part.url);
+      blobs[i] = await reloadPart(part);
+    }
   }
   const vid = $("vid");
   // the giants' clips held in memory as blob URLs before the engine starts (the live audit D-10: no ranged re-fetches)
@@ -1407,7 +1452,7 @@
     if (!pane.active) loadTricks();
     // the engine's code first (it is compiled while the rest arrives), then the data; never above the film's own reads
     wasmModule().catch(e => console.warn("Ochrebound: code prefetch failed: " + e));
-    for (const p of partsOf(M.dataUrl)) fetchCached(p.url).catch((e) => console.warn("Ochrebound: prefetch of " + p.url + " failed (it is fetched again when needed): " + e));
+    for (const p of partsOf(M.dataUrl)) fetchCached(p).catch((e) => console.warn("Ochrebound: prefetch of " + p.url + " failed: " + e));
     fetchGiants();
     // Starting the music can ask for lock-screen artwork after the connection
     // drops. Warm the existing 180 px icon once, behind the game downloads.
@@ -1436,7 +1481,7 @@
       }
       // A single release file can compile directly from the network. Cached and split
       // development files still use the same byte-checked, ordered build below.
-      const blobs = await Promise.all(parts.map(p => fetchCached(p.url, "high", parts.length === 1 ? compile : null)));
+      const blobs = await Promise.all(parts.map(p => fetchCached(p, "high", parts.length === 1 ? compile : null)));
       mark("code-in");
       const wasmBlob = new Blob(blobs, { type: "application/wasm" });
       let mod = await compiling;
@@ -1469,7 +1514,15 @@
           }
           if (at !== bytes.length) throw new Error("Incomplete engine code");
         }
-        mod = await WebAssembly.compile(bytes);
+        try { mod = await WebAssembly.compile(bytes); }
+        catch (e) {
+          // Right length, wrong contents. Discard just the module and give
+          // the compiler one clean read before surfacing the real error.
+          if (e.name !== "CompileError") throw e;
+          console.warn("Ochrebound: engine compile failed, reloading code once", e);
+          const fresh = await Promise.all(parts.map(part => reloadPart(part)));
+          mod = await WebAssembly.compile(await new Blob(fresh).arrayBuffer());
+        }
       }
       mark("code-compiled");
       return mod;
@@ -1492,9 +1545,8 @@
         loadAt(0.78, 600);
       }
       await Promise.all([mod, loader]);
-      cached.clear();
       return { data, mod, fw: M.frameworkUrl.url || partsOf(M.frameworkUrl)[0].url };
-    })();
+    })().finally(() => cached.clear());
     return fetched;
   }
   let unity = null, gameReady = null, engineUp = false;
@@ -1522,16 +1574,23 @@
       sizeCanvas(dpr);
       bootingWasm = true;
       try {
-        unity = await createUnityInstance($("cv"), {
-          dataUrl: data, frameworkUrl: fw, codeUrl: partsOf(M.codeUrl)[0].url, streamingAssetsUrl: "StreamingAssets",
-          // the code compiled already (wasmModule): instantiated here, never fetched or compiled again by the engine
-          instantiateWasm: (imports, done) => { WebAssembly.instantiate(module, imports).then((inst) => done(inst, module)).catch((e) => console.error("Ochrebound: the engine's code did not start: " + e)); return {}; },
-          companyName: "Ibrahim Sultan", productName: "Ochrebound", productVersion: "living",
-          devicePixelRatio: dpr, matchWebGLToCanvasSize: false,
-          // Unity 6: the engine persists Application.persistentDataPath to IndexedDB on every write (OchreSync.jslib joins
-          // that queue); without it every manual flush logs a deprecation warning (B3, 29 Nov 2026)
-          autoSyncPersistentDataPath: true,
-          showBanner: (msg, type) => { console[type === "error" ? "error" : "warn"](msg); },
+        // Unity waits for done() before its promise can settle. Forward a failed
+        // instantiate to the same error path as a loader or first-frame failure.
+        unity = await new Promise((resolve, reject) => {
+          createUnityInstance($("cv"), {
+            dataUrl: data, frameworkUrl: fw, codeUrl: partsOf(M.codeUrl)[0].url, streamingAssetsUrl: "StreamingAssets",
+            // the code compiled already (wasmModule): instantiated here, never fetched or compiled again by the engine
+            instantiateWasm: (imports, done) => {
+              WebAssembly.instantiate(module, imports).then(inst => done(inst, module)).catch(reject);
+              return {};
+            },
+            companyName: "Ibrahim Sultan", productName: "Ochrebound", productVersion: "living",
+            devicePixelRatio: dpr, matchWebGLToCanvasSize: false,
+            // Unity 6: the engine persists Application.persistentDataPath to IndexedDB on every write (OchreSync.jslib joins
+            // that queue); without it every manual flush logs a deprecation warning (B3, 29 Nov 2026)
+            autoSyncPersistentDataPath: true,
+            showBanner: (msg, type) => { console[type === "error" ? "error" : "warn"](msg); },
+          }).then(resolve, reject);
         });
       } finally {
         bootingWasm = false;
