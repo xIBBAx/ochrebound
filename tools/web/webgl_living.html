@@ -1534,14 +1534,6 @@
       for (let n = 1; n < Math.min(4, parts.length); n++) readAhead();
       fetchGiants();
     }, e => console.warn("Ochrebound: code prefetch failed: " + e));
-    // Starting the music can ask for lock-screen artwork after the connection
-    // drops. Warm the existing 180 px icon once, behind the game downloads.
-    const artwork = document.querySelector('link[rel="apple-touch-icon"]');
-    if (navigator.mediaSession && artwork) {
-      const image = new Image();
-      image.fetchPriority = "low";
-      image.src = artwork.href;
-    }
   }
   // The engine's code, compiled off the main thread the moment its bytes are in (MDN WebAssembly.compileStreaming, from
   // the parts in Cache Storage as one application/wasm Response) and handed to the engine by its instantiateWasm hook
@@ -2906,8 +2898,25 @@
   });
   window.addEventListener("blur", () => { if (pauseWanted) pauseRun(false); });
   window.addEventListener("focus", () => { if (pauseWanted) pauseRearmSoon(); });
-  window.addEventListener("offline", () => pauseHold(true));
-  window.addEventListener("online", () => pauseHold(false));
+  // A browser starting audio can fetch the page icons again even after an
+  // image preload. Keep the scalable mark and touch icon usable without a
+  // network. Restore the original versioned links when the connection returns.
+  const offlineMarks = /*OFFLINE_MARKS*/null;
+  const pageIcons = Array.from(document.querySelectorAll('link[rel="icon"],link[rel="apple-touch-icon"]'),
+    link => ({ link, original: link.getAttribute("href") }));
+  function connectionChanged(offline) {
+    if (offlineMarks) {
+      for (const { link, original } of pageIcons) {
+        const href = offline ? offlineMarks[link.sizes.value] : original;
+        if (href) link.setAttribute("href", href);
+        else link.removeAttribute("href");
+      }
+    }
+    pauseHold(offline);
+  }
+  window.addEventListener("offline", () => connectionChanged(true));
+  window.addEventListener("online", () => connectionChanged(false));
+  if (navigator.onLine === false) connectionChanged(true);
   // a hidden tab draws no frames by design: the loop rests while hidden and starts clean on return
   document.addEventListener("visibilitychange", () => {
     if (!markAnim || !(utilities > 0)) return;

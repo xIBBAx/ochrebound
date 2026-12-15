@@ -497,6 +497,13 @@ def main():
         if decl not in html:
             raise SystemExit(f"the page no longer declares {decl} (Frame-0 inlining)")
         html = html.replace(decl, f'{var}: url("data:image/png;base64,{base64.b64encode((here / "menu" / f).read_bytes()).decode()}")')
+    if "/*OFFLINE_MARKS*/null" in html:
+        # Reuse the exact installed marks without waiting for a network cache.
+        marks = {}
+        for size, mime, filename in (("any", "svg+xml", "icon.svg"), ("180x180", "png", "apple-touch-icon.png")):
+            payload = base64.b64encode((out / "menu" / filename).read_bytes()).decode("ascii")
+            marks[size] = f"data:image/{mime};base64,{payload}"
+        html = html.replace("/*OFFLINE_MARKS*/null", json.dumps(marks))
     # every page asset gets its content hash in the query, so a year-long immutable cache is safe across deploys
     def version(m):
         rel = m.group(2)
