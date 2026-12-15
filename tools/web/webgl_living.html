@@ -122,6 +122,10 @@
     content: ""; position: absolute; left: 0; right: 0; bottom: -6px; height: 2px;
     background: var(--rubric); opacity: 1;
   }
+  /* Same five-pixel box as the painted rule, with a two-pixel focus stroke. */
+  #leaves .on:focus-visible::after, #acts .on:focus-visible::after {
+    height: 5px; background: linear-gradient(var(--rubric), var(--rubric)) bottom / 100% 2px no-repeat;
+  }
   .w, #leaves button, #acts button { position: relative; }
   .on .w::after, #leaves .on::after, #acts .on::after {
     content: ""; position: absolute; bottom: -6px; left: 0; right: 0; height: 5px; background: var(--rule) center / 100% 100% no-repeat;
@@ -2084,37 +2088,66 @@
   window.addEventListener("wheel", (e) => { if (embedded && $("ledger").hidden) e.preventDefault(); }, { passive: false });
 
   // the gamepad on the page's own pages (the game reads it itself once it is up): stops completely during play or hidden tabs
-  let padPrev = {}, padOn = false, padRaf = 0, padHeld = {}, padUsed = false;
+  const padKeys = ["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "Enter", "Escape", "e", "q"];
+  const padDown = new Array(padKeys.length).fill(false), padRepeat = [0, 0, 0, 0];
+  let padRaf = 0, padIndex = -1, padUsed = false;
   window.addEventListener("keydown", () => { padUsed = false; }, true);
   window.addEventListener("pointerdown", () => { padUsed = false; }, true);
+  function currentPad() {
+    if (!navigator.getGamepads) return null;
+    try {
+      const list = navigator.getGamepads();
+      for (let i = 0; i < list.length; i++) if (list[i]?.connected) return list[i];
+    } catch (e) {
+      // A failed driver read must leave keyboard and pointer navigation intact.
+      console.warn("Ochrebound: controller unavailable", e);
+    }
+    return null;
+  }
+  function padAvailable() {
+    return !leaving && !pane.asleep && !document.hidden && !title.hidden &&
+      title.classList.contains("ready") && $("lost").hidden && $("welcome").hidden;
+  }
+  function resetPad(index) {
+    padIndex = index;
+    padDown.fill(false);
+    padRepeat.fill(0);
+  }
   function padStart() {
-    if (padOn || $("title").hidden || leaving || document.hidden || pane.asleep) return;
-    const gp = (navigator.getGamepads ? Array.from(navigator.getGamepads()) : []).find((g) => g && g.connected);
-    if (!gp) return;
-    padOn = true; padRaf = requestAnimationFrame(padLoop);
+    if (!padRaf && padAvailable() && currentPad()) padRaf = requestAnimationFrame(padLoop);
+  }
+  // Reuse the key states on every refresh. Directions repeat on the same
+  // schedule as NavRepeat. Confirm, cancel and the shoulders fire once.
+  function padStep(i, down, t) {
+    if (down && (!padDown[i] || (i < 4 && t >= padRepeat[i]))) {
+      padUsed = true;
+      titleKeys();
+      key(padKeys[i]);
+      if (i < 4) padRepeat[i] = t + (padDown[i] ? 110 : 420);
+    }
+    padDown[i] = down;
   }
   function padLoop() {
-    if ($("title").hidden || leaving || document.hidden || pane.asleep) { padOn = false; padRaf = 0; return; }
-    const gp = (navigator.getGamepads ? Array.from(navigator.getGamepads()) : []).find((g) => g && g.connected);
-    if (!gp) { padOn = false; padRaf = 0; return; }
-    const b = (i) => !!(gp.buttons[i] && gp.buttons[i].pressed), ax = gp.axes || [];
-    const now = { up: b(12) || ax[1] < -0.6, down: b(13) || ax[1] > 0.6, left: b(14) || ax[0] < -0.6, right: b(15) || ax[0] > 0.6, a: b(0), b: b(1), lb: b(4), rb: b(5), start: b(9) };
-    if (Object.values(now).some(Boolean)) { padUsed = true; titleKeys(); }
-    const hit = (k) => now[k] && !padPrev[k];
-    // a held direction steps on the press, then repeats after 420 ms every 110 ms (the game's NavRepeat)
-    const t = performance.now();
-    for (const [k, name] of [["up", "ArrowUp"], ["down", "ArrowDown"], ["left", "ArrowLeft"], ["right", "ArrowRight"]]) {
-      if (hit(k)) { key(name); padHeld[k] = t + 420; }
-      else if (now[k] && padHeld[k] && t >= padHeld[k]) { key(name); padHeld[k] = t + 110; }
-      else if (!now[k]) padHeld[k] = 0;
-    }
-    // the shoulders turn the Options' leaf (Tab moves the focus inside the Options, as on a keyboard)
-    if (hit("a") || hit("start")) key("Enter"); if (hit("b")) key("Escape"); if (hit("rb")) key("e"); if (hit("lb")) key("q");
-    padPrev = now; padRaf = requestAnimationFrame(padLoop);
+    padRaf = 0;
+    if (!padAvailable()) return;
+    const gp = currentPad();
+    if (!gp) { resetPad(-1); return; }
+    if (gp.index !== padIndex) resetPad(gp.index);
+    const b = gp.buttons, x = gp.axes?.[0], y = gp.axes?.[1], t = performance.now();
+    padStep(0, !!b[12]?.pressed || y < -.6, t);
+    padStep(1, !!b[13]?.pressed || y > .6, t);
+    padStep(2, !!b[14]?.pressed || x < -.6, t);
+    padStep(3, !!b[15]?.pressed || x > .6, t);
+    padStep(4, !!b[0]?.pressed || !!b[9]?.pressed, t);
+    padStep(5, !!b[1]?.pressed, t);
+    padStep(6, !!b[5]?.pressed, t);
+    padStep(7, !!b[4]?.pressed, t);
+    if (!leaving) padRaf = requestAnimationFrame(padLoop);
   }
   window.addEventListener("gamepadconnected", padStart);
-
-  // ---- the game's "Main menu": the title comes back over the paused street (the game answers to PageMode) ----
+  window.addEventListener("gamepaddisconnected", e => {
+    if (e.gamepad?.index === padIndex) resetPad(-1);
+  });
   window.ochreShowMenu = () => {
     leaving = false; busy = false; page = "title";
     clearTimeout(goldTimer); goldTimer = 0;
@@ -2419,7 +2452,9 @@
     if ($("ledger").hidden) return;
     document.querySelectorAll("#leaves button").forEach((b) => b.classList.toggle("on", +b.dataset.leaf === leaf));
     const d = detected();
-    $("machine").hidden = leaf !== 0;
+    // Reserve the hardware line on every leaf. A controller changes leaves
+    // without a keyboard event, so removing this line shifts the whole list.
+    $("machine").style.visibility = leaf === 0 ? "" : "hidden";
     $("machine").textContent = graphicsName(hw.gpu) + " · Suggested " + T.LABEL[d.tier];
     rows = leafRows();
     const host = $("rows");
