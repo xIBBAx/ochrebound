@@ -190,11 +190,13 @@ html:not([data-mobile]) #underdrawing::before {
 }
 #title:not(.ready) :is(#menu,#foot-l,#creed,#epigraph,#marginal) { visibility:hidden; }
 #title.ready #arrival { display:none; }
-#title.ready:not([hidden]) :is(#jamb,#marginal,#nib) { will-change:transform; }
-#title.ready #menu .word.on .w { will-change:transform; }
+/* Raster the travelling layers under the still cover. Promoting the large
+   wash at .ready would put the first pointer press in the same frame. */
+#title.light:not([hidden]) :is(#jamb,#marginal,#nib) { will-change:transform; }
+#title.light:not([hidden]) #menu .word.on .w { will-change:transform; }
 #title.departing :is(#words,#foot-l,#menu) { pointer-events:none; transition:none; }
 #title.departing #nib { opacity:0; }
-#title.ready:not([hidden]) :is(#scrim,#printer,#mark,#thread,#creed,#epigraph,#menu .word,#foot-l) { will-change:opacity; }
+#title.light:not([hidden]) :is(#scrim,#printer,#mark,#thread,#creed,#epigraph,#menu .word,#foot-l) { will-change:opacity; }
 #title.quiet *, #title.quiet *::before, #title.quiet *::after { animation:none; transition:none; }
 #title.quiet #menu .word.on:is(:hover,:focus-visible) .w { transform:none; }
 @media (prefers-reduced-motion:reduce) {
