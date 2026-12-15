@@ -21,6 +21,7 @@ import hashlib
 import json
 import re
 import shutil
+import struct
 from pathlib import Path
 
 PART = 24 * 1024 * 1024
@@ -248,6 +249,21 @@ a:focus-visible { outline: 2px solid #9a3b22; outline-offset: 3px; }
 </body>
 </html>
 """
+
+
+def write_favicon(out: Path) -> None:
+    """Direct visits to a postcard or text file lack the page's icon links.
+    Put the existing PNGs in the default ICO container without re-encoding."""
+    sizes = (16, 32, 96)
+    header = struct.pack("<HHH", 0, 1, len(sizes))
+    entry = struct.Struct("<BBBBHHII")
+    offset = len(header) + entry.size * len(sizes)
+    directory, images = bytearray(), bytearray()
+    for size in sizes:
+        png = (out / "menu" / f"icon-{size}.png").read_bytes()
+        directory.extend(entry.pack(size, size, 0, 0, 1, 32, len(png), offset + len(images)))
+        images.extend(png)
+    (out / "favicon.ico").write_bytes(header + directory + images)
 
 
 def drop_source_only(out: Path, html: str):
@@ -526,6 +542,7 @@ def main():
         "upgrade-insecure-requests",
     ])
     vq = lambda rel: f"{rel}?v={hashlib.sha256((out / rel).read_bytes()).hexdigest()[:10]}"
+    write_favicon(out)
     (out / "manifest.webmanifest").write_text(json.dumps({
         "name": "Ochrebound", "short_name": "Ochrebound", "start_url": "./", "display": "fullscreen", "orientation": "landscape",
         "background_color": "#120c09", "theme_color": "#f3e9dc", "description": "Walk the sunlit quarter of the Ochre Basin beneath the Giants.",
