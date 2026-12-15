@@ -176,7 +176,12 @@ namespace Ochrebound.Game.World
         {
             var f = new TownNight.Figure();
             bool seen = !calm && street > 0.5f && lampNow > 0.3f;
-            if (seen && h.Figures)
+            if (TitleWindow.Active)
+            {
+                if (seen && h.Figures && h.Lit && h.House.Window == "printer's window")
+                    f = TownNight.PressPass(TitleWindow.RoomAge, h.QuadHalf, h.Person);
+            }
+            else if (seen && h.Figures)
             {
                 float u = now - h.ChangeAt;
                 if (h.ChangeAt >= 0f)
@@ -208,6 +213,8 @@ namespace Ochrebound.Game.World
             var want = f.On ? new Vector4(f.X, f.Bob, 1f, 0f) : Vector4.zero;
             if (f.On && h.FigureSet.z < 0.5f) FiguresSeen++;
             h.Cover = f.On ? Mathf.Clamp01(1f - Mathf.Abs(f.X) / (h.QuadHalf + TownNight.HalfBody * h.Person)) * Mathf.Min(1f, 0.3f * h.Person / Mathf.Max(0.01f, h.OpeningW)) : 0f;
+            // Reserve the per-pane block during the first lit exposure.
+            if (figureBlock == null && TitleWindow.Active) figureBlock = new MaterialPropertyBlock();
             if ((want - h.FigureSet).sqrMagnitude < 1e-10f) return;
             h.FigureSet = want;
             figureBlock ??= new MaterialPropertyBlock();

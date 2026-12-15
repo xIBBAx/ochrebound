@@ -11,7 +11,11 @@ namespace Ochrebound.Game.Menu
         static TitleExposure exposure;
         static TitleClock clock;
         static readonly int FocusId = Shader.PropertyToID("_OchreTitleFocus");
-        static float focus;
+        static readonly int BreezeId = Shader.PropertyToID("_OchrePressWind");
+        static float focus, breeze;
+        public static float Paper => Active ? exposure.Paper : 1f;
+        public static float PageAge => Active ? exposure.Leaf : -1f;
+        public static float RoomAge => Active ? exposure.Window : -1f;
         public static bool Active { get; private set; }
         // The loader is opaque until InputGuard signals the fourth frame. Draw the unshifted
         // street under that paper first, so the outbound edge (including both grass passes)
@@ -29,6 +33,7 @@ namespace Ochrebound.Game.Menu
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         public static void Close()
         {
+            if (breeze != 0f) { breeze = 0f; Shader.SetGlobalFloat(BreezeId, 0f); }
             if (focus != 0f) Shader.SetGlobalFloat(FocusId, 0f);
             Active = Drifting = ScoreStarted = false;
             IdleSeconds = focus = 0f;
@@ -38,6 +43,7 @@ namespace Ochrebound.Game.Menu
 #if UNITY_WEBGL && !UNITY_EDITOR
         [System.Runtime.InteropServices.DllImport("__Internal")] static extern float OchreWindowRead(int field);
         [System.Runtime.InteropServices.DllImport("__Internal")] static extern void OchreWindowState(int state);
+        [System.Runtime.InteropServices.DllImport("__Internal")] static extern void OchreWindowPose(float offset, float rise, float beat);
         [System.Runtime.InteropServices.DllImport("__Internal")] static extern void OchreWindowFrame(float seconds, float offset, float rise);
 #endif
         public static void Open()
@@ -74,6 +80,9 @@ namespace Ochrebound.Game.Menu
             }
             float next = tier < 2 ? 0f : exposure.Veil;
             if (focus != next) { focus = next; Shader.SetGlobalFloat(FocusId, next); }
+            float gust = SettingsService.Current.WindMood == 0 ? 0f : Mathf.Max(0f, exposure.Breeze);
+            if (breeze != gust) { breeze = gust; Shader.SetGlobalFloat(BreezeId, gust); }
+            if (!moving && !Priming) OchreWindowPose(Offset, Rise, exposure.AttractTime);
             if (before != exposure.State) OchreWindowState((int)exposure.State);
             if (moving) OchreWindowFrame(phase, Offset, Rise);
 #endif

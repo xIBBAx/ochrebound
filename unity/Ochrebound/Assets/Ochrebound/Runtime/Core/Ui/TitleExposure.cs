@@ -44,6 +44,13 @@ namespace Ochrebound.Core.Ui
         public float Rise { get; private set; }
         public float Veil { get; private set; }
         public float Mist { get; private set; }
+        // Three visits in 39 seconds. Derive them from the same idle clock so
+        // focus loss and modal pages cannot leave a timer running off screen.
+        public float AttractTime { get; private set; }
+        public float Breeze => AttractTime >= 1f && AttractTime < 6f ? AttractTime - 1f : -1f;
+        public float Leaf => AttractTime >= 14f && AttractTime < 24f ? AttractTime - 14f : -1f;
+        public float Window => AttractTime >= 27f && AttractTime < 34f ? AttractTime - 27f : -1f;
+        public float Paper { get; private set; }
         float x, y, vx, vy, drift, pulse, driftRate, pulseRate;
         float startX, startY, startMist, speedX, speedY, speedMist;
 
@@ -70,6 +77,8 @@ namespace Ochrebound.Core.Ui
         public void Sample(TitleIntent intent, float dt, float idle, float entry, float px, float py, int tier, bool calm)
         {
             if (State == TitleState.Wander) return;
+            AttractTime = -1f;
+            Paper = 0f;
             if (State == TitleState.TransitionOut || intent == TitleIntent.Wander)
             {
                 if (State != TitleState.TransitionOut)
@@ -84,6 +93,7 @@ namespace Ochrebound.Core.Ui
                 // Integral of v0 * exp(-28t). The quintic envelope has zero slope at both ends.
                 float coast = (1f - (float)Math.Exp(-28f * Math.Max(0f, entry))) / 28f;
                 Veil = 1f - Ease(entry / 1.26f);
+                Paper = Ease((entry - (EntryTime - 0.35f)) / 0.35f);
                 Offset = (startX + speedX * coast) * Veil;
                 Rise = (startY + speedY * coast) * Veil;
                 Mist = (startMist + speedMist * coast) * Veil;
@@ -109,6 +119,7 @@ namespace Ochrebound.Core.Ui
                     Follow(ref y, ref vy, targetY, step, decay);
                 }
                 float age = Math.Max(0f, idle - AttractAt);
+                if (attract) AttractTime = age % 39f;
                 float arc = attract ? Ease(age / 5f) * weight : 0f;
                 float rate = attract ? 6.8f : 4.5f;
                 float wake = 1f - (float)Math.Exp(-rate * dt);

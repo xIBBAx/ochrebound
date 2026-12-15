@@ -1,0 +1,42 @@
+<svg id="jamb" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 780" preserveAspectRatio="none" aria-hidden="true" focusable="false">
+  <defs>
+    <linearGradient id="stone" x2="0" y2="1">
+      <stop stop-color="currentColor" stop-opacity=".61"/>
+      <stop offset=".27" stop-color="currentColor" stop-opacity=".34"/>
+      <stop offset=".73" stop-color="currentColor" stop-opacity=".22"/>
+      <stop offset="1" stop-color="currentColor" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="rake">
+      <stop stop-color="currentColor" stop-opacity=".54"/>
+      <stop offset=".25" stop-color="currentColor" stop-opacity=".18"/>
+      <stop offset=".78" stop-color="currentColor" stop-opacity=".05"/>
+      <stop offset="1" stop-color="currentColor" stop-opacity="0"/>
+    </linearGradient>
+    <path id="potter" d="M-11 0Q-5 -8 0 -1Q-5 3 -11 0M1 0Q8 -10 11 -5Q7 1 1 0M0 0Q3 5 -1 8Q-3 5 0 0"/>
+  </defs>
+  <path fill="url(#stone)" d="M-4 -12H382L373 29L350 29Q234 35 177 99Q122 157 113 230L113 302L110 304L112 387L109 396L111 515L107 530L104 762L-4 780Z"/>
+  <path fill="url(#rake)" d="M14 1H361L346 16Q187 29 126 143L106 185L93 204L88 325L58 327L-3 14Z"/>
+  <g fill="currentColor">
+    <path opacity=".23" d="M48 227Q66 88 204 33L229 30Q101 90 79 223L67 245Z"/>
+    <path opacity=".17" d="M67 249L68 230L82 196L96 198L94 206L119 201L118 215L109 219L110 229L104 235L106 246L84 247L81 250Z"/>
+    <path opacity=".31" d="M77 216L126 215L118 222L78 224ZM76 240L110 234L105 243L74 244Z"/>
+    <path opacity=".19" d="M84 210Q111 80 264 31L260 38Q122 87 96 209Z"/>
+    <path opacity=".28" d="M35 177L94 185L93 189L36 181ZM67 119L112 136L111 140L67 121ZM98 66L145 101L143 104L96 69ZM170 30L192 68L188 66L165 28ZM230 14L236 44L233 45L227 13Z"/>
+    <path opacity=".29" d="M85 245L105 244L102 302L97 305L102 309L101 372L99 390L97 432L91 440L89 314L85 304Z"/>
+    <path opacity=".12" d="M63 251L80 250L76 326L67 346ZM68 348L89 346L90 388L70 400ZM74 403L88 404L84 519L69 513Z"/>
+    <path opacity=".2" d="M66 308L109 304L110 310L70 313ZM73 389L108 388L112 393L81 392ZM66 473L103 467L103 471L72 475Z"/>
+    <path opacity=".20" d="M107 205C133 82 246 28 380 24L379 30Q158 43 113 203Z"/>
+    <path opacity=".12" d="M82 250L84 309L81 322L85 391L81 400L83 464L81 497L84 620L77 585L76 362Z"/>
+  </g>
+  <g fill="var(--rubric)" opacity=".58">
+    <use href="#potter" transform="translate(108 175) rotate(-67)"/>
+    <use href="#potter" transform="translate(120 150) rotate(-59)"/>
+    <use href="#potter" transform="translate(135 127) rotate(-50)"/>
+    <use href="#potter" transform="translate(151 108) rotate(-41)"/>
+    <use href="#potter" transform="translate(171 91) rotate(-37)"/>
+    <use href="#potter" transform="translate(194 75) rotate(-31)"/>
+    <use href="#potter" transform="translate(219 62) rotate(-26)"/>
+    <use href="#potter" transform="translate(243 53) rotate(-21)"/>
+  </g>
+  <path fill="url(#rake)" d="M0 -20H405L397 20L268 33L220 34L157 49L48 58Z"/>
+</svg>

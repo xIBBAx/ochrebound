@@ -36,20 +36,23 @@ def main():
     if "T.coolLaptopLabel(opt, detected().tier)" not in src:
         errs.append("webgl_living.html: Cool laptop row does not call T.coolLaptopLabel")
 
-    # 3. Chapter 1 visible locked/Soon tag + clickable (not HTML disabled) + Wander feedback
-    ch = re.search(r'<button[^>]*id="chapter"[^>]*>.*?</button>', src, re.S)
-    if not ch:
-        errs.append("webgl_living.html: missing #chapter button")
-    else:
+    # Chapter guidance stays operable for pointer and keyboard users.
+    def check_chapter(name, html):
+        ch = re.search(r'<button[^>]*id="chapter"[^>]*>.*?</button>', html, re.S)
+        if not ch:
+            errs.append(f"{name}: missing #chapter button")
+            return
         tag = ch.group(0)
-        if re.search(r'\bdisabled\b(?!=")', tag) and "aria-disabled" not in tag:
-            errs.append("webgl_living.html: #chapter still uses native disabled attribute")
-        if 'aria-disabled="true"' not in tag:
-            errs.append("webgl_living.html: #chapter missing aria-disabled='true'")
-        if ">Soon<" not in tag:
-            errs.append("webgl_living.html: #chapter missing visible 'Soon' tag")
+        if re.search(r'\sdisabled(?:[\s=>])', tag):
+            errs.append(f"{name}: #chapter still uses native disabled attribute")
+        if 'aria-disabled="true"' not in tag or 'aria-label="Story Chapters, in production"' not in tag:
+            errs.append(f"{name}: #chapter missing accessible state or availability")
+        if '<span class="soon" aria-hidden="true">In production</span>' not in tag or ">Soon<" in tag:
+            errs.append(f"{name}: #chapter missing visible 'In production' tag")
         if "Explore Wander" not in tag:
-            errs.append("webgl_living.html: #chapter missing Wander guidance message")
+            errs.append(f"{name}: #chapter missing Wander guidance message")
+
+    check_chapter("webgl_living.html", src)
 
     # 4. Single canonical menu.m4a in built dist (if dist exists)
     if dist.is_dir():
@@ -68,6 +71,16 @@ def main():
         if "ochreMenuMusicUrl" not in js_text:
             errs.append("dist site JS missing window.ochreMenuMusicUrl bridge")
         idx = (dist / "index.html").read_text(encoding="utf-8")
+        check_chapter("dist/index.html", idx)
+        if '<h1 id="mark"><svg' not in idx or 'id="inline"' not in idx:
+            errs.append("dist/index.html missing the engraved inline title")
+        for face in ("OchreboundDisplay", "OchreboundDisplay-Italic"):
+            url = f"menu/fonts/{face}.woff2"
+            if url not in idx or not (dist / url).is_file():
+                errs.append(f"dist missing opening typeface {face}")
+        sketch = dist / "menu/folio-sketch.webp"
+        if not sketch.is_file() or not 0 < sketch.stat().st_size <= 18000:
+            errs.append("dist missing opening drawing or exceeds 18 KB")
         if "painted 2.5D exploration game" not in idx:
             errs.append("dist/index.html missing unified genre label")
         if '"@type":"WebSite"' not in idx:

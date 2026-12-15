@@ -52,7 +52,7 @@ namespace Ochrebound.Game.World
         readonly List<Sheet> sheets = new List<Sheet>(6);
         readonly List<Halo> halos = new List<Halo>(48);
         readonly List<Object> owned = new List<Object>(8);
-        float density, dusk;
+        float density, dusk, extraSheets = 1f;
         int tier = 2, liveSheets;
         bool halosLooked;
         Material additive;
@@ -197,11 +197,16 @@ namespace Ochrebound.Game.World
                 if (cam != null) wind = Mathf.Clamp(WindService.At(new Vector2(cam.transform.position.x, cam.transform.position.y)).x * 0.05f, -0.06f, 0.06f);
                 if (GlobalWindField.Instance != null) wind *= GlobalWindField.Instance.EffectiveCalm;
             }
+            // At a 4K backing size keep one ground ribbon and the distant
+            // valley, then ease the remaining sheets back as play resumes.
+            bool wideTitle = TitleWindow.Active && (Screen.width >= 3600 || Screen.height >= 2100);
+            extraSheets = wideTitle ? 0f : Mathf.MoveTowards(extraSheets, 1f, dt / 0.55f);
             liveSheets = 0;
             for (int i = 0; i < sheets.Count; i++)
             {
                 var s = sheets[i];
                 float a = density * s.Alpha * (tier >= s.MinTier ? 1f : 0f) * (s.Street && parapet ? 0f : 1f);
+                if (s.Street && s.MinTier > 0) a *= extraSheets;
                 bool on = a > 0.002f;
                 if (on) liveSheets++;
                 if (on != s.On) { s.On = on; for (int k = 0; k < s.Srs.Length; k++) s.Srs[k].enabled = on; }

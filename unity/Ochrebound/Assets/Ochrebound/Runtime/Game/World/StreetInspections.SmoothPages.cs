@@ -242,9 +242,28 @@ namespace Ochrebound.Game.World
 
         /// <summary>Paper falls the way paper does: it glides side to side, steepest and quickest through the middle of each
         /// swing, turning edge-on and pitching up at each end before it slips back the other way, and the wind carries it.</summary>
+        bool pageInTitle;
+
         void TickFalling(float t, bool reduced, float calm, float dt)
         {
             if (falling == null) return;
+            if (TitleWindow.PageAge >= 0f && !reduced)
+            {
+                var eye = Camera.main;
+                if (eye != null)
+                {
+                    pageInTitle = true;
+                    SmoothPageDrift.InTitle(falling, eye, TitleWindow.PageAge);
+                    return;
+                }
+            }
+            if (pageInTitle)
+            {
+                pageInTitle = false;
+                falling.enabled = false;
+                falling.transform.localScale = Vector3.one;
+                falling.transform.localRotation = Quaternion.identity;
+            }
             bool quiet = reduced || MenuRoot.Blocking || (VistaOverlookZone.Instance != null && VistaOverlookZone.Instance.OnParapet);
             if (!falling.enabled)
             {
@@ -317,7 +336,13 @@ namespace Ochrebound.Game.World
             for (int i = 0; i < sheets.Count; i++)
             {
                 var sh = sheets[i];
+                // copy_lintel lies in the hero frame. Reveal the entire object,
+                // including its contact shadow, only in the last 350 ms.
+                float exposure = sh.Site.Id == "copy_lintel" ? TitleWindow.Paper : 1f;
+                paperTint.a = exposure;
                 sh.Paper.color = paperTint;
+                if (sh.Shadow.color.a != 0.26f * exposure)
+                    sh.Shadow.color = new Color(0.10f, 0.07f, 0.05f, 0.26f * exposure);
                 if (!sh.Placed)
                 {
                     if (ishia != null && Mathf.Abs(ishia.RenderPosition.x - sh.Site.X) < 14f) Lay(sh);
@@ -336,7 +361,7 @@ namespace Ochrebound.Game.World
                 {
                     float u = Mathf.Clamp01((t - sh.Site.CheckedAt) / PrintPress);
                     float e = 1f - (1f - u) * (1f - u);
-                    sh.Print.color = new Color(1f, 1f, 1f, 0.92f * e);
+                    sh.Print.color = new Color(1f, 1f, 1f, 0.92f * e * exposure);
                     float sc = Mathf.Lerp(1.38f, 1f, e);
                     sh.Print.transform.localScale = new Vector3(sc, sc, 1f);
                 }

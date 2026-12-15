@@ -24,6 +24,10 @@ mergeInto(LibraryManager.library, {
       default: return w.calm ? 1 : 0;
     }
   },
+  OchreWindowPose: function (offset, rise, beat) {
+    var w = window.ochreWindow;
+    if (w && w.active && w.pose) w.pose(offset, rise, beat);
+  },
   OchreWindowFrame: function (seconds, offset, rise) {
     var w = window.ochreWindow;
     if (w && w.active && w.draw) w.draw(seconds, offset, rise);

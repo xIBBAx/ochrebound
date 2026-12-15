@@ -263,6 +263,17 @@ namespace Ochrebound.Core.World
 
         // ---- small sums ------------------------------------------------------------------------------------------------
 
+        /// Orrin crosses the room between pulls of the press. Begin and end
+        /// beyond the pane, keeping the household's own lamp schedule intact.
+        public static Figure PressPass(float seconds, float quadHalf, float person)
+        {
+            if (seconds < 0f || person <= 0f) return default;
+            float edge = Edge(quadHalf, person);
+            float x = -edge + Speed * person * seconds;
+            if (x >= edge) return default;
+            return new Figure { On = true, X = x, Bob = Step(seconds, person) };
+        }
+
         static float Step(float u, float person) => 0.012f * person * (Math.Abs((float)Math.Sin(Math.PI * 1.8 * u)) - 0.5f);
         static float Lerp(float a, float b, float t) => a + (b - a) * t;
         static float Smooth(float x) { x = x < 0f ? 0f : x > 1f ? 1f : x; return x * x * (3f - 2f * x); }

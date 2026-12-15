@@ -160,6 +160,61 @@ namespace Ochrebound.Tests
             finally { UnityEngine.Object.DestroyImmediate(go); }
         }
 
+        [Test] public void ThreeSeparateVisitsUseTheIdleClockAndCancelOnInput()
+        {
+            Frame(idle: 24f);
+            Assert.AreEqual(1f, lens.Breeze);
+            Frame(idle: 37f);
+            Assert.AreEqual(1f, lens.Leaf);
+            Frame(idle: 50f);
+            Assert.AreEqual(1f, lens.Window);
+            Frame(idle: 63f);
+            Assert.AreEqual(1f, lens.Breeze);
+            for (int i = 0; i < 3900; ++i)
+            {
+                Frame(idle: 22f + i * 0.01f);
+                int beats = (lens.Breeze >= 0f ? 1 : 0) + (lens.Leaf >= 0f ? 1 : 0) + (lens.Window >= 0f ? 1 : 0);
+                Assert.LessOrEqual(beats, 1);
+            }
+            Frame();
+            Assert.Less(lens.AttractTime, 0f);
+        }
+
+        [Test] public void ModalsQuietAndEcoCannotSpendAnAttractBeat()
+        {
+            Frame(TitleIntent.Options, idle: 37f);
+            Assert.Less(lens.Leaf, 0f);
+            Frame(TitleIntent.Folio, idle: 50f);
+            Assert.Less(lens.Window, 0f);
+            Frame(idle: 24f, tier: 0);
+            Assert.Less(lens.Breeze, 0f);
+            Frame(idle: 37f, calm: true);
+            Assert.Less(lens.Leaf, 0f);
+        }
+
+        [Test] public void TheLintelArrivesOnlyOnceThePageHasLifted()
+        {
+            Frame(idle: 40f);
+            Assert.Zero(lens.Paper);
+            Frame(TitleIntent.Wander, entry: 1.15f);
+            Assert.AreEqual(0f, lens.Paper, 0.0001f);
+            Assert.Less(lens.Leaf, 0f);
+            Frame(TitleIntent.Wander, entry: 1.325f);
+            Assert.AreEqual(0.5f, lens.Paper, 0.0001f);
+            Frame(TitleIntent.Wander, entry: 1.5f);
+            Assert.AreEqual(1f, lens.Paper);
+        }
+
+        [Test] public void APrinterEntersFromBeyondTheWindowAndLeavesIt()
+        {
+            Assert.IsFalse(Core.World.TownNight.PressPass(-1f, 0.3f, 0.8f).On);
+            var before = Core.World.TownNight.PressPass(0f, 0.3f, 0.8f);
+            Assert.IsTrue(before.On);
+            Assert.Less(before.X, -0.3f);
+            Assert.Greater(Core.World.TownNight.PressPass(1.5f, 0.3f, 0.8f).X, before.X);
+            Assert.IsFalse(Core.World.TownNight.PressPass(5f, 0.3f, 0.8f).On);
+        }
+
         [Test] public void NoManagedBytesInIdleOrAttract()
         {
             for (int i = 0; i < 4000; ++i) Frame(idle: i / 60f);

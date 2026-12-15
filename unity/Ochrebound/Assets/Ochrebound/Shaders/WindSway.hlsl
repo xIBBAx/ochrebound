@@ -8,6 +8,7 @@
 //    on, 0). The players' wakes: _OchrePlayerPos = (Ishia xy, Kai xy), _OchrePlayerVel = their damped wake velocity
 //    (it springs back after they pass), so cloth and leaves part around a child walking by and settle again.
 float4 _OchreWind;
+float _OchrePressWind;   // seconds into the title's single travelling valley breeze
 float4 _OchreWindWorld;
 float4 _OchrePlayerPos, _OchrePlayerVel;
 TEXTURE2D(_OchreWindTex); SAMPLER(sampler_OchreWindTex);
@@ -42,6 +43,16 @@ float3 OchreWind(float3 positionOS, float2 uv)
     h = pow(h, max(0.5, _Bend));
     float t = _OchreWind.z * _Speed;
     float2 g = OchreGustAt(wp.x);
+    // The simulation and its wind texture stay held. Only the cloth already
+    // drawn in this pass moves. The far edge returns exactly to rest at 5 s.
+    if (_OchrePressWind > 0.0)
+    {
+        float arrival = 2.0 * saturate(wp.x / 14.0);
+        float age = saturate((_OchrePressWind - arrival) / 3.0);
+        float gust = 16.0 * age * age * (1.0 - age) * (1.0 - age);
+        g += float2(0.43, 0.08) * gust;
+        t += gust * (0.5 + 1.6 * age);
+    }
     float lean = g.x * (0.75 + 0.25 * sin(t * 0.7 + wp.x * 0.45));                 // the gust where this sprite stands
     float flutter = _Flutter * (sin(t * 3.1 + wp.x * 2.3 + uv.x * 5.0) * 0.6 + sin(t * 5.3 + wp.x * 4.1) * 0.4);
     float dir = (_OchreWind.y == 0 ? 1.0 : _OchreWind.y);

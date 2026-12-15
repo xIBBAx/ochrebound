@@ -389,6 +389,9 @@ def main():
         here = Path(__file__).resolve().parent
         tpl = tpl.replace("/*TITLE_CSS*/", (here / "title.css").read_text())
         tpl = tpl.replace("/*TITLE_JS*/", (here / "title.js").read_text())
+        tpl = tpl.replace("/*TITLE_GRID*/", (here / "title-grid.js").read_text())
+        tpl = tpl.replace("<!--PRESSHOUSE_WORDMARK-->", (here / "menu/wordmark.svg").read_text())
+        tpl = tpl.replace("<!--PRESSHOUSE_JAMB-->", (here / "presshouse-jamb.svg").read_text())
     film = poster = None
     if a.film and Path(a.film).exists():
         if Path(a.film).stat().st_size > 25 * 1024 * 1024:
@@ -430,10 +433,6 @@ def main():
         src_dir = Path(__file__).resolve().parent / sub
         if src_dir.is_dir():
             shutil.copytree(src_dir, out / sub, dirs_exist_ok=True)
-    if a.template == "webgl_living.html":
-        for face in ("sans", "mono"):
-            font = f"ibm-plex-{face}-latin-400-normal.woff2"
-            shutil.copy2(here.parents[1] / "docs/brand/fonts" / font, out / "menu/fonts" / font)
     # the first visit's download, as the title says it (11 Dec 2026): the data parts as sent, the engine's code and framework
     # as the edge compresses them (brotli, measured here), and the giants' films the page holds before the street starts
     import brotli
@@ -450,6 +449,19 @@ def main():
     with _Image.open(out / "menu" / "folio.webp") as _f:
         for w in (1280, 1920):
             _f.convert("RGB").resize((w, round(_f.height * w / _f.width)), _Image.LANCZOS).save(out / "menu" / f"folio-{w}.webp", "WEBP", quality=84, method=6)
+    if a.template == "webgl_living.html":
+        # Reuse the existing engraved plate. Keep the opening impression small
+        # even when the drawing changes. The large versions remain for the film.
+        import subprocess
+        drawing = out / "menu/folio-sketch.webp"
+        for quality in (12, 10, 8, 6, 4):
+            subprocess.run(["ffmpeg", "-nostdin", "-loglevel", "error", "-y", "-i", str(out / "menu/folio-1280.webp"),
+                            "-vf", "scale=850:-2", "-map_metadata", "-1", "-frames:v", "1", "-c:v", "libwebp",
+                            "-compression_level", "6", "-q:v", str(quality), str(drawing)], check=True)
+            if drawing.stat().st_size <= 18000:
+                break
+        else:
+            raise SystemExit("Opening drawing exceeds 18 KB")
     site = a.site_url if a.site_url.endswith("/") else a.site_url + "/"
     html = (tpl.replace("/*MANIFEST*/null", json.dumps(manifest)).replace("/*FILM*/null", json.dumps(film)).replace("/*POSTER*/null", json.dumps(poster))
                .replace("/*GIANTS*/null", json.dumps(giants)).replace("/*AMBIENCE*/null", json.dumps(ambience or None)).replace("/*HOMEFILMS*/null", json.dumps(home_films)).replace("/*NIGHTFILMS*/null", json.dumps(night_films)).replace("/*MUSIC*/null", json.dumps(music)).replace("/*MENUMUSIC*/null", json.dumps(menu_music))

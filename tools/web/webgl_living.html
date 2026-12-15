@@ -46,13 +46,12 @@
 <link rel="icon" href="menu/icon-32.png" sizes="32x32" type="image/png">
 <link rel="icon" href="menu/icon-16.png" sizes="16x16" type="image/png">
 <link rel="apple-touch-icon" href="menu/apple-touch-icon.png" sizes="180x180">
-<link rel="preload" as="font" type="font/woff2" href="menu/fonts/cormorant-600.woff2" crossorigin>
-<link rel="preload" as="font" type="font/woff2" href="menu/fonts/cormorant-600i.woff2" crossorigin>
-<link rel="preload" as="image" href="menu/wordmark.svg">
+<link rel="preload" as="font" type="font/woff2" href="menu/fonts/OchreboundDisplay.woff2" crossorigin>
+<link rel="preload" as="font" type="font/woff2" href="menu/fonts/OchreboundDisplay-Italic.woff2" crossorigin>
+<link rel="preload" as="image" href="menu/folio-sketch.webp" media="(hover:hover)" fetchpriority="high">
 <script src="menu/tiers.js"></script>
 <style>
-  /* Ochrebound's own type, served from this site (owner, 28 Nov 2026: no system or stock fallback ever shows): the page
-     holds its text until the face is here (block), and the face is preloaded, so a slow visit waits a moment, then reads */
+  /* Original display cuts for the title. The existing books keep their own text faces. */
   @font-face { font-family: "Cormorant Garamond"; font-weight: 600; font-style: normal; font-display: block; src: url(menu/fonts/cormorant-600.woff2) format("woff2"); }
   @font-face { font-family: "Cormorant Garamond"; font-weight: 600; font-style: italic; font-display: block; src: url(menu/fonts/cormorant-600i.woff2) format("woff2"); }
   :root { --paper: #f3e9dc; --iron: #2a1b12; --walnut: #583f30; --rubric: #9a3b22; --night: #120c09; --gold: #f3c77a; --vellum: #f3e9dc;
@@ -458,27 +457,39 @@
   try { calm = mq("(prefers-reduced-motion: reduce)"); var o = JSON.parse(localStorage.getItem("ochre.options") || "null"); if (o && o.reduced_motion) calm = true; }
   catch (e) { console.info("Ochrebound: the first frame could not read the stored Reduced Motion (" + e + "); the system's setting decides"); }
   if (calm) f.setAttribute("data-calm", "");
+  if (o && o.schema_version === 2 && (o.sun_hour === 4 || o.sun_hour === 3))
+    document.documentElement.setAttribute("data-indigo", "");
 })();</script>
 <div class="layer" id="game"><canvas id="cv" tabindex="-1" aria-label="Ochrebound"></canvas></div>
 <div class="layer" id="title" data-state="Boot" aria-busy="true">
+  <script>/*TITLE_GRID*/</script>
   <div id="underdrawing" aria-hidden="true"></div>
-  <div id="scrim" aria-hidden="true"></div>
+  <div id="scrim" aria-hidden="true"><i></i></div>
+  <!--PRESSHOUSE_JAMB-->
   <div id="air" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
   <div id="words">
-    <div id="printer" aria-hidden="true"><i></i></div>
-    <h1 id="mark"><span class="vh">Ochrebound</span></h1>
-    <div id="arrival" aria-hidden="true"><span>Opening the Old Quarter</span><span id="received"></span></div>
+    <svg id="printer" aria-hidden="true" viewBox="0 0 64 60" focusable="false">
+      <path class="sundial" d="M5 34C5 2 54 1 54 34L5 34M5 37L54 37L52 42L7 42ZM9 45H50L46 49H13ZM17 52H42Q31 60 17 52"/>
+      <path class="crescent" d="M36 6C13 23 32 51 55 37C49 63 8 62 5 34Q4 8 36 6Z"/>
+      <use href="#kiln" class="flight" transform="translate(21 -3) scale(.69)"/>
+    </svg>
+    <h1 id="mark"><!--PRESSHOUSE_WORDMARK--><span class="vh">Ochrebound</span></h1>
+    <div id="arrival" aria-hidden="true"><span>Opening the Old Quarter</span><span class="vh" id="received"></span></div>
     <div id="thread" role="progressbar" aria-label="Opening the Old Quarter" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i></i></div>
-    <p id="creed"><span>The Old Quarter</span><i></i><span id="hour"></span></p>
+    <p id="creed"><span>The Old Quarter</span><i aria-hidden="true"></i><span id="hour"></span></p>
+    <p id="epigraph">To the world, for the world.</p>
+    <svg id="marginal" aria-hidden="true" focusable="false" viewBox="0 0 64 64">
+      <path id="kiln" d="M1 7C17 9 26 14 35 23Q42 18 46 24L57 26L46 30C47 41 56 46 63 52Q42 49 32 37L17 47L22 38L6 41L23 31Q16 18 1 7Z"/>
+    </svg>
     <nav id="menu" aria-label="Main menu" inert>
       <button class="word" id="wander" type="button"><span class="w">Wander</span></button>
-      <button class="word locked" id="chapter" type="button" aria-disabled="true" aria-label="Story Chapters, in production" data-note="Chapter 1 is in production. Explore Wander now."><span class="w">Story Chapters</span><span class="soon" aria-hidden="true">Soon</span></button>
+      <button class="word locked" id="chapter" type="button" aria-disabled="true" aria-label="Story Chapters, in production" data-note="Explore Wander now."><span class="w">Story Chapters</span><span class="soon" aria-hidden="true">In production</span></button>
       <button class="word" id="sound" type="button"><span class="w">Sound Folio</span></button>
       <button class="word" id="opts" type="button"><span class="w">Options</span></button>
     </nav>
     <p id="note" aria-live="polite"></p>
   </div>
-  <nav id="foot-l" class="imprints" aria-label="About Ochrebound" inert>
+  <nav id="foot-l" class="colophon" aria-label="About Ochrebound" inert>
     <button class="opening" type="button" id="opening">Opening film</button>
     <a href="https://www.youtube.com/shorts/8ICOtczxOjc" target="_blank" rel="noopener" data-print="trailer"><span>Trailer</span></a>
     <a href="https://ibrahimsultan.com/ochrebound" target="_blank" rel="noopener" aria-label="About the game" data-print="about"><span>About</span></a>
@@ -486,7 +497,10 @@
     <a href="https://docs.ochrebound.ibrahimsultan.com/" target="_blank" rel="noopener" data-print="guide"><span>Field Guide</span></a>
     <span id="impression"></span>
   </nav>
-  <div id="nib" aria-hidden="true"></div>
+  <svg id="nib" viewBox="0 0 23 27" aria-hidden="true" focusable="false">
+    <path fill="#2a1b12" stroke="#f3e9dc" stroke-width="1.2" d="M1 1L21 12L14 15L10 25Z"/>
+    <path class="core" d="M5 6L17 12L12 13L10 19L4 5L10 12L12 11Z"/>
+  </svg>
 </div>
 <div class="layer gone" id="ledger" hidden>
   <section class="sheet" role="dialog" aria-modal="true" aria-labelledby="ledger-h">
@@ -1160,11 +1174,12 @@
             chunks.push(buf); partGot = buf.length; got += buf.length; progress();
           }
           const blob = new Blob(chunks);
-          // Publish a completed part only after its cache transaction settles. Concurrent
-          // downloads and streaming compilation continue while this part is written.
           if (cache) {
-            try { await cache.put(url, new Response(blob)); }
-            catch (e) { console.warn("Ochrebound: storage refused " + url + " (it will download again next visit): " + e); }
+            const stored = cache.put(url, new Response(blob)).catch(e =>
+              console.warn("Ochrebound: storage refused " + url + " (it will download again next visit): " + e));
+            // A network compile already owns its own stream. The optional cache write
+            // need not hold up the module. Keep back pressure on the large data parts.
+            if (!onStream) await stored;
           }
           return blob;
         } catch (e) {
@@ -1368,7 +1383,28 @@
           console.warn("Ochrebound: streaming WebAssembly compile fell back to buffered compile: " + e);
         }
       }
-      if (!mod) mod = await WebAssembly.compile(await wasmBlob.arrayBuffer());
+      if (!mod) {
+        let bytes;
+        try { bytes = await wasmBlob.arrayBuffer(); }
+        catch (e) {
+          // A browser may discard a disk-backed Blob between assembly and reading.
+          // Retry just this file once, outside Blob storage. Reject truncated parts.
+          if (e.name !== "NotReadableError") throw e;
+          console.warn("Ochrebound: unreadable code storage, reloading code into memory", e);
+          bytes = new Uint8Array(M.codeUrl.size);
+          let at = 0;
+          for (const p of parts) {
+            const res = await fetch(p.url, { cache: "reload", priority: "high" });
+            if (!res.ok) throw new Error(p.url + ": " + res.status);
+            const chunk = new Uint8Array(await res.arrayBuffer());
+            if (chunk.length !== p.size) throw new Error(p.url + ": unexpected code length");
+            bytes.set(chunk, at);
+            at += chunk.length;
+          }
+          if (at !== bytes.length) throw new Error("Incomplete engine code");
+        }
+        mod = await WebAssembly.compile(bytes);
+      }
       mark("code-compiled");
       return mod;
     })();
@@ -1786,11 +1822,11 @@
   function showLockedChapter() {
     clearLockedNote();
     choose("title", lists.title().indexOf($("chapter")), false);
-    notes.title.textContent = $("chapter").dataset.note || "Chapter 1 is in production. Explore Wander now.";
+    notes.title.textContent = $("chapter").dataset.note || "Explore Wander now.";
     notes.title.classList.add("callout");
     lockedNoteTimer = setTimeout(() => { lockedNoteTimer = 0; notes.title.classList.remove("callout"); }, 4500);
   }
-  function choose(p, i, explain = true) { const w = lists[p](); sel[p] = Math.max(0, Math.min(w.length - 1, i)); w.forEach((b, k) => b.classList.toggle("on", k === sel[p])); if (p === "title" && explain) clearLockedNote(); if (explain || !lockedNoteTimer) notes[p].textContent = explain && w[sel[p]] ? (w[sel[p]].dataset.note || "") : ""; }
+  function choose(p, i, explain = true) { const w = lists[p](); sel[p] = Math.max(0, Math.min(w.length - 1, i)); w.forEach((b, k) => b.classList.toggle("on", k === sel[p])); if (p === "title") { selectMargin(w[sel[p]]); if (explain) clearLockedNote(); } if (explain || !lockedNoteTimer) notes[p].textContent = explain && w[sel[p]] ? (w[sel[p]].dataset.note || "") : ""; }
   const lsGet = (k) => { try { return localStorage.getItem(k); } catch (e) { return null; } };
   const lsSet = (k, v) => { try { localStorage.setItem(k, v); } catch (e) { console.info("Ochrebound: " + k + " not kept (" + e + ")"); } };
   lists.title().forEach((b) => {
@@ -1814,8 +1850,8 @@
   $("chapter").addEventListener("pointerleave", () => { if (hoverOk() && !lockedNoteTimer) notes.title.textContent = ""; });
   $("chapter").addEventListener("focus", () => { if (!lockedNoteTimer) notes.title.textContent = $("chapter").dataset.note || ""; });
   $("chapter").addEventListener("blur", () => { if (!lockedNoteTimer) notes.title.textContent = ""; });
-  choose("title", 0, false);
   /*TITLE_JS*/
+  choose("title", 0, false);
   $("wander").addEventListener("click", () => {
     if (busy) return;
     strike(true);

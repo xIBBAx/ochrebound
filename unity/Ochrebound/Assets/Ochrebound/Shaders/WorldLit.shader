@@ -151,6 +151,9 @@ Shader "Ochrebound/WorldLit"
                 // taken out (the gaps glowed a pale day-blue in a moonlit tree, round 6): the night sky shows through instead
                 if (nightW > 0.0)
                     main = lerp(main, color * SAMPLE_TEXTURE2D_GRAD(_NightTex, sampler_NightTex, nightUv, dUVdx * nightScale, dUVdy * nightScale), nightW);
+                // Same coverage rule as CombinedShapeLightShared. Empty parts of a
+                // night cut need neither the local light estimate nor its normal.
+                if (main.a == 0.0) discard;
                 main.rgb = lerp(main.rgb, paint * color.rgb, paintMix);
                 // night delit (M2, 9 Dec 2026): the plates were painted in the afternoon, so under the moon their sunlit
                 // patches (a wall's lit face, a sun-struck sill) still glowed brighter and warmer than the stone beside them,
@@ -265,15 +268,18 @@ Shader "Ochrebound/WorldLit"
                 const float pxM = max(length(ddx(input.worldXY.xy)), 1e-6);           // world metres per screen pixel
                 const half maskFront = SAMPLE_TEXTURE2D_GRAD(_MaskTex, sampler_MaskTex, uv0, tUVdx, tUVdy).r;
                 const half maskEdge = fwidth(maskFront);                              // a painted cast shadow's edge
+                // This is the opaque inner margin, never the feathered edge. The
+                // window restores relief while the page still covers the stone.
+                const bool covered = _OchreTitleFocus > 0.5 && input.positionCS.x < _ScreenParams.x * 0.18;
                 float2 warp = 0;
-                if (_Warp > 0.0)
+                if (!covered && _Warp > 0.0)
                 {
                     float2 q = (uv0 - _WarpRect.xy) / max(_WarpRect.zw - _WarpRect.xy, 1e-5);
                     float edge = smoothstep(0.0, 0.25, q.x) * smoothstep(1.0, 0.75, q.x) * smoothstep(0.0, 0.2, q.y) * smoothstep(1.0, 0.55, q.y);
                     warp += HeatOffset(q, _OchreCloud.w) * _Warp * edge * (0.55 + 0.45 * q.y);
                 }
                 // Localized Voronoi convective heat shimmer rising strictly above Forge & Oven hearths (auto-off on Eco / Reduced Motion)
-                if (_OchreHeatScale > 0.01 && _ParallaxF.z < 0.25)
+                if (!covered && _OchreHeatScale > 0.01 && _ParallaxF.z < 0.25)
                 {
                     float2 wp = input.worldXY.xy;
                     float2 q0 = (wp - _OchreHeat0.xy) / max(_OchreHeat0.zw, 0.01);
@@ -306,53 +312,54 @@ Shader "Ochrebound/WorldLit"
                 c = (c - 0.5 * nk) * _Contrast + 0.5 * nk + _Lift * nk;
                 c *= _Brightness;
                 c = OchreNightVision(c, input.lightingUV);
-                // Shader-local architectural stone relief (height-derived normal/roughness from painted diffuse, zero RT pre-pass).
-                // Textured limestone, carved lintels & cobbles catch grazing sun and nearby hearth light while smooth plaster stays matte.
-                if (_OchreReliefScale > 0.01 && _ParallaxF.z < 0.42 && lit.a > 0.15 && rel.moved < 0.5)
+                // A single cross in the paint supplies both the raking stone light
+                // and the moon rim. The upper tap carries its own silhouette alpha.
+                const bool relief = _OchreReliefScale > 0.01 && _ParallaxF.z < 0.42 && lit.a > 0.15;
+                const bool moon = _OchreNight > 0.001 && _ParallaxF.z < 0.45 && lit.a > 0.20;
+                if (!covered && rel.moved < 0.5 && (relief || moon))
                 {
-                    float2 stepUv = max(float2(length(dUVdx), length(dUVdy)) * 1.4, float2(1e-4, 1e-4));
-                    half hL = dot(SAMPLE_TEXTURE2D_GRAD(_MainTex, sampler_MainTex, uv - float2(stepUv.x, 0), tUVdx, tUVdy).rgb, half3(0.299, 0.587, 0.114));
-                    half hR = dot(SAMPLE_TEXTURE2D_GRAD(_MainTex, sampler_MainTex, uv + float2(stepUv.x, 0), tUVdx, tUVdy).rgb, half3(0.299, 0.587, 0.114));
-                    half hD = dot(SAMPLE_TEXTURE2D_GRAD(_MainTex, sampler_MainTex, uv - float2(0, stepUv.y), tUVdx, tUVdy).rgb, half3(0.299, 0.587, 0.114));
-                    half hU = dot(SAMPLE_TEXTURE2D_GRAD(_MainTex, sampler_MainTex, uv + float2(0, stepUv.y), tUVdx, tUVdy).rgb, half3(0.299, 0.587, 0.114));
-                    float2 grad = float2(hL - hR, hD - hU);
-                    // matte smooth plaster -> 0, carved stone/cobbles -> 1; a painted cast shadow's edge is light, not stone
-                    half stoneRough = smoothstep(0.014, 0.095, length(grad)) * saturate(1.0 - maskEdge * 24.0);
-                    stoneRough *= 1.0 - nightW * nightInner;     // its heights are the day paint's: a cut gap's edge would take a rim
-                    float3 n = normalize(float3(grad * 3.1, 1.0));
-                    half maskSun = maskFront;
-                    float2 sDir = OchreSafeNormalize(_OchreSunDir.xy, float2(0.0, 1.0));
-                    half graze = lerp(0.55, 1.35, saturate(1.0 - _OchreSunDir.y * 0.95));
-                    half sunRelief = dot(n.xy, sDir) * maskSun * stoneRough * graze * _OchreReliefScale * (1.0 - _ParallaxF.z * 2.0);
-                    half midPin = 4.0 * saturate(l) * (1.0 - saturate(l));          // pinned in mid-tones so highlights never clip & darks never crush
-                    half3 daySunTint = lerp(half3(1.0, 0.92, 0.80), saturate(_OchreSunColor.rgb * 1.45 + 0.25), 0.65);
-                    half3 sunTint = lerp(daySunTint, half3(0.68, 0.80, 1.04), _OchreNight);
-                    c += sunTint * (sunRelief * lerp(0.085, 0.135, _OchreNight) * midPin);
-                    // Nearby Door / Forge / Oven hearths raking across carved stone arches and cobbles
-                    float2 wp = input.worldXY.xy;
-                    half3 hAccum = 0;
-                    float2 d0 = wp - _OchreHearth0.xy; float a0 = _OchreHearth0.z > 0.01 ? smoothstep(_OchreHearth0.z, 0.25, length(d0)) * _OchreHearth0.w : 0.0;
-                    hAccum += _OchreHearthCol0.rgb * (max(0.0, dot(n.xy, OchreSafeNormalize(-d0, float2(0.0, 1.0))) + 0.18) * a0);
-                    float2 d1 = wp - _OchreHearth1.xy; float a1 = _OchreHearth1.z > 0.01 ? smoothstep(_OchreHearth1.z, 0.25, length(d1)) * _OchreHearth1.w : 0.0;
-                    hAccum += _OchreHearthCol1.rgb * (max(0.0, dot(n.xy, OchreSafeNormalize(-d1, float2(0.0, 1.0))) + 0.18) * a1);
-                    float2 d2 = wp - _OchreHearth2.xy; float a2 = _OchreHearth2.z > 0.01 ? smoothstep(_OchreHearth2.z, 0.25, length(d2)) * _OchreHearth2.w : 0.0;
-                    hAccum += _OchreHearthCol2.rgb * (max(0.0, dot(n.xy, OchreSafeNormalize(-d2, float2(0.0, 1.0))) + 0.18) * a2);
-                    c += hAccum * (stoneRough * _OchreReliefScale * 0.11 * midPin);
-                }
-                // Luminous silver-blue moonlight top-rim readability across stone coping, terracotta roof ridges, olive/fig leaves,
-                // and masonry (runs cleanly on EVERY tier including Eco; strictly 0 by day).
-                if (_OchreNight > 0.001 && _ParallaxF.z < 0.45 && lit.a > 0.20 && rel.moved < 0.5)
-                {
-                    float2 mStep = max(float2(length(dUVdx), length(dUVdy)) * 1.5, float2(1.5e-4, 1.5e-4));
-                    half hUp = dot(SAMPLE_TEXTURE2D_GRAD(_MainTex, sampler_MainTex, uv + float2(0, mStep.y), tUVdx, tUVdy).rgb, half3(0.299, 0.587, 0.114));
-                    half hDn = dot(SAMPLE_TEXTURE2D_GRAD(_MainTex, sampler_MainTex, uv - float2(0, mStep.y), tUVdx, tUVdy).rgb, half3(0.299, 0.587, 0.114));
-                    half hRt = dot(SAMPLE_TEXTURE2D_GRAD(_MainTex, sampler_MainTex, uv + float2(mStep.x, 0), tUVdx, tUVdy).rgb, half3(0.299, 0.587, 0.114));
-                    half aUp = SAMPLE_TEXTURE2D_GRAD(_MainTex, sampler_MainTex, uv + float2(0, mStep.y * 1.8), tUVdx, tUVdy).a;
-                    // Catch upward-facing ledges, roof ridges, foliage crowns, and stone coping toward the high-right moon
-                    half topEdge = saturate((hDn - hUp) * 2.6 + (hDn - hRt) * 0.8) * smoothstep(0.10, 0.65, l);
-                    half silTop = saturate(lit.a - aUp) * (1.0 - nightW * nightInner);
-                    half moonRim = saturate(topEdge * 0.72 + silTop * 0.65) * (1.0 - _ParallaxF.z * 1.5);
-                    c += half3(0.56, 0.68, 0.94) * (moonRim * 0.16 * _OchreNight);
+                    const half3 weights = half3(0.299, 0.587, 0.114);
+                    const float2 du = float2(length(dUVdx), length(dUVdy));
+                    const float2 stepUv = moon ? max(du * 1.5, 0.00015) : max(du * 1.4, 0.0001);
+                    half hL = dot(SAMPLE_TEXTURE2D_GRAD(_MainTex, sampler_MainTex, uv - float2(stepUv.x, 0), tUVdx, tUVdy).rgb, weights);
+                    half hR = dot(SAMPLE_TEXTURE2D_GRAD(_MainTex, sampler_MainTex, uv + float2(stepUv.x, 0), tUVdx, tUVdy).rgb, weights);
+                    half hD = dot(SAMPLE_TEXTURE2D_GRAD(_MainTex, sampler_MainTex, uv - float2(0, stepUv.y), tUVdx, tUVdy).rgb, weights);
+                    half4 up = SAMPLE_TEXTURE2D_GRAD(_MainTex, sampler_MainTex, uv + float2(0, stepUv.y), tUVdx, tUVdy);
+                    half hU = dot(up.rgb, weights);
+                    if (relief)
+                    {
+                        float2 grad = float2(hL - hR, hD - hU);
+                        // matte smooth plaster -> 0, carved stone/cobbles -> 1; a painted cast shadow's edge is light, not stone
+                        half stoneRough = smoothstep(0.014, 0.095, length(grad)) * saturate(1.0 - maskEdge * 24.0);
+                        stoneRough *= 1.0 - nightW * nightInner;     // its heights are the day paint's: a cut gap's edge would take a rim
+                        float3 n = normalize(float3(grad * 3.1, 1.0));
+                        half maskSun = maskFront;
+                        float2 sDir = OchreSafeNormalize(_OchreSunDir.xy, float2(0.0, 1.0));
+                        half graze = lerp(0.55, 1.35, saturate(1.0 - _OchreSunDir.y * 0.95));
+                        half sunRelief = dot(n.xy, sDir) * maskSun * stoneRough * graze * _OchreReliefScale * (1.0 - _ParallaxF.z * 2.0);
+                        half midPin = 4.0 * saturate(l) * (1.0 - saturate(l));          // pinned in mid-tones so highlights never clip & darks never crush
+                        half3 daySunTint = lerp(half3(1.0, 0.92, 0.80), saturate(_OchreSunColor.rgb * 1.45 + 0.25), 0.65);
+                        half3 sunTint = lerp(daySunTint, half3(0.68, 0.80, 1.04), _OchreNight);
+                        c += sunTint * (sunRelief * lerp(0.085, 0.135, _OchreNight) * midPin);
+                        // Nearby Door / Forge / Oven hearths raking across carved stone arches and cobbles
+                        float2 wp = input.worldXY.xy;
+                        half3 hAccum = 0;
+                        float2 d0 = wp - _OchreHearth0.xy; float a0 = _OchreHearth0.z > 0.01 ? smoothstep(_OchreHearth0.z, 0.25, length(d0)) * _OchreHearth0.w : 0.0;
+                        hAccum += _OchreHearthCol0.rgb * (max(0.0, dot(n.xy, OchreSafeNormalize(-d0, float2(0.0, 1.0))) + 0.18) * a0);
+                        float2 d1 = wp - _OchreHearth1.xy; float a1 = _OchreHearth1.z > 0.01 ? smoothstep(_OchreHearth1.z, 0.25, length(d1)) * _OchreHearth1.w : 0.0;
+                        hAccum += _OchreHearthCol1.rgb * (max(0.0, dot(n.xy, OchreSafeNormalize(-d1, float2(0.0, 1.0))) + 0.18) * a1);
+                        float2 d2 = wp - _OchreHearth2.xy; float a2 = _OchreHearth2.z > 0.01 ? smoothstep(_OchreHearth2.z, 0.25, length(d2)) * _OchreHearth2.w : 0.0;
+                        hAccum += _OchreHearthCol2.rgb * (max(0.0, dot(n.xy, OchreSafeNormalize(-d2, float2(0.0, 1.0))) + 0.18) * a2);
+                        c += hAccum * (stoneRough * _OchreReliefScale * 0.11 * midPin);
+                    }
+                    if (moon)
+                    {
+                        // Catch upward-facing ledges, roof ridges, foliage crowns, and stone coping toward the high-right moon
+                        half topEdge = saturate((hD - hU) * 2.6 + (hD - hR) * 0.8) * smoothstep(0.10, 0.65, l);
+                        half silTop = saturate(lit.a - up.a) * (1.0 - nightW * nightInner);
+                        half moonRim = saturate(topEdge * 0.72 + silTop * 0.65) * (1.0 - _ParallaxF.z * 1.5);
+                        c += half3(0.56, 0.68, 0.94) * (moonRim * 0.16 * _OchreNight);
+                    }
                 }
                 // the hour's air; at night the luminous Prussian-indigo to periwinkle-violet valley air (NightAir.hlsl),
                 // matching Midnight Watch Over the Aqueduct (0 by day: exact identity)
@@ -368,6 +375,9 @@ Shader "Ochrebound/WorldLit"
                 }
                 half3 hazeCol = lerp(_HazeColor.rgb, airCol, _OchreHazeShift);
                 c = lerp(c, hazeCol, _Haze);
+                // Dry ochre air by day, a cooler wash across the distant piers at night.
+                half distanceWash = 0.06 * _OchreTitleFocus * smoothstep(0.60, 0.88, _ParallaxF.x);
+                c = lerp(c, lerp(half3(0.95, 0.87, 0.76), half3(0.26, 0.35, 0.55), _OchreNight), distanceWash);
                 // At night, distant layers sit gracefully in luminous periwinkle-indigo nocturnal air so the moonlit
                 // mountains, aqueduct piers, and mid-town hillside stay crystal-clear and richly separated in depth
                 // (never crushed into muddy dark navy).

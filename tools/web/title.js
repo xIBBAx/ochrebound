@@ -4,20 +4,18 @@
   const pane = window.ochreWindow = {
     active: false, intent: 0, x: .5, y: .5, last: 0, entry: 0, calm: false, keyed: false, asleep: document.hidden,
     changed(state) { title.dataset.state = phases[state]; },
-    draw: drawEntry
+    draw: drawEntry, pose: drawJamb, beat:-1
   };
   const filmSkipped = () => lsGet("ochre.film") !== "play";
-  const printInfo = document.createTextNode("");
-  $("impression").prepend(printInfo);
   function titleSettings() {
     const tier = activeTier();
-    title.classList.toggle("night", opt.sun_hour === 4);
+    const light = window.ochreFolio.tint(opt);
     pane.calm = calmNow() || tier === 0;
     title.classList.toggle("quiet", pane.calm);
     title.classList.toggle("cool", tier === 1);
     $("hour").textContent = opt.hour_clock ? "Local time" :
-      ["Golden afternoon", "Early morning", "Amber dusk", "Silver overcast", "Night"][opt.sun_hour || 0];
-    printInfo.data = T.LABEL[tier] + "  ·  Build " + M.build.slice(0, 7);
+      ["Golden afternoon", "Early morning", "Amber dusk", "Silver overcast", "Night of the Basin"][light];
+    $("machine").title = T.LABEL[tier] + " · Build " + M.build.slice(0, 7);
   }
 
   // Grid is computed only at layout boundaries. Never round a transformed element on every frame.
@@ -39,21 +37,43 @@
   }
   if (window.ResizeObserver) new ResizeObserver(canvasBox).observe(cv);
   else window.addEventListener("resize", canvasBox);
-  const grid = v => Math.round(v / 4) * 4;
+  const marginal = $("marginal"), jamb = $("jamb");
+  const rowsOnPaper = Array.from($("menu").querySelectorAll(".word"));
+  let choice = 0, rowStep = 0, pos = 0, targetY = 0, velocity = 0, spring = 0, lastTick = 0;
+  function positionMargin() {
+    marginal.style.transform = "translate3d(0," + pos + "px,0)";
+  }
+  function springStep(now) {
+    const dt = Math.max(0, Math.min(.033333, (now - lastTick) / 1000));
+    const omega = 2 * Math.PI * 2.4, fall = Math.exp(-omega * dt);
+    const rest = pos - targetY, gain = velocity + omega * rest;
+    pos = targetY + (rest + gain * dt) * fall;
+    velocity = (velocity - omega * gain * dt) * fall;
+    lastTick = now;
+    if (pane.calm || (Math.abs(pos - targetY) < .025 && Math.abs(velocity) < .25)) {
+      spring = velocity = 0;
+      pos = targetY;
+    } else spring = requestAnimationFrame(springStep);
+    positionMargin();
+  }
+  function selectMargin(button) {
+    const row = rowsOnPaper.indexOf(button);
+    if (row < 0) return;
+    choice = row;
+    targetY = choice * rowStep;
+    if (pane.calm || !pane.active) {
+      pos = targetY; velocity = 0; positionMargin();
+    } else if (!spring && targetY !== pos) {
+      lastTick = performance.now();
+      spring = requestAnimationFrame(springStep);
+    }
+  }
   function composeTitle() {
     const w = innerWidth, h = innerHeight;
-    const short = h < 704, narrow = w < 1050;
-    const left = grid(w * .0715);
-    const top = grid(h * (short ? .155 : h < 820 ? .208 : .214));
-    const measure = grid(Math.min(w * (narrow ? .41 : h < 820 && !short ? .316 : .321), h * .64));
-    const step = grid(Math.max(40, Math.min(88, h / 14, w / 20, h >= 1000 ? 72 : 64)));
-    const list = grid(Math.min(h * (short ? .333 : h < 820 ? .396 : .392), h - step * 4 - (short ? 72 : 154)));
-    const scale = Math.min(1.25, opt.ui_scale || 1);
-    const small = Math.max(16, Math.min(24, grid(Math.min(h * .018, w * .014) * scale)));
-    const tokens = { left, top, measure, cap:8 * Math.round(measure * .08723 / 8), list, step,
-      hem:grid(short ? 12 : h * .0525), small, action:Math.max(20, grid(Math.min(step * .396, w * .018) * scale)),
-      lead:Math.max(32, grid(Math.min(step * .79, w * .034) * scale)) };
-    for (const name in tokens) title.style.setProperty("--" + name, tokens[name] + "px");
+    const tokens = window.ochreFolio.place(opt);
+    rowStep = tokens.step;
+    pos = targetY = choice * rowStep;
+    positionMargin();
     fill = Math.max(1, h * 16 / (w * 9), w * 9 / (h * 21));
     $("game").style.setProperty("--fill", String(fill));
   }
@@ -66,13 +86,6 @@
     starting = pane.active = true;
     pane.last = 0;
     mark("menu-boot");
-    const sketch = new Image();
-    sketch.alt = "";
-    sketch.fetchPriority = "high";
-    sketch.src = "menu/folio-1280.webp";
-    sketch.decode().then(() => {
-      if (!engineUp) $("underdrawing").append(sketch);
-    }).catch(e => console.warn("Ochrebound: the opening drawing was unavailable", e));
     $("game").classList.add("framed");
     try {
       bench();
@@ -84,6 +97,7 @@
       loadAt(1, 250);
       push(opt);
       titleSettings();
+      title.classList.add("light");
       // The first visible draw can precede deferred URP attachments. After applying
       // the selected settings, require three complete street renders (a fourth
       // Update), even when the browser refreshes faster than the engine.
@@ -100,6 +114,9 @@
           resolve();
         };
       });
+      // An early press must never contend with the first-light compositor.
+      // A hidden tab will settle its animations on resume.
+      await Promise.all($("underdrawing").getAnimations().map(a => a.finished.catch(() => {})));
       title.classList.add("ready");
       touchTitle();
       title.setAttribute("aria-busy", "false");
@@ -118,6 +135,7 @@
     title.getAnimations({subtree:true}).forEach(a => a.cancel());
     cv.getAnimations().forEach(a => a.cancel());
     title.classList.remove("departing", "pointing");
+    title.classList.add("light");
     $("menu").inert = $("foot-l").inert = false;
     $("game").classList.add("framed");
     pane.active = true; pane.intent = 0; pane.x = pane.y = .5;
@@ -133,7 +151,8 @@
   }
   let anchorX = -10, anchorY = -10;
   function moveNib(e) {
-    if (!pane.active || busy || page !== "title" || e.pointerType === "touch") return;
+    if (e.pointerType === "touch") { title.classList.remove("pointing"); return; }
+    if (!pane.active || busy || page !== "title") return;
     // Keep the nib exact, but reject device noise before changing input mode or waking the street.
     const dx = e.clientX - anchorX, dy = e.clientY - anchorY;
     if (dx * dx + dy * dy > 9) {
@@ -150,7 +169,7 @@
     pane.x = e.clientX / innerWidth;
     pane.y = e.clientY / innerHeight;
     nib.style.transform = "translate3d(" + Math.round(e.clientX) + "px," + Math.round(e.clientY) + "px,0)";
-    title.classList.add("pointing");
+    if (!title.classList.contains("pointing")) title.classList.add("pointing");
   }
   title.addEventListener("pointermove", moveNib, { passive:true });
   title.addEventListener("pointerleave", () => {
@@ -270,12 +289,34 @@
     if (t >= 1) return 1;
     return t * t * t * (10 + t * (-15 + 6 * t));
   }
-  function drawEntry(seconds) {
+  const lead = $("wander");
+  const supporting = [$("mark"), $("creed"), $("epigraph"), $("printer"), $("thread"),
+    $("chapter"), $("sound"), $("opts"), $("note"), foot, air];
+  let archX = 0, archY = 0, width = 0, height = 0;
+  function placeJamb(dx, dy) {
+    // Quantise only the near edge, below a twentieth of a CSS pixel.
+    dx = Math.round(dx * 32) / 32;
+    dy = Math.round(dy * 32) / 32;
+    if (dx === archX && dy === archY) return;
+    archX = dx; archY = dy;
+    jamb.style.transform = "translate3d(" + dx + "px," + dy + "px,0)";
+  }
+  function drawJamb(offset, rise, beat) {
+    pane.beat = beat;
+    if (busy || pane.calm) return;
+    placeJamb(-1.22 * (offset + .158) * innerWidth, .61 * rise * innerHeight);
+  }
+  function drawEntry(seconds, offset, rise) {
     if (!resolveEntry) return;
-    const ink = 1 - easeEntry(seconds / .54);
-    words.style.opacity = ink;
-    foot.style.opacity = air.style.opacity = 1 - easeEntry(seconds / .32);
-    paper.style.opacity = 1 - easeEntry((seconds - .82) / .68);
+    const muted = 1 - easeEntry(seconds / .26);
+    if (seconds < .31) for (const node of supporting) node.style.opacity = muted;
+    lead.style.opacity = marginal.style.opacity = 1 - easeEntry((seconds - .16) / .26);
+    paper.style.opacity = 1 - easeEntry((seconds - .42) / .73);
+    if (!pane.calm) {
+      const part = easeEntry((seconds - .12) / 1.14);
+      const near = -1.22 * (offset + .158) - .04724 * part;
+      placeJamb(width * near, height * .61 * rise);
+    } else jamb.style.opacity = paper.style.opacity;
     if (fill > 1 || cv.style.transform)
       cv.style.transform = "translate3d(0,0,0) scale(" + (1 + (fill - 1) * (1 - easeEntry(seconds / 1.5))) + ")";
     if (seconds >= 1.5) resolveEntry();
@@ -288,6 +329,8 @@
     mark(mode);
     pane.entry = performance.now(); pane.intent = wander ? 4 : 3;
     pendingMode = mode; menuTheme(false, wander ? 1900 : 450); clearLockedNote();
+    width = innerWidth; height = innerHeight;
+    if (spring) { cancelAnimationFrame(spring); spring = velocity = 0; }
     title.classList.add("departing");
     words.inert = foot.inert = true;
     if (wander) {
@@ -303,7 +346,9 @@
     title.hidden = true;
     $("game").classList.remove("framed");
     cv.style.transform = "";
-    words.style.opacity = foot.style.opacity = air.style.opacity = paper.style.opacity = "";
+    for (const node of supporting) node.style.opacity = "";
+    lead.style.opacity = marginal.style.opacity = paper.style.opacity = jamb.style.opacity = "";
+    placeJamb(0, 0);
     pane.active = false;
     pane.changed(wander ? 7 : 5);
     mark(wander ? "playable" : "folio-ready");
