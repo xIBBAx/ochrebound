@@ -1849,63 +1849,117 @@
   // ---- the first arrival ----
   function arrived(mode) {
     if (mode === "soundtrack" && lsGet("ochre.taught.folio") !== "1") {
-      lsSet("ochre.taught.folio", "1");
       $("teach").classList.add("top");
       teachSay("Drag to seek · F for full size · Esc to return", 1200, 9000);
-      setTimeout(() => $("teach").classList.remove("top"), 12000);
     }
     if (mode === "wander" && !padUsed && lsGet("ochre.taught") !== "1") teachStart();
   }
-  // the prompts read the player's own keys (Options: Controls), inked in and fading out, one at a time
-  let teachJob = null;
-  function keyName(id) { const s = CTRL_BY_ID[id]; const m = parseBindingsMap(opt.bindings); return formatKeyPath(m[id] || s.def); }
-  function keyIs(e, id) { const path = codeToUnityPath(e.code || ""); const s = CTRL_BY_ID[id], m = parseBindingsMap(opt.bindings);
-    return !!path && [m[id] || s.def, s.altPath].some((x) => x && x.toLowerCase() === path.toLowerCase()); }
-  let teachTimers = [], sayTimers = [];
-  // one prompt at a time: a new one cancels whatever the one before still had scheduled (its hold, its fade)
-  function teachSay(text, after, hold) {
+
+  // One strip owns its delay, both reveal frames and its fade. Unity must have
+  // the whole caption area when it opens a room, a book or the pause menu.
+  let teachTimer = 0, teachFrame = 0, teachDrop = null;
+  function cancelPrompt() {
+    clearTimeout(teachTimer);
+    if (teachFrame) cancelAnimationFrame(teachFrame);
+    teachTimer = teachFrame = 0;
+  }
+  function teachStop() {
+    cancelPrompt();
+    if (teachDrop) { teachDrop(); teachDrop = null; }
     const el = $("teach");
-    sayTimers.forEach(clearTimeout); sayTimers = [];
-    sayTimers.push(setTimeout(() => {
-      const line = $("teach-" + text);
-      if (line) {
-        const prompt = line.content.cloneNode(true);
-        for (const key of prompt.querySelectorAll("kbd")) key.textContent = keyName(key.dataset.key);
+    el.hidden = true;
+    el.classList.remove("on", "top");
+    el.replaceChildren();
+  }
+  function teachSay(text, after, hold, bindings) {
+    cancelPrompt();
+    const el = $("teach");
+    el.classList.remove("on");
+    const last = !bindings || text === "stitch";
+    function fade() {
+      el.classList.remove("on");
+      teachTimer = setTimeout(() => {
+        if (last) teachStop();
+        else el.hidden = true;
+      }, 750);
+    }
+    function reveal() {
+      teachFrame = 0;
+      el.classList.add("on");
+      if (last) lsSet(bindings ? "ochre.taught" : "ochre.taught.folio", "1");
+      teachTimer = setTimeout(fade, hold);
+    }
+    teachTimer = setTimeout(() => {
+      if (bindings) {
+        const prompt = $("teach-" + text).content.cloneNode(true);
+        for (const key of prompt.querySelectorAll("kbd")) key.textContent = formatKeyPath(bindings[key.dataset.key]);
         el.replaceChildren(prompt);
       } else el.textContent = text;
       el.hidden = false;
-      requestAnimationFrame(() => requestAnimationFrame(() => el.classList.add("on")));
-    }, after));
-    if (hold) sayTimers.push(setTimeout(teachHide, after + hold));
+      teachFrame = requestAnimationFrame(() => { teachFrame = requestAnimationFrame(reveal); });
+    }, after);
   }
-  function teachHide() { const el = $("teach"); el.classList.remove("on"); sayTimers.push(setTimeout(() => { if (!el.classList.contains("on")) el.hidden = true; }, 750)); }
-  let teachDrop = () => {};
-  function teachStop() { teachTimers.forEach(clearTimeout); teachTimers = []; sayTimers.forEach(clearTimeout); sayTimers = []; if (teachJob) teachDrop(); teachHide(); }
   function teachStart() {
     teachStop();
-    $("teach").classList.remove("top");                                // the street's prompts sit low, under the children
-    let step = 0, walked = 0;
+    const bindings = parseBindingsMap(opt.bindings), actions = new Map();
+    for (const slot of CTRL_SLOTS) {
+      actions.set(bindings[slot.id].toLowerCase(), slot.id);
+      if (slot.altPath) actions.set(slot.altPath.toLowerCase(), slot.id);
+    }
     const held = new Set();
-    const next = (n, text, after) => { step = n; teachHide(); teachSay(text, after || 700, 14000); };
-    const end = () => { if (!teachJob) return; step = 4; teachHide(); teachSay("stitch", 900, 8000); lsSet("ochre.taught", "1"); drop(); };
-    teachSay("walk", 1500, 14000);
-    const up = (e) => { held.delete(e.code); };
-    teachJob = (e) => {
-      if (e.key === "Escape") { teachStop(); return; }                  // the game's pause: the lesson waits for another visit
+    let step = "walk", walking = 0, began = 0, left = 1200;
+    teachSay(step, 1500, 14000, bindings);
+    function showJump() {
+      step = "jump";
+      held.clear();
+      teachSay(step, 700, 14000, bindings);
+    }
+    function down(e) {
       if (e.repeat) return;
-      if (keyIs(e, "left") || keyIs(e, "right")) held.add(e.code);
-      if (step === 1 && keyIs(e, "jump")) next(2, "read", 1500);
-      else if (step === 2 && keyIs(e, "interact")) { step = 3; sayTimers.forEach(clearTimeout); sayTimers = []; teachHide(); }
+      if (e.key === "Escape") { teachStop(); return; }
+      const path = codeToUnityPath(e.code || "");
+      switch (path && actions.get(path.toLowerCase())) {
+        case "climb": case "descend": case "interact": case "viewfinder": case "ledger": case "postcard":
+          teachStop(); return;
+        case "left": case "right":
+          if (step !== "walk") return;
+          if (!held.size) { began = performance.now(); walking = setTimeout(showJump, left); }
+          held.add(e.code);
+          break;
+        case "jump":
+          if (step === "jump") { step = "read"; teachSay(step, 1500, 14000, bindings); }
+          break;
+      }
+    }
+    // Count held time once even when two controls overlap. No polling at rest.
+    function up(e) {
+      if (!held.delete(e.code) || held.size) return;
+      clearTimeout(walking);
+      left = Math.max(0, left - (performance.now() - began));
+      if (!left) showJump();
+    }
+    const hide = () => { if (document.hidden) teachStop(); };
+    // The last strip stays dismissible until the fade has finished.
+    const finish = setTimeout(() => {
+      clearTimeout(walking);
+      held.clear();
+      step = "stitch";
+      teachSay(step, 900, 8000, bindings);
+    }, 21000);
+    const interrupts = ["blur", "offline", "gamepadconnected"];
+    teachDrop = () => {
+      clearTimeout(walking);
+      clearTimeout(finish);
+      window.removeEventListener("keydown", down, true);
+      window.removeEventListener("keyup", up, true);
+      for (const event of interrupts) window.removeEventListener(event, teachStop);
+      document.removeEventListener("visibilitychange", hide);
     };
-    // a second and a bit of walking (the keys held, however the keyboard repeats) moves the lesson on to the jump
-    const walk = setInterval(() => { if (step === 0 && held.size) { walked += 200; if (walked >= 1200) next(1, "jump"); } }, 200);
-    const drop = () => { clearInterval(walk); window.removeEventListener("keydown", teachJob, true); window.removeEventListener("keyup", up, true); teachJob = null; };
-    teachDrop = drop;
-    window.addEventListener("keydown", teachJob, true); window.addEventListener("keyup", up, true);
-    // whatever the player does, the last prompt comes about 20 s in, and the lesson is then kept as learnt
-    teachTimers.push(setTimeout(end, 21000));
+    window.addEventListener("keydown", down, true);
+    window.addEventListener("keyup", up, true);
+    for (const event of interrupts) window.addEventListener(event, teachStop);
+    document.addEventListener("visibilitychange", hide);
   }
-
 
   // WANDER (owner, 28 Nov 2026): the opening teaser (its own score, cut dead on the Door's burst; Esc, Space, Enter or SKIP
   // skip it), then the street in Wander; the game downloads under the film
