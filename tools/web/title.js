@@ -175,6 +175,12 @@
     nib.style.transform = "translate3d(" + Math.round(e.clientX) + "px," + Math.round(e.clientY) + "px,0)";
     if (!title.classList.contains("pointing")) title.classList.add("pointing");
   }
+  // Unity listens for mouse motion and releases on window, even under PageHold.
+  // Keep the title's events here. The initial press still reaches the engine's
+  // audio unlock listener, and the canvas receives its own input during play.
+  function titleMouse(e) { e.stopPropagation(); }
+  title.addEventListener("mousemove", titleMouse);
+  title.addEventListener("mouseup", titleMouse);
   title.addEventListener("pointermove", moveNib, { passive:true });
   title.addEventListener("pointerleave", () => {
     if (busy) return;
