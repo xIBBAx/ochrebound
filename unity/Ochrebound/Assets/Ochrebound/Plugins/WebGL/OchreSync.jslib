@@ -15,7 +15,7 @@ mergeInto(LibraryManager.library, {
     if (!w || !w.active) return -1;
     switch (field) {
       case 0: return w.intent;
-      case 1: return w.last ? (performance.now() - w.last) / 1000 : 0;
+      case 1: return w.last && !w.keyed && !w.asleep ? (performance.now() - w.last) / 1000 : 0;
       case 2: return (performance.now() - w.entry) / 1000;
       case 3: return w.x;
       case 4: return w.y;

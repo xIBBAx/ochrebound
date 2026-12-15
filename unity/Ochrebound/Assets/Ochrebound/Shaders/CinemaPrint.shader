@@ -20,6 +20,7 @@ Shader "Hidden/Ochrebound/CinemaPrint"
         #include "Packages/com.unity.render-pipelines.core/Runtime/Utilities/Blit.hlsl"
 
         float4 _PrintSrcTexel;      // 1/w, 1/h of the texture being read
+        float _OchreTitleFocus;
         float4 _PrintScreen;        // w, h of the frame, grain pixels per screen pixel, aspect
         float4 _PrintKey;           // halation key: from, to (display luminance); z: the night's weight (SceneLighting.Night, 0 by day)
         float4 _PrintParams;        // halation strength, print S, grain amplitude, grain colour share
@@ -200,11 +201,16 @@ Shader "Hidden/Ochrebound/CinemaPrint"
             }
 
             // grain: screen pixels -> grain texels (the grain keeps its size against the frame's height)
-            float2 gp = i.texcoord * _PrintScreen.xy * _PrintScreen.z + _PrintGrainOffset.xy;   // on the print, never in the picture: unparted
+            // Held paper has a fixed, slightly longer fibre across the sheet. Reuse
+            // the print sample and its luminance response, including highlight rolloff.
+            float2 gp = i.texcoord * _PrintScreen.xy * _PrintScreen.z;
+            gp.x *= 1.0 - 0.35 * _OchreTitleFocus;
+            gp += _PrintGrainOffset.xy * step(_OchreTitleFocus, 0.001);
             float4 g = (SAMPLE_TEXTURE2D(_PrintGrain, sampler_LinearRepeat, gp / 256.0) - 0.5) / 0.156;
             float Lg = saturate(Luma(d));
             float resp = _PrintGrainOffset.z + (1 - _PrintGrainOffset.z) * pow(saturate(4 * Lg * (1 - Lg)), 0.7);
             resp *= saturate((0.985 - max(d.r, max(d.g, d.b))) * 15);   // a print's highlights carry almost no grain: none tips into clip
+            resp *= lerp(1.0, 0.54 * smoothstep(0.08, 0.48, Lg), _OchreTitleFocus);
             d += (g.rrr * (1 - _PrintParams.w) + g.gba * _PrintParams.w) * (_PrintParams.z * resp);
 
             return float4(SRGBToLinear(saturate(d)), src.a);

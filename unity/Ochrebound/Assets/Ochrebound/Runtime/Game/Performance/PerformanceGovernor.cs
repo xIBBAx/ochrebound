@@ -165,7 +165,6 @@ namespace Ochrebound.Game.Performance
             if ((d & (Ochrebound.Core.Settings.SettingsDomain.Graphics | Ochrebound.Core.Settings.SettingsDomain.Accessibility)) == 0) return;
             SettingsApplies++;
             Apply();
-            if ((d & Ochrebound.Core.Settings.SettingsDomain.Graphics) != 0) TextureBudget.Apply(ActiveTier, "the picture was changed");
         }
         /// <summary>How many settings changes re-resolved the picture (the tests read it: a volume or the hour never does).</summary>
         public static int SettingsApplies { get; private set; }

@@ -53,8 +53,8 @@
 <style>
   /* Ochrebound's own type, served from this site (owner, 28 Nov 2026: no system or stock fallback ever shows): the page
      holds its text until the face is here (block), and the face is preloaded, so a slow visit waits a moment, then reads */
-  @font-face { font-family: "Cormorant Garamond"; font-weight: 400; font-style: normal; font-display: block; src: url(menu/fonts/cormorant-600.woff2) format("woff2"); }
-  @font-face { font-family: "Cormorant Garamond"; font-weight: 400; font-style: italic; font-display: block; src: url(menu/fonts/cormorant-600i.woff2) format("woff2"); }
+  @font-face { font-family: "Cormorant Garamond"; font-weight: 600; font-style: normal; font-display: block; src: url(menu/fonts/cormorant-600.woff2) format("woff2"); }
+  @font-face { font-family: "Cormorant Garamond"; font-weight: 600; font-style: italic; font-display: block; src: url(menu/fonts/cormorant-600i.woff2) format("woff2"); }
   :root { --paper: #f3e9dc; --iron: #2a1b12; --walnut: #583f30; --rubric: #9a3b22; --night: #120c09; --gold: #f3c77a; --vellum: #f3e9dc;
           --ease: cubic-bezier(.22,.61,.36,1); --ui: 1; color-scheme: light; --serif: "Cormorant Garamond";
           --horizon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 6' preserveAspectRatio='none'%3E%3Cpath d='M0 3.3 C25 2.6 50 2.5 75 2.7 C88 2.8 96 3 100 3.2 L100 3.5 C90 3.8 76 3.9 55 3.9 C35 3.9 15 3.8 0 3.6 Z' fill='%231e1410'/%3E%3C/svg%3E");
@@ -467,6 +467,7 @@
   <div id="words">
     <div id="printer" aria-hidden="true"><i></i></div>
     <h1 id="mark"><span class="vh">Ochrebound</span></h1>
+    <div id="arrival" aria-hidden="true"><span>Opening the Old Quarter</span><span id="received"></span></div>
     <div id="thread" role="progressbar" aria-label="Opening the Old Quarter" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i></i></div>
     <p id="creed"><span>The Old Quarter</span><i></i><span id="hour"></span></p>
     <nav id="menu" aria-label="Main menu" inert>
@@ -1053,7 +1054,19 @@
     }
     $("gpct").textContent = pc + " %"; $("gline").setAttribute("aria-valuenow", String(pc));
   }
-  const progress = () => { const k = DLB * Math.min(1, got / total); if (k > lineK + 0.001) loadAt(k, 450); };
+  let countAt = 0;
+  const progress = () => {
+    const k = DLB * Math.min(1, got / total);
+    // A fraction of one screen pixel can be several hundred KB. Show bytes even
+    // on a slow line, and cap text layout work on a fast line.
+    if (pane.active && k < DLB && performance.now() >= countAt) {
+      countAt = performance.now() + 250;
+      const value = got < 1048576 ? Math.floor(got / 1024) + " KiB" : (got / 1048576).toFixed(1) + " MiB";
+      $("received").textContent = value;
+      $("thread").setAttribute("aria-valuetext", value + " of " + Math.ceil(total / 1048576) + " MiB");
+      if (k > lineK) loadAt(k, 450);
+    } else if (k > lineK + .001) loadAt(k, 450);
+  };
   // The pacer (3 Dec 2026, live probe: on a first visit she stood 6-22 s at the start of the line before the first byte, and
   // ~6 s at 68 % while the download's tail finished and the 360 MB were unpacked): while the download is the wait, she keeps
   // easing forward on her own, never more than 4 % of the line ahead of the bytes (slowing as she nears that, so she never
@@ -1294,7 +1307,12 @@
       const mod = wasmModule();
       mod.catch((e) => console.error("Ochrebound: the engine's code did not compile: " + e));
       const data = await urlFor(M.dataUrl);
-      mark("data-in"); if (pane.active) loadAt(0.78, 600);
+      mark("data-in");
+      if (pane.active) {
+        $("received").textContent = "";
+        $("thread").removeAttribute("aria-valuetext");
+        loadAt(0.78, 600);
+      }
       await mod;
       await script(M.loaderUrl.url);
       return { data, mod, fw: M.frameworkUrl.url || partsOf(M.frameworkUrl)[0].url };
@@ -1401,9 +1419,9 @@
     return p;
   }
   let menuWant = false;
-  function menuTheme(on) {
+  function menuTheme(on, fadeOut = 450) {
     if (!MENUMUSIC) return;
-    if (on && opt.soundtrack === 2) on = false;
+    if (on && (opt.soundtrack === 2 || opt.master <= 0 || document.hidden)) on = false;
     menuWant = on;
     if (on && !menuAudio) {
       if (!fineWeb) menuAudio = Object.assign(new Audio(MENUMUSIC), { loop: true, preload: "auto", volume: 0 });
@@ -1416,9 +1434,15 @@
     }
     if (!menuAudio || !menuAudio.src) return;                           // still arriving: it rises when it lands
     cancelAnimationFrame(menuFade);
-    const from = menuAudio.volume, to = on ? menuLevel() : 0, ms = on ? 1500 : 450, t0 = performance.now();
+    const from = menuAudio.volume, to = on ? menuLevel() : 0, ms = on ? 1500 : fadeOut, t0 = performance.now();
     if (on && menuAudio.paused) menuAudio.play().catch((e) => console.warn("Ochrebound: the title's theme could not start: " + e));
-    const step = (t) => { const k = Math.min(1, (t - t0) / ms); menuAudio.volume = from + (to - from) * k; if (k < 1) menuFade = requestAnimationFrame(step); else if (!on) menuAudio.pause(); };
+    // The first frame timestamp can precede the gesture that requested it.
+    const step = (t) => {
+      const k = ms > 0 ? Math.max(0, Math.min(1, (t - t0) / ms)) : 1;
+      menuAudio.volume = from + (to - from) * k;
+      if (k < 1) menuFade = requestAnimationFrame(step);
+      else if (!on) menuAudio.pause();
+    };
     menuFade = requestAnimationFrame(step);
   }
 
@@ -1807,18 +1831,18 @@
   window.addEventListener("keydown", () => { padUsed = false; }, true);
   window.addEventListener("pointerdown", () => { padUsed = false; }, true);
   function padStart() {
-    if (padOn || $("title").hidden || leaving || document.hidden) return;
+    if (padOn || $("title").hidden || leaving || document.hidden || pane.asleep) return;
     const gp = (navigator.getGamepads ? Array.from(navigator.getGamepads()) : []).find((g) => g && g.connected);
     if (!gp) return;
     padOn = true; padRaf = requestAnimationFrame(padLoop);
   }
   function padLoop() {
-    if ($("title").hidden || leaving || document.hidden) { padOn = false; padRaf = 0; return; }
+    if ($("title").hidden || leaving || document.hidden || pane.asleep) { padOn = false; padRaf = 0; return; }
     const gp = (navigator.getGamepads ? Array.from(navigator.getGamepads()) : []).find((g) => g && g.connected);
     if (!gp) { padOn = false; padRaf = 0; return; }
     const b = (i) => !!(gp.buttons[i] && gp.buttons[i].pressed), ax = gp.axes || [];
     const now = { up: b(12) || ax[1] < -0.6, down: b(13) || ax[1] > 0.6, left: b(14) || ax[0] < -0.6, right: b(15) || ax[0] > 0.6, a: b(0), b: b(1), lb: b(4), rb: b(5), start: b(9) };
-    if (Object.values(now).some(Boolean)) padUsed = true;
+    if (Object.values(now).some(Boolean)) { padUsed = true; titleKeys(); }
     const hit = (k) => now[k] && !padPrev[k];
     // a held direction steps on the press, then repeats after 420 ms every 110 ms (the game's NavRepeat)
     const t = performance.now();
@@ -2024,6 +2048,8 @@
   // a pointer that has not moved since a key moved the focus never takes it (a leaf rebuilt under it, a row sliding in)
   let pointerKeyed = false, ptrX = -1, ptrY = -1;
   window.addEventListener("pointermove", (e) => {
+    if (pane.active && page === "title" && pane.keyed &&
+        (e.clientX - anchorX) ** 2 + (e.clientY - anchorY) ** 2 <= 9) return;
     if (Math.abs(e.clientX - ptrX) <= 0.5 && Math.abs(e.clientY - ptrY) <= 0.5) return;
     if (pointerKeyed) $("foot-l").classList.remove("keyed");
     pointerKeyed = false;                                               // a real move (the same spot again is no move)
@@ -2599,7 +2625,7 @@
     if (!leaving || !unity || !$("title").hidden || !$("ledger").hidden || !$("lost").hidden || document.hidden) return;
     if (document.activeElement !== cv) { try { cv.focus({ preventScroll: true }); } catch (e) { cv.focus(); } }
   }
-  window.addEventListener("focus", () => setTimeout(focusGame, 0));
+  window.addEventListener("focus", () => { padStart(); setTimeout(focusGame, 0); });
   let hidMenuAudio = false, hidFilm = false;
   document.addEventListener("visibilitychange", () => {
     if (document.hidden) {
@@ -2610,7 +2636,7 @@
       loopExpect = performance.now() + 1000;
       driftSamples.length = 0;
       measureHz(true);
-      if (hidMenuAudio && menuWant && menuAudio) { hidMenuAudio = false; menuAudio.volume = menuLevel(); menuAudio.play().catch((e) => console.warn("Ochrebound: the title's theme did not resume: " + e)); }
+      if (hidMenuAudio && menuWant && menuAudio) { hidMenuAudio = false; menuAudio.volume = 0; menuTheme(true); }
       if (hidFilm && !$("film").hidden && !leaving) { hidFilm = false; vid.play().catch((e) => console.warn("Ochrebound: teaser did not resume: " + e)); }
       padStart();
       setTimeout(focusGame, 0);

@@ -18,7 +18,32 @@ namespace Ochrebound.Game.World
     [DefaultExecutionOrder(120)]
     public sealed class ParallaxLayer : MonoBehaviour
     {
-        public float Factor;
+        [SerializeField, UnityEngine.Serialization.FormerlySerializedAs("Factor")] float authoredFactor;
+        float? projectedDepth;
+        bool bound;
+
+        // Plane factors are material cache keys. Only the offline scene builders author them.
+        public float Factor
+        {
+            get => projectedDepth ?? authoredFactor;
+#if UNITY_EDITOR
+            set
+            {
+                if (Application.isPlaying) throw new System.InvalidOperationException("Plane authoring is editor-only.");
+                authoredFactor = value;
+            }
+#endif
+        }
+
+        // Mist and the vista fit their projection once, before Start binds the plane materials.
+        public void InitializeDepth(float depth)
+        {
+            if (bound || projectedDepth.HasValue)
+                throw new System.InvalidOperationException("This plane already has a fixed projection.");
+            projectedDepth = depth;
+            VerticalFactor = depth;
+        }
+
         public float VerticalFactor = -1f;   // -1: same as Factor
         public float Scale = 1f;
         public Vector2 Offset;
@@ -37,6 +62,7 @@ namespace Ochrebound.Game.World
             cam = Camera.main != null ? Camera.main.transform : null;
             transform.localScale = new Vector3(Scale, Scale, 1f);
             EnsureUltrawideLeftBackstop();
+            bound = true;
             BindPlaneMaterials();
         }
 

@@ -921,6 +921,7 @@ namespace Ochrebound.Game.Menu
             bool returning = page == Page.PageMenu || page == Page.Folio;
             page = Page.None;
             Freeze(false);
+            bool scoreStarted = TitleWindow.ScoreStarted;
             TitleWindow.Close();
             ClearFrozen();
             // Cached pages can still request a restart, checkpoint or chapter.
@@ -935,8 +936,11 @@ namespace Ochrebound.Game.Menu
             Session.Set(mode);
             PlaceForChapter();
             // the page played the film (and its lo-fi) for a story; WANDER / CONTINUE go straight to the street theme
-            if (StreetMusic.Instance != null) StreetMusic.Instance.Restart(m == "story-new" || m == "story");
-            else { StreetMusic.FilmLead = m == "story-new" || m == "story"; StreetMusic.Known = true; }
+            if (!scoreStarted || m != "wander")
+            {
+                if (StreetMusic.Instance != null) StreetMusic.Instance.Restart(m == "story-new" || m == "story");
+                else { StreetMusic.FilmLead = m == "story-new" || m == "story"; StreetMusic.Known = true; }
+            }
             chronicle.Restart(newStory);
             if (mode == PlayMode.Story) chronicle.Opening(newStory, 2.2f);
             Debug.Log($"[Ochrebound] page mode: {m} -> {mode}");

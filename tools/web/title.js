@@ -2,7 +2,7 @@
   const title = $("title"), cv = $("cv"), nib = $("nib");
   const phases = ["Boot", "Idle", "Hover", "Attract", "Options", "Folio", "TransitionOut", "Wander"];
   const pane = window.ochreWindow = {
-    active: false, intent: 0, x: .5, y: .5, last: 0, entry: 0, calm: false,
+    active: false, intent: 0, x: .5, y: .5, last: 0, entry: 0, calm: false, keyed: false, asleep: document.hidden,
     changed(state) { title.dataset.state = phases[state]; }
   };
   const filmSkipped = () => lsGet("ochre.film") !== "play";
@@ -46,6 +46,13 @@
     starting = pane.active = true;
     pane.last = 0;
     mark("menu-boot");
+    const sketch = new Image();
+    sketch.alt = "";
+    sketch.fetchPriority = "high";
+    sketch.src = "menu/folio-1280.webp";
+    sketch.decode().then(() => {
+      if (!engineUp) $("underdrawing").append(sketch);
+    }).catch(e => console.warn("Ochrebound: the opening drawing was unavailable", e));
     $("game").classList.add("framed");
     try {
       bench();
@@ -85,11 +92,23 @@
   function touchTitle() {
     if (!title.classList.contains("ready")) return;
     pane.last = performance.now();
-    if (title.dataset.state === "Attract") title.dataset.state = "Idle";
   }
+  let anchorX = -10, anchorY = -10;
   function moveNib(e) {
     if (!pane.active || busy || page !== "title" || e.pointerType === "touch") return;
-    touchTitle();
+    // Keep the nib exact, but reject device noise before changing input mode or waking the street.
+    const dx = e.clientX - anchorX, dy = e.clientY - anchorY;
+    if (dx * dx + dy * dy > 9) {
+      anchorX = e.clientX; anchorY = e.clientY;
+      pane.keyed = false;
+      if (pane.intent < 2) {
+        const target = e.target.closest("#menu button, #foot-l button, #foot-l a");
+        if (target) hoverStrike(target);
+        else { pointed = null; pane.intent = 0; }
+      }
+      touchTitle();
+    }
+    if (pane.keyed) return;
     pane.x = e.clientX / innerWidth;
     pane.y = e.clientY / innerHeight;
     nib.style.transform = "translate3d(" + Math.round(e.clientX) + "px," + Math.round(e.clientY) + "px,0)";
@@ -97,12 +116,32 @@
   }
   title.addEventListener("pointermove", moveNib, { passive:true });
   title.addEventListener("pointerleave", () => { title.classList.remove("pointing"); pane.x = pane.y = .5; });
-  document.addEventListener("visibilitychange", touchTitle);
-  window.addEventListener("keydown", () => {
+  function titleFocus() {
+    pane.asleep = document.hidden || !document.hasFocus();
+    if (!pane.active) return;
+    if (pane.asleep) title.classList.remove("pointing");
+    touchTitle();
+  }
+  document.addEventListener("visibilitychange", titleFocus);
+  window.addEventListener("blur", titleFocus);
+  window.addEventListener("focus", titleFocus);
+  function titleKeys() {
     if (!pane.active || busy) return;
-    title.classList.remove("pointing"); touchTitle(); unlockWood();
+    pane.keyed = true;
+    title.classList.remove("pointing");
+    pane.x = pane.y = .5;
+    touchTitle();
+  }
+  window.addEventListener("keydown", e => {
+    if (!pane.active || busy || e.metaKey || e.ctrlKey || e.altKey) return;
+    titleKeys(); unlockWood();
   }, true);
-  title.addEventListener("pointerdown", () => { touchTitle(); unlockWood(); }, true);
+  title.addEventListener("pointerdown", e => {
+    if (!pane.active || busy) return;
+    pane.keyed = false;
+    if (e.pointerType === "touch") title.classList.remove("pointing");
+    touchTitle(); unlockWood();
+  }, true);
 
   // Short, rounded attacks. A damped wooden body and a trace of paper, normalised once per context.
   let wood, stamp, tap, pointed;
@@ -146,8 +185,12 @@
     hit.buffer = confirm ? stamp : tap;
     hit.playbackRate.value = .97 + Math.random() * .06;
     level.gain.value = Math.pow(10, (confirm ? -14 : -16) / 20) * Math.min(1, opt.master);
-    hit.connect(level); level.connect(wood.destination);
-    hit.onended = () => { hit.disconnect(); level.disconnect(); };
+    const body = wood.createBiquadFilter();
+    body.type = "lowpass";
+    body.frequency.value = (confirm ? 1750 : 2550) + Math.random() * 360;
+    body.Q.value = -3;
+    hit.connect(level); level.connect(body); body.connect(wood.destination);
+    hit.onended = () => { hit.disconnect(); level.disconnect(); body.disconnect(); };
     hit.start();
   }
   function hoverStrike(target) {
@@ -155,7 +198,12 @@
     pointed = target; pane.intent = 1; touchTitle(); strike(false);
   }
   for (const target of lists.title()) {
-    target.addEventListener("pointerenter", () => hoverStrike(target));
+    target.addEventListener("pointerenter", e => {
+      if (e.pointerType !== "touch" && hoverOk() && !pane.keyed) hoverStrike(target);
+    });
+    target.addEventListener("pointermove", () => {
+      if (hoverOk() && !pane.keyed && pointed !== target) hoverStrike(target);
+    });
     target.addEventListener("focus", () => hoverStrike(target));
     const out = () => {
       if (pointed !== target) return;
@@ -173,7 +221,8 @@
     const wander = mode === "wander";
     mark(mode);
     pane.entry = performance.now(); pane.intent = wander ? 4 : 3;
-    pendingMode = mode; menuTheme(false); clearLockedNote();
+    pendingMode = mode; menuTheme(false, wander ? 1900 : 450); clearLockedNote();
+    if (!wander) pauseEnable(true);
     title.classList.add("departing");
     $("words").inert = $("foot-l").inert = true;
     const duration = wander ? 1500 : 350;
@@ -213,6 +262,6 @@
     mark(wander ? "playable" : "folio-ready");
     arrived(mode);
     focusGame();
-    pauseEnable(true);
+    if (wander) pauseEnable(true);
     if (navigator.onLine === false) pauseHold(true, "Waiting for the connection…");
   }

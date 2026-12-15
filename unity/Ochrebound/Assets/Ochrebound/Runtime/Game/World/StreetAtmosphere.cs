@@ -138,9 +138,7 @@ namespace Ochrebound.Game.World
             mistRoot = new GameObject("Aqueduct valley mist (L1.5)");
             mistRoot.transform.SetParent(transform, false);
             var pl = mistRoot.AddComponent<ParallaxLayer>();
-            pl.Factor = 0.82f;
-            pl.VerticalFactor = 0.82f;
-            pl.Scale = 1f;
+            pl.InitializeDepth(0.82f);
             pl.Offset = -new Vector2(7.614f, 3.807f) * 0.82f;
 
             var quad = new GameObject("Valley mist ribbon");
@@ -170,9 +168,7 @@ namespace Ochrebound.Game.World
             canyonRoot = new GameObject("Bridge canyon mist (below L4)");
             canyonRoot.transform.SetParent(transform, false);
             var pl = canyonRoot.AddComponent<ParallaxLayer>();
-            pl.Factor = 0.36f;
-            pl.VerticalFactor = 0.36f;
-            pl.Scale = 1f;
+            pl.InitializeDepth(0.36f);
             pl.Offset = -new Vector2(7.614f, 3.807f) * 0.36f;
 
             var quad = new GameObject("Canyon mist ribbon");

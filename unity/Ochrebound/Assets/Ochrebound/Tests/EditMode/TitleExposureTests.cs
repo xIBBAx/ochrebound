@@ -74,6 +74,31 @@ namespace Ochrebound.Tests
             Assert.AreEqual(0f, lens.Offset, 0.000001f);
         }
 
+        [Test] public void ReturnFromSleepTakesOneBoundedStep()
+        {
+            Frame();
+            var next = lens;
+            lens.Sample(TitleIntent.Rest, 120f, 0, 0, 1, 0, 3, false);
+            next.Sample(TitleIntent.Rest, 0.05f, 0, 0, 1, 0, 3, false);
+            Assert.AreEqual(next.Offset, lens.Offset);
+            Assert.AreEqual(next.Rise, lens.Rise);
+            Assert.Less(Math.Abs(lens.Offset + 0.158f), 0.002f);
+        }
+
+        [Test] public void ProjectionIsFixedBeforeTheFirstDraw()
+        {
+            var go = new UnityEngine.GameObject("Test plane");
+            try
+            {
+                var plane = go.AddComponent<Ochrebound.Game.World.ParallaxLayer>();
+                plane.InitializeDepth(0.82f);
+                Assert.Throws<InvalidOperationException>(() => plane.InitializeDepth(0.9f));
+                Assert.AreEqual(0.82f, plane.Factor);
+                Assert.AreEqual(plane.Factor, plane.VerticalFactor);
+            }
+            finally { UnityEngine.Object.DestroyImmediate(go); }
+        }
+
         [Test] public void NoManagedBytesInIdleOrAttract()
         {
             for (int i = 0; i < 4000; ++i) Frame(idle: i / 60f);

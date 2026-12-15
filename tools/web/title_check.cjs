@@ -29,10 +29,11 @@ function observe(mode) {
   }).observe(document, { subtree: true, attributes: true, attributeFilter: ['width', 'height'] });
 
   // Read the player’s real source and gain nodes. The audio graph and the unlock policy stay intact.
-  const gains = new WeakMap();
+  const gains = new WeakMap(), filters = new WeakMap();
   const connect = AudioNode.prototype.connect, start = AudioBufferSourceNode.prototype.start;
   AudioNode.prototype.connect = function(node, ...rest) {
-    if (this instanceof AudioBufferSourceNode && node instanceof GainNode) gains.set(this, node.gain);
+    if (this instanceof AudioBufferSourceNode && node instanceof GainNode) gains.set(this, node);
+    if (this instanceof GainNode && node instanceof BiquadFilterNode) filters.set(this, node);
     return connect.call(this, node, ...rest);
   };
   AudioBufferSourceNode.prototype.start = function(...rest) {
@@ -41,14 +42,14 @@ function observe(mode) {
       let peak = 0;
       for (const v of this.buffer.getChannelData(0)) peak = Math.max(peak, Math.abs(v));
       log.hits.push({ time: performance.now(), duration, rate: this.playbackRate.value,
-        db: 20 * Math.log10(peak * gains.get(this).value), context: this.context.state });
+        db: 20 * Math.log10(peak * gains.get(this).gain.value), hz: filters.get(gains.get(this))?.frequency.value, context: this.context.state });
     }
     return start.apply(this, rest);
   };
 }
 
 async function check() {
-  const result = { mode, errors: [], passed: false };
+  const result = { mode, errors: [], interruptedReads: [], passed: false };
   const browser = await chromium.launch({ headless: true, channel: 'chromium',
     args: ['--enable-gpu', '--enable-webgl', ...(process.platform === 'win32' ? ['--use-angle=d3d11'] : [])] });
   try {
@@ -58,8 +59,14 @@ async function check() {
       if (m.type() === 'error' || /exception:|not delivered/i.test(m.text())) result.errors.push(m.text().slice(0, 240));
     });
     page.on('pageerror', e => result.errors.push(e.message));
-    page.on('requestfailed', r => result.errors.push([r.url().slice(0, 180), r.failure().errorText]));
-    page.on('response', r => { if (r.status() >= 400) result.errors.push([r.url(), r.status()]); });
+    const statuses = new WeakMap();
+    page.on('response', r => {
+      statuses.set(r.request(), r.status());
+      if (r.status() >= 400) result.errors.push([r.url(), r.status()]);
+    });
+    page.on('requestfailed', r => result.interruptedReads.push({
+      url: r.url().slice(0, 180), type: r.resourceType(), status: statuses.get(r), reason: r.failure().errorText
+    }));
     const state = (value, timeout = 6000) =>
       page.locator('#title[data-state="' + value + '"]').waitFor({ state: 'attached', timeout });
     const focus = id => page.locator('#' + id + ':focus').waitFor({ timeout: 5000 });
@@ -67,6 +74,12 @@ async function check() {
     const capture = name => page.screenshot({ path: path.join(out, name + '.png') });
     await page.addInitScript(observe, mode);
     assert.equal((await page.goto(url.href, { waitUntil: 'domcontentloaded' })).status(), 200);
+    const marker = 'Local title console check';
+    await Promise.all([
+      page.waitForEvent('console', { predicate: message => message.text() === marker, timeout: 2500 }),
+      page.evaluate(text => console.info(text), marker)
+    ]);
+    result.consoleVerified = true;
     assert.equal(await page.locator('#title #thread[role=progressbar]').count(), 1, 'Missing live title bridge');
     await page.locator('#title.ready, #lost:not([hidden])').waitFor({ timeout: 120000 });
     assert.ok(await page.locator('#title.ready').count(), JSON.stringify(result.errors));
@@ -109,6 +122,9 @@ async function check() {
       assert.ok(result.attractMs >= 20000 && result.attractMs < 25000);
       await capture('attract');
       await page.mouse.move(1121, 520);
+      await page.waitForTimeout(180);
+      assert.equal(await page.locator('#title').getAttribute('data-state'), 'Attract');
+      await page.mouse.move(1125, 520);
       await state('Idle', 1200);
     } else if (mode === 'reduce') {
       await page.waitForTimeout(23500);
@@ -131,11 +147,20 @@ async function check() {
     if (mode === 'mute' || mode === 'off') assert.equal(hits.length, 0);
     else {
       assert.ok(hits.filter(h => h.duration > .1).length >= 3);
-      assert.ok(new Set(hits.filter(h => h.duration < .1).map(h => h.rate)).size >= 4);
+      const taps = hits.filter(h => h.duration < .1);
+      assert.ok(new Set(taps.map(h => h.rate)).size >= 4);
+      assert.ok(new Set(taps.map(h => h.hz)).size >= 4);
+      assert.ok(taps.every(h => h.hz >= 2550 && h.hz <= 2910));
       for (const hit of hits) {
         assert.ok(hit.rate >= .97 && hit.rate <= 1.03);
         assert.ok(Math.abs(hit.db - (hit.duration > .1 ? -14 : -16)) < .01);
       }
+    }
+    // Chromium cancels a local range read when a Unity video player changes loops.
+    // Account for every event. A transport failure or an unanswered range fails the run.
+    for (const { url: src, type, status, reason } of result.interruptedReads) {
+      assert.deepEqual([new URL(src).protocol, new URL(src).origin, type, status, reason],
+        ['blob:', url.origin, 'media', 206, 'net::ERR_ABORTED'], src);
     }
     assert.deepEqual(result.errors, []);
     assert.deepEqual(result.csp, []);

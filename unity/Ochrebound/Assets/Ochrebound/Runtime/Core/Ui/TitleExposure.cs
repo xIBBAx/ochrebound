@@ -14,7 +14,17 @@ namespace Ochrebound.Core.Ui
         public float Rise { get; private set; }
         public float Veil { get; private set; }
         public float Mist { get; private set; }
-        float x, y, drift, pulse;
+        float x, y, vx, vy, drift, pulse;
+
+        // Exact critically damped response to a fixed target over one frame. Both axes
+        // share one decay. A tab returning from sleep advances at most 50 ms.
+        static void Follow(ref float position, ref float speed, float target, float dt, float decay)
+        {
+            float displacement = position - target;
+            float c = speed + 12f * displacement;
+            position = target + (displacement + c * dt) * decay;
+            speed = (speed - 12f * c * dt) * decay;
+        }
 
         static float Unit(float n) => Math.Max(0f, Math.Min(1f, n));
         static float Ease(float t)
@@ -41,16 +51,17 @@ namespace Ochrebound.Core.Ui
                     intent == TitleIntent.Folio ? TitleState.Folio : attract ? TitleState.Attract :
                     intent == TitleIntent.Hover ? TitleState.Hover : TitleState.Idle;
                 float weight = still ? 0f : tier == 1 ? 0.4f : 1f;
-                float follow = 1f - (float)Math.Exp(-6.8f * Unit(dt));
+                dt = Math.Min(0.05f, Math.Max(0f, dt));
+                float decay = (float)Math.Exp(-12f * dt);
                 float move = rest && !attract ? weight : 0f;
-                x += (move * (2f * Unit(px) - 1f) - x) * follow;
-                y += (move * (2f * Unit(py) - 1f) - y) * follow;
+                Follow(ref x, ref vx, move * (2f * Unit(px) - 1f), dt, decay);
+                Follow(ref y, ref vy, move * (2f * Unit(py) - 1f), dt, decay);
                 float age = Math.Max(0f, idle - AttractAt);
                 float arc = attract ? Ease(age / 5f) * weight : 0f;
-                float wake = attract ? follow : 1f - (float)Math.Exp(-4.5f * Unit(dt));
+                float wake = 1f - (float)Math.Exp((attract ? -6.8f : -4.5f) * dt);
                 drift += (arc * (float)Math.Sin(age * 0.146f) - drift) * wake;
                 pulse += (arc * (0.55f + 0.45f * (float)Math.Cos(age * 0.26f)) - pulse) * wake;
-                if (still) x = y = drift = pulse = 0f;
+                if (still) x = y = vx = vy = drift = pulse = 0f;
                 Veil = 1f;
             }
             // Fractions of the camera width. The entire exposed margin lies under opaque ink.

@@ -25,6 +25,8 @@ namespace Ochrebound.Game.Performance
         /// <summary>The limit set last (-1: none yet), for the tests and the console.</summary>
         public static int Applied { get; private set; } = -1;
 
+        static int savedQuality;
+
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         static void Reset() { Applied = -1; }
 
@@ -37,9 +39,23 @@ namespace Ochrebound.Game.Performance
             int steps = Mathf.Max(0, (int)HardwareProfiler.BaseDetected - (int)HardwareProfiler.Detected);
             var tier = TierResolver.ActiveTier((QualityPreset)quality, HardwareProfiler.BaseDetected, steps);
             Apply(tier, "the street's first load");
+            savedQuality = quality;
+            SettingsService.Saved -= OnSave;
+            SettingsService.Saved += OnSave;
         }
 
-        public static void Apply(QualityTier tier, string why)
+        // Preview and Cancel only change the picture. Save precedes Changed, so resolve
+        // from the committed choice even if the governor hasn't seen it yet.
+        static void OnSave()
+        {
+            int quality = SettingsService.Current.Quality;
+            if (quality == savedQuality) return;
+            savedQuality = quality;
+            int steps = Mathf.Max(PerformanceGovernor.WatchdogSteps, PerformanceGovernor.PressureSteps);
+            Apply(TierResolver.ActiveTier((QualityPreset)quality, HardwareProfiler.BaseDetected, steps), "the picture was saved");
+        }
+
+        static void Apply(QualityTier tier, string why)
         {
             var p = HardwareProfiler.Profile;
             int limit = LimitFor(tier, p.NoBptc, p.SmallMaxTex);

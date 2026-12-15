@@ -169,7 +169,7 @@ namespace Ochrebound.Game.World
             foreach (var r in foliageR) r.enabled = false;
             if (Parapet != null)
             {   // at the crane's end the painting stands exactly where it was registered (its drop then is (1 - fy) Rise - TEnd)
-                Parapet.Factor = Parapet.VerticalFactor = ParapetFy;
+                Parapet.InitializeDepth(ParapetFy);
                 Parapet.Offset = new Vector2(RefCameraX * (1f - ParapetFy), camY + Lift - camY * ParapetFy + (1f - ParapetFy) * Rise - TEnd);
             }
             if (Foliage != null) PlaceLeaves();
@@ -213,7 +213,7 @@ namespace Ochrebound.Game.World
             foliageFy = 1f - s;
             // the same factor across and up (ParallaxLayer reads a negative VerticalFactor as "the same as Factor": a near
             // plane's factor is negative both ways), centred on the painting's camera x
-            Foliage.Factor = Foliage.VerticalFactor = foliageFy;
+            Foliage.InitializeDepth(foliageFy);
             // screen y of its lower edge = camY (fy - 1) + Off.y + bottomLocal - drop; at ra it is halfH + 0.1
             float dropA = (1f - foliageFy) * ra - ta;
             Foliage.Offset = new Vector2(RefCameraX * (1f - foliageFy), halfH + 0.1f - bottomLocal + camY * (1f - foliageFy) + dropA);
