@@ -35,7 +35,7 @@
       hem:grid(short ? 12 : h * .0525), small, action:Math.max(20, grid(Math.min(step * .396, w * .018) * scale)),
       lead:Math.max(32, grid(Math.min(step * .79, w * .034) * scale)) };
     for (const name in tokens) title.style.setProperty("--" + name, tokens[name] + "px");
-    $("game").style.setProperty("--fill", String(Math.max(1, h * 16 / (w * 9), w * 9 / (h * 21)) * 1.022));
+    $("game").style.setProperty("--fill", String(Math.max(1, h * 16 / (w * 9), w * 9 / (h * 21))));
   }
   window.addEventListener("resize", composeTitle, { passive:true });
   composeTitle();
@@ -177,6 +177,10 @@
     title.classList.add("departing");
     $("words").inert = $("foot-l").inert = true;
     const duration = wander ? 1500 : 350;
+    // Unity sizes the backing store from the transformed canvas bounds. A compositor
+    // zoom must not reallocate the render target on every frame of the move.
+    const module = unity.Module;
+    const matching = module.matchWebGLToCanvasSize;
     const animations = [];
     const animate = (node, frames, ms, delay, easing) => {
       const a = node.animate(frames, {duration:ms, delay, easing, fill:"forwards"});
@@ -189,15 +193,20 @@
       animate(node, [{opacity:getComputedStyle(node).opacity},{opacity:0}], wander && chosen ? 410 : 255, wander && chosen ? 215 : 0, lift);
     }
     if (wander && !pane.calm) {
+      module.matchWebGLToCanvasSize = false;
       const fill = getComputedStyle($("game")).getPropertyValue("--fill") * 1;
       animate(cv, [{transform:"scale("+fill+")"}, {transform:"scale("+(fill * 1.045)+")",offset:.56},
         {transform:"scale(1)"}], duration, 0, "cubic-bezier(.33,0,.42,1)");
     }
     const exposure = animate($("scrim"), [{opacity:1}, {opacity:0}], wander ? 615 : duration, wander ? 885 : 0, lift);
-    await exposure.finished;
-    title.hidden = true;
-    $("game").classList.remove("framed");
-    for (const a of animations) a.cancel();
+    try {
+      await exposure.finished;
+      title.hidden = true;
+    } finally {
+      $("game").classList.remove("framed");
+      for (const a of animations) a.cancel();
+      module.matchWebGLToCanvasSize = matching;
+    }
     sendMode(mode);
     pane.active = false;
     pane.changed(wander ? 7 : 5);

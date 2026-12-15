@@ -14,12 +14,19 @@ function observe(mode) {
   const options = { schema_version: 2, quality: 2, sun_hour: 0, master: mode === 'mute' ? 0 : 1 };
   if (mode === 'off') options.soundtrack = 2;
   localStorage.setItem('ochre.options', JSON.stringify(options));
-  const log = window.titleProof = { hits: [], states: [], csp: [] };
+  const log = window.titleProof = { hits: [], states: [], sizes: [], csp: [] };
   document.addEventListener('securitypolicyviolation', e => log.csp.push(e.effectiveDirective));
   new MutationObserver(changes => {
     for (const m of changes) if (m.target.id === 'title')
       log.states.push([performance.now(), m.target.dataset.state]);
   }).observe(document, { subtree: true, attributes: true, attributeFilter: ['data-state'] });
+
+  new MutationObserver(changes => {
+    if (changes.some(m => m.target.id === 'cv')) {
+      const canvas = document.getElementById('cv');
+      log.sizes.push([performance.now(), canvas.width, canvas.height]);
+    }
+  }).observe(document, { subtree: true, attributes: true, attributeFilter: ['width', 'height'] });
 
   // Read the player’s real source and gain nodes. The audio graph and the unlock policy stay intact.
   const gains = new WeakMap();
@@ -119,6 +126,7 @@ async function check() {
     const { marks, hits } = result;
     result.transitionMs = marks.playable - marks.wander;
     assert.ok(marks['first-frame'] <= marks['menu-ready'] && marks['folio-ready'] < marks.wander);
+    assert.ok(result.sizes.filter(([t]) => t >= marks.wander).length <= 1, 'Canvas reallocated during the zoom');
     assert.ok(result.transitionMs >= 1200 && result.transitionMs <= 1800);
     if (mode === 'mute' || mode === 'off') assert.equal(hits.length, 0);
     else {
