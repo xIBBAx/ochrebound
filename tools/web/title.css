@@ -126,6 +126,7 @@ html:not([data-mobile]) #underdrawing::before {
 #title.ready #thread i { opacity:.62; }
 #arrival, #creed { top:var(--byline); }
 #arrival { color:var(--quiet); font-style:italic; }
+#received { display:block; margin-top:.31em; font-style:normal; white-space:nowrap; }
 #creed {
   font-size:var(--small); line-height:1.25; color:var(--sheet); display:flex; align-items:center;
   gap:.74em; width:max-content; white-space:nowrap;

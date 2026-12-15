@@ -480,7 +480,7 @@
       <use href="#kiln" class="flight" transform="translate(21 -3) scale(.69)"/>
     </svg>
     <h1 id="mark"><!--PRESSHOUSE_WORDMARK--><span class="vh">Ochrebound</span></h1>
-    <div id="arrival" aria-hidden="true"><span>Opening the Old Quarter</span><span class="vh" id="received"></span></div>
+    <div id="arrival" aria-hidden="true"><span>Opening the Old Quarter</span><span id="received" hidden></span></div>
     <div id="thread" role="progressbar" aria-label="Opening the Old Quarter" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i></i></div>
     <p id="creed"><span>The Old Quarter</span><i aria-hidden="true"></i><span id="hour"></span></p>
     <p id="epigraph">To the world, for the world.</p>
@@ -1163,13 +1163,19 @@
   let countAt = 0, progressFrame = 0;
   const progress = () => {
     const k = DLB * Math.min(1, got / total);
-    // A fraction of one screen pixel can be several hundred KB. Show bytes even
-    // on a slow line, and cap text layout work on a fast line.
-    if (pane.active && k < DLB && performance.now() >= countAt) {
-      countAt = performance.now() + 250;
+    // On a slow line the first minute can move the ink less than a pixel.
+    // Show actual bytes on a long wait, in one run of text so the total never
+    // moves a neighbouring label. No polling or movement between reads.
+    const time = performance.now();
+    if (pane.active && k < DLB && (time >= countAt || got === 0)) {
+      const show = time - bootMarks["menu-boot"] >= 10000 && got >= 1024 && bootMarks["data-in"] == null;
+      countAt = time + (show ? 1000 : 250);
       const value = got < 1048576 ? Math.floor(got / 1024) + " KiB" : (got / 1048576).toFixed(1) + " MiB";
-      $("received").textContent = value;
-      $("thread").setAttribute("aria-valuetext", value + " of " + Math.ceil(total / 1048576) + " MiB");
+      const count = value + " of " + Math.ceil(total / 1048576) + " MiB";
+      const received = $("received");
+      if (show && received.textContent !== count) received.textContent = count;
+      if (received.hidden === show) received.hidden = !show;
+      $("thread").setAttribute("aria-valuetext", count);
       if (k > lineK) loadAt(k, 450);
     } else if (k > lineK + .001 && !progressFrame) {
       progressFrame = requestAnimationFrame(() => {
@@ -1614,6 +1620,7 @@
           data = url;
           mark("data-in");
           if (pane.active) {
+            $("received").hidden = true;
             $("received").textContent = "";
             $("thread").removeAttribute("aria-valuetext");
             loadAt(0.78, 600);
