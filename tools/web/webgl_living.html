@@ -464,7 +464,7 @@
 <div class="layer" id="title" data-state="Boot" aria-busy="true">
   <script>/*TITLE_GRID*/</script>
   <div id="underdrawing" aria-hidden="true"></div>
-  <div id="scrim" aria-hidden="true"><i></i></div>
+  <div id="scrim" aria-hidden="true"><span></span><i></i></div>
   <!--PRESSHOUSE_JAMB-->
   <div id="air" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
   <div id="words">
@@ -777,24 +777,39 @@
   //   3. Long Animation Frames (LoAF) / longtask contention + 1 Hz event-loop scheduler drift
   //   4. Live Battery API (charging / discharging / <= 25% low battery)
   //   5. JS heap ratio (performance.memory) + Data Saver + WebGL context-loss recovery memory
-  let bootingWasm = false, lastEnvSig = "", lastEnvPushAt = 0;
+  let bootingWasm = false, pressureQuality = null;
+  let currentEnv = null, sentEnv = null, lastEnvPushAt = -Infinity;
   let cpuPressure = 0, loafTimes = [], driftSamples = [];
+  function pressurePreset(quality) {
+    const resumed = pressureQuality >= 0 && pressureQuality != null && quality < 0;
+    pressureQuality = quality;
+    // Unity can report a saved setting during a bridge call. Return before sending the new reading.
+    if (resumed) queueMicrotask(() => { if (pressureQuality < 0) recomputeEnv(true); });
+  }
   function pushEnv(force) {
-    const payload = {
-      batteryKnown: hw.batteryKnown, onBattery: hw.onBattery, lowBattery: hw.lowBattery,
-      tabs: hw.tabs, pressure: hw.pressure, memPressure: hw.memPressure, ctxLost: hw.ctxLost,
-    };
-    const sig = JSON.stringify(payload);
+    const r = currentEnv;
+    if (!r || r.batteryKnown !== hw.batteryKnown || r.onBattery !== hw.onBattery || r.lowBattery !== hw.lowBattery ||
+        r.tabs !== hw.tabs || r.pressure !== hw.pressure || r.memPressure !== hw.memPressure || r.ctxLost !== hw.ctxLost) {
+      currentEnv = {
+        batteryKnown: hw.batteryKnown, onBattery: hw.onBattery, lowBattery: hw.lowBattery,
+        tabs: hw.tabs, pressure: hw.pressure, memPressure: hw.memPressure, ctxLost: hw.ctxLost,
+      };
+    }
+    if ((force || r !== currentEnv) && !$("ledger").hidden) refreshLedger();
+    if (!unity || (!force && currentEnv === sentEnv)) return;
     const now = performance.now();
-    // Keep monitoring pressure throughout entry, but coalesce ordinary JSON updates
-    // until control returns. A forced refresh or critical condition always gets through.
-    if (!force && window.ochreWindow?.active && window.ochreWindow.intent === 4 &&
-        hw.pressure < 3 && !hw.memPressure && !hw.lowBattery) return;
-    if (!force && sig === lastEnvSig) return;
-    if (!force && now - lastEnvPushAt < 1500) return;
-    lastEnvSig = sig; lastEnvPushAt = now;
-    if (unity) { try { unity.SendMessage("Ochrebound Governor", "PagePressure", sig); } catch (e) { console.warn("Ochrebound: environment state not delivered: " + e); } }
-    if (!$("ledger").hidden) refreshLedger();
+    // PagePressure allocates a managed string and object. The governor uses routine readings
+    // only in Auto. Keep the ledger live in every preset, and deliver urgent changes immediately.
+    const urgent = hw.pressure >= 3 || hw.memPressure || hw.lowBattery || hw.ctxLost || hw.tabs >= 3;
+    if (!force && !urgent) {
+      if ((pressureQuality ?? saved.quality) >= 0 || now - lastEnvPushAt < 1500) return;
+      if (window.ochreWindow?.active && window.ochreWindow.intent === 4) return;
+    }
+    try {
+      unity.SendMessage("Ochrebound Governor", "PagePressure", JSON.stringify(currentEnv));
+      sentEnv = currentEnv;
+      lastEnvPushAt = now;
+    } catch (e) { console.warn("Ochrebound: environment state not delivered: " + e); }
   }
   function recomputeEnv(force) {
     const now = performance.now();
@@ -834,24 +849,47 @@
       if (count !== hw.tabs) { hw.tabs = count; recomputeEnv(false); }
     };
     if (typeof BroadcastChannel === "function") {
-      try {
-        const bc = new BroadcastChannel("ochrebound-tabs");
-        bc.onmessage = (ev) => {
-          const m = ev && ev.data;
-          if (!m || m.id === tabId) return;
-          if (m.t === "bye") peers.delete(m.id);
-          else {
-            peers.set(m.id, Date.now());
-            if (m.t === "hello") bc.postMessage({ t: "here", id: tabId });
-          }
+      let channel = null, heartbeat = 0;
+      const disconnect = () => {
+        if (!channel) return;
+        clearInterval(heartbeat);
+        const old = channel;
+        channel = null;
+        old.onmessage = null;
+        peers.clear();
+        try { old.postMessage({ t: "bye", id: tabId }); }
+        catch (e) { console.info("Ochrebound: tab departure not announced: " + e); }
+        old.close();
+      };
+      const connect = () => {
+        if (channel) return;
+        try {
+          const bc = channel = new BroadcastChannel("ochrebound-tabs");
+          bc.onmessage = (ev) => {
+            const m = ev && ev.data;
+            if (!m || m.id === tabId) return;
+            if (m.t === "bye") peers.delete(m.id);
+            else {
+              peers.set(m.id, Date.now());
+              if (m.t === "hello") bc.postMessage({ t: "here", id: tabId });
+            }
+            syncTabs();
+          };
+          bc.postMessage({ t: "hello", id: tabId });
+          heartbeat = setInterval(() => {
+            try { bc.postMessage({ t: "ping", id: tabId }); }
+            catch (e) { console.warn("Ochrebound: tab heartbeat failed: " + e); }
+            syncTabs();
+          }, 3000);
           syncTabs();
-        };
-        bc.postMessage({ t: "hello", id: tabId });
-        setInterval(() => { try { bc.postMessage({ t: "ping", id: tabId }); } catch (e) { console.warn("Ochrebound: tab heartbeat failed: " + e); } syncTabs(); }, 3000);
-        const bye = () => { try { bc.postMessage({ t: "bye", id: tabId }); bc.close(); } catch (e) { console.info("Ochrebound: tab channel close skipped: " + e); } };
-        window.addEventListener("pagehide", bye);
-        window.addEventListener("beforeunload", bye);
-      } catch (e) { console.info("Ochrebound: tab channel unavailable: " + e); }
+        } catch (e) {
+          disconnect();
+          console.info("Ochrebound: tab channel unavailable: " + e);
+        }
+      };
+      window.addEventListener("pagehide", disconnect);
+      window.addEventListener("pageshow", connect);
+      connect();
     }
   }
   // 2. W3C Compute Pressure API (Chrome/Edge: OS-wide CPU contention across all open tabs and apps)
@@ -976,8 +1014,11 @@
     if (!unity) return;
     const j = JSON.stringify(o), key = previewOnly ? "preview" : "saved";
     if (pushed[key] === j && pushed.last === j) return;
-    pushed[key] = pushed.last = j;
-    try { unity.SendMessage("Ochrebound Governor", previewOnly ? "PagePreview" : "PageOptions", j); } catch (e) { console.warn("Ochrebound: options not delivered to the game: " + e); }
+    try {
+      unity.SendMessage("Ochrebound Governor", previewOnly ? "PagePreview" : "PageOptions", j);
+      pushed[key] = pushed.last = j;
+      pressurePreset(o.quality);
+    } catch (e) { console.warn("Ochrebound: options not delivered to the game: " + e); }
   }
 
   // ---- the settings, by domain (4 Dec 2026, owner: "mutating Domain A MUST ONLY execute Domain A's handler") ----
@@ -1063,6 +1104,7 @@
     let o = null;
     try { o = Object.assign({}, OPT0, JSON.parse(s)); } catch (e) { console.warn("Ochrebound: options from the game unreadable: " + e); return; }
     saved = Object.assign({}, o); opt = Object.assign({}, o);
+    pressurePreset(o.quality);
     pushed.saved = pushed.last = JSON.stringify(o);                     // the game has these already
     settingsApply(); refreshLedger(); keep(Object.assign({}, o));
   };
@@ -1129,11 +1171,25 @@
   }
   const nextFrames = () => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
   // ---- the boot's phases, for anyone measuring it (performance marks "ochre:*", and ochreBootReport()) ----
-  const bootMarks = {}, bootStalls = [];
+  const bootMarks = {}, bootStalls = [], stallLimit = 128;
+  let stallCount = 0, worstStall = 0;
   const mark = (n) => { if (bootMarks[n] != null) return; bootMarks[n] = Math.round(performance.now()); try { performance.mark("ochre:" + n); } catch (e) { console.info("Ochrebound: no performance marks here: " + e); } };
-  try { new PerformanceObserver((l) => { for (const e of l.getEntries()) if (bootMarks.wander != null && e.startTime >= bootMarks.wander) bootStalls.push([Math.round(e.startTime), Math.round(e.duration)]); }).observe({ type: "longtask", buffered: true }); }
-  catch (e) { console.info("Ochrebound: no long-task timing here (" + e + "); the boot report lists no stalls"); }
-  window.ochreBootReport = () => ({ marks: Object.assign({}, bootMarks), stalls: bootStalls.slice(), worstStall: bootStalls.reduce((m, s) => Math.max(m, s[1]), 0), build: M.build || "" });
+  // Bound the detail retained during a long walk. Count every stall and preserve the session peak.
+  try {
+    new PerformanceObserver((list) => {
+      for (const e of list.getEntries()) {
+        if (bootMarks.wander == null || e.startTime < bootMarks.wander) continue;
+        const ms = Math.round(e.duration);
+        bootStalls[stallCount++ % stallLimit] = [Math.round(e.startTime), ms];
+        worstStall = Math.max(worstStall, ms);
+      }
+    }).observe({ type: "longtask", buffered: true });
+  } catch (e) { console.info("Ochrebound: no long-task timing here (" + e + ")"); }
+  window.ochreBootReport = () => {
+    const start = stallCount > stallLimit ? stallCount % stallLimit : 0;
+    const stalls = bootStalls.slice(start).concat(bootStalls.slice(0, start));
+    return { marks: Object.assign({}, bootMarks), stalls, stallCount, worstStall, build: M.build || "" };
+  };
   // After the first click the build is kept in Cache Storage, one cache per build (MDN CacheStorage): a second visit reads
   // it from the disk, and a new build's first visit deletes the caches of the builds before it (they held ~360 MB each).
   const CACHE = "ochrebound-build-" + (M.build || "unversioned");
@@ -1475,6 +1531,7 @@
         URL.revokeObjectURL(data);
       }
       mark("engine-up");
+      pressureQuality = saved.quality;
       // Hold input and music before revealing the street. Only the optional film needs the sleeping frame rate.
       if (!leaving) {
         sendTo("Ochrebound Menu", "PageHold", "");

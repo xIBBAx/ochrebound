@@ -51,20 +51,26 @@ html:not([data-mobile]) #underdrawing::before {
 /* An opaque gutter covers the off-camera edge. Overlapping washes recede
    sooner at the lantern and keep a light floor under the small colophon. */
 #scrim {
-  --foot:radial-gradient(ellipse var(--heel,101%) 28% at 14% 99%,var(--ground) 0 60%,rgba(var(--wash),.95) 71%,rgba(var(--wash),0) 90%);
   right:auto; width:54%; background:
-    var(--foot),
     radial-gradient(ellipse 62% 37% at 25% 28%,var(--ground) 0 43%,rgba(var(--wash),.91) 66%,rgba(var(--wash),0) 100%),
     linear-gradient(91deg,var(--ground) 0 33.5%,rgba(var(--wash),.964) 44%,rgba(var(--wash),.91) 55%,
       rgba(var(--wash),.68) 62%,rgba(var(--wash),.27) 73%,rgba(var(--wash),.057) 86%,rgba(var(--wash),0) 97%);
 }
 #title.night #scrim {
   background:
-    var(--foot),
     radial-gradient(ellipse 78% 28% at 30% 9%,var(--ground) 0 57%,rgba(var(--wash),.87) 62%,rgba(var(--wash),0) 74%),
     radial-gradient(ellipse 66% 48% at 22% 80%,var(--ground) 0 61%,rgba(var(--wash),.97) 73%,rgba(var(--wash),0) 82%),
     linear-gradient(90deg,var(--ground) 0 22%,rgba(var(--wash),.91) 27%,rgba(var(--wash),.43) 35%,
       rgba(var(--wash),.57) 46%,rgba(var(--wash),.81) 53%,rgba(var(--wash),.6) 62%,rgba(var(--wash),0) 87%);
+}
+/* The colophon can extend beyond the binding at larger type sizes.
+   Give its wash room to reach transparent ink before it meets the bridge. */
+#scrim > span {
+  --spread:var(--heel,55vw);
+  position:absolute; bottom:0; left:0; width:calc(14% + var(--spread)); height:28%;
+  background:radial-gradient(ellipse var(--spread) 100% at calc(100% - var(--spread)) 96.43%,
+    var(--ground) 0 60%,rgba(var(--wash),.95) 71%,rgba(var(--wash),.84) 75%,
+    rgba(var(--wash),.49) 81%,rgba(var(--wash),.12) 87%,rgba(var(--wash),0) 94%);
 }
 /* At rest let the printer come to the window. Only the local wash changes
    opacity. The title and the controls keep their own opaque floor. */
