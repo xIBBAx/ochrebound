@@ -110,6 +110,7 @@ Shader "Ochrebound/WorldLit"
             half4 _OchreHearthCol0;                                    // (the forge's and oven's fires and the sun's direction: RevealedFace.hlsl)
             float4 _OchreHeat0, _OchreHeat1;                           // xy = centre above fire, z = half-width, w = half-height
             #include "Assets/Ochrebound/Shaders/FacadeRelief.hlsl"
+            float _OchreTitleFocus;
             #include "Assets/Ochrebound/Shaders/NightVision.hlsl"   // _OchreNight and the moonlight's colour drain
             #include "Assets/Ochrebound/Shaders/NightAir.hlsl"      // at night the air is the night sky's own colour
 
@@ -258,7 +259,9 @@ Shader "Ochrebound/WorldLit"
             #else
                 const float texScale = 1.0;
             #endif
-                const float2 tUVdx = dUVdx * texScale, tUVdy = dUVdy * texScale;
+                // Defocus the horizon with the existing mip chain. No full-screen blur or extra sampler.
+                const float focusScale = texScale * (1.0 + 1.8 * _OchreTitleFocus * smoothstep(0.60, 0.88, _ParallaxF.x));
+                const float2 tUVdx = dUVdx * focusScale, tUVdy = dUVdy * focusScale;
                 const float pxM = max(length(ddx(input.worldXY.xy)), 1e-6);           // world metres per screen pixel
                 const half maskFront = SAMPLE_TEXTURE2D_GRAD(_MaskTex, sampler_MaskTex, uv0, tUVdx, tUVdy).r;
                 const half maskEdge = fwidth(maskFront);                              // a painted cast shadow's edge

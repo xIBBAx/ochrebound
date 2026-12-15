@@ -255,7 +255,9 @@ namespace Ochrebound.Game.Performance
             int n = cap <= 0 ? 1 : HardwareClassifier.SwapInterval(hz, cap);
             if (HiddenSleeping) n = Mathf.Clamp(Mathf.RoundToInt(hz / HiddenSleepFps), 10, 30);
             else if (Sleeping) n = Mathf.Max(1, Mathf.RoundToInt(hz / SleepFps));
-            if (n != lastInterval) { lastInterval = n; try { OchreSetFrameInterval(n); } catch (Exception e) { Ochrebound.Core.Diag.Fallback("web frame interval", e); } }
+            // Boot applies the title preset before the browser has a main loop. Commit the
+            // most recent request on the next running frame, then keep the usual watchdog.
+            if (n != lastInterval) { lastInterval = n; intervalReassert = 1f; }
 #else
             if (cap <= 0) { QualitySettings.vSyncCount = 1; Application.targetFrameRate = -1; return; }
             int n = HardwareClassifier.SwapInterval(hz, cap);
@@ -395,7 +397,7 @@ namespace Ochrebound.Game.Performance
             bool sleep = !pageActive || backdrop;
             bool hiddenSleep = pageHidden;
             intervalReassert += Time.unscaledDeltaTime;
-            if (intervalReassert >= 1f && lastInterval > 0)
+            if (intervalReassert >= 1f && lastInterval > 0 && Time.frameCount > 1)
             {
                 intervalReassert = 0f;
                 try { OchreSetFrameInterval(lastInterval); } catch (Exception e) { Ochrebound.Core.Diag.Fallback("web frame interval", e); }

@@ -1,0 +1,144 @@
+// NODE_PATH=<directory with playwright-core> node tools/web/title_check.cjs http://127.0.0.1:PORT OUT [normal|reduce|mute|off]
+// A fresh, isolated Playwright Chromium. Drive the actual release through the player-facing controls.
+const { chromium } = require('playwright-core');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const [address, out, mode = 'normal'] = process.argv.slice(2);
+const url = new URL(address);
+assert.ok(['localhost', '127.0.0.1', '[::1]'].includes(url.hostname), 'Use a local WebGL build');
+assert.ok(['normal', 'reduce', 'mute', 'off'].includes(mode));
+fs.mkdirSync(out, { recursive: true });
+
+function observe(mode) {
+  const options = { schema_version: 2, quality: 2, sun_hour: 0, master: mode === 'mute' ? 0 : 1 };
+  if (mode === 'off') options.soundtrack = 2;
+  localStorage.setItem('ochre.options', JSON.stringify(options));
+  const log = window.titleProof = { hits: [], states: [], csp: [] };
+  document.addEventListener('securitypolicyviolation', e => log.csp.push(e.effectiveDirective));
+  new MutationObserver(changes => {
+    for (const m of changes) if (m.target.id === 'title')
+      log.states.push([performance.now(), m.target.dataset.state]);
+  }).observe(document, { subtree: true, attributes: true, attributeFilter: ['data-state'] });
+
+  // Read the player’s real source and gain nodes. The audio graph and the unlock policy stay intact.
+  const gains = new WeakMap();
+  const connect = AudioNode.prototype.connect, start = AudioBufferSourceNode.prototype.start;
+  AudioNode.prototype.connect = function(node, ...rest) {
+    if (this instanceof AudioBufferSourceNode && node instanceof GainNode) gains.set(this, node.gain);
+    return connect.call(this, node, ...rest);
+  };
+  AudioBufferSourceNode.prototype.start = function(...rest) {
+    const duration = this.buffer?.duration;
+    if ([.075, .32].some(s => Math.abs(s - duration) < .0005)) {
+      let peak = 0;
+      for (const v of this.buffer.getChannelData(0)) peak = Math.max(peak, Math.abs(v));
+      log.hits.push({ time: performance.now(), duration, rate: this.playbackRate.value,
+        db: 20 * Math.log10(peak * gains.get(this).value), context: this.context.state });
+    }
+    return start.apply(this, rest);
+  };
+}
+
+async function check() {
+  const result = { mode, errors: [], passed: false };
+  const browser = await chromium.launch({ headless: true, channel: 'chromium',
+    args: ['--enable-gpu', '--enable-webgl', ...(process.platform === 'win32' ? ['--use-angle=d3d11'] : [])] });
+  try {
+    const page = await browser.newPage({ viewport: { width: 1440, height: 900 },
+      reducedMotion: mode === 'reduce' ? 'reduce' : 'no-preference' });
+    page.on('console', m => {
+      if (m.type() === 'error' || /exception:|not delivered/i.test(m.text())) result.errors.push(m.text().slice(0, 240));
+    });
+    page.on('pageerror', e => result.errors.push(e.message));
+    page.on('requestfailed', r => result.errors.push([r.url().slice(0, 180), r.failure().errorText]));
+    page.on('response', r => { if (r.status() >= 400) result.errors.push([r.url(), r.status()]); });
+    const state = (value, timeout = 6000) =>
+      page.locator('#title[data-state="' + value + '"]').waitFor({ state: 'attached', timeout });
+    const focus = id => page.locator('#' + id + ':focus').waitFor({ timeout: 5000 });
+    const key = k => page.keyboard.press(k);
+    const capture = name => page.screenshot({ path: path.join(out, name + '.png') });
+    await page.addInitScript(observe, mode);
+    assert.equal((await page.goto(url.href, { waitUntil: 'domcontentloaded' })).status(), 200);
+    assert.equal(await page.locator('#title #thread[role=progressbar]').count(), 1, 'Missing live title bridge');
+    await page.locator('#title.ready, #lost:not([hidden])').waitFor({ timeout: 120000 });
+    assert.ok(await page.locator('#title.ready').count(), JSON.stringify(result.errors));
+    await page.waitForTimeout(1900);
+    await state('Idle');
+    await capture('idle');
+    await page.locator('#sound').hover();
+    await state('Hover');
+    assert.equal(await page.evaluate(() => titleProof.hits.length), 0, 'Sound before first gesture');
+    await page.mouse.click(1050, 510);
+    for (const id of ['wander', 'sound', 'opts', 'chapter']) {
+      await page.locator('#' + id).hover();
+      await page.waitForTimeout(160);
+    }
+    const chapter = await page.locator('#chapter').boundingBox();
+    await page.mouse.click(chapter.x + 32, chapter.y + 24);
+    assert.match(await page.locator('#note').textContent(), /Wander/);
+    for (const [press, id] of [['Escape', 'wander'], ['Tab', 'chapter'], ['Shift+Tab', 'wander'],
+      ['ArrowDown', 'chapter'], ['ArrowDown', 'sound'], ['ArrowDown', 'opts']]) {
+      await key(press);
+      await focus(id);
+    }
+    await key('Enter');
+    await state('Options');
+    await page.locator('#ledger').waitFor();
+    await key('Escape');
+    await focus('opts');
+    await key('ArrowUp');
+    await focus('sound');
+    await key('Enter');
+    await state('Folio');
+    await focus('cv');
+    await page.waitForTimeout(1500);
+    await key('Escape');
+    await focus('sound');
+    await page.mouse.move(1120, 520, { steps: 8 });
+    if (mode === 'normal') {
+      await state('Attract', 27000);
+      result.attractMs = await page.evaluate(() => performance.now() - ochreWindow.last);
+      assert.ok(result.attractMs >= 20000 && result.attractMs < 25000);
+      await capture('attract');
+      await page.mouse.move(1121, 520);
+      await state('Idle', 1200);
+    } else if (mode === 'reduce') {
+      await page.waitForTimeout(23500);
+      assert.ok(await page.evaluate(() => ochreWindow.calm && !titleProof.states.some(([, s]) => s === 'Attract')));
+    }
+    await page.locator('#wander').click();
+    await state('TransitionOut');
+    await state('Wander');
+    await focus('cv');
+    await page.keyboard.down('d');
+    await page.waitForTimeout(1200);
+    await page.keyboard.up('d');
+    await capture('street');
+    Object.assign(result, await page.evaluate(() => ({ ...titleProof, marks: ochreBootReport().marks })));
+    const { marks, hits } = result;
+    result.transitionMs = marks.playable - marks.wander;
+    assert.ok(marks['first-frame'] <= marks['menu-ready'] && marks['folio-ready'] < marks.wander);
+    assert.ok(result.transitionMs >= 1200 && result.transitionMs <= 1800);
+    if (mode === 'mute' || mode === 'off') assert.equal(hits.length, 0);
+    else {
+      assert.ok(hits.filter(h => h.duration > .1).length >= 3);
+      assert.ok(new Set(hits.filter(h => h.duration < .1).map(h => h.rate)).size >= 4);
+      for (const hit of hits) {
+        assert.ok(hit.rate >= .97 && hit.rate <= 1.03);
+        assert.ok(Math.abs(hit.db - (hit.duration > .1 ? -14 : -16)) < .01);
+      }
+    }
+    assert.deepEqual(result.errors, []);
+    assert.deepEqual(result.csp, []);
+    result.passed = true;
+    console.log(mode, result.transitionMs + ' ms', hits.length + ' contacts');
+  } catch (e) {
+    result.error = e.message;
+    throw e;
+  } finally {
+    fs.writeFileSync(path.join(out, 'title-check.json'), JSON.stringify(result, null, 2));
+    await browser.close();
+  }
+}
+check().catch(e => { console.error(e.message); process.exitCode = 1; });

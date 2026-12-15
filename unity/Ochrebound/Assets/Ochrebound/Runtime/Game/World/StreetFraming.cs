@@ -76,6 +76,13 @@ namespace Ochrebound.Game.World
                 p.x = Right - Left <= 2f * half ? (Left + Right) * 0.5f : Mathf.Clamp(p.x, Left + half, Right - half);
                 p.y = Y;
             }
+            // Apply after gameplay clamping. The print shop occupies the covered left fifth.
+            // Cinemachine writes the clean state each frame, so a stationary camera cannot accumulate drift.
+            if (Application.isPlaying && Menu.TitleWindow.Active)
+            {
+                p.x += 2f * baseOrtho * aspect * Menu.TitleWindow.Offset;
+                p.y += baseOrtho * Menu.TitleWindow.Rise;
+            }
             state.RawPosition = p;
         }
     }

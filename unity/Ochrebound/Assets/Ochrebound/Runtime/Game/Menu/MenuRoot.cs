@@ -180,6 +180,7 @@ namespace Ochrebound.Game.Menu
 
         void OnDestroy()
         {
+            TitleWindow.Close();
             SceneManager.sceneLoaded -= OnScene;
             SettingsService.Changed -= OnSettingsDomains;
             options?.Dispose();
@@ -556,7 +557,7 @@ namespace Ochrebound.Game.Menu
             if (on == frozen) return;
             frozen = on;
             WorldTime.Hold(this, on);                                         // the clock's one writer (Viewfinder holds it too)
-            if (on) PlayerInput2D.Lock(this); else PlayerInput2D.Unlock(this, 0.25f);
+            if (on) PlayerInput2D.Lock(this); else PlayerInput2D.Unlock(this, TitleWindow.Entering ? 0f : 0.25f);
         }
 
         void ShowTitle(bool overWorld)
@@ -884,7 +885,8 @@ namespace Ochrebound.Game.Menu
         /// locked and its music held, as under the page's title, until PageMode sends it on. Never on a street in play.</summary>
         public void PageHold(string _)
         {
-            if (page != Page.None) return;
+            if (page != Page.None && page != Page.PageMenu) return;
+            TitleWindow.Open();
             page = Page.PageMenu;
             Freeze(true);
             if (StreetMusic.Instance != null) StreetMusic.Instance.Hold(true);
@@ -907,7 +909,8 @@ namespace Ochrebound.Game.Menu
         {
             m = (m ?? "").Trim().ToLowerInvariant();
             if (m == "soundtrack")
-            {   // the page's SOUNDTRACK: the street stays held behind the folio, as it is behind the page's title
+            {
+                TitleWindow.Close();   // the page's SOUNDTRACK: the street stays held behind the folio, as it is behind the page's title
                 Freeze(true); ClearFrozen();
                 if (StreetMusic.Instance != null) StreetMusic.Instance.Hold(true);
                 page = Page.PageMenu; OpenFolio(Page.PageMenu);
@@ -918,6 +921,7 @@ namespace Ochrebound.Game.Menu
             bool returning = page == Page.PageMenu || page == Page.Folio;
             page = Page.None;
             Freeze(false);
+            TitleWindow.Close();
             ClearFrozen();
             // Cached pages can still request a restart, checkpoint or chapter.
             // Resolve the request before touching the chronicle or moving the children.
@@ -957,6 +961,7 @@ namespace Ochrebound.Game.Menu
 
         void Update()
         {
+            if (TitleWindow.Active) TitleWindow.Tick();
             float dt = Mathf.Min(Time.unscaledDeltaTime, 0.1f);
             t += dt;
             var k = Keyboard.current;

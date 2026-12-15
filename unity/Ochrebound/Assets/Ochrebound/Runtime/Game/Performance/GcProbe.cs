@@ -38,6 +38,7 @@ namespace Ochrebound.Game.Performance
     /// </summary>
     public sealed class GcProbe : MonoBehaviour, PlayerInput2D.IScript
     {
+        string titlePhase;
         string file, off, profileFile; float seconds = 60f; bool walk, readTimings, profile;
         ProfilerRecorder bytesRec, countRec, drawRec, passRec, batchRec, gcUsedRec, gcResRec, sysRec;
         float[] dt; long[] bytes; int[] allocs, draws, passes, batches; long[] gcUsed; int n, cap;
@@ -59,6 +60,7 @@ namespace Ochrebound.Game.Performance
         void Awake()
         {
             file = LaunchArgs.Value("ochre-gc");
+            titlePhase = LaunchArgs.Value("ochre-gc-menu");
             if (float.TryParse(LaunchArgs.Value("ochre-gc-seconds") ?? "", NumberStyles.Float, CultureInfo.InvariantCulture, out var s) && s > 1f) seconds = s;
             walk = LaunchArgs.Has("ochre-gc-walk");
             readTimings = LaunchArgs.Has("ochre-gc-timing");
@@ -132,7 +134,14 @@ namespace Ochrebound.Game.Performance
             Debug.Log($"[Ochrebound] GC probe: switched off {n} behaviours ({list})");
         }
 
-        static bool StreetLive() => SceneManager.GetActiveScene().name == MenuRoot.StreetScene && !MenuRoot.Blocking && Time.timeScale > 0f;
+        bool StreetLive()
+        {
+            // Boot holds the street behind paper. Start the normal five-second warmup
+            // seven seconds into the visible menu. A six-second sample ends before Attract.
+            if (titlePhase == "idle") return TitleWindow.State == Core.Ui.TitleState.Idle && TitleWindow.IdleSeconds >= 7f;
+            if (titlePhase == "attract") return TitleWindow.State == Core.Ui.TitleState.Attract;
+            return SceneManager.GetActiveScene().name == MenuRoot.StreetScene && !MenuRoot.Blocking && Time.timeScale > 0f;
+        }
 
         /// <summary>The walk (PlayerInput2D.IScript): right 6 s, still 2 s, left 6 s, still 2 s; a jump every 9 s.</summary>
         public MoveInput Sample(int s)
@@ -161,8 +170,16 @@ namespace Ochrebound.Game.Performance
                     if (profile) ProfileOn();
                     recording = true; n = 0; recorded = 0f;
                     gcUsed0 = Value(gcUsedRec); gcRes0 = Value(gcResRec); sys0 = Value(sysRec); collections0 = System.GC.CollectionCount(0);
-                    Debug.Log($"[Ochrebound] GC probe recording on {HardwareClassifier.Label(PerformanceGovernor.ActiveTier)}");
+                    // The profiler counts allocations from its own log messages in the following frame.
+                    if (string.IsNullOrEmpty(titlePhase))
+                        Debug.Log($"[Ochrebound] GC probe recording on {HardwareClassifier.Label(PerformanceGovernor.ActiveTier)}");
                 }
+                return;
+            }
+            if (!string.IsNullOrEmpty(titlePhase) && !StreetLive())
+            {
+                Debug.LogError("[Ochrebound] The menu left the requested state during the allocation sample.");
+                done = true;
                 return;
             }
             if (n < cap)

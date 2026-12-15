@@ -184,10 +184,10 @@ namespace Ochrebound.Game.World
 
         void Update()
         {
-            float dt = Time.deltaTime;
+            float dt = TitleWindow.Drifting ? Mathf.Min(Time.unscaledDeltaTime, 0.05f) * 0.32f : Time.deltaTime;
             var sl = SceneLighting.Instance;
             dusk = Mathf.MoveTowards(dusk, sl != null && sl.CurrentHour == GameSettings.SunDusk ? 1f : 0f, dt / 4f);
-            density = Mathf.Max(SceneLighting.Night, 0.3f * dusk);
+            density = Mathf.Max(SceneLighting.Night, 0.3f * dusk) * (1f + 0.09f * TitleWindow.Mist);
             bool parapet = VistaOverlookZone.Instance != null && VistaOverlookZone.Instance.OnParapet;
             bool still = SettingsService.Current.ReducedMotion;
             float wind = 0f;

@@ -87,3 +87,6 @@ tools/qa/core_lint/bin/
 tools/qa/core_lint/obj/
 unity/Ochrebound/Assets/InitTestScene*.unity
 unity/Ochrebound/Assets/InitTestScene*.unity.meta
+
+# Local menu review and isolated Unity build mirrors
+/artifacts/

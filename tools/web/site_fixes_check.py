@@ -74,8 +74,8 @@ def main():
             errs.append("dist/index.html missing WebSite JSON-LD node")
         if "WEBGL 2 IS UNAVAILABLE" in idx or "THE PICTURE STOPPED" in idx:
             errs.append("dist/index.html raw HTML still contains fault overlay copy")
-        if "Wander is open now; story chapters are in production." not in idx:
-            errs.append("dist/index.html missing visible phone-card description sentences")
+        if "painted 2.5D exploration game (Wander open now, story chapters in production)" not in idx.split('class="mg-desc"', 1)[-1].split("</p>", 1)[0]:
+            errs.append("dist/index.html missing the exact visible phone-card genre and availability")
         sm = (dist / "sitemap.xml").read_text(encoding="utf-8")
         if "<lastmod>" not in sm:
             errs.append("dist/sitemap.xml missing <lastmod>")

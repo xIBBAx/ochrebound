@@ -385,6 +385,10 @@ def main():
                     home_films.append({"file": rel, "url": "StreamingAssets/" + rel + "?v=" + hashlib.sha256(f.read_bytes()).hexdigest()[:12],
                                        "size": f.stat().st_size})
     tpl = (Path(__file__).parent / a.template).read_text()
+    if a.template == "webgl_living.html":
+        here = Path(__file__).resolve().parent
+        tpl = tpl.replace("/*TITLE_CSS*/", (here / "title.css").read_text())
+        tpl = tpl.replace("/*TITLE_JS*/", (here / "title.js").read_text())
     film = poster = None
     if a.film and Path(a.film).exists():
         if Path(a.film).stat().st_size > 25 * 1024 * 1024:
@@ -426,6 +430,10 @@ def main():
         src_dir = Path(__file__).resolve().parent / sub
         if src_dir.is_dir():
             shutil.copytree(src_dir, out / sub, dirs_exist_ok=True)
+    if a.template == "webgl_living.html":
+        for face in ("sans", "mono"):
+            font = f"ibm-plex-{face}-latin-400-normal.woff2"
+            shutil.copy2(here.parents[1] / "docs/brand/fonts" / font, out / "menu/fonts" / font)
     # the first visit's download, as the title says it (11 Dec 2026): the data parts as sent, the engine's code and framework
     # as the edge compresses them (brotli, measured here), and the giants' films the page holds before the street starts
     import brotli

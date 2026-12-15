@@ -9,6 +9,23 @@
 //    (IDBFS.queuePersist), and its outcome is read from IDBFS's own syncs (observed once, below);
 //  * "the first frame is on screen" for the host page, so its loader never hides over a black canvas (OB-21).
 mergeInto(LibraryManager.library, {
+  // Numeric reads only. Unity owns lens easing, the page owns time, pointer and modal focus.
+  OchreWindowRead: function (field) {
+    var w = window.ochreWindow;
+    if (!w || !w.active) return -1;
+    switch (field) {
+      case 0: return w.intent;
+      case 1: return w.last ? (performance.now() - w.last) / 1000 : 0;
+      case 2: return (performance.now() - w.entry) / 1000;
+      case 3: return w.x;
+      case 4: return w.y;
+      default: return w.calm ? 1 : 0;
+    }
+  },
+  OchreWindowState: function (state) {
+    var w = window.ochreWindow;
+    if (w && w.active) w.changed(state);
+  },
   OchreWebInit__deps: ["OchreQueuePersist"],
   OchreWebInit: function () {
     if (window.__ochre) return;
