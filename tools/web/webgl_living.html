@@ -1146,17 +1146,19 @@
   let lineK = 0;
   function loadAt(k, ms, ease) {
     k = Math.max(lineK, Math.min(1, k)); lineK = k;
+    const pc = String(Math.round(k * 100));
+    if (pane.active) {
+      const thread = $("thread");
+      thread.firstElementChild.style.transform = "scaleX(" + k + ")";
+      thread.setAttribute("aria-valuenow", pc);
+      return;
+    }
     const tr = "transform " + Math.round(ms) + "ms " + (ease || "linear");
     const bar = $("bar"), run = $("grun");
     bar.style.transition = tr; bar.style.transform = "scaleX(" + k.toFixed(4) + ")";
     run.style.transition = "opacity 400ms, " + tr;
     run.style.transform = "translate3d(" + (k * Math.min(220, window.innerWidth * 0.4)).toFixed(1) + "px, 0, 0)";
-    const pc = Math.round(k * 100);
-    if (!$("thread").hidden) {
-      $("thread").firstElementChild.style.transform = "scaleX(" + k + ")";
-      $("thread").setAttribute("aria-valuenow", String(pc));
-    }
-    $("gpct").textContent = pc + " %"; $("gline").setAttribute("aria-valuenow", String(pc));
+    $("gpct").textContent = pc + " %"; $("gline").setAttribute("aria-valuenow", pc);
   }
   let countAt = 0, progressFrame = 0;
   const progress = () => {
@@ -1230,9 +1232,31 @@
     })().catch((e) => { console.warn("Ochrebound: build cache unavailable, every part comes from the network: " + e); return null; });
     return cacheReady;
   }
+  // A failed prerequisite ends this boot. A reload starts a new one.
+  const transfer = new AbortController();
   const cached = new Map();
+  // A native blob download reports actual bytes without retaining a second
+  // copy of the whole part as an array of JS chunks. Only for the live title.
+  // The film still needs low-priority fetch, and retries must bypass HTTP cache.
+  function readDataPart(url, onBytes) {
+    return new Promise((resolve, reject) => {
+      const request = new XMLHttpRequest(), signal = transfer.signal;
+      if (signal.aborted) { reject(signal.reason); return; }
+      request.open("GET", url);
+      request.responseType = "blob";
+      const stop = () => request.abort();
+      request.onprogress = e => { if (request.status >= 200 && request.status < 300) onBytes(e.loaded); };
+      request.onload = () => resolve({ ok: request.status >= 200 && request.status < 300, status: request.status, blob: () => request.response });
+      request.onerror = () => reject(new Error("Transfer failed: " + url));
+      request.onabort = () => reject(signal.reason);
+      request.onloadend = () => signal.removeEventListener("abort", stop);
+      request.send();
+      signal.addEventListener("abort", stop, { once: true });
+    });
+  }
   async function fetchCached(part, priority, onStream, reload = false) {
     const { url, size } = part;
+    if (transfer.signal.aborted) throw transfer.signal.reason;
     if (cached.has(url)) return cached.get(url);
     const job = (async () => {
       let cache = null;
@@ -1254,8 +1278,10 @@
       for (let attempt = 0; attempt < 3; attempt++) {
         let partGot = 0;
         try {
-          const res = await fetch(url, {
-            priority: priority || "low", cache: reload || attempt ? "reload" : "default",
+          const report = count => { got += count - partGot; partGot = count; progress(); };
+          const native = !priority && !onStream && !reload && !attempt && pane.active && typeof XMLHttpRequest === "function";
+          const res = native ? await readDataPart(url, report) : await fetch(url, {
+            priority: priority || "low", cache: reload || attempt ? "reload" : "default", signal: transfer.signal,
           });
           if (!res.ok) {
             lastErr = new Error(url + ": " + res.status);
@@ -1263,18 +1289,18 @@
             throw lastErr;
           }
           if (onStream && res.body) onStream(res.clone());
-          const chunks = [];
-          if (res.body && typeof res.body.getReader === "function") {
-            const reader = res.body.getReader();
-            for (;;) { const { done, value } = await reader.read(); if (done) break; chunks.push(value); partGot += value.length; got += value.length; progress(); }
-          } else {
-            const buf = new Uint8Array(await res.arrayBuffer());
-            chunks.push(buf); partGot = buf.length; got += buf.length; progress();
-          }
+          let blob;
+          if (!native && !onStream && res.body && typeof TransformStream === "function") {
+            const meter = new TransformStream({ transform(chunk, out) {
+              report(partGot + chunk.byteLength);
+              out.enqueue(chunk);
+            } });
+            blob = await new Response(res.body.pipeThrough(meter)).blob();
+          } else blob = await res.blob();
+          report(blob.size);
           // A stream can end cleanly at the wrong byte. Keep it out of both
           // caches and undo its contribution before a fresh network attempt.
           if (partGot !== size) throw new Error(url + ": read " + partGot + " of " + size + " bytes");
-          const blob = new Blob(chunks);
           if (cache) {
             const stored = cache.put(url, new Response(blob)).catch(e =>
               console.warn("Ochrebound: storage refused " + url + " (it will download again next visit): " + e));
@@ -1285,6 +1311,7 @@
           return blob;
         } catch (e) {
           got = Math.max(0, got - partGot); progress();
+          if (transfer.signal.aborted) throw e;
           lastErr = e;
           if (attempt < 2) { await new Promise((r) => setTimeout(r, 300 * (attempt + 1) * (attempt + 1))); continue; }
         }
@@ -1337,11 +1364,13 @@
       } catch (e) {
         // A failed transfer already used its retry budget. Only the decoder
         // benefits from a second pass over the assembled bytes.
-        if (downloadError) throw downloadError;
+        if (downloadError || transfer.signal.aborted) throw downloadError || e;
         console.warn("Ochrebound: streaming data failed, retrying the combined file: " + e);
       }
     }
-    const blobs = await Promise.all(parts.map(part => fetchCached(part)));
+    // Keep the same read-ahead limit on the combined fallback.
+    const blobs = [];
+    for (const part of parts) blobs.push(await fetchCached(part));
     if (f.raw && parts.length > 1) await repairParts(parts, blobs);
     const data = await inflate(new Blob(blobs));
     if (f.raw && data.size !== f.raw) throw new Error("Unpacked game size mismatch");
@@ -1475,9 +1504,30 @@
     // animation frames out of the menu boot. The optional film requests them itself.
     if (!pane.active) loadTricks();
     // the engine's code first (it is compiled while the rest arrives), then the data; never above the film's own reads
-    wasmModule().catch(e => console.warn("Ochrebound: code prefetch failed: " + e));
-    for (const p of partsOf(M.dataUrl)) fetchCached(p).catch((e) => console.warn("Ochrebound: prefetch of " + p.url + " failed: " + e));
-    fetchGiants();
+    const code = wasmModule();
+    // Keep four data reads in flight at most. Let the first cuts reach the
+    // decoder while the rest wait, especially when cache writes are slow.
+    const parts = partsOf(M.dataUrl);
+    let next = 0;
+    async function readAhead() {
+      while (next < parts.length && !transfer.signal.aborted) {
+        const part = parts[next++];
+        try { await fetchCached(part); }
+        catch (e) {
+          // urlFor observes the same rejected promise in manifest order.
+          if (!transfer.signal.aborted) console.warn("Ochrebound: prefetch of " + part.url + " failed: " + e);
+          return;
+        }
+      }
+    }
+    // The first cut and WebAssembly can arrive together. Give the compiler
+    // the first network slots before competing for them with the giant clips.
+    readAhead();
+    code.then(() => {
+      if (transfer.signal.aborted) return;
+      for (let n = 1; n < Math.min(4, parts.length); n++) readAhead();
+      fetchGiants();
+    }, e => console.warn("Ochrebound: code prefetch failed: " + e));
     // Starting the music can ask for lock-screen artwork after the connection
     // drops. Warm the existing 180 px icon once, behind the game downloads.
     const artwork = document.querySelector('link[rel="apple-touch-icon"]');
@@ -1529,7 +1579,7 @@
           bytes = new Uint8Array(M.codeUrl.size);
           let at = 0;
           for (const p of parts) {
-            const res = await fetch(p.url, { cache: "reload", priority: "high" });
+            const res = await fetch(p.url, { cache: "reload", priority: "high", signal: transfer.signal });
             if (!res.ok) throw new Error(p.url + ": " + res.status);
             const chunk = new Uint8Array(await res.arrayBuffer());
             if (chunk.length !== p.size) throw new Error(p.url + ": unexpected code length");
@@ -1557,19 +1607,27 @@
   let fetched = null;
   function fetchGame() {
     if (!fetched) fetched = (async () => {
-      const mod = wasmModule();
-      const loader = script(M.loaderUrl.url);
-      loader.catch(e => console.error("Ochrebound: the engine loader did not arrive: " + e));
-      mod.catch((e) => console.error("Ochrebound: the engine's code did not compile: " + e));
-      const data = await urlFor(M.dataUrl);
-      mark("data-in");
-      if (pane.active) {
-        $("received").textContent = "";
-        $("thread").removeAttribute("aria-valuetext");
-        loadAt(0.78, 600);
+      let data;
+      try {
+        const files = urlFor(M.dataUrl).then(url => {
+          if (transfer.signal.aborted) { URL.revokeObjectURL(url); return; }
+          data = url;
+          mark("data-in");
+          if (pane.active) {
+            $("received").textContent = "";
+            $("thread").removeAttribute("aria-valuetext");
+            loadAt(0.78, 600);
+          }
+        });
+        const [mod] = await Promise.all([wasmModule(), script(M.loaderUrl.url), files]);
+        return { data, mod, fw: M.frameworkUrl.url || partsOf(M.frameworkUrl)[0].url };
+      } catch (e) {
+        // A failed script or module must not leave the other downloads
+        // running, or pin the entire unpacked street until a manual reload.
+        transfer.abort();
+        if (data) URL.revokeObjectURL(data);
+        throw e;
       }
-      await Promise.all([mod, loader]);
-      return { data, mod, fw: M.frameworkUrl.url || partsOf(M.frameworkUrl)[0].url };
     })().finally(() => cached.clear());
     return fetched;
   }
