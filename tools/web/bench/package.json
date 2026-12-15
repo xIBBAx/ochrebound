@@ -4,9 +4,13 @@
   "private": true,
   "description": "Cold, warm and aged-cache Ochrebound boot benchmark",
   "scripts": {
-    "test": "node probe.test.cjs",
+    "test": "node probe.test.cjs && node --test runner-quality.test.cjs",
     "bench": "node boot-bench.cjs"
   },
-  "engines": {"node": ">=20"},
-  "devDependencies": {"playwright": "1.62.1"}
+  "engines": {
+    "node": ">=20"
+  },
+  "devDependencies": {
+    "playwright": "1.62.1"
+  }
 }
