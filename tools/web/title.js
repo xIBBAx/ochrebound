@@ -166,8 +166,12 @@
       touchTitle();
     }
     if (pane.keyed) return;
-    pane.x = e.clientX / innerWidth;
-    pane.y = e.clientY / innerHeight;
+    // TitleExposure follows the pointer with a 12/s spring. Bound the travel in
+    // CSS pixels so a flick cannot carry a wider camera a whole pixel against
+    // the cut in one step. The nib still follows the physical point exactly.
+    const w = innerWidth, h = innerHeight;
+    pane.x = .5 + (e.clientX / w - .5) * Math.min(1, 4.5 / (.013 * w));
+    pane.y = .5 + (e.clientY / h - .5) * Math.min(1, 3 / (.004 * h));
     nib.style.transform = "translate3d(" + Math.round(e.clientX) + "px," + Math.round(e.clientY) + "px,0)";
     if (!title.classList.contains("pointing")) title.classList.add("pointing");
   }
