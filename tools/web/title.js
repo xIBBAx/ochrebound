@@ -6,7 +6,6 @@
     changed(state) { title.dataset.state = phases[state]; },
     draw: drawEntry, pose: drawJamb, beat:-1
   };
-  const filmSkipped = () => lsGet("ochre.film") !== "play";
   function titleSettings() {
     const tier = activeTier();
     const light = window.ochreFolio.tint(opt);
