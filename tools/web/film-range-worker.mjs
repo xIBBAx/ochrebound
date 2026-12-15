@@ -68,7 +68,10 @@ export default {
     if (asset.status !== 200) return asset;
 
     const headers = new Headers(asset.headers);
-    const rawLength = headers.get("content-length");
+    // The static asset binding can omit Content-Length even though the
+    // edge adds it to the final response. The site builder records the
+    // exact size on this asset so we can stream ranges without reading it all.
+    const rawLength = headers.get("content-length") ?? headers.get("x-ochre-film-length");
     const length = Number(rawLength);
     const encoding = headers.get("content-encoding");
     if (!rawLength || !Number.isSafeInteger(length) || length < 0 ||

@@ -18,7 +18,7 @@ globalThis.FixedLengthStream = class {
 };
 const assetPath = "/film/opening.mp4?v=test";
 const input = Uint8Array.from({length: 16}, (_, i) => i);
-async function fetchFilm({path = assetPath, method = "GET", headers={}, status=200, encoding} = {}) {
+async function fetchFilm({path = assetPath, method = "GET", headers={}, status=200, encoding, assetBinding=false} = {}) {
   const called = [], settled = [];
   const env = { ASSETS: { fetch(req) {
     called.push(req);
@@ -28,6 +28,7 @@ async function fetchFilm({path = assetPath, method = "GET", headers={}, status=2
       "cache-control": "public, max-age=31536000, immutable",
     });
     if (encoding) h.set("content-encoding", encoding);
+    if (assetBinding) { h.delete("content-length"); h.set("x-ochre-film-length", String(input.byteLength)); }
     const body = req.method === "HEAD" || status === 304 ? null : new ReadableStream({
       start(ctl) {
         for (let i = 0; i < input.length; i += 3) ctl.enqueue(input.subarray(i,i+3));
@@ -127,4 +128,12 @@ test("the title, split MSE tracks, other videos, and non-read methods pass throu
   }
   const {origin,request} = await fetchFilm({method:"POST"});
   assert.equal(origin,request);
+});
+
+test("fixed-length ranges also work when the asset binding exposes only built size metadata", async () => {
+  const {response,data} = await fetchFilm({assetBinding:true,headers:{Range:"bytes=0-1"}});
+  assert.equal(response.status,206);
+  assert.equal(response.headers.get("content-range"),"bytes 0-1/16");
+  assert.equal(response.headers.get("content-length"),"2");
+  assert.deepEqual(data,[0,1]);
 });
