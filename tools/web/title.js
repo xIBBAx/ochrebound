@@ -359,5 +359,4 @@
     arrived(mode);
     focusGame();
     if (wander) pauseEnable(true);
-    if (navigator.onLine === false) pauseHold(true, "Waiting for the connection…");
   }

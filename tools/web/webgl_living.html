@@ -288,10 +288,12 @@
            background: radial-gradient(34% 40% at 50% 52%, rgba(246,232,206,.66), rgba(246,232,206,0) 74%); }
   #pause.block { pointer-events: auto; cursor: progress; }
   #pause .titan { position: absolute; top: calc(50% - 118px); bottom: auto; opacity: .07; }
-  #pline:not(:empty) { padding: var(--unit) var(--space); background: var(--paper); color: var(--iron); }
+  #pline:not(:empty) { background: var(--paper); }
   #pause .run { position: relative; margin-top: 40px; }
   #pause .run::after { content: ""; position: absolute; left: -60px; right: -60px; bottom: 0; height: 1px; background: rgba(80,48,14,.22); }
-  #pline { margin: 14px 0 0; min-height: 22px; font: italic 400 var(--label)/1.2 var(--serif); letter-spacing: .06em; color: rgba(80,48,14,.78); text-align: center; }
+  /* Keep the same track position when the network status appears or clears. */
+  #pline { margin:14px 0 0; padding:var(--unit) var(--space); min-height:calc(1.2em + 2 * var(--unit));
+           font:400 var(--label)/1.2 "Ochrebound Display",serif; color:var(--iron); text-align:center; }
   #grun { position: absolute; left: 50%; bottom: var(--gline); margin-left: calc(min(220px, 40vw) / -2 - 31px); opacity: 0; transition: opacity 400ms, transform 450ms linear; will-change: transform; }
   #gold.wait #grun { opacity: .92; }
   #gold.shown { visibility: visible; }
@@ -537,7 +539,7 @@
 <template id="teach-jump"><span><kbd data-key="jump">Space</kbd> Jump</span></template>
 <template id="teach-read"><span><kbd data-key="interact">E</kbd> Look and read</span></template>
 <template id="teach-stitch"><span><kbd data-key="stitch">Q</kbd> Stitch</span> <span><kbd data-key="hour">H</kbd> Change the hour</span></template>
-<div id="pause" aria-hidden="true"><div class="titan"></div><div class="run"><div class="track"><span class="stones"></span><span class="arch"></span></div><div class="vault"><div class="runner"><i></i></div></div><b></b><b></b><b></b><span class="dust"></span><span class="dust"></span><span class="wind"></span><span class="wind"></span></div><p id="pline"></p></div>
+<div id="pause"><div class="titan" aria-hidden="true"></div><div class="run" aria-hidden="true"><div class="track"><span class="stones"></span><span class="arch"></span></div><div class="vault"><div class="runner"><i></i></div></div><b></b><b></b><b></b><span class="dust"></span><span class="dust"></span><span class="wind"></span><span class="wind"></span></div><p id="pline" role="status"></p></div>
 <div id="busy" role="status" aria-label="Working"><svg viewBox="0 0 26 26" width="26" height="26" aria-hidden="true"><path d="M13.00 2.45 L14.15 2.54 L15.27 2.76 L16.36 3.09 L17.41 3.54 L18.40 4.10 L19.32 4.77 L20.16 5.52 L20.91 6.36 L21.56 7.28 L22.11 8.26 L22.54 9.29 L22.87 10.36 L23.07 11.45 L23.15 12.56 L23.11 13.66 L22.95 14.75 L22.68 15.82 L22.29 16.85 L21.79 17.82 L21.19 18.74 L20.50 19.58 L19.72 20.33 L18.87 21.00 L17.95 21.57 L16.98 22.03 L15.96 22.39 L14.92 22.63 L13.85 22.76 L12.79 22.77 L11.73 22.66 L10.69 22.44 L9.68 22.11 L8.72 21.68 L7.81 21.14 L6.97 20.51 L6.21 19.79 L5.53 19.00 L4.94 18.14 L4.44 17.22 L4.06 16.26 L3.78 15.26 L3.60 14.24 L3.55 13.21 L3.60 12.18 L3.76 11.16 L4.03 10.17 L4.41 9.22 L4.88 8.31 L5.18 8.49 L4.75 9.37 L4.42 10.29 L4.19 11.25 L4.07 12.22 L4.06 13.20 L4.15 14.16 L4.35 15.12 L4.65 16.04 L5.05 16.92 L5.55 17.75 L6.12 18.52 L6.78 19.22 L7.51 19.84 L8.30 20.38 L9.14 20.83 L10.02 21.18 L10.94 21.43 L11.87 21.58 L12.81 21.63 L13.75 21.57 L14.67 21.41 L15.57 21.16 L16.44 20.81 L17.25 20.36 L18.01 19.84 L18.71 19.23 L19.34 18.56 L19.88 17.82 L20.34 17.03 L20.71 16.19 L20.99 15.33 L21.17 14.44 L21.25 13.54 L21.23 12.64 L21.12 11.75 L20.91 10.88 L20.60 10.04 L20.21 9.25 L19.74 8.50 L19.19 7.81 L18.57 7.19 L17.88 6.64 L17.15 6.17 L16.37 5.78 L15.55 5.49 L14.71 5.28 L13.86 5.17 L13.00 5.15 Z" fill="#1e1410" fill-opacity=".86"/><circle cx="10.77" cy="4.07" r="1.9" fill="#9a3b22"/></svg></div>
 <script>
 (() => {
@@ -1407,6 +1409,14 @@
     wasmModule().catch(e => console.warn("Ochrebound: code prefetch failed: " + e));
     for (const p of partsOf(M.dataUrl)) fetchCached(p.url).catch((e) => console.warn("Ochrebound: prefetch of " + p.url + " failed (it is fetched again when needed): " + e));
     fetchGiants();
+    // Starting the music can ask for lock-screen artwork after the connection
+    // drops. Warm the existing 180 px icon once, behind the game downloads.
+    const artwork = document.querySelector('link[rel="apple-touch-icon"]');
+    if (navigator.mediaSession && artwork) {
+      const image = new Image();
+      image.fetchPriority = "low";
+      image.src = artwork.href;
+    }
   }
   // The engine's code, compiled off the main thread the moment its bytes are in (MDN WebAssembly.compileStreaming, from
   // the parts in Cache Storage as one application/wasm Response) and handed to the engine by its instantiateWasm hook
@@ -1693,7 +1703,6 @@
     focusGame();
     pauseEnable(true);                                                  // from now on a real stall shows Ishia, during the stall itself
                                                                         // (the ink mark stays for the page's own actions: busy0)
-    if (navigator.onLine === false) pauseHold(true, "Waiting for the connection\u2026");
   }
   let pendingMode = "wander", busy = false;
   // ---- the first arrival ----
@@ -2601,13 +2610,13 @@
   // game. A hidden tab draws nothing by design: the switch rests there. Offline, she holds until the connection is back.
   const PAUSE_DELAY = 300, PAUSE_MIN = 500, PAUSE_REARM = 100;
   const pauseEl = $("pause");
-  let pauseAnim = null, pauseOn = false, pauseShownAt = 0, pauseTimer = 0, pauseHolds = 0, pauseWanted = false;
+  let pauseAnim = null, pauseOn = false, pauseShownAt = 0, pauseTimer = 0, pauseOffline = false, pauseWanted = false;
   function pauseArm() {
     if (pauseAnim) pauseAnim.cancel();
     if (!pauseEl.animate) return;
-    pauseAnim = pauseEl.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 220, delay: pauseHolds ? 0 : PAUSE_DELAY, fill: "forwards", easing: "cubic-bezier(.22,.61,.36,1)" });
+    pauseAnim = pauseEl.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 220, delay: pauseOffline ? 0 : PAUSE_DELAY, fill: "forwards", easing: "cubic-bezier(.22,.61,.36,1)" });
   }
-  const pauseShowing = () => !!pauseAnim && (pauseHolds > 0 || +pauseAnim.currentTime > PAUSE_DELAY);
+  const pauseShowing = () => !!pauseAnim && (pauseOffline || +pauseAnim.currentTime > PAUSE_DELAY);
   function pauseHide() {
     pauseOn = false; pauseEl.classList.remove("block");
     const from = getComputedStyle(pauseEl).opacity;
@@ -2619,14 +2628,16 @@
     if (!pauseWanted || !pauseCanRun() || !pauseAnim) return;
     const now = performance.now();
     if (pauseShowing()) {
-      if (!pauseOn) { pauseOn = true; pauseShownAt = pauseHolds ? now : now - Math.max(0, +pauseAnim.currentTime - PAUSE_DELAY); pauseEl.classList.add("block"); }
-      if (!pauseHolds && now - pauseShownAt >= PAUSE_MIN) pauseHide();
+      if (!pauseOn) { pauseOn = true; pauseShownAt = pauseOffline ? now : now - Math.max(0, +pauseAnim.currentTime - PAUSE_DELAY); pauseEl.classList.add("block"); }
+      if (!pauseOffline && now - pauseShownAt >= PAUSE_MIN) pauseHide();
       return;
     }
     pauseAnim.currentTime = 0;                                         // the page is running: the switch starts over
   }
   function pauseRun(on) {
     clearInterval(pauseTimer); pauseTimer = 0;
+    pauseOffline = on && navigator.onLine === false;
+    showConnection();
     if (on) { Spinner.arm(true); pauseArm(); pauseTimer = setInterval(pauseTick, PAUSE_REARM); }
     else { if (pauseAnim) { pauseAnim.cancel(); pauseAnim = null; } pauseOn = false; pauseEl.classList.remove("block"); Spinner.arm(false); }
   }
@@ -2637,11 +2648,17 @@
   const pauseCanRun = () => !document.hidden && document.hasFocus();
   function pauseRearmSoon() { setTimeout(() => { if (pauseWanted && pauseCanRun() && !pauseTimer) pauseRun(true); }, 1000); }
   function pauseEnable(on) { pauseWanted = on; pauseRun(on && pauseCanRun()); }
-  function pauseHold(on, line) {
-    pauseHolds = Math.max(0, pauseHolds + (on ? 1 : -1));
-    $("pline").textContent = pauseHolds ? (line || "") : "";
-    if (!pauseWanted || !pauseCanRun()) return;
-    if (pauseHolds) { pauseArm(); pauseTick(); } else if (pauseOn) pauseHide(); else pauseArm();
+  function showConnection() {
+    const line = $("pline"), text = pauseOffline ? "Waiting for the connection" : "";
+    if (line.textContent !== text) line.textContent = text;
+  }
+  // An outage can span the cover, a focus change and the first step. One online
+  // event clears it, regardless of how often the overlay has been rearmed.
+  function pauseHold(offline) {
+    if (!pauseWanted || !pauseCanRun() || pauseOffline === offline) return;
+    pauseOffline = offline;
+    showConnection();
+    if (pauseOffline) { pauseArm(); pauseTick(); } else if (pauseOn) pauseHide(); else pauseArm();
   }
   // the clicks made while she shows (even those made during the stall, delivered after it) belong to the pause, not the game
   for (const ev of ["pointerdown", "pointerup", "click", "mousedown", "mouseup"])
@@ -2652,7 +2669,7 @@
   });
   window.addEventListener("blur", () => { if (pauseWanted) pauseRun(false); });
   window.addEventListener("focus", () => { if (pauseWanted) pauseRearmSoon(); });
-  window.addEventListener("offline", () => pauseHold(true, "Waiting for the connection\u2026"));
+  window.addEventListener("offline", () => pauseHold(true));
   window.addEventListener("online", () => pauseHold(false));
   // a hidden tab draws no frames by design: the loop rests while hidden and starts clean on return
   document.addEventListener("visibilitychange", () => {
