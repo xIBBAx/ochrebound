@@ -106,7 +106,11 @@ def main():
             wait_for(lambda: execute("return Boolean(typeof ochreBootReport === 'function' && document.querySelector('#wander')?.getClientRects().length);"),
                      30, "Ochrebound title and boot report")
             time.sleep(3.5)
-            execute("return " + PROBE)
+            # Keep the return expression on its own open parenthesis: the probe
+            # starts with // comments and otherwise triggers semicolon insertion.
+            installed = execute("return (\n" + PROBE.strip().removesuffix(";") + "\n);")
+            if not isinstance(installed, str) or not installed.startswith("Installed."):
+                raise RuntimeError(f"Safari boot probe was not installed: {installed!r}")
             before = evaluate_probe("arm")
             if not before or before.get("error"):
                 raise RuntimeError(f"Safari boot probe could not arm: {before}")
