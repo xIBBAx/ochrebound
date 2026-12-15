@@ -1,0 +1,66 @@
+# Live-site smoke only: this job does not build, deploy, or publish the game.
+name: boot-benchmark
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - 'tools/web/bench/**'
+      - '.github/workflows/boot-benchmark.yml'
+permissions:
+  contents: read
+concurrency:
+  group: boot-benchmark-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  pair:
+    name: ${{ matrix.engine }} cold and warm (Linux smoke)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        engine: [chrome, webkit]
+    defaults:
+      run:
+        working-directory: tools/web/bench
+    env:
+      OCHRE_CI_SOFTWARE: '1'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          lfs: false
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: tools/web/bench/package-lock.json
+      - run: npm ci
+      - run: npm test
+      - name: Ensure Chrome and Xvfb
+        if: matrix.engine == 'chrome'
+        run: |
+          google-chrome --version
+          command -v xvfb-run
+      - name: Install WebKit and runtime dependencies
+        if: matrix.engine == 'webkit'
+        run: npx playwright install --with-deps webkit
+      - name: Measure full-film cold and warm visits
+        run: xvfb-run -a node boot-bench.cjs "${{ matrix.engine }}" pair "profiles/ci-${{ matrix.engine }}" "results/ci-${{ matrix.engine }}"
+      - name: Summarize valid results
+        if: always()
+        run: |
+          shopt -s nullglob
+          files=(results/ci-${{ matrix.engine }}/*.json)
+          if (( ${#files[@]} )); then
+            python3 summarize.py "${files[@]}" | tee -a "$GITHUB_STEP_SUMMARY"
+          else
+            echo 'No browser measurement files were produced.' | tee -a "$GITHUB_STEP_SUMMARY"
+          fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: boot-${{ matrix.engine }}-results
+          path: tools/web/bench/results/ci-${{ matrix.engine }}/
+          if-no-files-found: warn
+          retention-days: 14
