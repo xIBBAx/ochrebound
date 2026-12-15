@@ -126,3 +126,7 @@ The summary prints each usable run then groups by browser, visit condition, buil
 | Actual Safari / cold, warm, aged | Pending | Pending / N/A if unsupported | Pending |
 
 Only replace pending entries after verifying valid JSON for that condition. Local execution on 15 Dec 2026 was blocked before navigation: Chrome 159.0.8154.58 could not create its browser singleton socket; Playwright 1.62.1 WebKit could not launch because GTK 4 and Graphene were missing. These are execution-host limitations, not Ochrebound regressions. Actual Safari and aged-cache results remain pending.
+
+## Hosted macOS cross-check
+
+`boot-macos-smoke` tests two distinct engines on standard Apple Silicon runners: Apple Safari through the built-in SafariDriver, and Playwright WebKit (which is not Safari). Reports record the browser and host separately. Neither runner is hardware-matched to the original Windows Chrome baseline. The Safari job sets only the tested site's quality preference on its same-origin text-only page before cold navigation and uses one isolated WebDriver browser session for cold and warm. It requires a natural film ending and observed cache state on both visits; failed playback, missing cache storage, or a changed build are not accepted timings. The GitHub runner and Safari automation session are disposable, so neither job measures real seven-day cache retention or Safari's normal-profile eviction behavior; use the native manual protocol above for that.

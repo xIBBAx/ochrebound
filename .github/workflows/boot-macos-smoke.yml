@@ -1,0 +1,85 @@
+# Public-repository, standard Apple Silicon runners only; never deploys the game.
+name: boot-macos-smoke
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - 'tools/web/bench/**'
+      - '.github/workflows/boot-macos-smoke.yml'
+permissions:
+  contents: read
+concurrency:
+  group: boot-macos-smoke-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  safari:
+    name: Apple Safari cold and warm (macOS smoke)
+    runs-on: macos-15
+    timeout-minutes: 28
+    defaults:
+      run:
+        working-directory: tools/web/bench
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          lfs: false
+          persist-credentials: false
+      - name: Measure full-film visits in native Safari
+        run: |
+          sw_vers
+          /usr/bin/safaridriver --version
+          sudo -n /usr/bin/safaridriver --enable
+          python3 -m py_compile safari-pair.py
+          python3 safari-pair.py results/ci-safari
+      - name: Summarize raw results
+        if: always()
+        run: |
+          shopt -s nullglob
+          files=(results/ci-safari/*.json)
+          if (( ${#files[@]} )); then
+            python3 summarize.py "${files[@]}" | tee -a "$GITHUB_STEP_SUMMARY"
+          fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: boot-native-safari-results
+          path: tools/web/bench/results/ci-safari/
+          if-no-files-found: warn
+          retention-days: 14
+  webkit:
+    name: Playwright WebKit cold and warm (macOS smoke, not Safari)
+    runs-on: macos-15
+    timeout-minutes: 28
+    defaults:
+      run:
+        working-directory: tools/web/bench
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          lfs: false
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: tools/web/bench/package-lock.json
+      - run: npm ci
+      - run: npm test
+      - run: npx playwright install webkit
+      - name: Measure full-film visits in Playwright WebKit
+        run: node boot-bench.cjs webkit pair profiles/ci-webkit-mac results/ci-webkit-mac
+      - name: Summarize raw results
+        if: always()
+        run: |
+          shopt -s nullglob
+          files=(results/ci-webkit-mac/*.json)
+          if (( ${#files[@]} )); then
+            python3 summarize.py "${files[@]}" | tee -a "$GITHUB_STEP_SUMMARY"
+          fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: boot-webkit-mac-results
+          path: tools/web/bench/results/ci-webkit-mac/
+          if-no-files-found: warn
+          retention-days: 14
