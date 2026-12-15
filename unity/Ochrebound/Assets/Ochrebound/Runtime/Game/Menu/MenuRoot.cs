@@ -904,6 +904,16 @@ namespace Ochrebound.Game.Menu
             Debug.Log("[Ochrebound] page: the window left full screen in play, the street pauses");
         }
 
+        bool ReleaseStreet()
+        {
+            page = Page.None;
+            Freeze(false);
+            bool scoreStarted = TitleWindow.ScoreStarted;
+            TitleWindow.Close();
+            ClearFrozen();
+            return scoreStarted;
+        }
+
         /// <summary>Web: the page's title chose (story-new, story, continue, wander). The street resumes in that mode.</summary>
         public void PageMode(string m)
         {
@@ -919,11 +929,7 @@ namespace Ochrebound.Game.Menu
             }
             if (page == Page.Folio) folio.Show(false);
             bool returning = page == Page.PageMenu || page == Page.Folio;
-            page = Page.None;
-            Freeze(false);
-            bool scoreStarted = TitleWindow.ScoreStarted;
-            TitleWindow.Close();
-            ClearFrozen();
+            bool scoreStarted = ReleaseStreet();
             // Cached pages can still request a restart, checkpoint or chapter.
             // Resolve the request before touching the chronicle or moving the children.
             if (!StoryService.ChapterAvailable) m = "wander";
@@ -965,7 +971,22 @@ namespace Ochrebound.Game.Menu
 
         void Update()
         {
-            if (TitleWindow.Active) TitleWindow.Tick();
+            if (TitleWindow.Active)
+            {
+                TitleWindow.Tick();
+                if (page == Page.PageMenu && TitleWindow.State == Ochrebound.Core.Ui.TitleState.Wander)
+                {
+                    // The web street already selected Wander at Start. Finish that same
+                    // street here, without marshaling a mode name or saving it a second time.
+                    if (Session.Mode == PlayMode.Wander && !StoryService.OpenDeskOnArrival && TitleWindow.ScoreStarted)
+                    {
+                        ReleaseStreet();
+                        chronicle.Restart(false);
+                    }
+                    else PageMode("wander");
+                    return;
+                }
+            }
             float dt = Mathf.Min(Time.unscaledDeltaTime, 0.1f);
             t += dt;
             var k = Keyboard.current;

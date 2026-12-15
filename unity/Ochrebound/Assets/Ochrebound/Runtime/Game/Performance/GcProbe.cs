@@ -15,6 +15,7 @@ namespace Ochrebound.Game.Performance
     /// managed heap each frame, in the real game as a player runs it. Launch flags (desktop command line / web address):
     ///   -ochre-gc FILE           record (FILE: a CSV on desktop; on the web any value, the summary goes to the console)
     ///   -ochre-gc-seconds S      how long to record once the street is live (default 60, after a 5 s warm-up)
+    ///   -ochre-gc-menu handoff   Development: record from the first Wander frame through release of PageHold.
     ///   -ochre-gc-walk           drive Ishia: walk right 6 s, stand 2 s, left 6 s, stand 2 s, a jump every 9 s
     ///   -ochre-gc-timing         also read the engine's frame timings each frame (an observer of its own: off by default)
     ///   -ochre-gc-profile        Development players: the Profiler's own record of the window, with the call stack of every
@@ -134,6 +135,26 @@ namespace Ochrebound.Game.Performance
             Debug.Log($"[Ochrebound] GC probe: switched off {n} behaviours ({list})");
         }
 
+#if DEVELOPMENT_BUILD || UNITY_EDITOR
+        // ProfilerRecorder.LastValue describes the preceding frame. Arm in LateUpdate of the
+        // first input frame and collect on the next tick, including that first frame's work.
+        bool Handoff => titlePhase == "handoff";
+
+        void ReportHandoff()
+        {
+            var report = new StringBuilder("OCHRE_FLIGHT [");
+            for (int i = 0; i < n; ++i)
+            {
+                if (i != 0) report.Append(',');
+                report.Append('[').Append(Mathf.RoundToInt(dt[i] * 1000000f)).Append(',')
+                    .Append(bytes[i]).Append(',').Append(allocs[i]).Append(',').Append(draws[i]).Append(']');
+            }
+            Debug.Log(report.Append(']').ToString());
+        }
+#else
+        bool Handoff => false;
+#endif
+
         bool StreetLive()
         {
             // Boot holds the street behind paper. Start the normal five-second warmup
@@ -158,16 +179,24 @@ namespace Ochrebound.Game.Performance
             if (done) return;
             if (!recording)
             {
-                liveFor = StreetLive() ? liveFor + Time.unscaledDeltaTime : 0f;
+                if (Handoff)
+                {
+                    if (!TitleWindow.Active) return;
+                    // The optional binary capture needs the input frame too. Its instrumentation
+                    // is separate from the allocation acceptance run (counters only).
+                    if (profile && profileFile == null) ProfileOn();
+                    if (!TitleWindow.Entering) return;
+                }
+                else liveFor = StreetLive() ? liveFor + Time.unscaledDeltaTime : 0f;
                 if (walk && liveFor > 0f && driven == null)
                 {
                     foreach (var pc in FindObjectsByType<PlatformerController>())
                         if (pc.GetComponent<Companion>() == null && pc.Input != null) { driven = pc.Input; driven.Script = this; }
                 }
-                if (liveFor >= 5f)
+                if (Handoff || liveFor >= 5f)
                 {
                     if (!string.IsNullOrEmpty(off)) SwitchOff(off);
-                    if (profile) ProfileOn();
+                    if (profile && profileFile == null) ProfileOn();
                     recording = true; n = 0; recorded = 0f;
                     gcUsed0 = Value(gcUsedRec); gcRes0 = Value(gcResRec); sys0 = Value(sysRec); collections0 = System.GC.CollectionCount(0);
                     // The profiler counts allocations from its own log messages in the following frame.
@@ -176,7 +205,7 @@ namespace Ochrebound.Game.Performance
                 }
                 return;
             }
-            if (!string.IsNullOrEmpty(titlePhase) && !StreetLive())
+            if (!Handoff && !string.IsNullOrEmpty(titlePhase) && !StreetLive())
             {
                 Debug.LogError("[Ochrebound] The menu left the requested state during the allocation sample.");
                 done = true;
@@ -252,6 +281,9 @@ namespace Ochrebound.Game.Performance
                 $"\"gc_used_start\":{L(gcUsed0)},\"gc_used_end\":{L(gcUsed1)},\"gc_used_max\":{L(gcUsedMax)},\"gc_reserved_start\":{L(gcRes0)},\"gc_reserved_end\":{L(gcRes1)}," +
                 $"\"system_used_start\":{L(sys0)},\"system_used_end\":{L(sys1)},\"gc_collections\":{System.GC.CollectionCount(0) - collections0}" + "}";
             Debug.Log("OCHRE_GC " + summary);
+#if DEVELOPMENT_BUILD || UNITY_EDITOR
+            if (Handoff) ReportHandoff();
+#endif
             if (LaunchArgs.Web) return;
             var sb = new StringBuilder("frame,dt_ms,gc_bytes,gc_allocs,draw_calls,setpass,batches,gc_used,cpu_main_ms,gpu_ms,work_ms\n");   // -1 = not available
             for (int i = 0; i < n; i++)

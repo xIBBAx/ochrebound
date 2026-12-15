@@ -142,7 +142,7 @@ async function check() {
     const { marks, hits } = result;
     result.transitionMs = marks.playable - marks.wander;
     assert.ok(marks['first-frame'] <= marks['menu-ready'] && marks['folio-ready'] < marks.wander);
-    assert.ok(result.sizes.filter(([t]) => t >= marks.wander).length <= 1, 'Canvas reallocated during the zoom');
+    assert.deepEqual(result.sizes.filter(([t]) => t >= marks.wander), [], 'Canvas reallocated during the zoom');
     assert.ok(result.transitionMs >= 1200 && result.transitionMs <= 1800);
     if (mode === 'mute' || mode === 'off') assert.equal(hits.length, 0);
     else {

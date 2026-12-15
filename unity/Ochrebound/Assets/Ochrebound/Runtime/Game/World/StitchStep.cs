@@ -175,7 +175,11 @@ namespace Ochrebound.Game.World
             // free, so time alone told it to no one), and never to a player who has already found the stitch
             if (!told && ishia.Model != null && Mathf.Abs(ishia.Model.Velocity.X) > walkingSpeed) walkedFor += Time.unscaledDeltaTime;
             if (!told && walkedFor > hintAfterWalking) { told = true; Postcard.Whisper((TouchInput.Active ? "Tap the street" : "Click, or Q") + "  ·  Noor's thimbles carry them a stitch ahead"); }
-            if (!ReadPress(out int pressed)) { Summarise(); return; }
+            if (!ReadPress(out int pressed))
+            {
+                if (Stitches != summarised) Summarise();
+                return;
+            }
             // the press's own frame: a rest or a beckon is let go now, and so is a beat between them (her talking with her
             // hands, his nod): the husk keeps the pose they left; then the stitch
             if (StreetExpression.Busy) StreetExpression.Leave(immediate: true);

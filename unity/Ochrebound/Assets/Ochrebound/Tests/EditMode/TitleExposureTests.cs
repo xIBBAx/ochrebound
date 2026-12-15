@@ -85,6 +85,67 @@ namespace Ochrebound.Tests
             Assert.Less(Math.Abs(lens.Offset + 0.158f), 0.002f);
         }
 
+        [TestCase(0f)]
+        [TestCase(1f)]
+        public void AClickInMotionKeepsTheIncomingTangent(float target)
+        {
+            Frame();
+            for (int i = 0; i < 4; ++i) Frame(x: target);
+            const float epsilon = 0.00025f;
+            float before = lens.Offset;
+            lens.Sample(TitleIntent.Hover, epsilon, 0, 0, target, 0.5f, 3, false);
+            float at = lens.Offset;
+            Frame(TitleIntent.Wander, entry: 0f, x: 1f - target);
+            Assert.AreEqual(at, lens.Offset);
+            Frame(TitleIntent.Wander, entry: epsilon, x: 1f - target);
+            Assert.AreEqual((at - before) / epsilon, (lens.Offset - at) / epsilon, 0.001f);
+            var copy = lens;
+            for (int i = 1; i <= 180; ++i)
+            {
+                Frame(entry: i / 120f, x: target);
+                copy.Sample(TitleIntent.Options, 0f, 0f, i / 120f, 1f - target, 1f, 0, true);
+                Assert.AreEqual(copy.Offset, lens.Offset);
+                Assert.AreEqual(copy.Rise, lens.Rise);
+            }
+            Assert.AreEqual(0f, lens.Offset);
+            Assert.AreEqual(0f, lens.Rise);
+        }
+
+        [TestCase(30)] [TestCase(60)] [TestCase(72)] [TestCase(144)]
+        public void ClockDoesNotReplayMissedFrames(int fps)
+        {
+            var clock = new TitleClock();
+            Assert.AreEqual(0f, clock.Advance(1f / fps, 0f));
+            for (int i = 0; i < fps; ++i) clock.Advance(1f / fps, 100f);
+            Assert.AreEqual(1f, clock.Seconds, 0.00001f);
+            float last = clock.Seconds;
+            for (int i = 0; i < fps; ++i)
+            {
+                float current = clock.Advance(i == 0 ? 90f : 1f / fps, 90f);
+                Assert.That(current - last, Is.InRange(0f, TitleClock.MaxStep + 0.000001f));
+                last = current;
+            }
+            Assert.AreEqual(TitleExposure.EntryTime, last);
+        }
+
+        [Test] public void NoManagedBytesInEntry()
+        {
+            Frame();
+            var saved = lens;
+            var clock = new TitleClock();
+            Frame(TitleIntent.Wander, entry: clock.Advance(0.016f, 0f));
+            long start = GC.GetAllocatedBytesForCurrentThread();
+            for (int run = 0; run < 100; ++run)
+            {
+                lens = saved;
+                clock = default;
+                for (int i = 0; i <= 216; ++i)
+                    Frame(TitleIntent.Wander, entry: clock.Advance(1f / 144f, 0f));
+            }
+            long delta = GC.GetAllocatedBytesForCurrentThread() - start;
+            Assert.AreEqual(0L, delta);
+        }
+
         [Test] public void ProjectionIsFixedBeforeTheFirstDraw()
         {
             var go = new UnityEngine.GameObject("Test plane");

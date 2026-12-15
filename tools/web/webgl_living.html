@@ -724,8 +724,26 @@
         hzProbing = false;
         const d = ts.slice(1).map((x, i) => x - ts[i]).sort((a, b) => a - b);
         const med = d[d.length >> 1];
+        // Busy boot frames commonly span exactly two refreshes. Only prefer a
+        // faster period when at least a quarter of samples agree and the median
+        // is an integer multiple of it. An isolated short callback cannot win.
+        const fast = d[d.length >> 2], ratio = med / fast;
+        const missed = fast > 2 && ratio >= 1.9 && Math.abs(ratio - Math.round(ratio)) < .10 &&
+          d.filter(ms => Math.abs(ms - fast) < fast * .05).length >= d.length / 4;
         if (med > 2) {
-          const measured = Math.round(1000 / med);
+          // Quantised 144 Hz callbacks alternate between 6.9 and 7.0 ms. Using
+          // 6.9 alone reports 145 Hz, selecting every third refresh at a 60 cap.
+          // Average complete refreshes, rejecting gaps outside the measured band.
+          const period = missed ? fast : med;
+          let time = 0, count = 0;
+          for (const ms of d) {
+            const steps = Math.round(ms / period);
+            if (steps >= 1 && steps <= 4 && Math.abs(ms / steps - period) < period * .05) {
+              time += ms;
+              count += steps;
+            }
+          }
+          const measured = Math.round(1000 * count / time);
           if (Math.abs(measured - hw.hz) >= 2) {
             hw.hz = measured;
             if (notifyUnity && unity) { try { unity.SendMessage("Ochrebound Governor", "PageDisplayHz", String(hw.hz)); } catch (e) { console.warn("Ochrebound: display Hz update not delivered: " + e); } }
@@ -754,6 +772,10 @@
     };
     const sig = JSON.stringify(payload);
     const now = performance.now();
+    // Keep monitoring pressure throughout entry, but coalesce ordinary JSON updates
+    // until control returns. A forced refresh or critical condition always gets through.
+    if (!force && window.ochreWindow?.active && window.ochreWindow.intent === 4 &&
+        hw.pressure < 3 && !hw.memPressure && !hw.lowBattery) return;
     if (!force && sig === lastEnvSig) return;
     if (!force && now - lastEnvPushAt < 1500) return;
     lastEnvSig = sig; lastEnvPushAt = now;
@@ -1054,7 +1076,7 @@
     }
     $("gpct").textContent = pc + " %"; $("gline").setAttribute("aria-valuenow", String(pc));
   }
-  let countAt = 0;
+  let countAt = 0, progressFrame = 0;
   const progress = () => {
     const k = DLB * Math.min(1, got / total);
     // A fraction of one screen pixel can be several hundred KB. Show bytes even
@@ -1065,7 +1087,13 @@
       $("received").textContent = value;
       $("thread").setAttribute("aria-valuetext", value + " of " + Math.ceil(total / 1048576) + " MiB");
       if (k > lineK) loadAt(k, 450);
-    } else if (k > lineK + .001) loadAt(k, 450);
+    } else if (k > lineK + .001 && !progressFrame) {
+      progressFrame = requestAnimationFrame(() => {
+        progressFrame = 0;
+        const now = DLB * Math.min(1, got / total);
+        if (now > lineK) loadAt(now, 450);
+      });
+    }
   };
   // The pacer (3 Dec 2026, live probe: on a first visit she stood 6-22 s at the start of the line before the first byte, and
   // ~6 s at 68 % while the download's tail finished and the 360 MB were unpacked): while the download is the wait, she keeps
@@ -1107,7 +1135,7 @@
     return cacheReady;
   }
   const cached = new Map();
-  async function fetchCached(url, priority) {
+  async function fetchCached(url, priority, onStream) {
     if (cached.has(url)) return cached.get(url);
     const job = (async () => {
       let cache = null;
@@ -1122,6 +1150,7 @@
             if (res.status >= 500 && attempt < 2) { lastErr = err; await new Promise((r) => setTimeout(r, 300 * (attempt + 1) * (attempt + 1))); continue; }
             throw err;
           }
+          if (onStream && res.body) onStream(res.clone());
           const chunks = [];
           if (res.body && typeof res.body.getReader === "function") {
             const reader = res.body.getReader();
@@ -1131,7 +1160,12 @@
             chunks.push(buf); partGot = buf.length; got += buf.length; progress();
           }
           const blob = new Blob(chunks);
-          if (cache) { try { await cache.put(url, new Response(blob)); } catch (e) { console.warn("Ochrebound: storage refused " + url + " (it will download again next visit): " + e); } }
+          // Publish a completed part only after its cache transaction settles. Concurrent
+          // downloads and streaming compilation continue while this part is written.
+          if (cache) {
+            try { await cache.put(url, new Response(blob)); }
+            catch (e) { console.warn("Ochrebound: storage refused " + url + " (it will download again next visit): " + e); }
+          }
           return blob;
         } catch (e) {
           got = Math.max(0, got - partGot); progress();
@@ -1160,11 +1194,36 @@
     const fallback = new ReadableStream({ start(ctrl) { ctrl.enqueue(buf); ctrl.close(); } });
     return await new Response(fallback.pipeThrough(new DecompressionStream("gzip"))).blob();
   }
-  async function urlFor(f, type) {
-    const blobs = [];
-    for (const p of (f.parts || [{ url: f.url }])) blobs.push(await fetchCached(p.url));
-    const b = await inflate(new Blob(blobs));
-    return URL.createObjectURL(type ? new Blob([b], { type }) : b);
+  // The host splits one gzip stream at byte boundaries. Start inflating the first
+  // part while later parts are arriving, preserving manifest order and backpressure.
+  async function urlFor(f) {
+    const parts = partsOf(f);
+    if (f.raw && parts.length > 1 && typeof Blob.prototype.stream === "function") {
+      const unzip = new DecompressionStream("gzip");
+      const reading = new Response(unzip.readable).blob();
+      const feeding = (async () => {
+        try {
+          for (let i = 0; i < parts.length; ++i) {
+            const part = await fetchCached(parts[i].url);
+            await part.stream().pipeTo(unzip.writable, { preventClose: i + 1 < parts.length });
+          }
+        } catch (e) {
+          await unzip.writable.abort(e).catch(() => {});
+          throw e;
+        }
+      })();
+      try {
+        const [data] = await Promise.all([reading, feeding]);
+        if (data.size !== f.raw) throw new Error("Unpacked game size mismatch");
+        return URL.createObjectURL(data);
+      } catch (e) {
+        console.warn("Ochrebound: streaming data failed, retrying the combined file: " + e);
+      }
+    }
+    const blobs = await Promise.all(parts.map(part => fetchCached(part.url)));
+    const data = await inflate(new Blob(blobs));
+    if (f.raw && data.size !== f.raw) throw new Error("Unpacked game size mismatch");
+    return URL.createObjectURL(data);
   }
   const vid = $("vid");
   // the giants' clips held in memory as blob URLs before the engine starts (the live audit D-10: no ranged re-fetches)
@@ -1270,9 +1329,11 @@
   const partsOf = (f) => f.parts || [{ url: f.url, size: f.size }];
   function prefetch() {
     if (prefetching) return; prefetching = true;
-    loadTricks();
+    // The live title never shows the film loader. Leave its ~50 MB of decoded
+    // animation frames out of the menu boot. The optional film requests them itself.
+    if (!pane.active) loadTricks();
     // the engine's code first (it is compiled while the rest arrives), then the data; never above the film's own reads
-    for (const p of partsOf(M.codeUrl)) fetchCached(p.url, "auto").catch((e) => console.warn("Ochrebound: prefetch of " + p.url + " failed (it is fetched again when needed): " + e));
+    wasmModule().catch(e => console.warn("Ochrebound: code prefetch failed: " + e));
     for (const p of partsOf(M.dataUrl)) fetchCached(p.url).catch((e) => console.warn("Ochrebound: prefetch of " + p.url + " failed (it is fetched again when needed): " + e));
     fetchGiants();
   }
@@ -1282,10 +1343,23 @@
   let wasmJob = null;
   function wasmModule() {
     if (!wasmJob) wasmJob = (async () => {
-      const blobs = await Promise.all(partsOf(M.codeUrl).map((p) => fetchCached(p.url, "auto")));
+      const parts = partsOf(M.codeUrl);
+      let compiling;
+      function compile(res) {
+        if (typeof WebAssembly.compileStreaming !== "function") return;
+        const wasm = new Response(res.body, { headers: { "Content-Type": "application/wasm" } });
+        compiling = WebAssembly.compileStreaming(wasm).catch(e => {
+          console.warn("Ochrebound: network compile fell back to the cached file: " + e);
+          return null;
+        });
+      }
+      // A single release file can compile directly from the network. Cached and split
+      // development files still use the same byte-checked, ordered build below.
+      const blobs = await Promise.all(parts.map(p => fetchCached(p.url, "high", parts.length === 1 ? compile : null)));
       mark("code-in");
       const wasmBlob = new Blob(blobs, { type: "application/wasm" });
-      let mod = null;
+      let mod = await compiling;
+      if (mod) { mark("code-compiled"); return mod; }
       if (typeof WebAssembly.compileStreaming === "function") {
         try {
           const res = new Response(wasmBlob, { headers: { "Content-Type": "application/wasm" } });
@@ -1305,6 +1379,8 @@
   function fetchGame() {
     if (!fetched) fetched = (async () => {
       const mod = wasmModule();
+      const loader = script(M.loaderUrl.url);
+      loader.catch(e => console.error("Ochrebound: the engine loader did not arrive: " + e));
       mod.catch((e) => console.error("Ochrebound: the engine's code did not compile: " + e));
       const data = await urlFor(M.dataUrl);
       mark("data-in");
@@ -1313,8 +1389,8 @@
         $("thread").removeAttribute("aria-valuetext");
         loadAt(0.78, 600);
       }
-      await mod;
-      await script(M.loaderUrl.url);
+      await Promise.all([mod, loader]);
+      cached.clear();
       return { data, mod, fw: M.frameworkUrl.url || partsOf(M.frameworkUrl)[0].url };
     })();
     return fetched;
@@ -1340,6 +1416,8 @@
       const module = await mod;
       const drawn = new Promise((res) => { window.ochreFirstFrame = res; });
       const dpr = T.canvasRatio(opt, detected().tier, window.devicePixelRatio || 1, $("cv").clientWidth || window.innerWidth);
+      canvasBox();
+      sizeCanvas(dpr);
       bootingWasm = true;
       try {
         unity = await createUnityInstance($("cv"), {
@@ -1347,7 +1425,7 @@
           // the code compiled already (wasmModule): instantiated here, never fetched or compiled again by the engine
           instantiateWasm: (imports, done) => { WebAssembly.instantiate(module, imports).then((inst) => done(inst, module)).catch((e) => console.error("Ochrebound: the engine's code did not start: " + e)); return {}; },
           companyName: "Ibrahim Sultan", productName: "Ochrebound", productVersion: "living",
-          devicePixelRatio: dpr,
+          devicePixelRatio: dpr, matchWebGLToCanvasSize: false,
           // Unity 6: the engine persists Application.persistentDataPath to IndexedDB on every write (OchreSync.jslib joins
           // that queue); without it every manual flush logs a deprecation warning (B3, 29 Nov 2026)
           autoSyncPersistentDataPath: true,
@@ -2614,7 +2692,9 @@
   }, false);
   $("l-reload").addEventListener("click", () => location.reload());
   // blur / tab switch: never leave held keys stuck, and pause title music / teaser while hidden
+  window.ochreOwnsBlur = true;
   function notifyBlur() {
+    if (window.__ochre?.lost) window.__ochre.lost();
     if (unity) { try { unity.SendMessage("Ochrebound Governor", "PageBlur", ""); } catch (e) { console.warn("Ochrebound: blur notification not delivered: " + e); } }
   }
   window.addEventListener("blur", notifyBlur);

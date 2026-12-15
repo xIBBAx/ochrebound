@@ -213,7 +213,8 @@ namespace Ochrebound.Game.World
         static void HideHusk(Husk h) { if (h != null) { h.On = false; if (h.Mr != null) h.Mr.enabled = false; Hide(h.Threads); } }
 
         /// <summary>Ready every press's work at boot (StitchStep calls it): the pools made, both shaders drawn once unseen (so
-        /// they are compiled before the first press), every drawing in art queued to be measured a few a frame.</summary>
+        /// they are compiled before the first press). The web player measures drawings under the loading paper.
+        /// Other players spread that work over the opening frames.</summary>
         public void Prewarm(CharacterArt art)
         {
             if (huskMat == null || inkMat == null || Sprite == null) return;
@@ -225,7 +226,13 @@ namespace Ochrebound.Game.World
                 foreach (var c in art.Clips)
                     if (c != null)
                         foreach (var d in c.Drawings)
-                            if (d != null && d.Sprite != null && !toMeasure.Contains(d.Sprite)) toMeasure.Add(d.Sprite);
+                        {
+                            if (d == null || d.Sprite == null) continue;
+                            // The measurement dictionary already deduplicates shared poses. On web this also
+                            // avoids a linear search through both children's clips for each drawing.
+                            if (LaunchArgs.Web) MeasureOf(d.Sprite);
+                            else if (!toMeasure.Contains(d.Sprite)) toMeasure.Add(d.Sprite);
+                        }
             // the shaders' first draw compiles them (a hitch on the web): a husk all but pulled away and a seam all but
             // closed, drawn for a frame or two where the child stands (under the loading cover)
             Record();

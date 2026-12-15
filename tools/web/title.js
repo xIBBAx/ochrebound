@@ -3,7 +3,8 @@
   const phases = ["Boot", "Idle", "Hover", "Attract", "Options", "Folio", "TransitionOut", "Wander"];
   const pane = window.ochreWindow = {
     active: false, intent: 0, x: .5, y: .5, last: 0, entry: 0, calm: false, keyed: false, asleep: document.hidden,
-    changed(state) { title.dataset.state = phases[state]; }
+    changed(state) { title.dataset.state = phases[state]; },
+    draw: drawEntry
   };
   const filmSkipped = () => lsGet("ochre.film") !== "play";
   const printInfo = document.createTextNode("");
@@ -20,6 +21,24 @@
   }
 
   // Grid is computed only at layout boundaries. Never round a transformed element on every frame.
+  // The browser's bounding rectangle includes the compositor cover. Unity must size its
+  // framebuffer from the untransformed layout box, including after an Options or DPR change.
+  let fill = 1, canvasDpr = 0, logicalWidth = 0, logicalHeight = 0;
+  function sizeCanvas(dpr) {
+    canvasDpr = dpr;
+    if (!logicalWidth || !logicalHeight || !canvasDpr) return;
+    const width = Math.round(logicalWidth * dpr), height = Math.round(logicalHeight * dpr);
+    if (cv.width !== width) cv.width = width;
+    if (cv.height !== height) cv.height = height;
+  }
+  window.ochreSizeCanvas = sizeCanvas;
+  function canvasBox() {
+    logicalWidth = cv.clientWidth;
+    logicalHeight = cv.clientHeight;
+    sizeCanvas(canvasDpr);
+  }
+  if (window.ResizeObserver) new ResizeObserver(canvasBox).observe(cv);
+  else window.addEventListener("resize", canvasBox);
   const grid = v => Math.round(v / 4) * 4;
   function composeTitle() {
     const w = innerWidth, h = innerHeight;
@@ -35,7 +54,8 @@
       hem:grid(short ? 12 : h * .0525), small, action:Math.max(20, grid(Math.min(step * .396, w * .018) * scale)),
       lead:Math.max(32, grid(Math.min(step * .79, w * .034) * scale)) };
     for (const name in tokens) title.style.setProperty("--" + name, tokens[name] + "px");
-    $("game").style.setProperty("--fill", String(Math.max(1, h * 16 / (w * 9), w * 9 / (h * 21))));
+    fill = Math.max(1, h * 16 / (w * 9), w * 9 / (h * 21));
+    $("game").style.setProperty("--fill", String(fill));
   }
   window.addEventListener("resize", composeTitle, { passive:true });
   composeTitle();
@@ -57,11 +77,29 @@
     try {
       bench();
       prefetch();
+      // Prepare the short sounds under the paper. No playback or resume until a gesture.
+      prepareWood();
       await bootGame(true);
       await nextFrames();
       loadAt(1, 250);
       push(opt);
       titleSettings();
+      // The first visible draw can precede deferred URP attachments. After applying
+      // the selected settings, require three complete street renders (a fourth
+      // Update), even when the browser refreshes faster than the engine.
+      await new Promise((resolve, reject) => {
+        let ticks = 0;
+        const deadline = setTimeout(() => {
+          pane.prime = null;
+          reject(new Error("Street did not finish preparing"));
+        }, 45000);
+        pane.prime = () => {
+          if (++ticks < 4) return;
+          pane.prime = null;
+          clearTimeout(deadline);
+          resolve();
+        };
+      });
       title.classList.add("ready");
       touchTitle();
       title.setAttribute("aria-busy", "false");
@@ -115,7 +153,10 @@
     title.classList.add("pointing");
   }
   title.addEventListener("pointermove", moveNib, { passive:true });
-  title.addEventListener("pointerleave", () => { title.classList.remove("pointing"); pane.x = pane.y = .5; });
+  title.addEventListener("pointerleave", () => {
+    if (busy) return;
+    title.classList.remove("pointing"); pane.x = pane.y = .5;
+  });
   function titleFocus() {
     pane.asleep = document.hidden || !document.hasFocus();
     if (!pane.active) return;
@@ -144,7 +185,7 @@
   }, true);
 
   // Short, rounded attacks. A damped wooden body and a trace of paper, normalised once per context.
-  let wood, stamp, tap, pointed;
+  let wood, stamp, tap, pointed, touchedWood = false;
   function contact(ctx, confirm) {
     const sr = ctx.sampleRate, n = Math.ceil(sr * (confirm ? .32 : .075));
     const buffer = ctx.createBuffer(1, n, sr), data = buffer.getChannelData(0);
@@ -163,7 +204,7 @@
     for (let i = 0; i < n; i++) data[i] /= peak;
     return buffer;
   }
-  function unlockWood() {
+  function prepareWood() {
     const AC = window.AudioContext || window.webkitAudioContext;
     if (!AC || opt.master <= 0 || opt.soundtrack === 2) return;
     if (!wood) {
@@ -176,11 +217,17 @@
         return;
       }
     }
+  }
+  function unlockWood() {
+    if (opt.master <= 0 || opt.soundtrack === 2) return;
+    if (!wood) prepareWood();
+    if (!wood) return;
+    touchedWood = true;
     if (wood.state === "suspended") wood.resume().catch(() => { /* Wait for another user gesture. */ });
   }
   function strike(confirm) {
     if (opt.master <= 0 || opt.soundtrack === 2 || document.hidden) return;
-    if (!wood || (!confirm && wood.state === "suspended")) return;
+    if (!touchedWood || !wood || (!confirm && wood.state === "suspended")) return;
     const hit = wood.createBufferSource(), level = wood.createGain();
     hit.buffer = confirm ? stamp : tap;
     hit.playbackRate.value = .97 + Math.random() * .06;
@@ -214,7 +261,26 @@
     target.addEventListener("blur", out);
   }
 
-  // The same live Unity draw goes from held to playable. Only the paper and its framing move in CSS.
+  // Unity advances the ink, the cover crop and the street together. These are all compositor
+  // properties. The normal 16:9 canvas never scales. Wider/taller windows shed only the crop.
+  const paper = $("scrim"), words = $("words"), foot = $("foot-l"), air = $("air");
+  let resolveEntry;
+  function easeEntry(t) {
+    if (t <= 0) return 0;
+    if (t >= 1) return 1;
+    return t * t * t * (10 + t * (-15 + 6 * t));
+  }
+  function drawEntry(seconds) {
+    if (!resolveEntry) return;
+    const ink = 1 - easeEntry(seconds / .54);
+    words.style.opacity = ink;
+    foot.style.opacity = air.style.opacity = 1 - easeEntry(seconds / .32);
+    paper.style.opacity = 1 - easeEntry((seconds - .82) / .68);
+    if (fill > 1 || cv.style.transform)
+      cv.style.transform = "translate3d(0,0,0) scale(" + (1 + (fill - 1) * (1 - easeEntry(seconds / 1.5))) + ")";
+    if (seconds >= 1.5) resolveEntry();
+  }
+
   async function enterStreet(mode) {
     if (!engineUp || busy) return;
     busy = leaving = true;
@@ -222,41 +288,22 @@
     mark(mode);
     pane.entry = performance.now(); pane.intent = wander ? 4 : 3;
     pendingMode = mode; menuTheme(false, wander ? 1900 : 450); clearLockedNote();
-    if (!wander) pauseEnable(true);
     title.classList.add("departing");
-    $("words").inert = $("foot-l").inert = true;
-    const duration = wander ? 1500 : 350;
-    // Unity sizes the backing store from the transformed canvas bounds. A compositor
-    // zoom must not reallocate the render target on every frame of the move.
-    const module = unity.Module;
-    const matching = module.matchWebGLToCanvasSize;
-    const animations = [];
-    const animate = (node, frames, ms, delay, easing) => {
-      const a = node.animate(frames, {duration:ms, delay, easing, fill:"forwards"});
-      animations.push(a);
-      return a;
-    };
-    const lift = "cubic-bezier(.22,.06,.39,1)";
-    for (const node of title.querySelectorAll("#printer,#mark,#creed,.word,#foot-l,#note,#air")) {
-      const chosen = node.id === mode || !wander && node.id === "sound";
-      animate(node, [{opacity:getComputedStyle(node).opacity},{opacity:0}], wander && chosen ? 410 : 255, wander && chosen ? 215 : 0, lift);
+    words.inert = foot.inert = true;
+    if (wander) {
+      // PageMode runs inside the last Unity tick. A suspended tab cannot outrun its camera.
+      await new Promise(resolve => { resolveEntry = resolve; });
+      resolveEntry = null;
+    } else {
+      // The Sound Folio opens under PageHold. Its short fade keeps the stall guard active.
+      pauseEnable(true);
+      await title.animate([{opacity:1}, {opacity:0}], {duration:350, easing:"cubic-bezier(.22,.06,.39,1)"}).finished;
+      sendMode(mode);
     }
-    if (wander && !pane.calm) {
-      module.matchWebGLToCanvasSize = false;
-      const fill = getComputedStyle($("game")).getPropertyValue("--fill") * 1;
-      animate(cv, [{transform:"scale("+fill+")"}, {transform:"scale("+(fill * 1.045)+")",offset:.56},
-        {transform:"scale(1)"}], duration, 0, "cubic-bezier(.33,0,.42,1)");
-    }
-    const exposure = animate($("scrim"), [{opacity:1}, {opacity:0}], wander ? 615 : duration, wander ? 885 : 0, lift);
-    try {
-      await exposure.finished;
-      title.hidden = true;
-    } finally {
-      $("game").classList.remove("framed");
-      for (const a of animations) a.cancel();
-      module.matchWebGLToCanvasSize = matching;
-    }
-    sendMode(mode);
+    title.hidden = true;
+    $("game").classList.remove("framed");
+    cv.style.transform = "";
+    words.style.opacity = foot.style.opacity = air.style.opacity = paper.style.opacity = "";
     pane.active = false;
     pane.changed(wander ? 7 : 5);
     mark(wander ? "playable" : "folio-ready");

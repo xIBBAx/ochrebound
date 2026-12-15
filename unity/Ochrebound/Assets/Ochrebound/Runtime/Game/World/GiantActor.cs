@@ -240,6 +240,15 @@ namespace Ochrebound.Game.World
 
         void StepVideo(float t)
         {
+            // Prepare the same nearby players the first live step will need under the
+            // opening paper. Prepare never advances their clocks. Keep ordinary pause,
+            // night-only media, and the distant Titan's half-view culling intact.
+            if (Menu.TitleWindow.Active && !Menu.TitleWindow.Entering &&
+                (players != null || !StrictCull || InView(0.5f)))
+            {
+                EnsurePlayers();
+                EnsureNight();
+            }
             if (HoldForPause()) return;                          // frozen in amber: nothing moves while the world is paused
             if (ParityQA) { StepParity(t); return; }
             float dt = lastShowT < 0f ? 0f : Mathf.Clamp(t - lastShowT, 0f, 0.1f); lastShowT = t;

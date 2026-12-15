@@ -70,6 +70,7 @@ mergeInto(LibraryManager.library, {
     d = Math.max(0.5, d);
     Module.devicePixelRatio = d;
     window.ochreCanvasDpr = d;
+    if (window.ochreSizeCanvas) window.ochreSizeCanvas(d);
   },
   // the canvas's backing pixels per screen pixel (1: none; 2: a chosen Painterly High in a 1920 wide window), read after
   // OchreSetMaxDpr: at 2 or more MSAA adds nothing (TierResolver.MsaaUnder, PerformanceGovernor.ApplyMsaa)

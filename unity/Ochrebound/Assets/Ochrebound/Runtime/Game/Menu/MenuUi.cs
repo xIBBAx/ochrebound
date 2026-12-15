@@ -397,13 +397,14 @@ namespace Ochrebound.Game.Menu
     /// </summary>
     public static class WorldTime
     {
+        static readonly Func<object, bool> OwnerGone = Gone;
         static readonly Ochrebound.Core.Ui.TimeHolds holds = new Ochrebound.Core.Ui.TimeHolds();
         public static bool Frozen => holds.Frozen;
         public static bool Holds(object owner) => holds.Holds(owner);
 
         public static void Hold(object owner, bool on)
         {
-            holds.Prune(Gone);
+            holds.Prune(OwnerGone);
             holds.Set(owner, on);
             Sync();
         }
@@ -411,7 +412,7 @@ namespace Ochrebound.Game.Menu
         /// <summary>Let go of every holder that no longer exists, and make the clock agree with who is left.</summary>
         public static void Sync()
         {
-            holds.Prune(Gone);
+            holds.Prune(OwnerGone);
             float want = holds.Frozen ? 0f : 1f;
             if (Time.timeScale != want) Time.timeScale = want;
         }

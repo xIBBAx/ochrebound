@@ -21,8 +21,8 @@ namespace Ochrebound.Game
         static InputGuard instance;
         public static int StaleReleases { get; private set; }
         public static int FocusResets { get; private set; }
-        int seenFocusLost;
-        readonly Dictionary<Key, int> staleFrames = new Dictionary<Key, int>();
+        int seenFocusLost, resetFrame = -1;
+        readonly Dictionary<Key, int> staleFrames = new Dictionary<Key, int>(Tracked.Length);
 
         // the bit each play key has in the page's mask (must match OchreSync.jslib)
         static readonly (Key key, int bit)[] Tracked =
@@ -43,7 +43,10 @@ namespace Ochrebound.Game
             instance = go.AddComponent<InputGuard>();
         }
 
-        void Start() { seenFocusLost = WebSync.FocusLostCount; }
+        void Start()
+        {
+            seenFocusLost = WebSync.FocusLostCount;
+        }
         void OnDestroy() { AudioPause.Set(this, false); if (instance == this) instance = null; }
 
         void OnApplicationFocus(bool focus) { if (!focus) ReleaseAll("focus lost"); }
@@ -55,12 +58,33 @@ namespace Ochrebound.Game
 
         bool toldFirstFrame;
 
+#if UNITY_WEBGL && !UNITY_EDITOR
+        bool pointerPrepared;
+
+        // A stationary first click otherwise creates the UI module's pointer state
+        // and resolves its position bindings during the match cut. Initialise only
+        // an untouched Unity position channel, off the paper and back. No mouse
+        // warp, DOM event, button, scroll or delta, and no write over real input.
+        void PreparePointer()
+        {
+            if (pointerPrepared || !Menu.TitleWindow.Active) return;
+            var mouse = Mouse.current;
+            if (mouse == null) return;
+            pointerPrepared = true;
+            if (mouse.position.ReadValue() != Vector2.zero || mouse.press.isPressed) return;
+            InputState.Change(mouse.position, -Vector2.one);
+            InputState.Change(mouse.position, Vector2.zero);
+        }
+#endif
+
         void Update()
         {
+#if UNITY_WEBGL && !UNITY_EDITOR
+            if (!toldFirstFrame) PreparePointer();
+#endif
             // the host page keeps its loader up until the game has really drawn (no black canvas between them, OB-21)
             if (!toldFirstFrame && Time.frameCount > 3) { toldFirstFrame = true; WebSync.FirstFrame(); }
-            int fl = WebSync.FocusLostCount;
-            if (fl != seenFocusLost) { seenFocusLost = fl; ReleaseAll("page lost focus"); }
+            if (WebSync.FocusLostCount != seenFocusLost) ReleaseAll("page lost focus");
             AudioPause.Set(this, WebSync.PageHidden);
             int mask = WebSync.BrowserKeys;
             var kb = Keyboard.current;
@@ -88,6 +112,12 @@ namespace Ochrebound.Game
 
         void ReleaseAll(string why)
         {
+            // A window blur can arrive through PageBlur, OnApplicationFocus and the
+            // numeric web bridge. Acknowledge it here, before resetting any devices.
+            int serial = WebSync.FocusLostCount;
+            if (LaunchArgs.Web && resetFrame == Time.frameCount && serial == seenFocusLost) return;
+            seenFocusLost = serial;
+            resetFrame = Time.frameCount;
             FocusResets++;
             if (Keyboard.current != null) InputSystem.ResetDevice(Keyboard.current);
             for (int i = 0; i < Gamepad.all.Count; i++) if (Gamepad.all[i] != null) InputSystem.ResetDevice(Gamepad.all[i]);
@@ -95,7 +125,7 @@ namespace Ochrebound.Game
             TouchInput.X = 0f; TouchInput.JumpHeld = false; TouchInput.ClearPresses();
             PlayerInput2D.ClearAll();
             staleFrames.Clear();
-            InputTrace.Note("released every key: " + why);
+            if (InputTrace.On) InputTrace.Note("released every key: " + why);
         }
     }
 

@@ -142,8 +142,21 @@ namespace Ochrebound.Game.Audio
 
         static int Choice => SettingsService.Current.Soundtrack;
 
+        // A dark street needs the separate night recording. Prepare on the held title,
+        // before Restart asks for its first note. FetchNight deduplicates the request.
+        internal void PrimeTitle()
+        {
+            if (!nightTried && Choice == GameSettings.SoundtrackOriginal && Darkness() > 0f) FetchNight();
+        }
+
         /// <summary>A new start of play (the menu's choice, after the teaser if it played): the chosen soundtrack rises.</summary>
         public void Restart(bool afterFilm)
+        {
+            StartScore(afterFilm);
+            Debug.Log($"[Ochrebound] street music: {Name(Choice)} rises over {RiseSeconds:0.0} s{(afterFilm ? " after the teaser" : "")}");
+        }
+
+        internal void StartScore(bool afterFilm)
         {
             FilmLead = afterFilm; Known = true; floor.Set(ScoreFloor.Ask.Title, false); parked = false; started = true;
             lofiVol = themeVol = 0f; lofi.volume = 0f; theme.volume = 0f;
@@ -155,7 +168,6 @@ namespace Ochrebound.Game.Audio
             climate.Snap(Darkness());
             playing = -1;
             Begin(Choice, true);
-            Debug.Log($"[Ochrebound] street music: {Name(Choice)} rises over {RiseSeconds:0.0} s{(afterFilm ? " after the teaser" : "")}");
         }
 
         static string Name(int c) => c == GameSettings.SoundtrackLoFi ? "Lo-Fi Ambient" : c == GameSettings.SoundtrackOff ? "silence (Soundtrack Off)" : "Original Score";

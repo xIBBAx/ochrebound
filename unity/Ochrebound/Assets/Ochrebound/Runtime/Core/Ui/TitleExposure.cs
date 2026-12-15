@@ -5,7 +5,37 @@ namespace Ochrebound.Core.Ui
     public enum TitleState { Boot, Idle, Hover, Attract, Options, Folio, TransitionOut, Wander }
     public enum TitleIntent { Rest, Hover, Options, Folio, Wander }
 
-    /// The page owns focus and the clock. Sample that clock, even after dropped frames or a hidden tab.
+    /// The engine owns the handoff. Smooth short scheduling errors over a few draws, without
+    /// replaying a backlog when a background tab wakes. No clock runs between two rendered poses.
+    public struct TitleClock
+    {
+        public const float MaxStep = 1f / 30f;
+        public float Seconds { get; private set; }
+        float cadence, debt;
+        bool running;
+
+        public float Advance(float elapsed, float sincePress)
+        {
+            float dt = Math.Max(0f, Math.Min(MaxStep, elapsed));
+            if (!running)
+            {
+                cadence = dt;
+                running = true;
+                Seconds = Math.Max(0f, Math.Min(dt, sincePress));
+            }
+            else if (dt > 0f)
+            {
+                cadence += (dt - cadence) * 0.22f;
+                debt += dt;
+                float step = Math.Min(MaxStep, Math.Max(0f, cadence + (debt - cadence) * 0.24f));
+                debt -= step;
+                Seconds = Math.Min(TitleExposure.EntryTime, Seconds + step);
+            }
+            return Seconds;
+        }
+    }
+
+    /// One camera path for the live street. The page supplies intent and receives the rendered phase.
     public struct TitleExposure
     {
         public const float AttractAt = 22f, EntryTime = 1.5f;
@@ -14,10 +44,11 @@ namespace Ochrebound.Core.Ui
         public float Rise { get; private set; }
         public float Veil { get; private set; }
         public float Mist { get; private set; }
-        float x, y, vx, vy, drift, pulse;
+        float x, y, vx, vy, drift, pulse, driftRate, pulseRate;
+        float startX, startY, startMist, speedX, speedY, speedMist;
 
         // Exact critically damped response to a fixed target over one frame. Both axes
-        // share one decay. A tab returning from sleep advances at most 50 ms.
+        // share one decay. Even the largest permitted step is split into at most four samples.
         static void Follow(ref float position, ref float speed, float target, float dt, float decay)
         {
             float displacement = position - target;
@@ -30,7 +61,10 @@ namespace Ochrebound.Core.Ui
         static float Ease(float t)
         {
             t = Unit(t);
-            return t * t * t * (10f + t * (6f * t - 15f));
+            // Evaluate near the closer endpoint to avoid float cancellation at the last pixel.
+            float u = t < 0.5f ? t : 1f - t;
+            float s = u * u * u * (10f + u * (6f * u - 15f));
+            return t < 0.5f ? s : 1f - s;
         }
 
         public void Sample(TitleIntent intent, float dt, float idle, float entry, float px, float py, int tier, bool calm)
@@ -38,9 +72,22 @@ namespace Ochrebound.Core.Ui
             if (State == TitleState.Wander) return;
             if (State == TitleState.TransitionOut || intent == TitleIntent.Wander)
             {
+                if (State != TitleState.TransitionOut)
+                {
+                    // Capture both the pose and its tangent, even on a pointer flick or during Attract.
+                    startX = Offset; startY = Rise; startMist = Mist;
+                    speedX = vx * 0.013f + driftRate * 0.031f;
+                    speedY = vy * 0.008f + pulseRate * 0.009f;
+                    speedMist = pulseRate;
+                }
                 State = entry >= EntryTime ? TitleState.Wander : TitleState.TransitionOut;
-                // The lens comes to rest before the ink lifts off the left edge of the print.
+                // Integral of v0 * exp(-28t). The quintic envelope has zero slope at both ends.
+                float coast = (1f - (float)Math.Exp(-28f * Math.Max(0f, entry))) / 28f;
                 Veil = 1f - Ease(entry / 1.26f);
+                Offset = (startX + speedX * coast) * Veil;
+                Rise = (startY + speedY * coast) * Veil;
+                Mist = (startMist + speedMist * coast) * Veil;
+                return;
             }
             else
             {
@@ -51,17 +98,27 @@ namespace Ochrebound.Core.Ui
                     intent == TitleIntent.Folio ? TitleState.Folio : attract ? TitleState.Attract :
                     intent == TitleIntent.Hover ? TitleState.Hover : TitleState.Idle;
                 float weight = still ? 0f : tier == 1 ? 0.4f : 1f;
-                dt = Math.Min(0.05f, Math.Max(0f, dt));
-                float decay = (float)Math.Exp(-12f * dt);
+                dt = Math.Min(TitleClock.MaxStep, Math.Max(0f, dt));
+                int steps = Math.Max(1, (int)Math.Ceiling(dt * 120f));
+                float step = dt / steps, decay = (float)Math.Exp(-12f * step);
                 float move = rest && !attract ? weight : 0f;
-                Follow(ref x, ref vx, move * (2f * Unit(px) - 1f), dt, decay);
-                Follow(ref y, ref vy, move * (2f * Unit(py) - 1f), dt, decay);
+                float targetX = move * (2f * Unit(px) - 1f), targetY = move * (2f * Unit(py) - 1f);
+                for (int i = 0; i < steps; i++)
+                {
+                    Follow(ref x, ref vx, targetX, step, decay);
+                    Follow(ref y, ref vy, targetY, step, decay);
+                }
                 float age = Math.Max(0f, idle - AttractAt);
                 float arc = attract ? Ease(age / 5f) * weight : 0f;
-                float wake = 1f - (float)Math.Exp((attract ? -6.8f : -4.5f) * dt);
-                drift += (arc * (float)Math.Sin(age * 0.146f) - drift) * wake;
-                pulse += (arc * (0.55f + 0.45f * (float)Math.Cos(age * 0.26f)) - pulse) * wake;
-                if (still) x = y = vx = vy = drift = pulse = 0f;
+                float rate = attract ? 6.8f : 4.5f;
+                float wake = 1f - (float)Math.Exp(-rate * dt);
+                float dest = arc * (float)Math.Sin(age * 0.146f);
+                float glow = arc * (0.55f + 0.45f * (float)Math.Cos(age * 0.26f));
+                drift += (dest - drift) * wake;
+                pulse += (glow - pulse) * wake;
+                driftRate = rate * (dest - drift);
+                pulseRate = rate * (glow - pulse);
+                if (still) x = y = vx = vy = drift = pulse = driftRate = pulseRate = 0f;
                 Veil = 1f;
             }
             // Fractions of the camera width. The entire exposed margin lies under opaque ink.

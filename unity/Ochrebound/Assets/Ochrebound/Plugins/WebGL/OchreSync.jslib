@@ -9,18 +9,24 @@
 //    (IDBFS.queuePersist), and its outcome is read from IDBFS's own syncs (observed once, below);
 //  * "the first frame is on screen" for the host page, so its loader never hides over a black canvas (OB-21).
 mergeInto(LibraryManager.library, {
-  // Numeric reads only. Unity owns lens easing, the page owns time, pointer and modal focus.
+  // Numeric reads only. Unity owns the rendered timeline. The page supplies intent and modal focus.
   OchreWindowRead: function (field) {
     var w = window.ochreWindow;
     if (!w || !w.active) return -1;
     switch (field) {
       case 0: return w.intent;
-      case 1: return w.last && !w.keyed && !w.asleep ? (performance.now() - w.last) / 1000 : 0;
+      case 1:
+        if (w.prime) w.prime();
+        return w.last && !w.keyed && !w.asleep ? (performance.now() - w.last) / 1000 : 0;
       case 2: return (performance.now() - w.entry) / 1000;
       case 3: return w.x;
       case 4: return w.y;
       default: return w.calm ? 1 : 0;
     }
+  },
+  OchreWindowFrame: function (seconds, offset, rise) {
+    var w = window.ochreWindow;
+    if (w && w.active && w.draw) w.draw(seconds, offset, rise);
   },
   OchreWindowState: function (state) {
     var w = window.ochreWindow;
@@ -36,8 +42,14 @@ mergeInto(LibraryManager.library, {
     window.addEventListener("keydown", function (e) { var b = bit[e.code]; if (b) o.keys |= b; }, true);
     window.addEventListener("keyup", function (e) { var b = bit[e.code]; if (b) o.keys &= ~b; }, true);
     var lost = function () { o.keys = 0; o.focusLost++; };
-    window.addEventListener("blur", lost, true);
-    document.addEventListener("visibilitychange", function () { o.hidden = document.hidden ? 1 : 0; if (document.hidden) lost(); });
+    // The living page forwards loss to Unity synchronously. Give it one operation
+    // to update both counters before PageBlur. Standalone players own their events.
+    if (window.ochreOwnsBlur) o.lost = lost;
+    else window.addEventListener("blur", lost);
+    document.addEventListener("visibilitychange", function () {
+      o.hidden = document.hidden ? 1 : 0;
+      if (document.hidden && !window.ochreOwnsBlur) lost();
+    });
     // every persist IndexedDB runs (the engine's automatic ones and ours) is counted, so the game can say honestly
     // whether its last write reached the browser's storage
     if (typeof IDBFS !== "undefined" && IDBFS.syncfs && !IDBFS.__ochreWatched) {

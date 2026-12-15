@@ -146,9 +146,14 @@
 #title.ready #foot-l { animation:raise 860ms cubic-bezier(.21,.68,.2,1) 880ms backwards; }
 @keyframes imprint { 0% { opacity:.74; transform:translateY(4px) } 72% { transform:translateY(-.5px) } 100% { opacity:1; transform:none } }
 @keyframes raise { from { transform:translateY(12px); opacity:0 } to { transform:none; opacity:1 } }
-#title.departing :is(#words,#foot-l) { pointer-events:none; }
+#title.departing :is(#words,#foot-l) { pointer-events:none; transition:none; }
+/* Prepare the four fading layers before input. Keep the hover span transformed even
+   at rest, so the end of its lift does not change its containing block during entry. */
+#title.ready:not([hidden]) :is(#words,#foot-l,#air,#scrim) { will-change:opacity; }
+#title #menu .w { transform:translate3d(0,0,0); }
+#title.ready #menu .word.on .w { will-change:transform; }
 #title.departing #menu { pointer-events:none; }
-#title.departing #nib { display:none; }
+#title.departing #nib { opacity:0; }
 #title.quiet :is(#mark,#creed,#foot-l,#menu .word,#air i),
 #title.quiet #underdrawing img, #title.quiet #menu .word::before, #title.quiet .w, #title.quiet .w::after { animation:none; transition:none; }
 #title.quiet #menu .word.on:is(:hover,:focus-visible) .w { transform:none; }
