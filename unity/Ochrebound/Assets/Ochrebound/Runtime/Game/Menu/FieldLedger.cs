@@ -364,7 +364,8 @@ namespace Ochrebound.Game.Menu
                     int col = i % 2, row = i / 2;
                     float x = col == 0 ? 74f : 638f;
                     float y = TopY - row * RowH;
-                    var cell = MenuUi.At(MenuUi.Rect("Note " + n.Id, body), new Vector2(0, 1), new Vector2(x, y), new Vector2(ColW, RowH - 12f));
+                    // Keep the rule below third-line descenders at every canvas scale.
+                    var cell = MenuUi.At(MenuUi.Rect("Note " + n.Id, body), new Vector2(0, 1), new Vector2(x, y), new Vector2(ColW, RowH));
 
                     var rule = MenuUi.Raw(cell, "Bottom rule", Texture2D.whiteTexture, Ink.A(Ink.Black, n.Seen ? 0.14f : 0.08f));
                     MenuUi.At((RectTransform)rule.transform, new Vector2(0, 0), new Vector2(0, 4f), new Vector2(ColW, 1f));
@@ -381,7 +382,7 @@ namespace Ochrebound.Game.Menu
                         var desc = MenuUi.Text(cell, "Text", italic, TypeRole.Secondary, Ink.Brown, TextAlignmentOptions.TopLeft);
                         desc.textWrappingMode = TextWrappingModes.Normal; desc.lineSpacing = -3f;
                         desc.text = n.Text;
-                        MenuUi.At((RectTransform)desc.transform, new Vector2(0, 1), new Vector2(18f, -40f), new Vector2(ColW - 82f, 70f));   // three lines inside the row
+                        MenuUi.At((RectTransform)desc.transform, new Vector2(0, 1), new Vector2(18f, -36f), new Vector2(ColW - 82f, 80f));   // three lines inside the row
 
                         var seal = MenuUi.Raw(cell, "Proof seal", thumb, Ink.A(Color.white, 0.72f));
                         var sr = MenuUi.At((RectTransform)seal.transform, new Vector2(1, 1), new Vector2(-4f, -12f), new Vector2(46f, 56f));

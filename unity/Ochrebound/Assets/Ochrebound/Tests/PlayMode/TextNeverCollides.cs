@@ -184,6 +184,15 @@ namespace Ochrebound.Tests
                 var b = new Block { name = t.transform.parent?.name + "/" + t.name, text = t.GetParsedText(),
                     font = t.font.name, size = t.fontSize, alpha = alpha, paper = Paper(t, cam) };
                 b.color = t.color;
+                // Ink must clear the engraved rule, even on the last line of a full Ledger.
+                if (t.name == "Text" && t.transform.parent is RectTransform cell &&
+                    cell.name.StartsWith("Note ", StringComparison.Ordinal))
+                {
+                    var rule = cell.Find("Bottom rule") as RectTransform;
+                    Assert.That(rule, Is.Not.Null, b.name);
+                    Vector3 top = rule.TransformPoint(new Vector3(0, rule.rect.yMax + 2f));
+                    b.paper.yMin = Mathf.Max(b.paper.yMin, RectTransformUtility.WorldToScreenPoint(cam, top).y);
+                }
                 Vector2 Pixel(Vector3 v) => RectTransformUtility.WorldToScreenPoint(cam, t.transform.TransformPoint(v));
                 b.em = (Pixel(Vector3.up * (t.fontSize * (cam == null ? 1f : .1f))) - Pixel(Vector3.zero)).magnitude;
                 for (int i = 0; i < t.textInfo.characterCount; ++i)
@@ -512,13 +521,21 @@ namespace Ochrebound.Tests
             }
         }
 
+        // Isolate wide displays so a slow GPU cannot consume five viewports' entire
+        // timeout before checking the final page. Both sets still exercise every page.
         [UnityTest, Timeout(270000)]
-        public IEnumerator Pages() => VisitPages(false, "pages");
+        public IEnumerator Pages() => VisitPages(false, "pages", false);
 
         [UnityTest, Timeout(270000)]
-        public IEnumerator PagesReduced() => VisitPages(true, "calm");
+        public IEnumerator PagesWide() => VisitPages(false, "pages-wide", true);
 
-        IEnumerator VisitPages(bool calm, string suite)
+        [UnityTest, Timeout(270000)]
+        public IEnumerator PagesReduced() => VisitPages(true, "calm", false);
+
+        [UnityTest, Timeout(270000)]
+        public IEnumerator PagesReducedWide() => VisitPages(true, "calm-wide", true);
+
+        IEnumerator VisitPages(bool calm, string suite, bool wide)
         {
             report = new StreamWriter(Path.Combine(Logs, suite + "-glyphs.jsonl"));
             var settings = SettingsService.Current;
@@ -544,6 +561,7 @@ namespace Ochrebound.Tests
                 object Page(string name) => Enum.Parse(pages, name);
                 foreach (var size in Sizes)
                 {
+                    if ((size.w > 1920) != wide) continue;
                     yield return viewport.Set(size.w, size.h);
                     SettingsService.Preview(s => s.ReducedMotion = calm);
                     StoryService.Sandboxed();
@@ -696,6 +714,7 @@ namespace Ochrebound.Tests
                     yield return Still("postcard", Sample, 6);
                     ViewfinderMode.Close();
                 }
+                Assert.That(samples, Is.GreaterThan(0), suite + " must measure visible text");
                 Finish(suite);
             }
             finally

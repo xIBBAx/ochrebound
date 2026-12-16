@@ -73,15 +73,37 @@ namespace Ochrebound.Tests
         }
 
         /// <summary>The street, the children standing where asked, the camera settled on them.</summary>
-        static IEnumerator Street(float ishiaX)
+        static IEnumerator Street(float ishiaX, bool scriptedTremors = false)
         {
-            // the street by its path (it is not in the editor's build profile list; the build script names its scenes)
+            // Scene loads share the PlayMode clock. A random laugh can otherwise arrive at
+            // the exact instant a test asks who woke Comma or whether one front settled.
+            // Keep all four Giants playing. Only the first spontaneous notice is scheduled
+            // after this scene's scripted observations. Feel() and the responses stay live.
+            GiantDirector director = null;
+            void Schedule(Scene scene, LoadSceneMode mode)
+            {
+                if (scene.name != MenuRoot.StreetScene) return;
+                director = Object.FindAnyObjectByType<GiantDirector>();
+                if (director == null) return;
+                director.FirstGap = LiveClock.Time + 60f;
+                director.LiveReset();
+            }
+            if (scriptedTremors) SceneManager.sceneLoaded += Schedule;
+            try
+            {
+                // The editor build profile does not enumerate the street.
 #if UNITY_EDITOR
-            UnityEditor.SceneManagement.EditorSceneManager.LoadSceneInPlayMode(StreetPath, new LoadSceneParameters(LoadSceneMode.Single));
+                UnityEditor.SceneManagement.EditorSceneManager.LoadSceneInPlayMode(StreetPath, new LoadSceneParameters(LoadSceneMode.Single));
 #else
-            SceneManager.LoadScene(MenuRoot.StreetScene);
+                SceneManager.LoadScene(MenuRoot.StreetScene);
 #endif
-            yield return null; yield return null;
+                yield return null; yield return null;
+            }
+            finally
+            {
+                if (scriptedTremors) SceneManager.sceneLoaded -= Schedule;
+            }
+            if (scriptedTremors) Assert.That(director, Is.Not.Null, "the live Giant director owns spontaneous notices");
             Assert.That(SceneManager.GetActiveScene().name, Is.EqualTo(MenuRoot.StreetScene), "the live street, never a dropped scene");
             var (ishia, kai) = Kids();
             ishia.Teleport(new Vector2(ishiaX, Ground(ishiaX, ishia)));
@@ -150,7 +172,7 @@ namespace Ochrebound.Tests
         [UnityTest]
         public IEnumerator SeismicShakesTheTownButNeverTheGiants()
         {
-            yield return Street(38.6f);
+            yield return Street(38.6f, scriptedTremors: true);
             // the shudder is motion: Reduced Motion rightly keeps the street still, so this test sets its own precondition
             // (motion on) instead of reading whatever the editor last saved (5 Dec 2026: it failed only on a saved RM 1)
             bool rm = SettingsService.Current.ReducedMotion;
@@ -167,6 +189,7 @@ namespace Ochrebound.Tests
             int perchedBefore = 0; foreach (var f in flocks) if (f.Perched) perchedBefore++;
             var fx = Object.FindAnyObjectByType<GroundFX>();
 
+            int fronts = SeismicEmpowerment.Fronts;
             se.Feel(Titan("Orom-Bael"));
             float t0 = LiveClock.Time, maxStreet = 0f, maxFar = 0f; int giantMoves = 0, motesAfter = 0, leftPerch = 0;
             var endOfFrame = new WaitForEndOfFrame();
@@ -201,6 +224,7 @@ namespace Ochrebound.Tests
             Assert.That(maxFar, Is.EqualTo(0f), "the sky, the far planes and the Giants' planes sit exactly on their parallax");
             Assert.That(giantMoves, Is.EqualTo(0), "no Giant or Titan moves by a pixel (every local transform bit-identical)");
             Assert.That(maxStreet, Is.GreaterThan(0.004f), "the street itself shudders");
+            Assert.That(SeismicEmpowerment.Fronts - fronts, Is.EqualTo(1), "one scripted front crossed the street");
             Assert.That(SeismicEmpowerment.Tremor, Is.EqualTo(Vector2.zero), "and settles");
             Assert.That(leftPerch, Is.GreaterThan(0), $"the pigeons lift before the town feels it ({perchedBefore} flocks perched before)");
             Assert.That(motesAfter, Is.GreaterThan(0), "dust and mortar sift off the eaves in view");
@@ -1194,9 +1218,11 @@ namespace Ochrebound.Tests
             bool Said() => Note() != null && Note().text.Contains("thimbles");
             for (float k = 0f; k < 4f; k += Time.deltaTime) yield return null;
             Assert.That(Said(), Is.False, "standing still, the street keeps quiet however long it waits");
+            // StitchStep measures walking in the unscaled player clock. The captured scene
+            // clock can advance more slowly if a rendered frame takes longer than 1/60 s.
             Press(kb.dKey, queueEventOnly: true);
             float walked = 0f;
-            for (; walked < 4f && !Said(); walked += Time.deltaTime) yield return null;
+            for (; walked < 4f && !Said(); walked += Time.unscaledDeltaTime) yield return null;
             Release(kb.dKey, queueEventOnly: true);
             Assert.That(Said(), Is.True, "a short walk, then the hint");
             Assert.That(walked, Is.GreaterThan(2.3f), $"after a few seconds of it, not at once ({walked:0.00} s)");
@@ -1256,7 +1282,7 @@ namespace Ochrebound.Tests
         [UnityTest]
         public IEnumerator CommaSleepsAndWakesWhenAChildStopsBesideHer()
         {
-            yield return Street(9f);
+            yield return Street(9f, scriptedTremors: true);
             yield return MenuThenWander();
             var cat = Object.FindAnyObjectByType<CommaCat>();
             Assert.That(cat, Is.Not.Null, "Comma is on the street");
@@ -1278,6 +1304,7 @@ namespace Ochrebound.Tests
             string state = $"her middle x {cat.CentreX:0.00}; Ishia x {ishia.Position.x:0.00}, Kai x {kai.Position.x:0.00}; children seen "
                 + $"{(Field<PlatformerController[]>(cat, "kids") is PlatformerController[] ks ? ks.Length : -1)}; linger {Field<float>(cat, "linger"):0.00} s; "
                 + $"wantWake {Field<bool>(cat, "wantWake")}; calmUntil {Field<float>(cat, "calmUntil"):0.0}; clock {LiveClock.Time:0.0}";
+            Assert.That(cat.WokenByTremor, Is.Zero, "the children's approach is the only wake event in this scene");
             Assert.That(cat.Loop, Is.EqualTo(cat.WakeLoop), "a child standing beside her wakes her (" + state + ")");
             Assert.That(cat.WokenByChildren, Is.EqualTo(1));
             Assert.That(Time.time - stopped, Is.LessThan(0.9f + 4.5f), "she notices within a few seconds (at her next resting drawing)");
@@ -1494,7 +1521,7 @@ namespace Ochrebound.Tests
         [UnityTest]
         public IEnumerator SeismicLaughStartlesKilnSwiftsAndWakesComma()
         {
-            yield return Street(9f);
+            yield return Street(9f, scriptedTremors: true);
             yield return MenuThenWander();
             foreach (var oldName in new[] { "Kiln chimney smoke (left)", "Kiln chimney smoke (right)" })
                 foreach (var tr in Object.FindObjectsByType<Transform>(FindObjectsInactive.Include))
