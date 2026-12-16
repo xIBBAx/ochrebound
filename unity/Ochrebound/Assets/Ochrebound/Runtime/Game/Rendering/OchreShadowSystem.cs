@@ -388,6 +388,64 @@ namespace Ochrebound.Game.Rendering
             return new Bounds((a + b) * 0.5f, new Vector3(Mathf.Abs(b.x - a.x), Mathf.Abs(b.y - a.y), 0f));
         }
 
+        // The five-tap blur cannot create coverage outside the source geometry
+        // plus two steps per axis per pass. Accumulate in world space without
+        // touching Mesh.vertices or doing a readback.
+        struct ShadowExtent
+        {
+            Vector2 low, high;
+            bool hasArea;
+
+            public void Include(Vector2 min, Vector2 max, Rect camera)
+            {
+                if (max.x < camera.xMin || min.x > camera.xMax || max.y < camera.yMin || min.y > camera.yMax) return;
+                low = hasArea ? Vector2.Min(low, min) : min;
+                high = hasArea ? Vector2.Max(high, max) : max;
+                hasArea = true;
+            }
+
+            public void Include(List<Vector3> vertices, Rect camera)
+            {
+                if (vertices.Count == 0) return;
+                Vector2 min = vertices[0], max = min;
+                for (int i = 1; i < vertices.Count; i++)
+                {
+                    min = Vector2.Min(min, vertices[i]);
+                    max = Vector2.Max(max, vertices[i]);
+                }
+                Include(min, max, camera);
+            }
+
+            public Rect Pixels(Rect camera, int width, int height, int reach)
+            {
+                if (!hasArea) return default;
+                float sx = width / camera.width, sy = height / camera.height;
+                int x0 = Mathf.Max(0, Mathf.FloorToInt((low.x - camera.xMin) * sx) - reach);
+                int y0 = Mathf.Max(0, Mathf.FloorToInt((low.y - camera.yMin) * sy) - reach);
+                int x1 = Mathf.Min(width, Mathf.CeilToInt((high.x - camera.xMin) * sx) + reach);
+                int y1 = Mathf.Min(height, Mathf.CeilToInt((high.y - camera.yMin) * sy) + reach);
+                return Rect.MinMaxRect(x0, y0, x1, y1);
+            }
+        }
+
+        void Blur(RenderTexture source, RenderTexture dest, Vector4 step, Rect area)
+        {
+            cmd.SetGlobalVector(BlurId, step);
+            // The lower-left coverage projection matches the WebGL scissor.
+            // Keep the original path for inverted targets and the QA reference.
+            if (SystemInfo.graphicsUVStartsAtTop || QaShadowFull || area.width * area.height >= 0.9f * rt.width * rt.height)
+            {
+                cmd.Blit(source, dest, coverMat, PassBlur);
+                return;
+            }
+            cmd.SetRenderTarget(dest, RenderBufferLoadAction.DontCare, RenderBufferStoreAction.Store);
+            // A moving shadow must leave clear pixels even when its bounds shrink.
+            cmd.ClearRenderTarget(false, true, Color.clear);
+            cmd.EnableScissorRect(area);
+            cmd.Blit(source, BuiltinRenderTextureType.CurrentActive, coverMat, PassBlur);
+            cmd.DisableScissorRect();
+        }
+
         void OnBeginCamera(ScriptableRenderContext ctx, Camera c)
         {
             if (c != cam || set == ShadowSet.Contact || !isActiveAndEnabled) return;
@@ -404,12 +462,14 @@ namespace Ochrebound.Game.Rendering
             var gpu = GL.GetGPUProjectionMatrix(proj, true);
             cmd.SetGlobalMatrix(MatV, viewM); cmd.SetGlobalMatrix(MatP, gpu); cmd.SetGlobalMatrix(MatVP, gpu * viewM);
             drawnSil = 0;
+            var extent = new ShadowExtent();
             // contact ovals into the same coverage (one pooled mesh per oval: a command buffer refers to meshes, it does not copy them)
             for (int i = 0; i < ellN; i++)
             {
                 var e = ell[i]; float a = i < 4 ? ellA[0][i] : ellA[1][i - 4];
                 var om = OvalMesh(i);
                 QuadMesh(om, e.x - e.z, e.y - e.w, e.x + e.z, e.y + e.w, -1f, -1f, 1f, 1f, a);
+                extent.Include(new Vector2(e.x - e.z, e.y - e.w), new Vector2(e.x + e.z, e.y + e.w), view);
                 cmd.DrawMesh(om, Matrix4x4.identity, coverMat, 0, PassOval);
             }
             for (int i = 0; i < casters.Count; i++)
@@ -425,24 +485,33 @@ namespace Ochrebound.Game.Rendering
                 mpb.SetTexture(MainTexId, c2.Tex);
                 cmd.DrawMesh(c2.Sun, Matrix4x4.identity, coverMat, 0, PassSil, mpb);
                 drawnSil++;
+                if (c2.C.Count > 0 && c2.C[0].a != 0) extent.Include(c2.V, view);
                 if (set >= ShadowSet.Street && c2.HV.Count > 0)
+                {
+                    extent.Include(c2.HV, view);
                     cmd.DrawMesh(c2.Hearth, Matrix4x4.identity, coverMat, 0, PassSil, mpb);
+                }
             }
             if (set == ShadowSet.Painterly && sweepK > 0f && sweepK < 1f)
             {   // the band (as wide as the view) crossing from the left edge to beyond the right
                 float bw = view.width * 0.9f, x = Mathf.Lerp(view.xMin - bw, view.xMax, sweepK);
                 float g = view.yMin, top = view.yMin + view.height * 0.85f;
                 QuadMesh(bandMesh, x, g, x + bw, top, 0f, 0f, 1f, 1f, SweepStrength * Mathf.Clamp01(CinemaPrint.Dread));
+                extent.Include(new Vector2(x, g), new Vector2(x + bw, top), view);
                 cmd.DrawMesh(bandMesh, Matrix4x4.identity, coverMat, 0, PassBand);
             }
             if (tmp != null)
             {   // the penumbra: one separable Gaussian on Balanced, two (wider) on Painterly High
                 int passes = set == ShadowSet.Painterly ? 2 : 1;
-                for (int p = 0; p < passes; p++)
+                // Round out each pass separately for bilinear filtering, then
+                // leave two pixels for subpixel positions and rasterization.
+                int reach = passes == 2 ? Mathf.CeilToInt(3f / reduce) + Mathf.CeilToInt(5f / reduce) : 2;
+                Rect area = extent.Pixels(view, rt.width, rt.height, reach + 2);
+                for (int p = 0; area.width > 0f && area.height > 0f && p < passes; p++)
                 {
                     float r = set == ShadowSet.Painterly ? (1.5f + p) / reduce : 1f;     // the same reach on screen at any coverage size
-                    cmd.SetGlobalVector(BlurId, new Vector4(r / rt.width, 0f, 0f, 0f)); cmd.Blit(rt, tmp, coverMat, PassBlur);
-                    cmd.SetGlobalVector(BlurId, new Vector4(0f, r / rt.height, 0f, 0f)); cmd.Blit(tmp, rt, coverMat, PassBlur);
+                    Blur(rt, tmp, new Vector4(r / rt.width, 0f, 0f, 0f), area);
+                    Blur(tmp, rt, new Vector4(0f, r / rt.height, 0f, 0f), area);
                 }
             }
             ctx.ExecuteCommandBuffer(cmd);
