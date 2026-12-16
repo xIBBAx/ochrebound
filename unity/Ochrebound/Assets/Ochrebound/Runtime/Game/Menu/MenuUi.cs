@@ -134,6 +134,31 @@ namespace Ochrebound.Game.Menu
         public void OnScroll(PointerEventData e) { if (Mathf.Abs(e.scrollDelta.y) > 0.01f) Wheel?.Invoke(e.scrollDelta.y > 0 ? 1 : -1); }
     }
 
+    // Cell numbers and top-to-bottom row order match Resources/Menu/press-cuts.json.
+    internal enum PressCut { None = -1, Viewfinder = 2, Postcard = 3, Seal = 4 }
+
+    internal static class PressCuts
+    {
+        static Texture2D page;
+
+        internal static Rect Uv(PressCut glyph)
+        {
+            const float side = 48f / 256f;
+            int cell = (int)glyph;
+            return new Rect(cell % 5 * side, 1f - (cell / 5 + 1) * side, side, side);
+        }
+
+        internal static RawImage Create(Transform parent, PressCut glyph, Color ink)
+        {
+            if (glyph == PressCut.None) return null;
+            if (page == null) page = Resources.Load<Texture2D>("Menu/press-cuts");
+            if (page == null) return null;
+            var mark = MenuUi.Raw(parent, glyph.ToString(), page, ink);
+            mark.uvRect = Uv(glyph);
+            return mark;
+        }
+    }
+
     /// <summary>A column of words in letter-spaced capitals: the chosen one turns rubric red and a hand-inked rule draws
     /// itself beneath it; one italic line below says what it does (the Pentiment cue, kept quiet).</summary>
     public sealed class WordList
@@ -181,13 +206,29 @@ namespace Ochrebound.Game.Menu
             var rr = (RectTransform)it.Rule.transform; rr.anchorMin = rr.anchorMax = new Vector2(0, 0); rr.pivot = new Vector2(0, 0.5f); rr.anchoredPosition = new Vector2(-2f, 4f); rr.sizeDelta = new Vector2(0f, 9f);
             if (cut != Cut.None)
             {
-                if (cuts == null) cuts = Resources.Load<Texture2D>("Menu/presshouse");
-                if (cuts != null)
+                var glyph = cut switch
                 {
-                    int cell = (int)cut;
-                    it.Mark = MenuUi.Raw(it.Row, cut.ToString(), cuts, Rest);
-                    it.Mark.uvRect = new Rect(cell % 4 / 4f, (2 - cell / 4) / 3f, 1f / 4, 1f / 3);
-                    MenuUi.At(it.Mark.rectTransform, new Vector2(0f, 0.5f), new Vector2(0f, 1f), new Vector2(MarkSize, MarkSize));
+                    Cut.Viewfinder => PressCut.Viewfinder,
+                    Cut.Letter => PressCut.Postcard,
+                    Cut.Seal => PressCut.Seal,
+                    _ => PressCut.None
+                };
+                it.Mark = PressCuts.Create(it.Row, glyph, Rest);
+                if (it.Mark == null)
+                {
+                    if (cuts == null) cuts = Resources.Load<Texture2D>("Menu/presshouse");
+                    if (cuts != null)
+                    {
+                        int cell = (int)cut;
+                        it.Mark = MenuUi.Raw(it.Row, cut.ToString(), cuts, Rest);
+                        it.Mark.uvRect = new Rect(cell % 4 / 4f, (2 - cell / 4) / 3f, 1f / 4, 1f / 3);
+                    }
+                }
+                if (it.Mark != null)
+                {
+                    // The new cells are optically centered. The original sheet needs its one-unit lift.
+                    var offset = glyph == PressCut.None ? Vector2.up : Vector2.zero;
+                    MenuUi.At(it.Mark.rectTransform, new Vector2(0f, 0.5f), offset, new Vector2(MarkSize, MarkSize));
                     it.Text.rectTransform.offsetMin = new Vector2(Indent, 0);
                     rr.anchoredPosition += new Vector2(Indent, 0);
                 }

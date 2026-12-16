@@ -1,0 +1,323 @@
+{
+  "texture": "press-cuts.png",
+  "size": [
+    256,
+    256
+  ],
+  "cellSize": [
+    48,
+    48
+  ],
+  "rgba32Bytes": 262144,
+  "textureImport": {
+    "alphaIsTransparency": true,
+    "mipmaps": false,
+    "compression": "None",
+    "format": "RGBA32",
+    "filter": "Bilinear",
+    "wrap": "Clamp",
+    "maxSize": 256
+  },
+  "icons": {
+    "ob-wander": {
+      "cell": 0,
+      "pngRectTopLeft": [
+        0,
+        0,
+        48,
+        48
+      ],
+      "unityUvRectBottomLeft": [
+        0.0,
+        0.8125,
+        0.1875,
+        0.1875
+      ]
+    },
+    "ob-folio-play": {
+      "cell": 1,
+      "pngRectTopLeft": [
+        48,
+        0,
+        48,
+        48
+      ],
+      "unityUvRectBottomLeft": [
+        0.1875,
+        0.8125,
+        0.1875,
+        0.1875
+      ]
+    },
+    "ob-viewfinder": {
+      "cell": 2,
+      "pngRectTopLeft": [
+        96,
+        0,
+        48,
+        48
+      ],
+      "unityUvRectBottomLeft": [
+        0.375,
+        0.8125,
+        0.1875,
+        0.1875
+      ]
+    },
+    "ob-postcard-keep": {
+      "cell": 3,
+      "pngRectTopLeft": [
+        144,
+        0,
+        48,
+        48
+      ],
+      "unityUvRectBottomLeft": [
+        0.5625,
+        0.8125,
+        0.1875,
+        0.1875
+      ]
+    },
+    "ob-basin-seal": {
+      "cell": 4,
+      "pngRectTopLeft": [
+        192,
+        0,
+        48,
+        48
+      ],
+      "unityUvRectBottomLeft": [
+        0.75,
+        0.8125,
+        0.1875,
+        0.1875
+      ]
+    },
+    "ob-performance": {
+      "cell": 5,
+      "pngRectTopLeft": [
+        0,
+        48,
+        48,
+        48
+      ],
+      "unityUvRectBottomLeft": [
+        0.0,
+        0.625,
+        0.1875,
+        0.1875
+      ]
+    },
+    "ob-display-sound": {
+      "cell": 6,
+      "pngRectTopLeft": [
+        48,
+        48,
+        48,
+        48
+      ],
+      "unityUvRectBottomLeft": [
+        0.1875,
+        0.625,
+        0.1875,
+        0.1875
+      ]
+    },
+    "ob-controls": {
+      "cell": 7,
+      "pngRectTopLeft": [
+        96,
+        48,
+        48,
+        48
+      ],
+      "unityUvRectBottomLeft": [
+        0.375,
+        0.625,
+        0.1875,
+        0.1875
+      ]
+    },
+    "ob-apply": {
+      "cell": 8,
+      "pngRectTopLeft": [
+        144,
+        48,
+        48,
+        48
+      ],
+      "unityUvRectBottomLeft": [
+        0.5625,
+        0.625,
+        0.1875,
+        0.1875
+      ]
+    },
+    "ob-discard": {
+      "cell": 9,
+      "pngRectTopLeft": [
+        192,
+        48,
+        48,
+        48
+      ],
+      "unityUvRectBottomLeft": [
+        0.75,
+        0.625,
+        0.1875,
+        0.1875
+      ]
+    },
+    "ob-change-value": {
+      "cell": 10,
+      "pngRectTopLeft": [
+        0,
+        96,
+        48,
+        48
+      ],
+      "unityUvRectBottomLeft": [
+        0.0,
+        0.4375,
+        0.1875,
+        0.1875
+      ]
+    },
+    "ob-rebind-key": {
+      "cell": 11,
+      "pngRectTopLeft": [
+        48,
+        96,
+        48,
+        48
+      ],
+      "unityUvRectBottomLeft": [
+        0.1875,
+        0.4375,
+        0.1875,
+        0.1875
+      ]
+    },
+    "ob-restore-defaults": {
+      "cell": 12,
+      "pngRectTopLeft": [
+        96,
+        96,
+        48,
+        48
+      ],
+      "unityUvRectBottomLeft": [
+        0.375,
+        0.4375,
+        0.1875,
+        0.1875
+      ]
+    },
+    "ob-folio-prev": {
+      "cell": 13,
+      "pngRectTopLeft": [
+        144,
+        96,
+        48,
+        48
+      ],
+      "unityUvRectBottomLeft": [
+        0.5625,
+        0.4375,
+        0.1875,
+        0.1875
+      ]
+    },
+    "ob-folio-pause": {
+      "cell": 14,
+      "pngRectTopLeft": [
+        192,
+        96,
+        48,
+        48
+      ],
+      "unityUvRectBottomLeft": [
+        0.75,
+        0.4375,
+        0.1875,
+        0.1875
+      ]
+    },
+    "ob-folio-next": {
+      "cell": 15,
+      "pngRectTopLeft": [
+        0,
+        144,
+        48,
+        48
+      ],
+      "unityUvRectBottomLeft": [
+        0.0,
+        0.25,
+        0.1875,
+        0.1875
+      ]
+    },
+    "ob-folio-mute": {
+      "cell": 16,
+      "pngRectTopLeft": [
+        48,
+        144,
+        48,
+        48
+      ],
+      "unityUvRectBottomLeft": [
+        0.1875,
+        0.25,
+        0.1875,
+        0.1875
+      ]
+    },
+    "ob-folio-unmute": {
+      "cell": 17,
+      "pngRectTopLeft": [
+        96,
+        144,
+        48,
+        48
+      ],
+      "unityUvRectBottomLeft": [
+        0.375,
+        0.25,
+        0.1875,
+        0.1875
+      ]
+    },
+    "ob-keyboard": {
+      "cell": 18,
+      "pngRectTopLeft": [
+        144,
+        144,
+        48,
+        48
+      ],
+      "unityUvRectBottomLeft": [
+        0.5625,
+        0.25,
+        0.1875,
+        0.1875
+      ]
+    },
+    "ob-share-link": {
+      "cell": 19,
+      "pngRectTopLeft": [
+        192,
+        144,
+        48,
+        48
+      ],
+      "unityUvRectBottomLeft": [
+        0.75,
+        0.25,
+        0.1875,
+        0.1875
+      ]
+    }
+  }
+}

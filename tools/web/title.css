@@ -234,6 +234,13 @@ html:not([data-mobile]) #underdrawing::before {
   color:inherit; font:inherit; letter-spacing:.017em; padding:0; text-decoration:none;
 }
 #title #foot-l a::before { content:"·"; color:var(--sheet); background:none; mask:none; width:1.55em; height:auto; text-align:center; }
+#title #foot-l [data-print="about"]::before { content:none; }
+#foot-l .press-cut {
+  flex:none; width:1.55em; height:1.2em; pointer-events:none;
+  --ochre-icon-rubric:var(--rubric);
+}
+#title.night #foot-l .press-cut { --ochre-icon-rubric:var(--strike); }
+#title.night #foot-l a.printed:not(:hover,:focus-visible) .press-cut { --ochre-icon-rubric:var(--rubric); }
 #foot-l .opening::before {
   content:""; margin-right:.58em; width:.53em; height:.67em; background:var(--rubric); clip-path:polygon(0 0,100% 50%,0 100%);
 }
@@ -290,5 +297,5 @@ html:not([data-mobile]) #underdrawing::before {
 @media (max-width:680px) {
   #scrim { width:108%; }
   #jamb { display:none; }
-  #title #foot-l a::before { width:.85em; }
+  #title #foot-l a::before, #foot-l .press-cut { width:.85em; }
 }

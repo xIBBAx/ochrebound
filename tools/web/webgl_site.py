@@ -408,6 +408,9 @@ def main():
         tpl = tpl.replace("/*TITLE_GRID*/", (here / "title-grid.js").read_text())
         tpl = tpl.replace("<!--PRESSHOUSE_WORDMARK-->", (here / "menu/wordmark.svg").read_text())
         tpl = tpl.replace("<!--PRESSHOUSE_JAMB-->", (here / "presshouse-jamb.svg").read_text())
+        basin_svg = (here / "marks/ob-basin-seal.svg").read_text().strip()
+        tpl = tpl.replace("<!--PRESSHOUSE_SEAL-->", basin_svg.replace(
+            "<svg ", '<svg class="press-cut" aria-hidden="true" focusable="false" ', 1))
     film = poster = None
     if a.film and Path(a.film).exists():
         if Path(a.film).stat().st_size > 25 * 1024 * 1024:
