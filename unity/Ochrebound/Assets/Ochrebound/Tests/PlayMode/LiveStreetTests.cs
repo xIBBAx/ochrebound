@@ -31,6 +31,20 @@ namespace Ochrebound.Tests
         const string StreetPath = "Assets/Ochrebound/Scenes/HeroFrame_OldQuarter.unity";
         Keyboard kb; string savedSettings; bool hadSettings; string settingsFile; bool hadSettingsFile;
 
+#if UNITY_EDITOR
+        // The simulation advances 1/60 s per rendered frame. A developer's last Game view
+        // (often 4K) otherwise changes how many frames fit before a wall-clock timeout.
+        // Keep all the render-scale and quality transitions relative to the same view.
+        TextViewport streetView;
+
+        [UnitySetUp]
+        public IEnumerator SetStreetViewport()
+        {
+            streetView = new TextViewport();
+            yield return streetView.Set(1920, 1080);
+        }
+#endif
+
         public override void Setup()
         {
             base.Setup();
@@ -61,6 +75,10 @@ namespace Ochrebound.Tests
             if (hadSettingsFile) System.IO.File.WriteAllText(SettingsService.FilePath, settingsFile);
             else if (System.IO.File.Exists(SettingsService.FilePath)) System.IO.File.Delete(SettingsService.FilePath);
             PlayerPrefs.Save(); SettingsService.Load(); SettingsService.Apply();
+#if UNITY_EDITOR
+            streetView?.Dispose();
+            streetView = null;
+#endif
             base.TearDown();
         }
 
