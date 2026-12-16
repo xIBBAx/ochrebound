@@ -309,10 +309,8 @@ namespace Ochrebound.Game.Rendering
             // blur's radius is divided by the same factor (OnBeginCamera), so its reach in uv, and the penumbra on screen, are as
             // before. ?ochre-shadow-full=1 keeps the whole canvas for a QA A/B
             reduce = set == ShadowSet.Painterly && !QaShadowFull ? Mathf.Max(1f, PerformanceGovernor.CanvasScale) : 1f;
-            // The held street needs only the usual 1080-line coverage even on native
-            // UHD displays. Keep the same penumbra in screen space and the full colour buffer.
-            if (TitleWindow.Active && set == ShadowSet.Painterly && !QaShadowFull)
-                reduce = Mathf.Max(reduce, cam.pixelHeight / 1080f);
+            // Keep the same coverage through PageHold and play. A separate 1080p
+            // title cap replaced both shadow targets on the last tick of a 4K entry.
             float k = set == ShadowSet.Painterly ? 1f / reduce : 0.5f;
             int w = Mathf.Max(64, Mathf.RoundToInt(cam.pixelWidth * k)), h = Mathf.Max(64, Mathf.RoundToInt(cam.pixelHeight * k));
             if (rt != null && w == lastW && h == lastH) return;

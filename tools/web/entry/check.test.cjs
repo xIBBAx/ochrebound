@@ -14,6 +14,21 @@ function clean() {
   };
 }
 
+test("native entry requires full-size, four-sample rendering without new shadow targets", () => {
+  const t = clean();
+  t.viewport = [3840, 2160];
+  t.centers = t.raf.map(([at]) => [at, 1920, 1080]);
+  t.base = t.end = [3840, 2160, 3840, 2160];
+  t.msaa = [[4,3840,2160]];
+  assert.deepEqual(check(t, true).failures, []);
+  for (const msaa of [[], [[2,3840,2160]], [[4,1920,1080]]])
+    assert.ok(check({...t,msaa}, true).failures.includes("native quality"));
+  const reduced = [1920,1080,3840,2160];
+  assert.ok(check({...t,base:reduced,end:reduced}, true).failures.includes("native quality"));
+  t.setup.push([t.playable - 15, "texStorage2D"]);
+  assert.ok(check(t, true).failures.includes("setup"));
+});
+
 test("handoff covers the input boundary through the first playable frames", () => {
   const report = check(clean());
   assert.deepEqual(report.failures, []);

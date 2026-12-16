@@ -45,11 +45,15 @@ function checkReturn(state, target) {
   return failures;
 }
 
-function check(t) {
+function check(t, native = false) {
   const {start, phase, viewport} = t;
   const end = start + windowMs;
   const result = {ms:ms(t.playable - start), failures:[]};
   const fail = reason => result.failures.push(reason);
+  if (native && (viewport[0] !== 3840 || viewport[1] !== 2160 ||
+      t.base?.[0] !== 3840 || t.base?.[1] !== 2160 ||
+      !t.msaa?.some(([n,w,h]) => n === 4 && w === 3840 && h === 2160)))
+    fail("native quality");
   if (!Number.isFinite(start) || !(t.click >= start && t.click < t.playable) ||
       !(result.ms >= 1480 && result.ms <= 1600)) fail("activation");
   for (const field of ["draws","raf"]) {

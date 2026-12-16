@@ -1,6 +1,6 @@
 // From a clean checkout run npm ci --prefix tools/web/bench then
 // node tools/web/bench/node_modules/playwright/cli.js install chromium --no-shell
-// node tools/web/entry/run.cjs DIST NEW_OUTPUT [--development] [--case night] [--visits 100]
+// node tools/web/entry/run.cjs DIST NEW_OUTPUT [--development] [--native | --case night] [--visits 100]
 "use strict";
 
 const fs = require("node:fs");
@@ -22,6 +22,11 @@ const cases = {
   space: {viewport:[1440,900], hour:0, key:"Space"},
   flick: {viewport:[1440,900], hour:0, flick:true},
   night: {viewport:[1920,1080], hour:4}
+};
+
+const nativeCases = {
+  nativeDay: {viewport:[3840,2160], hour:0},
+  nativeNight: {viewport:[3840,2160], hour:4}
 };
 
 const pause = ms => new Promise(resolve => setTimeout(resolve,ms));
@@ -83,14 +88,15 @@ function monitor(page, log) {
 }
 
 async function visit(browser, origin, name, out, development, visits, digest) {
-  const row = cases[name];
+  const native = Object.hasOwn(nativeCases,name);
+  const row = native ? nativeCases[name] : cases[name];
   const [width,height] = row.viewport;
   const page = await browser.newPage({viewport:{width,height}});
   const run = {name,digest,development,visits,errors:[],failures:[],console:false,returns:[]};
   monitor(page,run);
   const save = () => fs.writeFileSync(path.join(out,name+".json"),JSON.stringify(run,null,2));
   try {
-    await page.addInitScript(probe,{quality:2,hour:row.hour});
+    await page.addInitScript(probe,{quality:native ? 3 : 2,hour:row.hour});
     const gc = "?ochre-gc=1&ochre-gc-menu=handoff&ochre-gc-seconds=1.9";
     await page.goto(origin + (development ? gc : ""),{waitUntil:"domcontentloaded",timeout:90000});
     await page.evaluate(() => console.info("entry-observer"));
@@ -102,7 +108,7 @@ async function visit(browser, origin, name, out, development, visits, digest) {
       window.ochreBootReport().marks.playable > 0, undefined, {timeout:8000});
     await pause(820);
     run.trace = await page.evaluate(() => entryProbe.finish());
-    run.report = check(run.trace);
+    run.report = check(run.trace,native);
     run.failures.push(...run.report.failures);
     if (development) {
       for (let n=0; n<50 && (!run.frames || !run.heap); n++) await pause(100);
@@ -147,13 +153,14 @@ function launch() {
 
 async function run() {
   const {values,positionals} = parseArgs({allowPositionals:true,options:{
+    native:{type:"boolean",default:false},
     case:{type:"string"}, development:{type:"boolean",default:false}, visits:{type:"string",default:"1"}
   }});
   const [root,out] = positionals;
   const count = Number(values.visits);
   if (positionals.length !== 2 || !Number.isInteger(count) || count < 1 || count > 100 ||
-      (values.case !== undefined && !Object.hasOwn(cases,values.case)) ||
-      (count > 1 && !values.case)) throw Error("Use DIST NEW_OUTPUT [--development] [--case "+Object.keys(cases).join("|")+"] [--visits 1..100 for one case]");
+      (values.case !== undefined && (values.native || !Object.hasOwn(cases,values.case))) ||
+      (count > 1 && !values.case)) throw Error("Use DIST NEW_OUTPUT [--development] [--native | --case "+Object.keys(cases).join("|")+"] [--visits 1..100 for one case]");
   const digest = begin(root,out);
   const report = {digest,ok:false,runs:[],node:process.version};
   let site, browser;
@@ -161,7 +168,7 @@ async function run() {
     site = await serve(root);
     browser = await launch();
     report.browser = browser.version();
-    for (const key of values.case ? [values.case] : Object.keys(cases)) {
+    for (const key of values.case ? [values.case] : Object.keys(values.native ? nativeCases : cases)) {
       const result = await visit(browser,site.origin,key,out,values.development,count,digest);
       const trace = fs.readFileSync(path.join(out,key+".json"));
       result.traceSha256 = createHash("sha256").update(trace).digest("hex");

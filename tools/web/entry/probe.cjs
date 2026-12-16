@@ -9,7 +9,7 @@ module.exports = function probe({hour, quality}) {
   localStorage.setItem("ochre.film", "skip");
   const data = {
     start:null, click:null, viewport:[innerWidth,innerHeight],
-    draws:[], raf:[], centers:[], phase:[], faults:[], changes:[], setup:[], shifts:[], stalls:[]
+    draws:[], raf:[], centers:[], msaa:[], phase:[], faults:[], changes:[], setup:[], shifts:[], stalls:[]
   };
   const now = () => performance.now();
   const observe = (type, callback) => {
@@ -58,6 +58,8 @@ module.exports = function probe({hour, quality}) {
     gl[name] = function() {
       const result = setup.apply(this,arguments);
       if (this.canvas.id === "cv") {
+        if (name === "renderbufferStorageMultisample" && sampling && data.start === null)
+          data.msaa.push([arguments[1],arguments[3],arguments[4]]);
         if (name === "createTexture" && result) {
           textures++;
           live.add(result);

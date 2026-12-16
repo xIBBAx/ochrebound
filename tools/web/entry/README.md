@@ -39,10 +39,13 @@ node tools/web/entry/run.cjs "$SITE" "$OUT/handoff"
 node tools/web/entry/run.cjs "$DEV" "$OUT/development" --development
 node tools/web/entry/run.cjs "$SITE" "$OUT/returns" --case day --visits 100
 node tools/web/entry/routes.cjs "$SITE" "$OUT/routes"
+node tools/web/entry/run.cjs "$SITE" "$OUT/native" --native
 node tools/web/entry/gpu.cjs "$SITE" "$OUT/gpu"
 ```
 
-The six entry cases cover immediate input, a settled title, a fast pointer reversal, Enter, Space and night. Each measures both animation-frame and actual WebGL draw intervals. A case needs continuous coverage across the 1.8-second window, a 99th percentile of at most 18.5 ms and no interval above 24 ms. The development build must emit `OCHRE_GC` and `OCHRE_FLIGHT`. The test fails on absent or incomplete counters, an allocation or a collection. Measure the native title and street with WebGL timer queries and four samples per pixel. Keep disjoint or missing query results as failures.
+The six entry cases cover immediate input, a settled title, a fast pointer reversal, Enter, Space and night. Each measures both animation-frame and actual WebGL draw intervals. A case needs continuous coverage across the 1.8-second window, a 99th percentile of at most 18.5 ms and no interval above 24 ms. The development build must emit `OCHRE_GC` and `OCHRE_FLIGHT`. The test fails on absent or incomplete counters, an allocation or a collection. The additional `--native` run measures day and night entry at 3840 by 2160 in Painterly High. It requires a matching four-sample renderbuffer before input and applies the same timing, focus and setup gates. Keep both traces with the release evidence.
+
+Measure the native title and street separately with WebGL timer queries and four samples per pixel. Keep disjoint or missing query results as failures.
 
 Use the Unity test runner's complete EditMode and rendered PlayMode XML files. A filtered rerun helps diagnose a failure but cannot replace the complete run.
 
