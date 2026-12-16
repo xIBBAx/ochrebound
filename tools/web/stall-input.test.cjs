@@ -37,10 +37,10 @@ function watch() {
     stop() { context.pauseEnable(false); },
     restart() { context.pauseEnable(true); },
     visible: () => layer.classList.has("block"),
-    blocked(type, stamp = now) {
+    blocked(type, stamp = now, event = {}) {
       let canceled = false, stopped = false;
       listeners[type]({
-        timeStamp: stamp,
+        type, isTrusted: true, ...event, timeStamp: stamp,
         preventDefault() { canceled = true; },
         stopImmediatePropagation() { stopped = true; }
       });
@@ -86,4 +86,14 @@ test("regular ticks, blur and a fresh arm do not retain a stale input gate", () 
   game.at(6790, 0);
   game.restart();
   assert.ok(!game.blocked("pointerdown"));
+});
+
+test("encoding a postcard can stall a frame without losing its local file handoff", () => {
+  const game = watch();
+  game.at(1710, 21);
+  const target = { download: "Ochrebound.png", protocol: "blob:" };
+  assert.ok(!game.blocked("click", 1710, { isTrusted: false, target }));
+  assert.ok(game.blocked("click", 1420, { target }));
+  assert.ok(game.blocked("click", 1710, { isTrusted: false, target: { ...target, protocol: "https:" } }));
+  assert.ok(game.blocked("click", 1710, { isTrusted: false, target: { protocol: "blob:" } }));
 });

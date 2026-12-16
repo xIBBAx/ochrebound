@@ -3092,6 +3092,9 @@
   // the clicks made while she shows (even those made during the stall, delivered after it) belong to the pause, not the game
   for (const ev of ["pointerdown", "pointerup", "click", "mousedown", "mouseup"])
     window.addEventListener(ev, (e) => {
+      // Unity finishes a postcard by clicking its own Blob download link. PNG
+      // encoding can exceed the stall delay even after a valid Save press.
+      if (ev === "click" && !e.isTrusted && e.target?.download && e.target.protocol === "blob:") return;
       if (pauseWanted && (pauseShowing() || e.timeStamp < pauseThrough)) {
         e.preventDefault();
         e.stopImmediatePropagation();
