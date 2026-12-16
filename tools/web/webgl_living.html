@@ -3020,20 +3020,26 @@
   // Only a real stall of the main thread (the engine compiling, a long load) lets it play, so Ishia appears DURING the stall,
   // not after it; once the page runs again she stays PAUSE_MIN at least, then fades, and clicks meanwhile never reach the
   // game. A hidden tab draws nothing by design: the switch rests there. Offline, she holds until the connection is back.
-  const PAUSE_DELAY = 300, PAUSE_MIN = 500, PAUSE_REARM = 100;
+  const PAUSE_DELAY = 300, PAUSE_MIN = 500, PAUSE_REARM = 100, PAUSE_FADE = 280;
   const pauseEl = $("pause");
   let pauseAnim = null, pauseOn = false, pauseShownAt = 0, pauseTimer = 0, pauseOffline = false, pauseWanted = false;
+  let pauseArmedAt = 0, pauseThrough = 0;
   function pauseArm() {
     if (pauseAnim) pauseAnim.cancel();
     if (!pauseEl.animate) return;
+    pauseArmedAt = performance.now();
     pauseAnim = pauseEl.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 220, delay: pauseOffline ? 0 : PAUSE_DELAY, fill: "forwards", easing: "cubic-bezier(.22,.61,.36,1)" });
   }
-  const pauseShowing = () => !!pauseAnim && (pauseOffline || +pauseAnim.currentTime > PAUSE_DELAY);
+  // Input can run before the first fresh animation frame after a blocked task.
+  // The latest healthy tick uses the same monotonic clock as the event stamp.
+  const pauseShowing = () => !!pauseAnim && (pauseOffline || +pauseAnim.currentTime > PAUSE_DELAY ||
+    performance.now() - pauseArmedAt >= PAUSE_DELAY);
   function pauseHide() {
+    pauseThrough = performance.now() + PAUSE_FADE;
     pauseOn = false; pauseEl.classList.remove("block");
     const from = getComputedStyle(pauseEl).opacity;
     if (pauseAnim) { pauseAnim.cancel(); pauseAnim = null; }
-    const out = pauseEl.animate([{ opacity: from }, { opacity: 0 }], { duration: 280, easing: "ease-out" });
+    const out = pauseEl.animate([{ opacity: from }, { opacity: 0 }], { duration: PAUSE_FADE, easing: "ease-out" });
     out.onfinish = () => { if (pauseWanted && pauseCanRun() && pauseTimer && !pauseAnim) pauseArm(); focusGame(); };
   }
   function pauseTick() {
@@ -3044,6 +3050,7 @@
       if (!pauseOffline && now - pauseShownAt >= PAUSE_MIN) pauseHide();
       return;
     }
+    pauseArmedAt = now;
     pauseAnim.currentTime = 0;                                         // the page is running: the switch starts over
   }
   function pauseRun(on) {
@@ -3051,7 +3058,7 @@
     pauseOffline = on && leaving && navigator.onLine === false;
     showConnection();
     if (on) { Spinner.arm(true); pauseArm(); pauseTimer = setInterval(pauseTick, PAUSE_REARM); }
-    else { if (pauseAnim) { pauseAnim.cancel(); pauseAnim = null; } pauseOn = false; pauseEl.classList.remove("block"); Spinner.arm(false); }
+    else { if (pauseAnim) { pauseAnim.cancel(); pauseAnim = null; } pauseThrough = 0; pauseOn = false; pauseEl.classList.remove("block"); Spinner.arm(false); }
   }
   // she shows only for a stall the player would see: never for a hidden tab, nor for a window without the focus (its timers
   // are throttled and the game rests at 8 fps there, so the switch could not tell a stall; 4 Dec 2026, loader_check step 6:
@@ -3084,7 +3091,12 @@
   }
   // the clicks made while she shows (even those made during the stall, delivered after it) belong to the pause, not the game
   for (const ev of ["pointerdown", "pointerup", "click", "mousedown", "mouseup"])
-    window.addEventListener(ev, (e) => { if (pauseWanted && pauseShowing()) { e.preventDefault(); e.stopImmediatePropagation(); } }, true);
+    window.addEventListener(ev, (e) => {
+      if (pauseWanted && (pauseShowing() || e.timeStamp < pauseThrough)) {
+        e.preventDefault();
+        e.stopImmediatePropagation();
+      }
+    }, true);
   document.addEventListener("visibilitychange", () => {
     if (!pauseWanted) return;
     if (document.hidden) pauseRun(false); else pauseRearmSoon();

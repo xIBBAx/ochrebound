@@ -219,8 +219,7 @@ html:not([data-mobile]) #underdrawing::before {
 }
 #wander.on #marginal > use, #wander:not(.on) #marginal .press-cut { display:none; }
 /* Center the arch on the capital W, above the center of its line box. */
-#wander.on #marginal { translate:0 max(-10.5px, -.074em); }
-#title.night #wander.on #marginal { color:var(--strike); }
+#wander.on #marginal { color:var(--accent); translate:0 max(-10.5px, -.074em); }
 #note { top:calc(var(--list) + 4 * var(--step) + 12px); font-size:var(--small); color:var(--quiet); width:100%; }
 #foot-l {
   /* Reserve the chapter message, the 44px controls and the air between

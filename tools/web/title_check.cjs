@@ -116,6 +116,11 @@ async function check() {
     await state('Idle');
     await capture('idle');
     assert.equal(await page.title(), 'Ochrebound');
+    const [wanderInk, archInk] = await page.locator('#wander').evaluate(el => [
+      getComputedStyle(el.querySelector('.w')).color,
+      getComputedStyle(el.querySelector('#marginal .press-cut path')).fill
+    ]);
+    assert.equal(archInk, wanderInk, 'The Wander arch should use the selected label ink');
     for (const control of await page.locator('#foot-l :is(a,button)').all()) {
       await control.hover();
       const decoration = await control.evaluate(el => [

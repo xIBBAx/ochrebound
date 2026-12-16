@@ -1,0 +1,89 @@
+"use strict";
+
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const path = require("node:path");
+const test = require("node:test");
+const vm = require("node:vm");
+
+const html = fs.readFileSync(path.join(__dirname, "webgl_living.html"), "utf8");
+const begin = html.indexOf("const PAUSE_DELAY =");
+const end = html.indexOf('document.addEventListener("visibilitychange"', begin);
+assert.ok(begin > 0 && end > begin);
+
+function watch() {
+  const listeners = {};
+  let now = 1000;
+  let animation;
+  const layer = {
+    classList: new Set(),
+    animate() { return animation = { currentTime: 0, cancel() {} }; }
+  };
+  layer.classList.remove = key => layer.classList.delete(key);
+  const context = {
+    performance: { now: () => now },
+    window: { addEventListener(name, handle) { listeners[name] = handle; } },
+    document: { hidden: false, hasFocus: () => true },
+    navigator: { onLine: true },
+    getComputedStyle: () => ({ opacity: "1" }),
+    setInterval: () => 1, clearInterval() {}, Spinner: { arm() {} }, leaving: true,
+    $: id => id === "pause" ? layer : {}
+  };
+  vm.runInNewContext(html.slice(begin, end), context);
+  context.pauseEnable(true);
+  return {
+    at(ms, frame) { now = ms; animation.currentTime = frame; },
+    tick: context.pauseTick,
+    stop() { context.pauseEnable(false); },
+    restart() { context.pauseEnable(true); },
+    visible: () => layer.classList.has("block"),
+    blocked(type, stamp = now) {
+      let canceled = false, stopped = false;
+      listeners[type]({
+        timeStamp: stamp,
+        preventDefault() { canceled = true; },
+        stopImmediatePropagation() { stopped = true; }
+      });
+      assert.equal(canceled, stopped);
+      return stopped;
+    }
+  };
+}
+
+test("a tap queued by a 900 ms stall cannot pass the compositor before the next frame", () => {
+  const game = watch();
+  game.at(1100, 100);
+  game.tick();
+  game.at(1399, 76);
+  assert.equal(game.blocked("click"), false);
+  game.at(2000, 76);
+  for (const action of ["pointerdown", "mousedown", "pointerup", "mouseup", "click"]) {
+    assert.equal(game.blocked(action, 1725), true, action);
+  }
+  game.tick();
+  assert.ok(game.visible());
+  game.at(2600, 1500);
+  game.tick();
+  assert.ok(!game.visible());
+  assert.ok(game.blocked("click", 1800));
+  game.at(2900, 0);
+  assert.ok(!game.blocked("click"));
+});
+
+test("regular ticks, blur and a fresh arm do not retain a stale input gate", () => {
+  const game = watch();
+  for (let ms = 1100; ms < 3200; ms += 100) {
+    game.at(ms, 100);
+    game.tick();
+    assert.ok(!game.visible());
+    assert.ok(!game.blocked("pointerdown"));
+  }
+  game.at(4120, 1020);
+  game.tick();
+  assert.ok(game.blocked("click", 3750));
+  game.stop();
+  assert.ok(!game.blocked("click"));
+  game.at(6790, 0);
+  game.restart();
+  assert.ok(!game.blocked("pointerdown"));
+});
