@@ -37,7 +37,8 @@ Shader "Ochrebound/WorldLit"
         [HideInInspector] _ReliefUvPerM("Relief: plate uv per metre (xy), rmax metres (z)", Vector) = (0, 0, 0, 0)
         [HideInInspector] _ReliefStone("Relief: the frames' stone, linear rgb", Vector) = (0.6, 0.5, 0.4, 0)
         // the texture's own mip bias where the graphics API has no sampler bias (WebGL, GLES: ParallaxLayer sets it)
-        [HideInInspector] _BackdropCover("Occluding plane (0 none, 1 town, 2 ridge)", Float) = 0
+        [HideInInspector] _OpaquePlate("Verified source plane", Float) = 0
+        [HideInInspector] _BackdropCover("Occluding plane (0 none, 1 press, 2 town, 3 ridge)", Float) = 0
         [HideInInspector] _MipBiasGL("Mip bias applied by gradient on GL (WebGL)", Float) = 0
         // Night of the Basin: the plate's own paint with the daylight sky painted inside its trees and ironwork taken out
         // (tools/art/night_sky_cut.py; NightOfTheBasin binds it per plate): up to three boxes of the plate (uv x0, y0, x1, y1)
@@ -95,10 +96,10 @@ Shader "Ochrebound/WorldLit"
                 half _Saturation, _Contrast, _Lift, _Brightness, _Haze, _Mist;
                 float _MistTop, _MistBottom;
                 half _CloudShadow; float _Warp; float4 _WarpRect; float4 _ParallaxF;
-                float4 _ReliefRect, _ReliefUvPerM, _ReliefStone; float _MipBiasGL, _BackdropCover;
+                float4 _ReliefRect, _ReliefUvPerM, _ReliefStone; float _MipBiasGL, _BackdropCover, _OpaquePlate;
                 float4 _NightCut0, _NightCut1, _NightCut2, _NightAt0, _NightAt1, _NightAt2;
              float _Premul; CBUFFER_END
-            float4 _OchreRidge, _OchreTown;   // interiors checked at build time, in world metres
+            float4 _OchreRidge, _OchreTown, _OchrePress;   // interiors checked at build time, in world metres
             float _OchreCloudCut;   // global, not per material: the tier's share of the cloud shadows (0 = all, 1 = none; OchreShadowSystem)
             half4 _OchreHazeColor;  // global from SceneLighting: shifts distant haze & valley mist with Hour of the Quarter
             half _OchreHazeShift;   // 0 in authored Golden Afternoon (exact default), >0 in Morning / Dusk / Overcast
@@ -270,11 +271,13 @@ Shader "Ochrebound/WorldLit"
                 const float pxM = max(length(ddx(input.worldXY.xy)), 1e-6);           // world metres per screen pixel
                 const half maskFront = SAMPLE_TEXTURE2D_GRAD(_MaskTex, sampler_MaskTex, uv0, tUVdx, tUVdy).r;
                 const half maskEdge = fwidth(maskFront);                              // a painted cast shadow's edge
-                // Only the sky behind the ridge and the mountains behind the town.
-                // Test after derivatives, before heat, relief, grading and blending.
-                if (_BackdropCover > 0.5)
+                // The solid press wall hides every plane behind it. The town
+                // hides the ridge, which also hides the sky. Zero boxes are inert.
+                if (_BackdropCover > 0.5 && all(input.worldXY.xy > _OchrePress.xy)
+                    && all(input.worldXY.xy < _OchrePress.zw)) discard;
+                if (_BackdropCover > 1.5)
                 {
-                    float4 box = _BackdropCover > 1.5 ? _OchreRidge : _OchreTown;
+                    float4 box = _BackdropCover > 2.5 ? _OchreRidge : _OchreTown;
                     if (all(input.worldXY.xy > box.xy) && all(input.worldXY.xy < box.zw)) discard;
                 }
                 // This is the opaque inner margin, never the feathered edge. The
@@ -417,7 +420,15 @@ Shader "Ochrebound/WorldLit"
                 // halo on the night sky. On the near planes (street, middle town, foreground) that faint rim goes; what keeps
                 // the object's own colour (about three quarters covered and more) stays. The far planes keep their soft
                 // edges (they sink into the night air anyway); by day exactly as before
+                // BC7 can decode a source alpha of 255 as 254, exposing a trace
+                // of the background. Restore the verified interior only. A held,
+                // fading or replaced plate has an empty rectangle.
                 half aOut = lit.a;
+                if (_OpaquePlate > 0.5)
+                {
+                    float4 paint = _OpaquePlate > 2.5 ? _OchreRidge : (_OpaquePlate > 1.5 ? _OchreTown : _OchrePress);
+                    if (all(input.worldXY.xy > paint.xy) && all(input.worldXY.xy < paint.zw)) aOut = 1.0;
+                }
                 half nearPlane = 1.0 - smoothstep(0.60, 0.75, _ParallaxF.x);
                 aOut = lerp(aOut, aOut * smoothstep(0.62, 0.95, aOut), _OchreNight * nearPlane);
                 return half4(ToLinear(c) * (_Premul > 0.5 ? aOut : 1.0), aOut);
@@ -457,7 +468,7 @@ Shader "Ochrebound/WorldLit"
                 half _Saturation, _Contrast, _Lift, _Brightness, _Haze, _Mist;
                 float _MistTop, _MistBottom;
                 half _CloudShadow; float _Warp; float4 _WarpRect; float4 _ParallaxF;
-                float4 _ReliefRect, _ReliefUvPerM, _ReliefStone; float _MipBiasGL, _BackdropCover;
+                float4 _ReliefRect, _ReliefUvPerM, _ReliefStone; float _MipBiasGL, _BackdropCover, _OpaquePlate;
                 float4 _NightCut0, _NightCut1, _NightCut2, _NightAt0, _NightAt1, _NightAt2;
              float _Premul; CBUFFER_END
 
@@ -509,7 +520,7 @@ Shader "Ochrebound/WorldLit"
                 half _Saturation, _Contrast, _Lift, _Brightness, _Haze, _Mist;
                 float _MistTop, _MistBottom;
                 half _CloudShadow; float _Warp; float4 _WarpRect; float4 _ParallaxF;
-                float4 _ReliefRect, _ReliefUvPerM, _ReliefStone; float _MipBiasGL, _BackdropCover;
+                float4 _ReliefRect, _ReliefUvPerM, _ReliefStone; float _MipBiasGL, _BackdropCover, _OpaquePlate;
                 float4 _NightCut0, _NightCut1, _NightCut2, _NightAt0, _NightAt1, _NightAt2;
              float _Premul; CBUFFER_END
 

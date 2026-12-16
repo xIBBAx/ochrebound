@@ -102,7 +102,7 @@ namespace Ochrebound.Tests
             {
                 sr.sprite = art;
                 var cover = go.AddComponent<PlateCover>();
-                cover.Bake(sr, new Rect(1, 2, 4, 5), true);
+                cover.Bake(sr, new Rect(1, 2, 4, 5), PlateCover.Plane.Ridge, new Rect(0, 0, 1, 1));
                 go.transform.position = new Vector3(1, -1);
                 go.transform.localScale = new Vector3(2, 2, 1);
                 var expected = new Vector4(3, 3, 11, 13);

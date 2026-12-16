@@ -153,7 +153,7 @@ namespace Ochrebound.Game.World
                         // opaque plane may reject fragments. Decor shares the material.
                         if (sr.sortingLayerID == 0 && t.width == 4096 && t.height == 2048 &&
                             sr.sharedMaterial.HasProperty(BackdropId))
-                            biasBlock.SetFloat(BackdropId, sr.sortingOrder < -93 ? 2f : sr.sortingOrder < -83 ? 1f : 0f);
+                            biasBlock.SetFloat(BackdropId, (float)Rendering.PlateCover.InFrontOf(sr.sortingOrder));
                         sr.SetPropertyBlock(biasBlock);
                     }
                 }

@@ -29,9 +29,11 @@ namespace Ochrebound.EditorTools
                 if (renderer.sprite == null) continue;
                 string path = AssetDatabase.GetAssetPath(renderer.sprite);
                 if (path == ProjectSetup.Root + "/Art/HeroFrame/L1.png" && renderer.name == "L1")
-                    BakeCover(renderer, path, 3584, 1408, true);
+                    BakeCover(renderer, path, new RectInt(0, 0, 3712, 1424), PlateCover.Plane.Ridge);
                 if (path == ProjectSetup.Root + "/Art/HeroFrame/L2.png" && renderer.name == "L2")
-                    BakeCover(renderer, path, 2240, 1344, false);
+                    BakeCover(renderer, path, new RectInt(0, 0, 2464, 1360), PlateCover.Plane.Town);
+                if (path == ProjectSetup.Root + "/Art/HeroFrame/L4.png" && renderer.name == "L4")
+                    BakeCover(renderer, path, new RectInt(192, 384, 912, 1456), PlateCover.Plane.Press);
                 if (!path.StartsWith(ProjectSetup.Root + "/Art/HeroFrame/Panel", System.StringComparison.Ordinal)) continue;
                 string layer = Path.GetFileNameWithoutExtension(path);
                 if (layer != "L0" && layer != "L1" && layer != "L2") continue;
@@ -51,28 +53,28 @@ namespace Ochrebound.EditorTools
 
         // Source rectangles in bottom-left pixel coordinates, before filtering. If the
         // picture changes, a single translucent texel disables this entire optimization.
-        static void BakeCover(SpriteRenderer plate, string path, int width, int height, bool ridge)
+        static void BakeCover(SpriteRenderer plate, string path, RectInt box, PlateCover.Plane plane)
         {
             var art = plate.sprite;
             if (art.rect != new Rect(0, 0, 4096, 2048) || art.packed || art.pivot != Vector2.zero ||
-                plate.sortingOrder < (ridge ? -93 : -83) || plate.sortingLayerID != 0 ||
+                (int)PlateCover.InFrontOf(plate.sortingOrder) >= (int)plane || plate.sortingLayerID != 0 ||
                 plate.sharedMaterial == null || plate.sharedMaterial.shader.name != "Ochrebound/WorldLit") return;
             var source = new Texture2D(2, 2, TextureFormat.RGBA32, false, true);
             try
             {
                 if (!source.LoadImage(File.ReadAllBytes(path)) || source.width != 4096 || source.height != 2048) return;
-                var pixels = source.GetPixels32();
-                for (int y = 0; y < height; ++y)
-                for (int x = 0; x < width; ++x)
-                    if (pixels[y * source.width + x].a != 255) return;
+                if (!PlateCover.IsOpaque(source.GetPixels32(), source.width, box)) return;
 
                 // Leave six full blocks on each side at mip 2 for filtering, block
                 // compression, sample coverage, rounding and the sky's defocus.
                 const int border = 96;
                 float p = art.pixelsPerUnit;
-                var area = Rect.MinMaxRect(border / p, border / p, (width - border) / p, (height - border) / p);
-                plate.gameObject.AddComponent<PlateCover>().Bake(plate, area, ridge);
-                Debug.Log($"[Ochrebound] Opaque interior: {path} {width}x{height} border={border}");
+                var area = Rect.MinMaxRect((box.xMin + border) / p, (box.yMin + border) / p,
+                    (box.xMax - border) / p, (box.yMax - border) / p);
+                var uv = Rect.MinMaxRect(box.xMin / art.rect.width, box.yMin / art.rect.height,
+                    box.xMax / art.rect.width, box.yMax / art.rect.height);
+                plate.gameObject.AddComponent<PlateCover>().Bake(plate, area, plane, uv);
+                Debug.Log($"[Ochrebound] Opaque interior: {path} {box} border={border}");
             }
             finally { Object.DestroyImmediate(source); }
         }
