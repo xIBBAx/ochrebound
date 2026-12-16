@@ -115,6 +115,15 @@ async function check() {
     await page.waitForTimeout(1900);
     await state('Idle');
     await capture('idle');
+    assert.equal(await page.title(), 'Ochrebound');
+    for (const control of await page.locator('#foot-l :is(a,button)').all()) {
+      await control.hover();
+      const decoration = await control.evaluate(el => [
+        getComputedStyle(el).textDecorationLine, getComputedStyle(el, '::before').textDecorationLine,
+        getComputedStyle(el, '::after').content, getComputedStyle(el.querySelector('span')).textDecorationLine
+      ]);
+      assert.deepEqual(decoration, ['none', 'none', 'none', 'none'], 'Footer label or separator gained a line');
+    }
     await page.locator('#sound').hover();
     await state('Hover');
     assert.equal(await page.evaluate(() => titleProof.hits.length), 0, 'Sound before first gesture');
@@ -141,9 +150,12 @@ async function check() {
     await key('Enter');
     await state('Folio');
     await focus('cv');
+    assert.equal(await page.locator('#title[hidden]:not(.filing)').count(), 1);
     await page.waitForTimeout(1500);
     await key('Escape');
     await focus('sound');
+    await page.locator('#title.ready:not(.filing) #sound:focus-visible > .w').waitFor({ timeout: 5000 });
+    assert.equal(await page.locator('#game.framed').count(), 1, 'Folio did not restore the title lens');
     await page.mouse.move(1120, 520, { steps: 8 });
     if (mode === 'normal') {
       await state('Attract', 27000);

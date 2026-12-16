@@ -181,18 +181,26 @@
       console.error("Ochrebound: street unavailable", e);
     }
   }
+  let lensPending = false;
+  function restoreLens() {
+    if (!lensPending) return;
+    lensPending = false;
+    $("game").classList.add("framed");
+    sendTo("Ochrebound Menu", "PageHold", "");
+    sendTo("Ochrebound Governor", "PageBackdrop", "0");
+  }
   function returnTitle() {
     title.getAnimations({subtree:true}).forEach(a => a.cancel());
     cv.getAnimations().forEach(a => a.cancel());
+    clearFolio();
     title.classList.remove("departing", "pointing");
     title.classList.add("light");
     $("menu").inert = $("foot-l").inert = false;
-    $("game").classList.add("framed");
+    lensPending = true;
     pane.active = true; pane.intent = 0; pane.x = pane.y = .5;
     touchTitle();
     titleSettings();
-    sendTo("Ochrebound Menu", "PageHold", "");
-    sendTo("Ochrebound Governor", "PageBackdrop", "0");
+    if (pendingMode !== "soundtrack") restoreLens();
     title.classList.add("ready");
   }
   function touchTitle() {
@@ -509,7 +517,7 @@
     if (t >= 1) return 1;
     return t * t * t * (10 + t * (-15 + 6 * t));
   }
-  const lead = $("wander");
+  const lead = $("wander"), edge = $("binding-edge");
   const supporting = [$("mark"), $("creed"), $("epigraph"), $("printer"), $("thread"),
     $("chapter"), $("sound"), $("opts"), $("note"), foot, air];
   let archX = 0, archY = 0, width = 0, height = 0;
@@ -545,6 +553,11 @@
     if (seconds < .31) for (const node of supporting) node.style.opacity = muted;
     lead.style.opacity = marginal.style.opacity = 1 - easeEntry((seconds - .16) / .26);
     paper.style.opacity = 1 - easeEntry((seconds - .42) / .73);
+    // The camera supplies its true displacement in viewport widths. Keep
+    // 2% in reserve until the shop is fully in frame, then lift the feather.
+    const stop = Math.min(.204, Math.max(.204 * (1 - easeEntry(seconds / 1.26)), .020 - offset));
+    const left = stop - .204 - .118 * easeEntry((seconds - 1.18) / .31);
+    edge.style.transform = "translate3d(" + (left * 100 / .30) + "%,0,0)";
     if (!pane.calm) {
       const part = easeEntry((seconds - .12) / 1.14);
       const near = -1.22 * (offset + .158) - .04724 * part;
@@ -555,8 +568,71 @@
     if (seconds >= 1.5) resolveEntry();
   }
 
+  // Turn the menu back to its original pencil drawing while Unity changes
+  // lenses. Neither the bare title camera nor two sets of type should show.
+  let folioTurn = null;
+  function clearFolio() {
+    if (!folioTurn) return;
+    restoreLens();
+    for (const animation of folioTurn.clips) animation.cancel();
+    folioTurn = null;
+    title.classList.remove("filing");
+  }
+  function turnFolio() {
+    title.classList.add("filing");
+    const turn = folioTurn = {clips:[], reversing:false, handed:false};
+    return (node, from, to, ms, delay = 0) => {
+      const motion = node.animate([from == null ? {} : {opacity:from}, to == null ? {} : {opacity:to}], {
+        duration:pane.calm ? ms * .55 : ms, delay, fill:"both", easing:"cubic-bezier(.33,0,.42,1)"
+      });
+      turn.clips.push(motion);
+      return motion;
+    };
+  }
+  function reverseFolio() {
+    if (!busy || !folioTurn || folioTurn.handed) return false;
+    if (!folioTurn.reversing) {
+      folioTurn.reversing = true;
+      for (const clip of folioTurn.clips) clip.reverse();
+    }
+    return true;
+  }
+  async function coverTitle() {
+    const fade = turnFolio(), turn = folioTurn;
+    for (const node of [words, foot, air, jamb, paper]) fade(node, undefined, 0, 210, 60);
+    await Promise.allSettled([fade($("underdrawing"), 0, 1, 270).finished]);
+    if (turn !== folioTurn) return false;
+    if (turn.reversing) {
+      clearFolio();
+      title.classList.remove("departing");
+      words.inert = foot.inert = false;
+      busy = leaving = false;
+      pane.intent = 0;
+      touchTitle();
+      $("sound").focus({preventScroll:true});
+      menuTheme(true);
+      return false;
+    }
+    turn.handed = true;
+    sendMode("soundtrack");
+    $("game").classList.remove("framed");
+    await Promise.allSettled([fade(title, 1, 0, 310, 84).finished]);
+    return turn === folioTurn;
+  }
+  function uncoverTitle(from) {
+    const fade = turnFolio(), turn = folioTurn;
+    // Restore the wide title lens only under opaque paper. A quick second
+    // choice runs restoreLens synchronously through clearFolio.
+    const cover = fade(title, from, 1, 205);
+    cover.onfinish = () => { if (turn === folioTurn) restoreLens(); };
+    const sheet = fade($("underdrawing"), 1, 0, 295, 250);
+    for (const node of [words, foot, air, jamb, paper]) fade(node, 0, undefined, 260, 285);
+    sheet.onfinish = () => { if (turn === folioTurn) clearFolio(); };
+  }
+
   async function enterStreet(mode) {
     if (!engineUp || busy) return;
+    clearFolio();
     busy = leaving = true;
     const wander = mode === "wander";
     mark(mode);
@@ -572,12 +648,10 @@
       // PageMode runs inside the last Unity tick. A suspended tab cannot outrun its camera.
       await new Promise(resolve => { resolveEntry = resolve; });
       resolveEntry = null;
-    } else {
-      // The Sound Folio opens under PageHold. Its short fade keeps the stall guard active.
-      await title.animate([{opacity:1}, {opacity:0}], {duration:350, easing:"cubic-bezier(.22,.06,.39,1)"}).finished;
-      sendMode(mode);
-    }
+    } else if (!await coverTitle()) return;
     title.hidden = true;
+    clearFolio();
+    edge.style.transform = "";
     $("game").classList.remove("framed");
     cv.style.transform = "";
     for (const node of supporting) node.style.opacity = "";

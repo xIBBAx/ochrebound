@@ -20,7 +20,7 @@
   }
 })();</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Ochrebound | painted 2.5D exploration game (Wander open now, story chapters in production)</title>
+<title>Ochrebound</title>
 <meta name="description" content="Ochrebound is a painted 2.5D exploration game (Wander open now, story chapters in production).">
 <meta name="author" content="Ibrahim Sultan">
 <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"WebSite","@id":"https://ochrebound.ibrahimsultan.com/#website","name":"Ochrebound","alternateName":["Ochrebound game","Ochrebound by Ibrahim Sultan"],"url":"https://ochrebound.ibrahimsultan.com/","inLanguage":"en","publisher":{"@id":"https://ibrahimsultan.com/#person"}},{"@type":"VideoGame","@id":"https://ibrahimsultan.com/ochrebound#game","name":"Ochrebound","url":"https://ochrebound.ibrahimsultan.com/","isPartOf":{"@id":"https://ochrebound.ibrahimsultan.com/#website"},"description":"Ochrebound is a painted 2.5D exploration game (Wander open now, story chapters in production). Ishia and Kai live in the Old Quarter of the Ochre Basin.","image":"https://ochrebound.ibrahimsultan.com/menu/og-card.jpg","genre":["Exploration","Adventure","Mystery"],"gamePlatform":["Web browser","PC"],"operatingSystem":"Windows, macOS, Linux","applicationCategory":"Game","playMode":"SinglePlayer","inLanguage":"en","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"USD","url":"https://ochrebound.ibrahimsultan.com/","availability":"https://schema.org/InStock"},"sameAs":["https://ibrahimsultan.com/ochrebound","https://github.com/xIBBAx/ochrebound","https://docs.ochrebound.ibrahimsultan.com/","https://xibbax.itch.io/ochrebound","https://www.igdb.com/games/ochrebound","https://kotaku.com/games/ochrebound","https://www.gamedev.net/projects/833-ochrebound/","https://thevibe100.benchcraftdesk.co.uk/new/#app-ochrebound","https://www.youtube.com/watch?v=kPoG3Jyg4Gs","https://www.youtube.com/shorts/8ICOtczxOjc"],"author":{"@id":"https://ibrahimsultan.com/#person"},"creator":{"@id":"https://ibrahimsultan.com/#person"},"trailer":{"@type":"VideoObject","name":"Ochrebound: painted 2.5D browser game, built solo on a GTX 1660 Ti","description":"Real play captured from the live build of Ochrebound by Ibrahim Sultan.","url":"https://www.youtube.com/shorts/8ICOtczxOjc","embedUrl":"https://www.youtube.com/embed/8ICOtczxOjc","thumbnailUrl":"https://i.ytimg.com/vi/8ICOtczxOjc/hqdefault.jpg","uploadDate":"2026-12-11T05:10:00Z","duration":"PT38S"}},{"@type":"Person","@id":"https://ibrahimsultan.com/#person","name":"Ibrahim Sultan","url":"https://ibrahimsultan.com/","image":"https://ibrahimsultan.com/media/portrait.jpg","sameAs":["https://github.com/xIBBAx","https://www.linkedin.com/in/-ibrahim-sultan/","https://x.com/Ibrahimsultan__"]}]}</script>
@@ -524,6 +524,7 @@
 <div class="layer" id="game"><canvas id="cv" tabindex="-1" aria-label="Ochrebound"></canvas></div>
 <div class="layer" id="title" data-state="Boot" aria-busy="true">
   <script>/*TITLE_GRID*/</script>
+  <div id="binding-edge" aria-hidden="true"></div>
   <div id="underdrawing" aria-hidden="true"></div>
   <div id="scrim" aria-hidden="true"><span></span><i></i></div>
   <!--PRESSHOUSE_JAMB-->
@@ -2128,7 +2129,8 @@
     film.hidden = false;
     vid.addEventListener("ended", intoGame, { once: true });
     vid.addEventListener("error", intoGame, { once: true });
-    requestAnimationFrame(() => { film.style.opacity = 1; $("title").style.opacity = 0; });
+    // The film fades over the covered street. Keep the title paper under it until the film ends.
+    requestAnimationFrame(() => { film.style.opacity = 1; });
     filmBar();
     try { await vid.play(); } catch (e) { console.warn("Ochrebound: the teaser could not play, going straight to the street: " + e); return intoGame(); }
   }
@@ -2294,6 +2296,7 @@
     if (!leaving && !$("film").hidden && (k === "Escape" || k === " " || k === "Enter")) { skipFilm(); return true; }
     // A closing sheet remains visible for 320 ms, but focus already belongs to the title.
     if (page === "ledger" && !$("ledger").hidden) return ledgerKey(k, shift);
+    if (k === "Escape" && reverseFolio()) return true;
     if ($("title").hidden || busy || !$("welcome").hidden || $("menu").inert) return false;
     const items = lists.title(), firstLink = items.findIndex((item) => item.closest("#foot-l"));
     if (k === "Tab") {
@@ -2434,6 +2437,8 @@
     if (e.gamepad?.index === padIndex) resetPad(-1);
   });
   window.ochreShowMenu = () => {
+    // If Escape lands mid-dissolve the drawing is already partly visible.
+    const paperAlpha = folioTurn && !title.hidden ? Number(getComputedStyle(title).opacity) : 0;
     leaving = false; busy = false; page = "title";
     clearTimeout(goldTimer); goldTimer = 0;
     pauseEnable(true);                                                 // the same guard through a second visit
@@ -2442,6 +2447,7 @@
     returnTitle();
     const g = $("gold"); g.classList.remove("wait", "breathe"); g.style.transition = ""; g.style.opacity = 0; Spinner.hide("gold"); freeTricks();
     const previous = pendingMode === "soundtrack" ? $("sound") : $("wander");
+    if (previous.id === "sound") uncoverTitle(paperAlpha);
     choose("title", lists.title().indexOf(previous), false);
     previous.focus({ preventScroll: true });
     menuTheme(true); padStart();

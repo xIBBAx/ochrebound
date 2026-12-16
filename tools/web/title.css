@@ -30,6 +30,13 @@ html:has(#title[hidden]) body { background:var(--night); }
   --wash:16,21,34; --ground:#101522; --cut:#101522; --sheet:#fef3da;
   --quiet:#d7d6d2; --rubric:#f4be68; --accent:#f4be68; --stone:#50617c;
 }
+/* The title lens can look past the print shop. Keep the paper opaque to
+   that edge even when the lettering, the jamb and the wider wash lift. */
+#binding-edge {
+  position:absolute; inset:0 auto 0 0; width:30%; pointer-events:none;
+  background:linear-gradient(90deg,var(--ground) 0 68%,rgba(var(--wash),.94) 73%,
+    rgba(var(--wash),.63) 81%,rgba(var(--wash),.18) 91%,rgba(var(--wash),0));
+}
 #underdrawing, #scrim, #air, #jamb { position:absolute; inset:0; pointer-events:none; }
 #underdrawing {
   background:var(--ground); transform:translate3d(0,0,0);
@@ -52,6 +59,8 @@ html:not([data-mobile]) #underdrawing::before {
 #title.light #underdrawing { animation:first-light 900ms cubic-bezier(.22,.61,.36,1) both; }
 #title.light #underdrawing::before { animation:lift-pencil 320ms ease-out both; }
 #title.ready #underdrawing { display:none; }
+#title.ready.filing #underdrawing { display:block; animation:none; transform:none; }
+#title.ready.filing #underdrawing::before { animation:none; }
 @keyframes first-light {
   from, 22% { transform:translate3d(0,0,0); }
   to { transform:translate3d(-127%,0,0); }
@@ -196,19 +205,12 @@ html:not([data-mobile]) #underdrawing::before {
 }
 /* Leave the production status unprinted, even at the widest point of the strike. */
 #title #chapter .binding { width:calc(100% + .36em); }
-#title #foot-l a.printed { color:var(--strike); }
 #title #sound .imprint > * { transform-origin:9% 82%; }
 #title .imprint .second { fill:var(--sheet); }
 #title #wander .imprint { left:calc(100% + .36em); }
 #title :is(#chapter,#opts) .imprint { height:calc(.80 * var(--step)); margin-top:calc(-.40 * var(--step)); }
 #title :is(#chapter,#opts) .imprint > * { transform-origin:center; }
 #title #opening .imprint { top:auto; bottom:80%; left:calc(1.91 * var(--print-height)); height:2.5em; }
-#title #foot-l a::after {
-  position:absolute; content:""; bottom:10%; left:1.55em; right:0; height:3px;
-  pointer-events:none; opacity:0; background:var(--rubric);
-  clip-path:polygon(0 50%,32% 0,100% 55%,64% 100%);
-}
-#title #foot-l a:active::after, #title #foot-l a.printed::after { opacity:1; }
 /* One travelling mark. The arch belongs to Wander, the swift to the other rows. */
 #marginal {
   --side:clamp(22px,calc(var(--step) * .46),48px);
@@ -250,8 +252,12 @@ html:not([data-mobile]) #underdrawing::before {
 #foot-l .opening::before {
   content:""; margin-right:.58em; width:.53em; height:.67em; background:var(--rubric); clip-path:polygon(0 0,100% 50%,0 100%);
 }
-#title #foot-l :is(a,button):is(:focus-visible,:hover) { color:var(--accent); text-decoration:underline; text-underline-offset:.26em; }
-#title #foot-l :focus-visible { outline:2px solid currentColor; outline-offset:3px; }
+#title #foot-l :is(a,button):is(:focus-visible,:hover) { color:var(--rubric); }
+#title #foot-l :is(a,button):is(:active,.printed) { color:var(--strike); }
+/* The separator belongs to the hit area. Frame only its label, clear of
+   the previous word and the aqueduct seal. */
+#title #foot-l :focus-visible { outline:none; }
+#title #foot-l :focus-visible > span { outline:2px solid currentColor; outline-offset:.13em; }
 #title #foot-l .walked, #title #creed .walked { display:inline-block; width:1em; height:1em; }
 #impression:empty { display:none; }
 #title[data-state="Attract"] #foot-l { opacity:0; transition-duration:650ms; }
@@ -267,7 +273,7 @@ html:not([data-mobile]) #underdrawing::before {
 #title.ready #arrival { display:none; }
 /* Raster the travelling layers under the still cover. Promoting the large
    wash at .ready would put the first pointer press in the same frame. */
-#title.light:not([hidden]) :is(#jamb,#marginal,#nib) { will-change:transform; }
+#title.light:not([hidden]) :is(#jamb,#marginal,#nib,#binding-edge) { will-change:transform; }
 #title.light:not([hidden]) #menu .word.on .w { will-change:transform; }
 #title.departing :is(#words,#foot-l,#menu) { pointer-events:none; transition:none; }
 /* Making the menu inert releases :hover. Keep the pressed type in its register. */
