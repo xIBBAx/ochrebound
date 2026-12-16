@@ -74,6 +74,26 @@ namespace Ochrebound.Tests
             Assert.AreEqual(0f, lens.Offset, 0.000001f);
         }
 
+        [TestCase(30)] [TestCase(60)] [TestCase(72)] [TestCase(120)] [TestCase(144)] [TestCase(240)]
+        public void ALeftFlickNeverPullsTheStreetBackOnEntry(int fps)
+        {
+            for (int start = 1; start <= 12; start++)
+            {
+                lens = default;
+                Frame(x: 1f);
+                for (int i = 0; i < start; i++) Frame(x: 0f);
+                float last = lens.Offset;
+                for (int tick = 0; tick <= 2 * fps; tick++)
+                {
+                    Frame(TitleIntent.Wander, entry: (float)tick / fps);
+                    Assert.GreaterOrEqual(lens.Offset, last);
+                    Assert.LessOrEqual(lens.Offset, 0f);
+                    last = lens.Offset;
+                }
+                Assert.AreEqual(0f, last);
+            }
+        }
+
         [Test] public void ReturnFromSleepTakesOneBoundedStep()
         {
             Frame();

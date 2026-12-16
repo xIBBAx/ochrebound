@@ -94,7 +94,11 @@ namespace Ochrebound.Core.Ui
                 float coast = (1f - (float)Math.Exp(-28f * Math.Max(0f, entry))) / 28f;
                 Veil = 1f - Ease(entry / 1.26f);
                 Paper = Ease((entry - (EntryTime - 0.35f)) / 0.35f);
-                Offset = (startX + speedX * coast) * Veil;
+                // A leftward flick points away from the street. Keep its tangent at
+                // contact, but brake it by the first complete 240 Hz frame. Forward
+                // motion and vertical parallax retain their full damping curves.
+                float carry = speedX < 0f ? coast * (1f - Ease(entry * 240f)) : coast;
+                Offset = (startX + speedX * carry) * Veil;
                 Rise = (startY + speedY * coast) * Veil;
                 Mist = (startMist + speedMist * coast) * Veil;
                 return;

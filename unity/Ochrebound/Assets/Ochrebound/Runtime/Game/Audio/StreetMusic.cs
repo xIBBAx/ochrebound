@@ -147,7 +147,32 @@ namespace Ochrebound.Game.Audio
         internal void PrimeTitle()
         {
             if (!nightTried && Choice == GameSettings.SoundtrackOriginal && Darkness() > 0f) FetchNight();
+#if UNITY_WEBGL && !UNITY_EDITOR
+            // WebGL defers creation of its first long Web Audio voice until Play.
+            // Schedule once under the loading paper and cancel on the next tick,
+            // before any note can sound. Never use a playing, held or muted score.
+            if (preparing != null) FinishPreparation();
+            if (started || prepared || AudioListener.pause || SettingsService.Current.Master <= 0f) return;
+            var voice = Choice == GameSettings.SoundtrackLoFi ? lofi :
+                Choice == GameSettings.SoundtrackOriginal ? (Darkness() >= 1f ? night : theme) : null;
+            if (voice == null || voice.isPlaying || voice.clip == null || voice.clip.loadState != AudioDataLoadState.Loaded) return;
+            prepared = true;
+            preparing = voice;
+            voice.volume = 0f;
+            voice.PlayDelayed(5f);
+#endif
         }
+
+#if UNITY_WEBGL && !UNITY_EDITOR
+        bool prepared;
+        AudioSource preparing;
+
+        void FinishPreparation()
+        {
+            preparing.Stop();
+            preparing = null;
+        }
+#endif
 
         /// <summary>A new start of play (the menu's choice, after the teaser if it played): the chosen soundtrack rises.</summary>
         public void Restart(bool afterFilm)
@@ -158,6 +183,9 @@ namespace Ochrebound.Game.Audio
 
         internal void StartScore(bool afterFilm)
         {
+#if UNITY_WEBGL && !UNITY_EDITOR
+            if (preparing != null) FinishPreparation();
+#endif
             FilmLead = afterFilm; Known = true; floor.Set(ScoreFloor.Ask.Title, false); parked = false; started = true;
             lofiVol = themeVol = 0f; lofi.volume = 0f; theme.volume = 0f;
             if (lofi.isPlaying) lofi.Stop();
@@ -170,6 +198,14 @@ namespace Ochrebound.Game.Audio
             Begin(Choice, true);
         }
 
+        // A seek on WebGL can start a second voice. Stop already rewinds to zero.
+        static void PlayAt(AudioSource source, float at)
+        {
+            source.Stop();
+            if (at > 0f) source.time = at;
+            source.Play();
+        }
+
         static string Name(int c) => c == GameSettings.SoundtrackLoFi ? "Lo-Fi Ambient" : c == GameSettings.SoundtrackOff ? "silence (Soundtrack Off)" : "Original Score";
 
         void Begin(int choice, bool fromTop)
@@ -179,7 +215,7 @@ namespace Ochrebound.Game.Audio
             var src = choice == GameSettings.SoundtrackLoFi ? lofi : null;
             if (src == null) return;
             if (src.clip != null && src.clip.loadState == AudioDataLoadState.Unloaded) src.clip.LoadAudioData();
-            if (fromTop || !src.isPlaying) { src.time = 0f; src.Play(); }
+            if (fromTop || !src.isPlaying) PlayAt(src, 0f);
         }
 
         /// <summary>Settings changed: acts only when its own domains did (the volumes and the soundtrack).</summary>
@@ -303,8 +339,7 @@ namespace Ochrebound.Game.Audio
                 if (!theme.isPlaying && theme.clip.loadState == AudioDataLoadState.Loaded)
                 {   // up from the bar it stopped in
                     float bar = dayTrack.BarSeconds;
-                    theme.time = theme.clip.length > 1f ? Mathf.Clamp(Mathf.Floor(dayAt / bar) * bar, 0f, theme.clip.length - 1f) : 0f;
-                    theme.Play();
+                    PlayAt(theme, theme.clip.length > 1f ? Mathf.Clamp(Mathf.Floor(dayAt / bar) * bar, 0f, theme.clip.length - 1f) : 0f);
                 }
                 if (theme.isPlaying) dayAt = theme.time;
             }
@@ -326,7 +361,7 @@ namespace Ochrebound.Game.Audio
         void StartNight()
         {
             nightOn = true; nightFrom = Time.unscaledTime;
-            night.Stop(); night.time = Mathf.Clamp(cycle.EntryAt, 0f, Mathf.Max(0f, night.clip.length - 1f)); night.Play();
+            PlayAt(night, Mathf.Clamp(cycle.EntryAt, 0f, Mathf.Max(0f, night.clip.length - 1f)));
         }
 
         void Update()
