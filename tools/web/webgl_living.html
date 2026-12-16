@@ -485,6 +485,15 @@
     <p id="creed"><span>The Old Quarter</span><i aria-hidden="true"></i><span id="hour"></span></p>
     <p id="epigraph">To the world, for the world.</p>
     <svg id="marginal" aria-hidden="true" focusable="false" viewBox="0 0 64 64">
+      <defs>
+        <!-- A section through the aqueduct. The binding passes through the stones. -->
+        <g id="underprint">
+          <path opacity=".22" d="M6 51L74 63L182 67L266 46L224 61L143 75L76 70Z"/>
+          <path d="M12 64Q31 79 81 78L131 81L174 76L196 77Q265 75 291 47Q266 78 198 78L172 81L150 80L104 84L67 80Q30 80 12 64ZM52 83L83 86L73 86Z"/>
+          <path opacity=".52" transform="translate(205 -46) rotate(11 48 67) scale(1.7)" d="M12 67Q37 43 64 69L61 69Q40 48 15 69ZM18 59L9 55L17 44L22 56ZM24 55L20 42L34 35L33 51ZM35 50L37 35L54 38L48 53ZM51 54L57 39L70 51L59 59ZM62 61L73 54L81 64L66 66Z"/>
+          <path d="M-3 57L32 61L7 55ZM24 50L47 63L40 51ZM267 34L287 8L285 15ZM290 42L314 29L297 42Z"/>
+        </g>
+      </defs>
       <path id="kiln" d="M1 7C17 9 26 14 35 23Q42 18 46 24L57 26L46 30C47 41 56 46 63 52Q42 49 32 37L17 47L22 38L6 41L23 31Q16 18 1 7Z"/>
     </svg>
     <nav id="menu" aria-label="Main menu" inert>
@@ -494,7 +503,7 @@
           <path class="second" d="M18 46L33 47L55 40L70 40L90 34L70 42L55 42L32 50ZM83 25L96 21L113 12L102 21Z"/>
           <path class="grain" d="M21 30L25 26L27 31L24 33ZM43 23L48 20L47 26L44 28ZM59 16L64 14L63 18L59 20ZM81 12L85 7L87 11L84 14ZM108 9L111 7L112 10L109 11ZM65 45L68 49L62 48ZM96 36L100 37L98 40Z"/>
         </svg>
-        <svg class="binding" viewBox="0 0 240 60" preserveAspectRatio="none" aria-hidden="true" focusable="false"><path d="M1 25L9 38L10 47L29 50L35 53L62 51L70 54L91 53L113 55L133 51L164 52L173 49L188 51L209 49L222 47L239 35L225 50L212 52L188 54L172 53L165 55L135 54L114 58L78 55L68 58L61 55L39 56L32 54L23 55L8 49L6 39ZM42 57L56 58L48 60ZM136 57L157 56L145 59ZM5 22L10 27L9 30Z"/></svg>
+        <svg class="binding" viewBox="0 0 300 100" preserveAspectRatio="none" aria-hidden="true" focusable="false"><use href="#underprint"/></svg>
       </button>
       <button class="word locked" id="chapter" type="button" aria-disabled="true" aria-label="Story Chapters, in production" data-note="Explore Wander now."><span class="w">Story Chapters</span><span class="soon" aria-hidden="true">In production</span>
         <svg class="imprint" viewBox="0 0 82 64" aria-hidden="true" focusable="false">
@@ -502,7 +511,7 @@
           <path class="second" d="M32 29Q44 31 48 39L44 43Q35 31 32 29M32 39Q30 47 16 53L23 47L29 38Z"/>
           <path class="grain" d="M56 11Q65 5 73 13L65 10ZM6 34L11 37L9 38Z"/>
         </svg>
-        <svg class="binding" viewBox="0 0 240 60" preserveAspectRatio="none" aria-hidden="true" focusable="false"><path d="M2 27Q7 46 18 48C39 56 79 47 118 53S218 55 240 38C225 60 152 60 115 56S36 60 13 48Q5 47 2 27"/></svg>
+        <svg class="binding" viewBox="0 0 300 100" preserveAspectRatio="none" aria-hidden="true" focusable="false"><use href="#underprint"/></svg>
       </button>
       <button class="word" id="sound" type="button"><span class="w">Sound Folio</span>
         <svg class="imprint" viewBox="0 0 91 64" aria-hidden="true" focusable="false">
@@ -510,7 +519,7 @@
           <path class="second" d="M9 52Q40 36 40 9L60 18Q47 43 9 52M25 45Q43 36 51 19L48 18Q42 34 25 45" fill-rule="evenodd"/>
           <path d="M7 52Q47 48 64 23L79 38Q45 54 7 52M41 48Q62 43 71 36L68 34Q58 43 41 48" fill-rule="evenodd"/>
         </svg>
-        <svg class="binding" viewBox="0 0 240 60" preserveAspectRatio="none" aria-hidden="true" focusable="false"><path d="M3 33Q12 54 41 51Q175 48 209 52L240 43L214 55Q131 52 51 55Q7 59 3 33M64 57L167 55L127 58Z"/></svg>
+        <svg class="binding" viewBox="0 0 300 100" preserveAspectRatio="none" aria-hidden="true" focusable="false"><use href="#underprint"/></svg>
       </button>
       <button class="word" id="opts" type="button"><span class="w">Options</span>
         <svg class="imprint" viewBox="0 0 76 64" aria-hidden="true" focusable="false">
@@ -518,13 +527,13 @@
           <path class="second" d="M11 42Q34 53 57 42L59 48Q36 61 10 47ZM0 47Q26 51 55 29Q63 23 73 27Q62 25 51 36Q37 50 0 49Z"/>
           <path class="grain" d="M52 14L64 9L57 15ZM58 19L71 17L65 20Z"/>
         </svg>
-        <svg class="binding" viewBox="0 0 240 60" preserveAspectRatio="none" aria-hidden="true" focusable="false"><path d="M6 42Q16 56 58 52L152 52C209 53 220 38 240 39Q218 44 205 52Q139 60 62 56Q18 57 6 42"/></svg>
+        <svg class="binding" viewBox="0 0 300 100" preserveAspectRatio="none" aria-hidden="true" focusable="false"><use href="#underprint"/></svg>
       </button>
     </nav>
     <p id="note" aria-live="polite"></p>
   </div>
   <nav id="foot-l" class="colophon" aria-label="About Ochrebound" inert>
-    <button class="opening" type="button" id="opening">Opening film
+    <button class="opening" type="button" id="opening"><span class="film-name">Opening film</span>
       <svg class="imprint" viewBox="0 0 104 64" aria-hidden="true" focusable="false">
         <g><use href="#kiln" transform="translate(3 14) scale(.65)"/></g>
         <g class="second"><use href="#kiln" transform="translate(56 4) scale(.44)"/></g>

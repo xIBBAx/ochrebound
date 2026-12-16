@@ -113,6 +113,14 @@ html:not([data-mobile]) #underdrawing::before {
 #words { inset-block:0; pointer-events:none; }
 #words > * { position:absolute; left:0; }
 #words.gone, #foot-l.gone { opacity:0; pointer-events:none; }
+/* Let the print land before the sheet covers it. Its original 180 ms handoff
+   and focus transfer stay intact, including when Options is closed quickly. */
+#title.ready:not(.quiet) ~ #ledger:not(.gone) {
+  transition:opacity 135ms cubic-bezier(.42,0,.56,1) 45ms;
+}
+#title.ready:not(.quiet) :is(#words,#foot-l).gone {
+  transition-timing-function:cubic-bezier(.60,0,.68,.88);
+}
 #printer { top:calc(var(--top) - var(--cap) * 1.68); width:calc(var(--cap) * 1.08); fill:var(--rubric); }
 #printer .flight { fill:var(--sheet); }
 #printer .crescent, #title[data-light="4"] .sundial { display:none; }
@@ -167,17 +175,29 @@ html:not([data-mobile]) #underdrawing::before {
 #title:not(.quiet) #menu .w::after { transition:transform 320ms var(--settle); }
 /* An impression belongs to the type that made it. Its box never moves
    the type, adds a hit target or changes the camera's compositor layer. */
+#title { --strike:#8d1819; --pressure:#bb2b23; }
+#title.night { --strike:#ff9b83; --pressure:#e34731; }
 #title .imprint {
   position:absolute; left:calc(100% + .58em); top:50%; margin-top:calc(-.5 * var(--step));
   width:auto; height:var(--step); overflow:visible; pointer-events:none;
-  color:var(--rubric); fill:currentColor;
+  color:var(--pressure); fill:currentColor;
 }
 #title .imprint > * { opacity:0; transform-origin:0 50%; }
-#title .binding {
-  position:absolute; top:calc(50% - .69em); left:-.42em;
-  width:calc(100% + 1.12em); height:1.46em; fill:var(--rubric);
-  transform-origin:100% 50%; opacity:0; pointer-events:none;
+#title .film-name { position:relative; }
+#title .rubbing {
+  position:absolute; inset:0; pointer-events:none; opacity:0;
+  color:var(--strike); -webkit-text-stroke:.009em currentColor;
 }
+#title .rubbing::before { content:attr(data-word); }
+#title .binding {
+  position:absolute; left:-.93em; top:-.42em; z-index:-1;
+  width:calc(100% + 1.83em); height:calc(100% + .83em);
+  fill:var(--pressure); overflow:visible; transform-origin:20% 64%;
+  opacity:0; pointer-events:none;
+}
+/* Leave the production status unprinted, even at the widest point of the strike. */
+#title #chapter .binding { width:calc(100% + .36em); }
+#title #foot-l a.printed { color:var(--strike); }
 #title #sound .imprint > * { transform-origin:9% 82%; }
 #title .imprint .second { fill:var(--sheet); }
 #title #wander .imprint { left:calc(100% + .36em); }

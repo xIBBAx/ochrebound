@@ -394,12 +394,26 @@
         { transform:to, opacity:0 }
       ], {duration:ms, delay:button.id === "sound" ? 32 * i : i === 1 ? 41 : 0}));
     });
-    const thread = button.querySelector(".binding");
-    if (thread) tracks.push(new Animation(new KeyframeEffect(thread, [
-      { transform:"scaleX(.12)", opacity:.58, easing:"cubic-bezier(.16,.8,.32,1)" },
-      { transform:"scaleX(1)", opacity:.95, offset:.27 },
-      { transform:"scaleX(1)", opacity:0 }
+    // Set the type twice before the first frame. The upper impression can then
+    // expose the arch in the same place without measuring or moving the label.
+    const label = button.querySelector(".w, .film-name");
+    const ink = document.createElement("span");
+    ink.className = "rubbing";
+    ink.setAttribute("aria-hidden", "true");
+    ink.dataset.word = label.textContent;
+    label.append(ink);
+    tracks.push(new Animation(new KeyframeEffect(ink, [
+      { opacity:.84 }, { opacity:1, offset:.13 }, { opacity:1, offset:.40 }, { opacity:0 }
     ], ms)));
+    const thread = button.querySelector(".binding");
+    if (thread) {
+      label.prepend(thread);
+      tracks.push(new Animation(new KeyframeEffect(thread, [
+        { transform:"scale(.66,.59)", opacity:.48, easing:"cubic-bezier(.16,.8,.32,1)" },
+        { transform:"scale(1,1)", opacity:1, offset:.21 },
+        { transform:"translate(3px,-1px) scale(1.06,.94)", opacity:0 }
+      ], ms)));
+    }
     const still = new Animation(new KeyframeEffect(svg.firstElementChild, [{opacity:1}, {opacity:1}], 170));
     cuts.set(button, { tracks, still });
   }
