@@ -424,7 +424,7 @@ namespace Ochrebound.Game.Menu
             titleWords.Note = MenuUi.Text(block, "Note", Italic, TypeRole.Body, Walnut, TextAlignmentOptions.TopLeft);
             if (StoryService.ChapterAvailable)
                 titleWords.Add("Story", "Follow Comma down the hatch.", OpenStory, cut: WordList.Cut.Quill);
-            titleWords.Add("Wander", "Explore the Old Quarter.", () => Choose(PlayMode.Wander, false, false, true), cut: WordList.Cut.Swift);
+            titleWords.Add("Wander", "Explore the Old Quarter.", () => Choose(PlayMode.Wander, false, false, true), cut: WordList.Cut.Wander);
             if (!StoryService.ChapterAvailable)
                 titleWords.Add("Chapter 1", null, null, cut: WordList.Cut.Lock);
             titleWords.Add("Soundtrack", "Listen to the score.", () => OpenFolio(Page.Title), cut: WordList.Cut.Sound);

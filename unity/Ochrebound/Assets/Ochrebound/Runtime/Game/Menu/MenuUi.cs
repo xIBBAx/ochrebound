@@ -135,7 +135,14 @@ namespace Ochrebound.Game.Menu
     }
 
     // Cell numbers and top-to-bottom row order match Resources/Menu/press-cuts.json.
-    internal enum PressCut { None = -1, Viewfinder = 2, Postcard = 3, Seal = 4 }
+    internal enum PressCut
+    {
+        None = -1,
+        Wander = 0, Play = 1, Viewfinder = 2, Postcard = 3, Seal = 4,
+        Performance = 5, DisplaySound = 6, Controls = 7, Apply = 8, Discard = 9,
+        Change = 10, Rebind = 11, Restore = 12, Previous = 13, Pause = 14,
+        Next = 15, Mute = 16, Unmute = 17, Keyboard = 18, Share = 19
+    }
 
     internal static class PressCuts
     {
@@ -157,6 +164,27 @@ namespace Ochrebound.Game.Menu
             mark.uvRect = Uv(glyph);
             return mark;
         }
+
+        internal const float Inset = 28f;
+
+        // Set against the actual capitals. Reflow only when TMP rebuilds the line
+        // (e.g. PLAY becomes PAUSE), without moving or intercepting the hit area.
+        internal static RawImage Beside(TextMeshProUGUI label, PressCut glyph)
+        {
+            var mark = Create(label.transform, glyph, label.color);
+            if (mark == null) return null;
+            label.margin = new Vector4(Inset, 0, 0, 0);
+            var rt = MenuUi.At(mark.rectTransform, label.rectTransform.pivot, Vector2.zero, new Vector2(22f, 22f));
+            rt.pivot = new Vector2(0f, 0.5f);
+            label.OnPreRenderText += info =>
+            {
+                if (info.characterCount == 0) return;
+                var first = info.characterInfo[0];
+                float middle = first.baseLine + first.fontAsset.faceInfo.capLine * first.scale * 0.5f;
+                rt.anchoredPosition = new Vector2(first.origin - Inset, middle);
+            };
+            return mark;
+        }
     }
 
     /// <summary>A column of words in letter-spaced capitals: the chosen one turns rubric red and a hand-inked rule draws
@@ -164,7 +192,7 @@ namespace Ochrebound.Game.Menu
     public sealed class WordList
     {
         // Rows of tools/web/menu/presshouse.svg, rasterised at 96 px per cell.
-        public enum Cut { None = -1, Swift, Lock, Sound, Tuning, Resume, Ledger, Viewfinder, Letter, Seal, Door, Quill, Film }
+        public enum Cut { None = -1, Wander, Lock, Sound, Tuning, Resume, Ledger, Viewfinder, Letter, Seal, Door, Quill, Film }
         const float MarkSize = 28f, Indent = MarkSize + 12f;
         Texture2D cuts;
         public sealed class Item
@@ -208,6 +236,8 @@ namespace Ochrebound.Game.Menu
             {
                 var glyph = cut switch
                 {
+                    Cut.Wander => PressCut.Wander,
+                    Cut.Resume => PressCut.Play,
                     Cut.Viewfinder => PressCut.Viewfinder,
                     Cut.Letter => PressCut.Postcard,
                     Cut.Seal => PressCut.Seal,

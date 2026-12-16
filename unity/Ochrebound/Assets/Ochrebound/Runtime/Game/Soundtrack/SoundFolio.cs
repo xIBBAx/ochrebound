@@ -56,7 +56,7 @@ namespace Ochrebound.Game.Soundtrack
         readonly InkWave wave; readonly RectTransform waveNib, volumeFill, volumeKnob;
         readonly RawImage noteRule;
 
-        sealed class Word { public TextMeshProUGUI T; public RawImage Rule; public float Lit; public bool Over; public Action Do; }
+        sealed class Word { public TextMeshProUGUI T; public RawImage Rule, Mark; public float Lit; public bool Over; public Action Do; }
         readonly List<Word> words = new List<Word>();
         readonly Word playWord, modeWord, muteWord;
 
@@ -125,11 +125,11 @@ namespace Ochrebound.Game.Soundtrack
             // the transport
             const float wy = 826f;
             modeWord = AddWord(restRt, "Mode", 200f, wy, TextAlignmentOptions.TopLeft, () => { Transport.CycleMode(); Keep(); });
-            AddWord(restRt, "Previous", 760f, wy, TextAlignmentOptions.Top, () => Step(-1));
-            playWord = AddWord(restRt, "Play", 960f, wy, TextAlignmentOptions.Top, Toggle);
-            AddWord(restRt, "Next", 1130f, wy, TextAlignmentOptions.Top, () => Step(1));
+            AddWord(restRt, "Previous", 760f, wy, TextAlignmentOptions.Top, () => Step(-1), PressCut.Previous);
+            playWord = AddWord(restRt, "Play", 960f, wy, TextAlignmentOptions.Top, Toggle, PressCut.Play);
+            AddWord(restRt, "Next", 1130f, wy, TextAlignmentOptions.Top, () => Step(1), PressCut.Next);
             AddWord(restRt, "Poster", 1330f, wy, TextAlignmentOptions.Top, () => Poster(!PosterUp));
-            muteWord = AddWord(restRt, "Mute", 1720f, wy, TextAlignmentOptions.TopRight, () => { Muted = !Muted; Keep(); });
+            muteWord = AddWord(restRt, "Mute", 1720f, wy, TextAlignmentOptions.TopRight, () => { Muted = !Muted; Keep(); }, PressCut.Mute);
             var vol = MenuUi.Rect("Volume", restRt); Top(vol, 1430f, wy - 2f, 170f, 36f);
             var vh = vol.gameObject.AddComponent<Image>(); vh.color = Color.clear; vh.canvasRenderer.cullTransparentMesh = true;
             var vs = vol.gameObject.AddComponent<Slide>(); vs.Moved = f => { Volume = f; Muted = false; Keep(); };
@@ -172,10 +172,17 @@ namespace Ochrebound.Game.Soundtrack
             return r;
         }
 
-        Word AddWord(RectTransform parent, string label, float x, float y, TextAlignmentOptions align, Action act)
+        Word AddWord(RectTransform parent, string label, float x, float y, TextAlignmentOptions align, Action act, PressCut glyph = PressCut.None)
         {
-            var w = new Word { Do = act }; w.T = MenuUi.Text(parent, label, Serif, TypeRole.Body, Ink.A(Cream, 0.72f), align); w.T.characterSpacing = 10f; w.T.text = label.ToUpperInvariant();
-            float wide = 250f, px = align == TextAlignmentOptions.TopRight ? x - wide : align == TextAlignmentOptions.Top ? x - wide * 0.5f : x; Top(w.T.rectTransform, px, y, wide, 36f);
+            // Keep the entire UNMUTE cut inside the existing hit, clear of the slider ending at 1600.
+            bool volume = glyph == PressCut.Mute;
+            var w = new Word { Do = act };
+            w.T = MenuUi.Text(parent, label, Serif, volume ? TypeRole.Label : TypeRole.Body, Ink.A(Cream, 0.72f), align);
+            w.T.characterSpacing = volume ? 2f : 10f;
+            w.T.text = label.ToUpperInvariant();
+            float wide = 250f, px = align == TextAlignmentOptions.TopRight ? x - wide : align == TextAlignmentOptions.Top ? x - wide * 0.5f : x;
+            Top(w.T.rectTransform, volume ? px + 9f : px, volume ? y + 2f : y, wide, 36f);
+            w.Mark = PressCuts.Beside(w.T, glyph);
             w.Rule = MenuUi.Raw(parent, label + " rule", Ink.Hairline(), Ink.A(Brass, 0f));
             var hitRt = MenuUi.Rect(label + " hit", parent); Top(hitRt, align == TextAlignmentOptions.Top ? x - 90f : align == TextAlignmentOptions.TopRight ? x - 130f : x - 10f, y - 6f, align == TextAlignmentOptions.Top ? 180f : align == TextAlignmentOptions.TopRight ? 140f : 270f, 46f);
             var hit = MenuUi.HitArea(hitRt, () => w.Over = true, () => w.Do?.Invoke()); hit.gameObject.AddComponent<Leave>().Out = () => w.Over = false;
@@ -405,12 +412,16 @@ namespace Ochrebound.Game.Soundtrack
             // the line of ink
             float fr = Transport.Fraction; wave.Show(fr); waveNib.anchoredPosition = new Vector2(1520f * fr, 0f); now.text = Clocked(at);
             volumeFill.sizeDelta = new Vector2(170f * (Muted ? 0f : Volume), 2f); volumeKnob.anchoredPosition = new Vector2(170f * (Muted ? 0f : Volume), 0f);
-            Put(playWord.T, Transport.Playing ? "PAUSE" : "PLAY"); Put(muteWord.T, Muted ? "UNMUTE" : "MUTE");
+            if (Transport.Playing) ActionLabel(playWord, "PAUSE", PressCut.Pause);
+            else ActionLabel(playWord, "PLAY", PressCut.Play);
+            if (Muted) ActionLabel(muteWord, "UNMUTE", PressCut.Unmute);
+            else ActionLabel(muteWord, "MUTE", PressCut.Mute);
             Put(modeWord.T, ModeWords[(int)Transport.Repeat]);
             for (int i = 0; i < words.Count; i++)
             {
                 var w = words[i]; w.Lit = Mathf.MoveTowards(w.Lit, w.Over && UiInput.Hover.Accepts && rest.interactable ? 1f : 0f, dt * 6f); w.T.color = Color.Lerp(Ink.A(Cream, 0.72f), Cream, w.Lit); w.Rule.color = Ink.A(Brass, 0.9f * w.Lit);
-                if (w.Lit > 0f) { var tr = w.T.rectTransform; float pw = w.T.preferredWidth, x = w.T.alignment == TextAlignmentOptions.TopRight ? tr.anchoredPosition.x + tr.sizeDelta.x - pw : w.T.alignment == TextAlignmentOptions.Top ? tr.anchoredPosition.x + (tr.sizeDelta.x - pw) * 0.5f : tr.anchoredPosition.x; var rr = (RectTransform)w.Rule.transform; rr.anchorMin = rr.anchorMax = rr.pivot = new Vector2(0f, 1f); rr.anchoredPosition = new Vector2(x - 2f, tr.anchoredPosition.y - 34f); rr.sizeDelta = new Vector2(pw * MenuUi.Ease(w.Lit), 8f); }
+                if (w.Mark != null) w.Mark.color = w.T.color;
+                if (w.Lit > 0f) { var tr = w.T.rectTransform; float pw = w.T.preferredWidth + w.T.margin.x, x = w.T.alignment == TextAlignmentOptions.TopRight ? tr.anchoredPosition.x + tr.sizeDelta.x - pw : w.T.alignment == TextAlignmentOptions.Top ? tr.anchoredPosition.x + (tr.sizeDelta.x - pw) * 0.5f : tr.anchoredPosition.x; var rr = (RectTransform)w.Rule.transform; rr.anchorMin = rr.anchorMax = rr.pivot = new Vector2(0f, 1f); rr.anchoredPosition = new Vector2(x - 2f, tr.anchoredPosition.y - 34f); rr.sizeDelta = new Vector2(pw * MenuUi.Ease(w.Lit), 8f); }
             }
             for (int i = 0; i < shelf.Count; i++)
             {
@@ -421,6 +432,13 @@ namespace Ochrebound.Game.Soundtrack
 
         /// <summary>What comes after, in FolioTransport.Mode's order.</summary>
         static readonly string[] ModeWords = { "This piece again".ToUpperInvariant(), "The whole folio".ToUpperInvariant(), "Once through".ToUpperInvariant() };
+
+        static void ActionLabel(Word word, string label, PressCut glyph)
+        {
+            if (word.T.text == label) return;
+            word.T.text = label;
+            if (word.Mark != null) word.Mark.uvRect = PressCuts.Uv(glyph);
+        }
 
         static void Put(TextMeshProUGUI t, string s) { if (!ReferenceEquals(t.text, s) && t.text != s) t.text = s; }
 

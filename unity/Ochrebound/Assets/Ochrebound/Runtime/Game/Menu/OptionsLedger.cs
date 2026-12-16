@@ -29,7 +29,7 @@ namespace Ochrebound.Game.Menu
         {
             public string Label, Note; public Func<string> Value; public Action<int> Change; public bool Static, ActionOnly;
             public GameControls.Row Control;
-            public RectTransform Rt; public TextMeshProUGUI L, V, Right; public RawImage Rule; public float Lit, LabelW;
+            public RectTransform Rt; public TextMeshProUGUI L, V; public RawImage Rule, Right; public PressCut Glyph; public float Lit, LabelW;
         }
 
         public readonly CanvasGroup Group;
@@ -38,6 +38,8 @@ namespace Ochrebound.Game.Menu
         readonly RectTransform panel, body;
         readonly TextMeshProUGUI[] tabs = new TextMeshProUGUI[3];
         readonly RawImage tabRule;
+        readonly RawImage[] tabMarks = new RawImage[3], actionMarks = new RawImage[3];
+        static readonly PressCut[] TabCuts = { PressCut.Performance, PressCut.DisplaySound, PressCut.Controls };
         readonly TextMeshProUGUI note, status, card, head;
         readonly TextMeshProUGUI[] actions = new TextMeshProUGUI[3];
         readonly RawImage[] actionRules = new RawImage[3];
@@ -89,6 +91,7 @@ namespace Ochrebound.Game.Menu
                 var t = MenuUi.Text(panel, "Leaf " + TabNames[i], style.Serif, TypeRole.Label, Ink.Brown, TextAlignmentOptions.Center);
                 t.text = TabNames[i].ToUpperInvariant(); t.characterSpacing = 14f; tabs[i] = t;
                 var rt = MenuUi.At((RectTransform)t.transform, new Vector2(0.5f, 1f), new Vector2(-300f + 300f * i, -96f), new Vector2(290f, 36f));
+                tabMarks[i] = PressCuts.Beside(t, TabCuts[i]);
                 int k = i;
                 MenuUi.HitArea(rt, () => { }, () => { var r = nav.ClickTab(k); if (r.Kind == Ochrebound.Core.Ui.NavKind.TabSwitched) SetTab(r.Value); });
             }
@@ -111,6 +114,11 @@ namespace Ochrebound.Game.Menu
                 a.ForceMeshUpdate(); actionW[i] = a.preferredWidth;
                 var ar = MenuUi.At((RectTransform)a.transform, new Vector2(0, 0), new Vector2(80f + 184f * i, 52f), new Vector2(i == 2 ? 228f : 176f, 36f));
                 ar.pivot = new Vector2(0f, 0.5f);
+                if (i < 2)
+                {
+                    actionMarks[i] = PressCuts.Beside(a, i == 0 ? PressCut.Apply : PressCut.Discard);
+                    if (actionMarks[i] != null) actionW[i] += PressCuts.Inset;
+                }
                 actionRules[i] = MenuUi.Raw(ar, "Rule", Ink.Hairline(), Ink.Rubric);
                 var rr = (RectTransform)actionRules[i].transform; rr.anchorMin = rr.anchorMax = new Vector2(0, 0); rr.pivot = new Vector2(0, 0.5f); rr.anchoredPosition = new Vector2(-2f, 2f);
                 int k = i;
@@ -344,9 +352,9 @@ namespace Ochrebound.Game.Menu
             nav.BeginRows();
             foreach (var r in rows) nav.AddRow(!r.Static, !r.Static && !r.ActionOnly);
             nav.EndRows();
-            for (int i = 0; i < 3; i++) tabs[i].color = i == tab ? Ink.Rubric : Ink.Brown;
+            TintTabs();
             tabs[tab].ForceMeshUpdate();
-            var tr = (RectTransform)tabRule.transform; float tw = tabs[tab].preferredWidth;
+            var tr = (RectTransform)tabRule.transform; float tw = tabs[tab].preferredWidth + tabs[tab].margin.x;
             tr.anchorMin = tr.anchorMax = new Vector2(0.5f, 1f); tr.pivot = new Vector2(0f, 0.5f);
             tr.sizeDelta = new Vector2(tw, 8f); tr.anchoredPosition = new Vector2(-300f + 300f * tab - tw * 0.5f, -136f);
             // the new leaf's rows sweep in, one after another (a new leaf starts hidden and drifts in)
@@ -371,15 +379,27 @@ namespace Ochrebound.Game.Menu
             var vr = MenuUi.Stretch((RectTransform)r.V.transform); vr.offsetMax = new Vector2(-32f, 0f);
             if (!isStatic)
             {
-                r.Right = MenuUi.Text(r.Rt, "More", style.Serif, TypeRole.Label, Ink.A(Ink.Brown, 0f), TextAlignmentOptions.Right); r.Right.text = "→";
-                MenuUi.At((RectTransform)r.Right.transform, new Vector2(1, 0.5f), new Vector2(0, 0), new Vector2(26f, curRowH));
-                MenuUi.HitArea((RectTransform)r.Right.transform, () => Focus(index), () => { Focus(index); r.Change?.Invoke(1); Refresh(); });
+                var more = MenuUi.At(MenuUi.Rect("More", r.Rt), new Vector2(1, 0.5f), Vector2.zero, new Vector2(26f, curRowH));
+                r.Glyph = control != null ? PressCut.Rebind : actionOnly ? PressCut.Restore : PressCut.Change;
+                r.Right = PressCuts.Create(more, r.Glyph, Ink.A(Ink.Rubric, 0f));
+                if (r.Right != null)
+                    MenuUi.At(r.Right.rectTransform, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(24f, 24f));
+                MenuUi.HitArea(more, () => Focus(index), () => { Focus(index); r.Change?.Invoke(1); Refresh(); });
             }
             r.Rule = MenuUi.Raw(r.Rt, "Rule", Ink.Hairline(), Ink.Rubric);
             var rr = (RectTransform)r.Rule.transform; rr.anchorMin = rr.anchorMax = new Vector2(0, 0); rr.pivot = new Vector2(0, 0.5f); rr.anchoredPosition = new Vector2(-2f, 4f);
             MenuUi.HitArea(r.Rt, () => Focus(index), () => { Focus(index); if (!r.Static) { r.Change?.Invoke(1); Refresh(); } },
                 d => { Focus(index); if (!r.Static && !r.ActionOnly) { r.Change?.Invoke(d); Refresh(); } });
             return r;
+        }
+
+        void TintTabs()
+        {
+            for (int i = 0; i < tabs.Length; i++)
+            {
+                tabs[i].color = i == tab ? Ink.Rubric : Ink.Brown;
+                if (tabMarks[i] != null) tabMarks[i].color = tabs[i].color;
+            }
         }
 
         void Focus(int i) { if (!Listening) nav.PointRow(i); }
@@ -493,7 +513,12 @@ namespace Ochrebound.Game.Menu
                 r.L.color = Color.Lerp(Ink.Black, Ink.Rubric, r.Static ? 0f : e);
                 ((RectTransform)r.Rule.transform).sizeDelta = new Vector2(r.LabelW * e, 8f);
                 r.Rule.uvRect = new Rect(0, 0, Mathf.Max(0.001f, e), 1);
-                if (r.Right != null) r.Right.color = Ink.A(Ink.Rubric, (Listening && i == listeningRow) ? 0f : 0.85f * e);
+                if (r.Right != null)
+                {
+                    bool waiting = Listening && i == listeningRow;
+                    r.Right.uvRect = PressCuts.Uv(waiting ? PressCut.Keyboard : r.Glyph);
+                    r.Right.color = Ink.A(Ink.Rubric, waiting ? 1f : 0.85f * e);
+                }
             }
             for (int i = 0; i < 3; i++)
             {
@@ -504,11 +529,12 @@ namespace Ochrebound.Game.Menu
                 actionLit[i] = Mathf.MoveTowards(actionLit[i], chosen ? 1f : 0f, dt * 5f);
                 float e = MenuUi.Ease(actionLit[i]);
                 actions[i].color = Color.Lerp(Ink.Brown, Ink.Rubric, e);
+                if (actionMarks[i] != null) actionMarks[i].color = actions[i].color;
                 ((RectTransform)actionRules[i].transform).sizeDelta = new Vector2(actionW[i] * e, 8f);
                 actionRules[i].uvRect = new Rect(0, 0, Mathf.Max(0.001f, e), 1);
             }
             bool onTabs = !Listening && !nav.Asking && nav.Zone == Ochrebound.Core.Ui.FocusZone.Tabs;
-            for (int i = 0; i < 3; i++) tabs[i].color = i == tab ? Ink.Rubric : Ink.Brown;
+            TintTabs();
             // the leaf rule shows where the focus is: full under the names while they hold it, faint otherwise
             tabRule.color = Ink.A(Ink.Rubric, onTabs ? 0.85f : 0.35f);
             note.text = Listening

@@ -209,10 +209,16 @@ html:not([data-mobile]) #underdrawing::before {
   clip-path:polygon(0 50%,32% 0,100% 55%,64% 100%);
 }
 #title #foot-l a:active::after, #title #foot-l a.printed::after { opacity:1; }
+/* One travelling mark. The arch belongs to Wander, the swift to the other rows. */
 #marginal {
-  width:clamp(22px,calc(var(--step) * .46),48px); left:calc(-.84 * var(--step)); fill:var(--rubric);
-  top:calc(var(--list) + var(--step) * .27); pointer-events:none;
+  --side:clamp(22px,calc(var(--step) * .46),48px);
+  position:absolute; width:var(--side); height:var(--side); left:calc(-.84 * var(--step));
+  top:calc((100% - var(--side)) / 2); color:var(--rubric); fill:currentColor; pointer-events:none;
 }
+#wander.on #marginal > use, #wander:not(.on) #marginal .press-cut { display:none; }
+/* Center the arch on the capital W, above the center of its line box. */
+#wander.on #marginal { translate:0 max(-10.5px, -.074em); }
+#title.night #wander.on #marginal { color:var(--strike); }
 #note { top:calc(var(--list) + 4 * var(--step) + 12px); font-size:var(--small); color:var(--quiet); width:100%; }
 #foot-l {
   /* Reserve the chapter message, the 44px controls and the air between

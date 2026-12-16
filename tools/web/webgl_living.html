@@ -164,7 +164,7 @@
   #leaves, #acts, #foot { display: flex; gap: min(4vw, 5vh); align-items: center; }
   #leaves { justify-content: center; gap: min(2.5vw, 3vh); margin-bottom: var(--gap); }
   #leaves .on { color: var(--rubric); }
-  #leaves:not(.focus) .on:not(:focus-visible)::after { opacity: 0; }
+  #leaves:not(.focus) .on::after { opacity: 0; }
   #machine, #lnote { font-style: italic; line-height: 1.2; color: var(--walnut); text-wrap: pretty; }
   #machine { text-align: center; }
   #rows { display: flex; flex: 1 0 auto; flex-direction: column; justify-content: center; }
@@ -174,9 +174,31 @@
   .row.static { cursor: default; }
   .row .v { font-style: italic; color: var(--walnut); padding-right: calc(var(--body) * 1.6); white-space: nowrap; }
   .row .v button { position: absolute; right: 0; width: calc(var(--body) * 1.6); height: 100%; top: 0; opacity: 0; font-size: var(--label); }
-  .row .v button:focus-visible { outline: none; text-decoration: underline; }
-  .row.on .v button, .row .v button:focus-visible { opacity: 1; }
-  .row.on, .row.on .v, .row:focus-within .v { color: var(--rubric); }
+  /* The changing key value stays in its own text node. Only the adjacent action changes. */
+  #leaves [data-leaf="0"] { --action-cut: url("marks/ob-performance.svg"); }
+  #leaves [data-leaf="1"] { --action-cut: url("marks/ob-display-sound.svg"); }
+  #leaves [data-leaf="2"] { --action-cut: url("marks/ob-controls.svg"); }
+  #acts [data-act="0"] { --action-cut: url("marks/ob-apply.svg"); }
+  #acts [data-act="1"] { --action-cut: url("marks/ob-discard.svg"); }
+  #rows button { --action-cut: url("marks/ob-change-value.svg"); }
+  #rows.controls-leaf button { --action-cut: url("marks/ob-rebind-key.svg"); }
+  #rows.controls-leaf .reset-row button { --action-cut: url("marks/ob-restore-defaults.svg"); }
+  #rows.controls-leaf .listening button { --action-cut: url("marks/ob-keyboard.svg"); }
+  #skip { --action-cut: url("marks/ob-folio-next.svg"); }
+  #mg-share { --action-cut: url("marks/ob-share-link.svg"); }
+  #rows button::before {
+    content: ""; display: block; margin: auto; width: 1.16em; height: 1.16em; background-color: currentColor;
+  }
+  :is(#leaves button, #acts [data-act="0"], #acts [data-act="1"], #rows button, #mg-share, #skip)::before {
+    -webkit-mask: var(--action-cut) center / contain no-repeat;
+    mask: var(--action-cut) center / contain no-repeat;
+    pointer-events: none;
+  }
+  .row .v button:focus-visible { outline: none; }
+  .row.on .v:has(button:focus-visible) .vt { text-decoration: underline; text-underline-offset: .16em; }
+  /* The same selection answers Enter, even after the pointer takes over. */
+  .row.on .v button { opacity: 1; }
+  .row.on, .row.on .v { color: var(--rubric); }
   .row.on::before { content: ""; position: absolute; left: calc(-1 * var(--inset)); width: 2px; height: 1em; background: var(--rubric); }
   #lnote { min-height: 2.4em; }
   #foot { justify-content: space-between; padding: 1vh 0; }
@@ -516,20 +538,22 @@
     <div id="thread" role="progressbar" aria-label="Opening the Old Quarter" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i></i></div>
     <p id="creed"><span>The Old Quarter</span><i aria-hidden="true"></i><span id="hour"></span></p>
     <p id="epigraph">To the world, for the world.</p>
-    <svg id="marginal" aria-hidden="true" focusable="false" viewBox="0 0 64 64">
-      <defs>
-        <!-- A section through the aqueduct. The binding passes through the stones. -->
-        <g id="underprint">
-          <path opacity=".22" d="M6 51L74 63L182 67L266 46L224 61L143 75L76 70Z"/>
-          <path d="M12 64Q31 79 81 78L131 81L174 76L196 77Q265 75 291 47Q266 78 198 78L172 81L150 80L104 84L67 80Q30 80 12 64ZM52 83L83 86L73 86Z"/>
-          <path opacity=".52" transform="translate(205 -46) rotate(11 48 67) scale(1.7)" d="M12 67Q37 43 64 69L61 69Q40 48 15 69ZM18 59L9 55L17 44L22 56ZM24 55L20 42L34 35L33 51ZM35 50L37 35L54 38L48 53ZM51 54L57 39L70 51L59 59ZM62 61L73 54L81 64L66 66Z"/>
-          <path d="M-3 57L32 61L7 55ZM24 50L47 63L40 51ZM267 34L287 8L285 15ZM290 42L314 29L297 42Z"/>
-        </g>
-      </defs>
-      <path id="kiln" d="M1 7C17 9 26 14 35 23Q42 18 46 24L57 26L46 30C47 41 56 46 63 52Q42 49 32 37L17 47L22 38L6 41L23 31Q16 18 1 7Z"/>
-    </svg>
     <nav id="menu" aria-label="Main menu" inert>
       <button class="word" id="wander" type="button"><span class="w">Wander</span>
+        <svg id="marginal" aria-hidden="true" focusable="false" viewBox="0 0 24 24">
+          <defs>
+            <!-- A section through the aqueduct. The binding passes through the stones. -->
+            <g id="underprint">
+              <path opacity=".22" d="M6 51L74 63L182 67L266 46L224 61L143 75L76 70Z"/>
+              <path d="M12 64Q31 79 81 78L131 81L174 76L196 77Q265 75 291 47Q266 78 198 78L172 81L150 80L104 84L67 80Q30 80 12 64ZM52 83L83 86L73 86Z"/>
+              <path opacity=".52" transform="translate(205 -46) rotate(11 48 67) scale(1.7)" d="M12 67Q37 43 64 69L61 69Q40 48 15 69ZM18 59L9 55L17 44L22 56ZM24 55L20 42L34 35L33 51ZM35 50L37 35L54 38L48 53ZM51 54L57 39L70 51L59 59ZM62 61L73 54L81 64L66 66Z"/>
+              <path d="M-3 57L32 61L7 55ZM24 50L47 63L40 51ZM267 34L287 8L285 15ZM290 42L314 29L297 42Z"/>
+            </g>
+            <path id="kiln" d="M1 7C17 9 26 14 35 23Q42 18 46 24L57 26L46 30C47 41 56 46 63 52Q42 49 32 37L17 47L22 38L6 41L23 31Q16 18 1 7Z"/>
+          </defs>
+          <use href="#kiln" transform="scale(.375)"/>
+          <!--PRESSHOUSE_WANDER-->
+        </svg>
         <svg class="imprint" viewBox="0 0 148 66" aria-hidden="true" focusable="false">
           <path d="M0 40L19 38L29 41L48 33L55 35L74 27L83 28L110 19L93 27L117 27L137 21L116 29L82 31L75 30L55 39L49 38L31 46L21 42Z"/>
           <path class="second" d="M18 46L33 47L55 40L70 40L90 34L70 42L55 42L32 50ZM83 25L96 21L113 12L102 21Z"/>
@@ -2732,7 +2756,7 @@
         const vt = document.createElement("span"); vt.className = "vt"; vt.textContent = r[2]();
         v.appendChild(vt);
         if (r[3]) {
-          const n = document.createElement("button"); n.type = "button"; n.textContent = "→";
+          const n = document.createElement("button"); n.type = "button";
           n.setAttribute("aria-label", (kind === "control" ? "Rebind " : "Change ") + r[0]);
           n.addEventListener("click", (e) => { e.stopPropagation(); if (asking) return; rsel = i; zone = "rows"; if (kind) { r[3](1); refreshLedger(); } else change(1); });
           v.appendChild(n);
