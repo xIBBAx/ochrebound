@@ -248,7 +248,8 @@ html:not([data-mobile]) #underdrawing::before {
   --ochre-icon-rubric:var(--rubric);
 }
 #title.night #foot-l .press-cut { --ochre-icon-rubric:var(--strike); }
-#title.night #foot-l a.printed:not(:hover,:focus-visible) .press-cut { --ochre-icon-rubric:var(--rubric); }
+/* When the arches take the link colour, print the sun in the original ink. */
+#title #foot-l a:is(:hover,:focus-visible,:active,.printed) .press-cut { --ochre-icon-rubric:var(--sheet); }
 #foot-l .opening::before {
   content:""; margin-right:.58em; width:.53em; height:.67em; background:var(--rubric); clip-path:polygon(0 0,100% 50%,0 100%);
 }

@@ -124,6 +124,13 @@ async function check() {
       ]);
       assert.deepEqual(decoration, ['none', 'none', 'none', 'none'], 'Footer label or separator gained a line');
     }
+    const seal = page.locator('#foot-l [data-print="about"]');
+    await seal.hover();
+    const [arch, sun] = await seal.evaluate(el => [
+      getComputedStyle(el.querySelector('.press-cut path')).fill,
+      getComputedStyle(el.querySelector('.press-cut circle')).fill
+    ]);
+    assert.notEqual(arch, sun, 'The aqueduct and sun must keep distinct inks on hover');
     await page.locator('#sound').hover();
     await state('Hover');
     assert.equal(await page.evaluate(() => titleProof.hits.length), 0, 'Sound before first gesture');
