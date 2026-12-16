@@ -52,8 +52,33 @@ mergeInto(LibraryManager.library, {
   OchreSetFrameInterval: function (n) {
     n = Math.max(1, Math.min(30, n | 0));
     var had = window.ochreFrameInterval === n;
-    if (had && MainLoop.timingMode === 1 && MainLoop.timingValue === n) return;
+    var paced = n > 1 && n <= 8 && typeof MainLoop.currentFrameNumber === "number" &&
+      typeof MainLoop.runner === "function" && typeof MainLoop.requestAnimationFrame === "function";
+    if (had && MainLoop.timingMode === 1 && MainLoop.timingValue === n &&
+        (!paced || MainLoop.scheduler === MainLoop.ochreScheduler)) return;
     _emscripten_set_main_loop_timing(1, n);
+    if (paced) {
+      // Emscripten counts delivered callbacks. On a 144 Hz display with n=2,
+      // a skipped browser tick can otherwise turn a 14 ms draw into 28 ms.
+      // Credit only the ticks missing before the next draw. Keep Unity's
+      // runner, divisor and pause handling, with one rAF and no catch-up loop.
+      var runner = MainLoop.runner, last = -1;
+      function present(stamp) {
+        var hz = window.ochreHardware && window.ochreHardware.hz;
+        if (MainLoop.scheduler === schedule && !document.hidden && last >= 0 && hz > 0) {
+          var missed = Math.floor((stamp - last) * hz / 1000 + 0.12) - 1;
+          if (missed > 0) {
+            var count = MainLoop.currentFrameNumber;
+            var left = n - 1 - ((count % n + n) % n);
+            MainLoop.currentFrameNumber = count + Math.min(left, missed) | 0;
+          }
+        }
+        last = document.hidden ? -1 : stamp;
+        runner();
+      }
+      function schedule() { MainLoop.requestAnimationFrame(present); }
+      MainLoop.scheduler = MainLoop.ochreScheduler = schedule;
+    }
     if (had) window.ochreFrameIntervalRestored = (window.ochreFrameIntervalRestored | 0) + 1;
     window.ochreFrameInterval = n;
   },
