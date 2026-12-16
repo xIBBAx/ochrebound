@@ -36,13 +36,42 @@ function observe(mode) {
     if (this instanceof GainNode && node instanceof BiquadFilterNode) filters.set(this, node);
     return connect.call(this, node, ...rest);
   };
+  // The seven recorded contacts share one bank. Only measure the slice
+  // submitted to the audio graph, on both channels, at the decoded rate.
+  const bank = new WeakMap();
+  const decode = BaseAudioContext.prototype.decodeAudioData;
+  BaseAudioContext.prototype.decodeAudioData = function(...args) {
+    const result = decode.apply(this, args);
+    result.then(buffer => {
+      if (buffer.numberOfChannels !== 2 || Math.abs(buffer.duration - 4.51) > .001) return;
+      const levels = new Map();
+      for (const [at, seconds] of [[.04, 1.08], [1.20, .43], [1.72, 1.02], [2.82, .34],
+        [3.24, .72], [4.04, .215], [4.34, .089]]) {
+        let peak = 0;
+        for (let c = 0; c < 2; c++) {
+          const data = buffer.getChannelData(c);
+          const first = Math.round(at * buffer.sampleRate), count = Math.round(seconds * buffer.sampleRate);
+          for (const v of data.subarray(first, first + count)) peak = Math.max(peak, Math.abs(v));
+        }
+        levels.set(at, { seconds, peak });
+      }
+      bank.set(buffer, levels);
+    }, () => { log.decodeErrors++; });
+    return result;
+  };
+  log.decodeErrors = 0;
   AudioBufferSourceNode.prototype.start = function(...rest) {
-    const duration = this.buffer?.duration;
-    if ([.075, .32].some(s => Math.abs(s - duration) < .0005)) {
-      let peak = 0;
-      for (const v of this.buffer.getChannelData(0)) peak = Math.max(peak, Math.abs(v));
+    const buffer = this.buffer;
+    const recorded = bank.get(buffer);
+    if (recorded || [.075, .32].some(s => Math.abs(s - buffer?.duration) < .0005)) {
+      const duration = recorded ? rest[2] : buffer.duration;
+      const gain = gains.get(this);
+      const slice = recorded?.get(rest[1]);
+      let peak = slice?.peak || 0;
+      if (!recorded) for (const v of buffer.getChannelData(0)) peak = Math.max(peak, Math.abs(v));
       log.hits.push({ time: performance.now(), duration, rate: this.playbackRate.value,
-        db: 20 * Math.log10(peak * gains.get(this).gain.value), hz: filters.get(gains.get(this))?.frequency.value, context: this.context.state });
+        offset: rest[1], recorded: Boolean(recorded), lengthMatches: !recorded || slice?.seconds === duration,
+        db: 20 * Math.log10(peak * gain.gain.value), hz: filters.get(gain)?.frequency.value, context: this.context.state });
     }
     return start.apply(this, rest);
   };
@@ -147,6 +176,10 @@ async function check() {
     if (mode === 'mute' || mode === 'off') assert.equal(hits.length, 0);
     else {
       assert.ok(hits.filter(h => h.duration > .1).length >= 3);
+      assert.equal(result.decodeErrors, 0);
+      assert.ok(hits.every(h => h.recorded && h.lengthMatches), "unexpected cue or fallback");
+      for (const offset of [.04, 1.2, 1.72, 2.82, 4.34])
+        assert.ok(hits.some(h => h.offset === offset), "missing recorded cue " + offset);
       const taps = hits.filter(h => h.duration < .1);
       assert.ok(new Set(taps.map(h => h.rate)).size >= 4);
       assert.ok(new Set(taps.map(h => h.hz)).size >= 4);

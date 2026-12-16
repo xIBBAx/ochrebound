@@ -511,7 +511,7 @@ def main():
         if not f.is_file():
             return m.group(0)
         return f"{m.group(1)}{rel}?v={hashlib.sha256(f.read_bytes()).hexdigest()[:10]}"
-    html = re.sub(r'(["(=])((?:menu|vendor|film|music)/[A-Za-z0-9_./-]+\.(?:webp|png|jpg|svg|woff2|js|mjs|m4a|mp4))(?![?\w])', version, html)
+    html = re.sub(r'(["(=])((?:menu|vendor|film|music)/[A-Za-z0-9_./-]+\.(?:webp|png|jpg|svg|woff2|js|mjs|m4a|mp4|ogg))(?![?\w])', version, html)
     beacon = ""
     if a.analytics_token:
         beacon = ('<script defer src="https://static.cloudflareinsights.com/beacon.min.js" '

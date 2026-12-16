@@ -10,6 +10,7 @@
     const tier = activeTier();
     const light = window.ochreFolio.tint(opt);
     pane.calm = calmNow() || tier === 0;
+    if (pane.calm) liftPrint();
     title.classList.toggle("quiet", pane.calm);
     title.classList.toggle("cool", tier === 1);
     $("hour").textContent = opt.hour_clock ? "Local time" :
@@ -79,6 +80,38 @@
   window.addEventListener("resize", composeTitle, { passive:true });
   composeTitle();
 
+  // The drawing is complete at first paint. A short moving print can occupy
+  // the same sheet during the download, with no say in when the street opens.
+  let printFilm;
+  function liftPrint() {
+    if (!printFilm) return;
+    const film = printFilm;
+    printFilm = null;
+    film.onplaying = film.onerror = null;
+    film.pause();
+    film.remove();
+    film.removeAttribute("src");
+    film.load();
+  }
+  function printWhileLoading() {
+    const net = navigator.connection;
+    if (document.hidden || calmNow() || activeTier() < 2 || (net &&
+        (net.saveData || ["slow-2g", "2g", "3g"].includes(net.effectiveType)))) return;
+    const film = document.createElement("video");
+    if (!film.canPlayType('video/mp4; codecs="avc1.64001f"')) return;
+    printFilm = film;
+    film.muted = film.playsInline = film.disablePictureInPicture = true;
+    film.disableRemotePlayback = true;
+    film.onerror = liftPrint;
+    film.onplaying = () => {
+      if (title.classList.contains("light") || calmNow()) return liftPrint();
+      film.classList.add("developed");
+    };
+    $("underdrawing").append(film);
+    film.src = title.classList.contains("night") ? "menu/print-night.mp4" : "menu/print-day.mp4";
+    film.play().catch(liftPrint);
+  }
+  document.addEventListener("visibilitychange", () => { if (document.hidden) liftPrint(); });
   let starting = false;
   async function startTitle() {
     if (starting || busy || leaving || deviceInfo.isMobile) return;
@@ -91,11 +124,13 @@
       prefetch();
       // Prepare the short sounds under the paper. No playback or resume until a gesture.
       prepareWood();
+      printWhileLoading();
       await bootGame(true);
       await nextFrames();
       loadAt(1, 250);
       push(opt);
       titleSettings();
+      if (printFilm) printFilm.pause();
       title.classList.add("light");
       // The first visible draw can precede deferred URP attachments. After applying
       // the selected settings, require three complete street renders (a fourth
@@ -116,6 +151,7 @@
       // An early press must never contend with the first-light compositor.
       // A hidden tab will settle its animations on resume.
       await Promise.all($("underdrawing").getAnimations().map(a => a.finished.catch(() => {})));
+      liftPrint();
       title.classList.add("ready");
       touchTitle();
       title.setAttribute("aria-busy", "false");
@@ -123,6 +159,7 @@
       mark("menu-ready");
       padStart();
     } catch (e) {
+      liftPrint();
       if (!$("lost").hidden) return;
       $("l-title").textContent = "THE STREET COULD NOT OPEN";
       $("l-say").textContent = "Check the connection and reload to try again.";
@@ -212,8 +249,37 @@
     touchTitle(); unlockWood();
   }, true);
 
-  // Short, rounded attacks. A damped wooden body and a trace of paper, normalised once per context.
-  let wood, stamp, tap, pointed, touchedWood = false;
+  // Original Presshouse session, one stereo bank. Offsets and lengths in
+  // seconds, then the peak in dB relative to full scale, before Master.
+  const impressions = {
+    wander:  [.040, 1.080, -14],
+    chapter: [1.20, .430, -14],
+    sound:   [1.72, 1.02, -14],
+    opts:    [2.82, .340, -14],
+    opening: [3.24, .720, -14],
+    leaf:    [4.04, .215, -14],
+    brush:   [4.34, .089, -16]
+  };
+  // The browser may resample the bank. Measure once at the actual rate,
+  // well before the first action. Reject an empty or incomplete download.
+  function prepareImpressions(buffer) {
+    if (buffer.numberOfChannels !== 2 || buffer.duration < 4.43) return;
+    const levels = {};
+    const channels = [buffer.getChannelData(0), buffer.getChannelData(1)];
+    for (const [name, [offset, length, db]] of Object.entries(impressions)) {
+      const first = Math.round(offset * buffer.sampleRate);
+      const end = first + Math.round(length * buffer.sampleRate);
+      let peak = 0;
+      for (const samples of channels)
+        for (let i = first; i < end; i++) peak = Math.max(peak, Math.abs(samples[i]));
+      if (!(peak > .1 && peak <= 1)) return;
+      levels[name] = Math.pow(10, db / 20) / peak;
+    }
+    recording = { buffer, levels };
+  }
+  const voices = new Set();
+  let wood, woodMix, recording, stamp, tap, pointed, touchedWood = false, brushed = -1;
+  // Keep a quiet contact available offline or while a slow decoder is busy.
   function contact(ctx, confirm) {
     const sr = ctx.sampleRate, n = Math.ceil(sr * (confirm ? .32 : .075));
     const buffer = ctx.createBuffer(1, n, sr), data = buffer.getChannelData(0);
@@ -238,7 +304,14 @@
     if (!wood) {
       try {
         wood = new AC();
+        woodMix = wood.createGain();
+        woodMix.connect(wood.destination);
         tap = contact(wood, false); stamp = contact(wood, true);
+        fetch("menu/impressions.ogg").then(r => {
+          if (!r.ok) throw new Error("Menu recording unavailable");
+          return r.arrayBuffer();
+        }).then(bytes => wood.decodeAudioData(bytes)).then(prepareImpressions)
+          .catch(() => { /* Use the contact buffers. Never replay a late click. */ });
       } catch (e) {
         wood = null;
         console.warn("Ochrebound: sound is unavailable", e);
@@ -253,24 +326,114 @@
     touchedWood = true;
     if (wood.state === "suspended") wood.resume().catch(() => { /* Wait for another user gesture. */ });
   }
-  function strike(confirm) {
-    if (opt.master <= 0 || opt.soundtrack === 2 || document.hidden) return;
-    if (!touchedWood || !wood || (!confirm && wood.state === "suspended")) return;
-    const hit = wood.createBufferSource(), level = wood.createGain();
-    hit.buffer = confirm ? stamp : tap;
-    hit.playbackRate.value = .97 + Math.random() * .06;
-    level.gain.value = Math.pow(10, (confirm ? -14 : -16) / 20) * Math.min(1, opt.master);
-    const body = wood.createBiquadFilter();
-    body.type = "lowpass";
-    body.frequency.value = (confirm ? 1750 : 2550) + Math.random() * 360;
-    body.Q.value = -3;
-    hit.connect(level); level.connect(body); body.connect(wood.destination);
-    hit.onended = () => { hit.disconnect(); level.disconnect(); body.disconnect(); };
-    hit.start();
+  function setContactLevel() {
+    if (!woodMix) return;
+    const volume = opt.soundtrack === 2 || document.hidden ? 0 : Math.max(0, Math.min(1, opt.master));
+    woodMix.gain.value = volume;
+    if (!volume) for (const voice of voices) voice.stop();
   }
+  document.addEventListener("visibilitychange", setContactLevel);
+  function strike(name) {
+    if (opt.master <= 0 || opt.soundtrack === 2 || document.hidden) return;
+    const hover = name === "brush";
+    if (!touchedWood || !wood || (hover && wood.state !== "running")) return;
+    const now = wood.currentTime;
+    if (hover && now - brushed < .085) return;
+    brushed = now;
+    setContactLevel();
+    if (voices.size >= 3) {
+      const oldest = voices.values().next().value;
+      oldest.stop();
+      voices.delete(oldest);
+    }
+    const hit = wood.createBufferSource(), level = wood.createGain();
+    const [offset, length, db] = impressions[name];
+    hit.buffer = recording ? recording.buffer : (hover ? tap : stamp);
+    // Keep the old brush response and leave the pitched Folio chord in tune.
+    const spread = hover ? .03 : .017;
+    hit.playbackRate.value = name === "sound" ? 1 : 1 + (Math.random() * 2 - 1) * spread;
+    level.gain.value = recording ? recording.levels[name] : Math.pow(10, db / 20);
+    hit.connect(level);
+    let body;
+    if (hover || !recording) {
+      body = wood.createBiquadFilter();
+      body.type = "lowpass";
+      body.frequency.value = (hover ? 2550 : 1750) + Math.random() * 360;
+      body.Q.value = -3;
+      level.connect(body); body.connect(woodMix);
+    } else level.connect(woodMix);
+    voices.add(hit);
+    hit.onended = () => {
+      voices.delete(hit); hit.disconnect(); level.disconnect();
+      if (body) body.disconnect();
+    };
+    if (recording) hit.start(0, offset, length);
+    else hit.start();
+  }
+  // One small printing gesture per material. Prepare the paths and curves
+  // once, off the click path. No layout reads or per-frame callbacks.
+  const cuts = new Map();
+  const motions = {
+    wander:  ["scale(.12,.65)", "scale(1.04,1.08)", "translate(5px,1px) scale(1,.8)"],
+    chapter: ["scale(1.18,.65)", "scale(.92,1.1)", "scale(1,.93)"],
+    sound:   ["scale(.9,.65) rotate(28deg)", "rotate(-5deg)", "translate(3px,-3px) rotate(10deg)"],
+    opts:    ["translate(6px,-5px) rotate(16deg)", "rotate(-8deg)", "rotate(-4deg)"],
+    opening: ["translate(-6px,5px) rotate(5deg)", "translate(6px,-3px)", "translate(32px,-17px) rotate(-12deg)"]
+  };
+  for (const svg of title.querySelectorAll(".imprint")) {
+    const button = svg.parentElement;
+    const poses = motions[button.id];
+    const ms = button.id === "wander" ? 430 : button.id === "chapter" ? 470 : 285;
+    const tracks = Array.from(svg.children, (shape, i) => {
+      const [from, middle, to] = i === 2 && button.id !== "sound"
+        ? ["translate(-10px,9px) scale(.7)", "translate(0,0)", "translate(12px,7px)"]
+        : poses;
+      return new Animation(new KeyframeEffect(shape, [
+        { transform:from, opacity:.72, easing:"cubic-bezier(.12,.75,.21,1)" },
+        { transform:middle, opacity:1, offset:.23, easing:"ease-out" },
+        { transform:to, opacity:0 }
+      ], {duration:ms, delay:button.id === "sound" ? 32 * i : i === 1 ? 41 : 0}));
+    });
+    const thread = button.querySelector(".binding");
+    if (thread) tracks.push(new Animation(new KeyframeEffect(thread, [
+      { transform:"scaleX(.12)", opacity:.58, easing:"cubic-bezier(.16,.8,.32,1)" },
+      { transform:"scaleX(1)", opacity:.95, offset:.27 },
+      { transform:"scaleX(1)", opacity:0 }
+    ], ms)));
+    const still = new Animation(new KeyframeEffect(svg.firstElementChild, [{opacity:1}, {opacity:1}], 170));
+    cuts.set(button, { tracks, still });
+  }
+  let lastLink, dry;
+  function impress(button) {
+    const cut = cuts.get(button);
+    if (!cut) {
+      if (lastLink) lastLink.classList.remove("printed");
+      lastLink = button;
+      button.classList.add("printed");
+      clearTimeout(dry);
+      dry = setTimeout(() => button.classList.remove("printed"), 210);
+      return;
+    }
+    cut.still.cancel();
+    for (const track of cut.tracks) {
+      track.cancel();
+      if (!pane.calm) track.play();
+    }
+    if (pane.calm) cut.still.play();
+  }
+  // One activation path for pointer, keyboard and controller. Play before
+  // opening a sheet, so the first contact lands on the selected word.
+  title.addEventListener("click", e => {
+    const button = e.target.closest("#menu button, #foot-l button, #foot-l a");
+    if (!button || busy || page !== "title" || !pane.active || !title.classList.contains("ready")) return;
+    const name = button.id || "leaf";
+    unlockWood();
+    strike(name);
+    impress(button);
+  }, true);
   function hoverStrike(target) {
     if (busy || page !== "title" || pointed === target) return;
-    pointed = target; pane.intent = 1; touchTitle(); strike(false);
+    pointed = target; pane.intent = 1; touchTitle(); strike("brush");
   }
   for (const target of lists.title()) {
     target.addEventListener("pointerenter", e => {

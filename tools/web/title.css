@@ -35,6 +35,12 @@ html:not([data-mobile]) #underdrawing::before {
   background:center/cover no-repeat url(menu/folio-sketch.webp);
 }
 #title.night #underdrawing::before { filter:grayscale(1) invert(1); mix-blend-mode:screen; opacity:.44; }
+#underdrawing video {
+  position:absolute; inset:0; width:100%; height:100%; object-fit:cover;
+  opacity:0; transition:opacity 360ms ease-out;
+}
+#underdrawing video.developed { opacity:1; }
+#title.light #underdrawing video.developed { opacity:0; transition-duration:320ms; }
 #underdrawing::after {
   content:""; position:absolute; top:0; bottom:0; left:99.98%; width:26%;
   background:linear-gradient(to right,var(--ground),rgba(var(--wash),0));
@@ -159,6 +165,31 @@ html:not([data-mobile]) #underdrawing::before {
 #title #menu .word:focus-visible .w::after { height:4px; }
 #title:not(.quiet) #menu .w { transition:transform 320ms var(--settle),color 160ms linear; }
 #title:not(.quiet) #menu .w::after { transition:transform 320ms var(--settle); }
+/* An impression belongs to the type that made it. Its box never moves
+   the type, adds a hit target or changes the camera's compositor layer. */
+#title .imprint {
+  position:absolute; left:calc(100% + .58em); top:50%; margin-top:calc(-.5 * var(--step));
+  width:auto; height:var(--step); overflow:visible; pointer-events:none;
+  color:var(--rubric); fill:currentColor;
+}
+#title .imprint > * { opacity:0; transform-origin:0 50%; }
+#title .binding {
+  position:absolute; top:calc(50% - .69em); left:-.42em;
+  width:calc(100% + 1.12em); height:1.46em; fill:var(--rubric);
+  transform-origin:100% 50%; opacity:0; pointer-events:none;
+}
+#title #sound .imprint > * { transform-origin:9% 82%; }
+#title .imprint .second { fill:var(--sheet); }
+#title #wander .imprint { left:calc(100% + .36em); }
+#title :is(#chapter,#opts) .imprint { height:calc(.80 * var(--step)); margin-top:calc(-.40 * var(--step)); }
+#title :is(#chapter,#opts) .imprint > * { transform-origin:center; }
+#title #opening .imprint { top:auto; bottom:80%; left:32%; height:2.5em; }
+#title #foot-l a::after {
+  position:absolute; content:""; bottom:10%; left:1.55em; right:0; height:3px;
+  pointer-events:none; opacity:0; background:var(--rubric);
+  clip-path:polygon(0 50%,32% 0,100% 55%,64% 100%);
+}
+#title #foot-l a:active::after, #title #foot-l a.printed::after { opacity:1; }
 #marginal {
   width:clamp(22px,calc(var(--step) * .46),48px); left:calc(-.84 * var(--step)); fill:var(--rubric);
   top:calc(var(--list) + var(--step) * .27); pointer-events:none;
