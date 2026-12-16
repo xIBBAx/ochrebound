@@ -431,7 +431,7 @@
     const still = new Animation(new KeyframeEffect(svg.firstElementChild, [{opacity:1}, {opacity:1}], 170));
     cuts.set(button, { tracks, still });
   }
-  let lastLink, dry;
+  let lastLink, dry, entryPrint;
   function impress(button) {
     const cut = cuts.get(button);
     if (!cut) {
@@ -445,7 +445,14 @@
     cut.still.cancel();
     for (const track of cut.tracks) {
       track.cancel();
-      if (!pane.calm) track.play();
+      if (pane.calm) continue;
+      track.play();
+      // Keep the impression and the street on one clock, even after tab suspension.
+      if (button === lead) {
+        track.pause();
+        track.currentTime = 0;
+        entryPrint = cut.tracks;
+      }
     }
     if (pane.calm) cut.still.play();
   }
@@ -483,6 +490,19 @@
   // Unity advances the ink, the cover crop and the street together. These are all compositor
   // properties. The normal 16:9 canvas never scales. Wider/taller windows shed only the crop.
   const paper = $("scrim"), words = $("words"), foot = $("foot-l"), air = $("air");
+  // The five drifting flecks belong to the daylight plate. Sample them during
+  // the existing Unity pose, so they never request a separate 4K composite.
+  const motes = Array.from(air.children, (el, i) => new Animation(new KeyframeEffect(el, [
+    { opacity:0, transform:"translate3d(0,8px,0)", easing:"ease-in-out" },
+    { opacity:.50, offset:.13, easing:"ease-in-out" },
+    { opacity:0, transform:"translate3d(16px,-24px,0)", offset:.38 },
+    { opacity:0, transform:"translate3d(16px,-24px,0)" }
+  ], {duration:18000, iterations:Infinity, delay:-1000 * [4,12,8,14,2][i]})));
+  let lastPose = 0, moteTime = 0;
+  function floatMotes(time) {
+    if (title.classList.contains("night") || title.classList.contains("cool")) return;
+    for (const mote of motes) mote.currentTime = time;
+  }
   let resolveEntry;
   function easeEntry(t) {
     if (t <= 0) return 0;
@@ -503,11 +523,24 @@
   }
   function drawJamb(offset, rise, beat) {
     pane.beat = beat;
-    if (busy || pane.calm) return;
+    if (busy || pane.calm || pane.asleep) return;
+    const now = performance.now();
+    moteTime += Math.min(1000 / 30, now - lastPose);
+    lastPose = now;
+    floatMotes(moteTime);
     placeJamb(-1.22 * (offset + .158) * innerWidth, .61 * rise * innerHeight);
   }
   function drawEntry(seconds, offset, rise) {
     if (!resolveEntry) return;
+    if (entryPrint) {
+      const done = seconds >= .5;
+      for (const track of entryPrint) {
+        if (done) track.cancel();
+        else track.currentTime = seconds * 1000;
+      }
+      if (done) entryPrint = null;
+    }
+    if (!pane.calm && seconds < .26) floatMotes(moteTime + seconds * 1000);
     const muted = 1 - easeEntry(seconds / .26);
     if (seconds < .31) for (const node of supporting) node.style.opacity = muted;
     lead.style.opacity = marginal.style.opacity = 1 - easeEntry((seconds - .16) / .26);

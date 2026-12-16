@@ -10,6 +10,10 @@
 html:not([data-mobile]), html:not([data-mobile]) body { background:#efe4d1; }
 html[data-indigo], html[data-indigo] body { background:#101522; }
 html:has(#title[hidden]) body { background:var(--night); }
+/* The fixed stall cover sizes itself from the viewport. Its moving runner,
+   shadow and track must not cause a layout pass through the street. */
+#pause { contain:strict; isolation:isolate; }
+#pause .run { contain:layout style; }
 #title {
   --ground:#f3e9d8; --cut:#f3e9dc; --sheet:#2a1b12; --quiet:#39251a; --rubric:#9a3b22;
   --accent:var(--sheet); --wash:243,233,216; --stone:#694329;
@@ -97,17 +101,12 @@ html:not([data-mobile]) #underdrawing::before {
 #title.night #jamb { opacity:.42; }
 #air { left:41%; top:17%; width:27%; height:48%; }
 #air i { position:absolute; width:2px; height:2px; background:var(--ground); opacity:0; }
-#title.ready:not(.night):not(.quiet):not(.cool) #air i { animation:mote 18s ease-in-out var(--when) infinite; }
-#air i:nth-child(1) { top:65%; left:14%; --when:-4s; }
-#air i:nth-child(2) { top:58%; left:22%; --when:-12s; }
-#air i:nth-child(3) { top:44%; left:4%; --when:-8s; }
-#air i:nth-child(4) { top:72%; left:33%; --when:-14s; }
-#air i:nth-child(5) { top:36%; left:29%; --when:-2s; }
-@keyframes mote {
-  0% { opacity:0; transform:translate3d(0,8px,0); }
-  13% { opacity:.50; }
-  38%,100% { opacity:0; transform:translate3d(16px,-24px,0); }
-}
+#title:is(:not(.ready),.night,.quiet,.cool) #air { visibility:hidden; }
+#air i:nth-child(1) { top:65%; left:14%; }
+#air i:nth-child(2) { top:58%; left:22%; }
+#air i:nth-child(3) { top:44%; left:4%; }
+#air i:nth-child(4) { top:72%; left:33%; }
+#air i:nth-child(5) { top:36%; left:29%; }
 #game.framed canvas { transform:scale(var(--fill,1)); transform-origin:50% 50%; }
 #words, #foot-l { position:absolute; left:var(--left); width:var(--measure); transition:opacity 260ms var(--lift); }
 #words { inset-block:0; pointer-events:none; }
@@ -258,6 +257,9 @@ html:not([data-mobile]) #underdrawing::before {
 #title.light:not([hidden]) :is(#jamb,#marginal,#nib) { will-change:transform; }
 #title.light:not([hidden]) #menu .word.on .w { will-change:transform; }
 #title.departing :is(#words,#foot-l,#menu) { pointer-events:none; transition:none; }
+/* Making the menu inert releases :hover. Keep the pressed type in its register. */
+#title.departing:not(.quiet) #menu #wander.on .w { transform:translate3d(5px,0,0) scaleX(1.014); }
+#title.departing #menu #wander .w, #title.departing #menu #wander .w::after { transition:none; }
 #title.departing #nib { opacity:0; }
 #title.light:not([hidden]) :is(#scrim,#printer,#mark,#thread,#creed,#epigraph,#menu .word,#foot-l) { will-change:opacity; }
 #title.quiet *, #title.quiet *::before, #title.quiet *::after { animation:none; transition:none; }
