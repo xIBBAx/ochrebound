@@ -105,7 +105,8 @@
   [data-print="edit"] { --cut: 66.66667% 100%; }
   :is([data-print="github"], [data-print="link"], [data-print="return"], [data-print="frame"],
       [data-print="gauge"], [data-print="display"], [data-print="pad"], [data-print="check"])::before {
-    -webkit-mask-image: url("menu/presslinks.svg"); mask-image: url("menu/presslinks.svg");
+    --press-links: url("menu/presslinks.svg");
+    -webkit-mask-image: var(--press-links); mask-image: var(--press-links);
     -webkit-mask-size: 400% 200%; mask-size: 400% 200%;
   }
   [data-print="link"] { --cut: 33.33333% 0%; }
@@ -180,7 +181,8 @@
   #lnote { min-height: 2.4em; }
   #foot { justify-content: space-between; padding: 1vh 0; }
   #acts { gap: min(2vw, 3vh); }
-  #now { color: var(--walnut); }
+  /* Reserve room for Unsaved changes so the deferred save never shifts the footer. */
+  #now { min-inline-size: 9em; text-align: end; color: var(--walnut); }
   @media (max-height: 650px) {
     #ledger .sheet { height: 96dvh; }
     .sheet-scroll { padding: var(--inset) 6vh; gap: var(--gap); }
@@ -286,13 +288,31 @@
   [data-calm] .run .stones, [data-calm] .run .vault { transform: none !important; }
   [data-calm] .run .arch, [data-calm] .run .dust, [data-calm] .run .wind, [data-calm] .tks, [data-calm] .tpw { visibility: hidden; }
   [data-calm] .titan { transform: translate3d(-50%, 0, 0) !important; }
-  /* the genuine pause (3 Dec 2026, owner: "trigger Ishia loader on every real wait"): Ishia on a soft vellum glow in the
-     middle of the game, only while the page really stalls (the script's dead-man's switch), never on a hidden tab */
-  #pause { position: fixed; inset: 0; z-index: 7; display: grid; place-content: center; justify-items: center; pointer-events: none; opacity: 0;
-           background: radial-gradient(34% 40% at 50% 52%, rgba(246,232,206,.66), rgba(246,232,206,0) 74%); }
+  /* Only the small area behind Ishia takes ink. Keep the full hit guard
+     without painting a screen-sized gradient on a 4K compositor layer. */
+  #pause {
+    position:fixed; inset:0; z-index:7; display:grid; place-content:center; justify-items:center;
+    pointer-events:none; opacity:0; --ink-bed:246,232,206;
+  }
+  #pause::before {
+    content:""; position:absolute; z-index:-1; left:50%; top:52%; transform:translate(-50%,-50%);
+    width:min(720px,74vw); height:min(440px,64vh);
+    background:radial-gradient(ellipse closest-side,rgba(var(--ink-bed),.74),rgba(var(--ink-bed),0));
+  }
+  #title.night ~ #pause { --ink-bed:16,21,34; }
+  #title.night ~ #pause .titan { opacity:.04; }
+  @media (min-height:1080px) {
+    #pause .run { scale:1.25; }
+    #pause #pline { margin-top:24px; }
+  }
+  @media (min-height:1600px) {
+    #pause .run { scale:2; }
+    #pause #pline { margin-top:52px; }
+  }
   #pause.block { pointer-events: auto; cursor: progress; }
   #pause .titan { position: absolute; top: calc(50% - 118px); bottom: auto; opacity: .07; }
   #pline:not(:empty) { background: var(--paper); }
+  #title.night ~ #pause #pline:not(:empty) { color:#fef3da; background:#101522; }
   #pause .run { position: relative; margin-top: 40px; }
   #pause .run::after { content: ""; position: absolute; left: -60px; right: -60px; bottom: 0; height: 1px; background: rgba(80,48,14,.22); }
   /* Keep the same track position when the network status appears or clears. */
@@ -327,13 +347,25 @@
   #glines em:nth-child(2) { animation-delay: 2.6s; } #glines em:nth-child(3) { animation-delay: 5.2s; }
   @keyframes gline { 0% { opacity: 0; } 6% { opacity: 1; } 27% { opacity: 1; } 32% { opacity: 0; } 100% { opacity: 0; } }
   [data-calm] #glines em { opacity: 0 !important; } [data-calm] #glines em:first-child { opacity: 1 !important; }
-  /* Frame 0: before the title's drawing and type are ready (a cold visit), her silhouette running on a fine ink horizon,
-     on the vellum; shown only after 400 ms (a warm reload never sees it), held 300 ms at least once shown (it never blinks) */
-  #f0 { position: fixed; inset: 0; z-index: 9; display: grid; place-content: center; justify-items: center; pointer-events: none;
-        background: var(--paper); opacity: 0; visibility: hidden; transition: opacity 320ms var(--ease), visibility 0s 320ms; }
-  #f0.on { opacity: 1; visibility: visible; transition: opacity 320ms var(--ease); }
-  #f0 .run::before { content: ""; position: absolute; left: -62px; right: -62px; bottom: 1px; height: 2px;
-                     background: var(--horizon) center / 100% 100% no-repeat; opacity: .7; }
+  /* The last span of the bridge is drawn on the print itself. Match the
+     cover crop of the 16:9 plate, even on a tall or ultrawide screen. */
+  #f0 {
+    position:fixed; z-index:4; pointer-events:none; opacity:0; visibility:hidden;
+    top:calc(50vh + max(9.1vh,5.12vw) - 56px); height:56px;
+    transform:scale(var(--print-scale,1)); transform-origin:left bottom;
+    transition:opacity 220ms ease-out,visibility 0s 220ms;
+  }
+  #f0.on { opacity:1; visibility:visible; transition:none; }
+  #f0::before {
+    content:""; position:absolute; left:-44px; right:-42px; bottom:1px; height:2px;
+    background:var(--horizon) center / 100% 100% no-repeat; opacity:.7;
+  }
+  #f0 .run {
+    transform:translate3d(calc(var(--span,0px) * var(--progress,0)),0,0);
+    transition:transform 520ms var(--ease);
+  }
+  #f0:has(~ #title.night), #title.night ~ #pause .run { filter:invert(1) hue-rotate(180deg) sepia(.32); }
+  #f0[data-calm] .run { transform:none; transition:none; }
   /* the ink mark (owner, 29 Nov 2026): a 26 px tapered brush ring with a terracotta dot turning slowly, bottom right, on a
      faint vellum halo so it reads over bright sky and dark roofs alike; it appears only when the visitor would otherwise
      wait (a stall of the game's frames, or a utility action still running, past 400 ms) and stays 300 ms at least */
@@ -441,7 +473,7 @@
   </article>
 </div>
 <noscript><main class="ns"><h1>Ochrebound</h1><p>A painted 2.5D exploration game (Wander open now, story chapters in production). Play in a desktop browser with a keyboard or a controller. Two orphans, Ishia and Kai, live in the Old Quarter of the Ochre Basin, under the giants who keep their city. Choose Wander to explore the Old Quarter by day and by night, or Sound Folio to hear the score. The game needs JavaScript and WebGL 2.</p><p><a href="https://ibrahimsultan.com/ochrebound" data-print="about">About the game</a> · <a href="https://github.com/xIBBAx/ochrebound" data-print="github">Source on GitHub</a> · <a href="https://docs.ochrebound.ibrahimsultan.com/" data-print="guide">Field Guide</a></p></main></noscript>
-<div id="f0" aria-hidden="true"><div class="swift"><i></i></div><div class="run"><div class="track"><span class="stones"></span><span class="arch"></span></div><div class="vault"><div class="runner"><i></i></div></div><b></b><b></b><b></b><span class="dust"></span><span class="dust"></span><span class="wind"></span><span class="wind"></span></div></div>
+<div id="f0" aria-hidden="true"><div class="run"><div class="track"><span class="stones"></span><span class="arch"></span></div><div class="vault"><div class="runner"><i></i></div></div><b></b><b></b><b></b><span class="dust"></span><span class="dust"></span><span class="wind"></span><span class="wind"></span></div></div>
 <script>(function () {
   var forceDesktop = /[?&]force-desktop=1(?:&|$)/.test(location.search);
   var mq = function (q) { return !!(window.matchMedia && window.matchMedia(q).matches); };
@@ -709,8 +741,20 @@
     checkAll();                                                         // from the first moment: the hidden hosts rest, #f0 runs on the shared time
     return {
       showing: (name) => live[name],
-      show(name) { if (name === "gold") HOSTS.gold.classList.add("shown"); set(name, true); },
-      hide(name) { if (name === "gold") HOSTS.gold.classList.remove("shown"); if (name === "gold") tricksStart = null; set(name, false); },
+      show(name) {
+        if (name === "gold") HOSTS.gold.classList.add("shown");
+        if (name === "f0") HOSTS.f0.classList.add("on");
+        set(name, true);
+      },
+      cross(k) {
+        if (live.f0) HOSTS.f0.querySelector(".run").style.setProperty("--progress", k.toFixed(4));
+      },
+      fadePrint() { HOSTS.f0.classList.remove("on"); },
+      hide(name) {
+        if (name === "gold") { HOSTS.gold.classList.remove("shown"); tricksStart = null; }
+        if (name === "f0") HOSTS.f0.classList.remove("on");
+        set(name, false);
+      },
       arm(on) { set("pause", !!on); },
       calm: () => calm,
       setCalm(on) {
@@ -1197,6 +1241,7 @@
       const thread = $("thread");
       thread.firstElementChild.style.transform = "scaleX(" + k + ")";
       thread.setAttribute("aria-valuenow", pc);
+      Spinner.cross(k);
       return;
     }
     const tr = "transform " + Math.round(ms) + "ms " + (ease || "linear");
@@ -1764,7 +1809,8 @@
     const decode = () => buf ? Promise.resolve(buf) : ctx.decodeAudioData(bytes.slice(0)).then((b) => (buf = b));
     const p = {
       ready: fetch(url).then((r) => { if (!r.ok) throw new Error(url + " answered HTTP " + r.status); return r.arrayBuffer(); })
-                       .then((a) => { bytes = a; src = url; }),
+                       .then((a) => { bytes = a; src = url; })
+                       .catch((error) => { ctx.close(); throw error; }),
       get src() { return src; },
       get paused() { return paused; },
       get volume() { return vol; },
@@ -1791,11 +1837,17 @@
     if (on && (opt.soundtrack === 2 || opt.master <= 0 || document.hidden)) on = false;
     menuWant = on;
     if (on && !menuAudio) {
+      // Keep the player's request through an offline Options visit. A departure or mute cancels it.
+      if (navigator.onLine === false) return;
       if (!fineWeb) menuAudio = Object.assign(new Audio(MENUMUSIC), { loop: true, preload: "auto", volume: 0 });
       else {
         menuAudio = bufferTheme(MENUMUSIC);
-        menuAudio.ready.then(() => { menuAudio.volume = 0; if (menuWant) menuTheme(true); })
-          .catch((e) => console.warn("Ochrebound: the title's theme could not load: " + e));
+        const arriving = menuAudio;
+        arriving.ready.then(() => { arriving.volume = 0; if (menuWant) menuTheme(true); })
+          .catch((e) => {
+            if (menuAudio === arriving) menuAudio = null;
+            console.warn("Ochrebound: the title's theme could not load: " + e);
+          });
         return;
       }
     }
@@ -2010,6 +2062,7 @@
   // skip it), then the street in Wander; the game downloads under the film
   async function teaser() {
     if (busy) return; busy = true; pendingMode = "wander"; pane.active = false;
+    pauseEnable(false);                                                // the film has its own cover
     $("game").classList.remove("framed");
     title.classList.remove("pointing");
     mark("wander");
@@ -2334,7 +2387,7 @@
   window.ochreShowMenu = () => {
     leaving = false; busy = false; page = "title";
     clearTimeout(goldTimer); goldTimer = 0;
-    pauseEnable(false);                                                 // the title is up: the page's own pauses are its business
+    pauseEnable(true);                                                 // the same guard through a second visit
     const t = $("title"); t.hidden = false; t.style.opacity = 1; drift($("words"), true); drift($("foot-l"), true);
     teachStop();
     returnTitle();
@@ -2731,6 +2784,9 @@
     pane.intent = 2;
     page = "ledger"; const L = $("ledger"); L.hidden = false; leaf = 0; asking = false; zone = "rows"; rows = leafRows(); enterBody(); refreshLedger(true);
     drift($("words"), false); drift($("foot-l"), false);
+    // A previous close made the whole sheet inert. Restore keyboard access
+    // before calling focus, without starting the visual fade any earlier.
+    L.inert = false;
     const sheet = L.querySelector(".sheet"); sheet.tabIndex = -1;
     try { sheet.focus({ preventScroll: true }); } catch (e) { sheet.focus(); }
     requestAnimationFrame(() => requestAnimationFrame(() => { if (page === "ledger") drift(L, true); }));
@@ -2937,7 +2993,7 @@
   }
   function pauseRun(on) {
     clearInterval(pauseTimer); pauseTimer = 0;
-    pauseOffline = on && navigator.onLine === false;
+    pauseOffline = on && leaving && navigator.onLine === false;
     showConnection();
     if (on) { Spinner.arm(true); pauseArm(); pauseTimer = setInterval(pauseTick, PAUSE_REARM); }
     else { if (pauseAnim) { pauseAnim.cancel(); pauseAnim = null; } pauseOn = false; pauseEl.classList.remove("block"); Spinner.arm(false); }
@@ -2948,7 +3004,14 @@
   // are slow)
   const pauseCanRun = () => !document.hidden && document.hasFocus();
   function pauseRearmSoon() { setTimeout(() => { if (pauseWanted && pauseCanRun() && !pauseTimer) pauseRun(true); }, 1000); }
-  function pauseEnable(on) { pauseWanted = on; pauseRun(on && pauseCanRun()); }
+  function pauseEnable(on) {
+    pauseWanted = on;
+    if (on && pauseTimer && pauseCanRun()) {
+      pauseHold(navigator.onLine === false);
+      return;
+    }
+    pauseRun(on && pauseCanRun());
+  }
   function showConnection() {
     const line = $("pline"), text = pauseOffline ? "Waiting for the connection" : "";
     if (line.textContent !== text) line.textContent = text;
@@ -2956,6 +3019,9 @@
   // An outage can span the cover, a focus change and the first step. One online
   // event clears it, regardless of how often the overlay has been rearmed.
   function pauseHold(offline) {
+    // A loaded title remains usable offline. Only the crossing and the street
+    // can need a connection to continue.
+    offline = leaving && offline;
     if (!pauseWanted || !pauseCanRun() || pauseOffline === offline) return;
     pauseOffline = offline;
     showConnection();
@@ -2985,6 +3051,7 @@
       }
     }
     pauseHold(offline);
+    if (!offline && menuWant && !menuAudio && !busy && !leaving && !$("title").hidden) menuTheme(true);
   }
   window.addEventListener("offline", () => connectionChanged(true));
   window.addEventListener("online", () => connectionChanged(false));
@@ -3066,7 +3133,7 @@
       .observe({ type: "paint", buffered: true });
   } catch (e) { console.info("Ochrebound: this browser has no paint timing (" + e + "); the GPU question waits two frames instead"); requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(ask, 0))); }
   setTimeout(ask, 2500);   // a browser that accepts the observer but never reports paints (older Safari) still asks
-  Spinner.hide("f0");
+  Spinner.show("f0");
   // Keep the owner's place marks with the imprint when the map gives way to the living street.
   try {
     const walked = JSON.parse(lsGet("ochre.walked") || "[]");
@@ -3095,6 +3162,7 @@
     catch (e) { console.warn("Ochrebound: the clipboard refused the link: " + e); $("l-copy").textContent = u.replace(/^https?:\/\//, ""); }
   });
   function showLost() {
+    Spinner.hide("f0");
     const t = $("l-title"), s = $("l-say");
     if (t && !t.textContent) t.textContent = "THE PICTURE STOPPED";
     if (s && !s.textContent) s.textContent = "The computer reset its graphics while Ochrebound was drawing. Reload to return to the street. Your place is safe.";

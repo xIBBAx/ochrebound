@@ -48,7 +48,7 @@ def film_streams(film_dir: Path) -> dict:
     browsers without MSE. Fragmenting drops the original's edit lists (the video's B-frame delay, the AAC priming frame), so
     the page puts them back as two timestamp offsets measured here: a frame or a sample lands at exactly the time it has in
     the original file. Packet counts must match, or the build stops."""
-    import subprocess, struct
+    import subprocess
     src = film_dir / "opening.mp4"
     tracks = {"v": ("v:0", ["-map", "0:v:0"]), "a": ("a:0", ["-map", "0:a:0"])}
     info = {"src": "film/opening.mp4"}
@@ -497,6 +497,13 @@ def main():
         if decl not in html:
             raise SystemExit(f"the page no longer declares {decl} (Frame-0 inlining)")
         html = html.replace(decl, f'{var}: url("data:image/png;base64,{base64.b64encode((here / "menu" / f).read_bytes()).decode()}")')
+    # The Options sheet can first open after the player has gone offline.
+    if "--press-links:" in html:
+        links = '--press-links: url("menu/presslinks.svg")'
+        if html.count(links) != 1:
+            raise SystemExit("the Options glyph sheet must be declared once")
+        payload = base64.b64encode((here / "menu/presslinks.svg").read_bytes()).decode("ascii")
+        html = html.replace(links, f'--press-links: url("data:image/svg+xml;base64,{payload}")')
     if "/*OFFLINE_MARKS*/null" in html:
         # Reuse the exact installed marks without waiting for a network cache.
         marks = {}

@@ -71,6 +71,14 @@
   function composeTitle() {
     const w = innerWidth, h = innerHeight;
     const tokens = window.ochreFolio.place(opt);
+    if (Spinner.showing("f0")) {
+      const runner = $("f0"), scale = Math.max(.9, Math.min(2, h / 860));
+      runner.style.left = tokens.left + "px";
+      const span = Math.max(62, (tokens.measure - 48) / scale);
+      runner.style.width = span + "px";
+      runner.style.setProperty("--span", (span - 62) + "px");
+      runner.style.setProperty("--print-scale", scale);
+    }
     rowStep = tokens.step;
     pos = targetY = choice * rowStep;
     positionMargin();
@@ -150,7 +158,13 @@
       });
       // An early press must never contend with the first-light compositor.
       // A hidden tab will settle its animations on resume.
-      await Promise.all($("underdrawing").getAnimations().map(a => a.finished.catch(() => {})));
+      Spinner.fadePrint();
+      // The first paint of the stall cover can block a press for two frames.
+      // Give it the existing first-light interval and keep the same guard into play.
+      pauseEnable(true);
+      const lifting = [...$("underdrawing").getAnimations(), ...$("f0").getAnimations()];
+      await Promise.all(lifting.map(a => a.finished.catch(() => {})));
+      Spinner.hide("f0");
       liftPrint();
       title.classList.add("ready");
       touchTitle();
@@ -519,13 +533,14 @@
     if (spring) { cancelAnimationFrame(spring); spring = velocity = 0; }
     title.classList.add("departing");
     words.inert = foot.inert = true;
+    // Arm the existing compositor watchdog before either route can block.
+    pauseEnable(true);
     if (wander) {
       // PageMode runs inside the last Unity tick. A suspended tab cannot outrun its camera.
       await new Promise(resolve => { resolveEntry = resolve; });
       resolveEntry = null;
     } else {
       // The Sound Folio opens under PageHold. Its short fade keeps the stall guard active.
-      pauseEnable(true);
       await title.animate([{opacity:1}, {opacity:0}], {duration:350, easing:"cubic-bezier(.22,.06,.39,1)"}).finished;
       sendMode(mode);
     }
@@ -540,5 +555,4 @@
     mark(wander ? "playable" : "folio-ready");
     arrived(mode);
     focusGame();
-    if (wander) pauseEnable(true);
   }
