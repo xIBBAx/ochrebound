@@ -892,7 +892,9 @@
   }
   window.ochreHardware = hw;
   let hzProbing = false;
-  function measureHz(notifyUnity, retry = true) {
+  // A busy WebGL boot can obscure two whole samples. Stop on the first
+  // reliable window and never keep a probe running throughout play.
+  function measureHz(notifyUnity, windowsLeft = 4) {
     if (hzProbing || document.hidden) return;
     hzProbing = true;
     const ts = [];
@@ -903,7 +905,8 @@
       else {
         hzProbing = false;
         const measured = T.refreshRate(ts);
-        if (!measured && retry) return measureHz(notifyUnity, false);
+        // Unity may have started while the previous sample was running.
+        if (!measured && windowsLeft > 1) return measureHz(true, windowsLeft - 1);
         if (measured && Math.abs(measured - hw.hz) >= 2) {
           hw.hz = measured;
           if (notifyUnity && unity) { try { unity.SendMessage("Ochrebound Governor", "PageDisplayHz", String(hw.hz)); } catch (e) { console.warn("Ochrebound: display Hz update not delivered: " + e); } }

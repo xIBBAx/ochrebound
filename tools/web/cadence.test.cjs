@@ -85,22 +85,31 @@ test("a Unity timing reset is repaired exactly once, without a second loop", () 
 
 // Exercise the page's actual boot sampler. A wrong estimate can pace a 144 Hz
 // screen as a 72 Hz screen for the rest of the visit.
-function measuredHz(gaps) {
+function sample(gaps, unity = null, hideAt = Infinity) {
   const page = fs.readFileSync(path.join(__dirname, "webgl_living.html"), "utf8");
   const sampler = page.slice(page.indexOf("let hzProbing ="), page.indexOf("  measureHz(false);"));
-  const ctx = {window:{}, hw:{hz:60}, document:{hidden:false}, refreshLedger() {}};
+  const ctx = {unity, window:{}, hw:{hz:60}, document:{hidden:false}, refreshLedger() {}};
   vm.runInNewContext(fs.readFileSync(path.join(__dirname, "menu/tiers.js"), "utf8"), ctx);
   ctx.T = ctx.window.OchreTiers;
-  let next;
-  ctx.requestAnimationFrame = f => { next = f; };
+  let next = null;
+  ctx.requestAnimationFrame = f => { assert.equal(next, null, 'concurrent probe'); next = f; };
   vm.runInNewContext(sampler + "\nmeasureHz(false);", ctx);
-  let time = 0;
+  let time = 0, calls = 0;
   for (const gap of [0, ...gaps]) {
+    if (!next) break;
+    ctx.document.hidden = calls >= hideAt;
+    calls++;
     const run = next;
     next = null;
     run(time += gap);
   }
-  return ctx.hw.hz;
+  return {hz:ctx.hw.hz, calls, pending:!!next};
+}
+
+function measuredHz(gaps) {
+  const result = sample(gaps);
+  assert.equal(result.calls, gaps.length + 1);
+  return result.hz;
 }
 
 test("a busy native 4K boot preserves the 144 Hz display through skipped refreshes", () => {
@@ -114,6 +123,37 @@ test("a busy native 4K boot preserves the 144 Hz display through skipped refresh
       20.8,41.9,27.7,13.9,27.8,6.8,7.1,6.9,20.7,41.7,34.8,13.8,90.4,20.9,34.7,6.9,6.9,6.8,7.2,27.6]
   ];
   assert.deepEqual(cold.map(measuredHz), [144,144,144]);
+});
+
+test("a 4K start with two inconclusive windows recovers the display rate", () => {
+  // Gaps in milliseconds from a night visit, including the two loader stalls.
+  const gaps = [
+    23.9,6.9,465.3,27.8,694.4,6.9,14,7.4,13.4,7,250.2,18.9,51.6,5.8,14,20.6,69.4,69.4,28,49.5,
+    40.7,34.7,20.9,13.7,14.3,31.4,2.9,16.5,4.4,11.5,9.3,14.1,7.8,6.1,6.9,12.8,1.4,6.5,7.6,6.5,
+    13.6,14.7,6.2,7.4,6.5,7,7.1,7,7,12.9,19.2,30.3,34.9,6.7,16,4.8,6.9,7.9,5.9,14.1,
+    6.7,9.7,4.2,27.9,6.8,7,10.6,3.2,7,7,6.9,14.1,6.7,7.1,6.8,6.9,7,7,9.5,22.7,
+    2.5,6.9,13.9,20.8,11.1,72.3,27.7,7,13.9,6.9,7.4,6.5,13.9,7,7,6.8,7,6.9,6.9,7,
+    13.9,7,14,6.9,41.6,62.6,62.3,34.7,14,7,6.8,7,6.9,7,6.9,7,6.9,7,6.9,7,6.8,7
+  ];
+  const messages = [];
+  const result = sample(gaps, {SendMessage(...args) { messages.push(args); }});
+  assert.equal(result.hz, 144);
+  assert.deepEqual(result, {hz:144, calls:123, pending:false});
+  assert.deepEqual(messages, [["Ochrebound Governor", "PageDisplayHz", "144"]]);
+});
+
+test("an uncertain boot stops probing and keeps the safe rate", () => {
+  const gaps = Array(200).fill(100);
+  assert.deepEqual(sample(gaps), {hz:60, calls:164, pending:false});
+  assert.deepEqual(sample(gaps, null, 46), {hz:60, calls:47, pending:false});
+});
+
+test("the first conclusive window ends sampling even at the default rate", () => {
+  for (const hz of [60, 90, 120, 144, 165]) {
+    const regular = Array(200).fill(1000 / hz);
+    assert.deepEqual(sample(regular), {hz, calls:41, pending:false});
+    assert.deepEqual(sample([...Array(82).fill(100), ...regular]), {hz, calls:123, pending:false});
+  }
 });
 
 test("one short callback does not double a slower display", () => {
