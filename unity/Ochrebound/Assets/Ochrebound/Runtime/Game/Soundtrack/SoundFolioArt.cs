@@ -2,6 +2,9 @@ using System;
 using System.Collections;
 using System.Collections.Generic;
 using System.IO;
+#if UNITY_WEBGL && !UNITY_EDITOR
+using System.Runtime.InteropServices;
+#endif
 using UnityEngine;
 using UnityEngine.Networking;
 using UnityEngine.UI;
@@ -22,7 +25,21 @@ namespace Ochrebound.Game.Soundtrack
         readonly MonoBehaviour host;
         readonly Dictionary<string, Texture2D> held = new Dictionary<string, Texture2D>();
         readonly Dictionary<string, List<Action<Texture2D>>> waiting = new Dictionary<string, List<Action<Texture2D>>>();
-        int era;
+        int era, uploadFrame = -1;
+#if UNITY_WEBGL && !UNITY_EDITOR
+        [DllImport("__Internal")] static extern int OchreSleeveStart(byte[] data, int length);
+        [DllImport("__Internal")] static extern int OchreSleeveSize(int ticket);
+        [DllImport("__Internal")] static extern int OchreSleeveUpload(int ticket, int handle);
+        [DllImport("__Internal")] static extern void OchreSleeveEnd(int ticket);
+        readonly HashSet<int> decoding = new HashSet<int>();
+#endif
+
+        static Texture2D Sheet(string file, int w, int h) =>
+            new Texture2D(w, h, TextureFormat.RGBA32, true)
+            {
+                name = file, wrapMode = TextureWrapMode.Clamp, filterMode = FilterMode.Trilinear,
+                anisoLevel = 4, hideFlags = HideFlags.HideAndDontSave
+            };
 
         public SoundFolioArt(MonoBehaviour host) { this.host = host; }
         public int Held => held.Count;
@@ -50,7 +67,7 @@ namespace Ochrebound.Game.Soundtrack
             }
             else
             {
-                yield return null;                        // one picture a frame: opening the folio never stalls
+                yield return null;
                 try { bytes = File.ReadAllBytes(path); }
                 catch (Exception e) when (e is IOException || e is UnauthorizedAccessException) { problem = e.Message; }
             }
@@ -58,8 +75,42 @@ namespace Ochrebound.Game.Soundtrack
             Texture2D t = null;
             if (bytes != null)
             {
-                t = new Texture2D(2, 2, TextureFormat.RGBA32, true) { name = file, wrapMode = TextureWrapMode.Clamp, filterMode = FilterMode.Trilinear, anisoLevel = 4, hideFlags = HideFlags.HideAndDontSave };
-                if (!t.LoadImage(bytes, true)) { UnityEngine.Object.Destroy(t); t = null; problem = "not a picture"; }
+                // A cached jacket and every part of its mechanism can arrive
+                // together. Decode in parallel but submit at most one per frame.
+#if UNITY_WEBGL && !UNITY_EDITOR
+                int ticket = OchreSleeveStart(bytes, bytes.Length);
+                int size = -1;
+                if (ticket != 0)
+                {
+                    decoding.Add(ticket);
+                    while (mine == era && (size = OchreSleeveSize(ticket)) == 0) yield return null;
+                }
+#endif
+                while (mine == era && uploadFrame == Time.frameCount) yield return null;
+                if (mine != era) yield break;
+                uploadFrame = Time.frameCount;
+#if UNITY_WEBGL && !UNITY_EDITOR
+                if (ticket != 0)
+                {
+                    if (size > 0)
+                    {
+                        t = Sheet(file, size >> 16, size & 65535);
+                        t.Apply(false, true);
+                        if (OchreSleeveUpload(ticket, t.GetNativeTexturePtr().ToInt32()) == 0)
+                        {
+                            UnityEngine.Object.Destroy(t);
+                            t = null;
+                        }
+                    }
+                    decoding.Remove(ticket);
+                    OchreSleeveEnd(ticket);
+                }
+#endif
+                if (t == null)
+                {
+                    t = Sheet(file, 2, 2);
+                    if (!t.LoadImage(bytes, true)) { UnityEngine.Object.Destroy(t); t = null; problem = "not a picture"; }
+                }
             }
             if (t == null) Debug.LogWarning($"[Ochrebound] sound folio: {file} could not be fetched ({problem})");
             else held[file] = t;
@@ -70,6 +121,10 @@ namespace Ochrebound.Game.Soundtrack
         public void LetGo()
         {
             era++;
+#if UNITY_WEBGL && !UNITY_EDITOR
+            foreach (int ticket in decoding) OchreSleeveEnd(ticket);
+            decoding.Clear();
+#endif
             foreach (var t in held.Values) if (t != null) UnityEngine.Object.Destroy(t);
             held.Clear(); waiting.Clear();
         }

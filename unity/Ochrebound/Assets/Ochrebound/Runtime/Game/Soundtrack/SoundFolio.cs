@@ -37,6 +37,7 @@ namespace Ochrebound.Game.Soundtrack
         public SoundFolioStage Stage { get; }
         public LivingJacket Jacket { get; }
         public bool IsOpen { get; private set; }
+        bool ownsSession;
         public bool PosterUp { get; private set; }
         RectTransform posterBack; Backdrop posterBackHit;
         public float Volume { get; private set; } = 1f;
@@ -150,6 +151,21 @@ namespace Ochrebound.Game.Soundtrack
             jacketRt = MenuUi.Rect("Jacket", content); Top(jacketRt, 100f, 150f, JacketSize, JacketSize);
             var shade = (RectTransform)MenuUi.Raw(jacketRt, "Shade", Ink.Radial(), new Color(0f, 0f, 0f, 0.75f)).transform; shade.anchorMin = new Vector2(-0.14f, -0.16f); shade.anchorMax = new Vector2(1.14f, 1.10f); shade.offsetMin = shade.offsetMax = Vector2.zero;
             var face = MenuUi.Stretch(MenuUi.Rect("Face", jacketRt)); Jacket = new LivingJacket(face, art);
+#if UNITY_WEBGL && !UNITY_EDITOR
+            // Link just the three overlay programs under the initial drawing.
+            // No covers or recordings are requested until Sound Folio opens.
+            var programs = new ShaderVariantCollection();
+            void Prime(Shader shader)
+            {
+                if (shader != null && shader.isSupported)
+                    programs.Add(new ShaderVariantCollection.ShaderVariant(shader, UnityEngine.Rendering.PassType.Normal));
+            }
+            Prime(Graphic.defaultGraphicMaterial.shader);
+            Prime(title.fontSharedMaterial?.shader);
+            Prime(Shader.Find("Ochrebound/UI/LivingJacket"));
+            programs.WarmUp();
+            UnityEngine.Object.Destroy(programs);
+#endif
             MenuUi.HitArea(face, null, () => Poster(!PosterUp));
             posterHint = Say(content, "Poster hint", Serif, TypeRole.Body, Ink.A(Cream, 0f), 1580f, 1012f, 300f, 34f); posterHint.alignment = TextAlignmentOptions.TopRight; posterHint.text = "F · Back"; posterHint.characterSpacing = 8f;
         }
@@ -208,6 +224,7 @@ namespace Ochrebound.Game.Soundtrack
             IsOpen = on; MenuUi.Show(Group, on);
             if (on)
             {
+                ownsSession = true;
                 Fit();
                 foreach (var c in shelf) { c.Tex = Resources.Load<Texture2D>(c.Track.CoverPath); if (c.Tex == null) Debug.LogWarning("[Ochrebound] sound folio: no jacket for " + c.Track.Catalog); c.Img.texture = c.Tex; c.Img.color = new Color(0.6f, 0.6f, 0.6f, c.Tex != null ? 1f : 0f); }
                 if (StreetMusic.Instance != null) StreetMusic.Instance.FolioHold(true);
@@ -226,6 +243,7 @@ namespace Ochrebound.Game.Soundtrack
         /// <summary>Fully shut: the recordings and the pictures go back where they came from.</summary>
         void Release()
         {
+            ownsSession = false;
             Transport.Stop(); cue = -1; waiting = false; asked = null;
             foreach (var s in new[] { src, old }) if (s != null) { s.Stop(); UnityEngine.Object.Destroy(s.gameObject); }
             src = old = null;
@@ -278,7 +296,10 @@ namespace Ochrebound.Game.Soundtrack
             var t = SoundtrackCatalog.Shelf[Transport.Chosen];
             catalog.text = t.Catalog; title.text = t.Title; role.text = t.Role; place.text = t.Place + "\n" + t.Hour;
             epigraph.text = t.Epigraph; playedBy.text = t.Mechanism.Name; credit.text = t.Credit ?? "";
-            Tex(t, out var tex); Jacket.Show(t, tex); Stage.Set(t);
+            // The jacket already has a printed cover. Request the mechanism
+            // first so its center can appear while the larger layers develop.
+            Stage.Set(t);
+            Tex(t, out var tex); Jacket.Show(t, tex);
             if (wallOf != t)
             {
                 wallOf = t;
@@ -384,7 +405,9 @@ namespace Ochrebound.Game.Soundtrack
 
         public void Tick(float dt, float want)
         {
-            if (Group.alpha <= 0f && want <= 0f) { if (src != null || Stage.Turns != 0f && !IsOpen) Release(); return; }
+            // A quick Back may precede the first note and the first turn of
+            // the mechanism. Release those pending requests just like a playing record.
+            if (Group.alpha <= 0f && want <= 0f) { if (ownsSession && !IsOpen) Release(); return; }
             Group.alpha = Mathf.MoveTowards(Group.alpha, want, dt * (want > 0f ? 2.6f : 3.4f));
             clock += dt; Fit();
             if (IsOpen && want > 0f) Keys(dt);

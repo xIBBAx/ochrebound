@@ -924,6 +924,11 @@ namespace Ochrebound.Game.Menu
                 Freeze(true); ClearFrozen();
                 if (StreetMusic.Instance != null) StreetMusic.Instance.Hold(true);
                 page = Page.PageMenu; OpenFolio(Page.PageMenu);
+#if UNITY_WEBGL && !UNITY_EDITOR
+                // The page already owns this dissolve. A second fade inside
+                // the game would expose the street between the two pages.
+                if (page == Page.Folio) folio.Group.alpha = 1f;
+#endif
                 Debug.Log("[Ochrebound] page mode: soundtrack -> the Sound Folio");
                 return;
             }

@@ -140,6 +140,55 @@ mergeInto(LibraryManager.library, {
     else console.warn("Ochrebound: this page has no main menu to return to");
   },
   // canonical menu theme URL used by the web shell so Unity Sound Folio reuses the exact cached URL
+  // Unity owns the requests, their cache keys, and the finished textures.
+  // Only the compressed bytes cross here. A ticket owns at most one bitmap.
+  $OchreSleeves: { next: 0, jobs: {} },
+  OchreSleeveStart__deps: ["$OchreSleeves"],
+  OchreSleeveStart: function (data, length) {
+    if (typeof createImageBitmap !== "function" || !data || !length) return 0;
+    var id = ++OchreSleeves.next, job = { size: 0, bitmap: null };
+    var copy = new Blob([HEAPU8.subarray(data, data + length)]);
+    OchreSleeves.jobs[id] = job;
+    createImageBitmap(copy, { imageOrientation: "flipY", premultiplyAlpha: "none", colorSpaceConversion: "none" })
+      .then(function (image) {
+        if (OchreSleeves.jobs[id] !== job) { image.close(); return; }
+        job.bitmap = image;
+        job.size = image.width > 8192 || image.height > 8192 ? -1 : image.width * 65536 + image.height;
+      }, function () { job.size = -1; }); // unsupported formats take Unity's existing decoder
+    return id;
+  },
+  OchreSleeveSize__deps: ["$OchreSleeves"],
+  OchreSleeveSize: function (id) {
+    var job = OchreSleeves.jobs[id];
+    return job ? job.size : -1;
+  },
+  OchreSleeveUpload__deps: ["$OchreSleeves", "$GL"],
+  OchreSleeveUpload: function (id, handle) {
+    var job = OchreSleeves.jobs[id], tex = GL.textures[handle], gl = GL.currentContext && GL.currentContext.GLctx;
+    if (!job || !job.bitmap || !tex || !gl || gl.isContextLost()) return 0;
+    var old = gl.getParameter(gl.TEXTURE_BINDING_2D);
+    var unpack = gl.getParameter(gl.PIXEL_UNPACK_BUFFER_BINDING);
+    try {
+      if (unpack) gl.bindBuffer(gl.PIXEL_UNPACK_BUFFER, null);
+      gl.bindTexture(gl.TEXTURE_2D, tex);
+      gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, gl.RGBA, gl.UNSIGNED_BYTE, job.bitmap);
+      gl.generateMipmap(gl.TEXTURE_2D);
+      return 1;
+    } catch (error) {
+      console.warn("Ochrebound: using the built-in cover decoder", error);
+      return 0;
+    } finally {
+      gl.bindTexture(gl.TEXTURE_2D, old);
+      if (unpack) gl.bindBuffer(gl.PIXEL_UNPACK_BUFFER, unpack);
+    }
+  },
+  OchreSleeveEnd__deps: ["$OchreSleeves"],
+  OchreSleeveEnd: function (id) {
+    var job = OchreSleeves.jobs[id];
+    if (job && job.bitmap) job.bitmap.close();
+    delete OchreSleeves.jobs[id];
+  },
+
   OchreMenuMusicUrl: function () {
     var s = typeof window.ochreMenuMusicUrl === "string" ? window.ochreMenuMusicUrl : "";
     var n = lengthBytesUTF8(s) + 1, b = _malloc(n); stringToUTF8(s, b, n); return b;
