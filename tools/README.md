@@ -6,7 +6,7 @@ Build, art-pipeline, animation, web-packaging, and automated QA scripts for Ochr
 
 | Directory | Purpose | Key Entry Points |
 | :--- | :--- | :--- |
-| `tools/web/` | WebGL static shell (`webgl_living.html`), site packager, GPU tier parity, loader sandbox, and `detect-gpu` benchmarks | `webgl_site.py`, `tier_check.mjs`, `loader_check.cjs`, `menu/tiers.js`, `menu/acrobat.js` |
+| `tools/web/` | WebGL static shell (`webgl_living.html`), site packager, GPU tier parity, loader sandbox, boot performance benchmark, and `detect-gpu` benchmarks | `webgl_site.py`, `tier_check.mjs`, `loader_check.cjs`, [`bench/README.md`](web/bench/README.md), `menu/tiers.js`, `menu/acrobat.js` |
 | `tools/qa/` | Automated checks for docs/media/links/meta, player copy, motion curves, dyes, typography, border clipping, and release builds | `docs_media_audit.py`, `copy_audit.py`, `motion_gate.py`, `dye_check.py`, `type_check.py`, `border_clip_audit.py`, `release_check.py` |
 | `tools/art/` | Character paint/pack scripts, six-plane plate processing, `FacadeRelief` maps, isolated chroma-screen giant matting, night sky/moon textures, acrobat loader generation, and Arabic plates | `arabic_plates.py`, `paint.py`, `pack_unity.py`, `char_pipeline.sh`, `repaint.sh`, `facade_relief.py`, `giant_matte.py`, `arch_view.py`, `night_sky.py`, `night_moon.py`, `shadow_tricks.py`, `plate_layers.py` |
 | `tools/anim/` | Procedural locomotion curves, retargeting, and character acting moves (Ishia and Kai) | `locomotion.py`, `ishia_moves.py`, `kai_moves.py`, `retarget.py` |
@@ -30,6 +30,9 @@ python3 -I tools/qa/docs_media_audit.py
 python3 -I tools/qa/copy_audit.py
 python3 -I tools/art/arabic_plates.py --check
 node tools/web/tier_check.mjs
+
+# Boot benchmark (setup and commands in tools/web/bench/README.md)
+cd tools/web/bench && npm ci && npm test
 
 # Unity CLI tests and local verification
 tools/unity.sh test edit
