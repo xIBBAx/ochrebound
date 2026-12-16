@@ -203,7 +203,7 @@ html:not([data-mobile]) #underdrawing::before {
 #title #wander .imprint { left:calc(100% + .36em); }
 #title :is(#chapter,#opts) .imprint { height:calc(.80 * var(--step)); margin-top:calc(-.40 * var(--step)); }
 #title :is(#chapter,#opts) .imprint > * { transform-origin:center; }
-#title #opening .imprint { top:auto; bottom:80%; left:32%; height:2.5em; }
+#title #opening .imprint { top:auto; bottom:80%; left:calc(1.91 * var(--print-height)); height:2.5em; }
 #title #foot-l a::after {
   position:absolute; content:""; bottom:10%; left:1.55em; right:0; height:3px;
   pointer-events:none; opacity:0; background:var(--rubric);
@@ -216,8 +216,19 @@ html:not([data-mobile]) #underdrawing::before {
 }
 #note { top:calc(var(--list) + 4 * var(--step) + 12px); font-size:var(--small); color:var(--quiet); width:100%; }
 #foot-l {
+  /* Reserve the chapter message, the 44px controls and the air between
+     them before sizing Noor's thimbles. The swifts rise beside the thread. */
+  --ledge:clamp(9px,calc(7vh - 42px),2.45vh);
+  --print-height:clamp(0px,
+      calc(100vh - var(--hem) - 44px - var(--ledge) - var(--list) - 4 * var(--step) - 20px - 1.4 * var(--small)),
+      calc(1.137 * var(--step)));
   bottom:var(--hem); width:max-content; display:flex; align-items:center; gap:0;
   font:400 var(--small)/1.25 var(--type); white-space:nowrap;
+}
+#foot-l #thimbles {
+  position:absolute; pointer-events:none; opacity:.84;
+  left:calc(-.51 * var(--print-height)); bottom:calc(100% + var(--ledge));
+  height:var(--print-height); width:auto;
 }
 #foot-l a, #title #foot-l button {
   display:inline-flex; position:relative; align-items:center; min-height:44px; min-width:44px;
