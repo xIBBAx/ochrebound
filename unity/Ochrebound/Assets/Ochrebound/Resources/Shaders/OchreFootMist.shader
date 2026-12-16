@@ -39,18 +39,34 @@ Shader "Hidden/Ochrebound/FootMist"
                 return o;
             }
 
+            half2 Pressure(float x)
+            {
+                return SAMPLE_TEXTURE2D_LOD(_OchreWindTex, sampler_OchreWindTex, float2(x, 0.5), 0).ba;
+            }
+
             half4 Frag(Vary i) : SV_Target
             {
                 float2 uv = i.uv.xy;
-                // Clear the boot and lift the shoulders of the displaced air.
-                // The hollow narrows above the shin. The displaced rim rolls over it.
-                half2 row = SAMPLE_TEXTURE2D(_OchreWindTex, sampler_OchreWindTex, float2(i.uv.z, 0.5)).ba;
-                float foot = row.x * (1.0 - smoothstep(0.26, 0.82, uv.y));
-                float lip = 1.0 - row.y;
-                float flex = uv.y * (1.0 - uv.y);
-                uv.y += (0.33 * foot - 0.74 * lip) * flex;
+                float foot = 0.0, lip = 0.0;
+                float halfCell = _OchreWindWorld.w;
+                // Uniform across the draw. A quiet street needs only the sprite read.
+                UNITY_BRANCH if (halfCell > 0.0)
+                {
+                    // Hold the opening over the stone. As the lip rises it leans a
+                    // little downwind and spreads across adjacent samples.
+                    float x = i.uv.z;
+                    float shift = uv.y * halfCell;
+                    half2 centre = Pressure(x + shift);
+                    half2 left = Pressure(x + shift * 2.0 - 1.44 * halfCell);
+                    half2 right = Pressure(x + shift * 2.0 + 1.44 * halfCell);
+                    half2 crown = centre * 0.5 + (left + right) * 0.25;
+                    foot = Pressure(x).x * (1.0 - smoothstep(0.26, 0.82, uv.y));
+                    lip = 1.0 - crown.y;
+                    uv.y += (0.105 * foot - 0.63 * lip) * uv.y * (1.0 - uv.y);
+                    foot = max(foot, 0.60 * crown.x);
+                }
                 half4 mist = SAMPLE_TEXTURE2D(_MainTex, sampler_MainTex, uv) * i.col;
-                mist.a = saturate(mist.a * (1.0 - 0.95 * foot) * (1.0 + 0.50 * lip));
+                mist.a = saturate(mist.a * (1.0 - 0.95 * foot) * (1.0 + 0.24 * lip));
                 return mist;
             }
             ENDHLSL

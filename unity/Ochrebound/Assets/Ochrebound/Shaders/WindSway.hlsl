@@ -5,7 +5,7 @@
 //  - GlobalWindField (Hero Frame world): the same Core WindField sampled along the whole street into _OchreWindTex
 //    (R = along-wind speed / base strength, G = lift), so a gust is a band that visibly travels left to right and
 //    every banner, vine, sheet and leaf answers it when the band reaches its own x; _OchreWindWorld = (x0, 1/width,
-//    on, half a texel). The players' wakes: _OchrePlayerPos = (Ishia xy, Kai xy), _OchrePlayerVel = their damped wake velocity
+//    on, half a texel if feet stir the mist, otherwise 0). The players' wakes: _OchrePlayerPos = (Ishia xy, Kai xy), _OchrePlayerVel = their damped wake velocity
 //    (it springs back after they pass), so cloth and leaves part around a child walking by and settle again.
 float4 _OchreWind;
 float _OchrePressWind;   // seconds into the title's single travelling valley breeze

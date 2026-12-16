@@ -150,13 +150,13 @@ namespace Ochrebound.Game.World
             wake.Plant(to.x, to.y - road, 0.86f, speed, delay);
         }
 
-        internal void WriteWakes(Color[] row, float dt, float left, float width)
+        internal bool WriteWakes(Color[] row, float dt, float left, float width)
         {
-            if (!wake.Active) return;
+            if (!wake.Active) return false;
             if (density <= 0.002f || TitleWindow.Active || SettingsService.Current.ReducedMotion)
             {
                 wake.Clear();
-                return;
+                return false;
             }
             wake.Project(dt, left, width);
             for (int i = 0; i < row.Length; i++)
@@ -164,6 +164,7 @@ namespace Ochrebound.Game.World
                 row[i].b = wake.Hollow[i];
                 row[i].a = 1f - wake.Lip[i];
             }
+            return wake.Active;
         }
 
         void OnSettings(SettingsDomain d) => ReadTier();

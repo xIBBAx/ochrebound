@@ -162,7 +162,8 @@ namespace Ochrebound.Game.World
                 row[i] = new Color(Vector2.Dot(air, Dir(field)) / baseS, air.y / baseS, 0f, 1f);
             }
             // The street fog shares this upload. Red and green remain the wind field.
-            if (NightFog.Instance != null) NightFog.Instance.WriteWakes(row, dt, WorldX0, WorldWidth);
+            var fog = NightFog.Instance;
+            bool footprints = fog != null && fog.WriteWakes(row, dt, WorldX0, WorldWidth);
             shockNow = t;
             field.StrengthScale = keep;
             tex.SetPixels(row); tex.Apply(false, false);
@@ -171,7 +172,7 @@ namespace Ochrebound.Game.World
             float cx = cam != null ? cam.transform.position.x : WorldX0 + WorldWidth * 0.5f;
             float gustHere = row[Mathf.Clamp(Mathf.RoundToInt((cx - WorldX0) / WorldWidth * (Samples - 1)), 0, Samples - 1)].r;
             Shader.SetGlobalTexture(TexId, tex);
-            Shader.SetGlobalVector(WorldId, new Vector4(WorldX0, 1f / WorldWidth, 1f, 0.5f / Samples));
+            Shader.SetGlobalVector(WorldId, new Vector4(WorldX0, 1f / WorldWidth, 1f, footprints ? 0.5f / Samples : 0f));
             Shader.SetGlobalFloat(TimeId, t);
             WorldPauseClock.Push(t);                                  // the world's shader clock: stops with the pause
             Shader.SetGlobalFloat(GustId, gustHere);

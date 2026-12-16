@@ -2311,6 +2311,7 @@ namespace Ochrebound.Tests
                 return row.GetPixel(pixel, 0).b;
             }
             yield return new WaitForSeconds(2.3f);
+            Assert.Zero(Shader.GetGlobalVector("_OchreWindWorld").w, "idle mist skips wake samples");
             float start = st.Ishia.Position.x;
             Assert.IsFalse(st.Take(0));
             yield return Frames(4);
@@ -2318,10 +2319,12 @@ namespace Ochrebound.Tests
             Assert.IsTrue(st.Take(1));
             float end = st.Ishia.Position.x;
             yield return new WaitForSeconds(0.09f);
+            Assert.AreEqual(0.5f / row.width, Shader.GetGlobalVector("_OchreWindWorld").w);
             Assert.That(Hollow(start), Is.GreaterThan(0.20f), "departing print");
             Assert.That(Hollow(end), Is.GreaterThan(0.30f), "arriving print");
             yield return new WaitForSeconds(2.3f);
             Assert.That(Hollow(start), Is.LessThan(0.01f), "old print settles");
+            Assert.Zero(Shader.GetGlobalVector("_OchreWindWorld").w, "settled mist skips wake samples");
             SettingsService.Preview(s => s.ReducedMotion = true);
             yield return Frames(3);
             Assert.IsTrue(st.Take(-1));
