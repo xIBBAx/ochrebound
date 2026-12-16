@@ -34,9 +34,9 @@ namespace Ochrebound.Game.World
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         static void ResetStatics() { Altitude = 1f; shockT0 = -999f; shockStrength = 0f; shockNow = 0f; }
 
-        const int N = 256;
+        internal const int Samples = 256;
         Texture2D tex;
-        readonly Color[] row = new Color[N];
+        readonly Color[] row = new Color[Samples];
         Vector2 wakeI, wakeIv, wakeK, wakeKv, lastI, lastK;
         bool haveLast, dirtyWind = true;
         float lastT = -1f, moodScale = 1f, lastCalmSent = -1f;
@@ -92,7 +92,7 @@ namespace Ochrebound.Game.World
         void Ensure()
         {
             if (tex != null) return;
-            tex = new Texture2D(N, 1, TextureFormat.RGBAHalf, false, true) { wrapMode = TextureWrapMode.Clamp, filterMode = FilterMode.Bilinear, hideFlags = HideFlags.HideAndDontSave };
+            tex = new Texture2D(Samples, 1, TextureFormat.RGBAHalf, false, true) { wrapMode = TextureWrapMode.Clamp, filterMode = FilterMode.Bilinear, hideFlags = HideFlags.HideAndDontSave };
         }
 
         void Update()
@@ -154,22 +154,24 @@ namespace Ochrebound.Game.World
             float baseS = Mathf.Max(0.1f, field.S.BaseStrength), y = 4f;
             float wakeCalm = Calm * (Application.isPlaying && SettingsService.Current != null && SettingsService.Current.ReducedMotion ? 0f : 1f);
             var keep = field.StrengthScale; field.StrengthScale = keep * eff;
-            for (int i = 0; i < N; i++)
+            for (int i = 0; i < Samples; i++)
             {
-                float x = WorldX0 + WorldWidth * i / (N - 1f);
+                float x = WorldX0 + WorldWidth * i / (Samples - 1f);
                 Vec2 v = SampleNoWake(field, new Vec2(x, y), simT);
                 var air = new Vector2(v.X, v.Y) + Shock(x, t) * (baseS * wakeCalm);   // a Giant's pressure front rolling outward
                 row[i] = new Color(Vector2.Dot(air, Dir(field)) / baseS, air.y / baseS, 0f, 1f);
             }
+            // The street fog shares this upload. Red and green remain the wind field.
+            if (NightFog.Instance != null) NightFog.Instance.WriteWakes(row, dt, WorldX0, WorldWidth);
             shockNow = t;
             field.StrengthScale = keep;
             tex.SetPixels(row); tex.Apply(false, false);
 
             var cam = Camera.main;
             float cx = cam != null ? cam.transform.position.x : WorldX0 + WorldWidth * 0.5f;
-            float gustHere = row[Mathf.Clamp(Mathf.RoundToInt((cx - WorldX0) / WorldWidth * (N - 1)), 0, N - 1)].r;
+            float gustHere = row[Mathf.Clamp(Mathf.RoundToInt((cx - WorldX0) / WorldWidth * (Samples - 1)), 0, Samples - 1)].r;
             Shader.SetGlobalTexture(TexId, tex);
-            Shader.SetGlobalVector(WorldId, new Vector4(WorldX0, 1f / WorldWidth, 1f, 0f));
+            Shader.SetGlobalVector(WorldId, new Vector4(WorldX0, 1f / WorldWidth, 1f, 0.5f / Samples));
             Shader.SetGlobalFloat(TimeId, t);
             WorldPauseClock.Push(t);                                  // the world's shader clock: stops with the pause
             Shader.SetGlobalFloat(GustId, gustHere);

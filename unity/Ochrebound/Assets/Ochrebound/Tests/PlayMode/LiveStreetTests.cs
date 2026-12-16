@@ -2295,6 +2295,42 @@ namespace Ochrebound.Tests
         /// <summary>(9 Dec 2026) Night fog: nothing by day; at night layered sheets of mist (four on Balanced and up, one on Eco)
         /// and halos on the hanging lanterns; under Reduced Motion the mist holds still.</summary>
         [UnityTest]
+        public IEnumerator OnlyACompletedStitchPartsThePavingMist()
+        {
+            yield return Street(22f);
+            yield return MenuThenWander();
+            SettingsService.Preview(s => { s.SunHour = GameSettings.SunNight; s.HourFromClock = false; s.ReducedMotion = false; });
+            for (int i = 0; i < 240 && NightFog.Density < 0.99f; i++) yield return null;
+            Assert.That(NightFog.Density, Is.GreaterThan(0.99f));
+            var st = StitchStep.Instance;
+            var row = (Texture2D)Shader.GetGlobalTexture("_OchreWindTex");
+            var world = Shader.GetGlobalVector("_OchreWindWorld");
+            float Hollow(float x)
+            {
+                int pixel = Mathf.RoundToInt((x - world.x) * world.y * (row.width - 1));
+                return row.GetPixel(pixel, 0).b;
+            }
+            yield return new WaitForSeconds(2.3f);
+            float start = st.Ishia.Position.x;
+            Assert.IsFalse(st.Take(0));
+            yield return Frames(4);
+            Assert.That(Hollow(start), Is.LessThan(0.01f), "refused stitch");
+            Assert.IsTrue(st.Take(1));
+            float end = st.Ishia.Position.x;
+            yield return new WaitForSeconds(0.09f);
+            Assert.That(Hollow(start), Is.GreaterThan(0.20f), "departing print");
+            Assert.That(Hollow(end), Is.GreaterThan(0.30f), "arriving print");
+            yield return new WaitForSeconds(2.3f);
+            Assert.That(Hollow(start), Is.LessThan(0.01f), "old print settles");
+            SettingsService.Preview(s => s.ReducedMotion = true);
+            yield return Frames(3);
+            Assert.IsTrue(st.Take(-1));
+            yield return new WaitForSeconds(0.10f);
+            Assert.That(Hollow(st.Ishia.Position.x), Is.LessThan(0.01f), "reduced motion");
+            yield return Tap(kb.escapeKey);
+        }
+
+        [UnityTest]
         public IEnumerator NightFogLiesLowAtNightAndClearsByDay()
         {
             yield return Street(30f);

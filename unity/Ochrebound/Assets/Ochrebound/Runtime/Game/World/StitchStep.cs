@@ -291,6 +291,12 @@ namespace Ochrebound.Game.World
             pi.Begin(move, 0f);
             Vector2 kMove = kaiGoes ? kTo - kai.Position : Vector2.zero;
             if (kaiGoes) pk.Begin(kMove, kaiBeat);                   // Kai's seam and arrival a beat after hers
+            var fog = NightFog.Instance;
+            if (fog != null)
+            {
+                fog.Stitch(ishia.Position, to, 0f);
+                if (kaiGoes) fog.Stitch(kai.Position, kTo, kaiBeat);
+            }
             ishia.Blink(to);
             if (si != null) { si.Shift(move); si.Whip(move, ScarfWhip); }
             if (kaiGoes) { kai.Blink(kTo); if (sk != null) { sk.Shift(kMove); sk.Whip(kMove, ScarfWhip * 0.8f); } }

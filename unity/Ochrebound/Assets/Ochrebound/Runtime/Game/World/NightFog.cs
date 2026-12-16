@@ -1,5 +1,7 @@
 using System.Collections.Generic;
 using Ochrebound.Core.Settings;
+using Ochrebound.Core.Ui;
+using Ochrebound.Core.World;
 using Ochrebound.Game.Menu;
 using UnityEngine;
 using UnityEngine.Rendering.Universal;
@@ -16,10 +18,8 @@ namespace Ochrebound.Game.World
     ///      Parapet's crane with them instead of sliding;
     ///   4. warm halos where the hanging lanterns bleed into the mist, following each flame's flicker (hearths, the Door and
     ///      the windows warm the lit mist around them by themselves).
-    /// The mist is drawn as lit sprites: the moon tints it silver-indigo and every warm light already in the street brightens
-    /// the mist around it, which is how light scatters in real fog, with no new shader and no extra pass. It thickens with
-    /// the night (a breath of it at dusk), thins on lower quality tiers (Eco keeps one sheet and the halos), and stops drifting
-    /// under Reduced Motion. Nothing is allocated per frame.
+    /// Only the low mist reads the children's footprints. It shares the street's wind row
+    /// and has no second lighting or screen pass. Reduced Motion holds all layers still.
     /// </summary>
     public sealed class NightFog : MonoBehaviour
     {
@@ -34,7 +34,8 @@ namespace Ochrebound.Game.World
             public string Name;
             public Transform[] Tiles;
             public SpriteRenderer[] Srs;
-            public float Width, Speed, Alpha, Span;
+            public float Width, Speed, Alpha;
+            public double Travel;
             public int MinTier;                 // 0 Eco .. 3 Painterly High
             public bool Street;                 // fades out on the High Parapet (the street is far below the frame there)
             public bool On;
@@ -55,7 +56,9 @@ namespace Ochrebound.Game.World
         float density, dusk, extraSheets = 1f;
         int tier = 2, liveSheets;
         bool halosLooked;
-        Material additive;
+        Material additive, groundMist;
+        readonly MistWake wake = new MistWake(GlobalWindField.Samples);
+        float road;
         Sprite haloSprite;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
@@ -76,6 +79,13 @@ namespace Ochrebound.Game.World
 
         void Start()
         {
+            var mistShader = Resources.Load<Shader>("Shaders/OchreFootMist");
+            if (mistShader != null && mistShader.isSupported)
+            {
+                groundMist = new Material(mistShader) { name = "Night fog (footprints)", hideFlags = HideFlags.HideAndDontSave };
+                owned.Add(groundMist);
+            }
+            else Debug.LogError("[Ochrebound] night fog: missing paving mist shader");
             var wisps = MakeSprite(Wisps(512, 128, 7), 512f / 40f, "Night mist");
             var wisps2 = MakeSprite(Wisps(512, 128, 11), 512f / 40f, "Night mist (second sheet)");
             var haze = MakeSprite(Haze(512, 96, 23), 512f / 40f, "Night haze");
@@ -87,6 +97,8 @@ namespace Ochrebound.Game.World
             float paving = LowestPaving();
             if (!float.IsInfinity(paving))
             {
+                road = paving;
+                FootstepSurfaceFX.Planted += OnPlant;
                 AddSheet("low mist A", wisps, transform, -12f, 96f, paving - 0.10f, 1.45f, 0.055f, 0.62f, -18, 0, true);
                 AddSheet("low mist B", wisps2, transform, -12f, 96f, paving - 0.02f, 1.15f, -0.032f, 0.46f, -18, 1, true);
             }
@@ -115,10 +127,43 @@ namespace Ochrebound.Game.World
 
         void OnDestroy()
         {
+            FootstepSurfaceFX.Planted -= OnPlant;
             SettingsService.Changed -= OnSettings;
             for (int i = 0; i < owned.Count; i++) if (owned[i] != null) Destroy(owned[i]);
             owned.Clear();
             if (Instance == this) Instance = null;
+        }
+
+        void OnPlant(PlatformerController body, Vector2 at, FootstepSurfaceFX.Surface surface, float strength, float speed)
+        {
+            if (density <= 0.002f || TitleWindow.Active || SettingsService.Current.ReducedMotion) return;
+            wake.Plant(at.x, at.y - road, strength, speed);
+        }
+
+        internal void Stitch(Vector2 from, Vector2 to, float delay)
+        {
+            if (density <= 0.002f || TitleWindow.Active || SettingsService.Current.ReducedMotion) return;
+            // Two ends of the same stitch. Air pulls into the departing heel,
+            // then rolls out past the arriving toe on that child's arrival beat.
+            float speed = Mathf.Sign(to.x - from.x) * 3.6f;
+            wake.Plant(from.x, from.y - road, 0.48f, -0.45f * speed);
+            wake.Plant(to.x, to.y - road, 0.86f, speed, delay);
+        }
+
+        internal void WriteWakes(Color[] row, float dt, float left, float width)
+        {
+            if (!wake.Active) return;
+            if (density <= 0.002f || TitleWindow.Active || SettingsService.Current.ReducedMotion)
+            {
+                wake.Clear();
+                return;
+            }
+            wake.Project(dt, left, width);
+            for (int i = 0; i < row.Length; i++)
+            {
+                row[i].b = wake.Hollow[i];
+                row[i].a = 1f - wake.Lip[i];
+            }
         }
 
         void OnSettings(SettingsDomain d) => ReadTier();
@@ -169,29 +214,37 @@ namespace Ochrebound.Game.World
             float w = sp.bounds.size.x;
             float sy = height / Mathf.Max(0.01f, sp.bounds.size.y * Mathf.Abs(ls.y));
             var s = new Sheet { Name = name, Tiles = new Transform[n], Srs = new SpriteRenderer[n], Width = w, Speed = speed / Mathf.Max(0.01f, Mathf.Abs(ls.x)),
-                                Alpha = alpha, Span = w * n, MinTier = minTier, Street = street };
+                                Alpha = alpha, MinTier = minTier, Street = street };
             for (int i = 0; i < n; i++)
             {
                 var t = new GameObject($"tile {i}").transform; t.SetParent(root, false);
                 t.localPosition = new Vector3((i - 0.5f) * w, 0f, 0f);
                 t.localScale = new Vector3(1f, sy, 1f);
                 var sr = t.gameObject.AddComponent<SpriteRenderer>();
+                if (street && parent == transform && groundMist != null) sr.sharedMaterial = groundMist;
                 sr.sprite = sp; sr.sortingOrder = order; sr.color = new Color(1f, 1f, 1f, 0f); sr.enabled = false;
                 s.Tiles[i] = t; s.Srs[i] = sr;
             }
             sheets.Add(s);
         }
 
+        internal static float TravelSeconds(bool still)
+        {
+            if (!TitleWindow.Active) return MistFlow.Step(Time.deltaTime, still);
+            bool reading = TitleWindow.State == TitleState.Options || TitleWindow.State == TitleState.Folio;
+            return MistFlow.Step(Time.unscaledDeltaTime, still || reading || !TitleWindow.Drifting);
+        }
+
         void Update()
         {
-            float dt = TitleWindow.Drifting ? Mathf.Min(Time.unscaledDeltaTime, 0.05f) * 0.32f : Time.deltaTime;
+            float dt = MistFlow.Step(TitleWindow.Active ? Time.unscaledDeltaTime : Time.deltaTime, false);
+            float travel = TravelSeconds(SettingsService.Current.ReducedMotion);
             var sl = SceneLighting.Instance;
             dusk = Mathf.MoveTowards(dusk, sl != null && sl.CurrentHour == GameSettings.SunDusk ? 1f : 0f, dt / 4f);
             density = Mathf.Max(SceneLighting.Night, 0.3f * dusk) * (1f + 0.09f * TitleWindow.Mist);
             bool parapet = VistaOverlookZone.Instance != null && VistaOverlookZone.Instance.OnParapet;
-            bool still = SettingsService.Current.ReducedMotion;
             float wind = 0f;
-            if (!still)
+            if (travel > 0f)
             {
                 var cam = Camera.main;
                 if (cam != null) wind = Mathf.Clamp(WindService.At(new Vector2(cam.transform.position.x, cam.transform.position.y)).x * 0.05f, -0.06f, 0.06f);
@@ -217,15 +270,14 @@ namespace Ochrebound.Game.World
                     var c = new Color(1f, 1f, 1f, a);
                     for (int k = 0; k < s.Srs.Length; k++) s.Srs[k].color = c;
                 }
-                if (still) continue;
-                float dx = (s.Speed + wind) * dt;
+                if (travel <= 0f) continue;
+                // One offset for all tiles. Accumulating floats per transform can
+                // pull neighbouring edges apart after several minutes of play.
+                s.Travel += (s.Speed + wind) * travel;
+                if (s.Travel > 0.5 * s.Width) s.Travel -= s.Width;
+                if (s.Travel < -0.5 * s.Width) s.Travel += s.Width;
                 for (int k = 0; k < s.Tiles.Length; k++)
-                {
-                    var p = s.Tiles[k].localPosition;
-                    p.x += dx;
-                    if (p.x > s.Span - s.Width) p.x -= s.Span; else if (p.x < -s.Width) p.x += s.Span;   // [-w, span - w): the span is always covered
-                    s.Tiles[k].localPosition = p;
-                }
+                    s.Tiles[k].localPosition = new Vector3((k - 0.5f) * s.Width + (float)s.Travel, 0f, 0f);
             }
             TickHalos(parapet);
         }
@@ -274,7 +326,7 @@ namespace Ochrebound.Game.World
         Sprite MakeSprite(Texture2D tex, float ppu, string name, bool centred = false)
         {
             // mist sheets hang from their bottom-left corner (they tile along x); a halo is centred on its light
-            var sp = Sprite.Create(tex, new Rect(0, 0, tex.width, tex.height), centred ? new Vector2(0.5f, 0.5f) : Vector2.zero, ppu);
+            var sp = Sprite.Create(tex, new Rect(0, 0, tex.width, tex.height), centred ? new Vector2(0.5f, 0.5f) : Vector2.zero, ppu, 0, SpriteMeshType.FullRect);
             sp.name = name; sp.hideFlags = HideFlags.HideAndDontSave;
             owned.Add(tex); owned.Add(sp);
             return sp;
@@ -312,29 +364,45 @@ namespace Ochrebound.Game.World
             return sum / norm;
         }
 
-        /// <summary>Long, curling wisps: stretched noise, densest at the bottom, thinning to nothing at the top.</summary>
+        /// <summary>Draw once at load. The crown rolls back into the bank in smaller folds.
+        /// First and last columns share a sample so adjacent clamped sprites meet exactly.</summary>
         static Texture2D Wisps(int w, int h, int seed)
         {
             var r = new System.Random(seed);
-            int[] cells = { 5, 10, 20, 40 };
+            int[] cells = { 9, 18, 36, 72, 144 };
+            const int rows = 11;
             var lats = new float[cells.Length][];
-            for (int o = 0; o < cells.Length; o++) lats[o] = Lattice(cells[o], 8, r);
+            for (int o = 0; o < cells.Length; o++) lats[o] = Lattice(cells[o], rows, r);
+            float Band(int o, float u, float v)
+                => Noise(lats[o], cells[o], rows, u * cells[o], v * (rows - 1)) - 0.5f;
             var px = new Color32[w * h];
-            for (int y = 0; y < h; y++)
+            for (int x = 0; x < w; x++)
             {
-                float v = y / (float)(h - 1);
-                float rise = Mathf.Exp(-v * 3.2f) * Mathf.SmoothStep(0f, 1f, v * 9f);          // a soft foot, then it thins upward
-                for (int x = 0; x < w; x++)
+                float u = x == w - 1 ? 0f : x / (float)(w - 1);
+                float wave = Band(0, u, 0.87f), toe = Band(1, u, 0.62f), crest = Band(2, u, 0.17f);
+                float height = 0.34f + 0.55f * wave + 0.36f * toe + 0.12f * crest;
+                float pocket = Ease(0.45f + 1.73f * Band(0, u, 0.24f) - 0.56f * toe + 0.73f * crest);
+                for (int y = 0; y < h; y++)
                 {
-                    float u = x / (float)w;
-                    float n = Fbm(lats, cells, 7, u, v * 0.9f + 0.15f * Mathf.Sin(u * 6.2832f * 3f));
-                    float a = Mathf.Clamp01((n - 0.38f) * 2.4f) * rise;
-                    byte g = (byte)(232 + 18 * n);
-                    px[y * w + x] = new Color32(g, g, (byte)Mathf.Min(255, g + 6), (byte)(a * 255f));
+                    float v = y / (float)(h - 1);
+                    float wide = Band(1, u + 0.009f * toe, 0.12f + v * 0.51f + 0.14f * wave);
+                    float roll = Band(2, u + 0.014f * wide, 0.47f + v * 0.38f + 0.26f * wide);
+                    float fold = Band(3, u + 0.018f * roll, v * 0.8f + 0.25f * wide + 0.27f * roll);
+                    float thread = Band(4, u + 0.012f * fold, v + 0.5f * wide + 0.47f * roll);
+                    float edge = v - height - 0.42f * wide - 0.28f * roll - 0.23f * fold - 0.14f * thread;
+                    float dry = Ease(0.5f + 1.15f * wide + 0.92f * roll + 0.58f * fold + 0.29f * thread);
+                    float lip = Ease(1f - Mathf.Abs(edge + 0.07f + 0.20f * roll - 0.21f * fold + 0.18f * thread) * 4.8f);
+                    float a = Ease(v * 7f) * Ease((1f - v) * 5f) * Ease(0.85f - edge * 1.92f)
+                              * (0.5f + 0.58f * dry + 0.11f * lip) * (0.35f + 0.72f * pocket);
+                    float l = Mathf.Clamp01(0.04f + 0.38f * dry + 0.33f * lip + 0.53f * edge + 0.24f * fold - 0.35f * thread);
+                    px[y * w + x] = new Color32((byte)(28 + 157 * l), (byte)(39 + 165 * l),
+                                                  (byte)(74 + 156 * l), (byte)(Mathf.Clamp01(a) * 255f));
                 }
             }
             return Upload(px, w, h, "Night mist");
         }
+
+        static float Ease(float x) => Mathf.SmoothStep(0f, 1f, x);
 
         /// <summary>A haze band: soft, broad, thickest a little above its foot.</summary>
         static Texture2D Haze(int w, int h, int seed)

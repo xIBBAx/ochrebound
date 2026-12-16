@@ -4,6 +4,7 @@ using System.Linq;
 using System.Reflection;
 using NUnit.Framework;
 using Ochrebound.Core.Settings;
+using Ochrebound.Core.World;
 using Ochrebound.Game.World;
 using UnityEngine;
 
@@ -19,6 +20,121 @@ namespace Ochrebound.Tests
         static string Assets => Application.dataPath;
         static string Flip => Path.Combine(Assets, "Ochrebound/Art/HeroFrame/flipbooks");
         static string Stalls => Path.Combine(Assets, "Ochrebound/Art/Night/stalls");
+
+        [Test]
+        public void NightMistAcceptsDisplacementSoWindCannotRetimeTheWholeNight()
+        {
+            var shader = Resources.Load<Shader>("Shaders/OchreNightRain");
+            Assert.IsNotNull(shader);
+            Assert.That(shader.FindPropertyIndex("_Flow"), Is.GreaterThanOrEqualTo(0),
+                "the renderer needs position even when the world clock is paused on the title");
+            Assert.AreEqual(-1, shader.FindPropertyIndex("_Speed"));
+        }
+
+        [Test]
+        public void NightMistHoldsThroughPauseAndClampsTheFirstFrameBack()
+        {
+            var drift = new MistFlow();
+            for (int i = 0; i < 144 * 40; i++) drift.Advance(1f / 144f, 1f);
+            var x = drift.Aqueduct;
+            var y = drift.Roofs;
+            for (int i = 0; i < 2000; i++) drift.Advance(MistFlow.Step(1f / 60f, true), 2f);
+            drift.Advance(-1f, 0f);
+            Assert.AreEqual(x, drift.Aqueduct);
+            Assert.AreEqual(y, drift.Roofs);
+            drift.Advance(4f, 2f);
+            Assert.That(drift.Aqueduct - x, Is.InRange(0.00037f, 0.00038f));
+            Assert.That(drift.Roofs - y, Is.InRange(0.00064f, 0.00065f));
+        }
+
+        [TestCase(30)]
+        [TestCase(60)]
+        [TestCase(144)]
+        public void NightMistCrossesTheTileJoinAtWalkingSpeed(int hz)
+        {
+            var drift = new MistFlow();
+            for (int i = 0; i < hz * 310; i++)
+            {
+                var x = drift.Aqueduct;
+                var y = drift.Roofs;
+                drift.Advance(1f / hz, 1f);
+                float dx = Mathf.Repeat(drift.Aqueduct - x, 1f);
+                float dy = Mathf.Repeat(drift.Roofs - y, 1f);
+                if (Mathf.Abs(dx - 0.0085f / hz) > 2e-7f || Mathf.Abs(dy - 0.0145f / hz) > 2e-7f)
+                    Assert.Fail($"mist jumped at {hz} Hz on frame {i}: {dx}, {dy}");
+            }
+            Assert.AreEqual(0.635f, drift.Aqueduct, 1e-6f);
+            Assert.AreEqual(0.495f, drift.Roofs, 1e-6f);
+        }
+
+        [Test]
+        public void FootMistIsAvailableInAPlayerBuild()
+        {
+            var shader = Resources.Load<Shader>("Shaders/OchreFootMist");
+            Assert.IsNotNull(shader, "the paving mist needs a boot-responsive sprite pass");
+            Assert.IsTrue(shader.isSupported, "the paving mist must render on the active graphics API");
+        }
+
+        [Test]
+        public void EachBootLeavesItsOwnHollowAndRaisedRimOnlyAtPavingHeight()
+        {
+            var wake = new MistWake(257);
+            wake.Plant(12f, 1.25f, 1f, 3f);
+            Assert.IsFalse(wake.Active, "an awning is too high");
+            wake.Plant(8f, 0.02f, 0.32f, 3f);
+            wake.Plant(16f, 0f, 1f, 0f);
+            for (int i = 0; i < 6; i++) wake.Project(1f / 60f, 0f, 64f);
+            Assert.That(wake.Hollow[32], Is.InRange(0.55f, 0.95f), "strolling boot");
+            Assert.Greater(wake.Hollow[64], wake.Hollow[32], "stronger landing");
+            Assert.Greater(wake.Lip[62], 0.4f);
+            Assert.Greater(wake.Lip[66], 0.4f);
+            Assert.AreEqual(0f, wake.Lip[64]);
+            Assert.AreEqual(0f, wake.Hollow[48]);
+            Assert.AreEqual(0f, wake.Lip[48]);
+            Assert.AreEqual(0f, wake.Hollow[0]);
+            float x = wake.Hollow[32];
+            wake.Project(0f, 0f, 64f);
+            Assert.AreEqual(x, wake.Hollow[32], "paused");
+            for (int i = 0; i < 130; i++) wake.Project(1f / 60f, 0f, 64f);
+            Assert.IsFalse(wake.Active);
+            Assert.AreEqual(0f, wake.Hollow.Max());
+            Assert.AreEqual(0f, wake.Lip.Max());
+        }
+
+        [Test]
+        public void TurningMirrorsTheTrailingEdgeAndRepeatedImpactsRemainBounded()
+        {
+            var wake = new MistWake(257);
+            wake.Plant(8f, 0f, 0.32f, 3f);
+            wake.Plant(16f, 0f, 0.32f, -3f);
+            for (int i = 0; i < 12; i++) wake.Project(1f / 60f, 0f, 64f);
+            Assert.Greater(wake.Hollow[33], wake.Hollow[31]);
+            Assert.AreEqual(wake.Hollow[33], wake.Hollow[63], 1e-5f);
+            for (int i = 0; i < 150; i++)
+            {
+                wake.Plant(i % 2 == 0 ? 0f : 64f, 0f, 1f, 3.5f);
+                wake.Project(1f / 60f, 0f, 64f);
+            }
+            Assert.That(wake.Hollow, Is.All.InRange(0f, 1f));
+            Assert.That(wake.Lip, Is.All.InRange(0f, 1f));
+            wake.Clear();
+            Assert.IsFalse(wake.Active);
+            Assert.AreEqual(0f, wake.Hollow.Max());
+            Assert.AreEqual(0f, wake.Lip.Max());
+        }
+
+        [Test]
+        public void SecondStitchArrivalWaitsForItsOwnBeat()
+        {
+            var wake = new MistWake(257);
+            wake.Plant(12f, 0f, 0.86f, 3.6f);
+            wake.Plant(10f, 0f, 0.86f, 3.6f, 0.05f);
+            for (int i = 0; i < 4; i++) wake.Project(0.01f, 0f, 64f);
+            Assert.Greater(wake.Hollow[48], 0.4f);
+            Assert.AreEqual(0f, wake.Hollow[40]);
+            for (int i = 0; i < 6; i++) wake.Project(0.01f, 0f, 64f);
+            Assert.Greater(wake.Hollow[40], 0.5f);
+        }
 
         [Test]
         public void NightIsTheFifthHourAndSurvivesTheClamp()

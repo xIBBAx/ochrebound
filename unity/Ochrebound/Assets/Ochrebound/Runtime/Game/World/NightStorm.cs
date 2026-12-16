@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using Ochrebound.Core.Performance;
 using Ochrebound.Core.Settings;
+using Ochrebound.Core.World;
 using Ochrebound.Game.Menu;
 using Ochrebound.Game.Performance;
 using UnityEngine;
@@ -9,11 +10,8 @@ using UnityEngine.SceneManagement;
 namespace Ochrebound.Game.World
 {
     /// <summary>
-    /// Night of the Basin luminous nocturnal valley mist (R7 art-direction pass): silky drifting periwinkle-indigo
-    /// mist ribbons pooling along the lower aqueduct arches and kissing the monumental Giants' hems (Plane L2, order -78)
-    /// plus a hushed royal-indigo valley haze rising behind the 60 m lower-quarter roofs (Plane L3, order -59).
-    /// Zero rain streaks, zero cobble splashes, zero lightning flashes, strictly zero cost by day (SceneLighting.Night == 0),
-    /// synced to LiveClock.Time, scaled across PerformanceGovernor tiers, and calm under Reduced Motion.
+    /// Two banks of night mist, behind the roofs and under the aqueduct.
+    /// Each travels with its own parallax plane. No lightning or rain.
     /// </summary>
     [DefaultExecutionOrder(126)]
     public sealed class NightStorm : MonoBehaviour
@@ -32,10 +30,8 @@ namespace Ochrebound.Game.World
         static readonly int AlphaId = Shader.PropertyToID("_Alpha");
         static readonly int ModeId = Shader.PropertyToID("_Mode");
         static readonly int DensityId = Shader.PropertyToID("_Density");
-        static readonly int SpeedId = Shader.PropertyToID("_Speed");
-        static readonly int SlantId = Shader.PropertyToID("_Slant");
+        static readonly int FlowId = Shader.PropertyToID("_Flow");
         static readonly int SeedId = Shader.PropertyToID("_Seed");
-        static readonly int WarmGainId = Shader.PropertyToID("_WarmGain");
         static readonly int LightningId = Shader.PropertyToID("_OchreLightning");
         static readonly int LightningXId = Shader.PropertyToID("_OchreLightningX");
 
@@ -45,6 +41,7 @@ namespace Ochrebound.Game.World
 
         QualityTier activeTier = QualityTier.PainterlyHigh;
         bool reducedMotion;
+        MistFlow flow;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         static void ResetStatics()
@@ -94,7 +91,7 @@ namespace Ochrebound.Game.World
             // 1. Luminous periwinkle-indigo mist bank pooling through the lower aqueduct arches & Giants' hems (Plane L2, order -78)
             if (l2 != null)
             {
-                var (tf, mr, mat) = MakeLayer("Night (aqueduct valley mist)", l2, sh, -78, 78f, 3.8f, 0f, 0.042f, 0.011f, 0.35f, 3.7f, 0.20f);
+                var (tf, mr, mat) = MakeLayer("Night (aqueduct valley mist)", l2, sh, -78, 78f, 3.8f, 0f, 0.042f, 3.7f);
                 tf.localPosition = new Vector3(18f, 2.75f, 0f);
                 farMistMr = mr; farMistMat = mat;
             }
@@ -102,7 +99,7 @@ namespace Ochrebound.Game.World
             // 2. Hushed distant basin mist rising softly behind the lower-quarter roofs (Plane L3, order -59)
             if (l3 != null)
             {
-                var (tf, mr, mat) = MakeLayer("Night (basin hollow mist)", l3, sh, -59, 86f, 4.2f, 1f, 0.055f, 0.016f, 0.35f, 11.3f, 0.20f);
+                var (tf, mr, mat) = MakeLayer("Night (basin hollow mist)", l3, sh, -59, 86f, 4.2f, 1f, 0.055f, 11.3f);
                 tf.localPosition = new Vector3(34f, 4.25f, 0f);
                 midMistMr = mr; midMistMat = mat;
             }
@@ -112,7 +109,7 @@ namespace Ochrebound.Game.World
         }
 
         (Transform, MeshRenderer, Material) MakeLayer(string name, Transform parent, Shader sh, int order, float w, float h,
-                                                      float mode, float density, float speed, float slant, float seed, float warmGain)
+                                                      float mode, float density, float seed)
         {
             var go = new GameObject(name);
             go.transform.SetParent(parent, false);
@@ -129,10 +126,7 @@ namespace Ochrebound.Game.World
             mat.SetFloat(AlphaId, 0f);
             mat.SetFloat(ModeId, mode);
             mat.SetFloat(DensityId, density);
-            mat.SetFloat(SpeedId, speed);
-            mat.SetFloat(SlantId, slant);
             mat.SetFloat(SeedId, seed);
-            mat.SetFloat(WarmGainId, warmGain);
             owned.Add(mat);
 
             var mr = go.AddComponent<MeshRenderer>();
@@ -210,7 +204,7 @@ namespace Ochrebound.Game.World
             bool onParapet = VistaOverlookZone.Instance != null && VistaOverlookZone.Instance.OnParapet;
             bool eco = activeTier == QualityTier.Eco;
             float wind = GlobalWindField.Instance != null ? GlobalWindField.Instance.EffectiveCalm : 1f;
-            float drift = reducedMotion ? 0f : Mathf.Lerp(0.006f, 0.018f, Mathf.Clamp01(wind * 0.5f));
+            if (!home) flow.Advance(NightFog.TravelSeconds(reducedMotion), wind);
             float fade = home ? 0f : Mathf.SmoothStep(0f, 1f, Mathf.Clamp01((w - 0.12f) / 0.88f));
 
             // 1. Aqueduct & Giants lower-tier luminous valley mist (all tiers including Eco)
@@ -222,7 +216,7 @@ namespace Ochrebound.Game.World
                 if (show)
                 {
                     farMistMat.SetFloat(AlphaId, a);
-                    farMistMat.SetFloat(SpeedId, drift);
+                    farMistMat.SetFloat(FlowId, flow.Aqueduct);
                 }
             }
 
@@ -235,7 +229,7 @@ namespace Ochrebound.Game.World
                 if (show)
                 {
                     midMistMat.SetFloat(AlphaId, a);
-                    midMistMat.SetFloat(SpeedId, drift * 1.35f);
+                    midMistMat.SetFloat(FlowId, flow.Roofs);
                 }
             }
         }
