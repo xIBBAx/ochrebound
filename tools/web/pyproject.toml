@@ -1,0 +1,20 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "ochrebound-web-checks"
+version = "1.0.0"
+description = "Offline checks for the Ochrebound web player and exported page"
+requires-python = ">=3.11"
+dependencies = []
+
+[project.scripts]
+ochre-check = "site_fixes_check:main"
+ochre-proof = "release_evidence:main"
+
+[tool.setuptools]
+py-modules = ["site_fixes_check", "release_evidence"]
+
+[tool.ruff.lint]
+select = ["E9", "F", "RUF100", "PGH004"]

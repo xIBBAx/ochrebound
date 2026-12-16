@@ -54,7 +54,6 @@ def compose_layer(name, tiles, props, out):
         x0, y0 = min(x0, p["bx"]), min(y0, p["by"]); x1, y1 = max(x1, p["bx"] + p["size_m"]), max(y1, p["by"] + p["size_m"])
     W, H = int(np.ceil((x1 - x0) * PPM)), int(np.ceil((y1 - y0) * PPM))
     canvas = Image.new("RGBA", (W, H), (0, 0, 0, 0))
-    tile_px = int(round(size * PPM))
 
     def paste(path, bx, by, sm):
         im = Image.open(path).convert("RGBA")

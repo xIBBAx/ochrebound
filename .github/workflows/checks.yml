@@ -1,8 +1,5 @@
-# Checks that run on GitHub for every push and pull request.
-# "content" needs no Unity licence: player-facing copy audit, HarfBuzz/Amiri Arabic plates, and JS <-> C# hardware tier parity.
-# It pulls only the small font and place plates those checks read, staying well inside free LFS bandwidth.
-# "unity" runs the EditMode and PlayMode tests with GameCI once the repository has the secrets UNITY_LICENSE,
-# UNITY_EMAIL and UNITY_PASSWORD (see https://game.ci/docs/github/activation); until then it skips itself.
+# Unity results and local GPU evidence are independent of the fast content checks.
+# See tools/web/entry/README.md for the rendered release checks.
 name: checks
 on:
   push:
@@ -11,7 +8,23 @@ on:
 jobs:
   content:
     runs-on: ubuntu-latest
+    timeout-minutes: 12
+    permissions:
+      contents: read
+    outputs:
+      configured: ${{ steps.licence.outputs.configured }}
     steps:
+      - name: Report Unity availability
+        id: licence
+        env:
+          CONFIGURED: ${{ secrets.UNITY_LICENSE != '' && secrets.UNITY_EMAIL != '' && secrets.UNITY_PASSWORD != '' }}
+        run: |
+          echo "configured=$CONFIGURED" >> "$GITHUB_OUTPUT"
+          if [[ "$CONFIGURED" != true ]]; then
+            echo "::warning::Unity credentials unavailable. No editor tests ran on this runner."
+            echo "### Unity unverified on GitHub" >> "$GITHUB_STEP_SUMMARY"
+            echo "Attach rendered PlayMode and EditMode evidence before release." >> "$GITHUB_STEP_SUMMARY"
+          fi
       - uses: actions/checkout@v4
         with: { lfs: false }
       - name: Pull only the files the checks read
@@ -23,7 +36,13 @@ jobs:
       - name: Python tools
         run: |
           python -m venv ~/.venvs/ochrebound
-          ~/.venvs/ochrebound/bin/pip install --quiet numpy pillow scipy uharfbuzz freetype-py fonttools
+          ~/.venvs/ochrebound/bin/pip install --quiet numpy pillow scipy uharfbuzz freetype-py fonttools ruff==0.17.7 ./tools/web
+      - name: Installed web checks and lint
+        run: |
+          source ~/.venvs/ochrebound/bin/activate
+          ruff check --no-cache tools/web
+          python -I -m unittest discover -s tools/web/tests
+          ochre-check --root .
       - uses: actions/setup-node@v4
         with: { node-version: "22" }
       - name: Copy audit (every player-facing line)
@@ -34,19 +53,20 @@ jobs:
         run: ~/.venvs/ochrebound/bin/python -I tools/art/arabic_plates.py --check
       - name: Hardware tier classifier parity (JS <-> C#)
         run: node tools/web/tier_check.mjs
+      - name: Menu pacing, residency, input and delivery checks
+        run: node --test tools/web/*.test.cjs tools/web/entry/*.test.cjs
   unity:
+    needs: content
+    if: needs.content.outputs.configured == 'true'
     runs-on: ubuntu-latest
-    env:
-      HAS_LICENSE: ${{ secrets.UNITY_LICENSE != '' }}
+    timeout-minutes: 90
+    permissions:
+      contents: read
     steps:
-      - name: Skip without a Unity licence
-        if: env.HAS_LICENSE != 'true'
-        run: echo "No UNITY_LICENSE secret yet; Unity tests run locally with tools/verify_all.sh"
       - uses: actions/checkout@v4
-        if: env.HAS_LICENSE == 'true'
         with: { lfs: true }
-      - uses: game-ci/unity-test-runner@v4
-        if: env.HAS_LICENSE == 'true'
+      - name: Unity EditMode and PlayMode
+        uses: game-ci/unity-test-runner@v4
         env:
           UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
           UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
@@ -55,3 +75,12 @@ jobs:
           projectPath: unity/Ochrebound
           unityVersion: 6000.6.10f1
           testMode: all
+          artifactsPath: test-results
+      - name: Preserve NUnit results on failure too
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: unity-results-${{ github.sha }}
+          path: test-results/**/*.xml
+          if-no-files-found: error
+          retention-days: 14

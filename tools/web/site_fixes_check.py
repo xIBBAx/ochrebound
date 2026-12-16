@@ -1,22 +1,92 @@
-"""Focused regression check for Ochrebound web shell & packaged dist (Adam's 4 fixes).
-
-    python3 -I tools/web/site_fixes_check.py [--dist ../ochrebound-web/dist]
-"""
+"""Run ochre-check --root . [--dist PATH] after installing tools/web."""
 import argparse
-import re
+from html.parser import HTMLParser
 from pathlib import Path
+import re
 
-ROOT = Path(__file__).resolve().parents[2]
+
+class Chapter(HTMLParser):
+    """Read the visible caption separately from the accessible label."""
+
+    def __init__(self):
+        super().__init__()
+        self.buttons = []
+        self.current = False
+        self.text = []
+        self.label = []
+        self.status = []
+        self.badge = False
+        self.hidden = False
+        self.duplicate = False
+
+    def handle_starttag(self, name, attrs):
+        fields = dict(attrs)
+        if fields.get("id") == "chapter":
+            self.buttons.append(fields)
+            self.current = name == "button"
+            self.duplicate |= len(attrs) != len(fields)
+        if not self.current:
+            return
+        self.hidden |= "hidden" in fields or "inert" in fields
+        if name == "span" and "soon" in fields.get("class", "").split():
+            self.badge = fields.get("aria-hidden") == "true"
+
+    def handle_data(self, data):
+        if self.current:
+            self.text.append(data)
+            (self.status if self.badge else self.label).append(data)
+
+    def handle_endtag(self, name):
+        if name == "button":
+            self.current = False
+        if name == "span":
+            self.badge = False
+
+
+def chapter_errors(html):
+    ch = Chapter()
+    ch.feed(html)
+    ch.close()
+    if len(ch.buttons) != 1 or ch.duplicate:
+        return ["expected one unambiguous #chapter button"]
+    fields = ch.buttons[0]
+    errors = []
+    if ch.hidden or "disabled" in fields or fields.get("tabindex", "0") != "0":
+        errors.append("#chapter is unreachable")
+    if fields.get("aria-disabled") != "true" or fields.get("aria-label") != "Story Chapters, in production":
+        errors.append("#chapter missing accessible state or availability")
+    if " ".join("".join(ch.label).split()) != "Story Chapters":
+        errors.append("#chapter missing visible title")
+    if " ".join("".join(ch.status).split()) != "In production" or "Soon" in ch.text:
+        errors.append("#chapter missing visible availability")
+    if "Explore Wander" not in fields.get("data-note", ""):
+        errors.append("#chapter missing Wander guidance message")
+    return errors
+
+
+def preset_errors(source):
+    errors = []
+    choices = re.findall(r"opt\.quality\s*=\s*cyc\(\s*\[([-\d,\s]+)\]\s*,\s*opt\.quality\s*,\s*d\s*\)", source)
+    if len(choices) != 1 or [s.strip() for s in choices[0].split(",")] != ["-1", "0", "1", "2", "3"]:
+        errors.append("Quality preset cycle order changed")
+    if not re.search(r"T\.coolLaptopLabel\(\s*opt\s*,\s*detected\(\)\.tier\s*\)", source):
+        errors.append("Cool laptop label lost its active tier")
+    return errors
 
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--dist", default="/mnt/d/ochrebound-web/dist")
+    ap.add_argument("--root", type=Path, help="Ochrebound checkout, defaults to the source tree or current directory")
+    ap.add_argument("--dist", type=Path, help="Also require a complete exported site at this path")
     args = ap.parse_args()
-    dist = Path(args.dist)
-    src = (ROOT / "tools/web/webgl_living.html").read_text(encoding="utf-8")
-    readme = (ROOT / "README.md").read_text(encoding="utf-8")
-    llms = (ROOT / "tools/web/llms.txt").read_text(encoding="utf-8")
+    dist = args.dist
+    if dist is not None and not dist.is_dir():
+        ap.error("Export directory is missing")
+    tree = Path(__file__).resolve().parents[2]
+    root = args.root or (tree if (tree / "tools/web/webgl_living.html").is_file() else Path.cwd())
+    src = (root / "tools/web/webgl_living.html").read_text(encoding="utf-8")
+    readme = (root / "README.md").read_text(encoding="utf-8")
+    llms = (root / "tools/web/llms.txt").read_text(encoding="utf-8")
     errs = []
 
     # 1. Unified honest genre label (no "platformer", no "hand-painted")
@@ -25,37 +95,11 @@ def main():
             errs.append(f"{name}: missing 'painted 2.5D exploration game'")
         if re.search(r"\bhand-painted\b", text, re.I):
             errs.append(f"{name}: still contains 'hand-painted'")
-        if name != "README.md" and re.search(r"\bplatformer\b", text, re.I):
+        if re.search(r"\bplatformer\b", text, re.I):
             errs.append(f"{name}: still contains 'platformer'")
-    if re.search(r"\bplatformer\b", readme, re.I):
-        errs.append("README.md: still contains 'platformer'")
 
-    # 2. Options > Performance preset order + Cool laptop sync
-    if "cyc([-1, 0, 1, 2, 3], opt.quality, d)" not in src:
-        errs.append("webgl_living.html: Quality preset cycle order changed")
-    if "T.coolLaptopLabel(opt, detected().tier)" not in src:
-        errs.append("webgl_living.html: Cool laptop row does not call T.coolLaptopLabel")
-
-    # Chapter guidance stays operable for pointer and keyboard users.
-    def check_chapter(name, html):
-        ch = re.search(r'<button[^>]*id="chapter"[^>]*>.*?</button>', html, re.S)
-        if not ch:
-            errs.append(f"{name}: missing #chapter button")
-            return
-        tag = ch.group(0)
-        if re.search(r'\sdisabled(?:[\s=>])', tag):
-            errs.append(f"{name}: #chapter still uses native disabled attribute")
-        if 'aria-disabled="true"' not in tag or 'aria-label="Story Chapters, in production"' not in tag:
-            errs.append(f"{name}: #chapter missing accessible state or availability")
-        if '<span class="soon" aria-hidden="true">In production</span>' not in tag or ">Soon<" in tag:
-            errs.append(f"{name}: #chapter missing visible 'In production' tag")
-        if "Explore Wander" not in tag:
-            errs.append(f"{name}: #chapter missing Wander guidance message")
-
-    check_chapter("webgl_living.html", src)
-
-    # 4. Single canonical menu.m4a in built dist (if dist exists)
-    if dist.is_dir():
+    errs.extend(f"webgl_living.html: {e}" for e in preset_errors(src) + chapter_errors(src))
+    if dist is not None:
         sa_menu = dist / "StreamingAssets" / "soundtrack" / "music" / "menu.m4a"
         dup_menu = dist / "music" / "menu.m4a"
         if not sa_menu.is_file():
@@ -71,7 +115,7 @@ def main():
         if "ochreMenuMusicUrl" not in js_text:
             errs.append("dist site JS missing window.ochreMenuMusicUrl bridge")
         idx = (dist / "index.html").read_text(encoding="utf-8")
-        check_chapter("dist/index.html", idx)
+        errs.extend(f"dist/index.html: {e}" for e in chapter_errors(idx))
         if '<h1 id="mark"><svg' not in idx or 'id="inline"' not in idx:
             errs.append("dist/index.html missing the engraved inline title")
         for face in ("OchreboundDisplay", "OchreboundDisplay-Italic"):
