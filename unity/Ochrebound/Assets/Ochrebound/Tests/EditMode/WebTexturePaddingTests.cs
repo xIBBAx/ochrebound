@@ -66,11 +66,33 @@ namespace Ochrebound.Tests
             var t = new Texture2D(2, 2, TextureFormat.RGBA32, false);
             Assert.That(t.LoadImage(File.ReadAllBytes(Path.Combine(Application.dataPath, "..", Vista + file))), Is.True);
             var px = t.GetPixels32(); Object.DestroyImmediate(t);
-            int opaque = 0;                                            // GetPixels32 row 0 = the bottom
-            for (int y = 0; y < th; y++)
-                for (int x = 0; x < tw; x++)
-                    if ((x >= w || y >= h) && px[y * tw + x].a != 0) opaque++;
-            Assert.That(opaque, Is.Zero, $"{file}: every padding pixel is clear");
+            Assert.AreEqual(tw * th, px.Length);
+            Assert.AreEqual(-1, FirstLeak(px, tw, th, w, h), $"{file} has a visible pixel in its padding");
+        }
+
+        // Row zero is the bottom. The right and top padding include the first
+        // pixel outside the painted rectangle, even at one unit of alpha.
+        static int FirstLeak(Color32[] pixels, int width, int height, int paintedWidth, int paintedHeight)
+        {
+            for (int y = 0; y < height; y++)
+                for (int x = y >= paintedHeight ? 0 : paintedWidth; x < width; x++)
+                    if (pixels[y * width + x].a != 0) return y * width + x;
+            return -1;
+        }
+
+        [TestCase(5, 0)]
+        [TestCase(5, 2)]
+        [TestCase(0, 3)]
+        [TestCase(4, 3)]
+        [TestCase(7, 3)]
+        public void OneVisiblePaddingPixelIsDetected(int x, int y)
+        {
+            var pixels = new Color32[8 * 4];
+            pixels[2 * 8 + 4].a = 255;
+            Assert.AreEqual(-1, FirstLeak(pixels, 8, 4, 5, 3));
+            int index = y * 8 + x;
+            pixels[index].a = 1;
+            Assert.AreEqual(index, FirstLeak(pixels, 8, 4, 5, 3));
         }
     }
 }

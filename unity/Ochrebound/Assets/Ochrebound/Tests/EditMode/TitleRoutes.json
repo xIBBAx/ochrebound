@@ -1,0 +1,89 @@
+{
+  "routes": [
+    {
+      "button": "opts",
+      "press": "Enter",
+      "arrows": 3,
+      "intent": "Options",
+      "state": "Options",
+      "focus": "#ledger .sheet",
+      "restored": "opts"
+    },
+    {
+      "button": "sound",
+      "press": "Space",
+      "arrows": 2,
+      "intent": "Folio",
+      "state": "Folio",
+      "focus": "#cv",
+      "restored": "sound"
+    },
+    {
+      "button": "wander",
+      "press": "Enter",
+      "arrows": 0,
+      "intent": "Wander",
+      "state": "Wander",
+      "focus": "#cv",
+      "restored": "wander"
+    }
+  ],
+  "quality": [
+    {
+      "event": "Open",
+      "preview": 1,
+      "saved": 1,
+      "limit": 1,
+      "upload": false
+    },
+    {
+      "event": "Next",
+      "preview": 2,
+      "saved": 1,
+      "limit": 1,
+      "upload": false
+    },
+    {
+      "event": "Discard",
+      "preview": 1,
+      "saved": 1,
+      "limit": 1,
+      "upload": false
+    },
+    {
+      "event": "Next",
+      "preview": 2,
+      "saved": 1,
+      "limit": 1,
+      "upload": false
+    },
+    {
+      "event": "Save",
+      "preview": 2,
+      "saved": 2,
+      "limit": 0,
+      "upload": true
+    },
+    {
+      "event": "Save",
+      "preview": 2,
+      "saved": 2,
+      "limit": 0,
+      "upload": false
+    },
+    {
+      "event": "Next",
+      "preview": 3,
+      "saved": 2,
+      "limit": 0,
+      "upload": false
+    },
+    {
+      "event": "Save",
+      "preview": 3,
+      "saved": 3,
+      "limit": 0,
+      "upload": false
+    }
+  ]
+}
