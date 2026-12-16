@@ -111,5 +111,44 @@
     return { tier, fps, scale, dpr, ss };
   }
 
-  root.OchreTiers = { LABEL, MAX_DPR, FPS, SCALE, PRINT, MOTION, EDITOR_WIDTH, classify, applyEnvironment, active, coolLaptopLabel, maxDpr, canvasRatio, resolve };
+  // A cold WebGL start can miss several paints at a time. Fit the intervals
+  // to whole display ticks. Require four actual single ticks, so a short
+  // outlier cannot double the rate. Ignore long loader or tab suspensions.
+  function refreshRate(timestamps) {
+    const gaps = [];
+    for (let i = 1; i < timestamps.length; i++) {
+      const gap = timestamps[i] - timestamps[i - 1];
+      if (gap > 1.75 && gap < 68) gaps.push(gap);
+    }
+    if (gaps.length < 10) return 0;
+    let best = 0, rate = 0;
+    for (const period of gaps) {
+      const tolerance = Math.max(.32, period * .05);
+      let singles = 0, count = 0, ticks = 0, time = 0;
+      for (const gap of gaps) {
+        const n = Math.round(gap / period);
+        if (n < 1 || n > 10 || Math.abs(gap - period * n) > tolerance) continue;
+        if (n === 1) singles++;
+        count++; ticks += n; time += gap;
+      }
+      if (singles >= 4 && count > best) {
+        best = count;
+        rate = Math.round(1000 * ticks / time);
+      }
+    }
+    if (best < gaps.length * .6) return 0;
+    // Average complete refreshes again around the consensus. Rounding a
+    // single 6.9 ms gap to 145 Hz would select the wrong frame divisor.
+    let ticks = 0, time = 0;
+    for (const gap of gaps) {
+      const steps = Math.round(gap * rate / 1000);
+      if (steps && Math.abs(steps - gap * rate / 1000) < .20) {
+        ticks += steps;
+        time += gap;
+      }
+    }
+    return time ? Math.round(1000 * ticks / time) : 0;
+  }
+
+  root.OchreTiers = { refreshRate, LABEL, MAX_DPR, FPS, SCALE, PRINT, MOTION, EDITOR_WIDTH, classify, applyEnvironment, active, coolLaptopLabel, maxDpr, canvasRatio, resolve };
 })(typeof window !== "undefined" ? window : globalThis);

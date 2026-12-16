@@ -82,3 +82,46 @@ test("a Unity timing reset is repaired exactly once, without a second loop", () 
   d.apply(1);
   assert.deepEqual(d.run(30.8, 37.7), [10, 23.9, 30.8, 37.7]);
 });
+
+// Exercise the page's actual boot sampler. A wrong estimate can pace a 144 Hz
+// screen as a 72 Hz screen for the rest of the visit.
+function measuredHz(gaps) {
+  const page = fs.readFileSync(path.join(__dirname, "webgl_living.html"), "utf8");
+  const sampler = page.slice(page.indexOf("let hzProbing ="), page.indexOf("  measureHz(false);"));
+  const ctx = {window:{}, hw:{hz:60}, document:{hidden:false}, refreshLedger() {}};
+  vm.runInNewContext(fs.readFileSync(path.join(__dirname, "menu/tiers.js"), "utf8"), ctx);
+  ctx.T = ctx.window.OchreTiers;
+  let next;
+  ctx.requestAnimationFrame = f => { next = f; };
+  vm.runInNewContext(sampler + "\nmeasureHz(false);", ctx);
+  let time = 0;
+  for (const gap of [0, ...gaps]) {
+    const run = next;
+    next = null;
+    run(time += gap);
+  }
+  return ctx.hw.hz;
+}
+
+test("a busy native 4K boot preserves the 144 Hz display through skipped refreshes", () => {
+  // Three real first visits. The old quartile rule returned 73, 72 and 36.
+  const cold = [
+    [15.9,6.9,743.2,13.8,13.8,7,7.2,402.8,62.5,20.7,13.9,35,55.1,27.8,35,20.7,6.9,7.6,27.1,7.1,
+      7.3,13.3,21.4,13.8,20.9,14,20.2,21.9,6.2,13.7,21.1,13.6,13.7,14.1,7,20.6,7,7.1,48.5,35.3],
+    [14.2,6.9,13.7,785,13.8,6.9,7.3,277.5,55.5,14,20.7,21,83.2,34.7,35.3,13.6,13.5,27.9,7.9,6.1,
+      6.9,14,22.4,5.3,13.8,14,13.8,6.9,28,13.7,13.8,21.1,13.7,20.8,28,27.9,20.5,20.8,55.5,13.9],
+    [9.8,14,20.9,930.5,6.8,7.1,6.8,41.7,673.6,382.2,90.2,159.7,48.6,41.7,97.1,111.3,90.2,55.4,41.9,242.8,
+      20.8,41.9,27.7,13.9,27.8,6.8,7.1,6.9,20.7,41.7,34.8,13.8,90.4,20.9,34.7,6.9,6.9,6.8,7.2,27.6]
+  ];
+  assert.deepEqual(cold.map(measuredHz), [144,144,144]);
+});
+
+test("one short callback does not double a slower display", () => {
+  for (const hz of [24,30,48,50,59.94,60,72,75,90,100,119.88,120,144,165,240,360]) {
+    const stamp = i => Math.round(i * 10000 / hz) / 10;
+    const gaps = Array.from({length:40}, (_, i) => stamp(i + 1) - stamp(i));
+    assert.equal(measuredHz(gaps), Math.round(hz));
+    gaps[0] *= .5;
+    assert.equal(measuredHz(gaps), Math.round(hz));
+  }
+});

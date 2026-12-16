@@ -628,7 +628,52 @@
   // every <video> the engine creates (the giants' clips) buffers its whole in-memory source (25 Nov 2026: with the default
   // preload Chrome read each blob's header and cancelled, one net::ERR_ABORTED per clip). The film's own <video> is below.
   { const make = document.createElement.bind(document);
-    document.createElement = function (tag, opts) { const el = make(tag, opts); if (String(tag).toLowerCase() === "video") el.preload = "auto"; return el; }; }
+    document.createElement = function (tag, opts) {
+      const el = make(tag, opts);
+      if (String(tag).toLowerCase() === "video") {
+        el.preload = "auto";
+        el.addEventListener("playing", paceGiant, {once:true});
+      }
+      return el;
+    };
+  }
+  // Unity 6000.6.10 checks its own isLoaded flag before copying a video into WebGL.
+  // On fast displays the clock advances several times per drawing. Permit one upload
+  // per picture, and fail open if a background tab drops frame notifications.
+  function paceGiant(event) {
+    const video = event.currentTarget;
+    if (typeof video.requestVideoFrameCallback !== "function" ||
+        typeof video.cancelVideoFrameCallback !== "function" ||
+        !Object.values(window.ochreGiantUrls || {}).some(url => url && (url === video.src || url === video.currentSrc))) return;
+    const prop = Object.getOwnPropertyDescriptor(video, "isLoaded");
+    if (!prop?.configurable || typeof prop.value !== "boolean") return;
+    let ready = prop.value, stamp, deadline, frame;
+    function fresh() {
+      stamp = video.lastUpdateTextureTime;
+      deadline = performance.now() + 100;
+    }
+    function picture() {
+      fresh();
+      frame = video.requestVideoFrameCallback(picture);
+    }
+    Object.defineProperty(video, "isLoaded", {
+      configurable:true, enumerable:prop.enumerable,
+      get() {
+        const last = video.lastUpdateTextureTime;
+        return ready && (last == null || last === stamp || video.paused || video.ended || performance.now() > deadline);
+      },
+      set(value) { ready = value; fresh(); }
+    });
+    video.addEventListener("playing", fresh);
+    video.addEventListener("seeked", fresh);
+    video.addEventListener("emptied", () => {
+      video.cancelVideoFrameCallback(frame);
+      video.removeEventListener("playing", fresh);
+      video.removeEventListener("seeked", fresh);
+      Object.defineProperty(video, "isLoaded", {...prop, value:ready});
+    }, {once:true});
+    picture();
+  }
   const M = /*MANIFEST*/null, FILM = /*FILM*/null, POSTER = /*POSTER*/null, GIANTS = /*GIANTS*/null, AMBIENCE = /*AMBIENCE*/null, HOMEFILMS = /*HOMEFILMS*/null, NIGHTFILMS = /*NIGHTFILMS*/null, MENUMUSIC = /*MENUMUSIC*/null, TRICKS = /*TRICKS*/null, DLMB = /*DLMB*/0;
   window.ochreMenuMusicUrl = MENUMUSIC || "";
   const $ = (id) => document.getElementById(id);
@@ -821,7 +866,7 @@
   }
   window.ochreHardware = hw;
   let hzProbing = false;
-  function measureHz(notifyUnity) {
+  function measureHz(notifyUnity, retry = true) {
     if (hzProbing || document.hidden) return;
     hzProbing = true;
     const ts = [];
@@ -831,33 +876,12 @@
       if (ts.length < 41) requestAnimationFrame(f);
       else {
         hzProbing = false;
-        const d = ts.slice(1).map((x, i) => x - ts[i]).sort((a, b) => a - b);
-        const med = d[d.length >> 1];
-        // Busy boot frames commonly span exactly two refreshes. Only prefer a
-        // faster period when at least a quarter of samples agree and the median
-        // is an integer multiple of it. An isolated short callback cannot win.
-        const fast = d[d.length >> 2], ratio = med / fast;
-        const missed = fast > 2 && ratio >= 1.9 && Math.abs(ratio - Math.round(ratio)) < .10 &&
-          d.filter(ms => Math.abs(ms - fast) < fast * .05).length >= d.length / 4;
-        if (med > 2) {
-          // Quantised 144 Hz callbacks alternate between 6.9 and 7.0 ms. Using
-          // 6.9 alone reports 145 Hz, selecting every third refresh at a 60 cap.
-          // Average complete refreshes, rejecting gaps outside the measured band.
-          const period = missed ? fast : med;
-          let time = 0, count = 0;
-          for (const ms of d) {
-            const steps = Math.round(ms / period);
-            if (steps >= 1 && steps <= 4 && Math.abs(ms / steps - period) < period * .05) {
-              time += ms;
-              count += steps;
-            }
-          }
-          const measured = Math.round(1000 * count / time);
-          if (Math.abs(measured - hw.hz) >= 2) {
-            hw.hz = measured;
-            if (notifyUnity && unity) { try { unity.SendMessage("Ochrebound Governor", "PageDisplayHz", String(hw.hz)); } catch (e) { console.warn("Ochrebound: display Hz update not delivered: " + e); } }
-            refreshLedger();
-          }
+        const measured = T.refreshRate(ts);
+        if (!measured && retry) return measureHz(notifyUnity, false);
+        if (measured && Math.abs(measured - hw.hz) >= 2) {
+          hw.hz = measured;
+          if (notifyUnity && unity) { try { unity.SendMessage("Ochrebound Governor", "PageDisplayHz", String(hw.hz)); } catch (e) { console.warn("Ochrebound: display Hz update not delivered: " + e); } }
+          refreshLedger();
         }
       }
     };
