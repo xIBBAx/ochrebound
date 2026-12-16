@@ -148,31 +148,24 @@ namespace Ochrebound.Game.Audio
         {
             if (!nightTried && Choice == GameSettings.SoundtrackOriginal && Darkness() > 0f) FetchNight();
 #if UNITY_WEBGL && !UNITY_EDITOR
-            // WebGL defers creation of its first long Web Audio voice until Play.
-            // Schedule once under the loading paper and cancel on the next tick,
-            // before any note can sound. Never use a playing, held or muted score.
-            if (preparing != null) FinishPreparation();
-            if (started || prepared || AudioListener.pause || SettingsService.Current.Master <= 0f) return;
+            // On WebGL a fresh Play starts and immediately parks a channel, then
+            // creates another Web Audio node to resume it. Park the chosen voice
+            // while loading so the first gesture only needs the final resume.
+            if (started || AudioListener.pause) return;
             var voice = Choice == GameSettings.SoundtrackLoFi ? lofi :
                 Choice == GameSettings.SoundtrackOriginal ? (Darkness() >= 1f ? night : theme) : null;
+            if (SettingsService.Current.Master <= 0f) voice = null;
+            if (voice == primed) return;
+            if (primed != null) { primed.Stop(); primed = null; }
             if (voice == null || voice.isPlaying || voice.clip == null || voice.clip.loadState != AudioDataLoadState.Loaded) return;
-            prepared = true;
-            preparing = voice;
             voice.volume = 0f;
-            voice.PlayDelayed(5f);
+            voice.Play();
+            voice.Pause();
+            primed = voice;
 #endif
         }
 
-#if UNITY_WEBGL && !UNITY_EDITOR
-        bool prepared;
-        AudioSource preparing;
-
-        void FinishPreparation()
-        {
-            preparing.Stop();
-            preparing = null;
-        }
-#endif
+        AudioSource primed = null;
 
         /// <summary>A new start of play (the menu's choice, after the teaser if it played): the chosen soundtrack rises.</summary>
         public void Restart(bool afterFilm)
@@ -183,14 +176,11 @@ namespace Ochrebound.Game.Audio
 
         internal void StartScore(bool afterFilm)
         {
-#if UNITY_WEBGL && !UNITY_EDITOR
-            if (preparing != null) FinishPreparation();
-#endif
             FilmLead = afterFilm; Known = true; floor.Set(ScoreFloor.Ask.Title, false); parked = false; started = true;
             lofiVol = themeVol = 0f; lofi.volume = 0f; theme.volume = 0f;
             if (lofi.isPlaying) lofi.Stop();
             if (theme.isPlaying) theme.Stop();
-            if (night != null) { night.Stop(); night.volume = 0f; }
+            if (night != null) { if (night != primed) night.Stop(); night.volume = 0f; }
             nightOn = scoreUp = false; dayAt = scoreWait = 0f;
             if (Darkness() > 0f) FetchNight();
             climate.Snap(Darkness());
@@ -198,9 +188,17 @@ namespace Ochrebound.Game.Audio
             Begin(Choice, true);
         }
 
-        // A seek on WebGL can start a second voice. Stop already rewinds to zero.
-        static void PlayAt(AudioSource source, float at)
+        void PlayAt(AudioSource source, float at)
         {
+            if (source == primed)
+            {
+                primed = null;
+                if (at == 0f)
+                {
+                    source.UnPause();
+                    if (source.isPlaying) return;
+                }
+            }
             source.Stop();
             if (at > 0f) source.time = at;
             source.Play();
