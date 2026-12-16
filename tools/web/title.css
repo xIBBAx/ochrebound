@@ -168,7 +168,7 @@ html:not([data-mobile]) #underdrawing::before {
   transform:scaleX(0); transform-origin:left; background:var(--rubric);
 }
 #title #menu .word.on .w::after { transform:scaleX(.96); }
-#title #menu .word.on:is(:hover,:focus-visible) .w { color:var(--accent); transform:translate3d(5px,0,0) scaleX(1.014); }
+#title #menu .word.on:is(:hover,:focus-visible) .w { color:var(--accent); transform:translate3d(5px,0,0); }
 #title #menu .word:focus-visible .w::after { height:4px; }
 #title:not(.quiet) #menu .w { transition:transform 320ms var(--settle),color 160ms linear; }
 #title:not(.quiet) #menu .w::after { transition:transform 320ms var(--settle); }
@@ -271,7 +271,7 @@ html:not([data-mobile]) #underdrawing::before {
 #title.light:not([hidden]) #menu .word.on .w { will-change:transform; }
 #title.departing :is(#words,#foot-l,#menu) { pointer-events:none; transition:none; }
 /* Making the menu inert releases :hover. Keep the pressed type in its register. */
-#title.departing:not(.quiet) #menu #wander.on .w { transform:translate3d(5px,0,0) scaleX(1.014); }
+#title.departing:not(.quiet) #menu #wander.on .w { transform:translate3d(5px,0,0); }
 #title.departing #menu #wander .w, #title.departing #menu #wander .w::after { transition:none; }
 #title.departing #nib { opacity:0; }
 #title.light:not([hidden]) :is(#scrim,#printer,#mark,#thread,#creed,#epigraph,#menu .word,#foot-l) { will-change:opacity; }
