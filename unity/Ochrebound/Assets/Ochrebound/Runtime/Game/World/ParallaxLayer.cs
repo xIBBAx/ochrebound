@@ -68,6 +68,7 @@ namespace Ochrebound.Game.World
 
         static readonly Dictionary<(Material, float, float), Material> variants = new Dictionary<(Material, float, float), Material>();
         static readonly int ParallaxFId = Shader.PropertyToID("_ParallaxF");
+        static readonly int BackdropId = Shader.PropertyToID("_BackdropCover");
         static readonly int MipBiasGLId = Shader.PropertyToID("_MipBiasGL");
         /// <summary>The painted planes' big textures read half a mip sharper (trilinear): see BindPlaneMaterials.</summary>
         public const float PlateMipBias = -0.5f;
@@ -148,6 +149,11 @@ namespace Ochrebound.Game.World
                     {
                         sr.GetPropertyBlock(biasBlock ??= new MaterialPropertyBlock());
                         biasBlock.SetFloat(MipBiasGLId, t.mipMapBias);
+                        // Only full-size backgrounds sorted strictly behind a verified
+                        // opaque plane may reject fragments. Decor shares the material.
+                        if (sr.sortingLayerID == 0 && t.width == 4096 && t.height == 2048 &&
+                            sr.sharedMaterial.HasProperty(BackdropId))
+                            biasBlock.SetFloat(BackdropId, sr.sortingOrder < -93 ? 2f : sr.sortingOrder < -83 ? 1f : 0f);
                         sr.SetPropertyBlock(biasBlock);
                     }
                 }

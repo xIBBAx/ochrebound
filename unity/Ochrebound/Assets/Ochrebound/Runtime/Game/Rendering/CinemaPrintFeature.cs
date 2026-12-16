@@ -110,6 +110,11 @@ namespace Ochrebound.Game.Rendering
                 Add(rg, "Print halation (down)", 2, qb, qs, qa, TextureHandle.nullHandle, screen, grainOffset, 0f);
 
                 var outDesc = desc; outDesc.name = "_CinemaPrint"; outDesc.clearBuffer = false;
+                // The scene has already resolved its coverage into src. Our full-screen
+                // triangle writes the same colour to every sample, with no geometry after
+                // it. Keep the camera MSAA, skip a second multisampled colour store/resolve.
+                outDesc.msaaSamples = MSAASamples.None;
+                outDesc.bindTextureMS = false;
                 var dst = rg.CreateTexture(outDesc);
                 var cam = frameData.Get<UniversalCameraData>().camera;
                 float air = cam != null ? CinemaPrint.AirWarmth(cam.transform.position.x) : 0f;

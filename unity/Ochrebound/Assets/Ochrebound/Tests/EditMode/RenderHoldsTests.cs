@@ -90,6 +90,54 @@ namespace Ochrebound.Tests
         }
 
         [Test]
+        public void OpaqueInteriorTracksThePlateAndVanishesWithItsCoverage()
+        {
+            var camera = go.AddComponent<Camera>();
+            camera.enabled = false;
+            camera.orthographic = true;
+            camera.pixelRect = new Rect(0, 0, 1024, 576);
+            var texture = new Texture2D(32, 32);
+            var art = Sprite.Create(texture, new Rect(0, 0, 32, 32), Vector2.zero, 1);
+            try
+            {
+                sr.sprite = art;
+                var cover = go.AddComponent<PlateCover>();
+                cover.Bake(sr, new Rect(1, 2, 4, 5), true);
+                go.transform.position = new Vector3(1, -1);
+                go.transform.localScale = new Vector3(2, 2, 1);
+                var expected = new Vector4(3, 3, 11, 13);
+                Assert.AreEqual(expected, cover.InteriorFor(camera));
+                RenderHolds.Set(view, sr, true);
+                Assert.AreEqual(Vector4.zero, cover.InteriorFor(camera));
+                RenderHolds.Set(view, sr, false);
+                Assert.AreEqual(expected, cover.InteriorFor(camera));
+                sr.flipX = true;
+                Assert.AreEqual(Vector4.zero, cover.InteriorFor(camera));
+                sr.flipX = false;
+                sr.color = new Color(1, 1, 1, .999f);
+                Assert.AreEqual(Vector4.zero, cover.InteriorFor(camera));
+                sr.color = Color.white;
+                sr.sortingOrder++;
+                Assert.AreEqual(Vector4.zero, cover.InteriorFor(camera));
+                sr.sortingOrder--;
+                camera.cullingMask = 0;
+                Assert.AreEqual(Vector4.zero, cover.InteriorFor(camera));
+                camera.cullingMask = -1;
+                camera.orthographicSize = 100000f;
+                Assert.AreEqual(Vector4.zero, cover.InteriorFor(camera));
+                camera.orthographicSize = 5f;
+                Assert.AreEqual(expected, cover.InteriorFor(camera));
+                sr.sprite = null;
+                Assert.AreEqual(Vector4.zero, cover.InteriorFor(camera));
+            }
+            finally
+            {
+                Object.DestroyImmediate(art);
+                Object.DestroyImmediate(texture);
+            }
+        }
+
+        [Test]
         public void NothingIsHeldForNobody()
         {
             RenderHolds.Set(null, sr, true);

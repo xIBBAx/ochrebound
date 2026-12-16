@@ -37,6 +37,7 @@ Shader "Ochrebound/WorldLit"
         [HideInInspector] _ReliefUvPerM("Relief: plate uv per metre (xy), rmax metres (z)", Vector) = (0, 0, 0, 0)
         [HideInInspector] _ReliefStone("Relief: the frames' stone, linear rgb", Vector) = (0.6, 0.5, 0.4, 0)
         // the texture's own mip bias where the graphics API has no sampler bias (WebGL, GLES: ParallaxLayer sets it)
+        [HideInInspector] _BackdropCover("Occluding plane (0 none, 1 town, 2 ridge)", Float) = 0
         [HideInInspector] _MipBiasGL("Mip bias applied by gradient on GL (WebGL)", Float) = 0
         // Night of the Basin: the plate's own paint with the daylight sky painted inside its trees and ironwork taken out
         // (tools/art/night_sky_cut.py; NightOfTheBasin binds it per plate): up to three boxes of the plate (uv x0, y0, x1, y1)
@@ -94,9 +95,10 @@ Shader "Ochrebound/WorldLit"
                 half _Saturation, _Contrast, _Lift, _Brightness, _Haze, _Mist;
                 float _MistTop, _MistBottom;
                 half _CloudShadow; float _Warp; float4 _WarpRect; float4 _ParallaxF;
-                float4 _ReliefRect, _ReliefUvPerM, _ReliefStone; float _MipBiasGL;
+                float4 _ReliefRect, _ReliefUvPerM, _ReliefStone; float _MipBiasGL, _BackdropCover;
                 float4 _NightCut0, _NightCut1, _NightCut2, _NightAt0, _NightAt1, _NightAt2;
              float _Premul; CBUFFER_END
+            float4 _OchreRidge, _OchreTown;   // interiors checked at build time, in world metres
             float _OchreCloudCut;   // global, not per material: the tier's share of the cloud shadows (0 = all, 1 = none; OchreShadowSystem)
             half4 _OchreHazeColor;  // global from SceneLighting: shifts distant haze & valley mist with Hour of the Quarter
             half _OchreHazeShift;   // 0 in authored Golden Afternoon (exact default), >0 in Morning / Dusk / Overcast
@@ -268,6 +270,13 @@ Shader "Ochrebound/WorldLit"
                 const float pxM = max(length(ddx(input.worldXY.xy)), 1e-6);           // world metres per screen pixel
                 const half maskFront = SAMPLE_TEXTURE2D_GRAD(_MaskTex, sampler_MaskTex, uv0, tUVdx, tUVdy).r;
                 const half maskEdge = fwidth(maskFront);                              // a painted cast shadow's edge
+                // Only the sky behind the ridge and the mountains behind the town.
+                // Test after derivatives, before heat, relief, grading and blending.
+                if (_BackdropCover > 0.5)
+                {
+                    float4 box = _BackdropCover > 1.5 ? _OchreRidge : _OchreTown;
+                    if (all(input.worldXY.xy > box.xy) && all(input.worldXY.xy < box.zw)) discard;
+                }
                 // This is the opaque inner margin, never the feathered edge. The
                 // window restores relief while the page still covers the stone.
                 const bool covered = _OchreTitleFocus > 0.5 && input.positionCS.x < _ScreenParams.x * 0.18;
@@ -448,7 +457,7 @@ Shader "Ochrebound/WorldLit"
                 half _Saturation, _Contrast, _Lift, _Brightness, _Haze, _Mist;
                 float _MistTop, _MistBottom;
                 half _CloudShadow; float _Warp; float4 _WarpRect; float4 _ParallaxF;
-                float4 _ReliefRect, _ReliefUvPerM, _ReliefStone; float _MipBiasGL;
+                float4 _ReliefRect, _ReliefUvPerM, _ReliefStone; float _MipBiasGL, _BackdropCover;
                 float4 _NightCut0, _NightCut1, _NightCut2, _NightAt0, _NightAt1, _NightAt2;
              float _Premul; CBUFFER_END
 
@@ -500,7 +509,7 @@ Shader "Ochrebound/WorldLit"
                 half _Saturation, _Contrast, _Lift, _Brightness, _Haze, _Mist;
                 float _MistTop, _MistBottom;
                 half _CloudShadow; float _Warp; float4 _WarpRect; float4 _ParallaxF;
-                float4 _ReliefRect, _ReliefUvPerM, _ReliefStone; float _MipBiasGL;
+                float4 _ReliefRect, _ReliefUvPerM, _ReliefStone; float _MipBiasGL, _BackdropCover;
                 float4 _NightCut0, _NightCut1, _NightCut2, _NightAt0, _NightAt1, _NightAt2;
              float _Premul; CBUFFER_END
 
