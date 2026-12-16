@@ -892,6 +892,27 @@
   }
   window.ochreHardware = hw;
   let hzProbing = false;
+  // The first callback can land partway through a refresh. A 1 Hz error at
+  // 144 Hz changes the governor from two ticks per draw to three. Refine
+  // the initial estimate over several ticks, without assuming a panel mode.
+  function displayRate(ts) {
+    const estimate = T.refreshRate(ts);
+    if (!estimate) return 0;
+    const rates = [];
+    for (let i = 0; i < ts.length; i++) {
+      for (let j = i + 1; j < ts.length; j++) {
+        const span = ts[j] - ts[i];
+        // Bound rounding drift and never bridge a loader or tab suspension.
+        if (span > 250 || ts[j] - ts[j - 1] >= 68) break;
+        const ticks = span * estimate / 1000;
+        const whole = Math.round(ticks);
+        if (whole >= 3 && Math.abs(ticks - whole) < .20) rates.push(1000 * whole / span);
+      }
+    }
+    if (rates.length < 4) return 0;
+    rates.sort((a, b) => a - b);
+    return Math.round(rates[Math.floor(rates.length / 2)]);
+  }
   // A busy WebGL boot can obscure two whole samples. Stop on the first
   // reliable window and never keep a probe running throughout play.
   function measureHz(notifyUnity, windowsLeft = 4) {
@@ -904,7 +925,7 @@
       if (ts.length < 41) requestAnimationFrame(f);
       else {
         hzProbing = false;
-        const measured = T.refreshRate(ts);
+        const measured = displayRate(ts);
         // Unity may have started while the previous sample was running.
         if (!measured && windowsLeft > 1) return measureHz(true, windowsLeft - 1);
         if (measured && Math.abs(measured - hw.hz) >= 2) {

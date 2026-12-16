@@ -156,6 +156,31 @@ test("the first conclusive window ends sampling even at the default rate", () =>
   }
 });
 
+test("startup phase cannot push a 144 Hz panel over the 60 fps divisor boundary", () => {
+  // Two real boots on the same panel. The first partial interval used to
+  // produce 145 Hz on Enter and 143 Hz on pointer input.
+  const enter = [
+    12.5,6.9,6.9,652.9,7,7,6.9,6.8,62.5,13.9,7,6.9,7,7.1,27.6,13.9,7,6.9,7.5,6.4,
+    13.9,6.9,7,6.9,6.9,6.9,7.1,6.9,6.9,6.9,7,6.9,7,7,6.9,6.9,7,6.9,7,6.9
+  ];
+  const pointer = [
+    15,7,694.4,7,6.9,7,6.9,62.6,6.9,13.9,6.9,7,6.9,34.8,13.8,6.9,13.9,7,13.9,7,
+    6.8,7,7,6.9,6.9,7,6.9,6.9,7,7,7,6.8,7,6.9,7,6.9,6.9,7,7,7.1
+  ];
+  assert.deepEqual([enter, pointer].map(measuredHz), [144,144]);
+});
+
+test("measure actual neighbouring display modes without snapping them to a preset", () => {
+  for (const hz of [59.94,72,119.88,143,144,145,165,240,360]) {
+    for (const phase of [-.18,.18]) {
+      const ticks = i => i + Math.floor(i / 6) + (i ? 0 : phase);
+      const at = i => Math.round(ticks(i) * 10000 / hz) / 10;
+      const gaps = Array.from({length:40}, (_, i) => at(i + 1) - at(i));
+      assert.equal(measuredHz(gaps), Math.round(hz), hz + " Hz starting at " + phase);
+    }
+  }
+});
+
 test("one short callback does not double a slower display", () => {
   for (const hz of [24,30,48,50,59.94,60,72,75,90,100,119.88,120,144,165,240,360]) {
     const stamp = i => Math.round(i * 10000 / hz) / 10;
