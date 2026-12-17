@@ -1,9 +1,9 @@
 {
  "repository": "xIBBAx/ochrebound",
- "generated_utc": "2026-12-12",
- "asset_count": 106,
- "total_bytes": 58319443,
- "total_mb": 55.62,
+ "generated_utc": "2026-12-17",
+ "asset_count": 107,
+ "total_bytes": 58693280,
+ "total_mb": 55.97,
  "assets": [
   {
    "path": "docs/media/hero_street.jpg",
@@ -18,14 +18,25 @@
   },
   {
    "path": "docs/media/title_folio.jpg",
-   "exhibit": "readme",
+   "exhibit": "archive",
    "title": "Sepia ink-and-wash Title Folio",
    "provenance": "Live desktop capture (Title Folio)",
-   "status": "shipped",
+   "status": "archived",
    "media_type": "still",
    "width": 1280,
    "height": 720,
    "size_bytes": 358893
+  },
+  {
+   "path": "docs/media/title_dec17.jpg",
+   "exhibit": "readme",
+   "title": "Golden afternoon at the Old Quarter print shop",
+   "provenance": "Live desktop WebGL capture at ochrebound.ibrahimsultan.com on 17 December 2026, build 2f94c224",
+   "status": "shipped",
+   "media_type": "still",
+   "width": 1440,
+   "height": 810,
+   "size_bytes": 373837
   },
   {
    "path": "docs/media/live_street_walk.gif",

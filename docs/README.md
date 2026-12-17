@@ -2,6 +2,10 @@
 
 Navigation index for Ochrebound's engineering guides, system architecture, story canon, licensing records, and illustrated development archive.
 
+## Current release
+
+[17 December changelog](../CHANGELOG.md) covers the first walk, Sound Folio, controls and the remaining native 4K timing issue. [Title and first walk](guides/TESTING_AND_QA.md#title-and-first-walk) describes the checks. The [original design brief](menu_revamp_spec.md) records the early layout targets.
+
 ## Field Guide
 
 The public Field Guide is live at [docs.ochrebound.ibrahimsultan.com](https://docs.ochrebound.ibrahimsultan.com). It is a Mintlify site built from this folder, and [`.mintignore`](.mintignore) decides what it publishes: `docs.json`, `index.mdx`, `style.css`, `ochre.js`, `brand/`, `media/`, and the `start/`, `world/`, `craft/`, `web/` and `contribute/` sections. Everything else listed on this page stays GitHub reading only. A push to `main` publishes the guide.
@@ -30,7 +34,7 @@ The public Field Guide is live at [docs.ochrebound.ibrahimsultan.com](https://do
 
 Visual record of the shipped Old Quarter, character sheets, recovered early prototypes, shader breakdowns, cinematics, live captures, benchmarks, and audio mastering.
 
-- [Archive Index](archive/README.md) (104 curated non-LFS assets in `docs/media/`, indexed in [MANIFEST.json](archive/MANIFEST.json))
+- [Archive Index](archive/README.md) (curated non-LFS assets in `docs/media/`, indexed in [MANIFEST.json](archive/MANIFEST.json))
 - [I. The World Atlas](archive/world.md)
 - [II. Ishia and Kai](archive/children.md)
 - [III. Worlds That Came Before](archive/prototypes.md)

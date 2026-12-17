@@ -4,7 +4,7 @@
 
 # Ochrebound
 
-A painted 2.5D exploration game you play in the browser (Wander is open now; story chapters are in production). Two orphans, Ishia and Kai, live in the Old Quarter of the
+A painted 2.5D exploration game (Wander open now, story chapters in production). Two orphans, Ishia and Kai, live in the Old Quarter of the
 Ochre Basin, under the giants who keep their city. Made by [Ibrahim Sultan](https://ibrahimsultan.com) on a laptop
 with a GTX 1660 Ti.
 
@@ -18,14 +18,23 @@ Desktop or laptop, keyboard or controller, nothing to install. [Project page](ht
 
 </div>
 
-## What is in Phase 1
+## What changed on 17 December
+
+The print shop stays in frame when Wander opens on a wide screen. Sound Folio turns through the pencil drawing, and an early press of Escape reverses the turn. The first walk past the presshouse now uses lighting prepared at the title.
+
+[![The title beside Ishia and Kai at the print shop in golden afternoon light.](docs/media/title_dec17.jpg)](https://ochrebound.ibrahimsultan.com/)
+
+[Read the changelog and the known 4K timing issue](CHANGELOG.md) · [Take a first walk](https://docs.ochrebound.ibrahimsultan.com/start/tour)
+
+## What you can play
 
 Choose **Wander** to explore the Old Quarter. Walk the length of the street, step through the laundry arch
 to visit the siblings' home, or climb the dye-makers' stair to the High Parapet. Stay for all five hours
 of light and watch the windows go dark across the valley.
 
-**Soundtrack** opens the Sound Folio, where each piece of the score plays on its own machine.
-**Chapter 1** is locked while the story is in production.
+**Sound Folio** gives each piece of the score its own machine. **Opening film** plays the original film.
+To play it before every walk, set **Options** > **Display & Sound** > **Opening film** to **Play** and save.
+**Story Chapters** stays locked while the story is in production.
 
 <table>
   <tr>
@@ -43,12 +52,16 @@ of light and watch the windows go dark across the valley.
 The world, the characters and every chapter are written up in the [Field Guide](https://docs.ochrebound.ibrahimsultan.com)
 and the [Illustrated Archive](docs/archive/world.md).
 
-## Measured
+## Performance
 
-Profiled against the live site on a GTX 1660 Ti laptop in Chrome. How each was done is in
+In the 17 December build, median GPU time at native 4K with 4× MSAA ranged from 12.06 to 14.29 ms across the title, the idle camera and the street, by day and at night. On the same GTX 1660 Ti laptop, 7 of 12 cold Wander starts at 4K met both frame limits. [Timing results and limits](CHANGELOG.md#what-changed-under-the-hood)
+
+### Earlier measurements
+
+The figures below describe earlier Chrome builds, including the version that played the film before every first walk. How each was measured is in
 [Engineering](docs/archive/engineering.md) and the Field Guide's [web pages](docs/web/boot.mdx).
 
-| | Before | Now | How |
+| | Before | After | How |
 | :--- | :--- | :--- | :--- |
 | Wait after the opening film | 30.8 s | 2.8 s | Raw `.wasm` streamed and compiled while the film plays; `.data` in gzip parts cached per build |
 | WebAssembly | 44.6 MB | 22.8 MB (8.2 MB on the wire) | IL2CPP `OptimizeSize`, `DiskSizeLTO`, high stripping; the edge compresses it |
@@ -56,7 +69,7 @@ Profiled against the live site on a GTX 1660 Ti laptop in Chrome. How each was d
 | Late frames | up to 35 % | under 1.1 % | Frame caps actually applied; Painterly High holds 72 fps by day |
 | Phones | full download | 0 MB | A card on the first frame asks for a computer before any engine file is requested |
 
-377 Unity tests: 295 EditMode and 82 PlayMode in the live game. One of them holds Ishia's cloth scarf within
+The 17 December build passed 344 EditMode and 96 PlayMode tests. One of them holds Ishia's cloth scarf within
 5 mm of her drawn neck on every frame of a rapid stitch. Another climbs to the High Parapet, turns every hour and
 every picture setting, and fails if a single piece of the street draws over the view.
 

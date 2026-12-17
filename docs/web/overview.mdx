@@ -3,9 +3,9 @@ title: "Web engineering at a glance"
 description: "The measured before and after of shipping a painted 2.5D Unity exploration game to desktop browsers."
 ---
 
-Ochrebound's web edition carries about 354 MB of painted plates, sprite sheets and giant loops. The job was to make that feel instant on a good desktop, stay safe on a modest laptop, and never punish a phone with a download it cannot use. Every figure below was measured against the live site.
+Ochrebound's web edition carries about 354 MB of painted plates, sprite sheets and giant loops. The job was to make that feel instant on a good desktop, stay safe on a modest laptop, and never punish a phone with a download it cannot use. The figures below record earlier live builds. The current desktop build starts the street behind the title and offers the film separately.
 
-## Before and after
+## Earlier measurements
 
 <Columns cols={2}>
   <Card title="30.8 s → 3.0 s" icon="timer">
@@ -39,7 +39,7 @@ flowchart TD
   P --> E["Cloudflare Workers static assets: zstd or brotli at the edge"]
   E --> G["Frame 0: the mobile gate decides"]
   G --> T["Title Folio and the shadow loader, on the compositor"]
-  T --> W["WebGL 2 canvas: compiled while the film plays"]
+  T --> W["WebGL 2 canvas prepared behind the title"]
 ```
 
 </div>
@@ -55,7 +55,7 @@ flowchart TD
 ## Pages in this section
 
 <Columns cols={2}>
-  <Card title="Booting behind the film" href="/web/boot">Raw wasm, gzip parts, Cache Storage, and the per-tier timings.</Card>
+  <Card title="Loading the Old Quarter" href="/web/boot">Raw wasm, gzip parts, Cache Storage, and the per-tier timings.</Card>
   <Card title="Textures and tiers" href="/web/textures">BC7 on odd-sized plates, the mip budget, and the hardware classifier.</Card>
   <Card title="Settings and controls" href="/web/settings">Seven settings domains and the two-way controls ledger.</Card>
   <Card title="Browsers, phones and safety" href="/web/browsers">The Frame-0 gate, fallbacks, and the content security policy.</Card>

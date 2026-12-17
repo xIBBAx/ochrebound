@@ -1,34 +1,26 @@
 ---
-title: "Booting behind the film"
-description: "How the wait after the opening film fell from 30.8 seconds to about 3: raw WebAssembly, edge compression, gzip parts the browser inflates itself, and a cache keyed by build."
+title: "Loading the Old Quarter"
+description: "How the browser prepares the street behind the title, what Wander waits for and how a return visit reuses the download."
 ---
 
-## The idea
+## The first visit
 
-The opening teaser lasts sixty seconds. On a decent connection that is enough time to download and compile almost the whole game, so the loading happens there, while you watch, instead of after it.
+On a desktop the engine starts while the title is still on paper. The browser compiles the game, unpacks the painted street and waits for the first complete renders with your settings. The view beside **Wander** is already the Old Quarter. Follow the print shop roof as the title lifts.
 
-<div className="ob-diagram" style={{ minHeight: "449px" }}>
+**Wander** goes straight to the street by default. **Opening film** is a separate choice. You can also ask for the film before each walk in **Options** under **Display &amp; Sound**. Your place marks appear as thumbprints beside the title links.
 
-```mermaid actions={false}
-%%{init: {'themeVariables': {'fontFamily': 'IBM Plex Sans', 'fontSize': '14px'}, 'flowchart': {'wrappingWidth': 240, 'nodeSpacing': 30, 'rankSpacing': 34}}}%%
-flowchart TD
-  C["You choose Wander"] --> F["The film and the title theme start"]
-  F --> W["Meanwhile: the engine streams in and compiles, 15 data parts inflate, giant loops and home films load"]
-  W --> B["The golden breath"]
-  B --> S["The street, about 3 seconds later"]
-```
+## Two waits to measure
 
-</div>
+| Interval | What it includes |
+| :--- | :--- |
+| Opening the page to a ready menu | Network transfer, compilation, unpacking and the first complete street frames. A return visit can reuse cached files. |
+| Choosing Wander to the first step | The camera settles and control passes to the street. With the film off the target is 1.48 to 1.60 seconds. |
 
-Before you click, almost nothing is downloaded. Opening the title page is kept under 2 MB, so someone who only came to look pays almost nothing.
+The game prepares the street lighting before the walk past the presshouse. During a stall, [Ishia's silhouette](/craft/loader) signals the wait. Input during that pause cannot trigger a stray action when play resumes.
 
-The title drawing has depth. It is five planes: the far mountains, the clouds, the sleeping giant on his ridge, the town and the near roofs. Move the mouse and they drift apart like the layers of a pop-up page, on a spring so they settle without a wobble; leave it still and the view drifts on its own, very slowly. The clouds and the giant are kept as ink alone, laid over the paper, so the clouds can wander across the sky and the giant can breathe in his sleep while the paper grain never moves. Stacked at rest the planes are the drawing exactly, so nothing changes under you when they arrive. They weigh about 1.4 MB and load on the first mouse movement, or after a few quiet seconds on the title, never on a data-saving or slow connection, a touch screen or with Reduced Motion on.
+## Earlier measurements with the film
 
-The drawing also remembers your walk. Every place you have walked in the street is pressed into it as an ochre thumbprint, the same mark the Field Ledger uses, on the plane where that place stands. Once every smooth page in the street has been checked, the oath under the title carries the same print.
-
-## Measured on the live site
-
-Wait after the film ends, before and after this work, with the longest main-thread stall in brackets.
+An earlier build played the opening film while the engine loaded. The table shows the wait after the film ended, with the longest main-thread stall in brackets. These figures exclude the film itself and predate the current title.
 
 | Tier | Visit | Before | After |
 | :--- | :--- | :--- | :--- |
@@ -39,7 +31,7 @@ Wait after the film ends, before and after this work, with the longest main-thre
 | Painterly High | Cold | 30.8 s (4.9 s stall) | 2.76 s (0.18 s) |
 | Painterly High | Warm | 11.1 s (5.4 s stall) | 2.60 s (0.14 s) |
 
-## What changed
+## How the download works
 
 <Steps>
   <Step title="Ship the engine raw and let the edge compress it">

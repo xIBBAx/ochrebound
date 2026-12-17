@@ -73,7 +73,9 @@ The web build does not carry the five recordings a visitor may never hear. `Ochr
 
 ## The Sound Folio
 
-**Soundtrack** on the title page opens it (`Runtime/Game/Soundtrack/SoundFolio.cs`). On the web it is a word on the HTML title, which tells the game `PageMode("soundtrack")`; Back brings the page's own title up again.
+Choose **Sound Folio** on the title page. The **Soundtrack** row in Display & Sound changes the music setting.
+
+The web title reveals the pencil drawing before it calls `PageMode("soundtrack")`. Escape before that handoff reverses the turn and restores focus. After the handoff, `Runtime/Game/Soundtrack/SoundFolio.cs` handles the jacket and player. Back closes the jacket first, then returns to the title. `SoundFolioArt.cs` prepares the original artwork one layer per frame.
 
 | Action | Keyboard | Pad | Pointer |
 | :--- | :--- | :--- | :--- |

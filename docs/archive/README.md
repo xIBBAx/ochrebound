@@ -4,6 +4,15 @@
 
 Every image and animation across these eight exhibits comes directly from real production captures of [ochrebound.ibrahimsultan.com](https://ochrebound.ibrahimsultan.com/), original art plates, Blender rig renders, audio masters, or non-destructive Git history extractions. Provenance for every exhibited derivative is tracked in [MANIFEST.json](MANIFEST.json).
 
+Compare the [earlier sepia Title Folio](../media/title_folio.jpg) with the [17 December title over the Old Quarter](../media/title_dec17.jpg). The [changelog](../../CHANGELOG.md) records the change to Wander and the optional film.
+
+<details>
+<summary>Earlier Title Folio</summary>
+
+<img src="../media/title_folio.jpg" alt="The previous sepia menu with a swift beside Wander and the old Soundtrack label." width="640" />
+
+</details>
+
 ---
 
 ## Exhibits

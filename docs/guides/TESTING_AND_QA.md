@@ -2,6 +2,17 @@
 
 Verification gates for Ochrebound, split by what runs in GitHub Actions (no Unity license required) and what runs locally with Unity `6000.6.10f1` or a browser.
 
+## Title and first walk
+
+Use a packaged release in a fresh desktop browser profile. Record the commit, build identifier, device, refresh rate, viewport, pixel ratio and graphics settings. Keep screen recording and video editors out of timing runs. [17 December results](../../CHANGELOG.md#what-changed-under-the-hood) include the remaining native 4K misses.
+
+1. **Boot.** Time navigation to menu readiness separately from activation to movement. Visit again with the same cache. Check the tab title, console, content security policy and layout shifts.
+2. **Framing.** Open Wander by day and at night. At 2560 × 1187 and at 125% scale, watch the left edge of the print shop, the bridge and the distant roofs from the title until the children can walk. Repeat at 16:9 and 16:10. Check for an exposed edge, a backwards camera step or a canvas resize.
+3. **Input.** Hover the five footer actions, then move through them by keyboard. Check the dots beside the links, keyboard focus and the space for eight place marks. Hover must stay quiet. Activate a menu item once and check for a single mark and cue. Verify Sound Folio, an early Escape, a normal return, reopening, and reduced motion.
+4. **Recovery.** Interrupt the title and Folio in a test browser. Check that Ishia appears, control returns and the interrupted press never fires later. Repeat while saving a postcard. Verify the optional film both from the footer and with the saved film preference.
+5. **Timing.** Start cold with pointer, Enter and Space at each hour under test. Check the first 1,800 ms of draws and browser animation frames. Require p99 at most 18.5 ms, peak at most 24 ms and movement in 1,480 to 1,600 ms. Record each failure even if a retry passes.
+6. **GPU.** At native 3840 × 2160 with 4× MSAA, measure at least 360 valid GPU frames each for the title, idle camera and street, in daylight and at night. Record each median against 14.7 ms. A passing median cannot establish that the first walk met the frame limits.
+
 ## 1. Fast Checks (Run in GitHub Actions `checks` Workflow)
 
 Every push to `main` and every pull request runs the `content` job in `.github/workflows/checks.yml`:

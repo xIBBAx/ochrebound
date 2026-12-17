@@ -20,7 +20,7 @@ flowchart TD
 
 `Editor/OchreboundBuild.cs` builds the shipped scene for WebGL and sets every release setting in code, so nothing depends on what the editor happened to have selected. It also runs the texture rules before building: BC7 on large, block-friendly painted sprites, mipmaps off where a non-power-of-two size would otherwise block compression, data maps untouched, and the children's sheets exempt from the mip budget. [Why](/web/textures).
 
-The settings themselves are listed on [Booting behind the film](/web/boot#the-build-settings-enforced-in-code).
+The settings themselves are listed on [Loading the Old Quarter](/web/boot#the-build-settings-enforced-in-code).
 
 ## 2. Packaging
 
