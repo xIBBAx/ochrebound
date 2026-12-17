@@ -27,6 +27,7 @@ function watch() {
     navigator: { onLine: true },
     getComputedStyle: () => ({ opacity: "1" }),
     setInterval: () => 1, clearInterval() {}, Spinner: { arm() {} }, leaving: true,
+    stingerActive: false, filmActive: () => false,
     $: id => id === "pause" ? layer : {}
   };
   vm.runInNewContext(html.slice(begin, end), context);

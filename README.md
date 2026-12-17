@@ -32,8 +32,8 @@ Choose **Wander** to explore the Old Quarter. Walk the length of the street, ste
 to visit the siblings' home, or climb the dye-makers' stair to the High Parapet. Stay for all five hours
 of light and watch the windows go dark across the valley.
 
-**Sound Folio** gives each piece of the score its own machine. **Opening film** plays the original film.
-To play it before every walk, set **Options** > **Display & Sound** > **Opening film** to **Play** and save.
+**Sound Folio** gives each piece of the score its own machine. On a first visit, and again after 14 days, a five-second arrival stinger opens the evening; **Opening film** plays the 62-second film over the live title, with its own score, and closes back onto the menu with `Esc`, the close button or a click on the letterbox edge.
+To play the opening film whenever the title opens, set **Options** > **Display & Sound** > **Opening film** to **Play** and save.
 **Story Chapters** stays locked while the story is in production.
 
 <table>

@@ -81,6 +81,26 @@ def film_streams(film_dir: Path) -> dict:
     return info
 
 
+def stinger_meta(out: Path, src: Path) -> dict:
+    """The five-second arrival stinger (fresh visits only): a <=5 MB H.264/AAC web master plus its first-frame poster."""
+    import subprocess
+    if src.stat().st_size > 5_000_000:
+        raise SystemExit(f"the arrival stinger is {src.stat().st_size} bytes, over its 5 MB budget")
+    probe = subprocess.run(["ffprobe", "-v", "error", "-show_entries", "stream=codec_type,codec_name:format=duration",
+                            "-of", "json", str(src)], check=True, capture_output=True, text=True)
+    info = json.loads(probe.stdout)
+    kinds = {s.get("codec_type"): s.get("codec_name") for s in info.get("streams", [])}
+    if kinds.get("video") != "h264" or kinds.get("audio") != "aac":
+        raise SystemExit(f"the arrival stinger must carry H.264 video and AAC audio (found {kinds})")
+    (out / "film").mkdir(exist_ok=True)
+    shutil.copyfile(src, out / "film" / "teaser.mp4")
+    subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", str(src), "-frames:v", "1", "-c:v", "libwebp",
+                    "-quality", "88", "-compression_level", "6", str(out / "film" / "teaser-poster.webp")], check=True)
+    meta = {"src": "film/teaser.mp4", "poster": "film/teaser-poster.webp", "dur": round(float(info["format"]["duration"]), 6)}
+    print("arrival stinger:", json.dumps(meta))
+    return meta
+
+
 def tricks_meta(out: Path):
     """The loader's acrobatics (tools/art/shadow_tricks.py writes tools/web/menu/tricks.json, its CSS and atlases, all
     content-hashed because /menu/* is cached for a year): what the page needs to load them, after checking every file is in
@@ -284,7 +304,8 @@ def main():
     ap.add_argument("--build", default="/mnt/d/ochrebound-web/Ochrebound/Builds/WebGL")
     ap.add_argument("--out", default="/mnt/d/ochrebound-web/dist")
     ap.add_argument("--template", default="webgl_index.html")
-    ap.add_argument("--film", default=None, help="the opening cinematic (mp4), played over the loading game")
+    ap.add_argument("--film", default=None, help="the opening film (mp4), loaded only when the visitor opens it")
+    ap.add_argument("--teaser", default=None, help="the five-second arrival stinger (mp4 with AAC audio; <= 5 MB)")
     ap.add_argument("--title", default=None, help="the title backdrop image (any format; written as title.webp)")
     ap.add_argument("--music", default=None, help="the lo-fi track the page plays under the film (encoded to AAC)")
     ap.add_argument("--menu-music", default=None, help="the title page's theme (audio/ost, approved 28 Nov 2026; encoded to AAC)")
@@ -406,6 +427,7 @@ def main():
         tpl = tpl.replace("/*TITLE_CSS*/", (here / "title.css").read_text())
         tpl = tpl.replace("/*TITLE_JS*/", (here / "title.js").read_text())
         tpl = tpl.replace("/*TITLE_GRID*/", (here / "title-grid.js").read_text())
+        tpl = tpl.replace("/*FILM_JS*/", (here / "film.js").read_text())
         tpl = tpl.replace("<!--PRESSHOUSE_WORDMARK-->", (here / "menu/wordmark.svg").read_text())
         tpl = tpl.replace("<!--PRESSHOUSE_JAMB-->", (here / "presshouse-jamb.svg").read_text())
         for slot, name in (("SEAL", "basin-seal"), ("WANDER", "wander")):
@@ -420,7 +442,7 @@ def main():
             return f'url("data:image/svg+xml;base64,{payload}")'
 
         tpl = re.sub(r'url\("(marks/ob-[a-z-]+\.svg)"\)', inline_cut, tpl)
-    film = poster = None
+    film = poster = stinger = None
     if a.film and Path(a.film).exists():
         if Path(a.film).stat().st_size > 25 * 1024 * 1024:
             raise SystemExit("the film is over 25 MiB")
@@ -431,6 +453,8 @@ def main():
         subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", str(out / "film" / "opening.mp4"), "-frames:v", "1",
                         "-c:v", "libwebp", "-quality", "88", str(out / "film" / "poster.webp")], check=True)
         poster = "film/poster.webp"
+    if a.teaser and Path(a.teaser).exists():
+        stinger = stinger_meta(out, Path(a.teaser))
     if a.title:
         from PIL import Image
         im = Image.open(a.title).convert("RGB"); im.thumbnail((2560, 1440)); im.save(out / "title.webp", "WEBP", quality=86, method=6)
@@ -491,7 +515,7 @@ def main():
         else:
             raise SystemExit("Opening drawing exceeds 18 KB")
     site = a.site_url if a.site_url.endswith("/") else a.site_url + "/"
-    html = (tpl.replace("/*MANIFEST*/null", json.dumps(manifest)).replace("/*FILM*/null", json.dumps(film)).replace("/*POSTER*/null", json.dumps(poster))
+    html = (tpl.replace("/*MANIFEST*/null", json.dumps(manifest)).replace("/*FILM*/null", json.dumps(film)).replace("/*POSTER*/null", json.dumps(poster)).replace("/*STINGER*/null", json.dumps(stinger))
                .replace("/*GIANTS*/null", json.dumps(giants)).replace("/*AMBIENCE*/null", json.dumps(ambience or None)).replace("/*HOMEFILMS*/null", json.dumps(home_films)).replace("/*NIGHTFILMS*/null", json.dumps(night_films)).replace("/*MUSIC*/null", json.dumps(music)).replace("/*MENUMUSIC*/null", json.dumps(menu_music))
                .replace("/*SITEURL*/", site).replace("/*DLMB*/0", str(dl_mb)).replace("/*TRICKS*/null", json.dumps(tricks_meta(out))))
     # Frame 0 (28 Nov 2026): nothing the first paint waits for may be a request. The tier rules (1.7 KB) are inlined in place

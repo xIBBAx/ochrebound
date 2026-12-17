@@ -49,6 +49,7 @@ python3 -I tools/web/webgl_site.py \
   --out ../ochrebound-web/dist \
   --template webgl_living.html \
   --film web_cinematic/opening_cinematic.mp4 \
+  --teaser <path-to-5s-arrival-teaser.mp4> \
   --title ArtDirection/hero_frame/plate_clean.png \
   --menu-music audio/ost/ochrebound_menu_theme.ogg \
   --streaming-dirs giants,home,ambience,soundtrack
@@ -57,7 +58,8 @@ python3 -I tools/web/webgl_site.py \
 What `webgl_site.py` verifies and emits (failing the build on any violation):
 
 - **25 MiB Cloudflare asset cap:** Splits `.data` into `<= 24 MiB` gzip-9 content-hashed parts (`15` parts for the current build) and aborts if any single file in `dist/` reaches `25 MiB`.
-- **MSE opening teaser:** Remuxes `web_cinematic/opening_cinematic.mp4` (`-c copy`) into fragmented video/audio tracks (`opening_v.mp4`, `opening_a.mp4`), checks exact packet counts, records presentation-time offsets, and keeps the original `.mp4` for Safari/non-MSE fallback.
+- **MSE opening film:** Remuxes the 62-second film (`-c copy`) into fragmented video/audio tracks (`opening_v.mp4`, `opening_a.mp4`), checks exact packet counts, records presentation-time offsets, and keeps the original `.mp4` for Safari/non-MSE fallback. The page loads it lazily, only when opened.
+- **Arrival stinger:** Copies the five-second H.264/AAC teaser (`--teaser`, at most 5 MB) to `film/teaser.mp4` and extracts `film/teaser-poster.webp` from its first frame; `webgl_site.py` fails if the video or audio codec is wrong or the budget is exceeded.
 - **Frame-0 inlining:** Inlines `tools/web/menu/tiers.js` and base64-inlines the 5 runner/backdrop PNGs directly into `index.html` so first paint waits on zero extra requests.
 - **Acrobat loader and font coverage:** Verifies `tools/web/menu/tricks.json`, CSS selector parity with `runner.json`, and confirms every visible character in `index.html` exists in the self-hosted `Cormorant` WOFF2 subset.
 - **Strict CSP and `_headers`:** Hashes every inline `<script>` block with SHA-256 into `Content-Security-Policy` (`script-src 'self' 'wasm-unsafe-eval' blob: 'sha256-...'`, `frame-ancestors 'none'`, `object-src 'none'`), sets `max-age=0, must-revalidate` on `/` and `/index.html`, and `max-age=31536000, immutable` on `/Build/*`, `/menu/*`, `/film/*`, `/music/*`, and `/StreamingAssets/*`.

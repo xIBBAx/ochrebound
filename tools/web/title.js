@@ -171,6 +171,7 @@
       title.setAttribute("aria-busy", "false");
       $("menu").inert = $("foot-l").inert = false;
       mark("menu-ready");
+      if (typeof window.ochreMenuReady === "function") window.ochreMenuReady();
       padStart();
     } catch (e) {
       liftPrint();
