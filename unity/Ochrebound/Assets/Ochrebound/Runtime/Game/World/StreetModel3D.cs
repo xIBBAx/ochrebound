@@ -27,6 +27,24 @@ namespace Ochrebound.Game.World
         Renderer[] parts;
         bool shown = true;
 
+#if UNITY_WEBGL && !UNITY_EDITOR
+        // The first model enters view only after the children leave the presshouse.
+        // Link the street's three-light pass under the opening drawing, once per player.
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
+        static void WarmStreetLighting()
+        {
+            var shader = Shader.Find("Ochrebound/StreetModel");
+            if (shader == null || !shader.isSupported) return;
+
+            var programs = new ShaderVariantCollection();
+            programs.Add(new ShaderVariantCollection.ShaderVariant(shader,
+                UnityEngine.Rendering.PassType.ScriptableRenderPipeline,
+                "USE_SHAPE_LIGHT_TYPE_0", "USE_SHAPE_LIGHT_TYPE_2", "USE_SHAPE_LIGHT_TYPE_3"));
+            programs.WarmUp();
+            Destroy(programs);
+        }
+#endif
+
         void Awake() { parts = GetComponentsInChildren<Renderer>(true); }
 
         void OnEnable() { PerformanceGovernor.Changed += ApplyTier; ApplyTier(); }
