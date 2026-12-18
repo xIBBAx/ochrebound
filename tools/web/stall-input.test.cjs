@@ -19,21 +19,22 @@ function watch() {
     classList: new Set(),
     animate() { return animation = { currentTime: 0, cancel() {} }; }
   };
-  layer.classList.remove = key => layer.classList.delete(key);
+  layer.classList.remove = (...keys) => keys.forEach(key => layer.classList.delete(key));
   const context = {
     performance: { now: () => now },
     window: { addEventListener(name, handle) { listeners[name] = handle; } },
-    document: { hidden: false, hasFocus: () => true },
+    document: { visibilityState: "visible", hasFocus: () => true },
     navigator: { onLine: true },
     getComputedStyle: () => ({ opacity: "1" }),
     setInterval: () => 1, clearInterval() {}, Spinner: { arm() {} }, leaving: true,
-    stingerActive: false, filmActive: () => false,
-    $: id => id === "pause" ? layer : {}
+    stingerActive: false, filmActive: () => false, pendingMode: "wander",
+    $: id => id === "pause" ? layer : {hidden: true}
   };
   vm.runInNewContext(html.slice(begin, end), context);
   context.pauseEnable(true);
   return {
     at(ms, frame) { now = ms; animation.currentTime = frame; },
+    frame: context.gameFrameDone,
     tick: context.pauseTick,
     stop() { context.pauseEnable(false); },
     restart() { context.pauseEnable(true); },
@@ -54,6 +55,7 @@ function watch() {
 test("a tap queued by a 900 ms stall cannot pass the compositor before the next frame", () => {
   const game = watch();
   game.at(1100, 100);
+  game.frame();
   game.tick();
   game.at(1399, 76);
   assert.equal(game.blocked("click"), false);
@@ -64,6 +66,7 @@ test("a tap queued by a 900 ms stall cannot pass the compositor before the next 
   game.tick();
   assert.ok(game.visible());
   game.at(2600, 1500);
+  game.frame();
   game.tick();
   assert.ok(!game.visible());
   assert.ok(game.blocked("click", 1800));
@@ -75,6 +78,7 @@ test("regular ticks, blur and a fresh arm do not retain a stale input gate", () 
   const game = watch();
   for (let ms = 1100; ms < 3200; ms += 100) {
     game.at(ms, 100);
+    game.frame();
     game.tick();
     assert.ok(!game.visible());
     assert.ok(!game.blocked("pointerdown"));
@@ -87,6 +91,25 @@ test("regular ticks, blur and a fresh arm do not retain a stale input gate", () 
   game.at(6790, 0);
   game.restart();
   assert.ok(!game.blocked("pointerdown"));
+});
+
+test("a failed Unity frame keeps Ishia visible until drawing resumes", () => {
+  const game = watch();
+  game.at(1100, 100);
+  game.frame();
+  game.tick();
+  game.at(1510, 410);
+  game.tick();
+  assert.ok(!game.visible());
+  game.at(1560, 460);
+  game.tick();
+  assert.ok(game.visible());
+  game.at(1950, 850);
+  game.tick();
+  assert.ok(game.visible());
+  game.frame();
+  game.tick();
+  assert.ok(!game.visible());
 });
 
 test("encoding a postcard can stall a frame without losing its local file handoff", () => {

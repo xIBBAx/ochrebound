@@ -329,15 +329,15 @@
   [data-calm] .run .stones, [data-calm] .run .vault { transform: none !important; }
   [data-calm] .run .arch, [data-calm] .run .dust, [data-calm] .run .wind, [data-calm] .tks, [data-calm] .tpw { visibility: hidden; }
   [data-calm] .titan { transform: translate3d(-50%, 0, 0) !important; }
-  /* Only the small area behind Ishia takes ink. Keep the full hit guard
-     without painting a screen-sized gradient on a 4K compositor layer. */
+  /* Bound the layer to the ink behind Ishia, including on a 4K viewport. */
   #pause {
-    position:fixed; inset:0; z-index:7; display:grid; place-content:center; justify-items:center;
+    position:fixed; top:50%; left:50%; width:min(720px,74vw); height:min(440px,64vh); z-index:7;
+    transform:translate3d(-50%,-50%,0); display:grid; place-content:center; justify-items:center;
     pointer-events:none; opacity:0; --ink-bed:246,232,206;
   }
   #pause::before {
     content:""; position:absolute; z-index:-1; left:50%; top:52%; transform:translate(-50%,-50%);
-    width:min(720px,74vw); height:min(440px,64vh);
+    width:100%; height:100%;
     background:radial-gradient(ellipse closest-side,rgba(var(--ink-bed),.74),rgba(var(--ink-bed),0));
   }
   #title.night ~ #pause { --ink-bed:16,21,34; }
@@ -350,17 +350,20 @@
     #pause .run { scale:2; }
     #pause #pline { margin-top:52px; }
   }
-  #pause.block { pointer-events: auto; cursor: progress; }
+  #pause.armed, #pause.wait-layer { will-change: opacity; }
+  #pause.wait-layer { z-index: 22; transition: opacity 150ms var(--ease); }
+  #pause.waiting { opacity: 1 !important; }
   #pause .titan { position: absolute; top: calc(50% - 118px); bottom: auto; opacity: .07; }
   #pline:not(:empty) { background: var(--paper); }
   #title.night ~ #pause #pline:not(:empty) { color:#fef3da; background:#101522; }
   #pause .run { position: relative; margin-top: 40px; }
   #pause .run::after { content: ""; position: absolute; left: -60px; right: -60px; bottom: 0; height: 1px; background: rgba(80,48,14,.22); }
   /* Keep the same track position when the network status appears or clears. */
-  #pline { margin:14px 0 0; padding:var(--unit) var(--space); min-height:calc(1.2em + 2 * var(--unit));
-           font:400 var(--label)/1.2 "Ochrebound Display",serif; color:var(--iron); text-align:center; }
-  #grun { position: absolute; left: 50%; bottom: var(--gline); margin-left: calc(min(220px, 40vw) / -2 - 31px); opacity: 0; transition: opacity 400ms, transform 450ms linear; will-change: transform; }
-  #gold.wait #grun { opacity: .92; }
+  #pline { margin:14px 0 0; padding:var(--unit) var(--space); height:calc(1.2em + 2 * var(--unit));
+           width:min(18em,74vw); contain:strict; font:400 var(--label)/1.2 "Ochrebound Display",serif;
+           color:var(--iron); text-align:center; }
+  #grun { position: absolute; left: 50%; bottom: var(--gline); margin-left: calc(min(220px, 40vw) / -2 - 31px); opacity: 0; transition: opacity 150ms var(--ease), transform 450ms linear; will-change: transform; }
+  #gold.wait.wait-run #grun { opacity: .92; }
   #gold.shown { visibility: visible; }
   /* her acrobatics' frames are made with the page; they show only while the acrobatics' timeline runs (#grun.tricks) */
   #grun .tks, #grun .tpw { position: absolute; left: 0; top: 0; pointer-events: none; }
@@ -406,18 +409,9 @@
     transition:transform 520ms var(--ease);
   }
   #f0:has(~ #title.night), #title.night ~ #pause .run { filter:invert(1) hue-rotate(180deg) sepia(.32); }
-  #f0[data-calm] .run { transform:none; transition:none; }
-  /* the ink mark (owner, 29 Nov 2026): a 26 px tapered brush ring with a terracotta dot turning slowly, bottom right, on a
-     faint vellum halo so it reads over bright sky and dark roofs alike; it appears only when the visitor would otherwise
-     wait (a stall of the game's frames, or a utility action still running, past 400 ms) and stays 300 ms at least */
-  #busy { position: fixed; right: max(24px, env(safe-area-inset-right)); bottom: max(20px, env(safe-area-inset-bottom)); z-index: 8; width: 44px; height: 44px;
-          display: grid; place-items: center; pointer-events: none; opacity: 0; will-change: opacity;
-          background: radial-gradient(closest-side, rgba(243,233,220,.82), rgba(243,233,220,.55) 62%, rgba(243,233,220,0)); border-radius: 50%; }
-  #busy svg { display: block; will-change: transform; animation: turn 1.3s linear infinite; }
-  /* desktop web (owner, 29 Nov 2026): the ink mark waits in the centre of the screen, like the loader's runner; it only shows
-     once the gold has gone, so the two never meet. Touch-only screens keep it bottom right. */
-  @media (any-pointer: fine) { #busy { right: auto; bottom: auto; left: 50%; top: 50%; margin: -22px 0 0 -22px; } }
-  @keyframes turn { to { transform: rotate(360deg); } }
+  #f0[data-calm] .run { transform:none; transition:opacity 150ms var(--ease); }
+  #f0 .run { opacity: 0; transition: transform 520ms var(--ease), opacity 150ms var(--ease); }
+  #f0.wait-run .run { opacity: 1; }
   /* while the game finishes loading, the golden light breathes: a slow warm swell, never a still frame (25 Nov 2026) */
   #gold::before { content: ""; position: absolute; inset: -12%; opacity: 0; pointer-events: none;
           background: radial-gradient(42% 38% at 50% 54%, rgba(255,247,224,.62) 0%, rgba(255,240,205,.25) 45%, rgba(255,236,196,0) 72%); }
@@ -434,7 +428,7 @@
   html[data-mobile] #mobile-gate { display: flex; align-items: center; justify-content: center; }
   html[data-mobile] #f0, html[data-mobile] #title, html[data-mobile] #game, html[data-mobile] #gold,
   html[data-mobile] #pause, html[data-mobile] #film, html[data-mobile] #stinger, html[data-mobile] #ledger,
-  html[data-mobile] #welcome, html[data-mobile] #busy { display: none !important; }
+  html[data-mobile] #welcome { display: none !important; }
   .vh { position: absolute !important; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
   .leaf { z-index: 8; }
   .leaf section { background: var(--paper) url(menu/laid-paper.webp) center / cover; width: min(88vw, 38em); padding: min(6vw, 6vh); }
@@ -668,7 +662,6 @@
 <template id="teach-read"><span><kbd data-key="interact">E</kbd> Look and read</span></template>
 <template id="teach-stitch"><span><kbd data-key="stitch">Q</kbd> Stitch</span> <span><kbd data-key="hour">H</kbd> Change the hour</span></template>
 <div id="pause"><div class="titan" aria-hidden="true"></div><div class="run" aria-hidden="true"><div class="track"><span class="stones"></span><span class="arch"></span></div><div class="vault"><div class="runner"><i></i></div></div><b></b><b></b><b></b><span class="dust"></span><span class="dust"></span><span class="wind"></span><span class="wind"></span></div><p id="pline" role="status"></p></div>
-<div id="busy" role="status" aria-label="Working"><svg viewBox="0 0 26 26" width="26" height="26" aria-hidden="true"><path d="M13.00 2.45 L14.15 2.54 L15.27 2.76 L16.36 3.09 L17.41 3.54 L18.40 4.10 L19.32 4.77 L20.16 5.52 L20.91 6.36 L21.56 7.28 L22.11 8.26 L22.54 9.29 L22.87 10.36 L23.07 11.45 L23.15 12.56 L23.11 13.66 L22.95 14.75 L22.68 15.82 L22.29 16.85 L21.79 17.82 L21.19 18.74 L20.50 19.58 L19.72 20.33 L18.87 21.00 L17.95 21.57 L16.98 22.03 L15.96 22.39 L14.92 22.63 L13.85 22.76 L12.79 22.77 L11.73 22.66 L10.69 22.44 L9.68 22.11 L8.72 21.68 L7.81 21.14 L6.97 20.51 L6.21 19.79 L5.53 19.00 L4.94 18.14 L4.44 17.22 L4.06 16.26 L3.78 15.26 L3.60 14.24 L3.55 13.21 L3.60 12.18 L3.76 11.16 L4.03 10.17 L4.41 9.22 L4.88 8.31 L5.18 8.49 L4.75 9.37 L4.42 10.29 L4.19 11.25 L4.07 12.22 L4.06 13.20 L4.15 14.16 L4.35 15.12 L4.65 16.04 L5.05 16.92 L5.55 17.75 L6.12 18.52 L6.78 19.22 L7.51 19.84 L8.30 20.38 L9.14 20.83 L10.02 21.18 L10.94 21.43 L11.87 21.58 L12.81 21.63 L13.75 21.57 L14.67 21.41 L15.57 21.16 L16.44 20.81 L17.25 20.36 L18.01 19.84 L18.71 19.23 L19.34 18.56 L19.88 17.82 L20.34 17.03 L20.71 16.19 L20.99 15.33 L21.17 14.44 L21.25 13.54 L21.23 12.64 L21.12 11.75 L20.91 10.88 L20.60 10.04 L20.21 9.25 L19.74 8.50 L19.19 7.81 L18.57 7.19 L17.88 6.64 L17.15 6.17 L16.37 5.78 L15.55 5.49 L14.71 5.28 L13.86 5.17 L13.00 5.15 Z" fill="#1e1410" fill-opacity=".86"/><circle cx="10.77" cy="4.07" r="1.9" fill="#9a3b22"/></svg></div>
 <script>/*FILM_JS*/</script>
 <script>
 (() => {
@@ -798,6 +791,10 @@
     const now = () => (document.timeline && document.timeline.currentTime != null ? document.timeline.currentTime : performance.now());
     const EPOCH = Math.round(now());
     const live = { f0: true, gold: false, pause: false };               // #f0 may show until the title is ready
+    const stageTimer = Object.fromEntries(["f0", "gold"].map(name => [name, window.OchreIntro.waitIndicator((on) => {
+      HOSTS[name].classList.toggle("wait-run", on);
+    })]));
+    const stageWait = (name, on) => stageTimer[name](on, document.visibilityState !== "visible");
     const seen = new WeakSet();
     let calm = HOSTS.f0.hasAttribute("data-calm"), tricksStart = null, timer = 0;
     const stats = { checks: 0, aligned: 0, repaired: 0, loops: { f0: 0, gold: 0, pause: 0 } };
@@ -830,20 +827,26 @@
       else if (!any && timer) { clearInterval(timer); timer = 0; }
     }
     function set(name, on) { live[name] = on; check(name); watch(); }
-    document.addEventListener("visibilitychange", () => { if (!document.hidden) requestAnimationFrame(checkAll); else checkAll(); });
+    document.addEventListener("visibilitychange", () => {
+      stageWait("f0", HOSTS.f0.classList.contains("on"));
+      stageWait("gold", live.gold && HOSTS.gold.classList.contains("wait"));
+      if (!document.hidden) requestAnimationFrame(checkAll); else checkAll();
+    });
     checkAll();                                                         // from the first moment: the hidden hosts rest, #f0 runs on the shared time
     return {
       showing: (name) => live[name],
       show(name) {
         if (name === "gold") HOSTS.gold.classList.add("shown");
-        if (name === "f0") HOSTS.f0.classList.add("on");
+        if (name === "f0") { HOSTS.f0.classList.add("on"); stageWait("f0", true); }
         set(name, true);
       },
       cross(k) {
         if (live.f0) HOSTS.f0.querySelector(".run").style.setProperty("--progress", k.toFixed(4));
       },
-      fadePrint() { HOSTS.f0.classList.remove("on"); },
+      fadePrint() { stageWait("f0", false); HOSTS.f0.classList.remove("on"); },
+      waitGold(on) { stageWait("gold", on); },
       hide(name) {
+        if (name !== "pause") stageWait(name, false);
         if (name === "gold") { HOSTS.gold.classList.remove("shown"); tricksStart = null; }
         if (name === "f0") HOSTS.f0.classList.remove("on");
         set(name, false);
@@ -1858,13 +1861,14 @@
               return {};
             },
             companyName: "Ibrahim Sultan", productName: "Ochrebound", productVersion: "living",
-            devicePixelRatio: dpr, matchWebGLToCanvasSize: false,
+            devicePixelRatio: dpr, matchWebGLToCanvasSize: false, postMainLoop: gameFrameDone,
             // Unity 6: the engine persists Application.persistentDataPath to IndexedDB on every write (OchreSync.jslib joins
             // that queue); without it every manual flush logs a deprecation warning (B3, 29 Nov 2026)
             autoSyncPersistentDataPath: true,
             showBanner: (msg, type) => { console[type === "error" ? "error" : "warn"](msg); },
           }).then(resolve, reject);
         });
+        trackFolioLoads(unity.Module);
       } finally {
         bootingWasm = false;
         loopExpect = performance.now() + 1000;
@@ -1894,7 +1898,7 @@
 
   // the title's own theme ("The Colossus Rests"): a browser lets a page sound only after the visitor's first touch, so it
   // rises then (never when that touch is already the way into the game); Soundtrack Off keeps it silent
-  let menuAudio = null, menuFade = 0, menuPause = 0, menuRise = 1500, menuWant = false;
+  let menuAudio = null, menuFade = 0, menuPause = 0, menuRise = 1500, menuWant = false, menuWait = null;
   const menuLevel = () => 0.7 * Math.max(0, Math.min(1, opt.master == null ? 1 : opt.master));
   // Desktop web (29 Nov 2026): the theme's file is fetched whole once and played by Web Audio from memory. A paused media
   // element has its read cut by the browser some seconds after WANDER (net::ERR_ABORTED, measured on the stream and on an
@@ -1947,6 +1951,7 @@
       arriving.ready.then(() => { if (menuAudio === arriving && menuWant) menuTheme(true, 450, menuRise); })
         .catch((e) => {
           if (menuAudio === arriving) menuAudio = null;
+          menuWait?.(); menuWait = null;
           console.warn("Ochrebound: the title's theme could not load: " + e);
         });
     }
@@ -1964,18 +1969,24 @@
       menuRise = fadeIn;
       if (document.hidden) return;
       prepareMenuAudio();
+    } else {
+      menuWait?.(true); menuWait = null;
     }
     const audio = menuAudio;
-    if (!audio?.src) return;
+    if (!audio?.src) {
+      if (on && audio && !menuWait) menuWait = beginWait("Loading audio…");
+      return;
+    }
     cancelAnimationFrame(menuFade);
     clearTimeout(menuPause);
     const keepWarm = () => filmActive() || stingerActive;
     const starting = on && audio.paused;
     if (starting) {
       if (!audio.rampTo) audio.volume = 0.0001;
+      const end = menuWait ||= beginWait("Loading audio…");
       audio.play().catch((e) => {
         if (menuWant && e?.name !== "NotAllowedError") console.warn("Ochrebound: the title's theme could not start: " + e);
-      });
+      }).finally(() => { if (menuWait === end) { menuWait = null; end(); } });
     }
     const to = on ? menuLevel() : 0, ms = on ? fadeIn : fadeOut;
     if (audio.rampTo) {
@@ -2039,6 +2050,7 @@
     await new Promise((r) => setTimeout(r, 900));
     $("title").hidden = true;
     gold.classList.add("wait", "breathe");
+    Spinner.waitGold(true);
     Spinner.check("gold");                                              // align the newly started sunbreath loop to EPOCH on frame 0
     try { await bootGame(); pace(false); }
     catch (e) {
@@ -2059,12 +2071,12 @@
     await settled(900);
     mark("playable");
     arrived(pendingMode);
+    Spinner.waitGold(false);
     gold.classList.remove("wait");
     gold.style.transition = "opacity 1600ms cubic-bezier(.22,.61,.36,1)"; gold.style.opacity = 0;
     goldTimer = setTimeout(() => { if (leaving) { gold.classList.remove("breathe"); Spinner.hide("gold"); freeTricks(); } }, 1650);
     focusGame();
-    pauseEnable(true);                                                  // from now on a real stall shows Ishia, during the stall itself
-                                                                        // (the ink mark stays for the page's own actions: busy0)
+    pauseEnable(true);                                                  // the same runner covers a stall in the street
   }
   let pendingMode = "wander", busy = false;
   // ---- the first arrival ----
@@ -2189,6 +2201,7 @@
   let filmAutoTried = false, filmDuckedAudio = null, filmTail = false, filmMenuBefore = false;
   let stingerActive = false, stingerClosing = false, stingerMuted = false, stingerGesture = false;
   let stingerTimer = 0, stingerVideo = null, stingerSound = null, stingerUnlock = null, stingerOnDone = null;
+  let stopCinemaWait = null;
   const filmWanted = () => filmState === "opening" || filmState === "playing";
   const filmActive = () => filmState !== "closed";
   const cinemaFade = (ms) => calmNow() ? 0 : ms;
@@ -2224,6 +2237,7 @@
   function finishStinger(reason) {
     if (!stingerActive || stingerClosing) return;
     stingerClosing = true;
+    stopCinemaWait?.(); stopCinemaWait = null;
     const host = $("stinger"), video = stingerVideo;
     const ms = cinemaFade(reason === "ended" ? 550 : 220);
     clearTimeout(stingerTimer); stingerTimer = 0;
@@ -2255,6 +2269,7 @@
     host.setAttribute("role", "dialog"); host.setAttribute("aria-modal", "true"); host.setAttribute("aria-label", "Ochrebound arrival stinger"); host.tabIndex = -1;
     const video = document.createElement("video");
     video.id = "stinger-vid"; video.playsInline = true; video.preload = "auto"; video.disablePictureInPicture = true;
+    stopCinemaWait = watchCinema(video, "Loading teaser…");
     if (STINGER.poster) video.poster = STINGER.poster;
     video.src = STINGER.src;
     const ui = document.createElement("div"); ui.className = "stinger-ui";
@@ -2358,6 +2373,7 @@
     film.inert = false;
     const video = vid = $("film-player").content.firstElementChild.cloneNode(true);
     $("film-frame").append(video);
+    stopCinemaWait = watchCinema(video, "Loading film…");
     if (POSTER) video.poster = POSTER;
     video.muted = opt.soundtrack === 2 || opt.master <= 0;
     video.volume = Math.max(0, Math.min(1, opt.master == null ? 1 : opt.master));
@@ -2395,6 +2411,7 @@
   function closeFilm(reason) {
     if (!filmWanted()) return;
     filmState = "closing";
+    stopCinemaWait?.(); stopCinemaWait = null;
     const natural = reason === "match" || reason === "ended";
     const ms = cinemaFade(natural ? 550 : 220);
     if (!natural && reason !== "error" && !filmMenuBefore) {
@@ -2729,6 +2746,9 @@
     // If Escape lands mid-dissolve the drawing is already partly visible.
     const paperAlpha = folioTurn && !title.hidden ? Number(getComputedStyle(title).opacity) : 0;
     leaving = false; busy = false; page = "title";
+    for (const done of folioWaits) done();
+    folioWaits.clear();
+    if (!waits.size) refreshWait(true);
     clearTimeout(goldTimer); goldTimer = 0;
     pauseEnable(true);                                                 // the same guard through a second visit
     const t = $("title"); t.hidden = false; t.style.opacity = 1; drift($("words"), true); drift($("foot-l"), true);
@@ -3258,91 +3278,107 @@
     sendTo("Ochrebound Menu", "PagePause", "");
   });
 
-  // ---- the ink mark (owner, 29 Nov 2026): only when the visitor would otherwise wait, never for a hitch ----
-  // One animation drives its opacity on the compositor: 400 ms of nothing, then a 160 ms fade in. A utility action rewinds
-  // it to 0 when it starts and lets it run; an action done within 400 ms never shows it. During the game the page rewinds
-  // it every frame (a dead man's switch): a frame of the game that blocks the main thread past 400 ms cannot rewind it,
-  // and the compositor fades it in on its own, exactly while the frames are stopped. Once shown, it stays 300 ms at least
-  // and fades out over 160 ms (it never blinks).
-  const busyEl = $("busy");
-  const markAnim = busyEl.animate ? busyEl.animate([{ opacity: 0 }, { opacity: 0, offset: 400 / 560 }, { opacity: 1 }], { duration: 560, fill: "forwards" }) : null;
-  if (markAnim) { markAnim.pause(); markAnim.currentTime = 0; }
-  let utilities = 0, holdUntil = 0, fading = false, watchRaf = 0;
-  const markShown = () => markAnim && markAnim.currentTime > 400;
-  function markRelease(now) {                                           // shown: hold 300 ms, then fade out; hidden: rewind
-    if (!markAnim) return;
-    if (markShown() || fading) { holdUntil = Math.max(holdUntil, now + 300); }
-    else { markAnim.pause(); markAnim.currentTime = 0; }
-  }
-  function markTick(now) {
-    if (!markAnim) return;
-    if (now < holdUntil) { markAnim.pause(); markAnim.currentTime = 560; return; }
-    if (holdUntil) {                                                    // the hold is over: fade out (the last 160 ms, backwards)
-      holdUntil = 0; fading = true; markAnim.currentTime = 560; markAnim.playbackRate = -1; markAnim.play();
-      return;
-    }
-    if (fading) {                                                       // faded out: re-arm at once (a new stall must show)
-      if (markAnim.currentTime > 400) return;
-      fading = false; markAnim.playbackRate = 1; markAnim.currentTime = 0;
-      if (utilities > 0) markAnim.play(); else markAnim.pause();
-      return;
-    }
-    if (utilities > 0) { if (markAnim.playState !== "running") markAnim.play(); return; }   // counting towards its 400 ms
-  }
-  // one frame loop, alive only while something needs it (an action, a hold, a fade; the game's stalls show Ishia: #pause)
-  let looping = false;
-  function markLoop() {
-    if (looping || !markAnim) return; looping = true;
-    const f = (t) => {
-      markTick(t);
-      if (utilities > 0 || holdUntil || fading) watchRaf = requestAnimationFrame(f); else looping = false;
-    };
-    watchRaf = requestAnimationFrame(f);
-  }
-  // a utility action: const done = busy0(); ... done();
-  function busy0() {
-    if (utilities++ === 0 && markAnim && !markShown() && !fading) { markAnim.currentTime = 0; markAnim.play(); }
-    markLoop();
-    let ended = false;
-    return () => { if (ended) return; ended = true; if (--utilities === 0) { markRelease(performance.now()); markLoop(); } };
-  }
-  window.ochreBusy = busy0;                                             // the game asks for it too (OchreShare.jslib)
-
   // ---- the genuine pause (3 Dec 2026, owner: "trigger Ishia loader on EVERY real wait ... anti-flicker hysteresis") ----
-  // A dead-man's switch: a composited fade-in that waits PAUSE_DELAY is started over ten times a second while the page runs.
-  // Only a real stall of the main thread (the engine compiling, a long load) lets it play, so Ishia appears DURING the stall,
-  // not after it; once the page runs again she stays PAUSE_MIN at least, then fades, and clicks meanwhile never reach the
-  // game. A hidden tab draws nothing by design: the switch rests there. Offline, she holds until the connection is back.
-  const PAUSE_DELAY = 300, PAUSE_MIN = 500, PAUSE_REARM = 100, PAUSE_FADE = 280;
+  // Rearm the compositor animation only after Unity completes a new tick. The 100 ms sampling interval
+  // puts the onset 350–450 ms after the last healthy frame, including when the page thread is blocked.
+  const PAUSE_DELAY = 450, PAUSE_MIN = 275, PAUSE_REARM = 100, PAUSE_FADE = 150;
   const pauseEl = $("pause");
-  let pauseAnim = null, pauseOn = false, pauseShownAt = 0, pauseTimer = 0, pauseOffline = false, pauseWanted = false;
-  let pauseArmedAt = 0, pauseThrough = 0;
+  let pauseAnim = null, pauseOut = null, pauseOn = false, pauseShownAt = 0, pauseTimer = 0, pauseOffline = false, pauseWanted = false;
+  let pauseArmedAt = 0, pauseThrough = 0, gameFrameAt = 0;
+  function gameFrameDone() { gameFrameAt = performance.now(); }
+  let waitLayer = false, waitFade = 0, waiterText = "";
+  const waits = new Set();
+  const folioWaits = new Set();
+
+  function trackFolioLoads(module) {
+    // Use Unity's existing promise for the completed download. Keep the response body and its progress callback intact.
+    for (const name of ["cachedFetch", "fetchWithProgress"]) {
+      const load = module?.[name];
+      if (typeof load !== "function") continue;
+      module[name] = async function (url, options) {
+        if (!leaving || pendingMode !== "soundtrack" || typeof url !== "string" ||
+            !url.includes("/StreamingAssets/soundtrack/")) return load.call(this, url, options);
+        const done = beginWait(url.includes("/music/") ? "Loading recording…" : "Loading Sound Folio…");
+        folioWaits.add(done);
+        try { return await load.call(this, url, options); }
+        finally { if (folioWaits.delete(done)) done(); }
+      };
+    }
+  }
+
+  function paintWait(visible, immediate) {
+    clearTimeout(waitFade);
+    if (visible) {
+      waitLayer = true;
+      pauseRun(false);
+      pauseEl.classList.add("wait-layer", "waiting");
+      Spinner.arm(true);
+      showConnection();
+      return;
+    }
+    if (!waitLayer) return;
+    pauseEl.classList.remove("waiting");
+    const settle = () => {
+      waitLayer = false;
+      pauseEl.classList.remove("wait-layer");
+      showConnection();
+      if (pauseWanted && pauseCanRun()) pauseRun(true); else Spinner.arm(false);
+    };
+    if (immediate) settle(); else waitFade = setTimeout(settle, PAUSE_FADE);
+  }
+  let signalWait;
+  function refreshWait(immediate = false) {
+    const suppress = immediate || document.visibilityState !== "visible" || filmState === "closing" || stingerClosing ||
+      (vid && FILM?.dur === 62 && vid.currentTime >= 61.22);
+    const label = suppress ? "" : ([...waits].at(-1)?.label || "");
+    if (label || suppress) waiterText = label;
+    if (label) showConnection();
+    (signalWait ||= INTRO.waitIndicator(paintWait))(!!label, !!suppress);
+  }
+  function beginWait(label) {
+    const wait = {label};
+    waits.add(wait);
+    refreshWait();
+    return (immediate = false) => { if (waits.delete(wait)) refreshWait(immediate && !waits.size); };
+  }
+  function busy0() { return beginWait("Working…"); }
+  window.ochreBusy = busy0;
+  function watchCinema(video, label) {
+    let done;
+    return INTRO.watchLoading(video, (waiting, immediate) => {
+      if (waiting) done = beginWait(label);
+      else { done?.(immediate); done = null; }
+    });
+  }
+
   function pauseArm() {
     if (pauseAnim) pauseAnim.cancel();
+    if (pauseOut) { pauseOut.cancel(); pauseOut = null; }
     if (!pauseEl.animate) return;
     pauseArmedAt = performance.now();
-    pauseAnim = pauseEl.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 220, delay: pauseOffline ? 0 : PAUSE_DELAY, fill: "forwards", easing: "cubic-bezier(.22,.61,.36,1)" });
+    pauseAnim = pauseEl.animate([{ opacity: 0 }, { opacity: 1 }], { duration: PAUSE_FADE, delay: PAUSE_DELAY, fill: "forwards", easing: "cubic-bezier(.22,.61,.36,1)" });
   }
   // Input can run before the first fresh animation frame after a blocked task.
   // The latest healthy tick uses the same monotonic clock as the event stamp.
-  const pauseShowing = () => !!pauseAnim && (pauseOffline || +pauseAnim.currentTime > PAUSE_DELAY ||
+  const pauseShowing = () => !!pauseAnim && (+pauseAnim.currentTime > PAUSE_DELAY ||
     performance.now() - pauseArmedAt >= PAUSE_DELAY);
   function pauseHide() {
     pauseThrough = performance.now() + PAUSE_FADE;
     pauseOn = false; pauseEl.classList.remove("block");
-    const from = getComputedStyle(pauseEl).opacity;
+    const from = pauseAnim?.effect?.getComputedTiming().progress ?? 1;
     if (pauseAnim) { pauseAnim.cancel(); pauseAnim = null; }
-    const out = pauseEl.animate([{ opacity: from }, { opacity: 0 }], { duration: PAUSE_FADE, easing: "ease-out" });
-    out.onfinish = () => { if (pauseWanted && pauseCanRun() && pauseTimer && !pauseAnim) pauseArm(); focusGame(); };
+    pauseOut = pauseEl.animate([{ opacity: from }, { opacity: 0 }], { duration: PAUSE_FADE, easing: "ease-out" });
+    pauseOut.onfinish = () => { pauseOut = null; if (pauseWanted && pauseCanRun() && pauseTimer && !pauseAnim) pauseArm(); focusGame(); };
   }
   function pauseTick() {
     if (!pauseWanted || !pauseCanRun() || !pauseAnim) return;
     const now = performance.now();
-    if (pauseShowing()) {
-      if (!pauseOn) { pauseOn = true; pauseShownAt = pauseOffline ? now : now - Math.max(0, +pauseAnim.currentTime - PAUSE_DELAY); pauseEl.classList.add("block"); }
-      if (!pauseOffline && now - pauseShownAt >= PAUSE_MIN) pauseHide();
+    if (pauseShowing() || pauseOn) {
+      if (!pauseOn) { pauseOn = true; pauseShownAt = pauseArmedAt + PAUSE_DELAY; pauseEl.classList.add("block"); }
+      if (!pauseOffline && gameFrameAt >= pauseShownAt && now - pauseShownAt >= PAUSE_MIN) pauseHide();
       return;
     }
+    if (gameFrameAt <= pauseArmedAt) return;
     pauseArmedAt = now;
     pauseAnim.currentTime = 0;                                         // the page is running: the switch starts over
   }
@@ -3350,14 +3386,21 @@
     clearInterval(pauseTimer); pauseTimer = 0;
     pauseOffline = on && leaving && navigator.onLine === false;
     showConnection();
-    if (on) { Spinner.arm(true); pauseArm(); pauseTimer = setInterval(pauseTick, PAUSE_REARM); }
-    else { if (pauseAnim) { pauseAnim.cancel(); pauseAnim = null; } pauseThrough = 0; pauseOn = false; pauseEl.classList.remove("block"); Spinner.arm(false); }
+    if (on) { pauseEl.classList.add("armed"); Spinner.arm(true); pauseArm(); pauseTimer = setInterval(pauseTick, PAUSE_REARM); }
+    else {
+      if (pauseAnim) { pauseAnim.cancel(); pauseAnim = null; }
+      if (pauseOut) { pauseOut.cancel(); pauseOut = null; }
+      pauseThrough = 0; pauseOn = false;
+      pauseEl.classList.remove("armed", "block");
+      if (!waitLayer) Spinner.arm(false);
+    }
   }
   // she shows only for a stall the player would see: never for a hidden tab, nor for a window without the focus (its timers
   // are throttled and the game rests at 8 fps there, so the switch could not tell a stall; 4 Dec 2026, loader_check step 6:
   // coming back to the window showed her at once); back in view, the switch re-arms a second later (the first frames back
   // are slow)
-  const pauseCanRun = () => !document.hidden && document.hasFocus() && !stingerActive && !filmActive();
+  const pauseCanRun = () => document.visibilityState === "visible" && document.hasFocus() && !waitLayer &&
+    leaving && pendingMode !== "soundtrack" && $("ledger").hidden && $("welcome").hidden && $("lost").hidden && !stingerActive && !filmActive();
   function pauseRearmSoon() { setTimeout(() => { if (pauseWanted && pauseCanRun() && !pauseTimer) pauseRun(true); }, 1000); }
   function pauseEnable(on) {
     pauseWanted = on;
@@ -3368,7 +3411,7 @@
     pauseRun(on && pauseCanRun());
   }
   function showConnection() {
-    const line = $("pline"), text = pauseOffline ? "Waiting for the connection" : "";
+    const line = $("pline"), text = (waitLayer && waiterText) || (pauseOffline ? "Waiting for the connection" : "");
     if (line.textContent !== text) line.textContent = text;
   }
   // An outage can span the cover, a focus change and the first step. One online
@@ -3380,7 +3423,7 @@
     if (!pauseWanted || !pauseCanRun() || pauseOffline === offline) return;
     pauseOffline = offline;
     showConnection();
-    if (pauseOffline) { pauseArm(); pauseTick(); } else if (pauseOn) pauseHide(); else pauseArm();
+    if (!pauseOn) pauseArm();
   }
   // the clicks made while she shows (even those made during the stall, delivered after it) belong to the pause, not the game
   for (const ev of ["pointerdown", "pointerup", "click", "mousedown", "mouseup"])
@@ -3388,12 +3431,13 @@
       // Unity finishes a postcard by clicking its own Blob download link. PNG
       // encoding can exceed the stall delay even after a valid Save press.
       if (ev === "click" && !e.isTrusted && e.target?.download && e.target.protocol === "blob:") return;
-      if (pauseWanted && (pauseShowing() || e.timeStamp < pauseThrough)) {
+      if (pauseWanted && pauseCanRun() && (pauseShowing() || e.timeStamp < pauseThrough)) {
         e.preventDefault();
         e.stopImmediatePropagation();
       }
     }, true);
   document.addEventListener("visibilitychange", () => {
+    refreshWait();
     if (!pauseWanted) return;
     if (document.hidden) pauseRun(false); else pauseRearmSoon();
   });
@@ -3419,13 +3463,6 @@
   window.addEventListener("offline", () => connectionChanged(true));
   window.addEventListener("online", () => connectionChanged(false));
   if (navigator.onLine === false) connectionChanged(true);
-  // a hidden tab draws no frames by design: the loop rests while hidden and starts clean on return
-  document.addEventListener("visibilitychange", () => {
-    if (!markAnim || !(utilities > 0)) return;
-    if (document.hidden) { cancelAnimationFrame(watchRaf); looping = false; holdUntil = 0; fading = false; markAnim.playbackRate = 1; markAnim.pause(); markAnim.currentTime = 0; }
-    else markLoop();
-  });
-
   // ---- no dead screens: unavailable WebGL 2, outdated browser, or a genuinely tiny desktop window ----
   const LEAF_COPY = {
     noGl: {

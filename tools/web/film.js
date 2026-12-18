@@ -51,6 +51,58 @@
     return record ? Math.max(0, record.lastSeenAt + COOLDOWN_MS - now) : 0;
   }
 
+  /** @param {(visible: boolean, immediate: boolean) => void} draw */
+  function waitIndicator(draw) {
+    /** @type {ReturnType<typeof setTimeout> | undefined} */
+    let timer;
+    let pending = false, since = -1;
+    /** @param {boolean} waiting @param {boolean} [suppress] */
+    return (waiting, suppress = false) => {
+      if (!suppress && waiting === pending) return;
+      clearTimeout(timer);
+      pending = !suppress && waiting;
+      if (suppress) {
+        since = -1;
+        draw(false, true);
+      } else if (pending && since < 0) {
+        timer = setTimeout(() => { since = performance.now(); draw(true, false); }, 400);
+      } else if (!pending && since >= 0) {
+        timer = setTimeout(() => { since = -1; draw(false, false); }, Math.max(0, 275 - (performance.now() - since)));
+      }
+    };
+  }
+
+  /** @param {HTMLMediaElement} video @param {(loading: boolean, immediate?: boolean) => void} show */
+  function watchLoading(video, show) {
+    const controller = new AbortController();
+    const options = {signal: controller.signal};
+    let loading = false, paused = false;
+    /** @param {boolean} active */
+    function set(active) {
+      if (loading === active) return;
+      loading = active;
+      show(active);
+    }
+    const wait = () => { if (!video.paused) set(true); };
+    for (const event of ["loadstart", "seeking"]) video.addEventListener(event, () => { if (!paused) set(true); }, options);
+    video.addEventListener("play", () => {
+      if (video.paused) return;
+      paused = false;
+      if (video.readyState < HTMLMediaElement.HAVE_FUTURE_DATA) set(true);
+    }, options);
+    video.addEventListener("waiting", wait, options);
+    video.addEventListener("stalled", () => {
+      if (video.readyState < HTMLMediaElement.HAVE_FUTURE_DATA) wait();
+    }, options);
+    video.addEventListener("seeked", () => {
+      if (video.paused || video.readyState >= HTMLMediaElement.HAVE_FUTURE_DATA) set(false);
+    }, options);
+    for (const event of ["playing", "ended", "error"]) video.addEventListener(event, () => set(false), options);
+    video.addEventListener("pause", () => { paused = true; loading = false; show(false, true); }, options);
+    set(true);
+    return () => { controller.abort(); set(false); };
+  }
+
   /** @param {HTMLVideoElement} video @param {(mediaTime: number) => void} sample */
   function watchFrames(video, sample) {
     const presented = typeof video.requestVideoFrameCallback === "function";
@@ -150,6 +202,6 @@
   }
 
   Object.assign(window, { OchreIntro: Object.freeze({
-    KEY, COOLDOWN_MS, read, markSeen, shouldPlayArrival, remainingMs, watchFrames, fadeOverlay, softenClip, retireClip, rampGain
+    KEY, COOLDOWN_MS, read, markSeen, shouldPlayArrival, remainingMs, waitIndicator, watchLoading, watchFrames, fadeOverlay, softenClip, retireClip, rampGain
   }) });
 })();
