@@ -78,3 +78,20 @@ The opening film is remuxed into separate fragmented video and audio streams for
 The film presents its final menu frame at 61.25 seconds. The overlay fades for 550 milliseconds while the live title is already drawn underneath. The title music starts fading in a little earlier, and video cleanup runs after control returns to the title.
 
 Ishia appears after 400 milliseconds of a continuing wait, including a video load or buffer, a Sound Folio download, a street load, or a stopped render. Her opacity fades in and out over 150 milliseconds, and a visible spinner holds for at least 275 milliseconds. The spinner clears for the film's final menu frame and follows the Reduced Motion setting. Skip, Close and Escape stay available during a wait.
+
+## Counting starts and arrivals
+
+On the live game host, the web shell counts at most one **Wander click** and one **playable street arrival** per loaded page. Arrival requires a Wander click and the game accepting the handoff after loading. Background loading, the Sound Folio, and QA or automated browsers do not count. The game does not wait for analytics.
+
+The same-origin Worker records only the event name and its time in the `ochrebound_wander` Analytics Engine dataset. It does not send cookies or store player IDs, IP addresses, referrers or URL parameters in the dataset. The tracker respects Global Privacy Control and Do Not Track.
+
+Query the dataset in Workers Analytics Engine after deployment and the first events. Use the same time window for both steps:
+
+```sql
+SELECT blob1 AS event, SUM(_sample_interval) AS events
+FROM ochrebound_wander
+WHERE timestamp >= NOW() - INTERVAL '7' DAY
+GROUP BY event
+```
+
+Divide playable arrivals by Wander clicks for an approximate loading completion rate over that interval. These are best-effort counts, not unique players: a reload can count again, blocked requests are missed, and an arrival can fall in a different reporting period from its click. The events are not available retroactively.
