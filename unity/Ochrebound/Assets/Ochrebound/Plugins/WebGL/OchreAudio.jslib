@@ -9,9 +9,23 @@ mergeInto(LibraryManager.library, {
       var real = ctx.destination, lp = ctx.createBiquadFilter(), trim = ctx.createGain();
       var picture = ctx.createGain(), limiter = ctx.createDynamicsCompressor();
       lp.type = "lowpass"; lp.frequency.value = 20000; lp.Q.value = 1.0;
-      limiter.threshold.value = -6; limiter.knee.value = 12;
-      limiter.ratio.value = 8; limiter.attack.value = .004; limiter.release.value = .23;
-      lp.connect(trim); trim.connect(picture); picture.connect(limiter); limiter.connect(real);
+      limiter.threshold.value = -2.5; limiter.knee.value = 4;
+      limiter.ratio.value = 12; limiter.attack.value = .001; limiter.release.value = .14;
+      lp.connect(trim); trim.connect(picture);
+      if (typeof ctx.createWaveShaper === "function") {
+        // Linear below -2.8 dBFS (0.72), softly cushioned below 0.92 so summed transients never clip on the DAC.
+        var pre = ctx.createGain(), ceil = ctx.createWaveShaper(), n = 4097, c = new Float32Array(n), i;
+        pre.gain.value = 0.25;
+        for (i = 0; i < n; i++) {
+          var x = ((i * 2) / (n - 1) - 1) * 4.0, ax = Math.abs(x);
+          c[i] = ax <= 0.72 ? x : (x < 0 ? -1 : 1) * (0.72 + 0.20 * Math.tanh((ax - 0.72) / 0.20));
+        }
+        ceil.curve = c; ceil.oversample = "2x";
+        picture.connect(pre); pre.connect(ceil); ceil.connect(limiter);
+      } else {
+        picture.connect(limiter);
+      }
+      limiter.connect(real);
       Object.defineProperty(ctx, "destination", { configurable: true, get: function () { return lp; } });
       ctx.__ochreMuffle = { lp: lp, trim: trim, real: real, picture: picture };
       window.__ochreMuffle = ctx.__ochreMuffle;

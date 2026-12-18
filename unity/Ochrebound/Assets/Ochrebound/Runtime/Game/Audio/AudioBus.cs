@@ -8,7 +8,7 @@ namespace Ochrebound.Game.Audio
     public static class AudioBus
     {
         const float Transition = 0.25f;
-        const float WorldBloom = 1.41254f; // 3 dB
+        const float WorldBloom = 1.33352f; // 2.5 dB
         const float DuckTarget = 0.70795f; // -3 dB
         static readonly float[] vol = { 0.8f, 1f, 0.8f };
         static float music = 1f, effects = 1f, bloom, duck, holdUntil, film = 1f;

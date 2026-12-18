@@ -203,17 +203,17 @@ namespace Ochrebound.Game.Audio
                 if (kaiWhen > 0f && Now >= kaiWhen)
                 {
                     kaiWhen = 0f;
-                    Play(Cue.StitchKai, SfxBus.Powers, kaiSeam, .46f, 15f, 1f, kai.Pan);
+                    Play(Cue.StitchKai, SfxBus.Powers, kaiSeam, .27f, 15f, 1f, kai.Pan);
                 }
                 if (settleIshiaWhen > 0f && Now >= settleIshiaWhen)
                 {
                     settleIshiaWhen = 0f;
-                    Play(Cue.StitchSettle, SfxBus.Powers, ishiaArrival, .25f, 12f, 1.04f, ishia.Pan);
+                    Play(Cue.StitchSettle, SfxBus.Powers, ishiaArrival, .17f, 12f, 1.04f, ishia.Pan);
                 }
                 if (settleKaiWhen > 0f && Now >= settleKaiWhen)
                 {
                     settleKaiWhen = 0f;
-                    Play(Cue.StitchSettle, SfxBus.Powers, kaiArrival, .22f, 12f, .92f, kai.Pan);
+                    Play(Cue.StitchSettle, SfxBus.Powers, kaiArrival, .15f, 12f, .92f, kai.Pan);
                 }
             }
             // Climate weights continue easing during Pause/Options even though new sounds are held.
@@ -260,7 +260,7 @@ namespace Ochrebound.Game.Audio
                     mix.Release(bedVoice[i]); bedVoice[i] = -1;
                 }
                 if (bedVoice[i] >= 0)
-                    mix.Change(bedVoice[i], Vector3.zero, .45f * Mathf.Sin(bedWeight[i] * Mathf.PI * .5f) * scale, 0f);
+                    mix.Change(bedVoice[i], Vector3.zero, .34f * Mathf.Sin(bedWeight[i] * Mathf.PI * .5f) * scale, 0f);
             }
         }
 
@@ -318,18 +318,18 @@ namespace Ochrebound.Game.Audio
             switch (contact)
             {
                 case FootstepSurfaceFX.Contact.Jump:
-                    Play(ground, SfxBus.Foley, at, .24f * weight, 12f, pitch * 1.04f, pan);
-                    Play(c.Cloth, SfxBus.Motion, at, c.Kai ? .19f : .25f, 12f, pitch, pan);
-                    Play(Cue.Effort, SfxBus.Motion, at, .12f, 11f, pitch, pan);
+                    Play(ground, SfxBus.Foley, at, .19f * weight, 12f, pitch * 1.04f, pan);
+                    Play(c.Cloth, SfxBus.Motion, at, c.Kai ? .15f : .20f, 12f, pitch, pan);
+                    Play(Cue.Effort, SfxBus.Motion, at, .10f, 11f, pitch, pan);
                     break;
                 case FootstepSurfaceFX.Contact.Land:
-                    Play(ground, SfxBus.Foley, at, weight * Mathf.Lerp(.21f, .43f, strength), 12f, pitch, pan);
-                    if (strength > .36f) Play(Cue.Landing, SfxBus.Foley, at, strength * weight * .34f, 12f, pitch, pan);
-                    Play(c.Cloth, SfxBus.Motion, at, .11f + .11f * strength, 12f, pitch * .94f, pan);
-                    if (strength > .47f) Play(Cue.Effort, SfxBus.Motion, at, strength * .16f, 11f, pitch * .94f, pan);
+                    Play(ground, SfxBus.Foley, at, weight * Mathf.Lerp(.18f, .33f, strength), 12f, pitch, pan);
+                    if (strength > .36f) Play(Cue.Landing, SfxBus.Foley, at, strength * weight * .25f, 12f, pitch, pan);
+                    Play(c.Cloth, SfxBus.Motion, at, .09f + .09f * strength, 12f, pitch * .94f, pan);
+                    if (strength > .47f) Play(Cue.Effort, SfxBus.Motion, at, strength * .12f, 11f, pitch * .94f, pan);
                     break;
                 default:
-                    Play(ground, SfxBus.Foley, at, weight * stride * Mathf.Lerp(.18f, .48f, speed), 12f, pitch, pan);
+                    Play(ground, SfxBus.Foley, at, weight * stride * Mathf.Lerp(.15f, .35f, speed), 12f, pitch, pan);
                     break;
             }
 
@@ -353,7 +353,7 @@ namespace Ochrebound.Game.Audio
                 Cue surface = Cue.Scuff;
                 if (c.Feet != null && c.Feet.SurfaceAt(at.x, out var s, out _))
                     surface = Material(s, c.Feet.ExtrasAt(at.x), at.x);
-                Play(surface, SfxBus.Foley, at, .22f, 11f, c.Pitch * .9f, c.Pan);
+                Play(surface, SfxBus.Foley, at, .18f, 11f, c.Pitch * .9f, c.Pan);
             }
             if (Now >= c.NextCloth && (crouch != c.Crouch || quiet != c.Quiet || (speed > .51f && grounded)))
             {
@@ -504,7 +504,7 @@ namespace Ochrebound.Game.Audio
             var s = Instance;
             if (s == null || !s.CanPlay || s.Now < s.nextStitch) return;
             s.nextStitch = s.Now + .17f;
-            if (s.Play(Cue.StitchIshia, SfxBus.Powers, from, .67f, 16f, 1f, s.ishia.Pan) >= 0)
+            if (s.Play(Cue.StitchIshia, SfxBus.Powers, from, .38f, 16f, 1f, s.ishia.Pan) >= 0)
                 AudioBus.DuckMusic(.34f);
             s.ishiaArrival = to; s.settleIshiaWhen = s.Now + .13f;
             if (!both) return;
@@ -517,7 +517,7 @@ namespace Ochrebound.Game.Audio
             var s = Instance;
             if (s == null || b == null || s.Now < s.nextStitch) return;
             s.nextStitch = s.Now + .22f;
-            s.Play(Cue.StitchBlocked, SfxBus.Powers, Drawn(b), .25f, 10f);
+            s.Play(Cue.StitchBlocked, SfxBus.Powers, Drawn(b), .19f, 10f);
         }
 
         internal static void Wall(PlatformerController b, Vector2 at, float impact)
