@@ -110,7 +110,11 @@ namespace Ochrebound.Game.World
                     int i = Mathf.Clamp(Mathf.FloorToInt((u - n * loopLen) * Fps), 0, Idle.Length - 1);
                     bool boundary = n > 0 && (u - n * loopLen) < dt + 1e-4f;
                     if (boundary && (scared || t >= nextGo) && PerchOnScreen(1.5f))
-                    { state = State.TakeOff; stateAt = t; scared = false; goto case State.TakeOff; }
+                    {
+                        state = State.TakeOff; stateAt = t; scared = false;
+                        if (Application.isPlaying) Audio.WorldSoundscape.Wings(transform.position);
+                        goto case State.TakeOff;
+                    }
                     Body.sprite = Idle[i];
                     break;
                 }

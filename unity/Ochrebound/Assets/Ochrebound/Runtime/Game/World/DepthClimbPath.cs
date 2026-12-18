@@ -401,6 +401,7 @@ namespace Ochrebound.Game.World
             if (tread != w.LastTread && f > 0.5f && tread < Treads)
             {   // a foot planted on a tread: fine pale mortar off the stone
                 w.LastTread = tread;
+                Audio.WorldSoundscape.Tread(w.Body, p, s);
                 if (Fx != null) Fx.Burst(p + new Vector2(0.06f * dir * s, 0f), 0.35f * s, dir, FootstepSurfaceFX.Surface.Stairs, false);
             }
         }

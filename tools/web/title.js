@@ -301,7 +301,7 @@
     recording = { buffer, levels };
   }
   const voices = new Set();
-  let wood, woodMix, recording, stamp, tap, pointed, touchedWood = false, brushed = -1;
+  let wood, woodMix, recording, stamp, tap, pointed, touchedWood = false, brushed = -1, contactVolume = -1;
   // Keep a quiet contact available offline or while a slow decoder is busy.
   function contact(ctx, confirm) {
     const sr = ctx.sampleRate, n = Math.ceil(sr * (confirm ? .32 : .075));
@@ -323,11 +323,13 @@
   }
   function prepareWood() {
     const AC = window.AudioContext || window.webkitAudioContext;
-    if (!AC || opt.master <= 0 || opt.soundtrack === 2) return;
+    if (!AC || opt.master <= 0 || !effectsEnabled()) return;
     if (!wood) {
       try {
         wood = new AC();
         woodMix = wood.createGain();
+        woodMix.gain.value = Math.max(0, Math.min(1, opt.master));
+        contactVolume = woodMix.gain.value;
         woodMix.connect(wood.destination);
         tap = contact(wood, false); stamp = contact(wood, true);
         fetch("menu/impressions.ogg").then(r => {
@@ -343,7 +345,7 @@
     }
   }
   function unlockWood() {
-    if (opt.master <= 0 || opt.soundtrack === 2) return;
+    if (opt.master <= 0 || !effectsEnabled()) return;
     if (!wood) prepareWood();
     if (!wood) return;
     touchedWood = true;
@@ -351,13 +353,17 @@
   }
   function setContactLevel() {
     if (!woodMix) return;
-    const volume = opt.soundtrack === 2 || document.hidden ? 0 : Math.max(0, Math.min(1, opt.master));
-    woodMix.gain.value = volume;
-    if (!volume) for (const voice of voices) voice.stop();
+    const volume = !effectsEnabled() || document.hidden ? 0 : Math.max(0, Math.min(1, opt.master));
+    if (contactVolume === volume) return;
+    contactVolume = volume;
+    const gain = woodMix.gain, now = wood.currentTime;
+    if (gain.cancelAndHoldAtTime) gain.cancelAndHoldAtTime(now);
+    else { const previous = gain.value; gain.cancelScheduledValues(now); gain.setValueAtTime(previous, now); }
+    gain.linearRampToValueAtTime(volume, now + .25);
   }
   document.addEventListener("visibilitychange", setContactLevel);
   function strike(name) {
-    if (opt.master <= 0 || opt.soundtrack === 2 || document.hidden) return;
+    if (opt.master <= 0 || !effectsEnabled() || document.hidden) return;
     const hover = name === "brush";
     if (!touchedWood || !wood || (hover && wood.state !== "running")) return;
     const now = wood.currentTime;

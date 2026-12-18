@@ -474,6 +474,7 @@ namespace Ochrebound.Game.World
             slipRt.sizeDelta = new Vector2(620f, h);
             var paper = slipRt.Find("Paper")?.GetComponent<RawImage>();
             if (paper != null) paper.uvRect = new Rect(0, 0, 620f / 256f, h / 256f);
+            Audio.WorldSoundscape.Inspect(new Vector2(s.X, s.CuePos.y - 1f), s.Id);
             slipOn = true;
             slipShownAt = LiveClock.Time;
             slipOpenX = ishia != null ? ishia.RenderPosition.x : s.X;

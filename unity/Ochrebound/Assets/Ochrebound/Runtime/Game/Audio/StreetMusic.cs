@@ -381,7 +381,7 @@ namespace Ochrebound.Game.Audio
             float pauseTrim = Mathf.Lerp(1f, Mathf.Pow(10f, MuffleTrimDb / 20f), MenuUi.Ease(muffle));
             float restTrim = Mathf.Lerp(1f, Mathf.Pow(10f, IntimateTrimDb / 20f), MenuUi.Ease(intimacy));
             float nightTrim = Mathf.Lerp(1f, Mathf.Pow(10f, NightTrimDb / 20f), MenuUi.Ease(Ochrebound.Game.World.SceneLighting.Night));
-            float trim = Mathf.Min(pauseTrim, restTrim) * MenuUi.Ease(floor.Duck);
+            float trim = Mathf.Min(pauseTrim, restTrim) * MenuUi.Ease(floor.Duck) * AudioBus.Music;
             if (themeVol > 0f || wantTheme > 0f) StepScore(dt);
             theme.volume = level * MenuUi.Ease(themeVol) * trim * dayGain;
             if (night != null) night.volume = Mathf.Min(1f, level * nightLevel) * MenuUi.Ease(themeVol) * trim * nightGain;

@@ -662,7 +662,8 @@
 <template id="teach-read"><span><kbd data-key="interact">E</kbd> Look and read</span></template>
 <template id="teach-stitch"><span><kbd data-key="stitch">Q</kbd> Stitch</span> <span><kbd data-key="hour">H</kbd> Change the hour</span></template>
 <div id="pause"><div class="titan" aria-hidden="true"></div><div class="run" aria-hidden="true"><div class="track"><span class="stones"></span><span class="arch"></span></div><div class="vault"><div class="runner"><i></i></div></div><b></b><b></b><b></b><span class="dust"></span><span class="dust"></span><span class="wind"></span><span class="wind"></span></div><div id="pwait"><p id="pline" role="status"></p><svg class="porn" viewBox="0 0 300 12" aria-hidden="true" focusable="false"><defs><linearGradient id="pwrule" gradientUnits="userSpaceOnUse" x1="4" y1="6" x2="296" y2="6"><stop offset="0" stop-color="#B8732A" stop-opacity="0"/><stop offset=".42" stop-color="#B8732A" stop-opacity=".85"/><stop offset=".58" stop-color="#B8732A" stop-opacity=".85"/><stop offset="1" stop-color="#B8732A" stop-opacity="0"/></linearGradient></defs><path d="M4 6H126M174 6H296" stroke="url(#pwrule)" stroke-width="1" fill="none"/><circle cx="132" cy="6" r="1.5" fill="#B8732A" fill-opacity=".8"/><path d="M150 2.1 153.9 6 150 9.9 146.1 6Z" fill="#B8732A"/><circle cx="168" cy="6" r="1.5" fill="#B8732A" fill-opacity=".8"/></svg><p class="psub" aria-hidden="true">Please wait</p></div></div>
-<script>/*FILM_JS*/</script>
+<script>/*FILM_JS*/
+/*SFX_JS*/</script>
 <script>
 (() => {
   "use strict";
@@ -1161,7 +1162,7 @@
   // shown at once, kept only on SAVE (owner, 28 Nov 2026); a different graphics card puts the performance choices back to
   // Auto; unreadable or newer -> the defaults, said in the console; storage refused (a private window) -> kept in memory
   const SCHEMA = 2;
-  const OPT0 = { schema_version: SCHEMA, quality: -1, fps_cap: -1, render_scale: 0, print: -1, motion: -1, cool_laptop: 0, ui_scale: 1, master: 1, soundtrack: 0, reduced_motion: 0, shake: 2, sun_hour: 0, wind_mood: 1, hour_clock: 0, gpu: "", bindings: "" };
+  const OPT0 = { schema_version: SCHEMA, quality: -1, fps_cap: -1, render_scale: 0, print: -1, motion: -1, cool_laptop: 0, ui_scale: 1, master: 1, soundtrack: 0, music_off: 0, effects_off: 0, reduced_motion: 0, shake: 2, sun_hour: 0, wind_mood: 1, hour_clock: 0, gpu: "", bindings: "" };
   const PERF = ["quality", "fps_cap", "render_scale", "print", "motion", "cool_laptop"];
   const lsGet = (k) => { try { return localStorage.getItem(k); } catch (e) { return null; } };
   const lsSet = (k, v) => { try { localStorage.setItem(k, v); return true; } catch (e) { console.info("Ochrebound: " + k + " not kept (" + e + ")"); return false; } };
@@ -1190,6 +1191,8 @@
     }
   } catch (e) { storageOk = false; console.warn("Ochrebound: this window keeps no settings (storage refused): " + e); }
   let opt = Object.assign({}, saved);
+  const musicEnabled = () => opt.music_off !== 1 && opt.soundtrack !== 2;
+  const effectsEnabled = () => opt.effects_off !== 1;
   // after the probe: a different graphics card puts the performance choices back to Auto (the stored set and the shown one)
   function settleGpu() {
     if (storedGpu && hw.gpu && storedGpu !== hw.gpu) {
@@ -1230,7 +1233,7 @@
   // SettingsDomain), so a volume never re-resolves the picture and a tier never touches the sound or Ishia's loader.
   const DOMAINS = {
     graphics: ["quality", "fps_cap", "render_scale", "print", "motion", "cool_laptop", "gpu"],
-    audio: ["master", "soundtrack"],
+    audio: ["master", "soundtrack", "music_off", "effects_off"],
     controls: ["bindings"],
     hud: ["ui_scale"],
     world: ["sun_hour", "wind_mood", "hour_clock"],
@@ -1242,10 +1245,13 @@
     graphics: () => {},
     audio: () => {
       setContactLevel();
-      if (menuAudio) menuAudio.volume = menuLevel();
+      const musicChanged = titleMusicEnabled !== musicEnabled();
+      titleMusicEnabled = musicEnabled();
+      if (musicChanged && !busy && !$("title").hidden && $("welcome").hidden) menuTheme(titleMusicEnabled, 250, 250);
+      else if (menuAudio && menuWant && !filmActive() && !stingerActive) menuAudio.volume = menuLevel();
       const v = $("vid");
       if (v) {
-        v.muted = opt.soundtrack === 2 || opt.master <= 0;
+        v.muted = !musicEnabled() || opt.master <= 0;
         v.volume = Math.max(0, Math.min(1, opt.master == null ? 1 : opt.master));
       }
     },
@@ -1898,6 +1904,7 @@
 
   // the title's own theme ("The Colossus Rests"): a browser lets a page sound only after the visitor's first touch, so it
   // rises then (never when that touch is already the way into the game); Soundtrack Off keeps it silent
+  let titleMusicEnabled = musicEnabled();
   let menuAudio = null, menuFade = 0, menuPause = 0, menuRise = 1500, menuWant = false, menuWait = null;
   const menuLevel = () => 0.7 * Math.max(0, Math.min(1, opt.master == null ? 1 : opt.master));
   // Desktop web (29 Nov 2026): the theme's file is fetched whole once and played by Web Audio from memory. A paused media
@@ -1957,13 +1964,13 @@
     }
   }
   function warmMenuAudio(unlock) {
-    if (opt.soundtrack === 2 || opt.master <= 0) return;
+    if (!musicEnabled() || opt.master <= 0) return;
     prepareMenuAudio();
     menuAudio?.warm?.(unlock).catch(() => { /* Playback can retry after a gesture. */ });
   }
   function menuTheme(on, fadeOut = 450, fadeIn = 1500) {
     if (!MENUMUSIC) return;
-    if (on && (opt.soundtrack === 2 || opt.master <= 0 || (filmActive() && !filmTail) || (stingerActive && !stingerClosing))) on = false;
+    if (on && (!musicEnabled() || opt.master <= 0 || (filmActive() && !filmTail) || (stingerActive && !stingerClosing))) on = false;
     menuWant = on;
     if (on) {
       menuRise = fadeIn;
@@ -2226,7 +2233,7 @@
     try { next.focus({ preventScroll: true }); } catch (e) { next.focus(); }
   }
   function unmuteStinger() {
-    if (!stingerActive || stingerClosing || !stingerVideo || opt.soundtrack === 2 || opt.master <= 0) return;
+    if (!stingerActive || stingerClosing || !stingerVideo || !musicEnabled() || opt.master <= 0) return;
     stingerMuted = false; stingerGesture = true;
     stingerVideo.muted = false;
     stingerVideo.volume = Math.max(0, Math.min(1, opt.master == null ? 1 : opt.master));
@@ -2285,7 +2292,7 @@
     stingerVideo = video; stingerSound = sound;
     stingerUnlock = lockCinemaInput();
     holdGameAudio();
-    const mutedBySetting = opt.soundtrack === 2 || opt.master <= 0;
+    const mutedBySetting = !musicEnabled() || opt.master <= 0;
     video.muted = mutedBySetting;
     video.volume = Math.max(0, Math.min(1, opt.master == null ? 1 : opt.master));
     host.hidden = false; host.classList.add("on");
@@ -2310,17 +2317,34 @@
     return true;
   }
 
-  function holdGameAudio() {
-    const ctx = window.__ochreMuffle?.lp?.context || window.WEBAudio?.audioContext;
-    if (!filmDuckedAudio && ctx?.state === "running") {
+  let filmHold = false, audioHoldTimer = 0, tabHold = document.hidden;
+  function rampGamePicture(ctx, value, seconds) {
+    const gain = window.__ochreMuffle?.picture?.gain;
+    if (!gain) return;
+    const now = ctx.currentTime;
+    if (gain.cancelAndHoldAtTime) gain.cancelAndHoldAtTime(now);
+    else { const from = gain.value; gain.cancelScheduledValues(now); gain.setValueAtTime(from, now); }
+    gain.linearRampToValueAtTime(value, now + seconds);
+  }
+  function holdGameAudio() { filmHold = true; syncGameHold(); }
+  function releaseGameAudio() { filmHold = false; syncGameHold(); }
+  function syncGameHold() {
+    if (filmHold || tabHold) {
+      const ctx = window.__ochreMuffle?.lp?.context || window.WEBAudio?.audioContext;
+      if (filmDuckedAudio || ctx?.state !== "running") return;
       filmDuckedAudio = ctx;
-      ctx.suspend().catch(() => {});
+      rampGamePicture(ctx, 0, .11);
+      audioHoldTimer = setTimeout(() => {
+        if (filmDuckedAudio === ctx && ctx.state === "running") ctx.suspend().catch(() => {});
+      }, 135);
+      return;
     }
-  }
-  function releaseGameAudio() {
+    clearTimeout(audioHoldTimer);
     const ctx = filmDuckedAudio; filmDuckedAudio = null;
-    if (ctx && ctx.state !== "closed") ctx.resume().catch(() => {});
+    if (ctx && ctx.state !== "closed")
+      ctx.resume().then(() => { if (!filmDuckedAudio) rampGamePicture(ctx, 1, .25); }).catch(() => {});
   }
+  document.addEventListener("visibilitychange", () => { tabHold = document.hidden; syncGameHold(); });
   function maybeAutoFilm() {
     if (filmAutoTried || !savedFilm || !FILM || stingerActive || busy || leaving) return;
     if (!$("title").classList.contains("ready") || !$("welcome").hidden) return;
@@ -2375,7 +2399,7 @@
     $("film-frame").append(video);
     stopCinemaWait = watchCinema(video, "Loading film");
     if (POSTER) video.poster = POSTER;
-    video.muted = opt.soundtrack === 2 || opt.master <= 0;
+    video.muted = !musicEnabled() || opt.master <= 0;
     video.volume = Math.max(0, Math.min(1, opt.master == null ? 1 : opt.master));
     film.hidden = false;
     filmBar();
@@ -2904,7 +2928,7 @@
   // line below, and a line rebuilt under a resting pointer took the highlight. The page's focus follows the zone.
   let zone = "rows", fsel = 0;
   const canFocus = (i) => !!(rows[i] && rows[i][3]);
-  const canStep = (i) => canFocus(i) && !rows[i][4];
+  const canStep = (i) => canFocus(i) && (!rows[i][4] || rows[i][4] === "switch");
   const nextRow = (from, d) => { for (let i = from + d; i >= 0 && i < rows.length; i += d) if (canFocus(i)) return i; return -1; };
   const footN = () => (asking ? 3 : 2);
   function enterBody() { const r = nextRow(-1, 1); if (r >= 0) { zone = "rows"; rsel = r; } else { zone = "foot"; fsel = 0; } }
@@ -2923,7 +2947,7 @@
     if (zone === "tabs") { enterBody(); syncFocus(); return; }
     if (zone === "foot") { act(fsel); return; }
     const r = rows[rsel]; if (!canFocus(rsel)) return;
-    if (r[4]) { r[3](1); refreshLedger(); } else change(1);
+    if (r[4] && r[4] !== "switch") { r[3](1); refreshLedger(); } else change(1);
   }
   // the page's own focus goes where the zone is (keys only: a pointer's click already put it there)
   function syncFocus() {
@@ -2988,8 +3012,16 @@
         () => { if (document.fullscreenElement) document.exitFullscreen().catch((e) => console.warn("Ochrebound: could not leave full screen: " + e)); else window.ochreFullscreen(); }],
       ["Interface size", "The size of the menus and the words on screen.", () => pct(opt.ui_scale || 1), (d) => { opt.ui_scale = cycf([0.9, 1, 1.15, 1.3], opt.ui_scale || 1, d); }],
       ["Volume", "The overall loudness of the game.", () => pct(opt.master == null ? 1 : opt.master), (d) => { opt.master = Math.round(Math.max(0, Math.min(1, (opt.master == null ? 1 : opt.master) + 0.1 * d)) * 10) / 10; }],
-      ["Soundtrack", "The original score, the calm lo-fi track, or no music.", () => ["Original score", "Lo-fi ambient", "Off"][opt.soundtrack || 0],
-        (d) => { opt.soundtrack = cyc([0, 1, 2], opt.soundtrack || 0, d); if (opt.soundtrack === 2) menuTheme(false); else if (!busy) menuTheme(true); }],
+      ["Music", "", () => musicEnabled() ? "On" : "Off", () => {
+        opt.music_off = musicEnabled() ? 1 : 0;
+        if (opt.soundtrack === 2) opt.soundtrack = 0;
+      }, "switch"],
+      ["Sound Effects", "", () => effectsEnabled() ? "On" : "Off", () => { opt.effects_off = effectsEnabled() ? 1 : 0; }, "switch"],
+      ["Soundtrack", "Choose the original score or the lo-fi track.", () => opt.soundtrack === 1 ? "Lo-fi ambient" : "Original score", () => {
+        const enabled = musicEnabled();
+        opt.soundtrack = opt.soundtrack === 1 ? 0 : 1;
+        opt.music_off = enabled ? 0 : 1;
+      }],
       ["Hour of day", "Choose a time or follow your local clock.", () => opt.hour_clock ? "Local time" : ["Golden Afternoon", "Early Morning", "Amber Dusk", "Silver Overcast", "Night"][opt.sun_hour || 0],
         (d) => {
           // the five hours, then "Local time" (5): the hour the player's own clock says (HourClock.cs keeps the same edges)
@@ -3064,6 +3096,7 @@
       host.textContent = "";
       rows.forEach((r, i) => {
         const kind = r[4] || "";
+        const toggle = kind === "switch", action = kind && !toggle;
         const el = document.createElement("div");
         el.className = "row d" + (r[3] ? "" : " static") + (kind === "reset" ? " reset-row" : "") + (zone === "rows" && i === rsel ? " on" : "") + (i === listeningRow ? " listening" : "");
         el.style.setProperty("--i", String(i)); el.style.setProperty("--o", String(rows.length - i));
@@ -3073,8 +3106,9 @@
         v.appendChild(vt);
         if (r[3]) {
           const n = document.createElement("button"); n.type = "button";
-          n.setAttribute("aria-label", (kind === "control" ? "Rebind " : "Change ") + r[0]);
-          n.addEventListener("click", (e) => { e.stopPropagation(); if (asking) return; rsel = i; zone = "rows"; if (kind) { r[3](1); refreshLedger(); } else change(1); });
+          n.setAttribute("aria-label", toggle ? r[0] : (kind === "control" ? "Rebind " : "Change ") + r[0]);
+          if (toggle) { n.setAttribute("role", "switch"); n.setAttribute("aria-checked", String(r[2]() === "On")); }
+          n.addEventListener("click", (e) => { e.stopPropagation(); if (asking) return; rsel = i; zone = "rows"; if (action) { r[3](1); refreshLedger(); } else change(1); });
           v.appendChild(n);
         }
         el.append(l, v);
@@ -3086,11 +3120,11 @@
           if (listeningRow >= 0) cancelListen();
           if (!canFocus(i)) return;                                         // a fixed line takes no focus
           rsel = i; zone = "rows";
-          if (kind) { r[3](1); refreshLedger(); }
+          if (action) { r[3](1); refreshLedger(); }
           else if (r[3]) change(1);
           else markRows();
         });
-        el.addEventListener("wheel", (e) => { if (!r[3] || kind || asking || listeningRow >= 0) return; e.preventDefault(); rsel = i; zone = "rows"; change(e.deltaY < 0 ? 1 : -1); }, { passive: false });
+        el.addEventListener("wheel", (e) => { if (!r[3] || action || asking || listeningRow >= 0) return; e.preventDefault(); rsel = i; zone = "rows"; change(e.deltaY < 0 ? 1 : -1); }, { passive: false });
         host.appendChild(el);
       });
     } else {
@@ -3100,6 +3134,8 @@
         rowEl.classList.toggle("listening", i === listeningRow);
         const vt = rowEl.querySelector(".vt");
         if (vt) vt.textContent = r[2]();
+        const toggle = rowEl.querySelector('[role="switch"]');
+        if (toggle) toggle.setAttribute("aria-checked", String(r[2]() === "On"));
       });
     }
     markRows();
@@ -3128,7 +3164,12 @@
       : zone === "foot" && fsel === 1 ? (dirty() ? "Restore your saved settings." : "")
       : "";
   }
-  function change(d) { const r = rows[rsel]; if (!r || !r[3]) return; r[3](d); preview(); refreshLedger(); }
+  function change(d) {
+    const r = rows[rsel];
+    if (!r || !r[3]) return;
+    r[3](d); preview(); refreshLedger();
+    strike("brush");
+  }
   function act(k) {
     cancelListen();
     setListenNote("", 0);

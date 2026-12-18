@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using Ochrebound.Core.Soundtrack;
 using Ochrebound.Game.Audio;
+using Ochrebound.Game.Audio;
 using Ochrebound.Game.Menu;
 using Ochrebound.Game.Performance;
 using TMPro;
@@ -295,7 +296,7 @@ namespace Ochrebound.Game.Soundtrack
         {
             var t = SoundtrackCatalog.Shelf[Transport.Chosen];
             catalog.text = t.Catalog; title.text = t.Title; role.text = t.Role; place.text = t.Place + "\n" + t.Hour;
-            epigraph.text = t.Epigraph; playedBy.text = t.Mechanism.Name; credit.text = t.Credit ?? "";
+            epigraph.text = t.Epigraph; playedBy.text = t.Mechanism.Name; credit.text = t.Credit ?? "Sound production by Ibrahim Sultan";
             // The jacket already has a printed cover. Request the mechanism
             // first so its center can appear while the larger layers develop.
             Stage.Set(t);
@@ -371,7 +372,7 @@ namespace Ochrebound.Game.Soundtrack
         void TickSound(float dt, float open)
         {
             if (cue != Transport.Cue || asked == null) { if (Transport.Now != FolioTransport.State.Stopped) CueUp(); else if (src != null && src.isPlaying) src.Pause(); }
-            float want = Level * (Muted ? 0f : Volume * Volume) * open;
+            float want = Level * (Muted ? 0f : Volume * Volume) * open * AudioBus.Music;
             if (old != null)
             {
                 oldFade = Mathf.MoveTowards(oldFade, 0f, dt / 0.45f); EqualPower.Gains(1f - oldFade, out float g, out _); old.volume = Mathf.Min(old.volume, want * g + 1e-4f);

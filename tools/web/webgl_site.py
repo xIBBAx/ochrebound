@@ -394,7 +394,7 @@ def main():
             if f.is_file() and f.suffix != ".meta":
                 # the Sound Folio's pictures always ship: the game fetches them itself, and a list that forgot them would
                 # leave every jacket and machine blank with nothing said
-                if a.streaming_dirs and f.relative_to(sa).parts[0] not in a.streaming_dirs.split(",") + ["soundtrack"]:
+                if a.streaming_dirs and f.relative_to(sa).parts[0] not in a.streaming_dirs.split(",") + ["soundtrack", "foley"]:
                     continue
                 if f.stat().st_size > 25 * 1024 * 1024:
                     raise SystemExit(f"{f.name} is over 25 MiB; a host like Pages would refuse it")
@@ -428,6 +428,7 @@ def main():
         tpl = tpl.replace("/*TITLE_JS*/", (here / "title.js").read_text())
         tpl = tpl.replace("/*TITLE_GRID*/", (here / "title-grid.js").read_text())
         tpl = tpl.replace("/*FILM_JS*/", (here / "film.js").read_text())
+        tpl = tpl.replace("/*SFX_JS*/", (here / "sfx.js").read_text())
         tpl = tpl.replace("<!--PRESSHOUSE_WORDMARK-->", (here / "menu/wordmark.svg").read_text())
         tpl = tpl.replace("<!--PRESSHOUSE_JAMB-->", (here / "presshouse-jamb.svg").read_text())
         for slot, name in (("SEAL", "basin-seal"), ("WANDER", "wander")):

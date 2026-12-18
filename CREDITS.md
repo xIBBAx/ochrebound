@@ -20,7 +20,6 @@ release. It was built on a laptop with a GTX 1660 Ti.
 | ChatGPT Images | The painted street panels and their extensions, the loader's redrawn runner, Sound Folio jackets |
 | Nano Banana 3 (Google AI Studio) | Giant, near-plane and night paintings in the graphics pass, Sound Folio jackets |
 | Google Flow | The living loops (street workers, the King, the Queen, Orom-Bael) and the opening film |
-| Google Lyria | The score, OCHRE-01 to OCHRE-07, picked, looped and mastered with `tools/audio` |
 | Tripo3D | The 3D maquettes of Ishia and Kai that the Blender rigs are built on |
 | Mixamo | Motion for the loader's parkour runner |
 | SAM 2.1, Depth Anything V2, LaMa | Masks, depth and fills in the art pipeline (`tools/art`) |
@@ -34,6 +33,10 @@ running game before it shipped.
 | :--- | :--- |
 | Claude (Claude Code) | Pair programming on the C#, HLSL, web page, tools, tests and docs |
 | Gemini | Second-opinion reviews of changes before release |
+
+## Game audio
+
+**Ibrahim Sultan**. [Audio credits](docs/AUDIO_CREDITS.md).
 
 ## Third-party assets
 

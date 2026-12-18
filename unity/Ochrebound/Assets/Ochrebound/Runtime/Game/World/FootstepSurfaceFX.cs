@@ -12,7 +12,7 @@ namespace Ochrebound.Game.World
     ///    that drift on the wind;
     ///  * the stairs to the Door: fine pale mortar flecks sliding off the tread's edge;
     ///  * a jump's take-off and landing: the same, wider and lower, sized by the impact (the shadow is GroundShadow's).
-    /// Visual only; nothing here touches sound. The surface is the collider under the planted foot (its name).
+    /// The collider under the planted foot resolves the surface for particles and for sound.
     /// 28 Nov 2026 (owner: "damp cobbles near the well ... fallen fig leaves under the fig tree"): two street zones by x
     /// add to the ground's own motes: Damp round the well (micro droplets and a damp fleck) and Leaves under the Door's
     /// fig (now and then a dry leaf stirs off the boot). Every plant is also published (Planted), so the Door's grass
@@ -22,6 +22,7 @@ namespace Ochrebound.Game.World
     public sealed class FootstepSurfaceFX : MonoBehaviour
     {
         public enum Surface { Stone, Grass, Stairs }
+        public enum Contact { Step, Jump, Land }
         [Flags] public enum Extra { None = 0, Damp = 1, Leaves = 2, Wood = 4, Chalk = 8 }
 
         [Serializable] public struct Zone { public float X0, X1; public Extra Adds; }
@@ -30,7 +31,7 @@ namespace Ochrebound.Game.World
         /// horizontal speed (m/s).</summary>
         public static event Action<PlatformerController, Vector2, Surface, float, float> Planted;
         /// <summary>Extended footstep event including street surface extras (Damp, Leaves, Wood, Chalk) for reactive foley.</summary>
-        public static event Action<PlatformerController, Vector2, Surface, Extra, float> PlantedDetailed;
+        public static event Action<PlatformerController, Vector2, Surface, Extra, float, Contact> PlantedDetailed;
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)] static void ResetStatics() { Planted = null; PlantedDetailed = null; }
 
         [Tooltip("Street zones by x: hollow wood at Presshouse & Carpenter, fallen leaves under the Door fig, damp round the well, pale chalk dust toward the Scar")]
@@ -98,20 +99,24 @@ namespace Ochrebound.Game.World
             if (m.JumpCount != seenJumps)
             {
                 seenJumps = m.JumpCount;
-                if (SurfaceAt(Body.Position.x, out var su, out float gy)) Emit(new Vector2(Body.Position.x, gy + Body.DepthY), 0.45f, su, true);
+                if (SurfaceAt(Body.Position.x, out var su, out float gy)) Emit(new Vector2(Body.Position.x, gy + Body.DepthY), 0.45f, su, Contact.Jump);
             }
             if (m.LandCount != seenLands)
             {
                 seenLands = m.LandCount;
                 float impact = Mathf.Clamp01(m.LandingImpact / 12f);
-                if (impact > 0.15f && SurfaceAt(Body.Position.x, out var su, out float gy))
-                    Emit(new Vector2(Body.Position.x, gy + Body.DepthY), Mathf.Lerp(0.5f, 1f, impact), su, true);
+                if (SurfaceAt(Body.Position.x, out var su, out float gy))
+                {
+                    var at = new Vector2(Body.Position.x, gy + Body.DepthY);
+                    if (impact > 0.15f) Emit(at, Mathf.Lerp(0.5f, 1f, impact), su, Contact.Land);
+                    else PlantedDetailed?.Invoke(Body, at, su, ExtrasAt(at.x), impact, Contact.Land);
+                }
             }
         }
 
         void Plant(float x, float strength)
         {
-            if (SurfaceAt(x, out var s, out float gy)) Emit(new Vector2(x, gy + Body.DepthY), strength, s, false);
+            if (SurfaceAt(x, out var s, out float gy)) Emit(new Vector2(x, gy + Body.DepthY), strength, s, Contact.Step);
         }
 
         public Extra ExtrasAt(float x)
@@ -121,14 +126,15 @@ namespace Ochrebound.Game.World
             return e;
         }
 
-        void Emit(Vector2 at, float strength, Surface s, bool wide)
+        void Emit(Vector2 at, float strength, Surface s, Contact contact)
         {
+            bool wide = contact != Contact.Step;
             var e = ExtrasAt(at.x);
             Fx.Burst(at, strength, Driver.VisualFacing, s, wide, e);
             if ((e & Extra.Damp) != 0) Fx.Damp(at, strength, Driver.VisualFacing, wide);
             if ((e & Extra.Leaves) != 0) Fx.Leaves(at, strength, Driver.VisualFacing, wide);
             Planted?.Invoke(Body, at, s, strength, Body.Model != null ? Body.Model.Velocity.X : 0f);
-            PlantedDetailed?.Invoke(Body, at, s, e, strength);
+            PlantedDetailed?.Invoke(Body, at, s, e, strength, contact);
         }
     }
 }

@@ -670,7 +670,7 @@ namespace Ochrebound.Game.Menu
                 film.errorReceived += (_, m) => { Debug.LogWarning("[Ochrebound] the opening film could not play: " + m); filmDone = true; };
             }
             film.url = path; filmDone = false;
-            filmAudio.volume = SettingsService.Current.Soundtrack == Ochrebound.Core.Settings.GameSettings.SoundtrackOff ? 0f : MusicLevel;
+            filmAudio.volume = Audio.AudioBus.MusicSwitch * MusicLevel;
             PlayerInput2D.Lock(film);
             film.Prepare();
             for (float k = 0f; !film.isPrepared && !filmDone && k < 8f; k += Mathf.Min(Time.unscaledDeltaTime, 0.05f)) yield return null;
@@ -1120,12 +1120,15 @@ namespace Ochrebound.Game.Menu
             if (menuMusic != null)
             {   // the title's theme: rises with the title, falls as the colour bleeds in (or the game resumes)
                 bool want = (page == Page.Title || page == Page.Story || (page == Page.Options && optionsFrom == Page.Title)) && !busy
-                            && SettingsService.Current.Soundtrack != Ochrebound.Core.Settings.GameSettings.SoundtrackOff;
+                            && (SettingsService.Current.MusicEnabled || Audio.AudioBus.MusicSwitch > 0f);
                 if (want && menuHeld) { menuHeld = false; menuMusic.UnPause(); }      // back from the Sound Folio, where it left off
                 if (want && !menuMusic.isPlaying) { menuMusic.time = 0f; menuMusic.Play(); }
                 // falls away quickly before the teaser (its own score must not meet the title's theme)
                 float fall = page == Page.Film || busy ? 0.35f : page == Page.Folio ? 0.6f : 1.4f;
-                menuMusic.volume = Mathf.MoveTowards(menuMusic.volume, want ? MusicLevel : 0f, dt * MusicLevel / (want ? 1.5f : fall));
+                float allowed = Audio.AudioBus.MusicSwitch;
+                float target = want ? MusicLevel * allowed : 0f;
+                float ramp = !SettingsService.Current.MusicEnabled || allowed < 1f ? 0.25f : want ? 1.5f : fall;
+                menuMusic.volume = Mathf.MoveTowards(menuMusic.volume, target, dt * MusicLevel / ramp);
                 if (!want && menuMusic.volume <= 0f && menuMusic.isPlaying) { if (page == Page.Folio) { menuMusic.Pause(); menuHeld = true; } else menuMusic.Stop(); }
                 if (!want && page != Page.Folio) menuHeld = false;
             }
