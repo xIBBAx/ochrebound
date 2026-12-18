@@ -329,39 +329,39 @@
   [data-calm] .run .stones, [data-calm] .run .vault { transform: none !important; }
   [data-calm] .run .arch, [data-calm] .run .dust, [data-calm] .run .wind, [data-calm] .tks, [data-calm] .tpw { visibility: hidden; }
   [data-calm] .titan { transform: translate3d(-50%, 0, 0) !important; }
-  /* Bound the layer to the ink behind Ishia, including on a 4K viewport. */
+  /* Frameless editorial lockup: a feathered parchment mist only, no text box. */
   #pause {
-    position:fixed; top:50%; left:50%; width:min(720px,74vw); height:min(440px,64vh); z-index:7;
+    position:fixed; top:50%; left:50%; width:min(820px,88vw); height:min(500px,68vh); z-index:7;
     transform:translate3d(-50%,-50%,0); display:grid; place-content:center; justify-items:center;
-    pointer-events:none; opacity:0; --ink-bed:246,232,206;
+    pointer-events:none; opacity:0;
   }
   #pause::before {
-    content:""; position:absolute; z-index:-1; left:50%; top:52%; transform:translate(-50%,-50%);
+    content:""; position:absolute; z-index:-1; left:50%; top:50%; transform:translate(-50%,-50%);
     width:100%; height:100%;
-    background:radial-gradient(ellipse closest-side,rgba(var(--ink-bed),.74),rgba(var(--ink-bed),0));
+    background:radial-gradient(ellipse at center, rgba(251, 249, 242, 0.78) 0%, rgba(251, 249, 242, 0.36) 44%, rgba(251, 249, 242, 0) 74%);
   }
-  #title.night ~ #pause { --ink-bed:16,21,34; }
   #title.night ~ #pause .titan { opacity:.04; }
   @media (min-height:1080px) {
     #pause .run { scale:1.25; }
-    #pause #pline { margin-top:24px; }
+    #pause #pwait { margin-top:24px; }
   }
   @media (min-height:1600px) {
     #pause .run { scale:2; }
-    #pause #pline { margin-top:52px; }
+    #pause #pwait { margin-top:52px; }
   }
   #pause.armed, #pause.wait-layer { will-change: opacity; }
   #pause.wait-layer { z-index: 22; transition: opacity 150ms var(--ease); }
   #pause.waiting { opacity: 1 !important; }
   #pause .titan { position: absolute; top: calc(50% - 118px); bottom: auto; opacity: .07; }
-  #pline:not(:empty) { background: var(--paper); }
-  #title.night ~ #pause #pline:not(:empty) { color:#fef3da; background:#101522; }
   #pause .run { position: relative; margin-top: 40px; }
   #pause .run::after { content: ""; position: absolute; left: -60px; right: -60px; bottom: 0; height: 1px; background: rgba(80,48,14,.22); }
-  /* Keep the same track position when the network status appears or clears. */
-  #pline { margin:14px 0 0; padding:var(--unit) var(--space); height:calc(1.2em + 2 * var(--unit));
-           width:min(18em,74vw); contain:strict; font:400 var(--label)/1.2 "Ochrebound Display",serif;
-           color:var(--iron); text-align:center; }
+  #pwait { display:grid; justify-items:center; margin-top:14px; pointer-events:none; }
+  #pline { margin:0; padding:0; width:min(92vw,780px); height:1.25em; display:flex; align-items:center; justify-content:center;
+           contain:layout style paint; font:400 var(--heading)/1.25 "Ochrebound Display",serif; letter-spacing:.2em; text-indent:.2em;
+           text-transform:uppercase; color:#191816; text-align:center; white-space:nowrap; }
+  .porn { display:block; width:min(300px,68vw); height:12px; margin:14px 0 10px; overflow:visible; }
+  .psub { margin:0; font:400 calc(var(--label) * .62)/1.2 "Ochrebound Display",serif; letter-spacing:.24em; text-indent:.24em;
+          text-transform:uppercase; color:#191816; opacity:.72; text-align:center; white-space:nowrap; }
   #grun { position: absolute; left: 50%; bottom: var(--gline); margin-left: calc(min(220px, 40vw) / -2 - 31px); opacity: 0; transition: opacity 150ms var(--ease), transform 450ms linear; will-change: transform; }
   #gold.wait.wait-run #grun { opacity: .92; }
   #gold.shown { visibility: visible; }
@@ -661,7 +661,7 @@
 <template id="teach-jump"><span><kbd data-key="jump">Space</kbd> Jump</span></template>
 <template id="teach-read"><span><kbd data-key="interact">E</kbd> Look and read</span></template>
 <template id="teach-stitch"><span><kbd data-key="stitch">Q</kbd> Stitch</span> <span><kbd data-key="hour">H</kbd> Change the hour</span></template>
-<div id="pause"><div class="titan" aria-hidden="true"></div><div class="run" aria-hidden="true"><div class="track"><span class="stones"></span><span class="arch"></span></div><div class="vault"><div class="runner"><i></i></div></div><b></b><b></b><b></b><span class="dust"></span><span class="dust"></span><span class="wind"></span><span class="wind"></span></div><p id="pline" role="status"></p></div>
+<div id="pause"><div class="titan" aria-hidden="true"></div><div class="run" aria-hidden="true"><div class="track"><span class="stones"></span><span class="arch"></span></div><div class="vault"><div class="runner"><i></i></div></div><b></b><b></b><b></b><span class="dust"></span><span class="dust"></span><span class="wind"></span><span class="wind"></span></div><div id="pwait"><p id="pline" role="status"></p><svg class="porn" viewBox="0 0 300 12" aria-hidden="true" focusable="false"><defs><linearGradient id="pwrule" gradientUnits="userSpaceOnUse" x1="4" y1="6" x2="296" y2="6"><stop offset="0" stop-color="#B8732A" stop-opacity="0"/><stop offset=".42" stop-color="#B8732A" stop-opacity=".85"/><stop offset=".58" stop-color="#B8732A" stop-opacity=".85"/><stop offset="1" stop-color="#B8732A" stop-opacity="0"/></linearGradient></defs><path d="M4 6H126M174 6H296" stroke="url(#pwrule)" stroke-width="1" fill="none"/><circle cx="132" cy="6" r="1.5" fill="#B8732A" fill-opacity=".8"/><path d="M150 2.1 153.9 6 150 9.9 146.1 6Z" fill="#B8732A"/><circle cx="168" cy="6" r="1.5" fill="#B8732A" fill-opacity=".8"/></svg><p class="psub" aria-hidden="true">Please wait</p></div></div>
 <script>/*FILM_JS*/</script>
 <script>
 (() => {
@@ -1974,7 +1974,7 @@
     }
     const audio = menuAudio;
     if (!audio?.src) {
-      if (on && audio && !menuWait) menuWait = beginWait("Loading audio…");
+      if (on && audio && !menuWait) menuWait = beginWait("Loading audio");
       return;
     }
     cancelAnimationFrame(menuFade);
@@ -1983,7 +1983,7 @@
     const starting = on && audio.paused;
     if (starting) {
       if (!audio.rampTo) audio.volume = 0.0001;
-      const end = menuWait ||= beginWait("Loading audio…");
+      const end = menuWait ||= beginWait("Loading audio");
       audio.play().catch((e) => {
         if (menuWant && e?.name !== "NotAllowedError") console.warn("Ochrebound: the title's theme could not start: " + e);
       }).finally(() => { if (menuWait === end) { menuWait = null; end(); } });
@@ -2269,7 +2269,7 @@
     host.setAttribute("role", "dialog"); host.setAttribute("aria-modal", "true"); host.setAttribute("aria-label", "Ochrebound arrival stinger"); host.tabIndex = -1;
     const video = document.createElement("video");
     video.id = "stinger-vid"; video.playsInline = true; video.preload = "auto"; video.disablePictureInPicture = true;
-    stopCinemaWait = watchCinema(video, "Loading teaser…");
+    stopCinemaWait = watchCinema(video, "Loading teaser");
     if (STINGER.poster) video.poster = STINGER.poster;
     video.src = STINGER.src;
     const ui = document.createElement("div"); ui.className = "stinger-ui";
@@ -2373,7 +2373,7 @@
     film.inert = false;
     const video = vid = $("film-player").content.firstElementChild.cloneNode(true);
     $("film-frame").append(video);
-    stopCinemaWait = watchCinema(video, "Loading film…");
+    stopCinemaWait = watchCinema(video, "Loading film");
     if (POSTER) video.poster = POSTER;
     video.muted = opt.soundtrack === 2 || opt.master <= 0;
     video.volume = Math.max(0, Math.min(1, opt.master == null ? 1 : opt.master));
@@ -3298,7 +3298,7 @@
       module[name] = async function (url, options) {
         if (!leaving || pendingMode !== "soundtrack" || typeof url !== "string" ||
             !url.includes("/StreamingAssets/soundtrack/")) return load.call(this, url, options);
-        const done = beginWait(url.includes("/music/") ? "Loading recording…" : "Loading Sound Folio…");
+        const done = beginWait(url.includes("/music/") ? "Loading recording" : "Loading Sound Folio");
         folioWaits.add(done);
         try { return await load.call(this, url, options); }
         finally { if (folioWaits.delete(done)) done(); }
@@ -3341,12 +3341,12 @@
     refreshWait();
     return (immediate = false) => { if (waits.delete(wait)) refreshWait(immediate && !waits.size); };
   }
-  function busy0() { return beginWait("Working…"); }
+  function busy0() { return beginWait("Working"); }
   window.ochreBusy = busy0;
   function watchCinema(video, label) {
     let done;
     return INTRO.watchLoading(video, (waiting, immediate) => {
-      if (waiting) done = beginWait(label);
+      if (waiting) done = beginWait(video.currentTime > 0 ? "Buffering" : label);
       else { done?.(immediate); done = null; }
     });
   }
@@ -3374,7 +3374,7 @@
     if (!pauseWanted || !pauseCanRun() || !pauseAnim) return;
     const now = performance.now();
     if (pauseShowing() || pauseOn) {
-      if (!pauseOn) { pauseOn = true; pauseShownAt = pauseArmedAt + PAUSE_DELAY; pauseEl.classList.add("block"); }
+      if (!pauseOn) { pauseOn = true; pauseShownAt = pauseArmedAt + PAUSE_DELAY; pauseEl.classList.add("block"); showConnection(); }
       if (!pauseOffline && gameFrameAt >= pauseShownAt && now - pauseShownAt >= PAUSE_MIN) pauseHide();
       return;
     }
@@ -3411,7 +3411,7 @@
     pauseRun(on && pauseCanRun());
   }
   function showConnection() {
-    const line = $("pline"), text = (waitLayer && waiterText) || (pauseOffline ? "Waiting for the connection" : "");
+    const line = $("pline"), text = (waitLayer && waiterText) || (pauseOffline ? "Waiting for the connection" : pauseOn ? "Buffering" : "");
     if (line.textContent !== text) line.textContent = text;
   }
   // An outage can span the cover, a focus change and the first step. One online
