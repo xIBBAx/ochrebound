@@ -213,10 +213,13 @@
     #foot { padding: var(--unit) 0; }
   }
   /* cinema overlays: the arrival stinger (first visit only) and the opening film (opened from the title) */
-  #stinger { z-index: 21; background: #000; opacity: 0; transition: opacity 420ms var(--ease); }
+  .cinema { background: #000; opacity: 0; pointer-events: none;
+    transition: opacity var(--cinema-fade, 420ms) cubic-bezier(0.22, 1, 0.36, 1);
+    will-change: opacity; contain: layout paint style; }
+  .cinema.on { opacity: 1; pointer-events: auto; }
+  #title[inert], #welcome[inert] { pointer-events: none; }
+  #stinger { z-index: 21; }
   #stinger:focus { outline: none; }
-  #stinger.on { opacity: 1; }
-  #stinger.leaving { opacity: 0; pointer-events: none; }
   #stinger video { display: block; width: 100%; height: 100%; object-fit: cover; background: #000; }
   #stinger .stinger-ui { position: absolute; inset: 0; pointer-events: none; display: flex; flex-direction: column; justify-content: space-between; align-items: flex-start;
                          padding: max(18px, env(safe-area-inset-top)) max(24px, env(safe-area-inset-right)) max(22px, env(safe-area-inset-bottom)) max(26px, env(safe-area-inset-left));
@@ -230,9 +233,7 @@
   #stinger .stinger-sound svg { width: 1.05em; height: 1.05em; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
   #stinger button:focus-visible, #film-close:focus-visible { outline: 2px solid var(--paper); outline-offset: 4px; }
   /* the opening film: 16:9 inside a black cinema overlay; never cropped, bars close on a click */
-  #film { z-index: 9; display: grid; place-items: center; background: #000; opacity: 0; transition: opacity 420ms var(--ease); }
-  #film.on { opacity: 1; }
-  #film.closing { opacity: 0; pointer-events: none; }
+  #film { z-index: 9; display: grid; place-items: center; }
   #film-frame { position: relative; width: min(100vw, calc(100vh * 16 / 9)); width: min(100vw, calc(100dvh * 16 / 9)); aspect-ratio: 16 / 9; max-height: 100vh; max-height: 100dvh; background: #000; }
   #film video { width: 100%; height: 100%; object-fit: contain; display: block; background: #000; }
   #film-close { position: absolute; top: max(18px, env(safe-area-inset-top)); right: max(22px, env(safe-area-inset-right)); z-index: 2; display: grid; place-items: center;
@@ -246,11 +247,14 @@
   #filmbar .fl { display: flex; align-items: center; gap: 16px; }
   #filmbar .fl i { position: relative; display: block; width: min(220px, 24vw); height: 2px; background: rgba(243,233,220,.28); overflow: hidden; }
   #filmbar .fl b { display: block; height: 100%; width: 100%; background: var(--paper); transform: scaleX(0); transform-origin: 0 50%; transition: transform 300ms linear; }
+  #film-close, #filmbar { transition: opacity 180ms var(--ease); }
+  #film.endcard #film-close:not(:hover, :focus-visible), #film.endcard #filmbar:not(:focus-within) { opacity: 0; }
+  #film.endcard #filmbar:not(:focus-within) > * { pointer-events: none; }
   #fstate { font-style: italic; letter-spacing: .04em; }
   #skip { font: 400 var(--label)/1.2 var(--serif); letter-spacing: .12em; text-transform: uppercase; padding: 12px 4px; min-height: 44px; color: var(--paper); background: none; border: 0; cursor: pointer; }
   #skip:hover { text-decoration: underline; text-underline-offset: 6px; }
   #skip:focus-visible { outline: 2px solid var(--paper); outline-offset: 4px; }
-  @media (prefers-reduced-motion: reduce) { #stinger, #stinger.leaving, #film, #film.closing { transition-duration: 1ms; } }
+  @media (prefers-reduced-motion: reduce) { .cinema, #film-close, #filmbar { transition-duration: 0ms; } }
   /* the loader sits in the centre of the gold (owner, 29 Nov 2026): --gline is where the progress line lies; 11 px below
      the middle centres the whole group (the runner's 56 px above the line, the manuscript line 12-34 px below it) */
   #gold { --gline: calc(50% - 11px); z-index: 6; pointer-events: none; opacity: 0; visibility: hidden; transition: opacity 900ms var(--ease);
@@ -651,9 +655,9 @@
     <nav><button class="word on" id="l-reload" data-print="return" type="button">Reload</button><button class="word" id="l-copy" data-print="link" type="button">Copy link</button><a class="word" href="https://www.youtube.com/shorts/8ICOtczxOjc" target="_blank" rel="noopener" data-print="trailer">Watch the trailer</a></nav>
   </section>
 </div>
-<div class="layer" id="stinger" hidden></div>
-<div class="layer" id="film" hidden role="dialog" aria-modal="true" aria-label="Opening film">
-  <div id="film-frame"><video id="vid" playsinline preload="none" disablepictureinpicture></video></div>
+<div class="layer cinema" id="stinger" hidden></div>
+<div class="layer cinema" id="film" hidden role="dialog" aria-modal="true" aria-label="Opening film">
+  <div id="film-frame"><template id="film-player"><video id="vid" playsinline preload="none" disablepictureinpicture></video></template></div>
   <button id="film-close" type="button" aria-label="Close film"><svg viewBox="0 0 18 18" aria-hidden="true" focusable="false"><path d="M2.5 2.5L15.5 15.5M15.5 2.5L2.5 15.5"/></svg></button>
   <div id="filmbar" hidden><div class="fl"><i role="progressbar" aria-label="Opening film" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><b id="fbar"></b></i><span id="fstate" aria-live="polite">Opening film</span></div><button id="skip" type="button">Close film &middot; Esc</button></div>
 </div>
@@ -1236,7 +1240,11 @@
     audio: () => {
       setContactLevel();
       if (menuAudio) menuAudio.volume = menuLevel();
-      const v = $("vid"); v.muted = opt.soundtrack === 2; v.volume = Math.max(0, Math.min(1, opt.master == null ? 1 : opt.master));
+      const v = $("vid");
+      if (v) {
+        v.muted = opt.soundtrack === 2 || opt.master <= 0;
+        v.volume = Math.max(0, Math.min(1, opt.master == null ? 1 : opt.master));
+      }
     },
     controls: () => {},
     hud: () => document.documentElement.style.setProperty("--ui", String(opt.ui_scale || 1)),
@@ -1587,7 +1595,6 @@
       blobs[i] = await reloadPart(part);
     }
   }
-  const vid = $("vid");
   // the giants' clips held in memory as blob URLs before the engine starts (the live audit D-10: no ranged re-fetches)
   window.ochreGiantUrls = window.ochreGiantUrls || {};
   let giantsJob = null;
@@ -1871,6 +1878,7 @@
       if (!leaving) {
         sendTo("Ochrebound Menu", "PageHold", "");
         sendTo("Ochrebound Governor", "PageBackdrop", pane.active ? "0" : "1");
+        if (filmWanted() || (stingerActive && !stingerClosing)) holdGameAudio();
       }
       if (pane.active) {
         loadAt(0.94, 900);
@@ -1886,75 +1894,102 @@
 
   // the title's own theme ("The Colossus Rests"): a browser lets a page sound only after the visitor's first touch, so it
   // rises then (never when that touch is already the way into the game); Soundtrack Off keeps it silent
-  let menuAudio = null, menuFade = 0;
+  let menuAudio = null, menuFade = 0, menuPause = 0, menuRise = 1500, menuWant = false;
   const menuLevel = () => 0.7 * Math.max(0, Math.min(1, opt.master == null ? 1 : opt.master));
   // Desktop web (29 Nov 2026): the theme's file is fetched whole once and played by Web Audio from memory. A paused media
   // element has its read cut by the browser some seconds after WANDER (net::ERR_ABORTED, measured on the stream and on an
   // in-memory blob alike), the teaser's old fault (B2); a decoded buffer has no read to cut. The player below answers the
   // same calls as an <audio> (volume, play, pause, paused, src), so the fades and the Options' volume work unchanged; it
-  // resumes where it stopped, and its decoded copy (~60 MB) is let go whenever it stops. Touch-only screens stream as before.
+  // resumes where it stopped. Keep the decoded copy through a film so the return can start on the picture's clock.
   function bufferTheme(url) {
     const AC = window.AudioContext || window.webkitAudioContext;
     if (!AC) return Object.assign(new Audio(url), { loop: true, preload: "auto", volume: 0, ready: Promise.resolve() });
     let ctx, gain;
     try { ctx = new AC(); gain = ctx.createGain(); gain.gain.value = 0; gain.connect(ctx.destination); }
     catch (e) { console.warn("Ochrebound: Web Audio unavailable for title theme, falling back to audio element: " + e); return Object.assign(new Audio(url), { loop: true, preload: "auto", volume: 0, ready: Promise.resolve() }); }
-    let bytes = null, buf = null, node = null, src = "", paused = true, vol = 0, startedAt = 0, offset = 0;
-    const decode = () => buf ? Promise.resolve(buf) : ctx.decodeAudioData(bytes.slice(0)).then((b) => (buf = b));
+    let bytes = null, buf = null, decoding = null, node = null, src = "", paused = true, startedAt = 0, offset = 0;
+    const decode = () => buf ? Promise.resolve(buf) : (decoding ||= ctx.decodeAudioData(bytes.slice(0))
+      .then((decoded) => (buf = decoded)).finally(() => { decoding = null; }));
     const p = {
       ready: fetch(url).then((r) => { if (!r.ok) throw new Error(url + " answered HTTP " + r.status); return r.arrayBuffer(); })
                        .then((a) => { bytes = a; src = url; })
                        .catch((error) => { ctx.close(); throw error; }),
       get src() { return src; },
       get paused() { return paused; },
-      get volume() { return vol; },
-      set volume(v) { vol = v; gain.gain.value = v; },
+      get volume() { return gain.gain.value; },
+      set volume(v) { INTRO.rampGain(gain.gain, ctx.currentTime, v, 0); },
+      rampTo(v, ms, from) { INTRO.rampGain(gain.gain, ctx.currentTime, v, ms, from); },
+      warm(unlock) {
+        if (unlock && ctx.state === "suspended") ctx.resume().catch(() => {});
+        return p.ready.then(decode);
+      },
       play() {
         paused = false;
         return (ctx.state === "suspended" ? ctx.resume() : Promise.resolve()).then(decode).then((b) => {
           if (paused || node) return;
           node = ctx.createBufferSource(); node.buffer = b; node.loop = true; node.connect(gain);
           const at = offset % b.duration; node.start(0, at); startedAt = ctx.currentTime - at;
-        });
+        }).catch((error) => { paused = true; throw error; });
       },
-      pause() {
+      pause(keepWarm = false) {
         paused = true;
         if (node) { offset = ctx.currentTime - startedAt; node.stop(); node.disconnect(); node = null; }
-        buf = null;
+        if (!keepWarm) buf = null;
       },
     };
     return p;
   }
-  let menuWant = false;
-  function menuTheme(on, fadeOut = 450) {
-    if (!MENUMUSIC) return;
-    if (on && (opt.soundtrack === 2 || opt.master <= 0 || document.hidden || filmActive() || stingerActive)) on = false;
-    menuWant = on;
-    if (on && !menuAudio) {
-      // Keep the player's request through an offline Options visit. A departure or mute cancels it.
-      if (navigator.onLine === false) return;
-      if (!fineWeb) menuAudio = Object.assign(new Audio(MENUMUSIC), { loop: true, preload: "auto", volume: 0 });
-      else {
-        menuAudio = bufferTheme(MENUMUSIC);
-        const arriving = menuAudio;
-        arriving.ready.then(() => { arriving.volume = 0; if (menuWant) menuTheme(true); })
-          .catch((e) => {
-            if (menuAudio === arriving) menuAudio = null;
-            console.warn("Ochrebound: the title's theme could not load: " + e);
-          });
-        return;
-      }
+  function prepareMenuAudio() {
+    if (menuAudio || !MENUMUSIC || navigator.onLine === false) return;
+    if (!fineWeb) menuAudio = Object.assign(new Audio(MENUMUSIC), { loop: true, preload: "auto", volume: 0 });
+    else {
+      const arriving = menuAudio = bufferTheme(MENUMUSIC);
+      arriving.ready.then(() => { if (menuAudio === arriving && menuWant) menuTheme(true, 450, menuRise); })
+        .catch((e) => {
+          if (menuAudio === arriving) menuAudio = null;
+          console.warn("Ochrebound: the title's theme could not load: " + e);
+        });
     }
-    if (!menuAudio || !menuAudio.src) return;                           // still arriving: it rises when it lands
+  }
+  function warmMenuAudio(unlock) {
+    if (opt.soundtrack === 2 || opt.master <= 0) return;
+    prepareMenuAudio();
+    menuAudio?.warm?.(unlock).catch(() => { /* Playback can retry after a gesture. */ });
+  }
+  function menuTheme(on, fadeOut = 450, fadeIn = 1500) {
+    if (!MENUMUSIC) return;
+    if (on && (opt.soundtrack === 2 || opt.master <= 0 || (filmActive() && !filmTail) || (stingerActive && !stingerClosing))) on = false;
+    menuWant = on;
+    if (on) {
+      menuRise = fadeIn;
+      if (document.hidden) return;
+      prepareMenuAudio();
+    }
+    const audio = menuAudio;
+    if (!audio?.src) return;
     cancelAnimationFrame(menuFade);
-    const from = menuAudio.volume, to = on ? menuLevel() : 0, ms = on ? 1500 : fadeOut, t0 = performance.now();
-    if (on && menuAudio.paused) menuAudio.play().catch((e) => console.warn("Ochrebound: the title's theme could not start: " + e));
+    clearTimeout(menuPause);
+    const keepWarm = () => filmActive() || stingerActive;
+    const starting = on && audio.paused;
+    if (starting) {
+      if (!audio.rampTo) audio.volume = 0.0001;
+      audio.play().catch((e) => {
+        if (menuWant && e?.name !== "NotAllowedError") console.warn("Ochrebound: the title's theme could not start: " + e);
+      });
+    }
+    const to = on ? menuLevel() : 0, ms = on ? fadeIn : fadeOut;
+    if (audio.rampTo) {
+      audio.rampTo(to, ms, starting ? 0.0001 : undefined);
+      if (!on) menuPause = setTimeout(() => audio.pause(keepWarm()), ms + 25);
+      return;
+    }
+    const from = audio.volume, t0 = performance.now();
     // The first frame timestamp can precede the gesture that requested it.
     const step = (t) => {
       const k = ms > 0 ? Math.max(0, Math.min(1, (t - t0) / ms)) : 1;
-      menuAudio.volume = from + (to - from) * k;
+      audio.volume = from + (to - from) * k;
       if (k < 1) menuFade = requestAnimationFrame(step);
-      else if (!on) menuAudio.pause();
+      else if (!on) audio.pause();
     };
     menuFade = requestAnimationFrame(step);
   }
@@ -2150,13 +2185,23 @@
   // ---- cinema: the five-second arrival stinger (pre-game) and the opening film (lazy, opened from the title) ----
   const INTRO = window.OchreIntro;
   let filmState = "closed";                                             // closed | opening | playing | closing
-  let filmFeed = null, filmBarTimer = 0, filmOpener = null, filmAutoTried = false, filmDuckedAudio = null;
-  let filmMenuBefore = false, filmGesture = false;
-  let stingerActive = false, stingerMuted = false, stingerGesture = false;
-  let stingerTimer = 0, stingerHideTimer = 0, stingerVideo = null, stingerSound = null, stingerOnDone = null;
+  let vid = null, filmFeed = null, filmFrames = null, filmBarTimer = 0, filmOpener = null, filmUnlock = null;
+  let filmAutoTried = false, filmDuckedAudio = null, filmTail = false, filmMenuBefore = false;
+  let stingerActive = false, stingerClosing = false, stingerMuted = false, stingerGesture = false;
+  let stingerTimer = 0, stingerVideo = null, stingerSound = null, stingerUnlock = null, stingerOnDone = null;
   const filmWanted = () => filmState === "opening" || filmState === "playing";
   const filmActive = () => filmState !== "closed";
+  const cinemaFade = (ms) => calmNow() ? 0 : ms;
 
+  function lockCinemaInput() {
+    const layers = [$("title"), $("welcome")];
+    const blocked = layers.map((layer) => layer.inert);
+    for (const layer of layers) layer.inert = true;
+    return () => layers.forEach((layer, i) => { layer.inert = blocked[i]; });
+  }
+  function restoreCinemaMenu(ms) {
+    if (!leaving && !$("title").hidden && $("welcome").hidden) menuTheme(true, 220, ms);
+  }
   function stingerControls() {
     return [stingerSound, $("stinger-skip")].filter((el) => el && !el.hidden);
   }
@@ -2168,31 +2213,37 @@
     try { next.focus({ preventScroll: true }); } catch (e) { next.focus(); }
   }
   function unmuteStinger() {
-    if (!stingerActive || !stingerVideo) return;
+    if (!stingerActive || stingerClosing || !stingerVideo || opt.soundtrack === 2 || opt.master <= 0) return;
     stingerMuted = false; stingerGesture = true;
     stingerVideo.muted = false;
     stingerVideo.volume = Math.max(0, Math.min(1, opt.master == null ? 1 : opt.master));
+    warmMenuAudio(true);
     if (stingerSound) stingerSound.hidden = true;
     if (stingerVideo.paused && !stingerVideo.ended) stingerVideo.play().catch((e) => { console.warn("Ochrebound: the arrival stinger did not resume sound: " + e); });
   }
-  function finishStinger(reason, instant) {
-    if (!stingerActive) return;
-    stingerActive = false;
-    const host = $("stinger"), video = stingerVideo, gesture = stingerGesture;
+  function finishStinger(reason) {
+    if (!stingerActive || stingerClosing) return;
+    stingerClosing = true;
+    const host = $("stinger"), video = stingerVideo;
+    const ms = cinemaFade(reason === "ended" ? 550 : 220);
     clearTimeout(stingerTimer); stingerTimer = 0;
-    clearTimeout(stingerHideTimer); stingerHideTimer = 0;
-    stingerGesture = false;
     try { INTRO.markSeen(); } catch (e) { console.warn("Ochrebound: the arrival record was not kept: " + e); }
-    host.classList.remove("on"); host.classList.add("leaving");
-    const settle = () => {
-      host.hidden = true; host.classList.remove("leaving"); host.textContent = "";
-      if (video) { try { video.pause(); video.removeAttribute("src"); video.load(); } catch (e) { /* already gone */ } }
+    if (reason !== "ended") INTRO.softenClip(video, 220);
+    if (stingerGesture) restoreCinemaMenu(reason === "ended" ? 1050 : 220);
+    mark("stinger-fade");
+    INTRO.fadeOverlay(host, ms, () => {
+      stingerActive = stingerClosing = stingerGesture = false;
       stingerVideo = null; stingerSound = null;
+      stingerUnlock(); stingerUnlock = null;
+      releaseGameAudio();
+      if (!$("welcome").hidden) $("w-enter").focus({preventScroll: true});
+      else if ($("title").classList.contains("ready")) $("wander").focus({preventScroll: true});
+      mark("stinger-close");
       const done = stingerOnDone; stingerOnDone = null;
-      if (typeof done === "function") done();
-      if (gesture && !filmActive() && !leaving && !$("title").hidden && $("welcome").hidden && !document.hidden) menuTheme(true, 900);
-    };
-    if (instant || !!(osCalm && osCalm.matches)) settle(); else stingerHideTimer = setTimeout(settle, 440);
+      done?.();
+      if (!filmActive() && $("title").classList.contains("ready")) pauseEnable(true);
+      INTRO.retireClip(video, () => { host.hidden = true; host.replaceChildren(); }, !ms);
+    });
   }
   function startArrivalStinger(done) {
     if (!STINGER || stingerActive || filmActive() || busy || leaving) return false;
@@ -2200,6 +2251,7 @@
     stingerActive = true; stingerMuted = false; stingerGesture = false;
     const host = $("stinger");
     host.textContent = "";
+    host.inert = false;
     host.setAttribute("role", "dialog"); host.setAttribute("aria-modal", "true"); host.setAttribute("aria-label", "Ochrebound arrival stinger"); host.tabIndex = -1;
     const video = document.createElement("video");
     video.id = "stinger-vid"; video.playsInline = true; video.preload = "auto"; video.disablePictureInPicture = true;
@@ -2216,6 +2268,8 @@
     sound.addEventListener("click", (e) => { e.stopPropagation(); unmuteStinger(); });
     host.addEventListener("click", (e) => { if (stingerActive && !(e.target instanceof Element && e.target.closest("button"))) { stingerGesture = true; finishStinger("backdrop"); } });
     stingerVideo = video; stingerSound = sound;
+    stingerUnlock = lockCinemaInput();
+    holdGameAudio();
     const mutedBySetting = opt.soundtrack === 2 || opt.master <= 0;
     video.muted = mutedBySetting;
     video.volume = Math.max(0, Math.min(1, opt.master == null ? 1 : opt.master));
@@ -2241,24 +2295,16 @@
     return true;
   }
 
-  // The opening film is lazy: no byte of it is requested until openFilm(). While it plays, the title theme fades out and the
-  // engine's Web Audio graph (street music and place beds) is suspended; closing restores both.
-  function duckLiveAudio(on) {
-    if (on) {
-      menuTheme(false, 220);
-      try {
-        const m = window.__ochreMuffle;
-        const ctx = m && m.lp && m.lp.context ? m.lp.context : (window.WEBAudio && WEBAudio.audioContext);
-        if (ctx) {
-          filmDuckedAudio = ctx;
-          const hold = () => { if (filmActive() && ctx.state === "running") ctx.suspend().catch(() => {}); };
-          hold(); setTimeout(hold, 0); setTimeout(hold, 140);
-        }
-      } catch (e) { console.warn("Ochrebound: the game's audio could not be held for the film: " + e); }
-    } else if (filmDuckedAudio) {
-      const ctx = filmDuckedAudio; filmDuckedAudio = null;
-      try { if (ctx.state === "suspended") ctx.resume().catch(() => {}); } catch (e) { /* context closed */ }
+  function holdGameAudio() {
+    const ctx = window.__ochreMuffle?.lp?.context || window.WEBAudio?.audioContext;
+    if (!filmDuckedAudio && ctx?.state === "running") {
+      filmDuckedAudio = ctx;
+      ctx.suspend().catch(() => {});
     }
+  }
+  function releaseGameAudio() {
+    const ctx = filmDuckedAudio; filmDuckedAudio = null;
+    if (ctx && ctx.state !== "closed") ctx.resume().catch(() => {});
   }
   function maybeAutoFilm() {
     if (filmAutoTried || !savedFilm || !FILM || stingerActive || busy || leaving) return;
@@ -2268,9 +2314,18 @@
   }
   window.ochreMenuReady = maybeAutoFilm;
 
-  function onFilmPlaying() { if (filmWanted()) { filmState = "playing"; mark("film-play"); } }
-  function onFilmEnded() { closeFilm("ended"); }
-  function onFilmError() { if (filmWanted()) { console.warn("Ochrebound: the opening film stopped with an error"); closeFilm("error"); } }
+  function cueFilmAudio(ms) {
+    if (filmTail) return;
+    filmTail = true;
+    if (filmMenuBefore) restoreCinemaMenu(ms);
+  }
+  function onFilmFrame(mediaTime) {
+    const film = $("film");
+    film.classList.toggle("endcard", mediaTime >= 60.50);
+    if (mediaTime >= 60.85) cueFilmAudio(1050);
+    // At 24 fps the first frame at or past 61.22 s is the 61.25 s hold.
+    if (mediaTime >= 61.22) closeFilm("match");
+  }
   function filmBar() {
     const bar = $("filmbar"), fill = $("fbar"), state = $("fstate"), line = bar.querySelector("[role=progressbar]");
     bar.hidden = false; state.textContent = "Opening film"; $("skip").textContent = "Close film · Esc";
@@ -2282,74 +2337,94 @@
     };
     tick(); clearInterval(filmBarTimer); filmBarTimer = setInterval(tick, 200);
   }
-  async function openFilm(source) {
-    if (filmState !== "closed" || !FILM || stingerActive || busy || leaving) return;
+  function openFilm(source) {
+    if (filmActive() || !FILM || stingerActive || busy || leaving) return;
     if (!$("title").classList.contains("ready") || !$("welcome").hidden) return;
     filmAutoTried = true; filmState = "opening";
     const active = document.activeElement;
     filmOpener = active instanceof HTMLElement && document.contains(active) ? active : null;
-    filmMenuBefore = !!(menuWant && menuAudio && !menuAudio.paused);
-    filmGesture = false;
+    filmMenuBefore = menuWant || source !== "auto";
+    filmTail = false;
+    filmUnlock = lockCinemaInput();
     pauseEnable(false);
     clearLockedNote();
-    duckLiveAudio(true);
+    menuTheme(false, 220);
+    holdGameAudio();
+    if (filmMenuBefore) warmMenuAudio(source === "button");
     mark("film-open");
     const film = $("film");
-    film.style.transitionDuration = "";
-    film.classList.remove("closing");
-    if (POSTER) vid.poster = POSTER;
-    vid.muted = opt.soundtrack === 2 || opt.master <= 0;
-    vid.volume = Math.max(0, Math.min(1, opt.master == null ? 1 : opt.master));
+    film.style.removeProperty("--cinema-fade");
+    film.classList.remove("endcard");
+    film.inert = false;
+    const video = vid = $("film-player").content.firstElementChild.cloneNode(true);
+    $("film-frame").append(video);
+    if (POSTER) video.poster = POSTER;
+    video.muted = opt.soundtrack === 2 || opt.master <= 0;
+    video.volume = Math.max(0, Math.min(1, opt.master == null ? 1 : opt.master));
     film.hidden = false;
     filmBar();
-    requestAnimationFrame(() => { if (filmWanted()) film.classList.add("on"); });
-    vid.addEventListener("playing", onFilmPlaying);
-    vid.addEventListener("ended", onFilmEnded);
-    vid.addEventListener("error", onFilmError);
-    const closeBtn = $("film-close");
-    if (closeBtn) { try { closeBtn.focus({ preventScroll: true }); } catch (e) { closeBtn.focus(); } }
-    try { filmFeed = feedFilm(); }
-    catch (e) { console.warn("Ochrebound: the opening film could not start: " + e); closeFilm("error"); return; }
-    if (filmFeed && filmFeed.fellBack) return;                          // direct MP4 fallback owns its own play/error path
-    try { await vid.play(); } catch (e) {
-      if (!filmWanted()) return;
-      if (filmFeed && filmFeed.fellBack) return;
-      console.warn("Ochrebound: the opening film could not play: " + e);
-      closeFilm("error");
-      return;
+    requestAnimationFrame(() => { if (vid === video && filmWanted()) film.classList.add("on"); });
+    video.addEventListener("playing", () => {
+      if (vid !== video || !filmWanted()) return;
+      filmState = "playing";
+      holdGameAudio();
+      mark("film-play");
+    }, {once: true});
+    video.addEventListener("ended", () => { if (vid === video) closeFilm("ended"); }, {once: true});
+    video.addEventListener("error", () => { if (vid === video && filmWanted()) closeFilm("error"); }, {once: true});
+    $("film-close").focus({preventScroll: true});
+    if (FILM.dur === 62) filmFrames = INTRO.watchFrames(video, onFilmFrame);
+    try { filmFeed = feedFilm(video); }
+    catch (e) { filmPlayError(video, e); return; }
+    if (!filmFeed.fellBack) playOpening(video).catch((e) => { if (!filmFeed?.fellBack) filmPlayError(video, e); });
+  }
+  function filmPlayError(video, error) {
+    if (vid !== video || !filmWanted() || error?.name === "AbortError") return;
+    console.warn("Ochrebound: the opening film could not play: " + error);
+    closeFilm("error");
+  }
+  async function playOpening(video) {
+    try { await video.play(); }
+    catch (e) {
+      if (vid !== video || !filmWanted()) return;
+      if (e?.name !== "NotAllowedError" || video.muted) throw e;
+      video.muted = true;
+      await video.play();
     }
-    if (filmState === "opening") filmState = "playing";
   }
   function closeFilm(reason) {
     if (!filmWanted()) return;
     filmState = "closing";
-    if (reason !== "ended" && reason !== "error") filmGesture = true;
+    const natural = reason === "match" || reason === "ended";
+    const ms = cinemaFade(natural ? 550 : 220);
+    if (!natural && reason !== "error" && !filmMenuBefore) {
+      filmMenuBefore = true;
+      if (filmTail) restoreCinemaMenu(220);
+    }
+    cueFilmAudio(natural ? 1050 : 220);
     clearInterval(filmBarTimer); filmBarTimer = 0;
-    if (filmFeed) { filmFeed.stop(); filmFeed = null; }
-    vid.removeEventListener("playing", onFilmPlaying);
-    vid.removeEventListener("ended", onFilmEnded);
-    vid.removeEventListener("error", onFilmError);
-    try { vid.pause(); } catch (e) { /* not started */ }
-    const film = $("film");
-    film.classList.remove("on"); film.classList.add("closing");
-    const settle = () => {
-      if (filmState !== "closing") return;
-      film.hidden = true; film.classList.remove("closing");
-      try { vid.removeAttribute("src"); vid.removeAttribute("poster"); vid.load(); } catch (e) { /* already empty */ }
+    filmFrames?.(); filmFrames = null;
+    const film = $("film"), video = vid, feed = filmFeed;
+    if (!natural) INTRO.softenClip(video, 220);
+    mark("film-fade");
+    INTRO.fadeOverlay(film, ms, () => {
+      video.hidden = true;
+      video.removeAttribute("id");
+      vid = filmFeed = null;
       filmState = "closed";
-      duckLiveAudio(false);
-      const restore = (filmMenuBefore || filmGesture) && !$("title").hidden && $("welcome").hidden && !leaving && !stingerActive && !document.hidden;
-      if (restore) menuTheme(true, 600);
-      if ($("title").classList.contains("ready") && $("welcome").hidden && !filmActive() && !stingerActive) pauseEnable(true);
+      filmUnlock(); filmUnlock = null;
+      releaseGameAudio();
+      if ($("welcome").hidden) { pauseWanted = true; pauseRearmSoon(); }
       mark("film-close");
-      const back = filmOpener && document.contains(filmOpener) && filmOpener.offsetParent !== null ? filmOpener : $("wander");
-      if (back) { try { back.focus({ preventScroll: true }); } catch (e) { try { back.focus(); } catch (e2) { /* focus is optional */ } } }
-      filmOpener = null; filmMenuBefore = false; filmGesture = false;
-    };
-    const immediately = (osCalm && osCalm.matches) || reason === "error";
-    const ms = immediately ? 0 : reason === "ended" ? 560 : 300;
-    film.style.transitionDuration = ms + "ms";
-    if (!ms) settle(); else setTimeout(settle, ms + 20);
+      const back = filmOpener?.isConnected && filmOpener.offsetParent !== null ? filmOpener : $("wander");
+      filmOpener = null; filmMenuBefore = filmTail = false;
+      back.focus({preventScroll: true});
+      INTRO.retireClip(video, () => {
+        feed?.stop();
+        if (!filmActive()) film.hidden = true;
+        mark("film-release");
+      }, reason === "match" || !ms);
+    });
   }
   $("film-close").addEventListener("click", () => closeFilm("close"));
   $("skip").addEventListener("click", () => closeFilm("skip"));
@@ -2358,27 +2433,40 @@
   // stops asking for more, so no request is cut. The tracks are the film's own (webgl_site.py remuxes them into fragmented
   // files, -c copy); the original's edit lists are restored by the two offsets, so picture and score keep the same timeline.
   // A host without ranges answers 200 once and the whole file is appended. A browser without MSE plays the MP4 directly.
-  function feedFilm() {
-    let stopped = false, fellBack = false;
+  function feedFilm(video) {
+    let stop = false, fellBack = false, objectUrl = "";
     const fallbackDirect = () => {
-      if (stopped) return;
-      fellBack = true;
-      vid.preload = "auto"; vid.src = FILM.src; vid.load();
-      vid.play().catch((e) => { if (!stopped && filmWanted()) { console.warn("Ochrebound: the opening film could not play: " + e); closeFilm("error"); } });
+      if (vid !== video || !filmWanted() || fellBack) return;
+      stop = fellBack = true;
+      video.preload = "auto"; video.src = FILM.src;
+      playOpening(video).catch((e) => filmPlayError(video, e));
+    };
+    const feed = {
+      stop() { stop = true; if (objectUrl) URL.revokeObjectURL(objectUrl); },
+      get fellBack() { return fellBack; }
     };
     const ok = FILM.v && window.MediaSource && MediaSource.isTypeSupported(FILM.vtype) && MediaSource.isTypeSupported(FILM.atype);
     if (!ok) {
       console.info("Ochrebound: no Media Source Extensions here; the browser streams the film itself");
       fallbackDirect();
-      return { stop: () => { stopped = true; }, get fellBack() { return true; } };
+      return feed;
     }
-    const ms = new MediaSource(); let stop = false;
-    vid.src = URL.createObjectURL(ms);
+    const ms = new MediaSource();
+    video.src = objectUrl = URL.createObjectURL(ms);
     const append = (sb, buf) => new Promise((res, rej) => {
-      const done = () => { sb.removeEventListener("error", fail); res(); }, fail = () => { sb.removeEventListener("updateend", done); rej(new Error("the browser refused a piece of the film")); };
-      sb.addEventListener("updateend", done, { once: true }); sb.addEventListener("error", fail, { once: true }); sb.appendBuffer(buf);
+      function clear() {
+        sb.removeEventListener("updateend", done);
+        sb.removeEventListener("error", fail);
+        sb.removeEventListener("abort", fail);
+      }
+      const done = () => { clear(); res(); };
+      const fail = () => { clear(); rej(new Error("the browser refused a piece of the film")); };
+      sb.addEventListener("updateend", done);
+      sb.addEventListener("error", fail);
+      sb.addEventListener("abort", fail);
+      try { sb.appendBuffer(buf); } catch (e) { clear(); rej(e); }
     });
-    const ahead = (sb) => (sb.buffered.length ? sb.buffered.end(sb.buffered.length - 1) : 0) - vid.currentTime;
+    const ahead = (sb) => (sb.buffered.length ? sb.buffered.end(sb.buffered.length - 1) : 0) - video.currentTime;
     const pump = async (sb, url, size) => {
       for (let off = 0; off < size && !stop;) {
         while (!stop && ahead(sb) > 14) await new Promise((r) => setTimeout(r, 250));   // ~14 s ahead, as the browser would
@@ -2393,7 +2481,7 @@
       }
     };
     ms.addEventListener("sourceopen", () => {
-      URL.revokeObjectURL(vid.src);
+      if (stop || vid !== video || !filmWanted()) return;
       try {
         ms.duration = FILM.dur;
         const vb = ms.addSourceBuffer(FILM.vtype), ab = ms.addSourceBuffer(FILM.atype);
@@ -2401,15 +2489,15 @@
         Promise.all([pump(vb, FILM.v, FILM.vs), pump(ab, FILM.a, FILM.as)])
           .then(() => { if (!stop && ms.readyState === "open") ms.endOfStream(); })
           .catch((e) => {
-            if (stop) return;
-            if (vid.currentTime < 0.25) { console.warn("Ochrebound: MSE film failed before playback (" + e + "); falling back to direct MP4"); stop = true; fallbackDirect(); }
-            else { console.warn("Ochrebound: the film's stream failed (" + e + ")"); closeFilm("error"); }
+            if (stop || vid !== video || !filmWanted()) return;
+            if (video.currentTime < 0.25) fallbackDirect();
+            else filmPlayError(video, e);
           });
       } catch (e) {
-        if (!stop) { console.warn("Ochrebound: MSE setup refused by browser (" + e + "); falling back to direct MP4"); stop = true; fallbackDirect(); }
+        if (!stop) fallbackDirect();
       }
     }, { once: true });
-    return { stop: () => { stop = true; stopped = true; }, get fellBack() { return fellBack; } };
+    return feed;
   }
   // The already presented street can receive the folio directly. Local autostart may still need a cold boot.
   async function straightIn(mode) {
@@ -2466,7 +2554,7 @@
   $("opts").addEventListener("click", () => { if (!busy) { menuTheme(true); openLedger(); } });
   $("sound").addEventListener("click", () => { if (!busy) straightIn("soundtrack"); });
 
-  const wake = (e) => { const t = e.target; if (t && t.closest && t.closest("#wander, #sound, #chapter")) return; if (stingerActive || filmActive()) return; if (!busy && !$("title").hidden && $("welcome").hidden) menuTheme(true); };
+  const wake = (e) => { const t = e.target; if (t && t.closest && t.closest("#wander, #sound, #chapter, #opening")) return; if (stingerActive || filmActive()) return; if (!busy && !$("title").hidden && $("welcome").hidden) menuTheme(true); };
   window.addEventListener("pointerdown", wake, { passive: true });
   // Dialog controls keep their native keyboard behaviour.
   const nativeKey = (k) => {
@@ -2476,13 +2564,15 @@
   };
   function key(k, shift) {
     if (stingerActive) {
+      if (stingerClosing) return true;
       if (k === "Escape") { stingerGesture = true; finishStinger("esc"); return true; }
       if (k === "Tab") { stingerTab(shift); return true; }
       if (nativeKey(k)) return false;
       if ((k === " " || k === "Enter") && stingerMuted) { unmuteStinger(); return true; }
       return true;
     }
-    if (filmWanted()) {
+    if (filmActive()) {
+      if (!filmWanted()) return true;
       if (k === "Escape") { closeFilm("esc"); return true; }
       if (k === "Tab") {
         const loop = [$("film-close"), $("skip")], i = loop.indexOf(document.activeElement);
@@ -3475,20 +3565,26 @@
     if (document.activeElement !== cv) { try { cv.focus({ preventScroll: true }); } catch (e) { cv.focus(); } }
   }
   window.addEventListener("focus", () => { padStart(); setTimeout(focusGame, 0); });
-  let hidMenuAudio = false, hidFilm = false, hidStinger = false;
+  let hidFilm = null, hidStinger = false;
   document.addEventListener("visibilitychange", () => {
     if (document.hidden) {
       notifyBlur();
-      if (menuAudio && !menuAudio.paused) { hidMenuAudio = true; cancelAnimationFrame(menuFade); menuAudio.pause(); }
-      if (filmWanted() && !vid.paused) { hidFilm = true; vid.pause(); }
-      if (stingerActive && stingerVideo && !stingerVideo.paused) { hidStinger = true; stingerVideo.pause(); }
+      if (menuAudio && !menuAudio.paused) { cancelAnimationFrame(menuFade); clearTimeout(menuPause); menuAudio.pause(filmWanted()); }
+      if (filmWanted() && !vid.paused) { hidFilm = vid; vid.pause(); }
+      if (stingerActive && !stingerClosing && stingerVideo && !stingerVideo.paused) { hidStinger = true; stingerVideo.pause(); }
     } else {
       loopExpect = performance.now() + 1000;
       driftSamples.length = 0;
       measureHz(true);
-      if (hidMenuAudio && menuWant && menuAudio && !filmActive() && !stingerActive) { hidMenuAudio = false; menuAudio.volume = 0; menuTheme(true); }
-      if (hidFilm) { hidFilm = false; if (filmWanted()) vid.play().catch((e) => console.warn("Ochrebound: the opening film did not resume: " + e)); }
-      if (hidStinger) { hidStinger = false; if (stingerActive && stingerVideo) stingerVideo.play().catch((e) => console.warn("Ochrebound: the arrival stinger did not resume: " + e)); }
+      if (menuWant && (!menuAudio || menuAudio.paused)) menuTheme(true, 450, menuRise);
+      if (hidFilm) {
+        const video = hidFilm; hidFilm = null;
+        if (vid === video && filmWanted()) playOpening(video).catch((e) => filmPlayError(video, e));
+      }
+      if (hidStinger) {
+        hidStinger = false;
+        if (stingerActive && !stingerClosing && stingerVideo) stingerVideo.play().catch(() => finishStinger("error"));
+      }
       padStart();
       setTimeout(focusGame, 0);
     }

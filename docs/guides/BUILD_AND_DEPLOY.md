@@ -49,7 +49,7 @@ python3 -I tools/web/webgl_site.py \
   --out ../ochrebound-web/dist \
   --template webgl_living.html \
   --film web_cinematic/opening_cinematic.mp4 \
-  --teaser <path-to-5s-arrival-teaser.mp4> \
+  --teaser web_cinematic/teaser.mp4 \
   --title ArtDirection/hero_frame/plate_clean.png \
   --menu-music audio/ost/ochrebound_menu_theme.ogg \
   --streaming-dirs giants,home,ambience,soundtrack
