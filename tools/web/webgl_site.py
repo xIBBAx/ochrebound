@@ -544,6 +544,11 @@ def main():
             "/music/*", "  Cache-Control: public, max-age=31536000, immutable",
             "/StreamingAssets/*", "  Cache-Control: public, max-age=31536000, immutable",
             "/manifest.webmanifest", "  Cache-Control: public, max-age=3600"]
+    if film:
+        # The Worker binding can omit Content-Length; expose this asset's
+        # exact built size without reading or buffering the MP4 on every range.
+        opening_size = (out / "film" / "opening.mp4").stat().st_size
+        hdr += ["/film/opening.mp4", f"  X-Ochre-Film-Length: {opening_size}"]
     (out / "_headers").write_text("\n".join(hdr) + "\n", encoding="utf-8", newline="\n")
     # wrangler deploys from this folder and keeps its own cache in it (.wrangler/cache/wrangler-account.json: the account's
     # id and name) plus a temp folder while it deploys; without this list both were served as public files (found 3 Dec 2026)
