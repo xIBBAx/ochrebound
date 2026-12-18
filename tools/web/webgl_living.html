@@ -3279,8 +3279,8 @@
   });
 
   // ---- the genuine pause (3 Dec 2026, owner: "trigger Ishia loader on EVERY real wait ... anti-flicker hysteresis") ----
-  // Rearm the compositor animation only after Unity completes a new tick. The 100 ms sampling interval
-  // puts the onset 350–450 ms after the last healthy frame, including when the page thread is blocked.
+  // Rearm the compositor animation from the last completed Unity tick, so its 450 ms delay runs from
+  // that healthy frame rather than from the next 100 ms sample, including when the page thread is blocked.
   const PAUSE_DELAY = 450, PAUSE_MIN = 275, PAUSE_REARM = 100, PAUSE_FADE = 150;
   const pauseEl = $("pause");
   let pauseAnim = null, pauseOut = null, pauseOn = false, pauseShownAt = 0, pauseTimer = 0, pauseOffline = false, pauseWanted = false;
@@ -3379,8 +3379,8 @@
       return;
     }
     if (gameFrameAt <= pauseArmedAt) return;
-    pauseArmedAt = now;
-    pauseAnim.currentTime = 0;                                         // the page is running: the switch starts over
+    pauseArmedAt = gameFrameAt;
+    pauseAnim.currentTime = Math.max(0, now - gameFrameAt);            // the switch starts at the last healthy frame
   }
   function pauseRun(on) {
     clearInterval(pauseTimer); pauseTimer = 0;

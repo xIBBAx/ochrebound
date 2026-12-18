@@ -34,6 +34,7 @@ function watch() {
   context.pauseEnable(true);
   return {
     at(ms, frame) { now = ms; animation.currentTime = frame; },
+    advance(ms) { now += ms; animation.currentTime += ms; },
     frame: context.gameFrameDone,
     tick: context.pauseTick,
     stop() { context.pauseEnable(false); },
@@ -108,6 +109,30 @@ test("a failed Unity frame keeps Ishia visible until drawing resumes", () => {
   game.tick();
   assert.ok(game.visible());
   game.frame();
+  game.tick();
+  assert.ok(!game.visible());
+});
+
+test("a stall after the last frame shows Ishia 450 ms after that frame, not after the next sample", () => {
+  const game = watch();
+  game.advance(100);
+  game.frame();
+  game.tick();
+  game.advance(5);
+  game.frame();
+  game.advance(95);
+  game.tick();
+  game.advance(350);
+  game.tick();
+  assert.ok(!game.visible());
+  game.advance(10);
+  game.tick();
+  assert.ok(game.visible());
+  game.advance(250);
+  game.frame();
+  game.tick();
+  assert.ok(game.visible());
+  game.advance(25);
   game.tick();
   assert.ok(!game.visible());
 });
