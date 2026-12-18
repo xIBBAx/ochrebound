@@ -151,18 +151,61 @@
     else setTimeout(cleanup, 120);
   }
 
+  /** @type {WeakMap<HTMLMediaElement, number>} */
+  const clipFades = new WeakMap();
+
+  /** @param {HTMLMediaElement} video */
+  function stopClipFade(video) {
+    const id = clipFades.get(video);
+    if (id !== undefined) {
+      cancelAnimationFrame(id);
+      clipFades.delete(video);
+    }
+  }
+
+  /** @param {HTMLMediaElement} video @param {number} target @param {number} ms @param {number} [from] */
+  function rampClip(video, target, ms, from) {
+    stopClipFade(video);
+    const goal = Math.max(0, Math.min(1, target));
+    const base = from === undefined ? video.volume : Math.max(0, Math.min(1, from));
+    if (ms <= 0 || video.muted || video.paused || video.ended) {
+      video.volume = goal;
+      return;
+    }
+    video.volume = base;
+    const start = performance.now();
+    /** @param {number} now */
+    function step(now) {
+      if (!video.isConnected || video.muted || video.paused || video.ended) {
+        clipFades.delete(video);
+        return;
+      }
+      const k = Math.min(1, Math.max(0, (now - start) / ms));
+      const eased = k * (2 - k);
+      video.volume = base + (goal - base) * eased;
+      if (k < 1) clipFades.set(video, requestAnimationFrame(step));
+      else clipFades.delete(video);
+    }
+    clipFades.set(video, requestAnimationFrame(step));
+  }
+
   /** @param {HTMLVideoElement} video @param {number} ms */
   function softenClip(video, ms) {
+    stopClipFade(video);
     if (video.muted || video.paused || video.ended) return;
     const from = video.volume, start = performance.now();
     /** @param {number} now */
     function lower(now) {
-      if (!video.isConnected) return;
+      if (!video.isConnected) {
+        clipFades.delete(video);
+        return;
+      }
       const remaining = Math.min(1, Math.max(0, 1 - (now - start) / ms));
       video.volume = from * remaining * remaining;
-      if (remaining) requestAnimationFrame(lower);
+      if (remaining) clipFades.set(video, requestAnimationFrame(lower));
+      else clipFades.delete(video);
     }
-    requestAnimationFrame(lower);
+    clipFades.set(video, requestAnimationFrame(lower));
   }
 
   /** @param {HTMLVideoElement} video @param {() => void} release @param {boolean} [playTail] */
@@ -171,6 +214,7 @@
     let deadline;
     function retire() {
       clearTimeout(deadline);
+      stopClipFade(video);
       video.removeEventListener("ended", retire);
       afterPaint(() => {
         video.pause();
@@ -202,6 +246,6 @@
   }
 
   Object.assign(window, { OchreIntro: Object.freeze({
-    KEY, COOLDOWN_MS, read, markSeen, shouldPlayArrival, remainingMs, waitIndicator, watchLoading, watchFrames, fadeOverlay, softenClip, retireClip, rampGain
+    KEY, COOLDOWN_MS, read, markSeen, shouldPlayArrival, remainingMs, waitIndicator, watchLoading, watchFrames, fadeOverlay, rampClip, softenClip, retireClip, rampGain
   }) });
 })();

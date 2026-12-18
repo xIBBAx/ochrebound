@@ -101,3 +101,32 @@ test('a numeric epoch timestamp, a corrupt record and an unavailable store are h
   assert.doesNotThrow(() => load().intro.markSeen(now, throwing));
   assert.equal(load().intro.shouldPlayArrival({ available: true, storage: throwing, now }), true);
 });
+
+test('rampClip smoothly fades volume in without clicks and yields to softenClip', () => {
+  let now = 0, nextId = 0;
+  const rafs = new Map();
+  const { intro } = load({}, {
+    performance: { now: () => now },
+    requestAnimationFrame: (fn) => { const id = ++nextId; rafs.set(id, fn); return id; },
+    cancelAnimationFrame: (id) => { rafs.delete(id); },
+  });
+  const stepTo = (t) => {
+    now = t;
+    const pending = [...rafs.entries()];
+    rafs.clear();
+    for (const [, fn] of pending) fn(now);
+  };
+  const video = { isConnected: true, muted: false, paused: false, ended: false, volume: 0 };
+  intro.rampClip(video, 0.8, 120, 0.0001);
+  assert.equal(video.volume, 0.0001);
+  stepTo(60);
+  assert.ok(video.volume > 0.4 && video.volume < 0.8, `midpoint volume=${video.volume}`);
+  stepTo(120);
+  assert.equal(video.volume, 0.8);
+  assert.equal(rafs.size, 0);
+
+  intro.rampClip(video, 1.0, 200, 0.1);
+  intro.softenClip(video, 100);
+  stepTo(now + 50);
+  assert.ok(video.volume < 0.1, `softenClip must cancel rampClip cleanly (vol=${video.volume})`);
+});

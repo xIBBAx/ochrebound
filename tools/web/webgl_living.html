@@ -227,15 +227,21 @@
   #stinger .stinger-skip { pointer-events: auto; align-self: flex-end; min-height: 44px; padding: 8px 4px; color: var(--paper); background: none; border: 0;
                            font: 400 var(--label)/1.2 var(--serif); letter-spacing: .1em; text-shadow: 0 1px 12px rgba(0,0,0,.72); }
   #stinger .stinger-skip:hover { text-decoration: underline; text-underline-offset: 5px; }
+  #stinger.await-sound, #film.await-sound { cursor: pointer; }
+  #stinger.await-sound .stinger-sound, #film .film-sound { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); z-index: 3; }
   #stinger .stinger-sound { pointer-events: auto; display: inline-flex; align-items: center; gap: .55em; min-height: 44px; padding: 9px 18px; border-radius: 999px;
                             color: var(--paper); background: rgba(18,12,9,.76); border: 1px solid rgba(243,233,220,.36); font: 400 var(--label)/1.15 var(--serif); letter-spacing: .06em; }
   #stinger .stinger-sound:hover { background: rgba(18,12,9,.92); }
   #stinger .stinger-sound svg { width: 1.05em; height: 1.05em; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
-  #stinger button:focus-visible, #film-close:focus-visible { outline: 2px solid var(--paper); outline-offset: 4px; }
+  #stinger button:focus-visible, #film-close:focus-visible, #film .film-sound:focus-visible { outline: 2px solid var(--paper); outline-offset: 4px; }
   /* the opening film: 16:9 inside a black cinema overlay; never cropped, bars close on a click */
   #film { z-index: 9; display: grid; place-items: center; }
   #film-frame { position: relative; width: min(100vw, calc(100vh * 16 / 9)); width: min(100vw, calc(100dvh * 16 / 9)); aspect-ratio: 16 / 9; max-height: 100vh; max-height: 100dvh; background: #000; }
   #film video { width: 100%; height: 100%; object-fit: contain; display: block; background: #000; }
+  #film .film-sound { pointer-events: auto; display: inline-flex; align-items: center; gap: .55em; min-height: 44px; padding: 10px 22px; border-radius: 999px;
+                     color: var(--paper); background: rgba(18,12,9,.82); border: 1px solid rgba(243,233,220,.42); font: 400 var(--label)/1.15 var(--serif); letter-spacing: .06em; }
+  #film .film-sound:hover { background: rgba(18,12,9,.94); }
+  #film .film-sound svg { width: 1.05em; height: 1.05em; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
   #film-close { position: absolute; top: max(18px, env(safe-area-inset-top)); right: max(22px, env(safe-area-inset-right)); z-index: 2; display: grid; place-items: center;
                 width: 44px; height: 44px; padding: 0; color: var(--paper); background: rgba(18,12,9,.68); border: 1px solid rgba(243,233,220,.3); border-radius: 2px; }
   #film-close:hover { background: rgba(18,12,9,.92); }
@@ -329,25 +335,20 @@
   [data-calm] .run .stones, [data-calm] .run .vault { transform: none !important; }
   [data-calm] .run .arch, [data-calm] .run .dust, [data-calm] .run .wind, [data-calm] .tks, [data-calm] .tpw { visibility: hidden; }
   [data-calm] .titan { transform: translate3d(-50%, 0, 0) !important; }
-  /* Frameless editorial lockup: a feathered parchment mist only, no text box. */
+  /* Frameless teaser/wait lockup: no banner or backdrop box, whisper-quiet ivory type and miniature hairline rule only. */
   #pause {
     position:fixed; top:50%; left:50%; width:min(820px,88vw); height:min(500px,68vh); z-index:7;
     transform:translate3d(-50%,-50%,0); display:grid; place-content:center; justify-items:center;
     pointer-events:none; opacity:0;
   }
-  #pause::before {
-    content:""; position:absolute; z-index:-1; left:50%; top:50%; transform:translate(-50%,-50%);
-    width:100%; height:100%;
-    background:radial-gradient(ellipse at center, rgba(251, 249, 242, 0.78) 0%, rgba(251, 249, 242, 0.36) 44%, rgba(251, 249, 242, 0) 74%);
-  }
   #title.night ~ #pause .titan { opacity:.04; }
   @media (min-height:1080px) {
     #pause .run { scale:1.25; }
-    #pause #pwait { margin-top:24px; }
+    #pause #pwait { margin-top:20px; }
   }
   @media (min-height:1600px) {
     #pause .run { scale:2; }
-    #pause #pwait { margin-top:52px; }
+    #pause #pwait { margin-top:46px; }
   }
   #pause.armed, #pause.wait-layer { will-change: opacity; }
   #pause.wait-layer { z-index: 22; transition: opacity 150ms var(--ease); }
@@ -357,11 +358,9 @@
   #pause .run::after { content: ""; position: absolute; left: -60px; right: -60px; bottom: 0; height: 1px; background: rgba(80,48,14,.22); }
   #pwait { display:grid; justify-items:center; margin-top:14px; pointer-events:none; }
   #pline { margin:0; padding:0; width:min(92vw,780px); height:1.25em; display:flex; align-items:center; justify-content:center;
-           contain:layout style paint; font:400 var(--heading)/1.25 "Ochrebound Display",serif; letter-spacing:.2em; text-indent:.2em;
-           text-transform:uppercase; color:#191816; text-align:center; white-space:nowrap; }
-  .porn { display:block; width:min(300px,68vw); height:12px; margin:14px 0 10px; overflow:visible; }
-  .psub { margin:0; font:400 calc(var(--label) * .62)/1.2 "Ochrebound Display",serif; letter-spacing:.24em; text-indent:.24em;
-          text-transform:uppercase; color:#191816; opacity:.72; text-align:center; white-space:nowrap; }
+           contain:layout style paint; font:400 clamp(10px, .68vw, 12px)/1.25 "Ochrebound Display",var(--serif),serif; letter-spacing:.34em; text-indent:.34em;
+           text-transform:uppercase; color:#F5EFE6; opacity:.9; text-align:center; white-space:nowrap; }
+  .porn { display:block; width:min(92px,24vw); height:7px; margin:7px 0 0; overflow:visible; }
   #grun { position: absolute; left: 50%; bottom: var(--gline); margin-left: calc(min(220px, 40vw) / -2 - 31px); opacity: 0; transition: opacity 150ms var(--ease), transform 450ms linear; will-change: transform; }
   #gold.wait.wait-run #grun { opacity: .92; }
   #gold.shown { visibility: visible; }
@@ -421,14 +420,18 @@
   /* the game: full window from 16:9 to 21:9; a narrower or wider window (or an embedding frame) gets clean bars */
   #game { z-index: 1; display: grid; place-items: center; background: var(--night); }
   #game canvas { width: min(100vw, calc(100dvh * 21 / 9)); height: min(100dvh, calc(100vw * 9 / 16)); background: var(--night); }
-  /* ---- strict mobile gate (phones & touch-only tablets): handcrafted Ochrebound bookplate on warm vellum, zero heavy downloads ---- */
+  /* ---- strict mobile gate (phones & touch-only tablets): illuminated Ochrebound Basin folio & diorama, zero heavy downloads ---- */
   #mobile-gate { display: none; position: fixed; inset: 0; z-index: 20; overflow-y: auto; overflow-x: hidden; -webkit-overflow-scrolling: touch;
-                 background: radial-gradient(120% 90% at 50% 34%, #f7efe2 0%, var(--paper) 58%, #e8d9c3 100%); color: var(--iron);
-                 padding: max(14px, env(safe-area-inset-top)) max(14px, env(safe-area-inset-right)) max(18px, env(safe-area-inset-bottom)) max(14px, env(safe-area-inset-left)); }
+                 background: radial-gradient(115% 68% at 50% 24%, rgba(214, 134, 58, .34) 0%, rgba(110, 48, 22, .22) 42%, transparent 74%),
+                             radial-gradient(90% 80% at 50% 100%, rgba(154, 59, 34, .22) 0%, transparent 66%),
+                             linear-gradient(180deg, #120c09 0%, #24140e 44%, #170e0a 100%);
+                 color: var(--iron);
+                 padding: max(12px, env(safe-area-inset-top)) max(14px, env(safe-area-inset-right)) max(14px, env(safe-area-inset-bottom)) max(14px, env(safe-area-inset-left)); }
   html[data-mobile] #mobile-gate { display: flex; align-items: center; justify-content: center; }
   html[data-mobile] #f0, html[data-mobile] #title, html[data-mobile] #game, html[data-mobile] #gold,
   html[data-mobile] #pause, html[data-mobile] #film, html[data-mobile] #stinger, html[data-mobile] #ledger,
   html[data-mobile] #welcome { display: none !important; }
+  #mg-dust { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 0; }
   .vh { position: absolute !important; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
   .leaf { z-index: 8; }
   .leaf section { background: var(--paper) url(menu/laid-paper.webp) center / cover; width: min(88vw, 38em); padding: min(6vw, 6vh); }
@@ -447,29 +450,75 @@
       calc(100% - var(--cut)) 100%, var(--cut) 100%, 0 calc(100% - var(--cut)), 0 var(--cut)); }
   #teach.on { opacity: 1; }
   #teach.top { bottom: auto; top: 2vh; font-size: var(--label); font-style: italic; }
-  .mg-frame { width: min(100%, 560px); margin: auto; }
-  .mg-body, .mg-copy, .mg-lead { display: grid; gap: var(--inset); text-align: center; }
-  .mg-kicker, .mg-btn { text-transform: uppercase; letter-spacing: .08em; }
-  .mg-mark { width: 84%; height: auto; display: block; margin: auto; }
-  .mg-plate { display: block; }
-  .mg-plate img { display: block; width: 100%; height: min(26dvh, 50vw); object-fit: cover; }
-  .mg-title { font-size: var(--heading); font-weight: 400; }
-  .mg-desc, .mg-status { font-size: var(--body); font-style: italic; }
-  .mg-desc { max-width: 34em; margin: 0 auto; line-height: 1.4; }
-  .mg-inline { text-decoration: underline; text-underline-offset: .18em; color: var(--iron); }
-  .mg-actions { display: grid; justify-items: center; }
-  .mg-btn { display: inline-flex; align-items: center; min-height: 44px; color: var(--rubric); }
+  .mg-frame { position: relative; z-index: 1; width: min(100%, 430px); margin: auto; background: #f5ebdc; border-radius: 3px;
+              border: 1px solid rgba(243, 199, 122, .34); overflow: hidden;
+              box-shadow: 0 24px 60px rgba(0, 0, 0, .62), 0 0 42px rgba(214, 134, 58, .14), inset 0 0 0 1px rgba(88, 63, 48, .18); }
+  .mg-paper { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: .26; mix-blend-mode: multiply; pointer-events: none; z-index: 2; }
+  .mg-body { position: relative; z-index: 1; display: grid; gap: 8px; padding: 13px 16px 10px; text-align: center; }
+  .mg-body:before { content: ""; position: absolute; inset: 6px; border: 1px solid rgba(154, 59, 34, .18); pointer-events: none; z-index: 3; }
+  .mg-lead { display: grid; gap: 6px; justify-items: center; }
+  .mg-copy { display: grid; gap: 8px; justify-items: center; }
+  .mg-kicker, .mg-btn { text-transform: uppercase; letter-spacing: .06em; }
+  .mg-kicker { font-size: var(--label); color: var(--walnut); line-height: 1.2; }
+  .mg-mark { width: 78%; max-width: 264px; height: auto; display: block; margin: 0 auto; }
+  .mg-stage { position: relative; isolation: isolate; width: 100%; height: min(214px, 26.5dvh); overflow: hidden; border-radius: 2px;
+              background: linear-gradient(180deg, #faeccf 0%, #efc17a 42%, #d48244 78%, #884122 100%);
+              border: 1px solid rgba(42, 27, 18, .28);
+              box-shadow: inset 0 10px 24px rgba(42, 27, 18, .16), inset 0 -14px 26px rgba(42, 27, 18, .34), 0 6px 18px rgba(42, 27, 18, .16); }
+  .mg-glow { position: absolute; inset: 0; pointer-events: none; z-index: 4; mix-blend-mode: soft-light;
+             background: radial-gradient(circle 130px at var(--lx, 54%) var(--ly, 38%), rgba(255, 240, 198, .72) 0%, rgba(243, 199, 122, .22) 48%, transparent 78%); }
+  .mg-clouds, .mg-titan { position: absolute; pointer-events: none; mix-blend-mode: multiply; transform-origin: center; }
+  .mg-clouds { top: 2%; left: -8%; width: 116%; height: auto; opacity: .72; z-index: 1; animation: mg-drift 28s ease-in-out infinite alternate;
+               transform: translate3d(calc(var(--px, 0) * -4px), calc(var(--py, 0) * -2px), 0); }
+  .mg-titan { left: -6%; bottom: 26%; width: 112%; height: auto; opacity: .9; z-index: 2; animation: mg-breathe 9s ease-in-out infinite;
+              -webkit-mask-image: linear-gradient(180deg, #000 58%, transparent 98%); mask-image: linear-gradient(180deg, #000 58%, transparent 98%);
+              transform: translate3d(calc(var(--px, 0) * -10px), calc(var(--py, 0) * -4px), 0); }
+  .mg-swifts { position: absolute; top: 8%; left: 0; width: 100%; height: 34%; pointer-events: none; z-index: 5; opacity: .78; color: var(--iron); }
+  .mg-swift-a { animation: mg-glide-a 16s linear infinite; }
+  .mg-swift-b { animation: mg-glide-b 22s linear -7s infinite; }
+  .mg-plate { position: absolute; left: -2%; right: -2%; bottom: -2%; height: 68%; display: block; z-index: 3;
+              -webkit-mask-image: linear-gradient(180deg, transparent 0%, rgba(0, 0, 0, .72) 19%, #000 38%);
+              mask-image: linear-gradient(180deg, transparent 0%, rgba(0, 0, 0, .72) 19%, #000 38%); }
+  .mg-plate img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: 50% 62%;
+                  transform: scale(1.04) translate3d(calc(var(--px, 0) * 6px), calc(var(--py, 0) * 3px), 0); }
+  .mg-arch { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 6; color: rgba(42, 27, 18, .44); }
+  .mg-seal { position: absolute; right: 10px; bottom: 10px; width: 32px; height: 32px; display: grid; place-items: center; border-radius: 50%; z-index: 7;
+             background: rgba(245, 235, 220, .9); border: 1px solid rgba(154, 59, 34, .65); color: var(--rubric);
+             box-shadow: 0 3px 10px rgba(18, 12, 9, .36); pointer-events: none; }
+  .mg-seal svg { width: 12px; height: 12px; fill: currentColor; transform: translateX(1px); }
+  .mg-rule { width: 64%; height: 5px; margin: 0 auto; background: var(--rule) center / 100% 100% no-repeat; opacity: .78; }
+  .mg-title { font-size: var(--heading); font-weight: 400; line-height: 1.16; color: var(--iron); }
+  .mg-desc, .mg-status { font-size: var(--label); font-style: italic; }
+  .mg-desc { max-width: 34em; margin: 0 auto; line-height: 1.34; color: var(--iron); }
+  .mg-inline { text-decoration: underline; text-underline-offset: .18em; color: var(--rubric); }
+  .mg-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; padding-top: 2px; }
+  .mg-btn { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 0 12px; border-radius: 2px;
+            border: 1px solid rgba(154, 59, 34, .44); background: rgba(154, 59, 34, .06);
+            color: var(--rubric); white-space: nowrap; touch-action: manipulation;
+            transition: background .18s var(--ease), border-color .18s var(--ease), transform .14s var(--ease); }
+  .mg-btn:is(:hover, :focus-visible, :active) { background: rgba(154, 59, 34, .14); border-color: var(--rubric); }
+  .mg-btn:active { transform: scale(.98); }
   .mg-status:empty { display: none; }
-  .mg-status { overflow-wrap: anywhere; }
-  .mg-links { padding-top: 1.25em; }
+  .mg-status { overflow-wrap: anywhere; color: var(--rubric); }
+  .mg-links { width: 84%; margin: 0 auto; padding-top: 4px; border-top: 1px solid rgba(42, 27, 18, .12); }
   .ns { max-width: 40em; margin: 12vh auto; padding: var(--space); font-size: var(--body); background: var(--paper); }
-  @media (max-height: 690px) {
-    .mg-body, .mg-copy, .mg-lead { gap: var(--gap); }
+  @keyframes mg-drift { from { translate: -3% 0; } to { translate: 3% 2px; } }
+  @keyframes mg-breathe { 0%, 100% { translate: 0 0; } 50% { translate: 0 -4px; } }
+  @keyframes mg-glide-a { 0% { transform: translate(-24px, 4px); opacity: 0; } 12%, 88% { opacity: .82; } 100% { transform: translate(380px, -8px); opacity: 0; } }
+  @keyframes mg-glide-b { 0% { transform: translate(-40px, 12px) scale(.8); opacity: 0; } 15%, 85% { opacity: .62; } 100% { transform: translate(380px, -2px) scale(.8); opacity: 0; } }
+  @media (prefers-reduced-motion: reduce) {
+    .mg-clouds, .mg-titan, .mg-swift-a, .mg-swift-b { animation: none !important; }
+  }
+  @media (max-height: 700px) {
+    .mg-stage { height: min(176px, 23dvh); }
+    .mg-body, .mg-copy { gap: 6px; }
   }
   @media (orientation: landscape) and (max-height: 540px) {
-    .mg-frame { width: min(92vw, 960px); }
-    .mg-body { grid-template-columns: 40% 1fr; gap: var(--space); align-items: center; }
-    .mg-plate img { height: 40vh; }
+    .mg-frame { width: min(92vw, 900px); }
+    .mg-body { grid-template-columns: 44% 1fr; gap: 18px; align-items: center; padding: 12px 18px; }
+    .mg-lead { gap: 6px; }
+    .mg-stage { height: min(56dvh, 230px); }
+    .mg-rule { display: none; }
   }
   [hidden] { display: none !important; }
   @media (prefers-reduced-motion: reduce) {
@@ -482,16 +531,35 @@
 </head>
 <body>
 <div id="mobile-gate" role="main" aria-label="Ochrebound is played on a desktop or laptop computer">
+  <canvas id="mg-dust" aria-hidden="true"></canvas>
   <article class="mg-frame">
+    <img class="mg-paper" draggable="false" data-src="menu/laid-paper.webp" alt="" aria-hidden="true">
     <div class="mg-body">
       <div class="mg-lead">
         <p class="mg-kicker">Ibrahim Sultan presents</p>
         <h1 class="mg-h1"><img class="mg-mark" draggable="false" src="menu/wordmark.svg" alt="" width="1100" height="96"><span class="vh">Ochrebound</span></h1>
-        <a class="mg-plate" href="https://www.youtube.com/shorts/8ICOtczxOjc" target="_blank" rel="noopener" aria-label="Watch the 38 second trailer"><img id="mg-img" draggable="false" data-src="title.webp" alt="Ochrebound: the sunlit Old Quarter of the Ochre Basin" decoding="async"></a>
+        <div class="mg-stage" id="mg-stage">
+          <img class="mg-clouds" draggable="false" data-src="menu/folio_clouds.e0c6e45249.webp" alt="" aria-hidden="true">
+          <img class="mg-titan" draggable="false" data-src="menu/folio_titan.4e6b388b05.webp" alt="" aria-hidden="true">
+          <div class="mg-glow" aria-hidden="true"></div>
+          <svg class="mg-swifts" viewBox="0 0 360 80" fill="currentColor" aria-hidden="true">
+            <path class="mg-swift-a" d="M8 22q5-4 10-.5 5-3.5 10 .5-6-1-10 3-4-4-10-3Z"/>
+            <path class="mg-swift-b" d="M18 32q4-3 8-.5 4-2.5 8 .5-5-.8-8 2.2-3-3-8-2.2Z"/>
+          </svg>
+          <a class="mg-plate" href="https://www.youtube.com/shorts/8ICOtczxOjc" target="_blank" rel="noopener" aria-label="Watch the 38 second trailer">
+            <img id="mg-img" draggable="false" data-src="title.webp" alt="Ochrebound: the sunlit Old Quarter of the Ochre Basin" decoding="async">
+            <span class="mg-seal" aria-hidden="true"><svg viewBox="0 0 12 12"><polygon points="2,1 11,6 2,11"/></svg></span>
+          </a>
+          <svg class="mg-arch" viewBox="0 0 360 220" preserveAspectRatio="none" fill="none" stroke="currentColor" aria-hidden="true">
+            <path d="M10 34V10h24M350 34V10h-24M10 186v24h24M350 186v24h-24" stroke-width="1.2"/>
+            <path d="M44 10Q180 -4 316 10" stroke-width=".6" opacity=".65"/>
+          </svg>
+        </div>
       </div>
       <div class="mg-copy">
+        <div class="mg-rule" aria-hidden="true"></div>
         <h2 class="mg-title">Play on a desktop or laptop.</h2>
-        <p class="mg-desc"><a class="mg-inline" href="https://ibrahimsultan.com/ochrebound" target="_blank" rel="noopener">Ochrebound</a> is a painted 2.5D exploration game (Wander open now, story chapters in production). Play in a desktop browser with a keyboard or controller. Two orphans, Ishia and Kai, live in the Old Quarter of the Ochre Basin beneath the giants who keep their city. Read the <a class="mg-inline" href="https://docs.ochrebound.ibrahimsultan.com/" target="_blank" rel="noopener">Field Guide</a> or open this link on your computer.</p>
+        <p class="mg-desc"><a class="mg-inline" href="https://ibrahimsultan.com/ochrebound" target="_blank" rel="noopener">Ochrebound</a> is a painted 2.5D exploration game (Wander open now, story chapters in production). Two orphans, Ishia and Kai, cross the Ochre Basin beneath the giants. Open in a desktop browser with keyboard or controller.</p>
         <nav class="mg-actions" aria-label="Copy or share the game link">
           <button class="mg-btn secondary" id="mg-copy" data-print="link" type="button">Copy game link</button>
           <button class="mg-btn secondary" id="mg-share" data-print="share" type="button" hidden>Share link</button>
@@ -653,6 +721,7 @@
 <div class="layer cinema" id="film" hidden role="dialog" aria-modal="true" aria-label="Opening film">
   <div id="film-frame"><template id="film-player"><video id="vid" playsinline preload="none" disablepictureinpicture></video></template></div>
   <button id="film-close" type="button" aria-label="Close film"><svg viewBox="0 0 18 18" aria-hidden="true" focusable="false"><path d="M2.5 2.5L15.5 15.5M15.5 2.5L2.5 15.5"/></svg></button>
+  <button id="film-sound" class="film-sound" type="button" hidden><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 9.5h3.2L12 5.8v12.4l-4.8-3.7H4zM15.4 9.2a4.2 4.2 0 010 5.6M18.1 6.6a7.8 7.8 0 010 10.8"/></svg><span>Sound On</span></button>
   <div id="filmbar" hidden><div class="fl"><i role="progressbar" aria-label="Opening film" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><b id="fbar"></b></i><span id="fstate" aria-live="polite">Opening film</span></div><button id="skip" type="button">Close film &middot; Esc</button></div>
 </div>
 <div class="layer" id="gold"><div class="titan"></div><div class="swift"><i></i></div><div class="run" id="grun"><div class="track"><span class="stones"></span><span class="arch"></span></div><div class="vault"><div class="runner"><i></i></div></div><b></b><b></b><b></b><span class="dust"></span><span class="dust"></span><span class="wind"></span><span class="wind"></span></div><i id="gline" role="progressbar" aria-label="Ochrebound loading" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><b id="bar"></b></i><p id="gpct" aria-hidden="true">0 %</p><div id="glines" aria-hidden="true"><em>Inking the Basin…</em><em>Waking the Aqueducts…</em><em>Opening the Ledger…</em></div></div>
@@ -661,7 +730,7 @@
 <template id="teach-jump"><span><kbd data-key="jump">Space</kbd> Jump</span></template>
 <template id="teach-read"><span><kbd data-key="interact">E</kbd> Look and read</span></template>
 <template id="teach-stitch"><span><kbd data-key="stitch">Q</kbd> Stitch</span> <span><kbd data-key="hour">H</kbd> Change the hour</span></template>
-<div id="pause"><div class="titan" aria-hidden="true"></div><div class="run" aria-hidden="true"><div class="track"><span class="stones"></span><span class="arch"></span></div><div class="vault"><div class="runner"><i></i></div></div><b></b><b></b><b></b><span class="dust"></span><span class="dust"></span><span class="wind"></span><span class="wind"></span></div><div id="pwait"><p id="pline" role="status"></p><svg class="porn" viewBox="0 0 300 12" aria-hidden="true" focusable="false"><defs><linearGradient id="pwrule" gradientUnits="userSpaceOnUse" x1="4" y1="6" x2="296" y2="6"><stop offset="0" stop-color="#B8732A" stop-opacity="0"/><stop offset=".42" stop-color="#B8732A" stop-opacity=".85"/><stop offset=".58" stop-color="#B8732A" stop-opacity=".85"/><stop offset="1" stop-color="#B8732A" stop-opacity="0"/></linearGradient></defs><path d="M4 6H126M174 6H296" stroke="url(#pwrule)" stroke-width="1" fill="none"/><circle cx="132" cy="6" r="1.5" fill="#B8732A" fill-opacity=".8"/><path d="M150 2.1 153.9 6 150 9.9 146.1 6Z" fill="#B8732A"/><circle cx="168" cy="6" r="1.5" fill="#B8732A" fill-opacity=".8"/></svg><p class="psub" aria-hidden="true">Please wait</p></div></div>
+<div id="pause"><div class="titan" aria-hidden="true"></div><div class="run" aria-hidden="true"><div class="track"><span class="stones"></span><span class="arch"></span></div><div class="vault"><div class="runner"><i></i></div></div><b></b><b></b><b></b><span class="dust"></span><span class="dust"></span><span class="wind"></span><span class="wind"></span></div><div id="pwait"><p id="pline" role="status"></p><svg class="porn" viewBox="0 0 92 7" aria-hidden="true" focusable="false"><defs><linearGradient id="pwrule" gradientUnits="userSpaceOnUse" x1="2" y1="3.5" x2="90" y2="3.5"><stop offset="0" stop-color="#F5EFE6" stop-opacity="0"/><stop offset=".42" stop-color="#F5EFE6" stop-opacity=".28"/><stop offset=".58" stop-color="#F5EFE6" stop-opacity=".28"/><stop offset="1" stop-color="#F5EFE6" stop-opacity="0"/></linearGradient></defs><path d="M2 3.5H40M52 3.5H90" stroke="url(#pwrule)" stroke-width=".6" fill="none"/><path d="M46 1.5 48 3.5 46 5.5 44 3.5Z" fill="#F5EFE6" fill-opacity=".34"/></svg></div></div>
 <script>/*FILM_JS*/
 /*SFX_JS*/</script>
 <script>
@@ -729,8 +798,113 @@
   if (deviceInfo.isMobile) {
     const dt = $("title");
     if (dt) dt.remove();
-    const img = $("mg-img");
-    if (img && img.dataset.src) img.src = img.dataset.src;
+    const gateEl = $("mobile-gate");
+    document.querySelectorAll("#mobile-gate [data-src]").forEach((el) => {
+      if (el.dataset.src) el.src = el.dataset.src;
+    });
+    const stageEl = $("mg-stage");
+    const dustCanvas = $("mg-dust");
+    const reduceMotion = !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+    let tx = 0, ty = 0, px = 0, py = 0, lx = 54, ly = 38;
+    const sparks = [];
+    const stirDust = (cx, cy, count = 4) => {
+      if (reduceMotion) return;
+      for (let i = 0; i < count && sparks.length < 28; i++) {
+        const a = Math.random() * 6.283;
+        const spd = 0.25 + Math.random() * 0.9;
+        sparks.push({ x: cx, y: cy, vx: Math.cos(a) * spd, vy: Math.sin(a) * spd - 0.55, r: 1 + Math.random() * 2, life: 1 });
+      }
+    };
+    const updateAim = (cx, cy) => {
+      const vw = Math.max(window.innerWidth || 1, 1);
+      const vh = Math.max(window.innerHeight || 1, 1);
+      tx = Math.max(-1, Math.min(1, (cx / vw - 0.5) * 2));
+      ty = Math.max(-1, Math.min(1, (cy / vh - 0.5) * 2));
+      if (stageEl) {
+        const box = stageEl.getBoundingClientRect();
+        if (box.width > 0 && box.height > 0) {
+          lx = Math.max(8, Math.min(92, ((cx - box.left) / box.width) * 100));
+          ly = Math.max(8, Math.min(92, ((cy - box.top) / box.height) * 100));
+          stageEl.style.setProperty("--lx", `${lx.toFixed(1)}%`);
+          stageEl.style.setProperty("--ly", `${ly.toFixed(1)}%`);
+        }
+      }
+    };
+    if (gateEl && !reduceMotion) {
+      gateEl.addEventListener("pointermove", (e) => { updateAim(e.clientX, e.clientY); stirDust(e.clientX, e.clientY, 1); }, { passive: true });
+      gateEl.addEventListener("pointerdown", (e) => { updateAim(e.clientX, e.clientY); stirDust(e.clientX, e.clientY, 7); }, { passive: true });
+      window.addEventListener("deviceorientation", (e) => {
+        if (typeof e.gamma === "number" && typeof e.beta === "number") {
+          tx = Math.max(-1, Math.min(1, e.gamma / 28));
+          ty = Math.max(-1, Math.min(1, (e.beta - 42) / 34));
+        }
+      }, { passive: true });
+    }
+    if (dustCanvas && dustCanvas.getContext) {
+      const ctx = dustCanvas.getContext("2d");
+      const motes = [];
+      let w = 0, h = 0, dpr = 1, rafId = 0;
+      const resizeDust = () => {
+        dpr = Math.min(window.devicePixelRatio || 1, 2);
+        w = window.innerWidth || 390;
+        h = window.innerHeight || 844;
+        dustCanvas.width = Math.round(w * dpr);
+        dustCanvas.height = Math.round(h * dpr);
+        if (!motes.length) {
+          for (let i = 0; i < 36; i++) {
+            motes.push({
+              x: Math.random() * w, y: Math.random() * h,
+              vx: (Math.random() - 0.5) * 0.18, vy: -(0.14 + Math.random() * 0.34),
+              r: 0.8 + Math.random() * 1.9, a: 0.16 + Math.random() * 0.38, p: Math.random() * 6.283
+            });
+          }
+        }
+      };
+      const drawDust = (ts) => {
+        rafId = 0;
+        if (!ctx || !w || !h) return;
+        px += (tx - px) * 0.08;
+        py += (ty - py) * 0.08;
+        if (stageEl) {
+          stageEl.style.setProperty("--px", px.toFixed(3));
+          stageEl.style.setProperty("--py", py.toFixed(3));
+        }
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        ctx.clearRect(0, 0, w, h);
+        const t = ts * 0.001;
+        for (let i = 0; i < motes.length; i++) {
+          const m = motes[i];
+          if (!reduceMotion) {
+            m.x += m.vx + Math.sin(t * 0.7 + m.p) * 0.12 - px * 0.18;
+            m.y += m.vy;
+            if (m.y < -8) { m.y = h + 8; m.x = Math.random() * w; }
+            if (m.x < -8) m.x = w + 8; else if (m.x > w + 8) m.x = -8;
+          }
+          const alpha = m.a * (0.72 + 0.28 * Math.sin(t * 1.3 + m.p));
+          ctx.fillStyle = `rgba(243, 199, 122, ${alpha.toFixed(3)})`;
+          ctx.beginPath();
+          ctx.arc(m.x, m.y, m.r, 0, 6.283);
+          ctx.fill();
+        }
+        for (let i = sparks.length - 1; i >= 0; i--) {
+          const s = sparks[i];
+          s.x += s.vx; s.y += s.vy; s.vy -= 0.01; s.life -= 0.025;
+          if (s.life <= 0) { sparks.splice(i, 1); continue; }
+          ctx.fillStyle = `rgba(255, 224, 152, ${(s.life * 0.68).toFixed(3)})`;
+          ctx.beginPath();
+          ctx.arc(s.x, s.y, s.r, 0, 6.283);
+          ctx.fill();
+        }
+        if (!reduceMotion && !document.hidden) rafId = requestAnimationFrame(drawDust);
+      };
+      resizeDust();
+      window.addEventListener("resize", () => { resizeDust(); if (reduceMotion) drawDust(0); }, { passive: true });
+      document.addEventListener("visibilitychange", () => {
+        if (!document.hidden && !reduceMotion && !rafId) rafId = requestAnimationFrame(drawDust);
+      });
+      if (reduceMotion) drawDust(0);
+      else rafId = requestAnimationFrame(drawDust);
+    }
     const canonical = location.href.split("#")[0].split("?")[0];
     const cleanHost = canonical.replace(/^https?:\/\//, "").replace(/\/$/, "");
     const status = $("mg-status");
@@ -1250,9 +1424,27 @@
       if (musicChanged && !busy && !$("title").hidden && $("welcome").hidden) menuTheme(titleMusicEnabled, 250, 250);
       else if (menuAudio && menuWant && !filmActive() && !stingerActive) menuAudio.volume = menuLevel();
       const v = $("vid");
+      const targetVol = Math.max(0, Math.min(1, opt.master == null ? 1 : opt.master));
+      const musicOff = !musicEnabled() || opt.master <= 0;
       if (v) {
-        v.muted = !musicEnabled() || opt.master <= 0;
-        v.volume = Math.max(0, Math.min(1, opt.master == null ? 1 : opt.master));
+        if (!musicOff && filmAwaitingSound) {
+          v.muted = true;
+          v.volume = 0.0001;
+        } else {
+          v.muted = musicOff;
+          v.volume = targetVol;
+        }
+      }
+      if (stingerVideo && stingerActive && !stingerClosing) {
+        if (musicOff) {
+          stingerMuted = true;
+          stingerVideo.muted = true;
+          stingerVideo.volume = targetVol;
+        } else if (!$("stinger").classList.contains("await-sound")) {
+          stingerMuted = false;
+          stingerVideo.muted = false;
+          stingerVideo.volume = targetVol;
+        }
       }
     },
     controls: () => {},
@@ -2205,7 +2397,7 @@
   const INTRO = window.OchreIntro;
   let filmState = "closed";                                             // closed | opening | playing | closing
   let vid = null, filmFeed = null, filmFrames = null, filmBarTimer = 0, filmOpener = null, filmUnlock = null;
-  let filmAutoTried = false, filmDuckedAudio = null, filmTail = false, filmMenuBefore = false;
+  let filmAutoTried = false, filmDuckedAudio = null, filmTail = false, filmMenuBefore = false, filmAwaitingSound = false;
   let stingerActive = false, stingerClosing = false, stingerMuted = false, stingerGesture = false;
   let stingerTimer = 0, stingerVideo = null, stingerSound = null, stingerUnlock = null, stingerOnDone = null;
   let stopCinemaWait = null;
@@ -2232,20 +2424,34 @@
     const next = items[i < 0 ? (back ? items.length - 1 : 0) : (i + (back ? -1 : 1) + items.length) % items.length];
     try { next.focus({ preventScroll: true }); } catch (e) { next.focus(); }
   }
+  function armStingerTimer() {
+    clearTimeout(stingerTimer);
+    stingerTimer = setTimeout(() => { if (stingerActive) finishStinger("timeout"); }, Math.max(9000, ((STINGER?.dur || 5) + 4) * 1000));
+  }
   function unmuteStinger() {
     if (!stingerActive || stingerClosing || !stingerVideo || !musicEnabled() || opt.master <= 0) return;
+    const video = stingerVideo, host = $("stinger");
     stingerMuted = false; stingerGesture = true;
-    stingerVideo.muted = false;
-    stingerVideo.volume = Math.max(0, Math.min(1, opt.master == null ? 1 : opt.master));
-    warmMenuAudio(true);
+    host.classList.remove("await-sound");
     if (stingerSound) stingerSound.hidden = true;
-    if (stingerVideo.paused && !stingerVideo.ended) stingerVideo.play().catch((e) => { console.warn("Ochrebound: the arrival stinger did not resume sound: " + e); });
+    $("stinger-skip")?.focus({ preventScroll: true });
+    warmMenuAudio(true);
+    if (video.readyState < 3 && !stopCinemaWait) stopCinemaWait = watchCinema(video, "Loading teaser");
+    if (video.currentTime > 0.25 && video.paused) {
+      try { video.currentTime = 0; } catch (e) { /* allow resume from current frame */ }
+    }
+    const target = Math.max(0, Math.min(1, opt.master == null ? 1 : opt.master));
+    video.muted = false;
+    INTRO.rampClip(video, target, 120, 0.0001);
+    armStingerTimer();
+    if (video.paused && !video.ended) video.play().catch((e) => { console.warn("Ochrebound: the arrival stinger did not resume sound: " + e); });
   }
   function finishStinger(reason) {
     if (!stingerActive || stingerClosing) return;
     stingerClosing = true;
     stopCinemaWait?.(); stopCinemaWait = null;
     const host = $("stinger"), video = stingerVideo;
+    host.classList.remove("await-sound");
     const ms = cinemaFade(reason === "ended" ? 550 : 220);
     clearTimeout(stingerTimer); stingerTimer = 0;
     try { INTRO.markSeen(); } catch (e) { console.warn("Ochrebound: the arrival record was not kept: " + e); }
@@ -2273,6 +2479,7 @@
     const host = $("stinger");
     host.textContent = "";
     host.inert = false;
+    host.classList.remove("await-sound");
     host.setAttribute("role", "dialog"); host.setAttribute("aria-modal", "true"); host.setAttribute("aria-label", "Ochrebound arrival stinger"); host.tabIndex = -1;
     const video = document.createElement("video");
     video.id = "stinger-vid"; video.playsInline = true; video.preload = "auto"; video.disablePictureInPicture = true;
@@ -2288,29 +2495,45 @@
     video.addEventListener("error", () => { if (stingerActive) { console.warn("Ochrebound: the arrival stinger failed to play"); finishStinger("error"); } });
     skip.addEventListener("click", (e) => { e.stopPropagation(); stingerGesture = true; finishStinger("skip"); });
     sound.addEventListener("click", (e) => { e.stopPropagation(); unmuteStinger(); });
-    host.addEventListener("click", (e) => { if (stingerActive && !(e.target instanceof Element && e.target.closest("button"))) { stingerGesture = true; finishStinger("backdrop"); } });
+    host.addEventListener("click", (e) => {
+      if (!stingerActive || stingerClosing) return;
+      if (e.target instanceof Element && e.target.closest("button")) return;
+      if (stingerMuted && musicEnabled() && opt.master > 0) { unmuteStinger(); return; }
+      stingerGesture = true; finishStinger("backdrop");
+    });
     stingerVideo = video; stingerSound = sound;
     stingerUnlock = lockCinemaInput();
     holdGameAudio();
     const mutedBySetting = !musicEnabled() || opt.master <= 0;
+    const targetVol = Math.max(0, Math.min(1, opt.master == null ? 1 : opt.master));
     video.muted = mutedBySetting;
-    video.volume = Math.max(0, Math.min(1, opt.master == null ? 1 : opt.master));
+    video.volume = mutedBySetting ? targetVol : 0.0001;
     host.hidden = false; host.classList.add("on");
     try { host.focus({ preventScroll: true }); } catch (e) { /* focus is optional */ }
     mark("stinger-start");
-    stingerTimer = setTimeout(() => { if (stingerActive) finishStinger("timeout"); }, Math.max(9000, ((STINGER.dur || 5) + 4) * 1000));
-    const muteAndPlay = () => {
+    const awaitGestureForSound = () => {
+      clearTimeout(stingerTimer); stingerTimer = 0;
+      stopCinemaWait?.(); stopCinemaWait = null;
+      video.pause();
       video.muted = true; stingerMuted = true;
-      if (stingerSound) stingerSound.hidden = false;
-      video.play().catch((e) => { if (stingerActive) { console.warn("Ochrebound: the arrival stinger could not play muted: " + e); finishStinger("error"); } });
+      host.classList.add("await-sound");
+      if (stingerSound) {
+        stingerSound.hidden = false;
+        try { stingerSound.focus({ preventScroll: true }); } catch (e) { stingerSound.focus(); }
+      }
     };
     if (mutedBySetting) {
       stingerMuted = true;
+      armStingerTimer();
       video.play().catch((e) => { if (stingerActive) { console.warn("Ochrebound: the arrival stinger could not play: " + e); finishStinger("error"); } });
     } else {
-      video.play().catch((e) => {
+      armStingerTimer();
+      video.play().then(() => {
+        if (!stingerActive || stingerClosing || stingerMuted) return;
+        INTRO.rampClip(video, targetVol, 120, Math.min(video.volume || 0.0001, 0.0001));
+      }).catch((e) => {
         if (!stingerActive) return;
-        if (e && e.name === "NotAllowedError") muteAndPlay();
+        if (e && e.name === "NotAllowedError") awaitGestureForSound();
         else { console.warn("Ochrebound: the arrival stinger could not play: " + e); finishStinger("error"); }
       });
     }
@@ -2379,7 +2602,7 @@
   function openFilm(source) {
     if (filmActive() || !FILM || stingerActive || busy || leaving) return;
     if (!$("title").classList.contains("ready") || !$("welcome").hidden) return;
-    filmAutoTried = true; filmState = "opening";
+    filmAutoTried = true; filmState = "opening"; filmAwaitingSound = false;
     const active = document.activeElement;
     filmOpener = active instanceof HTMLElement && document.contains(active) ? active : null;
     filmMenuBefore = menuWant || source !== "auto";
@@ -2393,14 +2616,17 @@
     mark("film-open");
     const film = $("film");
     film.style.removeProperty("--cinema-fade");
-    film.classList.remove("endcard");
+    film.classList.remove("endcard", "await-sound");
+    if ($("film-sound")) $("film-sound").hidden = true;
     film.inert = false;
     const video = vid = $("film-player").content.firstElementChild.cloneNode(true);
     $("film-frame").append(video);
     stopCinemaWait = watchCinema(video, "Loading film");
     if (POSTER) video.poster = POSTER;
-    video.muted = !musicEnabled() || opt.master <= 0;
-    video.volume = Math.max(0, Math.min(1, opt.master == null ? 1 : opt.master));
+    const mutedBySetting = !musicEnabled() || opt.master <= 0;
+    const targetVol = Math.max(0, Math.min(1, opt.master == null ? 1 : opt.master));
+    video.muted = mutedBySetting;
+    video.volume = mutedBySetting ? targetVol : 0.0001;
     film.hidden = false;
     filmBar();
     requestAnimationFrame(() => { if (vid === video && filmWanted()) film.classList.add("on"); });
@@ -2408,6 +2634,10 @@
       if (vid !== video || !filmWanted()) return;
       filmState = "playing";
       holdGameAudio();
+      if (!video.muted && !filmAwaitingSound && musicEnabled() && opt.master > 0) {
+        const goal = Math.max(0, Math.min(1, opt.master == null ? 1 : opt.master));
+        INTRO.rampClip(video, goal, 140, Math.min(video.volume || 0.0001, 0.0001));
+      }
       mark("film-play");
     }, {once: true});
     video.addEventListener("ended", () => { if (vid === video) closeFilm("ended"); }, {once: true});
@@ -2423,18 +2653,44 @@
     console.warn("Ochrebound: the opening film could not play: " + error);
     closeFilm("error");
   }
+  function unmuteFilm() {
+    if (!vid || !filmWanted() || !filmAwaitingSound || !musicEnabled() || opt.master <= 0) return;
+    const video = vid;
+    filmAwaitingSound = false;
+    $("film").classList.remove("await-sound");
+    if ($("film-sound")) $("film-sound").hidden = true;
+    try { $("film-close").focus({ preventScroll: true }); } catch (e) { $("film-close").focus(); }
+    warmMenuAudio(true);
+    if (video.readyState < 3 && !stopCinemaWait) stopCinemaWait = watchCinema(video, "Loading film");
+    if (video.currentTime > 0.25 && video.paused) {
+      try { video.currentTime = 0; } catch (e) { /* resume cleanly */ }
+    }
+    const target = Math.max(0, Math.min(1, opt.master == null ? 1 : opt.master));
+    video.muted = false;
+    INTRO.rampClip(video, target, 140, 0.0001);
+    video.play().catch((e) => filmPlayError(video, e));
+  }
   async function playOpening(video) {
     try { await video.play(); }
     catch (e) {
       if (vid !== video || !filmWanted()) return;
       if (e?.name !== "NotAllowedError" || video.muted) throw e;
+      stopCinemaWait?.(); stopCinemaWait = null;
+      video.pause();
       video.muted = true;
-      await video.play();
+      filmAwaitingSound = true;
+      $("film").classList.add("await-sound");
+      const sound = $("film-sound");
+      if (sound) {
+        sound.hidden = false;
+        try { sound.focus({ preventScroll: true }); } catch (_) { sound.focus(); }
+      }
     }
   }
   function closeFilm(reason) {
     if (!filmWanted()) return;
     filmState = "closing";
+    filmAwaitingSound = false;
     stopCinemaWait?.(); stopCinemaWait = null;
     const natural = reason === "match" || reason === "ended";
     const ms = cinemaFade(natural ? 550 : 220);
@@ -2446,6 +2702,8 @@
     clearInterval(filmBarTimer); filmBarTimer = 0;
     filmFrames?.(); filmFrames = null;
     const film = $("film"), video = vid, feed = filmFeed;
+    film.classList.remove("await-sound");
+    if ($("film-sound")) $("film-sound").hidden = true;
     if (!natural) INTRO.softenClip(video, 220);
     mark("film-fade");
     INTRO.fadeOverlay(film, ms, () => {
@@ -2469,7 +2727,15 @@
   }
   $("film-close").addEventListener("click", () => closeFilm("close"));
   $("skip").addEventListener("click", () => closeFilm("skip"));
-  $("film").addEventListener("click", (e) => { if (e.target === $("film") && filmWanted()) closeFilm("backdrop"); });
+  $("film-sound").addEventListener("click", (e) => { e.stopPropagation(); unmuteFilm(); });
+  $("film").addEventListener("click", (e) => {
+    if (!filmWanted()) return;
+    if (filmAwaitingSound && !(e.target instanceof Element && e.target.closest("#film-close, #skip"))) {
+      unmuteFilm();
+      return;
+    }
+    if (e.target === $("film")) closeFilm("backdrop");
+  });
   // The film streams itself through Media Source Extensions, fed by 1 MB HTTP range reads, each read to its end; closing
   // stops asking for more, so no request is cut. The tracks are the film's own (webgl_site.py remuxes them into fragmented
   // files, -c copy); the original's edit lists are restored by the two offsets, so picture and score keep the same timeline.
@@ -2616,12 +2882,15 @@
       if (!filmWanted()) return true;
       if (k === "Escape") { closeFilm("esc"); return true; }
       if (k === "Tab") {
-        const loop = [$("film-close"), $("skip")], i = loop.indexOf(document.activeElement);
+        const loop = [$("film-sound"), $("film-close"), $("skip")].filter((el) => el && !el.hidden);
+        const i = loop.indexOf(document.activeElement);
         const next = loop[i < 0 ? (shift ? loop.length - 1 : 0) : (i + (shift ? -1 : 1) + loop.length) % loop.length];
         try { next.focus({ preventScroll: true }); } catch (e) { next.focus(); }
         return true;
       }
-      return nativeKey(k) ? false : true;
+      if (nativeKey(k)) return false;
+      if ((k === " " || k === "Enter") && filmAwaitingSound) { unmuteFilm(); return true; }
+      return true;
     }
     if (!$("lost").hidden) { if (nativeKey(k)) return false; if (k === "Enter" || k === " ") location.reload(); return true; }
     // A closing sheet remains visible for 320 ms, but focus already belongs to the title.
