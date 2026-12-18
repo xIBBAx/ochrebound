@@ -24,8 +24,8 @@ Choose **Wander** to explore the Old Quarter. Walk the length of the street, ste
 to visit the siblings' home, or climb the dye-makers' stair to the High Parapet. Stay for all five hours
 of light and watch the windows go dark across the valley.
 
-**Soundtrack** opens the Sound Folio, where each piece of the score plays on its own machine.
-**Chapter 1** is locked while the story is in production.
+**Sound Folio** plays each piece of the score on its own machine. **Opening film** plays the 62-second film and dissolves into the live title. A five-second choir teaser plays on a first visit and returns after 14 days.
+**Story Chapters** stays locked while the story is in production.
 
 <table>
   <tr>
