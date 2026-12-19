@@ -478,65 +478,62 @@
   html[data-mobile] #mobile-gate button { -webkit-user-select: none; user-select: none; }
   html[data-mobile] #mobile-gate :is(a, button, [tabindex]):focus-visible { outline: 2px solid var(--mx-focus); outline-offset: 3px; }
   .mx-view:not([hidden]) { animation: mx-fade 180ms var(--ease) both; }
-  .mx-top { max-width: 720px; margin: 0 auto; }
-  .mx-hero { position: relative; margin: 0; overflow: hidden; }
-  .mx-hero::before { content: ""; position: absolute; inset: 0; pointer-events: none; z-index: 1;
-    background:
-      radial-gradient(ellipse 92% 42% at 22% 8%, rgba(var(--mx-wash-rgb), .82) 0%, rgba(var(--mx-wash-rgb), .48) 48%, rgba(var(--mx-wash-rgb), 0) 86%),
-      linear-gradient(to bottom, rgba(var(--mx-wash-rgb), .42) 0%, rgba(var(--mx-wash-rgb), 0) 34%); }
-  .mx-plate { display: block; width: 100%; height: auto; aspect-ratio: 960 / 843; max-height: 62svh; object-fit: cover; object-position: 62% 0;
-              background: var(--mx-plate); transition: opacity 180ms var(--ease);
-              -webkit-mask-image: linear-gradient(to bottom, #000 0%, #000 66%, rgba(0, 0, 0, .82) 79%, rgba(0, 0, 0, .34) 91%, transparent 100%);
-              mask-image: linear-gradient(to bottom, #000 0%, #000 66%, rgba(0, 0, 0, .82) 79%, rgba(0, 0, 0, .34) 91%, transparent 100%); }
-  /* Lockup echoing the desktop title: wordmark, hairline with rubric lozenge, letter-spaced small-caps line. */
-  .mx-lockup { position: absolute; top: max(18px, calc(env(safe-area-inset-top) + 10px)); left: var(--mx-pad); right: var(--mx-pad);
-               max-width: 264px; z-index: 2; pointer-events: none; }
+  .mx-top { max-width: 720px; margin: 0 auto; display: grid; grid-template-columns: minmax(0, 1fr); }
+  /* Lockup echoing the desktop title: wordmark, hairline with rubric lozenge, letter-spaced small-caps line.
+     In portrait it sits on clean paper above the plate so the giant's head and aqueduct stay unobstructed. */
+  .mx-lockup { padding: max(20px, calc(env(safe-area-inset-top) + 12px)) var(--mx-pad) 0; width: 100%; max-width: 312px; }
   .mx-mark { display: block; width: 100%; aspect-ratio: 1100 / 96; margin: 0; background: var(--mx-ink);
              -webkit-mask: url(menu/wordmark.svg) left center / contain no-repeat; mask: url(menu/wordmark.svg) left center / contain no-repeat; }
-  .mx-thread { display: flex; align-items: center; gap: 7px; margin: 8px 0 6px; width: 100%; }
+  .mx-thread { display: flex; align-items: center; gap: 8px; margin: 8px 0 8px; width: 100%; }
   .mx-thread::before, .mx-thread::after { content: ""; height: 1px; flex: 1; background: var(--mx-thread); }
   .mx-thread i { width: 5px; height: 5px; flex: none; background: var(--mx-accent); transform: rotate(45deg); }
-  .mx-kicker { font-size: var(--mx-s); line-height: 1.15; letter-spacing: .13em; text-transform: uppercase; color: var(--mx-ink); }
-  .mx-intro { padding: 8px var(--mx-pad) 0; position: relative; z-index: 2; }
-  .mx-lead { font-size: var(--mx-xl); line-height: 1.18; letter-spacing: -.005em; max-width: 16em; margin-bottom: 22px; text-wrap: balance; }
-  .mx-actions { display: grid; gap: 10px; max-width: 26rem; }
-  .mx-btn { display: flex; align-items: center; flex-wrap: nowrap; column-gap: .65em;
-            width: 100%; min-height: 52px; padding: 10px 18px; border-radius: 2px;
+  .mx-kicker { font-size: var(--mx-s); line-height: 1.15; letter-spacing: .14em; text-transform: uppercase; color: var(--mx-ink); }
+  .mx-hero { position: relative; margin: 0; overflow: hidden; }
+  .mx-plate { display: block; width: 100%; height: auto; aspect-ratio: 960 / 843; max-height: 58svh; object-fit: cover; object-position: 62% 8%;
+              background: var(--mx-plate); transition: opacity 180ms var(--ease);
+              -webkit-mask-image: linear-gradient(to bottom, transparent 0%, rgba(0, 0, 0, .62) 7%, #000 13%, #000 68%, rgba(0, 0, 0, .82) 80%, rgba(0, 0, 0, .3) 92%, transparent 100%);
+              mask-image: linear-gradient(to bottom, transparent 0%, rgba(0, 0, 0, .62) 7%, #000 13%, #000 68%, rgba(0, 0, 0, .82) 80%, rgba(0, 0, 0, .3) 92%, transparent 100%); }
+  .mx-intro { padding: 0 var(--mx-pad) 0; margin-top: -8px; position: relative; z-index: 2; }
+  .mx-lead { font-size: var(--mx-xl); line-height: 1.18; letter-spacing: -.005em; max-width: 16em; margin-bottom: 20px; text-wrap: balance; }
+  .mx-actions { display: grid; gap: 12px; max-width: 26rem; }
+  .mx-btn { display: flex; align-items: center; flex-wrap: nowrap; column-gap: 12px;
+            width: 100%; min-height: 52px; padding: 12px 16px; border-radius: 2px;
             font-size: var(--mx-m); line-height: 1.2; color: var(--mx-ink); text-align: left;
             background: var(--mx-tint); transition: background-color 140ms var(--ease); }
-  .mx-btn::before { width: 1.15em; height: 1.15em; flex: none; }
+  .mx-btn::before { width: 1.12em; height: 1.12em; flex: none; }
   .mx-btn:active { background-color: var(--mx-press); }
-  .mx-btn-solo { justify-content: center; gap: .55em; }
-  .mx-btn-pair { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 2px .65em; flex: 1; min-width: 0; }
-  .mx-primary { min-height: 58px; background: var(--mx-accent); color: var(--mx-on-accent); }
+  .mx-btn-solo { justify-content: center; gap: 8px; }
+  .mx-btn-pair { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 12px; flex: 1; min-width: 0; }
+  .mx-primary { min-height: 56px; background: var(--mx-accent); color: var(--mx-on-accent); }
   .mx-primary:active { background-color: var(--mx-accent); box-shadow: inset 0 0 0 100px rgba(18, 12, 9, .18); }
-  .mx-meta { font-size: var(--mx-s); font-style: italic; white-space: nowrap; }
-  .mx-note { margin-top: 16px; font-size: var(--mx-s); font-style: italic; color: var(--mx-soft); }
-  .mx-fallback { margin-top: 14px; max-width: 26rem; overflow-wrap: anywhere; font-size: var(--mx-s); }
+  .mx-meta { font-size: var(--mx-s); font-style: normal; font-variant-numeric: tabular-nums; letter-spacing: .02em; white-space: nowrap; }
+  .mx-note { margin-top: 16px; font-size: var(--mx-s); font-style: normal; color: var(--mx-soft); }
+  .mx-fallback { margin-top: 12px; max-width: 26rem; overflow-wrap: anywhere; font-size: var(--mx-s); }
   .mx-url { color: var(--mx-accent); -webkit-user-select: all; user-select: all; }
-  .mx-places { max-width: 720px; margin: 38px auto 0; padding: 24px var(--mx-pad) 0; display: grid; gap: 6px; }
-  .mx-places::before { content: ""; height: 1px; margin-bottom: 12px; background: var(--mx-line); }
-  .mx-place { display: grid; grid-template-columns: 76px minmax(0, 1fr) 16px; align-items: center; column-gap: 16px;
-              padding: 10px 8px; margin: 0 -8px; border-radius: 2px; color: inherit; transition: background-color 140ms var(--ease); }
-  .mx-place-thumb { display: block; width: 76px; height: 54px; object-fit: cover; border-radius: 2px; background: var(--mx-plate); justify-self: center; }
-  .mx-place-thumb--sq { width: 70px; height: 70px; }
-  .mx-place-body { display: grid; gap: 2px; }
+  .mx-places { max-width: 720px; margin: 44px auto 0; padding: 0 var(--mx-pad); display: grid; gap: 8px; }
+  .mx-places::before { content: ""; height: 1px; margin-bottom: 16px; background: var(--mx-line); }
+  .mx-place { display: grid; grid-template-columns: 72px minmax(0, 1fr); align-items: center; column-gap: 16px;
+              padding: 12px 12px; margin: 0 -12px; border-radius: 2px; color: inherit; transition: background-color 140ms var(--ease); }
+  .mx-place-thumb { display: block; width: 72px; height: 48px; object-fit: cover; border-radius: 2px; background: var(--mx-plate);
+                    opacity: 0; transition: opacity 180ms var(--ease); }
+  .mx-place-thumb.loaded { opacity: 1; }
+  .mx-place-thumb--sq { width: 72px; height: 72px; }
+  .mx-place-body { display: grid; gap: 4px; }
   .mx-place-name { display: block; font-size: var(--mx-l); line-height: 1.2; color: var(--mx-ink); }
-  .mx-place-desc { display: block; font-size: var(--mx-s); line-height: 1.3; color: var(--mx-soft); }
-  .mx-place-chev { width: 16px; height: 16px; color: var(--mx-accent); opacity: .78; }
+  .mx-place-desc { display: block; font-size: var(--mx-s); line-height: 1.32; color: var(--mx-soft); }
   .mx-place:active { background-color: var(--mx-tint-active); }
   .mx-place:active .mx-place-name { color: var(--mx-accent); }
   .mx-section { max-width: 720px; margin: 40px auto 0; padding: 0 var(--mx-pad); }
   .mx-section p { max-width: 34em; margin-bottom: 12px; }
   .mx-h2 { font-size: var(--mx-l); font-weight: 400; line-height: 1.22; margin-bottom: 12px; letter-spacing: .01em; }
   .mx-share { max-width: 26rem; margin-top: 8px; }
-  .mx-foot { max-width: 720px; margin: 40px auto 0; padding: 24px var(--mx-pad) max(36px, calc(env(safe-area-inset-bottom) + 24px)); }
-  .mx-foot::before { content: ""; display: block; height: 1px; margin-bottom: 18px; background: var(--mx-line); }
+  .mx-foot { max-width: 720px; margin: 40px auto 0; padding: 0 var(--mx-pad) max(36px, calc(env(safe-area-inset-bottom) + 24px)); }
+  .mx-foot::before { content: ""; display: block; height: 1px; margin-bottom: 20px; background: var(--mx-line); }
   /* Two-word light switch echoing the desktop Options leaves: active choice in rubric with the painted ink rule beneath. */
-  .mx-switch { display: inline-flex; align-items: center; gap: 14px; min-height: 48px; padding: 4px 0;
+  .mx-switch { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; min-height: 48px; padding: 4px 0;
                font-size: var(--mx-s); letter-spacing: .1em; text-transform: uppercase; text-align: left; color: var(--mx-soft); }
   .mx-switch-opt { position: relative; padding: 4px 0; transition: color 140ms var(--ease); }
-  .mx-switch-opt::after { content: ""; position: absolute; left: 0; right: 0; bottom: -3px; height: 5px;
+  .mx-switch-opt::after { content: ""; position: absolute; left: 0; right: 0; bottom: -4px; height: 4px;
     background-color: var(--mx-accent); -webkit-mask: var(--rule) center / 100% 100% no-repeat; mask: var(--rule) center / 100% 100% no-repeat;
     opacity: 0; transition: opacity 160ms var(--ease); }
   .mx-switch-sep { width: 4px; height: 4px; flex: none; transform: rotate(45deg); background: var(--mx-line); }
@@ -550,38 +547,42 @@
   .mx-links a { display: grid; place-items: center; width: 48px; height: 48px; border-radius: 2px; color: var(--mx-ink); transition: background-color 140ms var(--ease), color 140ms var(--ease); }
   .mx-links a::before { width: 24px; height: 24px; }
   .mx-links a:active { background-color: var(--mx-press); color: var(--mx-accent); }
-  .mx-credit { color: var(--mx-soft); font-size: var(--mx-s); font-style: italic; }
+  .mx-credit { color: var(--mx-soft); font-size: var(--mx-s); font-style: normal; }
   html[data-mobile][data-mx-route] #mx-basin { display: none; }      /* a deep link to a companion page never flashes the Basin */
   @media (forced-colors: active) { .mx-mark { forced-color-adjust: none; background: CanvasText; } .mx-links a::before { forced-color-adjust: none; background: LinkText; } }
   @media (prefers-reduced-motion: reduce) {
-    .mx-view:not([hidden]), .mx-plate, .mx-btn, .mx-place, .mx-switch-opt, .mx-switch-opt::after, .mx-links a { animation: none; transition: none; }
+    .mx-view:not([hidden]), .mx-plate, .mx-btn, .mx-place, .mx-place-thumb, .mx-switch-opt, .mx-switch-opt::after, .mx-links a { animation: none; transition: none; }
   }
   @media (max-width: 359px) {
-    .mx-btn { padding: 10px 14px; column-gap: .5em; font-size: var(--mx-s); }
+    .mx-btn { padding: 12px 16px; column-gap: 8px; font-size: var(--mx-s); }
     .mx-meta { font-size: var(--mx-s); }
   }
-  /* a short screen held upright (320 x 470 and the like): the painting gives up height so both actions stay on the first screen */
+  /* a short screen held upright (320 x 470 and the like): tight lockup above, compact plate, both actions on the first screen */
   @media (orientation: portrait) and (max-height: 600px) {
-    .mx-plate { max-height: max(168px, calc(100svh - 300px)); }
-    .mx-lockup { max-width: 212px; top: max(12px, calc(env(safe-area-inset-top) + 8px)); }
-    .mx-thread { margin: 5px 0 4px; }
-    .mx-intro { padding-top: 6px; margin-top: -10px; }
-    .mx-lead { font-size: var(--mx-xl); line-height: 1.14; margin-bottom: 14px; }
+    .mx-lockup { padding: max(12px, calc(env(safe-area-inset-top) + 8px)) var(--mx-pad) 0; max-width: 248px; }
+    .mx-thread { margin: 4px 0 4px; }
+    .mx-plate { max-height: max(152px, calc(100svh - 320px)); object-position: 64% 12%; }
+    .mx-intro { margin-top: -12px; }
+    .mx-lead { font-size: var(--mx-xl); line-height: 1.12; margin-bottom: 12px; }
     .mx-actions { gap: 8px; }
-    .mx-primary { min-height: 54px; }
+    .mx-primary { min-height: 52px; }
     .mx-btn { min-height: 48px; }
-    .mx-note { margin-top: 10px; }
+    .mx-note { margin-top: 8px; }
   }
-  /* a phone on its side: the painting holds the left half and dissolves rightward into the sheet */
+  /* a phone on its side: untouched painting on the left dissolving rightward; lockup + premise + actions echoed on the right */
   @media (orientation: landscape) and (max-height: 540px) {
-    .mx-top { max-width: none; display: grid; grid-template-columns: minmax(0, 48%) minmax(0, 1fr); align-items: center; }
-    .mx-plate { height: 100svh; max-height: none; aspect-ratio: auto;
-      -webkit-mask-image: linear-gradient(to right, #000 0%, #000 72%, rgba(0, 0, 0, .62) 88%, transparent 100%);
-      mask-image: linear-gradient(to right, #000 0%, #000 72%, rgba(0, 0, 0, .62) 88%, transparent 100%); }
-    .mx-lockup { max-width: 256px; top: max(18px, calc(env(safe-area-inset-top) + 12px)); }
-    .mx-intro { padding: max(16px, env(safe-area-inset-top)) var(--mx-pad) 16px 12px; }
+    .mx-top { max-width: 960px; margin: 0 auto; display: grid; grid-template-columns: minmax(0, 48%) minmax(0, 1fr);
+              grid-template-rows: 1fr auto auto 1fr; column-gap: 16px; align-items: end; }
+    .mx-hero { grid-column: 1; grid-row: 1 / -1; height: 100svh; }
+    .mx-plate { height: 100svh; max-height: none; aspect-ratio: auto; object-position: 62% 16%;
+      -webkit-mask-image: linear-gradient(to right, #000 0%, #000 70%, rgba(0, 0, 0, .62) 86%, transparent 100%);
+      mask-image: linear-gradient(to right, #000 0%, #000 70%, rgba(0, 0, 0, .62) 86%, transparent 100%); }
+    .mx-lockup { grid-column: 2; grid-row: 2; align-self: end; padding: max(12px, env(safe-area-inset-top)) var(--mx-pad) 0 0; max-width: 288px; }
+    .mx-thread { margin: 8px 0 8px; }
+    .mx-intro { grid-column: 2; grid-row: 3; align-self: start; padding: 16px var(--mx-pad) max(12px, env(safe-area-inset-bottom)) 0; margin-top: 0; }
     .mx-lead { margin-bottom: 16px; }
-    .mx-actions { gap: 10px; }
+    .mx-actions { gap: 8px; }
+    .mx-note { margin-top: 12px; }
   }
   .ns { max-width: 40em; margin: 12vh auto; padding: var(--space); font-size: var(--body); background: var(--paper); }
   [hidden] { display: none !important; }
@@ -597,18 +598,18 @@
 <div id="mobile-gate">
   <main class="mx-view" id="mx-basin" aria-labelledby="mx-title">
     <div class="mx-top">
-      <header class="mx-hero">
+      <header class="mx-lockup">
+        <h1 class="mx-mark" id="mx-title"><span class="vh">Ochrebound</span></h1>
+        <div class="mx-thread" aria-hidden="true"><i></i></div>
+        <p class="mx-kicker">The Old Quarter</p>
+      </header>
+      <figure class="mx-hero">
         <img class="mx-plate" id="mx-plate" width="960" height="843" decoding="async" fetchpriority="high" draggable="false"
-             sizes="(orientation: landscape) and (max-height: 540px) 46vw, min(100vw, 720px)"
+             sizes="(orientation: landscape) and (max-height: 540px) 48vw, min(100vw, 720px)"
              data-day-src="menu/m/basin-day-820.webp" data-day-srcset="menu/m/basin-day-640.webp 640w, menu/m/basin-day-820.webp 820w, menu/m/basin-day-960.webp 960w"
              data-night-src="menu/m/basin-night-820.webp" data-night-srcset="menu/m/basin-night-640.webp 640w, menu/m/basin-night-820.webp 819w"
              alt="The Old Quarter of the Ochre Basin: tiled roofs, a stone aqueduct and, along the ridge above, a giant asleep">
-        <div class="mx-lockup">
-          <h1 class="mx-mark" id="mx-title"><span class="vh">Ochrebound</span></h1>
-          <div class="mx-thread" aria-hidden="true"><i></i></div>
-          <p class="mx-kicker">The Old Quarter</p>
-        </div>
-      </header>
+      </figure>
       <div class="mx-intro">
         <p class="mx-lead">Explore a painted city beneath sleeping giants.</p>
         <div class="mx-actions">
@@ -622,14 +623,12 @@
     </div>
     <nav class="mx-places" aria-label="More of Ochrebound">
       <a class="mx-place" id="mx-go-folio" href="#sound-folio" data-sfx="open">
-        <img class="mx-place-thumb mx-place-thumb--sq" src="menu/m/ochre_01-160.webp" width="70" height="70" alt="" loading="lazy" decoding="async" draggable="false">
+        <img class="mx-place-thumb mx-place-thumb--sq" data-src="menu/m/ochre_01-160.webp" width="72" height="72" alt="" decoding="async" draggable="false">
         <span class="mx-place-body"><span class="mx-place-name">Sound Folio</span><span class="mx-place-desc" id="mx-folio-desc">Five recordings from the score, each with its painted jacket.</span></span>
-        <svg class="mx-place-chev" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3l5 5-5 5"/></svg>
       </a>
       <a class="mx-place" id="mx-go-films" href="#films-and-art" data-sfx="open">
-        <img class="mx-place-thumb" src="film/teaser-poster-640.webp" width="76" height="54" alt="" loading="lazy" decoding="async" draggable="false">
+        <img class="mx-place-thumb" data-src="film/poster-640.webp" width="72" height="48" alt="" decoding="async" draggable="false">
         <span class="mx-place-body"><span class="mx-place-name">Films &amp; Art</span><span class="mx-place-desc">The arrival teaser, the opening film and the painted plates.</span></span>
-        <svg class="mx-place-chev" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3l5 5-5 5"/></svg>
       </a>
     </nav>
     <section class="mx-section" aria-labelledby="mx-about-h">

@@ -142,6 +142,26 @@
   });
   paintLight();
 
+  // Defer companion-row thumbnails on the Basin until near the viewport so first paint stays lean.
+  const lazyThumbs = doc.querySelectorAll(".mx-place-thumb[data-src]");
+  const loadThumb = (img) => {
+    const src = img.getAttribute("data-src");
+    if (!src || img.getAttribute("src")) return;
+    img.addEventListener("load", () => img.classList.add("loaded"), { once: true });
+    img.src = src;
+    if (img.complete && img.naturalWidth > 0) img.classList.add("loaded");
+  };
+  if (lazyThumbs.length) {
+    if ("IntersectionObserver" in window) {
+      const io = new IntersectionObserver((entries) => {
+        entries.forEach((en) => { if (en.isIntersecting) { loadThumb(en.target); io.unobserve(en.target); } });
+      }, { rootMargin: "24px 0px" });
+      lazyThumbs.forEach((img) => io.observe(img));
+    } else {
+      lazyThumbs.forEach(loadThumb);
+    }
+  }
+
   // =====================================================================================================================
   // The router: three pages, ordinary history
   // =====================================================================================================================
@@ -312,12 +332,14 @@
           <div class="mx-wave" id="mx-wave" role="slider" tabindex="0" aria-label="Position in the track" aria-valuemin="0" aria-valuemax="0" aria-valuenow="0" aria-valuetext="0:00"><canvas id="mx-wave-c" aria-hidden="true"></canvas></div>
           <span class="mx-time" id="mx-len">0:00</span>
         </div>
-        <div class="mx-transport">
-          <button type="button" class="mx-ctl" id="mx-prev" aria-label="Previous track">${ICON.prev}</button>
-          <button type="button" class="mx-ctl mx-play" id="mx-play" data-sfx="none" aria-label="Play">${ICON.play}</button>
-          <button type="button" class="mx-ctl" id="mx-next" aria-label="Next track">${ICON.next}</button>
+        <div class="mx-controls">
+          <div class="mx-transport">
+            <button type="button" class="mx-ctl" id="mx-prev" aria-label="Previous track">${ICON.prev}</button>
+            <button type="button" class="mx-ctl mx-play" id="mx-play" data-sfx="none" aria-label="Play">${ICON.play}</button>
+            <button type="button" class="mx-ctl" id="mx-next" aria-label="Next track">${ICON.next}</button>
+          </div>
+          <button type="button" class="mx-mode" id="mx-mode" data-mode="${MODES[0][0]}">${MODES[0][1]}</button>
         </div>
-        <button type="button" class="mx-mode" id="mx-mode">${MODES[0][1]}</button>
         <p class="mx-msg" id="mx-msg" role="status"></p>
       </div>
       <section class="mx-section" aria-labelledby="mx-list-h">
@@ -325,7 +347,10 @@
         <ol class="mx-tracks" id="mx-tracks"></ol>
       </section>
       <section class="mx-section mx-lore" aria-labelledby="mx-lore-h">
-        <h2 class="mx-h2" id="mx-lore-h">About this piece</h2>
+        <div class="mx-lore-head">
+          <h2 class="mx-h2" id="mx-lore-h">About this piece</h2>
+          <img class="mx-part" id="mx-part" alt="" width="56" height="56" draggable="false">
+        </div>
         <p class="mx-epi" id="mx-epi"></p>
         <dl class="mx-facts" id="mx-facts"></dl>
       </section>
@@ -349,7 +374,11 @@
     $("mx-play").addEventListener("click", () => { if (audio.paused || audio.ended) start(); else audio.pause(); });
     $("mx-prev").addEventListener("click", () => step(-1));
     $("mx-next").addEventListener("click", () => step(1));
-    $("mx-mode").addEventListener("click", (e) => { mode = (mode + 1) % MODES.length; e.currentTarget.textContent = MODES[mode][1]; });
+    $("mx-mode").addEventListener("click", (e) => {
+      mode = (mode + 1) % MODES.length;
+      e.currentTarget.textContent = MODES[mode][1];
+      e.currentTarget.dataset.mode = MODES[mode][0];
+    });
     $("mx-view-cover").addEventListener("click", (e) => {
       const t = TRACKS[idx];
       openStill(e.currentTarget, { src: jacket(t.art, 1254), placeholder: jacket(t.art, 720), w: 1254, h: 1254, title: t.title,
@@ -370,8 +399,12 @@
     $("mx-len").textContent = t.length ? fmt(t.length) : "0:00";
     $("mx-epi").textContent = t.epigraph;
     $("mx-facts").innerHTML = [["Place", t.place], ["Hour", t.hour], ["Key", t.key], ["Tempo", `${t.bpm} beats a minute`],
-      ["Mechanism", t.mech]].map(([k, val]) => `<div><dt>${k}</dt><dd>${esc(val)}</dd></div>`).join("")
-      + `<div class="mx-part-row"><dt class="vh">Its part</dt><dd><img class="mx-part" id="mx-part" src="${SA}soundtrack/parts/${t.part}" alt="" width="56" height="56" draggable="false" style="--turn:${((60 * 4 / t.bpm) / t.turnsPerBar).toFixed(2)}s"></dd></div>`;
+      ["Mechanism", t.mech]].map(([k, val]) => `<div><dt>${k}</dt><dd>${esc(val)}</dd></div>`).join("");
+    const part = $("mx-part");
+    if (part) {
+      part.src = `${SA}soundtrack/parts/${t.part}`;
+      part.style.setProperty("--turn", `${((60 * 4 / t.bpm) / t.turnsPerBar).toFixed(2)}s`);
+    }
     // the cover: its small print shows at once (already on the list), the full print replaces it once decoded
     const cover = $("mx-cover"), img = $("mx-cover-img"), seq = ++coverSeq;
     cover.style.backgroundImage = `url("${jacket(t.art, 160)}")`;
@@ -577,9 +610,9 @@
         <h2 class="mx-h2" id="mx-beds-h">Street sounds</h2>
         <p>Three recordings from the street. Each loops until you turn it off, alone or under the Sound Folio.</p>
         <ul class="mx-beds">${BEDS.map((b) => `
-          <li class="mx-bed"><button type="button" class="mx-bed-btn" id="mx-bed-${b.id}" aria-pressed="false"><span>${b.label}</span><span class="mx-bed-state">Off</span></button>
+          <li class="mx-bed" data-on="false"><button type="button" class="mx-bed-btn" id="mx-bed-${b.id}" aria-pressed="false"><span>${b.label}</span><span class="mx-bed-state">Off</span></button>
             <label class="vh" for="mx-vol-${b.id}">${b.label} volume</label>
-            <input type="range" id="mx-vol-${b.id}" min="0" max="100" value="55" disabled></li>`).join("")}
+            <input type="range" id="mx-vol-${b.id}" min="0" max="100" value="55" style="--vol:55%" hidden></li>`).join("")}
         </ul>
       </section>
       <nav class="mx-section mx-onward" aria-label="Elsewhere">
@@ -617,12 +650,15 @@
     BEDS.forEach((b) => {
       const el = new Audio(); el.loop = true; el.preload = "none"; el.volume = 0.55;
       bedPlayers[b.id] = el;
-      const btn = $(`mx-bed-${b.id}`), rng = $(`mx-vol-${b.id}`), st = btn.querySelector(".mx-bed-state");
+      const btn = $(`mx-bed-${b.id}`), rng = $(`mx-vol-${b.id}`), li = btn.parentElement, st = btn.querySelector(".mx-bed-state");
       const paint = () => {
         const on = !el.paused;
         btn.setAttribute("aria-pressed", String(on));
+        li.dataset.on = String(on);
         st.textContent = on ? `On, ${rng.value}%` : "Off";
+        rng.hidden = !on;
         rng.disabled = !on;
+        rng.style.setProperty("--vol", `${rng.value}%`);
       };
       btn.addEventListener("click", () => {
         if (el.paused) {
