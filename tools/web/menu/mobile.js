@@ -316,31 +316,36 @@
     v.className = "mx-view mx-page"; v.id = "mx-folio"; v.hidden = true;
     v.setAttribute("aria-labelledby", "mx-folio-h");
     v.innerHTML = `
-      <div class="mx-bar"><a class="mx-back" href="./" data-print="home" data-sfx="back">Back to Ochrebound</a></div>
-      <h1 class="mx-h1" id="mx-folio-h" tabindex="-1">Sound Folio</h1>
-      <div class="mx-player">
-        <div class="mx-cover" id="mx-cover"><img id="mx-cover-img" width="720" height="720" alt="" decoding="async" draggable="false"></div>
-        <div class="mx-now">
-          <div class="mx-now-text">
-            <h2 class="mx-track" id="mx-track"></h2>
-            <p class="mx-sub" id="mx-sub"></p>
+      <div class="mx-folio-stage">
+        <div class="mx-folio-wash" aria-hidden="true"><img id="mx-wash-img" alt="" decoding="async" draggable="false"></div>
+        <div class="mx-bar"><a class="mx-back" href="./" data-print="home" data-sfx="back">Back to Ochrebound</a></div>
+        <h1 class="mx-h1" id="mx-folio-h" tabindex="-1">Sound Folio</h1>
+        <div class="mx-player">
+          <div class="mx-cover" id="mx-cover"><img id="mx-cover-img" width="720" height="720" alt="" decoding="async" draggable="false"></div>
+          <div class="mx-folio-pane mx-glass">
+            <div class="mx-now">
+              <div class="mx-now-text">
+                <h2 class="mx-track" id="mx-track"></h2>
+                <p class="mx-sub" id="mx-sub"></p>
+              </div>
+              <button type="button" class="mx-ctl mx-icon mx-view-cover" id="mx-view-cover" data-print="frame" data-sfx="open" aria-label="View cover" title="View cover"></button>
+            </div>
+            <div class="mx-seek">
+              <span class="mx-time" id="mx-pos">0:00</span>
+              <div class="mx-wave" id="mx-wave" role="slider" tabindex="0" aria-label="Position in the track" aria-valuemin="0" aria-valuemax="0" aria-valuenow="0" aria-valuetext="0:00"><canvas id="mx-wave-c" aria-hidden="true"></canvas></div>
+              <span class="mx-time" id="mx-len">0:00</span>
+            </div>
+            <div class="mx-controls">
+              <div class="mx-transport">
+                <button type="button" class="mx-ctl" id="mx-prev" aria-label="Previous track">${ICON.prev}</button>
+                <button type="button" class="mx-ctl mx-play" id="mx-play" data-sfx="none" aria-label="Play">${ICON.play}</button>
+                <button type="button" class="mx-ctl" id="mx-next" aria-label="Next track">${ICON.next}</button>
+              </div>
+              <button type="button" class="mx-mode" id="mx-mode" data-mode="${MODES[0][0]}">${MODES[0][1]}</button>
+            </div>
+            <p class="mx-msg" id="mx-msg" role="status"></p>
           </div>
-          <button type="button" class="mx-ctl mx-icon mx-view-cover" id="mx-view-cover" data-print="frame" data-sfx="open" aria-label="View cover" title="View cover"></button>
         </div>
-        <div class="mx-seek">
-          <span class="mx-time" id="mx-pos">0:00</span>
-          <div class="mx-wave" id="mx-wave" role="slider" tabindex="0" aria-label="Position in the track" aria-valuemin="0" aria-valuemax="0" aria-valuenow="0" aria-valuetext="0:00"><canvas id="mx-wave-c" aria-hidden="true"></canvas></div>
-          <span class="mx-time" id="mx-len">0:00</span>
-        </div>
-        <div class="mx-controls">
-          <div class="mx-transport">
-            <button type="button" class="mx-ctl" id="mx-prev" aria-label="Previous track">${ICON.prev}</button>
-            <button type="button" class="mx-ctl mx-play" id="mx-play" data-sfx="none" aria-label="Play">${ICON.play}</button>
-            <button type="button" class="mx-ctl" id="mx-next" aria-label="Next track">${ICON.next}</button>
-          </div>
-          <button type="button" class="mx-mode" id="mx-mode" data-mode="${MODES[0][0]}">${MODES[0][1]}</button>
-        </div>
-        <p class="mx-msg" id="mx-msg" role="status"></p>
       </div>
       <section class="mx-section" aria-labelledby="mx-list-h">
         <h2 class="mx-h2" id="mx-list-h">All tracks</h2>
@@ -406,8 +411,10 @@
       part.style.setProperty("--turn", `${((60 * 4 / t.bpm) / t.turnsPerBar).toFixed(2)}s`);
     }
     // the cover: its small print shows at once (already on the list), the full print replaces it once decoded
-    const cover = $("mx-cover"), img = $("mx-cover-img"), seq = ++coverSeq;
-    cover.style.backgroundImage = `url("${jacket(t.art, 160)}")`;
+    const cover = $("mx-cover"), img = $("mx-cover-img"), wash = $("mx-wash-img"), seq = ++coverSeq;
+    const thumb = jacket(t.art, 160);
+    cover.style.backgroundImage = `url("${thumb}")`;
+    if (wash) wash.src = thumb;
     img.alt = `The ${t.title} jacket, ${t.cat}`;
     const next = new Image();
     next.src = jacket(t.art, 720);
