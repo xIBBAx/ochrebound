@@ -64,8 +64,9 @@
 .mx-lore-head .mx-h2 { margin-bottom: 0; }
 .mx-epi { max-width: 34em; margin-bottom: 20px; font-style: italic; color: var(--mx-ink); line-height: 1.45; }
 .mx-facts { display: grid; gap: 12px; }
-.mx-facts > div { display: grid; grid-template-columns: 6.75em minmax(0, 1fr); gap: 0 12px; align-items: baseline; }
-.mx-facts dt { color: var(--mx-soft); font-size: var(--mx-s); letter-spacing: .08em; text-transform: uppercase; }
+.mx-facts > div { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 12px; }
+.mx-facts dt { flex: 0 0 6.75em; max-width: 100%; color: var(--mx-soft); font-size: var(--mx-s); letter-spacing: .08em; text-transform: uppercase; }
+.mx-facts dd { flex: 1 1 10em; min-width: 0; overflow-wrap: break-word; }
 .mx-part { display: block; width: 56px; height: 56px; object-fit: contain; opacity: .94; }
 .mx-part.turning { animation: mx-turn var(--turn, 20s) linear infinite; }
 @keyframes mx-turn { to { transform: rotate(360deg); } }
@@ -88,7 +89,7 @@
 .mx-film:active img { opacity: .82; }
 .mx-print { display: grid; gap: 12px; }
 .mx-print .mx-btn { max-width: none; min-height: 48px; padding: 12px 16px; }
-.mx-print .mx-btn::before { color: var(--mx-accent); }
+.mx-print-ico { width: .92em; height: .92em; flex: none; color: var(--mx-accent); fill: currentColor; }
 .mx-print .mx-btn[aria-pressed="true"] { background-color: var(--mx-tint-active); color: var(--mx-accent); box-shadow: inset 2px 0 0 var(--mx-accent); }
 .mx-plates { display: grid; grid-template-columns: 1fr 1fr; gap: 20px 16px; }
 .mx-plate-btn { display: grid; gap: 8px; width: 100%; text-align: left; color: var(--mx-ink); font-size: var(--mx-s); line-height: 1.25; }
@@ -142,14 +143,19 @@ html[data-mobile][data-mx-light="night"] .mx-dialog { background-image: none; }
   .mx-ctl, .mx-btn, .mx-mode, .mx-trk, .mx-bed, .mx-bed-btn, .mx-back, .mx-onward a, .mx-film img, .mx-plate-btn img { transition: none; }
 }
 @media (min-width: 560px) {
-  .mx-prints { grid-template-columns: 1fr 1fr; }
+  .mx-films { grid-template-columns: 1fr 1fr; gap: 20px 24px; }
+  .mx-prints { grid-template-columns: 1fr 1fr; gap: 20px 24px; }
   .mx-plates { grid-template-columns: repeat(3, 1fr); }
 }
-/* a phone on its side: cover beside its controls, full artwork inside viewport */
+/* a phone on its side: cover beside its controls, gallery viewer two-column, exact 16:9 cinema frame */
 @media (orientation: landscape) and (max-height: 540px) {
   .mx-page { max-width: 900px; }
   .mx-player { grid-template-columns: minmax(0, 40%) minmax(0, 1fr); align-items: center; column-gap: 28px; }
   .mx-cover { grid-row: 1 / span 5; width: min(100%, calc(100svh - 140px)); }
-  .mx-full { max-width: min(900px, calc(150svh)); }
-  .mx-cinema video { max-height: calc(100svh - 120px); }
+  .mx-dbar { padding: 8px var(--mx-pad) 4px; }
+  .mx-full { max-width: 900px; grid-template-columns: minmax(0, calc(100svh - 84px)) minmax(0, 1fr); align-items: center; column-gap: 28px; }
+  .mx-full img { max-height: calc(100svh - 84px); width: 100%; height: auto; aspect-ratio: auto; object-fit: contain; }
+  #mx-cinema .mx-dbar, .mx-cinema { max-width: min(900px, calc((100svh - 136px) * 16 / 9 + 2 * var(--mx-pad))); }
+  .mx-cinema { gap: 8px; }
+  .mx-cinema video { width: auto; max-width: 100%; height: auto; max-height: calc(100svh - 136px); margin: 0 auto; }
 }

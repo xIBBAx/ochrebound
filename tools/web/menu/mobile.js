@@ -155,7 +155,7 @@
     if ("IntersectionObserver" in window) {
       const io = new IntersectionObserver((entries) => {
         entries.forEach((en) => { if (en.isIntersecting) { loadThumb(en.target); io.unobserve(en.target); } });
-      }, { rootMargin: "24px 0px" });
+      }, { rootMargin: "0px 0px" });
       lazyThumbs.forEach((img) => io.observe(img));
     } else {
       lazyThumbs.forEach(loadThumb);
@@ -593,7 +593,7 @@
           <li class="mx-print"><div class="mx-print-frame">
             <img src="${art(p.still)}" width="640" height="360" alt="The title plate, ${p.title.toLowerCase()}" loading="lazy" draggable="false">
             <video muted loop playsinline preload="none" data-src="${p.src}" hidden></video></div>
-            <button type="button" class="mx-btn" data-print="play" aria-pressed="false">Play ${p.title}</button></li>`).join("")}
+            <button type="button" class="mx-btn" aria-pressed="false">${ICON.play.replace("<svg ", '<svg class="mx-print-ico" ')}<span>Play ${p.title}</span></button></li>`).join("")}
         </ul>
       </section>
       <section class="mx-section" aria-labelledby="mx-plates-h">
@@ -624,6 +624,12 @@
       const f = FILMS.find((x) => x.id === b.dataset.film);
       openFilm(b, { title: f.title, sub: f.sub, src: f.src, poster: filmArt(f.poster) });
     }));
+    const setPrintBtn = (btn, title, playing) => {
+      btn.setAttribute("aria-pressed", String(playing));
+      const ico = btn.querySelector("svg"), lbl = btn.querySelector("span");
+      if (ico) ico.outerHTML = (playing ? ICON.pause : ICON.play).replace("<svg ", '<svg class="mx-print-ico" ');
+      if (lbl) lbl.textContent = `${playing ? "Pause" : "Play"} ${title}`;
+    };
     v.querySelectorAll(".mx-print").forEach((li, i) => {
       const btn = li.querySelector("button"), vid = li.querySelector("video"), img = li.querySelector("img");
       btn.addEventListener("click", () => {
@@ -631,10 +637,9 @@
         if (on) {
           if (!vid.getAttribute("src")) { vid.poster = img.currentSrc || img.src; vid.src = vid.dataset.src; }
           vid.hidden = false; img.hidden = true;
-          vid.play().catch(() => { vid.hidden = true; img.hidden = false; btn.setAttribute("aria-pressed", "false"); btn.textContent = `Play ${PRINTS[i].title}`; });
+          vid.play().catch(() => { vid.hidden = true; img.hidden = false; setPrintBtn(btn, PRINTS[i].title, false); });
         } else { vid.pause(); }
-        btn.setAttribute("aria-pressed", String(on));
-        btn.textContent = `${on ? "Pause" : "Play"} ${PRINTS[i].title}`;
+        setPrintBtn(btn, PRINTS[i].title, on);
       });
     });
     v.querySelectorAll("[data-plate]").forEach((b) => b.addEventListener("click", () => {
@@ -678,7 +683,9 @@
       const vid = li.querySelector("video"), btn = li.querySelector("button");
       if (!vid.paused) vid.pause();
       btn.setAttribute("aria-pressed", "false");
-      btn.textContent = `Play ${PRINTS[i].title}`;
+      const ico = btn.querySelector("svg"), lbl = btn.querySelector("span");
+      if (ico) ico.outerHTML = ICON.play.replace("<svg ", '<svg class="mx-print-ico" ');
+      if (lbl) lbl.textContent = `Play ${PRINTS[i].title}`;
     });
   }
   function pauseAllSound() {

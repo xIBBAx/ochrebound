@@ -481,7 +481,7 @@
   .mx-top { max-width: 720px; margin: 0 auto; display: grid; grid-template-columns: minmax(0, 1fr); }
   /* Lockup echoing the desktop title: wordmark, hairline with rubric lozenge, letter-spaced small-caps line.
      In portrait it sits on clean paper above the plate so the giant's head and aqueduct stay unobstructed. */
-  .mx-lockup { padding: max(20px, calc(env(safe-area-inset-top) + 12px)) var(--mx-pad) 0; width: 100%; max-width: 312px; }
+  .mx-lockup { padding: max(20px, calc(env(safe-area-inset-top) + 12px)) var(--mx-pad) 0; width: 100%; max-width: clamp(288px, 80vw, 360px); }
   .mx-mark { display: block; width: 100%; aspect-ratio: 1100 / 96; margin: 0; background: var(--mx-ink);
              -webkit-mask: url(menu/wordmark.svg) left center / contain no-repeat; mask: url(menu/wordmark.svg) left center / contain no-repeat; }
   .mx-thread { display: flex; align-items: center; gap: 8px; margin: 8px 0 8px; width: 100%; }
@@ -507,7 +507,7 @@
   .mx-primary { min-height: 56px; background: var(--mx-accent); color: var(--mx-on-accent); }
   .mx-primary:active { background-color: var(--mx-accent); box-shadow: inset 0 0 0 100px rgba(18, 12, 9, .18); }
   .mx-meta { font-size: var(--mx-s); font-style: normal; font-variant-numeric: tabular-nums; letter-spacing: .02em; white-space: nowrap; }
-  .mx-note { margin-top: 16px; font-size: var(--mx-s); font-style: normal; color: var(--mx-soft); }
+  .mx-note { margin-top: 16px; font-size: var(--mx-s); font-style: normal; color: var(--mx-soft); text-wrap: balance; }
   .mx-fallback { margin-top: 12px; max-width: 26rem; overflow-wrap: anywhere; font-size: var(--mx-s); }
   .mx-url { color: var(--mx-accent); -webkit-user-select: all; user-select: all; }
   .mx-places { max-width: 720px; margin: 44px auto 0; padding: 0 var(--mx-pad); display: grid; gap: 8px; }
@@ -530,7 +530,7 @@
   .mx-foot { max-width: 720px; margin: 40px auto 0; padding: 0 var(--mx-pad) max(36px, calc(env(safe-area-inset-bottom) + 24px)); }
   .mx-foot::before { content: ""; display: block; height: 1px; margin-bottom: 20px; background: var(--mx-line); }
   /* Two-word light switch echoing the desktop Options leaves: active choice in rubric with the painted ink rule beneath. */
-  .mx-switch { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; min-height: 48px; padding: 4px 0;
+  .mx-switch { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 16px; min-height: 48px; padding: 4px 0;
                font-size: var(--mx-s); letter-spacing: .1em; text-transform: uppercase; text-align: left; color: var(--mx-soft); }
   .mx-switch-opt { position: relative; padding: 4px 0; transition: color 140ms var(--ease); }
   .mx-switch-opt::after { content: ""; position: absolute; left: 0; right: 0; bottom: -4px; height: 4px;
