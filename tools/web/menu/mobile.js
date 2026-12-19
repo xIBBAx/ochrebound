@@ -329,13 +329,15 @@
     '    <div class="mp-gallery" id="mp-gallery"></div>',
     '  </section>',
     '  <section class="mp-section">',
-    '    <h3 class="mp-h">Desktop Edition</h3>',
-    '    <p class="mp-p">The playable 2.5D exploration world runs in a desktop browser with keyboard or controller. Share this link to open Ochrebound on your computer.</p>',
+    '    <div class="mp-crest"><img data-lazy="menu/colossus-ridge.svg" class="mp-crest-ridge" alt="" aria-hidden="true"><img data-lazy="menu/seal-crest.svg" class="mp-crest-seal" alt="" aria-hidden="true"></div>',
+    '    <h3 class="mp-h" style="text-align:center">Desktop Edition</h3>',
+    '    <p class="mp-p" style="text-align:center">The playable 2.5D exploration world runs in a desktop browser with keyboard or controller. Share this link to open Ochrebound on your computer.</p>',
     '    <div style="display:flex;flex-wrap:wrap;gap:8px;justify-content:center">',
     '      <button class="mg-btn" type="button" id="mp-copy">Copy game link</button>',
     '      <a class="mg-btn" href="https://docs.ochrebound.ibrahimsultan.com/" target="_blank" rel="noopener">Field Guide</a>',
     '    </div>',
     '    <p class="mp-p" id="mp-status" style="text-align:center;color:var(--m-brass)" aria-live="polite"></p>',
+    '    <img data-lazy="menu/horizon-aqueduct.svg" class="mp-horizon" alt="" aria-hidden="true">',
     '  </section>',
     '</div>'
   ].join("");

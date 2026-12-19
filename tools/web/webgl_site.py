@@ -173,7 +173,7 @@ def check_font_coverage(html: str, fonts_dir: Path):
 # any word that would name the tools, the people or the dates behind the page is still in what ships.
 ESBUILD = Path("/mnt/d/ochrebound-tools/esbuild/node_modules/.bin/esbuild")
 SOURCE_ONLY = ("acrobat.js", "acrobat.json", "layers.json", "tricks.json", "runner.json", "tiers.js", "wordmark.png",
-               "postcard_mark.png", "runner.png", "runner_ready.png", "swift.png", "arches.png", "titan_haze.png")
+               "postcard_mark.png", "runner.png", "runner_ready.png", "swift.png", "arches.png", "arch-vector.svg", "titan_haze.png")
 TELLS = ("Gemini", "ChatGPT", "Nano Banana", "Claude", "Codex", "Antigravity", "Mixamo", "Blender", "owner", " Nov 2026",
          " Dec 2026", "Oct 2026", "tools/art", "tools/web", "ArtDirection", "D:\\", "/mnt/")
 
@@ -529,11 +529,12 @@ def main():
     check_runner_css(html, json.loads((here / "menu/runner.json").read_text()))
     check_font_coverage(html, here / "menu/fonts")
     for var, f in (("--run", "runner.png"), ("--ready", "runner_ready.png"), ("--swift", "swift.png"),
-                   ("--arches", "arches.png"), ("--titan", "titan_haze.png")):            # the loader's running scene (3 Dec 2026)
+                   ("--arches", "arch-vector.svg"), ("--titan", "titan_haze.png")):            # the loader's running scene (3 Dec 2026)
         decl = f'{var}: url("menu/{f}")'
         if decl not in html:
             raise SystemExit(f"the page no longer declares {decl} (Frame-0 inlining)")
-        html = html.replace(decl, f'{var}: url("data:image/png;base64,{base64.b64encode((here / "menu" / f).read_bytes()).decode()}")')
+        mime = "image/svg+xml" if f.endswith(".svg") else "image/png"
+        html = html.replace(decl, f'{var}: url("data:{mime};base64,{base64.b64encode((here / "menu" / f).read_bytes()).decode()}")')
     # The Options sheet can first open after the player has gone offline.
     if "--press-links:" in html:
         links = '--press-links: url("menu/presslinks.svg")'
@@ -564,11 +565,20 @@ def main():
     if a.private:
         html = html.replace('<meta charset="utf-8">', '<meta charset="utf-8">\n<meta name="robots" content="noindex, nofollow">', 1)
     html = seal(html)
-    for rel, loader in (("menu/mobile.css", "css"), ("menu/mobile.js", "js")):
+    for rel, loader in (("menu/mobile.css", "css"), ("menu/mobile.js", "js"), ("menu/ui-sfx.js", "js")):
         mf = out / rel
         if mf.is_file():
-            mf.write_text(minify(mf.read_text(encoding="utf-8"), loader), encoding="utf-8", newline="\n")
-    html = re.sub(r'(menu/mobile\.(?:css|js))\?v=[a-f0-9]+',
+            body = mf.read_text(encoding="utf-8")
+            if rel == "menu/ui-sfx.js":
+                ui_dir = out / "menu" / "ui-sfx"
+                if ui_dir.is_dir():
+                    urls = {
+                        p.stem: f"menu/ui-sfx/{p.name}?v={hashlib.sha256(p.read_bytes()).hexdigest()[:10]}"
+                        for p in sorted(ui_dir.glob("*.m4a"))
+                    }
+                    body = f"window.__ochreUiSfxUrls={json.dumps(urls, separators=(',', ':'))};\n" + body
+            mf.write_text(minify(body, loader), encoding="utf-8", newline="\n")
+    html = re.sub(r'(menu/(?:mobile\.(?:css|js)|ui-sfx\.js))\?v=[a-f0-9]+',
                   lambda m: f"{m.group(1)}?v={hashlib.sha256((out / m.group(1)).read_bytes()).hexdigest()[:10]}",
                   html)
     html = externalize(html, out)

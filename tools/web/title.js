@@ -363,6 +363,7 @@
   }
   document.addEventListener("visibilitychange", setContactLevel);
   function strike(name) {
+    if (window.ochreUiSfx && window.ochreUiSfx.handled) return;
     if (opt.master <= 0 || !effectsEnabled() || document.hidden) return;
     const hover = name === "brush";
     if (!touchedWood || !wood || (hover && wood.state !== "running")) return;

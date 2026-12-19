@@ -271,6 +271,11 @@ html[data-mobile][data-mg-theme="night"] .mg-stage-hit:before {
 .mp-plate.wide img { aspect-ratio: 16 / 9; }
 .mp-plate span { font: 400 16px/1.2 var(--serif); color: var(--m-ivory); }
 .mp-plate em { font: 400 16px/1.2 var(--serif); font-style: italic; color: rgba(244, 236, 221, .7); }
+.mp-crest { display: flex; flex-direction: column; align-items: center; gap: 6px; padding-top: 2px; }
+.mp-crest-ridge { width: min(210px, 60%); height: auto; opacity: .28; filter: invert(84%) sepia(26%) saturate(420%) hue-rotate(355deg); }
+.mp-crest-seal { width: 42px; height: 42px; object-fit: contain; filter: drop-shadow(0 3px 10px rgba(0, 0, 0, .45)); }
+.mp-horizon { display: block; width: 100%; height: auto; max-height: 52px; object-fit: contain; opacity: .18; margin-top: 4px; filter: invert(84%) sepia(24%) saturate(400%) hue-rotate(355deg); }
+html[data-mobile][data-mg-theme="night"] .mg-swift-a { filter: invert(90%) brightness(1.1); }
 
 /* Full-size Living Poster / Depth Inspector & Cinema Modal */
 .m-modal {

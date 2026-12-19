@@ -52,6 +52,7 @@
 <link rel="preload" as="font" type="font/woff2" href="menu/fonts/OchreboundDisplay-Italic.woff2" crossorigin>
 <link rel="preload" as="image" href="menu/folio-sketch.webp" media="(hover:hover)" fetchpriority="high">
 <script src="menu/tiers.js"></script>
+<script src="menu/ui-sfx.js" defer></script>
 <style>
   /* Original display cuts for the title. The existing books keep their own text faces. */
   @font-face { font-family: "Cormorant Garamond"; font-weight: 600; font-style: normal; font-display: block; src: url(menu/fonts/cormorant-600.woff2) format("woff2"); }
@@ -304,13 +305,13 @@
      terracotta streaming behind. One 2480 ms loop (four strides) times the arches, the vault and the dust together; she
      travels along the line with the download itself. Composited transform and opacity only: the scene keeps moving while the
      engine downloads and compiles, whatever the main thread is doing. */
-  :root { --arches: url("menu/arches.png"); --titan: url("menu/titan_haze.png"); }
+  :root { --arches: url("menu/arch-vector.svg"); --titan: url("menu/titan_haze.png"); }
   .run .track { position: absolute; left: -96px; bottom: 0; width: 230px; height: 18px; overflow: hidden; pointer-events: none;
                 -webkit-mask-image: linear-gradient(90deg, transparent, #000 24%, #000 76%, transparent); mask-image: linear-gradient(90deg, transparent, #000 24%, #000 76%, transparent); }
   .run .stones { position: absolute; left: 0; bottom: 1px; width: 460px; height: 2px; will-change: transform;
                  background: repeating-linear-gradient(90deg, rgba(80,48,14,.32) 0 8px, transparent 8px 12px); animation: stones 300ms linear infinite; }
   @keyframes stones { to { transform: translate3d(-24px, 0, 0); } }
-  .run .arch { position: absolute; left: 0; bottom: 2px; width: 26px; height: 14px; background: var(--arches) 0 0 / 26px 14px no-repeat;
+  .run .arch { position: absolute; left: 0; bottom: 2px; width: 38px; height: 14px; background: var(--arches) center bottom / contain no-repeat;
                opacity: 0; will-change: transform, opacity; animation: arches 2480ms linear infinite; }
   @keyframes arches { 0% { transform: translate3d(210px, 0, 0); opacity: 0; } 8% { opacity: .9; } 88% { opacity: .9; } 100% { transform: translate3d(12px, 0, 0); opacity: 0; } }
   .run .vault { position: relative; width: 62px; height: 56px; will-change: transform; animation: vault 2480ms infinite; }
@@ -473,9 +474,9 @@
   .mg-titan { left: -6%; bottom: 26%; width: 112%; height: auto; opacity: .9; z-index: 2; animation: mg-breathe 9s ease-in-out infinite;
               -webkit-mask-image: linear-gradient(180deg, #000 58%, transparent 98%); mask-image: linear-gradient(180deg, #000 58%, transparent 98%);
               transform: translate3d(calc(var(--px, 0) * -10px), calc(var(--py, 0) * -4px), 0); }
-  .mg-swifts { position: absolute; top: 8%; left: 0; width: 100%; height: 34%; pointer-events: none; z-index: 5; opacity: .78; color: var(--iron); }
-  .mg-swift-a { animation: mg-glide-a 16s linear infinite; }
-  .mg-swift-b { animation: mg-glide-b 22s linear -7s infinite; }
+  .mg-swifts { position: absolute; top: 8%; left: 0; width: 100%; height: 26%; pointer-events: none; z-index: 5; opacity: .78; color: var(--iron); }
+  .mg-swift-a { position: absolute; top: 4px; left: 0; width: 92px; height: auto; opacity: .72; animation: mg-glide-a 24s linear infinite; }
+  .mg-swift-b { display: none; }
   .mg-plate { position: absolute; left: -2%; right: -2%; bottom: -2%; height: 68%; display: block; z-index: 3;
               -webkit-mask-image: linear-gradient(180deg, transparent 0%, rgba(0, 0, 0, .72) 19%, #000 38%);
               mask-image: linear-gradient(180deg, transparent 0%, rgba(0, 0, 0, .72) 19%, #000 38%); }
@@ -542,10 +543,7 @@
           <img class="mg-clouds" draggable="false" data-src="menu/folio_clouds.e0c6e45249.webp" alt="" aria-hidden="true">
           <img class="mg-titan" draggable="false" data-src="menu/folio_titan.4e6b388b05.webp" alt="" aria-hidden="true">
           <div class="mg-glow" aria-hidden="true"></div>
-          <svg class="mg-swifts" viewBox="0 0 360 80" fill="currentColor" aria-hidden="true">
-            <path class="mg-swift-a" d="M8 22q5-4 10-.5 5-3.5 10 .5-6-1-10 3-4-4-10-3Z"/>
-            <path class="mg-swift-b" d="M18 32q4-3 8-.5 4-2.5 8 .5-5-.8-8 2.2-3-3-8-2.2Z"/>
-          </svg>
+          <div class="mg-swifts" aria-hidden="true"><img class="mg-swift-a" draggable="false" data-src="menu/swifts-vector.svg" alt=""></div>
           <a class="mg-plate" href="https://www.youtube.com/shorts/8ICOtczxOjc" target="_blank" rel="noopener" aria-label="Watch the 38 second trailer">
             <img id="mg-img" draggable="false" data-src="title.webp" alt="Ochrebound: the sunlit Old Quarter of the Ochre Basin" decoding="async">
             <span class="mg-seal" aria-hidden="true"><svg viewBox="0 0 12 12"><polygon points="2,1 11,6 2,11"/></svg></span>
@@ -1376,6 +1374,7 @@
   let opt = Object.assign({}, saved);
   const musicEnabled = () => opt.music_off !== 1 && opt.soundtrack !== 2;
   const effectsEnabled = () => opt.effects_off !== 1;
+  window.__ochreUiSfxState = () => ({ on: effectsEnabled(), vol: Math.max(0, Math.min(1, opt.master == null ? 1 : opt.master)) });
   // after the probe: a different graphics card puts the performance choices back to Auto (the stored set and the shown one)
   function settleGpu() {
     if (storedGpu && hw.gpu && storedGpu !== hw.gpu) {
@@ -1428,6 +1427,7 @@
     graphics: () => {},
     audio: () => {
       setContactLevel();
+      if (window.ochreUiSfx && window.ochreUiSfx.sync) window.ochreUiSfx.sync(250);
       const musicChanged = titleMusicEnabled !== musicEnabled();
       titleMusicEnabled = musicEnabled();
       if (musicChanged && !busy && !$("title").hidden && $("welcome").hidden) menuTheme(titleMusicEnabled, 250, 250);
@@ -2433,9 +2433,24 @@
     const next = items[i < 0 ? (back ? items.length - 1 : 0) : (i + (back ? -1 : 1) + items.length) % items.length];
     try { next.focus({ preventScroll: true }); } catch (e) { next.focus(); }
   }
+  let stingerLastTime = 0, stingerLastMoveAt = 0, stingerRetries = 0;
+  function clearStingerWatch() { clearInterval(stingerTimer); stingerTimer = 0; }
   function armStingerTimer() {
-    clearTimeout(stingerTimer);
-    stingerTimer = setTimeout(() => { if (stingerActive) finishStinger("timeout"); }, Math.max(9000, ((STINGER?.dur || 5) + 4) * 1000));
+    clearStingerWatch();
+    stingerLastTime = stingerVideo ? (stingerVideo.currentTime || 0) : 0;
+    stingerLastMoveAt = performance.now();
+    stingerTimer = setInterval(() => {
+      if (!stingerActive || stingerClosing || !stingerVideo) { clearStingerWatch(); return; }
+      const host = $("stinger");
+      if (document.hidden || host.classList.contains("await-sound")) { stingerLastMoveAt = performance.now(); return; }
+      const cur = stingerVideo.currentTime || 0;
+      if (cur > stingerLastTime + 0.02) { stingerLastTime = cur; stingerLastMoveAt = performance.now(); return; }
+      // Never kill the teaser after 9s wall-clock while buffering/recovering from jitter: only give up after 45s dead stall
+      if (performance.now() - stingerLastMoveAt > 45000) {
+        console.warn("Ochrebound: the arrival stinger stalled for 45s and timed out");
+        finishStinger("timeout");
+      }
+    }, 1000);
   }
   function unmuteStinger() {
     if (!stingerActive || stingerClosing || !stingerVideo || !musicEnabled() || opt.master <= 0) return;
@@ -2462,8 +2477,11 @@
     const host = $("stinger"), video = stingerVideo;
     host.classList.remove("await-sound");
     const ms = cinemaFade(reason === "ended" ? 550 : 220);
-    clearTimeout(stingerTimer); stingerTimer = 0;
-    try { INTRO.markSeen(); } catch (e) { console.warn("Ochrebound: the arrival record was not kept: " + e); }
+    clearStingerWatch();
+    // Never burn the 14-day fresh-visitor cooldown on a network error or dead stall
+    if (reason === "ended" || reason === "skip" || reason === "backdrop") {
+      try { INTRO.markSeen(); } catch (e) { console.warn("Ochrebound: the arrival record was not kept: " + e); }
+    }
     if (reason !== "ended") INTRO.softenClip(video, 220);
     if (stingerGesture) restoreCinemaMenu(reason === "ended" ? 1050 : 220);
     mark("stinger-fade");
@@ -2484,7 +2502,7 @@
   function startArrivalStinger(done) {
     if (!STINGER || stingerActive || filmActive() || busy || leaving) return false;
     stingerOnDone = typeof done === "function" ? done : null;
-    stingerActive = true; stingerMuted = false; stingerGesture = false;
+    stingerActive = true; stingerMuted = false; stingerGesture = false; stingerRetries = 0;
     const host = $("stinger");
     host.textContent = "";
     host.inert = false;
@@ -2501,7 +2519,36 @@
     sound.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 9.5h3.2L12 5.8v12.4l-4.8-3.7H4zM15.4 9.2a4.2 4.2 0 010 5.6M18.1 6.6a7.8 7.8 0 010 10.8"/></svg><span>Sound On</span>';
     ui.append(skip, sound); host.append(video, ui);
     video.addEventListener("ended", () => finishStinger("ended"));
-    video.addEventListener("error", () => { if (stingerActive) { console.warn("Ochrebound: the arrival stinger failed to play"); finishStinger("error"); } });
+    video.addEventListener("waiting", () => { if (stingerActive && !stingerClosing) stingerLastMoveAt = performance.now(); });
+    video.addEventListener("progress", () => { if (stingerActive && !stingerClosing) stingerLastMoveAt = performance.now(); });
+    video.addEventListener("canplay", () => {
+      if (stingerActive && !stingerClosing && !host.classList.contains("await-sound") && video.paused && !video.ended) {
+        video.play().catch(() => {});
+      }
+    });
+    video.addEventListener("error", () => {
+      if (!stingerActive || stingerClosing) return;
+      if (stingerRetries < 2) {
+        stingerRetries++;
+        const savedAt = video.currentTime || 0;
+        const sep = STINGER.src.includes("?") ? "&" : "?";
+        setTimeout(() => {
+          if (!stingerActive || stingerClosing || stingerVideo !== video) return;
+          video.src = STINGER.src + sep + "r=" + stingerRetries;
+          video.load();
+          video.addEventListener("loadedmetadata", () => {
+            if (savedAt > 0.1 && savedAt < (STINGER.dur || 5) - 0.5) {
+              try { video.currentTime = savedAt; } catch (e) { /* start cleanly */ }
+            }
+          }, { once: true });
+          armStingerTimer();
+          if (!host.classList.contains("await-sound")) video.play().catch(() => {});
+        }, 450 * stingerRetries);
+        return;
+      }
+      console.warn("Ochrebound: the arrival stinger failed to play");
+      finishStinger("error");
+    });
     skip.addEventListener("click", (e) => { e.stopPropagation(); stingerGesture = true; finishStinger("skip"); });
     sound.addEventListener("click", (e) => { e.stopPropagation(); unmuteStinger(); });
     host.addEventListener("click", (e) => {
@@ -2521,7 +2568,7 @@
     try { host.focus({ preventScroll: true }); } catch (e) { /* focus is optional */ }
     mark("stinger-start");
     const awaitGestureForSound = () => {
-      clearTimeout(stingerTimer); stingerTimer = 0;
+      clearStingerWatch();
       stopCinemaWait?.(); stopCinemaWait = null;
       video.pause();
       video.muted = true; stingerMuted = true;
@@ -2650,7 +2697,20 @@
       mark("film-play");
     }, {once: true});
     video.addEventListener("ended", () => { if (vid === video) closeFilm("ended"); }, {once: true});
-    video.addEventListener("error", () => { if (vid === video && filmWanted()) closeFilm("error"); }, {once: true});
+    video.addEventListener("error", () => {
+      if (vid !== video || !filmWanted()) return;
+      // Recover seamlessly mid-film via direct MP4 range stream instead of aborting to menu on one jitter
+      if (filmFeed && !filmFeed.fellBack) {
+        filmFeed.fallback(video.currentTime || 0);
+        return;
+      }
+      closeFilm("error");
+    });
+    video.addEventListener("canplay", () => {
+      if (vid === video && filmWanted() && !filmAwaitingSound && video.paused && !video.ended) {
+        video.play().catch(() => {});
+      }
+    });
     $("film-close").focus({preventScroll: true});
     if (FILM.dur === 62) filmFrames = INTRO.watchFrames(video, onFilmFrame);
     try { filmFeed = feedFilm(video); }
@@ -2751,20 +2811,31 @@
   // A host without ranges answers 200 once and the whole file is appended. A browser without MSE plays the MP4 directly.
   function feedFilm(video) {
     let stop = false, fellBack = false, objectUrl = "";
-    const fallbackDirect = () => {
+    const fallbackDirect = (resumeAt = 0) => {
       if (vid !== video || !filmWanted() || fellBack) return;
+      const savedAt = resumeAt > 0.25 ? resumeAt : (video.currentTime || 0);
       stop = fellBack = true;
-      video.preload = "auto"; video.src = FILM.src;
+      if (objectUrl) { try { URL.revokeObjectURL(objectUrl); } catch (e) { /* ignore */ } objectUrl = ""; }
+      video.preload = "auto";
+      video.src = FILM.src;
+      if (savedAt > 0.25 && savedAt < (FILM.dur || 62) - 0.5) {
+        video.addEventListener("loadedmetadata", () => {
+          if (vid === video && filmWanted()) {
+            try { video.currentTime = savedAt; } catch (e) { /* resume cleanly */ }
+          }
+        }, { once: true });
+      }
       playOpening(video).catch((e) => filmPlayError(video, e));
     };
     const feed = {
       stop() { stop = true; if (objectUrl) URL.revokeObjectURL(objectUrl); },
+      fallback(at) { fallbackDirect(at); },
       get fellBack() { return fellBack; }
     };
     const ok = FILM.v && window.MediaSource && MediaSource.isTypeSupported(FILM.vtype) && MediaSource.isTypeSupported(FILM.atype);
     if (!ok) {
       console.info("Ochrebound: no Media Source Extensions here; the browser streams the film itself");
-      fallbackDirect();
+      fallbackDirect(0);
       return feed;
     }
     const ms = new MediaSource();
@@ -2783,15 +2854,27 @@
       try { sb.appendBuffer(buf); } catch (e) { clear(); rej(e); }
     });
     const ahead = (sb) => (sb.buffered.length ? sb.buffered.end(sb.buffered.length - 1) : 0) - video.currentTime;
+    const fetchRange = async (url, off, end) => {
+      const delays = [350, 800, 1600, 2800];
+      let lastErr;
+      for (let attempt = 0; attempt <= delays.length && !stop; attempt++) {
+        try {
+          const r = await fetch(url, { headers: { Range: "bytes=" + off + "-" + end } });
+          const buf = await r.arrayBuffer();
+          if (r.status === 200 || r.status === 206) return { status: r.status, buf };
+          lastErr = new Error(url + " answered HTTP " + r.status);
+        } catch (e) { lastErr = e; }
+        if (attempt < delays.length && !stop) await new Promise((r) => setTimeout(r, delays[attempt]));
+      }
+      throw lastErr || new Error("range fetch failed");
+    };
     const pump = async (sb, url, size) => {
       for (let off = 0; off < size && !stop;) {
         while (!stop && ahead(sb) > 14) await new Promise((r) => setTimeout(r, 250));   // ~14 s ahead, as the browser would
         if (stop) return;
         const end = Math.min(size, off + (1 << 20)) - 1;
-        const r = await fetch(url, { headers: { Range: "bytes=" + off + "-" + end } });
-        const buf = await r.arrayBuffer();                              // read to its end: a request is never left half-read
-        if (r.status === 200) { if (!stop) await append(sb, buf); return; }   // a host without ranges sent the whole file
-        if (r.status !== 206) throw new Error(url + " answered HTTP " + r.status);
+        const { status, buf } = await fetchRange(url, off, end);
+        if (status === 200) { if (!stop) await append(sb, buf); return; }   // a host without ranges sent the whole file
         if (stop) return;
         await append(sb, buf); off = end + 1;
       }
@@ -2806,11 +2889,11 @@
           .then(() => { if (!stop && ms.readyState === "open") ms.endOfStream(); })
           .catch((e) => {
             if (stop || vid !== video || !filmWanted()) return;
-            if (video.currentTime < 0.25) fallbackDirect();
-            else filmPlayError(video, e);
+            // Always fall back seamlessly from the current timestamp rather than dropping straight to the menu
+            fallbackDirect(video.currentTime || 0);
           });
       } catch (e) {
-        if (!stop) fallbackDirect();
+        if (!stop) fallbackDirect(video.currentTime || 0);
       }
     }, { once: true });
     return feed;
@@ -3256,6 +3339,7 @@
   function cancelListen(msg) {
     if (listeningRow < 0) return;
     listeningRow = -1;
+    if (msg && window.ochreUiSfx && window.ochreUiSfx.play) window.ochreUiSfx.play("back");
     if (msg) setListenNote(msg, 2200);
     refreshLedger(false);
   }
@@ -3445,12 +3529,22 @@
   function change(d) {
     const r = rows[rsel];
     if (!r || !r[3]) return;
+    const prev = r[2] ? r[2]() : "";
     r[3](d); preview(); refreshLedger();
+    const next = r[2] ? r[2]() : "";
+    if (window.ochreUiSfx && window.ochreUiSfx.play) {
+      if ((prev === "On" || prev === "Off") && (next === "On" || next === "Off") && prev !== next) {
+        window.ochreUiSfx.play(next === "On" ? "toggle_on" : "toggle_off");
+      } else {
+        window.ochreUiSfx.play("step");
+      }
+    }
     strike("brush");
   }
   function act(k) {
     cancelListen();
     setListenNote("", 0);
+    if (window.ochreUiSfx && window.ochreUiSfx.play) window.ochreUiSfx.play(k === 0 ? "save" : k === 1 ? "back" : "click");
     if (k === 0) { saveOpt(); if (asking || playFilmAfterSave) { asking = false; return closeLedger(true); } }
     else if (k === 1) { discardOpt(); if (asking) { asking = false; return closeLedger(true); } }
     else {
@@ -3464,6 +3558,7 @@
   function openLedger() {
     ensureProbe();
     cancelListen(); setListenNote("", 0);
+    if (window.ochreUiSfx && window.ochreUiSfx.play) window.ochreUiSfx.play("open");
     pane.intent = 2;
     page = "ledger"; const L = $("ledger"); L.hidden = false; leaf = 0; asking = false; zone = "rows"; rows = leafRows(); enterBody(); refreshLedger(true);
     drift($("words"), false); drift($("foot-l"), false);
@@ -3476,7 +3571,8 @@
   }
   function closeLedger(force) {
     cancelListen(); setListenNote("", 0);
-    if (!force && dirty()) { asking = true; zone = "foot"; fsel = 0; syncFocus(); return; }   // ask once: Save and close, Discard, Keep editing
+    if (!force && dirty()) { asking = true; zone = "foot"; fsel = 0; syncFocus(); if (window.ochreUiSfx && window.ochreUiSfx.play) window.ochreUiSfx.play("focus"); return; }   // ask once: Save and close, Discard, Keep editing
+    if (window.ochreUiSfx && window.ochreUiSfx.play) window.ochreUiSfx.play("back");
     const L = $("ledger"); drift(L, false); page = "title"; pane.intent = 0; touchTitle();
     setTimeout(() => { if (page !== "ledger" && L.classList.contains("gone")) L.hidden = true; }, 320);
     setTimeout(() => { if (page === "title" && $("welcome").hidden && !busy) { drift($("words"), true); drift($("foot-l"), true); } }, 120);
@@ -3506,6 +3602,7 @@
   function setLeaf(n, keyed) {
     if (asking) return;
     cancelListen(); setListenNote("", 0); leaf = (n + 3) % 3; zone = "tabs"; rsel = -1;
+    if (window.ochreUiSfx && window.ochreUiSfx.play) window.ochreUiSfx.play("tab");
     const host = $("rows"); host.classList.add("gone"); refreshLedger(true); requestAnimationFrame(() => host.classList.remove("gone"));
     if (keyed) syncFocus();
   }
@@ -3515,7 +3612,7 @@
     if (e.isComposing || e.repeat) { e.preventDefault(); e.stopImmediatePropagation(); return; }
     e.preventDefault(); e.stopImmediatePropagation();
     const code = e.code || "";
-    if (code === "Escape" || e.key === "Escape") { cancelListen("Kept previous key."); return; }
+    if (code === "Escape" || e.key === "Escape") { if (window.ochreUiSfx && window.ochreUiSfx.play) window.ochreUiSfx.play("back"); cancelListen("Kept previous key."); return; }
     if (OS_STICKY_CODES.has(code)) {
       setListenNote("The system uses that key. Choose another.", 4500);
       markRows(); return;
@@ -3550,6 +3647,7 @@
       preview();
     }
     listeningRow = -1;
+    if (window.ochreUiSfx && window.ochreUiSfx.play) window.ochreUiSfx.play("save");
     const keyLabel = formatKeyPath(path);
     setListenNote(swappedLabel
       ? `${slot.label} set to ${keyLabel}  ·  swapped with ${swappedLabel}.`
