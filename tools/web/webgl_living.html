@@ -421,31 +421,40 @@
   /* the game: full window from 16:9 to 21:9; a narrower or wider window (or an embedding frame) gets clean bars */
   #game { z-index: 1; display: grid; place-items: center; background: var(--night); }
   #game canvas { width: min(100vw, calc(100dvh * 21 / 9)); height: min(100dvh, calc(100vw * 9 / 16)); background: var(--night); }
-  /* ---- the phone edition (touch-only phones and tablets; 19 Dec 2026): one open page, never a card. The painting and the
-     wordmark first, one sentence, the trailer, the desktop link; the rest below at its own pace. Desktop removes it. ---- */
+  /* ---- the phone edition (touch-only phones and tablets; 19 Dec 2026): one open page, never a card. The painting dissolves
+     into the laid-paper sheet; the lockup echoes the desktop title; the premise leads at 30 px. Desktop removes it. ---- */
   #mobile-gate { display: none; }
   html[data-mobile] #f0, html[data-mobile] #title, html[data-mobile] #game, html[data-mobile] #gold,
   html[data-mobile] #pause, html[data-mobile] #film, html[data-mobile] #stinger, html[data-mobile] #ledger,
   html[data-mobile] #welcome { display: none !important; }
-  /* Roles, not decoration: paper is the ground, ink the text, soft ink the quieter text, the rubric the one action colour.
-     After curfew the ground is the night plate's indigo and the action takes the lamps' gold. Contrast (WCAG): ink on paper
-     14.9:1, soft ink 8.4:1, paper on rubric 6.2:1; night: paper on indigo 15.6:1, soft 10.6:1, ink on gold 10.9:1. */
+  /* Roles, not decoration: paper is the ground, ink the text, soft ink the quieter text, tint the quiet tonal fill,
+     the rubric the one action colour. After curfew the ground is the night plate's indigo and the action takes the lamps'
+     gold. Contrast (WCAG): ink on paper 14.9:1, soft ink 8.4:1, paper on rubric 6.2:1; night: paper on indigo 15.6:1,
+     soft 10.6:1, ink on gold 10.9:1. */
   html[data-mobile] {
     --mx-paper: #f3e9dc; --mx-ink: #2a1b12; --mx-soft: #583f30; --mx-accent: #9a3b22; --mx-on-accent: #f3e9dc;
-    --mx-line: rgba(42, 27, 18, .3); --mx-press: rgba(154, 59, 34, .14); --mx-focus: #9a3b22; --mx-plate: #e6cda2;
+    --mx-tint: rgba(42, 27, 18, .058); --mx-tint-active: rgba(154, 59, 34, .14);
+    --mx-line: rgba(42, 27, 18, .22); --mx-thread: rgba(154, 59, 34, .34); --mx-press: rgba(154, 59, 34, .14);
+    --mx-focus: #9a3b22; --mx-plate: #e6cda2; --mx-wash-rgb: 243, 233, 220;
     --mx-s: 1rem; --mx-m: 1.125rem; --mx-l: 1.375rem; --mx-xl: 1.875rem;
     --mx-pad: max(24px, env(safe-area-inset-left), env(safe-area-inset-right));
     color-scheme: light;
   }
   html[data-mobile][data-mx-light="night"] {
     --mx-paper: #101522; --mx-ink: #f3e9dc; --mx-soft: #cdbfa9; --mx-accent: #f3c77a; --mx-on-accent: #2a1b12;
-    --mx-line: rgba(243, 233, 220, .34); --mx-press: rgba(243, 199, 122, .16); --mx-focus: #f3c77a; --mx-plate: #1b2235;
+    --mx-tint: rgba(243, 233, 220, .072); --mx-tint-active: rgba(243, 199, 122, .16);
+    --mx-line: rgba(243, 233, 220, .24); --mx-thread: rgba(243, 199, 122, .38); --mx-press: rgba(243, 199, 122, .16);
+    --mx-focus: #f3c77a; --mx-plate: #1b2235; --mx-wash-rgb: 16, 21, 34;
     color-scheme: dark;
   }
   /* one normal page scroll: the desktop's fixed, unselectable stage does not apply to the phone page */
   html[data-mobile] { height: auto; min-height: 100%; overflow-x: hidden; overflow-y: auto; overscroll-behavior: auto; background: var(--mx-paper); }
-  html[data-mobile] body { height: auto; min-height: 100%; overflow: visible; overscroll-behavior: auto; background: var(--mx-paper);
+  html[data-mobile] body { height: auto; min-height: 100%; overflow: visible; overscroll-behavior: auto; background-color: var(--mx-paper);
     color: var(--mx-ink); -webkit-user-select: text; user-select: text; -webkit-touch-callout: default; }
+  /* Seamless laid-paper sheet in day mode only: fixed viewport cover avoids any tile seam on wide/landscape screens. */
+  html[data-mobile]:not([data-mx-light="night"]) body::before { content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none;
+    background: url(menu/laid-paper.webp) center / cover no-repeat; opacity: .36; }
+  @keyframes mx-fade { from { opacity: 0; } to { opacity: 1; } }
   .vh { position: absolute !important; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
   .leaf { z-index: 8; }
   .leaf section { background: var(--paper) url(menu/laid-paper.webp) center / cover; width: min(88vw, 38em); padding: min(6vw, 6vh); }
@@ -464,71 +473,114 @@
       calc(100% - var(--cut)) 100%, var(--cut) 100%, 0 calc(100% - var(--cut)), 0 var(--cut)); }
   #teach.on { opacity: 1; }
   #teach.top { bottom: auto; top: 2vh; font-size: var(--label); font-style: italic; }
-  html[data-mobile] #mobile-gate { display: block; font-size: var(--mx-m); line-height: 1.4; color: var(--mx-ink); }
+  html[data-mobile] #mobile-gate { display: block; font-size: var(--mx-m); line-height: 1.42; color: var(--mx-ink); }
   html[data-mobile] #mobile-gate :is(a, button) { -webkit-tap-highlight-color: var(--mx-press); touch-action: manipulation; }
   html[data-mobile] #mobile-gate button { -webkit-user-select: none; user-select: none; }
   html[data-mobile] #mobile-gate :is(a, button, [tabindex]):focus-visible { outline: 2px solid var(--mx-focus); outline-offset: 3px; }
+  .mx-view:not([hidden]) { animation: mx-fade 180ms var(--ease) both; }
   .mx-top { max-width: 720px; margin: 0 auto; }
-  .mx-hero { position: relative; margin: 0; }
-  .mx-plate { display: block; width: 100%; height: auto; aspect-ratio: 960 / 843; max-height: 64svh; object-fit: cover; object-position: 62% 0;
-              background: var(--mx-plate); }
-  .mx-mark { position: absolute; top: max(20px, calc(env(safe-area-inset-top) + 12px)); left: var(--mx-pad); width: min(62%, 300px);
-             aspect-ratio: 1100 / 96; margin: 0; background: var(--mx-ink);
+  .mx-hero { position: relative; margin: 0; overflow: hidden; }
+  .mx-hero::before { content: ""; position: absolute; inset: 0; pointer-events: none; z-index: 1;
+    background:
+      radial-gradient(ellipse 92% 42% at 22% 8%, rgba(var(--mx-wash-rgb), .82) 0%, rgba(var(--mx-wash-rgb), .48) 48%, rgba(var(--mx-wash-rgb), 0) 86%),
+      linear-gradient(to bottom, rgba(var(--mx-wash-rgb), .42) 0%, rgba(var(--mx-wash-rgb), 0) 34%); }
+  .mx-plate { display: block; width: 100%; height: auto; aspect-ratio: 960 / 843; max-height: 62svh; object-fit: cover; object-position: 62% 0;
+              background: var(--mx-plate); transition: opacity 180ms var(--ease);
+              -webkit-mask-image: linear-gradient(to bottom, #000 0%, #000 66%, rgba(0, 0, 0, .82) 79%, rgba(0, 0, 0, .34) 91%, transparent 100%);
+              mask-image: linear-gradient(to bottom, #000 0%, #000 66%, rgba(0, 0, 0, .82) 79%, rgba(0, 0, 0, .34) 91%, transparent 100%); }
+  /* Lockup echoing the desktop title: wordmark, hairline with rubric lozenge, letter-spaced small-caps line. */
+  .mx-lockup { position: absolute; top: max(18px, calc(env(safe-area-inset-top) + 10px)); left: var(--mx-pad); right: var(--mx-pad);
+               max-width: 264px; z-index: 2; pointer-events: none; }
+  .mx-mark { display: block; width: 100%; aspect-ratio: 1100 / 96; margin: 0; background: var(--mx-ink);
              -webkit-mask: url(menu/wordmark.svg) left center / contain no-repeat; mask: url(menu/wordmark.svg) left center / contain no-repeat; }
-  .mx-intro { padding: 22px var(--mx-pad) 0; }
-  .mx-lead { font-size: var(--mx-l); line-height: 1.3; max-width: 22em; margin-bottom: 20px; }
-  .mx-actions { display: grid; gap: 12px; max-width: 26rem; }
-  .mx-btn { display: flex; align-items: center; justify-content: center; gap: .6em; width: 100%; min-height: 52px; padding: 8px 16px;
-            border-radius: 2px; font-size: var(--mx-m); line-height: 1.2; color: var(--mx-ink); text-align: center;
-            box-shadow: inset 0 0 0 1px var(--mx-line); transition: background-color 120ms var(--ease), box-shadow 120ms var(--ease); }
-  .mx-btn::before { width: 1.2em; height: 1.2em; }
+  .mx-thread { display: flex; align-items: center; gap: 7px; margin: 8px 0 6px; width: 100%; }
+  .mx-thread::before, .mx-thread::after { content: ""; height: 1px; flex: 1; background: var(--mx-thread); }
+  .mx-thread i { width: 5px; height: 5px; flex: none; background: var(--mx-accent); transform: rotate(45deg); }
+  .mx-kicker { font-size: var(--mx-s); line-height: 1.15; letter-spacing: .13em; text-transform: uppercase; color: var(--mx-ink); }
+  .mx-intro { padding: 8px var(--mx-pad) 0; position: relative; z-index: 2; }
+  .mx-lead { font-size: var(--mx-xl); line-height: 1.18; letter-spacing: -.005em; max-width: 16em; margin-bottom: 22px; text-wrap: balance; }
+  .mx-actions { display: grid; gap: 10px; max-width: 26rem; }
+  .mx-btn { display: flex; align-items: center; flex-wrap: nowrap; column-gap: .65em;
+            width: 100%; min-height: 52px; padding: 10px 18px; border-radius: 2px;
+            font-size: var(--mx-m); line-height: 1.2; color: var(--mx-ink); text-align: left;
+            background: var(--mx-tint); transition: background-color 140ms var(--ease); }
+  .mx-btn::before { width: 1.15em; height: 1.15em; flex: none; }
   .mx-btn:active { background-color: var(--mx-press); }
-  .mx-primary { min-height: 60px; background: var(--mx-accent); color: var(--mx-on-accent); box-shadow: none; }
+  .mx-btn-solo { justify-content: center; gap: .55em; }
+  .mx-btn-pair { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 2px .65em; flex: 1; min-width: 0; }
+  .mx-primary { min-height: 58px; background: var(--mx-accent); color: var(--mx-on-accent); }
   .mx-primary:active { background-color: var(--mx-accent); box-shadow: inset 0 0 0 100px rgba(18, 12, 9, .18); }
-  .mx-stack { display: grid; justify-items: start; text-align: left; }
-  .mx-meta { font-size: var(--mx-s); }
-  .mx-note { margin-top: 16px; font-size: var(--mx-s); color: var(--mx-soft); }
-  .mx-fallback { margin-top: 14px; max-width: 26rem; overflow-wrap: anywhere; }
+  .mx-meta { font-size: var(--mx-s); font-style: italic; white-space: nowrap; }
+  .mx-note { margin-top: 16px; font-size: var(--mx-s); font-style: italic; color: var(--mx-soft); }
+  .mx-fallback { margin-top: 14px; max-width: 26rem; overflow-wrap: anywhere; font-size: var(--mx-s); }
   .mx-url { color: var(--mx-accent); -webkit-user-select: all; user-select: all; }
-  .mx-places { max-width: 720px; margin: 32px auto 0; padding: 22px var(--mx-pad) 0; display: grid; gap: 4px; }
-  .mx-places::before { content: ""; height: 1px; margin-bottom: 6px; background: var(--mx-line); }   /* the page's one rule */
-  .mx-place { display: grid; grid-template-columns: auto 1fr; align-items: start; column-gap: 14px; padding: 12px 0; color: inherit; }
-  .mx-place::before { width: 1.6em; height: 1.6em; color: var(--mx-accent); }
-  .mx-place-name { display: block; font-size: var(--mx-l); line-height: 1.25; text-decoration: underline; text-decoration-thickness: 1px;
-                   text-underline-offset: .22em; text-decoration-color: var(--mx-line); }
-  .mx-place-desc { display: block; color: var(--mx-soft); }
-  .mx-place:active .mx-place-name { text-decoration-color: currentColor; }
-  .mx-section { max-width: 720px; margin: 36px auto 0; padding: 0 var(--mx-pad); }
+  .mx-places { max-width: 720px; margin: 38px auto 0; padding: 24px var(--mx-pad) 0; display: grid; gap: 6px; }
+  .mx-places::before { content: ""; height: 1px; margin-bottom: 12px; background: var(--mx-line); }
+  .mx-place { display: grid; grid-template-columns: 76px minmax(0, 1fr) 16px; align-items: center; column-gap: 16px;
+              padding: 10px 8px; margin: 0 -8px; border-radius: 2px; color: inherit; transition: background-color 140ms var(--ease); }
+  .mx-place-thumb { display: block; width: 76px; height: 54px; object-fit: cover; border-radius: 2px; background: var(--mx-plate); justify-self: center; }
+  .mx-place-thumb--sq { width: 70px; height: 70px; }
+  .mx-place-body { display: grid; gap: 2px; }
+  .mx-place-name { display: block; font-size: var(--mx-l); line-height: 1.2; color: var(--mx-ink); }
+  .mx-place-desc { display: block; font-size: var(--mx-s); line-height: 1.3; color: var(--mx-soft); }
+  .mx-place-chev { width: 16px; height: 16px; color: var(--mx-accent); opacity: .78; }
+  .mx-place:active { background-color: var(--mx-tint-active); }
+  .mx-place:active .mx-place-name { color: var(--mx-accent); }
+  .mx-section { max-width: 720px; margin: 40px auto 0; padding: 0 var(--mx-pad); }
   .mx-section p { max-width: 34em; margin-bottom: 12px; }
-  .mx-h2 { font-size: var(--mx-l); font-weight: 400; line-height: 1.25; margin-bottom: 10px; }
-  .mx-share { max-width: 26rem; margin-top: 6px; }
-  .mx-foot { max-width: 720px; margin: 36px auto 0; padding: 0 var(--mx-pad) max(36px, calc(env(safe-area-inset-bottom) + 24px)); }
-  .mx-switch { display: flex; align-items: center; justify-content: space-between; gap: 16px; width: 100%; max-width: 26rem; min-height: 52px;
-               padding: 8px 16px; border-radius: 2px; font-size: var(--mx-m); text-align: left; box-shadow: inset 0 0 0 1px var(--mx-line); }
-  .mx-switch:active { background-color: var(--mx-press); }
-  .mx-switch-state { flex: none; color: var(--mx-accent); }
+  .mx-h2 { font-size: var(--mx-l); font-weight: 400; line-height: 1.22; margin-bottom: 12px; letter-spacing: .01em; }
+  .mx-share { max-width: 26rem; margin-top: 8px; }
+  .mx-foot { max-width: 720px; margin: 40px auto 0; padding: 24px var(--mx-pad) max(36px, calc(env(safe-area-inset-bottom) + 24px)); }
+  .mx-foot::before { content: ""; display: block; height: 1px; margin-bottom: 18px; background: var(--mx-line); }
+  /* Two-word light switch echoing the desktop Options leaves: active choice in rubric with the painted ink rule beneath. */
+  .mx-switch { display: inline-flex; align-items: center; gap: 14px; min-height: 48px; padding: 4px 0;
+               font-size: var(--mx-s); letter-spacing: .1em; text-transform: uppercase; text-align: left; color: var(--mx-soft); }
+  .mx-switch-opt { position: relative; padding: 4px 0; transition: color 140ms var(--ease); }
+  .mx-switch-opt::after { content: ""; position: absolute; left: 0; right: 0; bottom: -3px; height: 5px;
+    background-color: var(--mx-accent); -webkit-mask: var(--rule) center / 100% 100% no-repeat; mask: var(--rule) center / 100% 100% no-repeat;
+    opacity: 0; transition: opacity 160ms var(--ease); }
+  .mx-switch-sep { width: 4px; height: 4px; flex: none; transform: rotate(45deg); background: var(--mx-line); }
+  .mx-switch[aria-checked="false"] [data-opt="day"],
+  .mx-switch[aria-checked="true"] [data-opt="night"] { color: var(--mx-accent); }
+  .mx-switch[aria-checked="false"] [data-opt="day"]::after,
+  .mx-switch[aria-checked="true"] [data-opt="night"]::after { opacity: 1; }
+  .mx-switch:active { background-color: transparent; }
   /* the resources are the presshouse marks alone: each a 48 px target, named for assistive technology */
-  .mx-links { list-style: none; display: flex; gap: 8px; margin: 20px 0 8px -12px; }
-  .mx-links a { display: grid; place-items: center; width: 48px; height: 48px; border-radius: 2px; color: var(--mx-ink); }
-  .mx-links a::before { width: 26px; height: 26px; }
+  .mx-links { list-style: none; display: flex; gap: 8px; margin: 16px 0 8px -12px; }
+  .mx-links a { display: grid; place-items: center; width: 48px; height: 48px; border-radius: 2px; color: var(--mx-ink); transition: background-color 140ms var(--ease), color 140ms var(--ease); }
+  .mx-links a::before { width: 24px; height: 24px; }
   .mx-links a:active { background-color: var(--mx-press); color: var(--mx-accent); }
-  .mx-credit { color: var(--mx-soft); font-size: var(--mx-s); }
+  .mx-credit { color: var(--mx-soft); font-size: var(--mx-s); font-style: italic; }
   html[data-mobile][data-mx-route] #mx-basin { display: none; }      /* a deep link to a companion page never flashes the Basin */
-  @media (forced-colors: active) { .mx-mark { forced-color-adjust: none; background: CanvasText; } .mx-place::before, .mx-links a::before { forced-color-adjust: none; background: LinkText; } }
-  @media (prefers-reduced-motion: reduce) { .mx-btn, .mx-switch { transition: none; } }
-  /* a short screen held upright (320 x 470 and the like): the painting gives up height so both actions are on the first screen */
-  @media (orientation: portrait) and (max-height: 600px) {
-    .mx-plate { max-height: max(160px, calc(100svh - 290px)); }
-    .mx-intro { padding-top: 16px; }
-    .mx-lead { margin-bottom: 14px; }
-    .mx-actions { gap: 10px; }
+  @media (forced-colors: active) { .mx-mark { forced-color-adjust: none; background: CanvasText; } .mx-links a::before { forced-color-adjust: none; background: LinkText; } }
+  @media (prefers-reduced-motion: reduce) {
+    .mx-view:not([hidden]), .mx-plate, .mx-btn, .mx-place, .mx-switch-opt, .mx-switch-opt::after, .mx-links a { animation: none; transition: none; }
   }
-  /* a phone on its side: the painting holds the left half at full height, the first decision the right */
+  @media (max-width: 359px) {
+    .mx-btn { padding: 10px 14px; column-gap: .5em; font-size: var(--mx-s); }
+    .mx-meta { font-size: var(--mx-s); }
+  }
+  /* a short screen held upright (320 x 470 and the like): the painting gives up height so both actions stay on the first screen */
+  @media (orientation: portrait) and (max-height: 600px) {
+    .mx-plate { max-height: max(168px, calc(100svh - 300px)); }
+    .mx-lockup { max-width: 212px; top: max(12px, calc(env(safe-area-inset-top) + 8px)); }
+    .mx-thread { margin: 5px 0 4px; }
+    .mx-intro { padding-top: 6px; margin-top: -10px; }
+    .mx-lead { font-size: var(--mx-xl); line-height: 1.14; margin-bottom: 14px; }
+    .mx-actions { gap: 8px; }
+    .mx-primary { min-height: 54px; }
+    .mx-btn { min-height: 48px; }
+    .mx-note { margin-top: 10px; }
+  }
+  /* a phone on its side: the painting holds the left half and dissolves rightward into the sheet */
   @media (orientation: landscape) and (max-height: 540px) {
-    .mx-top { max-width: none; display: grid; grid-template-columns: minmax(0, 46%) minmax(0, 1fr); align-items: center; }
-    .mx-plate { height: 100svh; max-height: none; aspect-ratio: auto; }
-    .mx-intro { padding: max(16px, env(safe-area-inset-top)) var(--mx-pad) 16px 28px; }
-    .mx-lead { margin-bottom: 14px; }
+    .mx-top { max-width: none; display: grid; grid-template-columns: minmax(0, 48%) minmax(0, 1fr); align-items: center; }
+    .mx-plate { height: 100svh; max-height: none; aspect-ratio: auto;
+      -webkit-mask-image: linear-gradient(to right, #000 0%, #000 72%, rgba(0, 0, 0, .62) 88%, transparent 100%);
+      mask-image: linear-gradient(to right, #000 0%, #000 72%, rgba(0, 0, 0, .62) 88%, transparent 100%); }
+    .mx-lockup { max-width: 256px; top: max(18px, calc(env(safe-area-inset-top) + 12px)); }
+    .mx-intro { padding: max(16px, env(safe-area-inset-top)) var(--mx-pad) 16px 12px; }
+    .mx-lead { margin-bottom: 16px; }
     .mx-actions { gap: 10px; }
   }
   .ns { max-width: 40em; margin: 12vh auto; padding: var(--space); font-size: var(--body); background: var(--paper); }
@@ -551,12 +603,16 @@
              data-day-src="menu/m/basin-day-820.webp" data-day-srcset="menu/m/basin-day-640.webp 640w, menu/m/basin-day-820.webp 820w, menu/m/basin-day-960.webp 960w"
              data-night-src="menu/m/basin-night-820.webp" data-night-srcset="menu/m/basin-night-640.webp 640w, menu/m/basin-night-820.webp 819w"
              alt="The Old Quarter of the Ochre Basin: tiled roofs, a stone aqueduct and, along the ridge above, a giant asleep">
-        <h1 class="mx-mark" id="mx-title"><span class="vh">Ochrebound</span></h1>
+        <div class="mx-lockup">
+          <h1 class="mx-mark" id="mx-title"><span class="vh">Ochrebound</span></h1>
+          <div class="mx-thread" aria-hidden="true"><i></i></div>
+          <p class="mx-kicker">The Old Quarter</p>
+        </div>
       </header>
       <div class="mx-intro">
         <p class="mx-lead">Explore a painted city beneath sleeping giants.</p>
         <div class="mx-actions">
-          <a class="mx-btn mx-primary" id="mx-trailer" href="https://www.youtube.com/shorts/8ICOtczxOjc" target="_blank" rel="noopener" data-print="trailer"><span class="mx-stack"><span>Watch the trailer</span><span class="mx-meta">38 sec, opens YouTube</span></span></a>
+          <a class="mx-btn mx-primary" id="mx-trailer" href="https://www.youtube.com/shorts/8ICOtczxOjc" target="_blank" rel="noopener" data-print="trailer"><span class="mx-btn-pair"><span>Watch the trailer</span><span class="mx-meta">0:38 YouTube</span></span></a>
           <button class="mx-btn" id="mx-copy" type="button" data-print="link">Copy desktop link</button>
         </div>
         <p class="vh" id="mx-status" role="status"></p>
@@ -565,17 +621,25 @@
       </div>
     </div>
     <nav class="mx-places" aria-label="More of Ochrebound">
-      <a class="mx-place" id="mx-go-folio" href="#sound-folio" data-print="listen" data-sfx="open"><span><span class="mx-place-name">Sound Folio</span><span class="mx-place-desc" id="mx-folio-desc">Five recordings from the score, each with its painted jacket.</span></span></a>
-      <a class="mx-place" id="mx-go-films" href="#films-and-art" data-print="display" data-sfx="open"><span><span class="mx-place-name">Films &amp; Art</span><span class="mx-place-desc">The arrival teaser, the opening film and the painted plates.</span></span></a>
+      <a class="mx-place" id="mx-go-folio" href="#sound-folio" data-sfx="open">
+        <img class="mx-place-thumb mx-place-thumb--sq" src="menu/m/ochre_01-160.webp" width="70" height="70" alt="" loading="lazy" decoding="async" draggable="false">
+        <span class="mx-place-body"><span class="mx-place-name">Sound Folio</span><span class="mx-place-desc" id="mx-folio-desc">Five recordings from the score, each with its painted jacket.</span></span>
+        <svg class="mx-place-chev" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3l5 5-5 5"/></svg>
+      </a>
+      <a class="mx-place" id="mx-go-films" href="#films-and-art" data-sfx="open">
+        <img class="mx-place-thumb" src="film/teaser-poster-640.webp" width="76" height="54" alt="" loading="lazy" decoding="async" draggable="false">
+        <span class="mx-place-body"><span class="mx-place-name">Films &amp; Art</span><span class="mx-place-desc">The arrival teaser, the opening film and the painted plates.</span></span>
+        <svg class="mx-place-chev" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3l5 5-5 5"/></svg>
+      </a>
     </nav>
     <section class="mx-section" aria-labelledby="mx-about-h">
       <h2 class="mx-h2" id="mx-about-h">About the game</h2>
       <p>Ochrebound is a painted 2.5D exploration game (Wander open now, story chapters in production). Two orphans, Ishia and Kai, live in the Old Quarter of the Ochre Basin, under the giants who keep their city.</p>
       <p>In Wander you walk the Old Quarter by day and by night. It runs in a desktop browser, with nothing to install.</p>
-      <button class="mx-btn mx-share" id="mx-share" type="button" hidden>Send the link to your computer</button>
+      <button class="mx-btn mx-btn-solo mx-share" id="mx-share" type="button" hidden>Send the link to your computer</button>
     </section>
     <footer class="mx-foot">
-      <button class="mx-switch" id="mx-light" type="button" role="switch" aria-checked="false"><span>Show the quarter after curfew</span><span class="mx-switch-state" id="mx-light-state" aria-hidden="true">Off</span></button>
+      <button class="mx-switch" id="mx-light" type="button" role="switch" aria-checked="false" aria-label="Show the quarter after curfew"><span class="mx-switch-opt" data-opt="day" aria-hidden="true">First light</span><span class="mx-switch-sep" aria-hidden="true"></span><span class="mx-switch-opt" data-opt="night" aria-hidden="true">After curfew</span><span class="vh" id="mx-light-state">Off</span></button>
       <ul class="mx-links" aria-label="Resources">
         <li><a href="https://ibrahimsultan.com/ochrebound" target="_blank" rel="noopener" data-print="about" aria-label="About the game" title="About the game"></a></li>
         <li><a href="https://docs.ochrebound.ibrahimsultan.com/" target="_blank" rel="noopener" data-print="guide" aria-label="Field Guide" title="Field Guide"></a></li>

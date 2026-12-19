@@ -301,8 +301,11 @@
       <div class="mx-player">
         <div class="mx-cover" id="mx-cover"><img id="mx-cover-img" width="720" height="720" alt="" decoding="async" draggable="false"></div>
         <div class="mx-now">
-          <h2 class="mx-track" id="mx-track"></h2>
-          <p class="mx-sub" id="mx-sub"></p>
+          <div class="mx-now-text">
+            <h2 class="mx-track" id="mx-track"></h2>
+            <p class="mx-sub" id="mx-sub"></p>
+          </div>
+          <button type="button" class="mx-ctl mx-icon mx-view-cover" id="mx-view-cover" data-print="frame" data-sfx="open" aria-label="View cover" title="View cover"></button>
         </div>
         <div class="mx-seek">
           <span class="mx-time" id="mx-pos">0:00</span>
@@ -314,10 +317,7 @@
           <button type="button" class="mx-ctl mx-play" id="mx-play" data-sfx="none" aria-label="Play">${ICON.play}</button>
           <button type="button" class="mx-ctl" id="mx-next" aria-label="Next track">${ICON.next}</button>
         </div>
-        <div class="mx-tools">
-          <button type="button" class="mx-ctl mx-icon" id="mx-view-cover" data-print="frame" data-sfx="open" aria-label="View cover" title="View cover"></button>
-          <button type="button" class="mx-btn" id="mx-mode">${MODES[0][1]}</button>
-        </div>
+        <button type="button" class="mx-mode" id="mx-mode">${MODES[0][1]}</button>
         <p class="mx-msg" id="mx-msg" role="status"></p>
       </div>
       <section class="mx-section" aria-labelledby="mx-list-h">
@@ -470,10 +470,11 @@
     const cs = getComputedStyle(root);
     const done = cs.getPropertyValue("--mx-accent").trim(), rest = cs.getPropertyValue("--mx-line").trim();
     const b = bars(idx), n = b.length, stepW = w / n, prog = loaded() && duration() ? audio.currentTime / duration() : 0;
+    const barW = Math.max(1.5, Math.min(2.2, stepW * 0.34));
     for (let k = 0; k < n; k++) {
-      const bh = Math.max(3, b[k] * (h - 8));
+      const bh = Math.max(3, b[k] * (h - 10));
       ctx.fillStyle = (k + 0.5) / n <= prog ? done : rest;
-      ctx.fillRect(k * stepW + stepW * 0.22, (h - bh) / 2, Math.max(1.5, stepW * 0.56), bh);
+      ctx.fillRect(k * stepW + (stepW - barW) / 2, (h - bh) / 2, barW, bh);
     }
   }
   window.addEventListener("resize", drawWave, { passive: true });

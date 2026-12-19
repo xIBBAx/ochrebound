@@ -589,7 +589,7 @@ def main():
         mx_art[rel] = f"{rel}?v={hashlib.sha256(f.read_bytes()).hexdigest()[:10]}"
     if not any(k.startswith("menu/m/basin-day-") for k in mx_art):
         raise SystemExit("menu/m/ has no phone stills: run tools/web/mobile_art.py")
-    html = re.sub(r'(?<![\w/?])(menu/m/[A-Za-z0-9_.-]+\.webp)(?![?\w])', lambda m: mx_art.get(m.group(1), m.group(1)), html)
+    html = re.sub(r'(?<![\w/?])(menu/m/[A-Za-z0-9_.-]+\.webp|film/[A-Za-z0-9_.-]+-640\.webp)(?![?\w])', lambda m: mx_art.get(m.group(1), m.group(1)), html)
     for rel, loader in (("menu/mobile.css", "css"), ("menu/mobile.js", "js"), ("menu/ui-sfx.js", "js")):
         mf = out / rel
         if mf.is_file():
