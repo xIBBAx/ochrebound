@@ -555,7 +555,7 @@ def main():
         if not f.is_file():
             return m.group(0)
         return f"{m.group(1)}{rel}?v={hashlib.sha256(f.read_bytes()).hexdigest()[:10]}"
-    html = re.sub(r'(["(=])((?:menu|vendor|film|music)/[A-Za-z0-9_./-]+\.(?:webp|png|jpg|svg|woff2|js|mjs|m4a|mp4|ogg))(?![?\w])', version, html)
+    html = re.sub(r'(["(=])((?:menu|vendor|film|music)/[A-Za-z0-9_./-]+\.(?:webp|png|jpg|svg|woff2|js|mjs|css|m4a|mp4|ogg))(?![?\w])', version, html)
     beacon = ""
     if a.analytics_token:
         beacon = ('<script defer src="https://static.cloudflareinsights.com/beacon.min.js" '
@@ -564,6 +564,13 @@ def main():
     if a.private:
         html = html.replace('<meta charset="utf-8">', '<meta charset="utf-8">\n<meta name="robots" content="noindex, nofollow">', 1)
     html = seal(html)
+    for rel, loader in (("menu/mobile.css", "css"), ("menu/mobile.js", "js")):
+        mf = out / rel
+        if mf.is_file():
+            mf.write_text(minify(mf.read_text(encoding="utf-8"), loader), encoding="utf-8", newline="\n")
+    html = re.sub(r'(menu/mobile\.(?:css|js))\?v=[a-f0-9]+',
+                  lambda m: f"{m.group(1)}?v={hashlib.sha256((out / m.group(1)).read_bytes()).hexdigest()[:10]}",
+                  html)
     html = externalize(html, out)
     drop_source_only(out, html)
     (out / "index.html").write_text(html, encoding="utf-8", newline="\n")
