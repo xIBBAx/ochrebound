@@ -8,7 +8,7 @@
   const CUE_GAIN = { hover: 0.56, focus: 0.62, step: 0.65, click: 0.78, tab: 0.76, toggle_on: 0.8, toggle_off: 0.76, open: 0.78, back: 0.74, save: 0.84 };
   const MASTER_TRIM = 0.82;
   const MAX_VOICES = 4;
-  const UI_SEL = "button, a[href], [role='tab'], [role='switch'], [role='slider'], #rows .row:not(.static), .mf-tile, .mp-film-card, .mp-plate, #mf-stage";
+  const UI_SEL = "button, a[href], [role='tab'], [role='switch'], [role='slider'], #rows .row:not(.static)";
 
   let ctx = null;
   let bus = null;
@@ -223,16 +223,17 @@
 
   function classifyClick(el) {
     const id = el.id || "";
-    if (el.matches("[role='tab']") || el.closest("#leaves, #m-dock")) return "tab";
+    const named = el.getAttribute("data-sfx");                 // the phone edition names its cue: open, back or none
+    if (named) return named === "none" ? null : named;
+    if (el.matches("[role='tab']") || el.closest("#leaves")) return "tab";
     if (id === "acts" || el.closest("#acts")) {
       const act = el.getAttribute("data-act");
       if (act === "0") return "save";
       return "back";
     }
-    if (id === "film-close" || id === "skip" || id === "stinger-skip" || id === "m-poster-close" || id === "m-cinema-close") return "back";
-    if (id === "opts" || id === "opening" || id === "sound" || id === "mg-open-folio" || id === "mf-stage" || el.matches(".mp-film-card[data-film], .mp-plate")) return "open";
+    if (id === "film-close" || id === "skip" || id === "stinger-skip") return "back";
+    if (id === "opts" || id === "opening" || id === "sound") return "open";
     if (el.matches("[role='switch']")) return null;
-    if (id === "mg-mood" || el.classList.contains("mp-bed-btn")) return null;
     if (el.closest("#rows")) return null;
     return "click";
   }
@@ -264,7 +265,6 @@
       if (!hit) return;
       unlock();
       if (hit.getAttribute("data-sfx-skip") === "1" || hit.closest("#rows")) return;
-      const id = hit.id || "";
       if (hit.matches("[role='switch']")) {
         const before = hit.getAttribute("aria-checked");
         setTimeout(() => {
@@ -274,17 +274,9 @@
         }, 0);
         return;
       }
-      if (id === "mg-mood") {
-        setTimeout(() => {
-          const night = document.documentElement.dataset.mgTheme === "night";
-          play(night ? "toggle_off" : "toggle_on");
-        }, 0);
-        return;
-      }
-      if (hit.classList.contains("mp-bed-btn")) {
-        setTimeout(() => {
-          play(hit.classList.contains("on") ? "toggle_on" : "toggle_off");
-        }, 0);
+      if (hit.hasAttribute("aria-pressed") && hit.getAttribute("data-sfx") !== "none") {
+        const before = hit.getAttribute("aria-pressed");
+        setTimeout(() => { play(before === "true" ? "toggle_off" : "toggle_on"); }, 0);
         return;
       }
       const cue = classifyClick(hit);

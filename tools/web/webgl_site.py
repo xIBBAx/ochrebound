@@ -528,6 +528,16 @@ def main():
     html = html.replace(tiers_tag, "<script>\n" + (here / "menu/tiers.js").read_text() + "\n</script>")
     check_runner_css(html, json.loads((here / "menu/runner.json").read_text()))
     check_font_coverage(html, here / "menu/fonts")
+    # the phone edition's script writes its own labels (19 Dec 2026). Its nested template literals defeat the literal reader
+    # above, so every character beyond ASCII in the file (the ones a subset can lack: the middle dot, curly quotes) is
+    # looked up directly; its ASCII text is the same alphabet the page already passes with
+    from fontTools.ttLib import TTFont
+    need = {c for c in (here / "menu/mobile.js").read_text(encoding="utf-8") if ord(c) > 126}
+    for name in ("cormorant-600.woff2", "cormorant-600i.woff2"):
+        cmap = TTFont(str(here / "menu/fonts" / name)).getBestCmap()
+        lack = sorted(c for c in need if ord(c) not in cmap)
+        if lack:
+            raise SystemExit(f"menu/mobile.js shows characters {name} lacks: " + " ".join(f"U+{ord(c):04X}" for c in lack))
     for var, f in (("--run", "runner.png"), ("--ready", "runner_ready.png"), ("--swift", "swift.png"),
                    ("--arches", "arch-vector.svg"), ("--titan", "titan_haze.png")):            # the loader's running scene (3 Dec 2026)
         decl = f'{var}: url("menu/{f}")'
@@ -565,6 +575,21 @@ def main():
     if a.private:
         html = html.replace('<meta charset="utf-8">', '<meta charset="utf-8">\n<meta name="robots" content="noindex, nofollow">', 1)
     html = seal(html)
+    # the phone edition (19 Dec 2026): small stills of the two film posters for Films & Art, then every phone still by its
+    # content hash (menu/* and film/* are cached for a year), handed to menu/mobile.js and written into the page's srcsets
+    mx_art = {}
+    for name in ("poster", "teaser-poster"):
+        src = out / "film" / f"{name}.webp"
+        if src.is_file():
+            with _Image.open(src) as im:
+                im.convert("RGB").resize((640, round(im.height * 640 / im.width)), _Image.LANCZOS).save(
+                    out / "film" / f"{name}-640.webp", "WEBP", quality=78, method=6)
+    for f in sorted(list((out / "menu" / "m").glob("*.webp")) + list((out / "film").glob("*-640.webp"))):
+        rel = f.relative_to(out).as_posix()
+        mx_art[rel] = f"{rel}?v={hashlib.sha256(f.read_bytes()).hexdigest()[:10]}"
+    if not any(k.startswith("menu/m/basin-day-") for k in mx_art):
+        raise SystemExit("menu/m/ has no phone stills: run tools/web/mobile_art.py")
+    html = re.sub(r'(?<![\w/?])(menu/m/[A-Za-z0-9_.-]+\.webp)(?![?\w])', lambda m: mx_art.get(m.group(1), m.group(1)), html)
     for rel, loader in (("menu/mobile.css", "css"), ("menu/mobile.js", "js"), ("menu/ui-sfx.js", "js")):
         mf = out / rel
         if mf.is_file():
@@ -577,6 +602,8 @@ def main():
                         for p in sorted(ui_dir.glob("*.m4a"))
                     }
                     body = f"window.__ochreUiSfxUrls={json.dumps(urls, separators=(',', ':'))};\n" + body
+            if rel == "menu/mobile.js":
+                body = f"window.__mxArt={json.dumps(mx_art, separators=(',', ':'))};\n" + body
             mf.write_text(minify(body, loader), encoding="utf-8", newline="\n")
     html = re.sub(r'(menu/(?:mobile\.(?:css|js)|ui-sfx\.js))\?v=[a-f0-9]+',
                   lambda m: f"{m.group(1)}?v={hashlib.sha256((out / m.group(1)).read_bytes()).hexdigest()[:10]}",

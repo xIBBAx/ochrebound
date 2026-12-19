@@ -129,13 +129,17 @@ async function check(browser,url,w,h,zoom,calm,mobile=false) {
     await page.evaluate(()=>document.fonts.ready);
     if(mobile) {
       await page.waitForSelector('#mobile-gate');
-      await page.evaluate(()=>document.getElementById('mg-img').decode());
+      await page.evaluate(()=>document.getElementById('mx-plate').decode());
       if (!before) {
-        await checkLinks('.mg-links');
-        expect(await verifyPrints(page,'.mg-actions > *','link share'), 'phone actions');
+        expect(await verifyPrints(page,'.mx-actions > *','trailer link'), 'phone actions');
+        expect(await verifyPrints(page,'.mx-places > a','listen display'), 'phone places');
+        expect(await verifyPrints(page,'.mx-links a','about guide github'), 'phone resources');
+        expect(await page.$$eval('.mx-links a',n=>n.every(a=>a.getAttribute('aria-label')&&!a.textContent.trim())),'phone resources are named marks');
+        const small=await page.$$eval('#mobile-gate :is(a,button):not([hidden])',n=>n.filter(e=>e.offsetParent).map(e=>e.getBoundingClientRect()).filter(r=>r.height<44).length);
+        expect(!small,'phone targets under 44 px');
       }
       await snap('mobile');
-      await page.click('#mg-copy'); await snap('copied'); return;
+      await page.click('#mx-copy'); await snap('copied'); return;
     }
     await page.waitForFunction(()=>window.__titleReady || document.querySelector('#ink.in'));
     await page.waitForTimeout(capture?950:350);

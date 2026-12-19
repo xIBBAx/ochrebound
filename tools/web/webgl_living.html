@@ -188,11 +188,11 @@
   #rows.controls-leaf .reset-row button { --action-cut: url("marks/ob-restore-defaults.svg"); }
   #rows.controls-leaf .listening button { --action-cut: url("marks/ob-keyboard.svg"); }
   #skip { --action-cut: url("marks/ob-folio-next.svg"); }
-  #mg-share { --action-cut: url("marks/ob-share-link.svg"); }
+  #mx-share { --action-cut: url("marks/ob-share-link.svg"); }
   #rows button::before {
     content: ""; display: block; margin: auto; width: 1.16em; height: 1.16em; background-color: currentColor;
   }
-  :is(#leaves button, #acts [data-act="0"], #acts [data-act="1"], #rows button, #mg-share, #skip)::before {
+  :is(#leaves button, #acts [data-act="0"], #acts [data-act="1"], #rows button, #mx-share, #skip)::before {
     -webkit-mask: var(--action-cut) center / contain no-repeat;
     mask: var(--action-cut) center / contain no-repeat;
     pointer-events: none;
@@ -421,18 +421,31 @@
   /* the game: full window from 16:9 to 21:9; a narrower or wider window (or an embedding frame) gets clean bars */
   #game { z-index: 1; display: grid; place-items: center; background: var(--night); }
   #game canvas { width: min(100vw, calc(100dvh * 21 / 9)); height: min(100dvh, calc(100vw * 9 / 16)); background: var(--night); }
-  /* ---- strict mobile gate (phones & touch-only tablets): illuminated Ochrebound Basin folio & diorama, zero heavy downloads ---- */
-  #mobile-gate { display: none; position: fixed; inset: 0; z-index: 20; overflow-y: auto; overflow-x: hidden; -webkit-overflow-scrolling: touch;
-                 background: radial-gradient(115% 68% at 50% 24%, rgba(214, 134, 58, .34) 0%, rgba(110, 48, 22, .22) 42%, transparent 74%),
-                             radial-gradient(90% 80% at 50% 100%, rgba(154, 59, 34, .22) 0%, transparent 66%),
-                             linear-gradient(180deg, #120c09 0%, #24140e 44%, #170e0a 100%);
-                 color: var(--iron);
-                 padding: max(12px, env(safe-area-inset-top)) max(14px, env(safe-area-inset-right)) max(14px, env(safe-area-inset-bottom)) max(14px, env(safe-area-inset-left)); }
-  html[data-mobile] #mobile-gate { display: flex; align-items: center; justify-content: center; }
+  /* ---- the phone edition (touch-only phones and tablets; 19 Dec 2026): one open page, never a card. The painting and the
+     wordmark first, one sentence, the trailer, the desktop link; the rest below at its own pace. Desktop removes it. ---- */
+  #mobile-gate { display: none; }
   html[data-mobile] #f0, html[data-mobile] #title, html[data-mobile] #game, html[data-mobile] #gold,
   html[data-mobile] #pause, html[data-mobile] #film, html[data-mobile] #stinger, html[data-mobile] #ledger,
   html[data-mobile] #welcome { display: none !important; }
-  #mg-dust { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 0; }
+  /* Roles, not decoration: paper is the ground, ink the text, soft ink the quieter text, the rubric the one action colour.
+     After curfew the ground is the night plate's indigo and the action takes the lamps' gold. Contrast (WCAG): ink on paper
+     14.9:1, soft ink 8.4:1, paper on rubric 6.2:1; night: paper on indigo 15.6:1, soft 10.6:1, ink on gold 10.9:1. */
+  html[data-mobile] {
+    --mx-paper: #f3e9dc; --mx-ink: #2a1b12; --mx-soft: #583f30; --mx-accent: #9a3b22; --mx-on-accent: #f3e9dc;
+    --mx-line: rgba(42, 27, 18, .3); --mx-press: rgba(154, 59, 34, .14); --mx-focus: #9a3b22; --mx-plate: #e6cda2;
+    --mx-s: 1rem; --mx-m: 1.125rem; --mx-l: 1.375rem; --mx-xl: 1.875rem;
+    --mx-pad: max(24px, env(safe-area-inset-left), env(safe-area-inset-right));
+    color-scheme: light;
+  }
+  html[data-mobile][data-mx-light="night"] {
+    --mx-paper: #101522; --mx-ink: #f3e9dc; --mx-soft: #cdbfa9; --mx-accent: #f3c77a; --mx-on-accent: #2a1b12;
+    --mx-line: rgba(243, 233, 220, .34); --mx-press: rgba(243, 199, 122, .16); --mx-focus: #f3c77a; --mx-plate: #1b2235;
+    color-scheme: dark;
+  }
+  /* one normal page scroll: the desktop's fixed, unselectable stage does not apply to the phone page */
+  html[data-mobile] { height: auto; min-height: 100%; overflow-x: hidden; overflow-y: auto; overscroll-behavior: auto; background: var(--mx-paper); }
+  html[data-mobile] body { height: auto; min-height: 100%; overflow: visible; overscroll-behavior: auto; background: var(--mx-paper);
+    color: var(--mx-ink); -webkit-user-select: text; user-select: text; -webkit-touch-callout: default; }
   .vh { position: absolute !important; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
   .leaf { z-index: 8; }
   .leaf section { background: var(--paper) url(menu/laid-paper.webp) center / cover; width: min(88vw, 38em); padding: min(6vw, 6vh); }
@@ -451,76 +464,74 @@
       calc(100% - var(--cut)) 100%, var(--cut) 100%, 0 calc(100% - var(--cut)), 0 var(--cut)); }
   #teach.on { opacity: 1; }
   #teach.top { bottom: auto; top: 2vh; font-size: var(--label); font-style: italic; }
-  .mg-frame { position: relative; z-index: 1; width: min(100%, 430px); margin: auto; background: #f5ebdc; border-radius: 3px;
-              border: 1px solid rgba(243, 199, 122, .34); overflow: hidden;
-              box-shadow: 0 24px 60px rgba(0, 0, 0, .62), 0 0 42px rgba(214, 134, 58, .14), inset 0 0 0 1px rgba(88, 63, 48, .18); }
-  .mg-paper { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: .26; mix-blend-mode: multiply; pointer-events: none; z-index: 2; }
-  .mg-body { position: relative; z-index: 1; display: grid; gap: 8px; padding: 13px 16px 10px; text-align: center; }
-  .mg-body:before { content: ""; position: absolute; inset: 6px; border: 1px solid rgba(154, 59, 34, .18); pointer-events: none; z-index: 3; }
-  .mg-lead { display: grid; gap: 6px; justify-items: center; }
-  .mg-copy { display: grid; gap: 8px; justify-items: center; }
-  .mg-kicker, .mg-btn { text-transform: uppercase; letter-spacing: .06em; }
-  .mg-kicker { font-size: var(--label); color: var(--walnut); line-height: 1.2; }
-  .mg-mark { width: 78%; max-width: 264px; height: auto; display: block; margin: 0 auto; }
-  .mg-stage { position: relative; isolation: isolate; width: 100%; height: min(214px, 26.5dvh); overflow: hidden; border-radius: 2px;
-              background: linear-gradient(180deg, #faeccf 0%, #efc17a 42%, #d48244 78%, #884122 100%);
-              border: 1px solid rgba(42, 27, 18, .28);
-              box-shadow: inset 0 10px 24px rgba(42, 27, 18, .16), inset 0 -14px 26px rgba(42, 27, 18, .34), 0 6px 18px rgba(42, 27, 18, .16); }
-  .mg-glow { position: absolute; inset: 0; pointer-events: none; z-index: 4; mix-blend-mode: soft-light;
-             background: radial-gradient(circle 130px at var(--lx, 54%) var(--ly, 38%), rgba(255, 240, 198, .72) 0%, rgba(243, 199, 122, .22) 48%, transparent 78%); }
-  .mg-clouds, .mg-titan { position: absolute; pointer-events: none; mix-blend-mode: multiply; transform-origin: center; }
-  .mg-clouds { top: 2%; left: -8%; width: 116%; height: auto; opacity: .72; z-index: 1; animation: mg-drift 28s ease-in-out infinite alternate;
-               transform: translate3d(calc(var(--px, 0) * -4px), calc(var(--py, 0) * -2px), 0); }
-  .mg-titan { left: -6%; bottom: 26%; width: 112%; height: auto; opacity: .9; z-index: 2; animation: mg-breathe 9s ease-in-out infinite;
-              -webkit-mask-image: linear-gradient(180deg, #000 58%, transparent 98%); mask-image: linear-gradient(180deg, #000 58%, transparent 98%);
-              transform: translate3d(calc(var(--px, 0) * -10px), calc(var(--py, 0) * -4px), 0); }
-  .mg-swifts { position: absolute; top: 8%; left: 0; width: 100%; height: 26%; pointer-events: none; z-index: 5; opacity: .78; color: var(--iron); }
-  .mg-swift-a { position: absolute; top: 4px; left: 0; width: 92px; height: auto; opacity: .72; animation: mg-glide-a 24s linear infinite; }
-  .mg-swift-b { display: none; }
-  .mg-plate { position: absolute; left: -2%; right: -2%; bottom: -2%; height: 68%; display: block; z-index: 3;
-              -webkit-mask-image: linear-gradient(180deg, transparent 0%, rgba(0, 0, 0, .72) 19%, #000 38%);
-              mask-image: linear-gradient(180deg, transparent 0%, rgba(0, 0, 0, .72) 19%, #000 38%); }
-  .mg-plate img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: 50% 62%;
-                  transform: scale(1.04) translate3d(calc(var(--px, 0) * 6px), calc(var(--py, 0) * 3px), 0); }
-  .mg-arch { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 6; color: rgba(42, 27, 18, .44); }
-  .mg-seal { position: absolute; right: 10px; bottom: 10px; width: 32px; height: 32px; display: grid; place-items: center; border-radius: 50%; z-index: 7;
-             background: rgba(245, 235, 220, .9); border: 1px solid rgba(154, 59, 34, .65); color: var(--rubric);
-             box-shadow: 0 3px 10px rgba(18, 12, 9, .36); pointer-events: none; }
-  .mg-seal svg { width: 12px; height: 12px; fill: currentColor; transform: translateX(1px); }
-  .mg-rule { width: 64%; height: 5px; margin: 0 auto; background: var(--rule) center / 100% 100% no-repeat; opacity: .78; }
-  .mg-title { font-size: var(--heading); font-weight: 400; line-height: 1.16; color: var(--iron); }
-  .mg-desc, .mg-status { font-size: var(--label); font-style: italic; }
-  .mg-desc { max-width: 34em; margin: 0 auto; line-height: 1.34; color: var(--iron); }
-  .mg-inline { text-decoration: underline; text-underline-offset: .18em; color: var(--rubric); }
-  .mg-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; padding-top: 2px; }
-  .mg-btn { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 0 12px; border-radius: 2px;
-            border: 1px solid rgba(154, 59, 34, .44); background: rgba(154, 59, 34, .06);
-            color: var(--rubric); white-space: nowrap; touch-action: manipulation;
-            transition: background .18s var(--ease), border-color .18s var(--ease), transform .14s var(--ease); }
-  .mg-btn:is(:hover, :focus-visible, :active) { background: rgba(154, 59, 34, .14); border-color: var(--rubric); }
-  .mg-btn:active { transform: scale(.98); }
-  .mg-status:empty { display: none; }
-  .mg-status { overflow-wrap: anywhere; color: var(--rubric); }
-  .mg-links { width: 84%; margin: 0 auto; padding-top: 4px; border-top: 1px solid rgba(42, 27, 18, .12); }
-  .ns { max-width: 40em; margin: 12vh auto; padding: var(--space); font-size: var(--body); background: var(--paper); }
-  @keyframes mg-drift { from { translate: -3% 0; } to { translate: 3% 2px; } }
-  @keyframes mg-breathe { 0%, 100% { translate: 0 0; } 50% { translate: 0 -4px; } }
-  @keyframes mg-glide-a { 0% { transform: translate(-24px, 4px); opacity: 0; } 12%, 88% { opacity: .82; } 100% { transform: translate(380px, -8px); opacity: 0; } }
-  @keyframes mg-glide-b { 0% { transform: translate(-40px, 12px) scale(.8); opacity: 0; } 15%, 85% { opacity: .62; } 100% { transform: translate(380px, -2px) scale(.8); opacity: 0; } }
-  @media (prefers-reduced-motion: reduce) {
-    .mg-clouds, .mg-titan, .mg-swift-a, .mg-swift-b { animation: none !important; }
+  html[data-mobile] #mobile-gate { display: block; font-size: var(--mx-m); line-height: 1.4; color: var(--mx-ink); }
+  html[data-mobile] #mobile-gate :is(a, button) { -webkit-tap-highlight-color: var(--mx-press); touch-action: manipulation; }
+  html[data-mobile] #mobile-gate button { -webkit-user-select: none; user-select: none; }
+  html[data-mobile] #mobile-gate :is(a, button, [tabindex]):focus-visible { outline: 2px solid var(--mx-focus); outline-offset: 3px; }
+  .mx-top { max-width: 720px; margin: 0 auto; }
+  .mx-hero { position: relative; margin: 0; }
+  .mx-plate { display: block; width: 100%; height: auto; aspect-ratio: 960 / 843; max-height: 64svh; object-fit: cover; object-position: 62% 0;
+              background: var(--mx-plate); }
+  .mx-mark { position: absolute; top: max(20px, calc(env(safe-area-inset-top) + 12px)); left: var(--mx-pad); width: min(62%, 300px);
+             aspect-ratio: 1100 / 96; margin: 0; background: var(--mx-ink);
+             -webkit-mask: url(menu/wordmark.svg) left center / contain no-repeat; mask: url(menu/wordmark.svg) left center / contain no-repeat; }
+  .mx-intro { padding: 22px var(--mx-pad) 0; }
+  .mx-lead { font-size: var(--mx-l); line-height: 1.3; max-width: 22em; margin-bottom: 20px; }
+  .mx-actions { display: grid; gap: 12px; max-width: 26rem; }
+  .mx-btn { display: flex; align-items: center; justify-content: center; gap: .6em; width: 100%; min-height: 52px; padding: 8px 16px;
+            border-radius: 2px; font-size: var(--mx-m); line-height: 1.2; color: var(--mx-ink); text-align: center;
+            box-shadow: inset 0 0 0 1px var(--mx-line); transition: background-color 120ms var(--ease), box-shadow 120ms var(--ease); }
+  .mx-btn::before { width: 1.2em; height: 1.2em; }
+  .mx-btn:active { background-color: var(--mx-press); }
+  .mx-primary { min-height: 60px; background: var(--mx-accent); color: var(--mx-on-accent); box-shadow: none; }
+  .mx-primary:active { background-color: var(--mx-accent); box-shadow: inset 0 0 0 100px rgba(18, 12, 9, .18); }
+  .mx-stack { display: grid; justify-items: start; text-align: left; }
+  .mx-meta { font-size: var(--mx-s); }
+  .mx-note { margin-top: 16px; font-size: var(--mx-s); color: var(--mx-soft); }
+  .mx-fallback { margin-top: 14px; max-width: 26rem; overflow-wrap: anywhere; }
+  .mx-url { color: var(--mx-accent); -webkit-user-select: all; user-select: all; }
+  .mx-places { max-width: 720px; margin: 32px auto 0; padding: 22px var(--mx-pad) 0; display: grid; gap: 4px; }
+  .mx-places::before { content: ""; height: 1px; margin-bottom: 6px; background: var(--mx-line); }   /* the page's one rule */
+  .mx-place { display: grid; grid-template-columns: auto 1fr; align-items: start; column-gap: 14px; padding: 12px 0; color: inherit; }
+  .mx-place::before { width: 1.6em; height: 1.6em; color: var(--mx-accent); }
+  .mx-place-name { display: block; font-size: var(--mx-l); line-height: 1.25; text-decoration: underline; text-decoration-thickness: 1px;
+                   text-underline-offset: .22em; text-decoration-color: var(--mx-line); }
+  .mx-place-desc { display: block; color: var(--mx-soft); }
+  .mx-place:active .mx-place-name { text-decoration-color: currentColor; }
+  .mx-section { max-width: 720px; margin: 36px auto 0; padding: 0 var(--mx-pad); }
+  .mx-section p { max-width: 34em; margin-bottom: 12px; }
+  .mx-h2 { font-size: var(--mx-l); font-weight: 400; line-height: 1.25; margin-bottom: 10px; }
+  .mx-share { max-width: 26rem; margin-top: 6px; }
+  .mx-foot { max-width: 720px; margin: 36px auto 0; padding: 0 var(--mx-pad) max(36px, calc(env(safe-area-inset-bottom) + 24px)); }
+  .mx-switch { display: flex; align-items: center; justify-content: space-between; gap: 16px; width: 100%; max-width: 26rem; min-height: 52px;
+               padding: 8px 16px; border-radius: 2px; font-size: var(--mx-m); text-align: left; box-shadow: inset 0 0 0 1px var(--mx-line); }
+  .mx-switch:active { background-color: var(--mx-press); }
+  .mx-switch-state { flex: none; color: var(--mx-accent); }
+  /* the resources are the presshouse marks alone: each a 48 px target, named for assistive technology */
+  .mx-links { list-style: none; display: flex; gap: 8px; margin: 20px 0 8px -12px; }
+  .mx-links a { display: grid; place-items: center; width: 48px; height: 48px; border-radius: 2px; color: var(--mx-ink); }
+  .mx-links a::before { width: 26px; height: 26px; }
+  .mx-links a:active { background-color: var(--mx-press); color: var(--mx-accent); }
+  .mx-credit { color: var(--mx-soft); font-size: var(--mx-s); }
+  html[data-mobile][data-mx-route] #mx-basin { display: none; }      /* a deep link to a companion page never flashes the Basin */
+  @media (forced-colors: active) { .mx-mark { forced-color-adjust: none; background: CanvasText; } .mx-place::before, .mx-links a::before { forced-color-adjust: none; background: LinkText; } }
+  @media (prefers-reduced-motion: reduce) { .mx-btn, .mx-switch { transition: none; } }
+  /* a short screen held upright (320 x 470 and the like): the painting gives up height so both actions are on the first screen */
+  @media (orientation: portrait) and (max-height: 600px) {
+    .mx-plate { max-height: max(160px, calc(100svh - 290px)); }
+    .mx-intro { padding-top: 16px; }
+    .mx-lead { margin-bottom: 14px; }
+    .mx-actions { gap: 10px; }
   }
-  @media (max-height: 700px) {
-    .mg-stage { height: min(176px, 23dvh); }
-    .mg-body, .mg-copy { gap: 6px; }
-  }
+  /* a phone on its side: the painting holds the left half at full height, the first decision the right */
   @media (orientation: landscape) and (max-height: 540px) {
-    .mg-frame { width: min(92vw, 900px); }
-    .mg-body { grid-template-columns: 44% 1fr; gap: 18px; align-items: center; padding: 12px 18px; }
-    .mg-lead { gap: 6px; }
-    .mg-stage { height: min(56dvh, 230px); }
-    .mg-rule { display: none; }
+    .mx-top { max-width: none; display: grid; grid-template-columns: minmax(0, 46%) minmax(0, 1fr); align-items: center; }
+    .mx-plate { height: 100svh; max-height: none; aspect-ratio: auto; }
+    .mx-intro { padding: max(16px, env(safe-area-inset-top)) var(--mx-pad) 16px 28px; }
+    .mx-lead { margin-bottom: 14px; }
+    .mx-actions { gap: 10px; }
   }
+  .ns { max-width: 40em; margin: 12vh auto; padding: var(--space); font-size: var(--body); background: var(--paper); }
   [hidden] { display: none !important; }
   @media (prefers-reduced-motion: reduce) {
     .d, .gone .d { transition: opacity 150ms linear !important; transform: none !important; }
@@ -531,47 +542,48 @@
 <!--CFBEACON-->
 </head>
 <body>
-<div id="mobile-gate" role="main" aria-label="Ochrebound is played on a desktop or laptop computer">
-  <canvas id="mg-dust" aria-hidden="true"></canvas>
-  <article class="mg-frame">
-    <img class="mg-paper" draggable="false" data-src="menu/laid-paper.webp" alt="" aria-hidden="true">
-    <div class="mg-body">
-      <div class="mg-lead">
-        <p class="mg-kicker">Ibrahim Sultan presents</p>
-        <h1 class="mg-h1"><img class="mg-mark" draggable="false" src="menu/wordmark.svg" alt="" width="1100" height="96"><span class="vh">Ochrebound</span></h1>
-        <div class="mg-stage" id="mg-stage">
-          <img class="mg-clouds" draggable="false" data-src="menu/folio_clouds.e0c6e45249.webp" alt="" aria-hidden="true">
-          <img class="mg-titan" draggable="false" data-src="menu/folio_titan.4e6b388b05.webp" alt="" aria-hidden="true">
-          <div class="mg-glow" aria-hidden="true"></div>
-          <div class="mg-swifts" aria-hidden="true"><img class="mg-swift-a" draggable="false" data-src="menu/swifts-vector.svg" alt=""></div>
-          <a class="mg-plate" href="https://www.youtube.com/shorts/8ICOtczxOjc" target="_blank" rel="noopener" aria-label="Watch the 38 second trailer">
-            <img id="mg-img" draggable="false" data-src="title.webp" alt="Ochrebound: the sunlit Old Quarter of the Ochre Basin" decoding="async">
-            <span class="mg-seal" aria-hidden="true"><svg viewBox="0 0 12 12"><polygon points="2,1 11,6 2,11"/></svg></span>
-          </a>
-          <svg class="mg-arch" viewBox="0 0 360 220" preserveAspectRatio="none" fill="none" stroke="currentColor" aria-hidden="true">
-            <path d="M10 34V10h24M350 34V10h-24M10 186v24h24M350 186v24h-24" stroke-width="1.2"/>
-            <path d="M44 10Q180 -4 316 10" stroke-width=".6" opacity=".65"/>
-          </svg>
+<div id="mobile-gate">
+  <main class="mx-view" id="mx-basin" aria-labelledby="mx-title">
+    <div class="mx-top">
+      <header class="mx-hero">
+        <img class="mx-plate" id="mx-plate" width="960" height="843" decoding="async" fetchpriority="high" draggable="false"
+             sizes="(orientation: landscape) and (max-height: 540px) 46vw, min(100vw, 720px)"
+             data-day-src="menu/m/basin-day-820.webp" data-day-srcset="menu/m/basin-day-640.webp 640w, menu/m/basin-day-820.webp 820w, menu/m/basin-day-960.webp 960w"
+             data-night-src="menu/m/basin-night-820.webp" data-night-srcset="menu/m/basin-night-640.webp 640w, menu/m/basin-night-820.webp 819w"
+             alt="The Old Quarter of the Ochre Basin: tiled roofs, a stone aqueduct and, along the ridge above, a giant asleep">
+        <h1 class="mx-mark" id="mx-title"><span class="vh">Ochrebound</span></h1>
+      </header>
+      <div class="mx-intro">
+        <p class="mx-lead">Explore a painted city beneath sleeping giants.</p>
+        <div class="mx-actions">
+          <a class="mx-btn mx-primary" id="mx-trailer" href="https://www.youtube.com/shorts/8ICOtczxOjc" target="_blank" rel="noopener" data-print="trailer"><span class="mx-stack"><span>Watch the trailer</span><span class="mx-meta">38 sec, opens YouTube</span></span></a>
+          <button class="mx-btn" id="mx-copy" type="button" data-print="link">Copy desktop link</button>
         </div>
-      </div>
-      <div class="mg-copy">
-        <div class="mg-rule" aria-hidden="true"></div>
-        <h2 class="mg-title">Play on a desktop or laptop.</h2>
-        <p class="mg-desc"><a class="mg-inline" href="https://ibrahimsultan.com/ochrebound" target="_blank" rel="noopener">Ochrebound</a> is a painted 2.5D exploration game (Wander open now, story chapters in production). Two orphans, Ishia and Kai, cross the Ochre Basin beneath the giants. Open in a desktop browser with keyboard or controller.</p>
-        <nav class="mg-actions" aria-label="Copy or share the game link">
-          <button class="mg-btn secondary" id="mg-copy" data-print="link" type="button">Copy game link</button>
-          <button class="mg-btn secondary" id="mg-share" data-print="share" type="button" hidden>Share link</button>
-        </nav>
-        <p class="mg-status" id="mg-status" aria-live="polite"></p>
-        <nav class="mg-links imprints" aria-label="About Ochrebound">
-          <a href="https://www.youtube.com/shorts/8ICOtczxOjc" target="_blank" rel="noopener" data-print="trailer"><span>Trailer</span></a>
-          <a href="https://ibrahimsultan.com/ochrebound" target="_blank" rel="noopener" aria-label="About the game" data-print="about"><span>About</span></a>
-          <a href="https://github.com/xIBBAx/ochrebound" target="_blank" rel="noopener" data-print="github"><span>GitHub</span></a>
-          <a href="https://docs.ochrebound.ibrahimsultan.com/" target="_blank" rel="noopener" data-print="guide"><span>Field Guide</span></a>
-        </nav>
+        <p class="vh" id="mx-status" role="status"></p>
+        <p class="mx-fallback" id="mx-fallback" hidden>This browser blocked copying. Press and hold the address to copy it: <span class="mx-url" id="mx-url">ochrebound.ibrahimsultan.com</span></p>
+        <p class="mx-note">Wander is free on desktop. Keyboard or controller.</p>
       </div>
     </div>
-  </article>
+    <nav class="mx-places" aria-label="More of Ochrebound">
+      <a class="mx-place" id="mx-go-folio" href="#sound-folio" data-print="listen" data-sfx="open"><span><span class="mx-place-name">Sound Folio</span><span class="mx-place-desc" id="mx-folio-desc">Five recordings from the score, each with its painted jacket.</span></span></a>
+      <a class="mx-place" id="mx-go-films" href="#films-and-art" data-print="display" data-sfx="open"><span><span class="mx-place-name">Films &amp; Art</span><span class="mx-place-desc">The arrival teaser, the opening film and the painted plates.</span></span></a>
+    </nav>
+    <section class="mx-section" aria-labelledby="mx-about-h">
+      <h2 class="mx-h2" id="mx-about-h">About the game</h2>
+      <p>Ochrebound is a painted 2.5D exploration game (Wander open now, story chapters in production). Two orphans, Ishia and Kai, live in the Old Quarter of the Ochre Basin, under the giants who keep their city.</p>
+      <p>In Wander you walk the Old Quarter by day and by night. It runs in a desktop browser, with nothing to install.</p>
+      <button class="mx-btn mx-share" id="mx-share" type="button" hidden>Send the link to your computer</button>
+    </section>
+    <footer class="mx-foot">
+      <button class="mx-switch" id="mx-light" type="button" role="switch" aria-checked="false"><span>Show the quarter after curfew</span><span class="mx-switch-state" id="mx-light-state" aria-hidden="true">Off</span></button>
+      <ul class="mx-links" aria-label="Resources">
+        <li><a href="https://ibrahimsultan.com/ochrebound" target="_blank" rel="noopener" data-print="about" aria-label="About the game" title="About the game"></a></li>
+        <li><a href="https://docs.ochrebound.ibrahimsultan.com/" target="_blank" rel="noopener" data-print="guide" aria-label="Field Guide" title="Field Guide"></a></li>
+        <li><a href="https://github.com/xIBBAx/ochrebound" target="_blank" rel="noopener" data-print="github" aria-label="Source on GitHub" title="Source on GitHub"></a></li>
+      </ul>
+      <p class="mx-credit">Made by Ibrahim Sultan.</p>
+    </footer>
+  </main>
 </div>
 <noscript><main class="ns"><h1>Ochrebound</h1><p>A painted 2.5D exploration game (Wander open now, story chapters in production). Play in a desktop browser with a keyboard or a controller. Two orphans, Ishia and Kai, live in the Old Quarter of the Ochre Basin, under the giants who keep their city. Choose Wander to explore the Old Quarter by day and by night, or Sound Folio to hear the score. The game needs JavaScript and WebGL 2.</p><p><a href="https://ibrahimsultan.com/ochrebound" data-print="about">About the game</a> · <a href="https://github.com/xIBBAx/ochrebound" data-print="github">Source on GitHub</a> · <a href="https://docs.ochrebound.ibrahimsultan.com/" data-print="guide">Field Guide</a></p></main></noscript>
 <div id="f0" aria-hidden="true"><div class="run"><div class="track"><span class="stones"></span><span class="arch"></span></div><div class="vault"><div class="runner"><i></i></div></div><b></b><b></b><b></b><span class="dust"></span><span class="dust"></span><span class="wind"></span><span class="wind"></span></div></div>
@@ -590,6 +602,14 @@
   window.__ochreDevice = { isMobile: isMobile, forceDesktop: forceDesktop, anyFine: anyFine, coarse: coarse, noHover: noHover, coarseNoHover: coarseNoHover, uaDataMobile: uaDataMobile, mobileUa: mobileUa, ipadDesktop: ipadDesktop, maxTouchPoints: navigator.maxTouchPoints || 0 };
   if (isMobile) {
     document.documentElement.setAttribute("data-mobile", "");
+    // the phone page's light and its plate, chosen before the plate's first byte is asked for (the desktop never asks)
+    var light = "day";
+    try { if (localStorage.getItem("ochre.mg.theme") === "night") light = "night"; } catch (e) { light = "day"; }
+    document.documentElement.setAttribute("data-mx-light", light);
+    var route = location.hash.slice(1);
+    if (route === "sound-folio" || route === "films-and-art") document.documentElement.setAttribute("data-mx-route", route);
+    var plate = document.getElementById("mx-plate");
+    if (plate) { plate.srcset = plate.getAttribute("data-" + light + "-srcset"); plate.src = plate.getAttribute("data-" + light + "-src"); }
     return;
   }
   var f = document.getElementById("f0"), calm = false;
@@ -791,163 +811,21 @@
   window.ochreAmbience = AMBIENCE;
   const deviceInfo = window.__ochreDevice || { isMobile: false };
   window.ochreDeviceGate = () => Object.assign({}, deviceInfo);
-  // Strict mobile gate: stops here on phones and touch-only tablets before a single byte of the WebGL engine, film,
-  // giant clips, acrobatics or GPU benchmark tables is ever requested (zero OOM crash risk, < 300 KB total transfer).
+  // The phone edition stops here, before a byte of the WebGL engine, the films, the giants or the GPU tables is asked for.
+  // Its own script (menu/mobile.js) runs the copy and share actions, the light, Sound Folio and Films & Art; its stylesheet
+  // (menu/mobile.css) dresses the two companion pages and is never fetched by a desktop.
   if (deviceInfo.isMobile) {
     const dt = $("title");
     if (dt) dt.remove();
-    const gateEl = $("mobile-gate");
-    document.querySelectorAll("#mobile-gate [data-src]").forEach((el) => {
-      if (el.dataset.src) el.src = el.dataset.src;
-    });
-    const stageEl = $("mg-stage");
-    const dustCanvas = $("mg-dust");
-    const reduceMotion = !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
-    let tx = 0, ty = 0, px = 0, py = 0, lx = 54, ly = 38;
-    const sparks = [];
-    const stirDust = (cx, cy, count = 4) => {
-      if (reduceMotion) return;
-      for (let i = 0; i < count && sparks.length < 28; i++) {
-        const a = Math.random() * 6.283;
-        const spd = 0.25 + Math.random() * 0.9;
-        sparks.push({ x: cx, y: cy, vx: Math.cos(a) * spd, vy: Math.sin(a) * spd - 0.55, r: 1 + Math.random() * 2, life: 1 });
-      }
-    };
-    const updateAim = (cx, cy) => {
-      const vw = Math.max(window.innerWidth || 1, 1);
-      const vh = Math.max(window.innerHeight || 1, 1);
-      tx = Math.max(-1, Math.min(1, (cx / vw - 0.5) * 2));
-      ty = Math.max(-1, Math.min(1, (cy / vh - 0.5) * 2));
-      if (stageEl) {
-        const box = stageEl.getBoundingClientRect();
-        if (box.width > 0 && box.height > 0) {
-          lx = Math.max(8, Math.min(92, ((cx - box.left) / box.width) * 100));
-          ly = Math.max(8, Math.min(92, ((cy - box.top) / box.height) * 100));
-          stageEl.style.setProperty("--lx", `${lx.toFixed(1)}%`);
-          stageEl.style.setProperty("--ly", `${ly.toFixed(1)}%`);
-        }
-      }
-    };
-    if (gateEl && !reduceMotion) {
-      gateEl.addEventListener("pointermove", (e) => { updateAim(e.clientX, e.clientY); stirDust(e.clientX, e.clientY, 1); }, { passive: true });
-      gateEl.addEventListener("pointerdown", (e) => { updateAim(e.clientX, e.clientY); stirDust(e.clientX, e.clientY, 7); }, { passive: true });
-      window.addEventListener("deviceorientation", (e) => {
-        if (typeof e.gamma === "number" && typeof e.beta === "number") {
-          tx = Math.max(-1, Math.min(1, e.gamma / 28));
-          ty = Math.max(-1, Math.min(1, (e.beta - 42) / 34));
-        }
-      }, { passive: true });
-    }
-    if (dustCanvas && dustCanvas.getContext) {
-      const ctx = dustCanvas.getContext("2d");
-      const motes = [];
-      let w = 0, h = 0, dpr = 1, rafId = 0;
-      const resizeDust = () => {
-        dpr = Math.min(window.devicePixelRatio || 1, 2);
-        w = window.innerWidth || 390;
-        h = window.innerHeight || 844;
-        dustCanvas.width = Math.round(w * dpr);
-        dustCanvas.height = Math.round(h * dpr);
-        if (!motes.length) {
-          for (let i = 0; i < 36; i++) {
-            motes.push({
-              x: Math.random() * w, y: Math.random() * h,
-              vx: (Math.random() - 0.5) * 0.18, vy: -(0.14 + Math.random() * 0.34),
-              r: 0.8 + Math.random() * 1.9, a: 0.16 + Math.random() * 0.38, p: Math.random() * 6.283
-            });
-          }
-        }
-      };
-      const drawDust = (ts) => {
-        rafId = 0;
-        if (!ctx || !w || !h) return;
-        px += (tx - px) * 0.08;
-        py += (ty - py) * 0.08;
-        if (stageEl) {
-          stageEl.style.setProperty("--px", px.toFixed(3));
-          stageEl.style.setProperty("--py", py.toFixed(3));
-        }
-        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-        ctx.clearRect(0, 0, w, h);
-        const t = ts * 0.001;
-        for (let i = 0; i < motes.length; i++) {
-          const m = motes[i];
-          if (!reduceMotion) {
-            m.x += m.vx + Math.sin(t * 0.7 + m.p) * 0.12 - px * 0.18;
-            m.y += m.vy;
-            if (m.y < -8) { m.y = h + 8; m.x = Math.random() * w; }
-            if (m.x < -8) m.x = w + 8; else if (m.x > w + 8) m.x = -8;
-          }
-          const isNight = document.documentElement.dataset.mgTheme === "night";
-          const alpha = m.a * (0.72 + 0.28 * Math.sin(t * 1.3 + m.p));
-          ctx.fillStyle = isNight ? (i % 3 === 0 ? `rgba(243, 190, 108, ${alpha.toFixed(3)})` : `rgba(186, 204, 238, ${(alpha * 0.82).toFixed(3)})`) : `rgba(243, 199, 122, ${alpha.toFixed(3)})`;
-          ctx.beginPath();
-          ctx.arc(m.x, m.y, m.r, 0, 6.283);
-          ctx.fill();
-        }
-        for (let i = sparks.length - 1; i >= 0; i--) {
-          const s = sparks[i];
-          s.x += s.vx; s.y += s.vy; s.vy -= 0.01; s.life -= 0.025;
-          if (s.life <= 0) { sparks.splice(i, 1); continue; }
-          ctx.fillStyle = `rgba(255, 224, 152, ${(s.life * 0.68).toFixed(3)})`;
-          ctx.beginPath();
-          ctx.arc(s.x, s.y, s.r, 0, 6.283);
-          ctx.fill();
-        }
-        if (!reduceMotion && !document.hidden) rafId = requestAnimationFrame(drawDust);
-      };
-      resizeDust();
-      window.addEventListener("resize", () => { resizeDust(); if (reduceMotion) drawDust(0); }, { passive: true });
-      document.addEventListener("visibilitychange", () => {
-        if (!document.hidden && !reduceMotion && !rafId) rafId = requestAnimationFrame(drawDust);
-      });
-      if (reduceMotion) drawDust(0);
-      else rafId = requestAnimationFrame(drawDust);
-    }
     const mCss = document.createElement("link");
     mCss.rel = "stylesheet";
+    mCss.id = "mx-css";
     mCss.href = "menu/mobile.css";
     document.head.appendChild(mCss);
     const mJs = document.createElement("script");
     mJs.src = "menu/mobile.js";
     mJs.defer = true;
     document.head.appendChild(mJs);
-    const canonical = location.href.split("#")[0].split("?")[0];
-    const cleanHost = canonical.replace(/^https?:\/\//, "").replace(/\/$/, "");
-    const status = $("mg-status");
-    const copyText = async (text) => {
-      if (navigator.clipboard && typeof navigator.clipboard.writeText === "function") {
-        await navigator.clipboard.writeText(text);
-        return true;
-      }
-      const ta = document.createElement("textarea");
-      ta.value = text; ta.setAttribute("readonly", ""); ta.style.cssText = "position:fixed;top:-9999px;left:-9999px;opacity:0;";
-      document.body.appendChild(ta); ta.select(); ta.setSelectionRange(0, text.length);
-      let ok = false;
-      try { ok = document.execCommand("copy"); } finally { ta.remove(); }
-      if (!ok) throw new Error("copy unavailable");
-      return true;
-    };
-    const copyBtn = $("mg-copy");
-    if (copyBtn) copyBtn.addEventListener("click", async () => {
-      try {
-        await copyText(canonical);
-        copyBtn.textContent = "Copied";
-        if (status) { status.textContent = "Open the link on your computer."; status.classList.add("ok"); }
-        setTimeout(() => { copyBtn.textContent = "Copy game link"; }, 2600);
-      } catch (e) {
-        console.warn("Ochrebound: the clipboard refused the link: " + e);
-        if (status) { status.textContent = cleanHost; status.classList.add("ok"); }
-      }
-    });
-    const shareBtn = $("mg-share");
-    if (shareBtn && typeof navigator.share === "function") {
-      shareBtn.hidden = false;
-      shareBtn.addEventListener("click", async () => {
-        try { await navigator.share({ title: "Ochrebound", text: "Ochrebound: open it on a desktop or laptop computer.", url: canonical }); }
-        catch (e) { if (!e || e.name !== "AbortError") console.warn("Ochrebound: share sheet unavailable: " + e); }
-      });
-    }
     return;
   }
   { const mg = $("mobile-gate"); if (mg) mg.remove(); }
