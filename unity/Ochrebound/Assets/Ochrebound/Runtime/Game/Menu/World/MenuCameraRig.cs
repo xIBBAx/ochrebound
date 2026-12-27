@@ -63,7 +63,7 @@ namespace Ochrebound.Game.Menu.World
         MenuWorldAsset world; MenuWorldPaint paint; OrbitPath path; OrbitBlend blend; OrbitView pose;
         Camera cam; Transform camT; readonly List<ParallaxLayer> planes = new List<ParallaxLayer>();
         Vector3[] planePos; Vector3[] planeScale; float[] planeK;
-        Transform root; MeshRenderer near, front, mid, ext, sky, east, tree, legs, yard, birds, fall, cloth, film, hung, lantern, terrace, fringe, fringeBeyond, reliefBeyond, reliefBeyondLeaves, reliefNear, reliefNearLeaves, reliefLegs, reliefLegsLeaves; readonly TerraceEnd end = new TerraceEnd(); readonly MenuPlateCovers covers = new MenuPlateCovers(); readonly MenuPlateCuts cuts = new MenuPlateCuts(); readonly MenuStreet stand = new MenuStreet(); MeshRenderer[] parts; int[] orders; Material shell, stone, lane, fixedShell, raisedBeyond, raisedBeyondLeaves, raisedNear, raisedNearLeaves, raisedLegs, raisedLegsLeaves, distant, eastWalls, leaves, live, thrown, cut, lamp, pieces; bool home; OrbitView story; Vector3 giantAt, flock; readonly List<Renderer> stoodDown = new List<Renderer>(); readonly List<(SpriteRenderer, Color)> secondTitan = new List<(SpriteRenderer, Color)>(); readonly List<(SpriteRenderer, Material)> sheets = new List<(SpriteRenderer, Material)>(); Material sheetTurned;
+        Light2D noRim; Transform root; MeshRenderer near, front, mid, ext, sky, east, tree, legs, yard, birds, fall, cloth, film, hung, lantern, terrace, fringe, fringeBeyond, reliefBeyond, reliefBeyondLeaves, reliefNear, reliefNearLeaves, reliefLegs, reliefLegsLeaves; readonly TerraceEnd end = new TerraceEnd(); readonly MenuPlateCovers covers = new MenuPlateCovers(); readonly MenuPlateCuts cuts = new MenuPlateCuts(); readonly MenuStreet stand = new MenuStreet(); MeshRenderer[] parts; int[] orders; Material shell, stone, lane, fixedShell, raisedBeyond, raisedBeyondLeaves, raisedNear, raisedNearLeaves, raisedLegs, raisedLegsLeaves, distant, eastWalls, leaves, live, thrown, cut, lamp, pieces; bool home; OrbitView story; Vector3 giantAt, flock; readonly List<Renderer> stoodDown = new List<Renderer>(); readonly List<(SpriteRenderer, Color)> secondTitan = new List<(SpriteRenderer, Color)>(); readonly List<(SpriteRenderer, Material)> sheets = new List<(SpriteRenderer, Material)>(); Material sheetTurned;
         bool turned, applied, primed; int primeFrames; float dissolve = 1f; readonly float[] before = new float[Views]; RenderTexture last; UnityEngine.UI.RawImage veil; Vector2 pointer, pointerSpeed; readonly float[] fit = new float[Views], fitSpeed = new float[Views];
         Vector3 camPos; Quaternion camRot; float camSize, camNear, camFar; bool camOrtho; Color camClear;
         Vector4 share, rest, line, spot; readonly Matrix4x4[] eyes = new Matrix4x4[4]; readonly Vector3[] eyeAt = new Vector3[4];
@@ -109,6 +109,9 @@ namespace Ochrebound.Game.Menu.World
             reliefNear = Part("What stands out in the loggia", asset.ReliefNear, raisedNear, NearOrder); reliefNearLeaves = Part("Leaves in the loggia", asset.ReliefNearLeaves, raisedNearLeaves, NearOrder + 1);
             reliefLegs = Part("What stands out on the long aqueduct", asset.ReliefLegs, raisedLegs, ExtOrder); reliefLegsLeaves = Part("Ivy on the long aqueduct", asset.ReliefLegsLeaves, raisedLegsLeaves, ExtOrder + 1);      // with the aqueduct, before the houses' leaves: never over what stands in front of it
             Hang(asset);
+            // The children's rim is the street's only light of its kind (blend style 3). Turned away from it the 2D renderer would ask for every material without that kind of light,
+            // programs nobody has linked yet: on a fresh browser the first turn stood still for seconds. A light of the same kind that gives nothing keeps them as they are.
+            noRim = new GameObject("A rim that gives nothing").AddComponent<Light2D>(); noRim.enabled = false; noRim.transform.SetParent(root, false); noRim.lightType = Light2D.LightType.Global; noRim.blendStyleIndex = 3; noRim.color = Color.black; noRim.intensity = 0f; noRim.targetSortingLayers = System.Array.ConvertAll(SortingLayer.layers, l => l.id);
             parts = new[] { sky, ext, east, tree, mid, front, near, legs, yard, birds, fall, cloth, film, hung, lantern, terrace, fringe, fringeBeyond, reliefBeyond, reliefBeyondLeaves, reliefNear, reliefNearLeaves, reliefLegs, reliefLegsLeaves }; orders = System.Array.ConvertAll(parts, p => p.sortingOrder); home = true;
             for (int i = 0; i < 4; i++)
             {
@@ -303,7 +306,7 @@ namespace Ochrebound.Game.Menu.World
 
         void Show(bool on)
         {
-            covers.Show(on); cuts.Show(on);
+            covers.Show(on); cuts.Show(on); noRim.enabled = on;
             // the houses beyond the lane and the first yard stand at the lower street's west end: up on the High Parapet, where that street is put away, so are they
             bool below = on && !end.Standing; ext.enabled = fringeBeyond.enabled = reliefBeyond.enabled = reliefBeyondLeaves.enabled = yard.enabled = tree.enabled = below; terrace.enabled = on && end.Standing;
             sky.enabled = east.enabled = mid.enabled = front.enabled = near.enabled = legs.enabled = birds.enabled = cloth.enabled = hung.enabled = lantern.enabled = fringe.enabled = reliefNear.enabled = reliefNearLeaves.enabled = reliefLegs.enabled = reliefLegsLeaves.enabled = on; fall.enabled = on && !Calm; film.enabled = on && indoors;

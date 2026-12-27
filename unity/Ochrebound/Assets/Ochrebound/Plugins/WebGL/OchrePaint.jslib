@@ -9,9 +9,9 @@ mergeInto(LibraryManager.library, {
     PIECE: 2097152,                                      // bytes of blocks in one step
     jobs: [],
     VS: '#version 300 es\nvoid main(){vec2 p=vec2((gl_VertexID<<1)&2,gl_VertexID&2);gl_Position=vec4(p*2.-1.,0.,1.);}',
-    // S: size of this level, which level; O: the first row of blocks; A: whether what is under the paint counts too
+    // S: size of this level, which level; O: the first row of blocks; A: whether the fourth channel counts too; M: it is only a mark there, and the colour is seen everywhere
     PACK: ['#version 300 es', 'precision highp float;precision highp int;precision highp sampler2D;',
-      'uniform sampler2D T;uniform ivec3 S;uniform int O;uniform float A;layout(location=0) out uvec4 o;',
+      'uniform sampler2D T;uniform ivec3 S;uniform int O;uniform float A,M;layout(location=0) out uvec4 o;',
       'vec4 p[16];int I[16];float u[16];',                // the sixteen texels, their steps, and how much each one's colour is seen
       'float W(int i){return float((i*64+7)/15);}',
       'vec4 near7(vec4 e,out vec4 q,out float b){vec4 q0=clamp(floor(e*.5+.5),0.,127.),q1=clamp(floor((e-1.)*.5+.5),0.,127.),v0=q0*2.,v1=q1*2.+1.,k=vec4(1.,1.,1.,A);vec4 d0=(v0-e)*k,d1=(v1-e)*k;if(dot(d0,d0)<dot(d1,d1)&&!(A>.5&&e.a>254.5)){q=q0;b=0.;return v0;}q=q1;b=1.;return v1;}',
@@ -26,8 +26,8 @@ mergeInto(LibraryManager.library, {
       'if(P[0]>1){vec3 x=e0;e0=e1;e1=x;for(int i=0;i<16;i++)P[i]=3-P[i];}if(Q[0]>1){float x=l0;l0=l1;l1=x;for(int i=0;i<16;i++)Q[i]=3-Q[i];}uvec3 r=uvec3(e0),g=uvec3(e1);uint h=uint(l0),k=uint(l1);',
       'z=uvec4(32u|r.r<<8|g.r<<15|r.g<<22|(g.g&7u)<<29,g.g>>3|r.b<<4|g.b<<11|h<<18|(k&63u)<<26,k>>6|uint(P[0])<<2|(uint(P[15])&1u)<<31,uint(P[15])>>1|uint(Q[0])<<1);for(int i=1;i<16;i++){if(i<15)z.z|=uint(P[i])<<(1+2*i);z.w|=uint(Q[i])<<(2*i);}return s;}',
       'void main(){ivec2 at=(ivec2(gl_FragCoord.xy)+ivec2(0,O))*4;vec4 m=vec4(0.),lo=vec4(999.),hi=vec4(-1.),k=vec4(1.,1.,1.,A);vec4 see=vec4(0.);',
-      'for(int i=0;i<16;i++){vec4 x=texelFetch(T,min(at+ivec2(i&3,i>>2),S.xy-1),S.z);x.rgb=mix(x.rgb*12.92,1.055*pow(max(x.rgb,1e-6),vec3(1./2.4))-.055,step(.0031308,x.rgb));p[i]=floor(x*255.+.5);u[i]=A>.5?p[i].a/255.:1.;see+=vec4(p[i].rgb*u[i],u[i]);}',
-      'if(A>.5&&see.a>.01)for(int i=0;i<16;i++)if(p[i].a<.5)p[i].rgb=floor(see.rgb/see.a+.5);',    // the colour of what is cut away is nobody's business
+      'for(int i=0;i<16;i++){vec4 x=texelFetch(T,min(at+ivec2(i&3,i>>2),S.xy-1),S.z);x.rgb=mix(x.rgb*12.92,1.055*pow(max(x.rgb,1e-6),vec3(1./2.4))-.055,step(.0031308,x.rgb));p[i]=floor(x*255.+.5);u[i]=A>.5&&M<.5?p[i].a/255.:1.;see+=vec4(p[i].rgb*u[i],u[i]);}',
+      'if(A>.5&&M<.5&&see.a>.01)for(int i=0;i<16;i++)if(p[i].a<.5)p[i].rgb=floor(see.rgb/see.a+.5);',    // the colour of what is cut away is nobody's business
       'for(int i=0;i<16;i++){m+=p[i];lo=min(lo,p[i]);hi=max(hi,p[i]);}m/=16.;',
       'mat4 C=mat4(0.);for(int i=0;i<16;i++){vec4 d=(p[i]-m)*k;C+=outerProduct(d,d);}',
       'vec4 a=(hi-lo)*k;{vec4 r=C[0];float w=C[0][0];if(C[1][1]>w){w=C[1][1];r=C[1];}if(C[2][2]>w){w=C[2][2];r=C[2];}if(C[3][3]>w){r=C[3];}if(dot(r,r)>1e-3)a=r;}',
@@ -50,7 +50,7 @@ mergeInto(LibraryManager.library, {
       var s = function (t, x) { var h = g.createShader(t); g.shaderSource(h, x); g.compileShader(h); return h; };
       var program = function (vs, fs) { var p = g.createProgram(); g.attachShader(p, s(g.VERTEX_SHADER, vs)); g.attachShader(p, s(g.FRAGMENT_SHADER, fs)); g.linkProgram(p); if (!g.getProgramParameter(p, g.LINK_STATUS)) throw new Error('paint shader: ' + g.getProgramInfoLog(p)); return p; };
       var p = program(this.VS, this.PACK), c = program(this.VS, this.CUT);
-      return this.k = { g: g, p: p, T: g.getUniformLocation(p, 'T'), S: g.getUniformLocation(p, 'S'), O: g.getUniformLocation(p, 'O'), A: g.getUniformLocation(p, 'A'), c: c, cT: g.getUniformLocation(c, 'T'), cP: g.getUniformLocation(c, 'P'), f: g.createFramebuffer(), v: g.createVertexArray(), bc: g.getExtension('EXT_texture_compression_bptc'), size: g.getParameter(g.MAX_TEXTURE_SIZE), tall: Math.max(g.canvas.height, screen.height * (window.devicePixelRatio || 1)) > 1200 };
+      return this.k = { g: g, p: p, T: g.getUniformLocation(p, 'T'), S: g.getUniformLocation(p, 'S'), O: g.getUniformLocation(p, 'O'), A: g.getUniformLocation(p, 'A'), M: g.getUniformLocation(p, 'M'), c: c, cT: g.getUniformLocation(c, 'T'), cP: g.getUniformLocation(c, 'P'), f: g.createFramebuffer(), v: g.createVertexArray(), bc: g.getExtension('EXT_texture_compression_bptc'), size: g.getParameter(g.MAX_TEXTURE_SIZE), tall: Math.max(g.canvas.height, screen.height * (window.devicePixelRatio || 1)) > 1200 };
     },
     // everything of the card's state that is touched here is put back as it was
     hold: function (g) {
@@ -109,10 +109,8 @@ mergeInto(LibraryManager.library, {
         Promise.all([one(s.t.c, b0 === 0xff ? 'image/jpeg' : 'image/png'), s.t.a ? one(s.t.a, 'image/png') : null]).then(function (b) { if (j.state) { b.forEach(function (x) { if (x) x.close(); }); return; } s.b = b; }).catch(bad);
       })(j.todo[i]); }
     },
-    // smooth from the start: Unity sets how a texture is read only where that differs from what it takes for granted (bilinear), and the
-    // card's own beginning is another one, texel by texel
     make: function (g, target, form, sizes, w, h, layers) {
-      var t = g.createTexture(); g.bindTexture(target, t); g.texParameteri(target, g.TEXTURE_MIN_FILTER, sizes > 1 ? g.LINEAR_MIPMAP_LINEAR : g.LINEAR); g.texParameteri(target, g.TEXTURE_MAG_FILTER, g.LINEAR); g.texParameteri(target, g.TEXTURE_WRAP_S, g.CLAMP_TO_EDGE); g.texParameteri(target, g.TEXTURE_WRAP_T, g.CLAMP_TO_EDGE); if (layers) g.texStorage3D(target, sizes, form, w, h, layers); else g.texStorage2D(target, sizes, form, w, h);
+      var t = g.createTexture(); g.bindTexture(target, t); if (layers) g.texStorage3D(target, sizes, form, w, h, layers); else g.texStorage2D(target, sizes, form, w, h);
       if (g.getError() === g.OUT_OF_MEMORY) throw new Error('no room on the card'); var id = GL.getNewId(GL.textures); t.name = id; GL.textures[id] = t; return id;
     },
     // a stack of pictures is the game's own (it takes none from outside): here is its name, and the size it was made for
@@ -149,7 +147,7 @@ mergeInto(LibraryManager.library, {
     sizes: function (g, j, s) { g.bindTexture(g.TEXTURE_2D, s.c.t); g.generateMipmap(g.TEXTURE_2D); },
     pack: function (g, j, s) {
       var k = this.kit(), c = s.c, h = j.head, b = j.spare && j.spare.pop() || g.createBuffer(); g.bindFramebuffer(g.FRAMEBUFFER, k.f); g.framebufferTexture2D(g.FRAMEBUFFER, g.COLOR_ATTACHMENT0, g.TEXTURE_2D, c.d, 0); g.bindTexture(g.TEXTURE_2D, c.t);
-      g.useProgram(k.p); g.bindVertexArray(k.v); g.uniform1i(k.T, 0); g.uniform1f(k.A, c.cut ? 1 : 0); g.bindBuffer(g.PIXEL_PACK_BUFFER, b); g.bufferData(g.PIXEL_PACK_BUFFER, this.PIECE, g.STREAM_READ);
+      g.useProgram(k.p); g.bindVertexArray(k.v); g.uniform1i(k.T, 0); g.uniform1f(k.A, c.cut ? 1 : 0); g.uniform1f(k.M, h.mark ? 1 : 0); g.bindBuffer(g.PIXEL_PACK_BUFFER, b); g.bufferData(g.PIXEL_PACK_BUFFER, this.PIECE, g.STREAM_READ);
       for (var i = 0; i < s.r.length; i++) { var r = s.r[i]; g.viewport(0, 0, r.w, r.n); g.uniform3i(k.S, Math.max(1, c.p.w >> r.l), Math.max(1, c.p.h >> r.l), r.l); g.uniform1i(k.O, r.y); g.drawArrays(g.TRIANGLES, 0, 3); g.readPixels(0, 0, r.w, r.n, g.RGBA_INTEGER, g.UNSIGNED_INT, r.at); }
       g.framebufferTexture2D(g.FRAMEBUFFER, g.COLOR_ATTACHMENT0, g.TEXTURE_2D, null, 0); j.wait.push({ f: g.fenceSync(g.SYNC_GPU_COMMANDS_COMPLETE, 0), b: b, s: s }); g.flush();
     },
