@@ -313,6 +313,7 @@ def main():
     ap.add_argument("--streaming-dirs", default="", help="only these StreamingAssets folders (comma list), e.g. giants")
     ap.add_argument("--site-url", default="https://ochrebound.ibrahimsultan.com/", help="the public address (share cards need absolute URLs)")
     ap.add_argument("--analytics-token", default="", help="Cloudflare Web Analytics site token (the beacon is added only with one)")
+    ap.add_argument("--programs", default=None, help="the shader programs of this very build (tools/web/programs_record.cjs): the page links them while it downloads")
     ap.add_argument("--private", action="store_true", help="an unlisted preview: noindex, robots Disallow")
     a = ap.parse_args()
     build, out = Path(a.build), Path(a.out)
@@ -385,6 +386,16 @@ def main():
             manifest[key] = {"url": "Build/" + base, "size": len(raw)}
     # the build's own name (the page's Cache Storage is one cache per build, and evicts the others)
     manifest["build"] = hashlib.sha256(json.dumps({k: v for k, v in manifest.items()}, sort_keys=True).encode()).hexdigest()[:12]
+    if a.programs:
+        # recorded from a package of the same build; a list of another build would only be work for nothing
+        listed = json.loads(Path(a.programs).read_text(encoding="utf-8"))
+        if listed["build"] != manifest["build"]:
+            raise SystemExit(f"{a.programs} was recorded from build {listed['build']}, this is {manifest['build']}")
+        body = json.dumps({"extensions": listed["extensions"], "programs": listed["programs"]}, separators=(",", ":")).encode()
+        name = f"programs.{hashlib.sha256(body).hexdigest()[:12]}.json"
+        (out / "Build" / name).write_bytes(body)
+        manifest["programsUrl"] = {"url": "Build/" + name, "size": len(body)}
+        print(f"programs: {len(listed['programs'])} linked ahead, {len(body) / 1024:.0f} KB raw")
     # the films stream from StreamingAssets (VideoPlayer URLs), never through the bundle; each stays under the host's limit
     sa = build / ("StreamingAssets" if not a.no_streaming else "__none__")
     giants, home_films, night_films = [], [], []
@@ -427,6 +438,7 @@ def main():
         tpl = tpl.replace("/*TITLE_CSS*/", (here / "title.css").read_text())
         tpl = tpl.replace("/*TITLE_JS*/", (here / "title.js").read_text())
         tpl = tpl.replace("/*TURN_JS*/", (here / "turn.js").read_text())
+        tpl = tpl.replace("/*PROGRAMS_JS*/", (here / "programs.js").read_text())
         tpl = tpl.replace("/*TITLE_GRID*/", (here / "title-grid.js").read_text())
         tpl = tpl.replace("/*FILM_JS*/", (here / "film.js").read_text())
         tpl = tpl.replace("/*SFX_JS*/", (here / "sfx.js").read_text())

@@ -65,6 +65,19 @@ What `webgl_site.py` verifies and emits (failing the build on any violation):
 - **Strict CSP and `_headers`:** Hashes every inline `<script>` block with SHA-256 into `Content-Security-Policy` (`script-src 'self' 'wasm-unsafe-eval' blob: 'sha256-...'`, `frame-ancestors 'none'`, `object-src 'none'`), sets `max-age=0, must-revalidate` on `/` and `/index.html`, and `max-age=31536000, immutable` on `/Build/*`, `/menu/*`, `/film/*`, `/music/*`, and `/StreamingAssets/*`.
 - **Deploy hygiene:** Writes `.assetsignore` (`.wrangler`, `.assetsignore`, `wrangler.jsonc`, `wrangler.toml`) so Wrangler's local cache files are never uploaded as public static files.
 
+### Shader programs linked ahead (`--programs`)
+
+On Windows the browser hands every shader program to the Direct3D compiler, and the engine waits for each one. On a first visit it waited 10 to 25 seconds in all for its 52 programs (GTX 1660 Ti, depending on what else the machine was doing), and the title stood still meanwhile. `tools/web/programs.js` links the same programs while the street downloads, two at a time, in a small context of its own. The browser keeps what it compiled, and the engine's own links are then answered at once: 94 ms in all in the same measurement.
+
+The list belongs to one build. After packaging, record it from the packaged site in Chrome on the graphics card, then package the same build once more:
+
+```bash
+NODE_PATH=<directory with playwright-core> node tools/web/programs_record.cjs http://127.0.0.1:PORT/ programs.json
+python3 -I tools/web/webgl_site.py <the same options> --programs programs.json
+```
+
+`webgl_site.py` refuses a list that was recorded from another build. The list also names the WebGL extensions the engine's context has: the browser finds a program again only for a context with the very same ones. Without a list the page works as it did before.
+
 ## 3. Cloudflare Workers Deployment
 
 Configuration lives in `wrangler.jsonc`:

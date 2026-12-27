@@ -1896,8 +1896,10 @@
   }
   let prefetching = false;
   const partsOf = (f) => f.parts || [{ url: f.url, size: f.size }];
+  /*PROGRAMS_JS*/
   function prefetch() {
     if (prefetching) return; prefetching = true;
+    ensureProbe(); programsAhead();                                     // shader work for the driver while the street is on its way
     // The live title never shows the film loader. Leave its ~50 MB of decoded
     // animation frames out of the menu boot. The optional film requests them itself.
     if (!pane.active) loadTricks();
