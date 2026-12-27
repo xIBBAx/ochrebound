@@ -81,30 +81,38 @@ namespace Ochrebound.Game.Menu.World
         [DllImport("__Internal")] static extern int OchrePaintOpen(string url);
         [DllImport("__Internal")] static extern int OchrePaintStep(int job);
         [DllImport("__Internal")] static extern int OchrePaintRead(int job, int what);
+        [DllImport("__Internal")] static extern void OchrePaintInto(int job, int what, int texture, int width, int height);
         [DllImport("__Internal")] static extern void OchrePaintDrop(int texture);
-        string stamp; int next; readonly int[] cards = new int[Names.Length + 1];
+        string stamp; int next; readonly int[] cards = new int[Names.Length];
 
         void Begin(MenuWorldAsset world) { stamp = "?v=" + world.Paint; next = Open(0); }
         int Open(int i) => OchrePaintOpen(Application.streamingAssetsPath + "/" + Folder + "/" + Names[i] + Extension + stamp);
 
-        /// <summary>One small step on the card a frame; the file after this one is already on its way.</summary>
+        /// <summary>One small step on the card a frame; the file after this one is already on its way. Unity takes a finished picture or cube from outside, but
+        /// no finished stack of pictures: the two files that are stacks are given empty ones of Unity's own to fill.</summary>
         IEnumerator Bring(int i)
         {
             int job = next, at; if (i + 1 < Names.Length) next = Open(i + 1);
+            Texture2DArray stack = null, span = null;
+            if (i == (int)Page.Life) stack = Stack(job, 0, LifeW, LifeH, Views, TextureFormat.RGBA32);
+            if (i == (int)Page.Seen) { stack = Stack(job, 0, SeenW, SeenH, Maps, TextureFormat.RHalf); span = Stack(job, 1, SpanW, SpanH, Maps, TextureFormat.RGHalf); }
             while ((at = OchrePaintStep(job)) == 0) { GL.InvalidateState(); yield return null; }
-            GL.InvalidateState(); if (at < 0) yield break;
+            GL.InvalidateState();
+            if (at < 0) { if (stack != null) UnityEngine.Object.Destroy(stack); if (span != null) UnityEngine.Object.Destroy(span); yield break; }
+            if (stack != null) { all[i] = stack; if (span != null) all[Names.Length] = span; yield break; }
             int card = cards[i] = OchrePaintRead(job, 0), w = OchrePaintRead(job, 1), h = OchrePaintRead(job, 2), sizes = OchrePaintRead(job, 3); var id = (IntPtr)card;
             var blocks = SystemInfo.SupportsTextureFormat(TextureFormat.BC7) ? TextureFormat.BC7 : TextureFormat.RGBA32;
             switch ((Page)i)
             {
                 case Page.Sky: all[i] = Cubemap.CreateExternalTexture(w, blocks, false, id); break;
                 case Page.Drift: all[i] = Cubemap.CreateExternalTexture(w, TextureFormat.R8, false, id); break;
-                case Page.Life: all[i] = Texture2DArray.CreateExternalTexture(w, h, Views, TextureFormat.RGBA32, false, true, id); break;
-                case Page.Seen:
-                    all[i] = Texture2DArray.CreateExternalTexture(SeenW, SeenH, Maps, TextureFormat.RHalf, false, true, id);
-                    all[Names.Length] = Texture2DArray.CreateExternalTexture(SpanW, SpanH, Maps, TextureFormat.RGHalf, false, true, (IntPtr)(cards[Names.Length] = OchrePaintRead(job, 4))); break;
                 default: all[i] = Texture2D.CreateExternalTexture(w, h, i == (int)Page.Eyes ? TextureFormat.RGBA32 : blocks, sizes > 1, false, id); break;
             }
+        }
+        static Texture2DArray Stack(int job, int what, int w, int h, int layers, TextureFormat form)
+        {
+            var t = new Texture2DArray(w, h, layers, form, false, true, true); t.Apply(false, true);
+            OchrePaintInto(job, what, t.GetNativeTexturePtr().ToInt32(), w, h); GL.InvalidateState(); return t;
         }
         void Drop() { for (int i = 0; i < cards.Length; i++) if (cards[i] != 0) { OchrePaintDrop(cards[i]); cards[i] = 0; } }
 #else
@@ -144,7 +152,7 @@ namespace Ochrebound.Game.Menu.World
         }
         void Drop() { }
 #endif
-        public const int SeenW = 960, SeenH = 540, SpanW = 480, SpanH = 270;
+        public const int SeenW = 960, SeenH = 540, SpanW = 480, SpanH = 270, LifeW = 512, LifeH = 288;
 
         public void Dispose()
         {

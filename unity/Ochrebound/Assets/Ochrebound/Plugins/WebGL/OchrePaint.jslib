@@ -69,7 +69,7 @@ mergeInto(LibraryManager.library, {
 
     // from the network to a list of things to do
     open: function (url) {
-      var j = { url: url, state: 0, todo: null, at: 0, wait: [], tex: null, id: 0, id2: 0, w: 0, h: 0, sizes: 0 }, me = this; this.jobs.push(j);
+      var j = { url: url, state: 0, todo: null, at: 0, wait: [], tex: null, id: 0, id2: 0, own: [], w: 0, h: 0, sizes: 0 }, me = this; this.jobs.push(j);
       fetch(url, { priority: 'low' }).then(function (r) { if (!r.ok) throw new Error('answer ' + r.status); return r.arrayBuffer(); }).then(function (b) {
         var v = new DataView(b), n = b.byteLength > 8 && v.getUint32(0, true) === 0x544e504f ? v.getUint32(4, true) : 0; if (!n) throw new Error('not a paint file');
         j.head = JSON.parse(new TextDecoder().decode(new Uint8Array(b, 8, n))); j.data = b; j.from = 8 + n; me.plan(j);
@@ -109,6 +109,9 @@ mergeInto(LibraryManager.library, {
       var t = g.createTexture(); g.bindTexture(target, t); if (layers) g.texStorage3D(target, sizes, form, w, h, layers); else g.texStorage2D(target, sizes, form, w, h);
       if (g.getError() === g.OUT_OF_MEMORY) throw new Error('no room on the card'); var id = GL.getNewId(GL.textures); t.name = id; GL.textures[id] = t; return id;
     },
+    // a stack of pictures is the game's own (it takes none from outside): here is its name, and the size it was made for
+    into: function (id, what, name, w, h) { var j = this.jobs[id - 1]; if (!j) return; if (what) j.id2 = name; else j.id = name; j.own[what] = [w, h]; },
+    fits: function (j, what, w, h) { var o = j.own[what]; if (o && (o[0] !== w || o[1] !== h)) throw new Error(w + ' x ' + h + ', and the game made room for ' + o.join(' x ')); },
     aim: function (g, h, l) { return h.kind === 'cube' ? [g.TEXTURE_CUBE_MAP, g.TEXTURE_CUBE_MAP_POSITIVE_X + l] : h.kind === 'array' ? [g.TEXTURE_2D_ARRAY, g.TEXTURE_2D_ARRAY] : [g.TEXTURE_2D, g.TEXTURE_2D]; },
 
     // 1 done, -1 it did not work out, 0 not yet: at most one piece of work goes to the card
@@ -124,7 +127,7 @@ mergeInto(LibraryManager.library, {
     },
     begin: function (g, j, s) {
       var h = j.head, p = s.c.p, k = this.kit(), a = this.aim(g, h, p.l), layers = h.kind === 'array' ? h.layers : 0;
-      if (!j.id) j.id = this.make(g, a[0], h.form === 'bc7' && k.bc ? k.bc.COMPRESSED_SRGB_ALPHA_BPTC_UNORM_EXT : h.form === 'r8' ? g.R8 : h.form === 'rgba8' ? g.RGBA8 : g.SRGB8_ALPHA8, j.sizes, j.w, j.h, layers);
+      this.fits(j, 0, j.w, j.h); if (!j.id) j.id = this.make(g, a[0], h.form === 'bc7' && k.bc ? k.bc.COMPRESSED_SRGB_ALPHA_BPTC_UNORM_EXT : h.form === 'r8' ? g.R8 : h.form === 'rgba8' ? g.RGBA8 : g.SRGB8_ALPHA8, j.sizes, j.w, j.h, layers);
       s.c.t = g.createTexture(); g.bindTexture(g.TEXTURE_2D, s.c.t); g.texStorage2D(g.TEXTURE_2D, h.sizes, h.form === 'rgba8' || h.form === 'r8' ? g.RGBA8 : g.SRGB8_ALPHA8, p.w, p.h); g.texParameteri(g.TEXTURE_2D, g.TEXTURE_MIN_FILTER, g.NEAREST_MIPMAP_NEAREST); g.texParameteri(g.TEXTURE_2D, g.TEXTURE_MAG_FILTER, g.NEAREST);
       if (h.form === 'bc7' && k.bc) { var W = p.w + 3 >> 2; s.c.d = g.createTexture(); g.bindTexture(g.TEXTURE_2D, s.c.d); g.texStorage2D(g.TEXTURE_2D, 1, g.RGBA32UI, W, Math.min(p.h + 3 >> 2, Math.max(1, Math.floor(this.PIECE / (W * 16))))); }
     },
@@ -158,7 +161,7 @@ mergeInto(LibraryManager.library, {
     end: function (g, j, s) { g.deleteTexture(s.c.t); if (s.c.d) g.deleteTexture(s.c.d); s.c.t = s.c.d = null; },
     // differences from texel to texel, high bytes first, back to the half floats they were
     depth: function (g, j, s) {
-      var p = s.p, n = p.w * p.h, u = new Uint16Array(n * p.n), d = s.d, two = p.to === 'span', id = two ? j.id2 : j.id, all = n * p.n, c, x, y, i, last;
+      var p = s.p, n = p.w * p.h, u = new Uint16Array(n * p.n), d = s.d, two = p.to === 'span', id = two ? j.id2 : j.id, all = n * p.n, c, x, y, i, last; this.fits(j, two ? 1 : 0, p.w, p.h);
       for (c = 0; c < p.n; c++) for (y = 0; y < p.h; y++) { last = y ? u[(y - 1) * p.w * p.n + c] : 0; for (x = 0; x < p.w; x++) { i = c * n + y * p.w + x; last = last + (d[i] << 8 | d[all + i]) & 65535; u[(y * p.w + x) * p.n + c] = last; } }
       if (!id) { id = this.make(g, g.TEXTURE_2D_ARRAY, two ? g.RG16F : g.R16F, 1, p.w, p.h, 8); if (two) j.id2 = id; else j.id = id; }
       g.bindTexture(g.TEXTURE_2D_ARRAY, GL.textures[id]); g.texSubImage3D(g.TEXTURE_2D_ARRAY, 0, 0, 0, p.l, p.w, p.h, 1, two ? g.RG : g.RED, g.HALF_FLOAT, u); s.d = null;
@@ -177,6 +180,8 @@ mergeInto(LibraryManager.library, {
   // 0 the texture's name, 1 its width, 2 its height, 3 how many sizes, 4 the second texture of a file of depths
   OchrePaintRead__deps: ['$OchrePaint'],
   OchrePaintRead: function (job, what) { var j = OchrePaint.jobs[job - 1]; return !j ? 0 : what === 0 ? j.id : what === 1 ? j.w : what === 2 ? j.h : what === 3 ? j.sizes : j.id2; },
+  OchrePaintInto__deps: ['$OchrePaint', '$GL'],
+  OchrePaintInto: function (job, what, name, w, h) { OchrePaint.into(job, what, name, w, h); },
   OchrePaintDrop__deps: ['$OchrePaint', '$GL'],
   OchrePaintDrop: function (name) { OchrePaint.drop(name); },
 
