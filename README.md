@@ -18,13 +18,13 @@ Desktop or laptop, keyboard or controller, nothing to install. [Project page](ht
 
 </div>
 
-## What changed on 17 December
+## What changed on 27 December
 
-The print shop stays in frame when Wander opens on a wide screen. Sound Folio turns through the pencil drawing, and an early press of Escape reverses the turn. The first walk past the presshouse now uses lighting prepared at the title.
+Choosing a page on the title now turns you towards it. Story Chapters looks down the whole lane to the giant, Options lies on a ledge at your feet, and Sound Folio hangs under an arch with a bell. The water in the lane runs, one wind goes through the leaves and the washing, clouds go by, and butterflies give way to moths and fireflies at night. The street you walk is unchanged.
 
-[![The title beside Ishia and Kai at the print shop in golden afternoon light.](docs/media/title_dec17.jpg)](https://ochrebound.ibrahimsultan.com/)
+[![The view of Story Chapters: the glowing door, the oak, the forges and stalls of the Old Quarter running down to the gate, and the stone giant above them.](docs/media/title_story_dec27.jpg)](https://ochrebound.ibrahimsultan.com/)
 
-[Read the changelog and the known 4K timing issue](CHANGELOG.md) · [Take a first walk](https://docs.ochrebound.ibrahimsultan.com/start/tour)
+[Read the changelog and the known 4K timing issue](CHANGELOG.md) · [How the turning title was made](https://docs.ochrebound.ibrahimsultan.com/craft/turning-title) · [Take a first walk](https://docs.ochrebound.ibrahimsultan.com/start/tour)
 
 ## What you can play
 

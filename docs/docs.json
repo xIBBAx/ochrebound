@@ -97,6 +97,7 @@
           {
             "group": "Paint and light",
             "pages": [
+              "craft/turning-title",
               "craft/six-planes",
               "craft/facade-relief"
             ]

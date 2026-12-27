@@ -1,9 +1,9 @@
 {
  "repository": "xIBBAx/ochrebound",
- "generated_utc": "2026-12-17",
- "asset_count": 107,
- "total_bytes": 58693280,
- "total_mb": 55.97,
+ "generated_utc": "2026-12-27",
+ "asset_count": 109,
+ "total_bytes": 59397065,
+ "total_mb": 56.65,
  "assets": [
   {
    "path": "docs/media/hero_street.jpg",
@@ -37,6 +37,28 @@
    "width": 1440,
    "height": 810,
    "size_bytes": 373837
+  },
+  {
+   "path": "docs/media/title_story_dec27.jpg",
+   "exhibit": "readme",
+   "title": "The turning title: Story Chapters by day",
+   "provenance": "Web build of 27 December 2026 (commit 4da79a8d), captured in Chrome from a local copy of the site",
+   "status": "shipped",
+   "media_type": "still",
+   "width": 1600,
+   "height": 900,
+   "size_bytes": 401324
+  },
+  {
+   "path": "docs/media/title_story_night_dec27.jpg",
+   "exhibit": "field-guide",
+   "title": "The turning title: Story Chapters at night",
+   "provenance": "Web build of 27 December 2026 (commit 4da79a8d), captured in Chrome from a local copy of the site",
+   "status": "shipped",
+   "media_type": "still",
+   "width": 1600,
+   "height": 900,
+   "size_bytes": 302461
   },
   {
    "path": "docs/media/live_street_walk.gif",

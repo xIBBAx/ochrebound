@@ -1,5 +1,29 @@
 # Ochrebound changelog
 
+## 27 December 2026
+
+[Play Ochrebound](https://ochrebound.ibrahimsultan.com/) · [Game source at 4da79a8d](https://github.com/xIBBAx/ochrebound/tree/4da79a8d3c749b075568e42966e82b435c4b9e69) · [Changes since the previous build](https://github.com/xIBBAx/ochrebound/compare/4ad98dfd...4da79a8d)
+
+### The title turns round
+
+- Choosing a page turns you towards it. **Story Chapters** looks down the whole lane to the gate and the giant. **Options** lies on a ledge at your feet. **Sound Folio** hangs up to your left, under an arch with a bell. The films play on the wall behind you.
+- Press Escape at any moment to turn back, even halfway round.
+- **Wander** and the street you walk are unchanged.
+- Under Reduced Motion the view changes beneath a short dissolve, without a turn.
+
+### Water, wind and small lives
+
+- The channel in the lane runs, quicker in the middle than along its stones. Drops fall from the arch and leave rings. Puddles tremble in the wind.
+- One gust passes the leaves, the washing, the flags and the lamps in the order in which it reaches them.
+- 24 clouds cut from the painted skies go by behind the roofs, the hills and the giant.
+- Butterflies fly by day, moths and fireflies at night. Leaves land on the lane, lie there and are taken on.
+
+### What changed under the hood
+
+The page now links the engine's shader programs while the street downloads. On a first visit the engine used to wait 10 to 25 seconds in all for its 52 programs, and the title stood still meanwhile. The same links now take 94 ms, measured on a GTX 1660 Ti laptop.
+
+[How the turning title was made](https://docs.ochrebound.ibrahimsultan.com/craft/turning-title)
+
 ## 17 December 2026
 
 [Play Ochrebound](https://ochrebound.ibrahimsultan.com/) · [Game source at 2f94c224](https://github.com/xIBBAx/ochrebound/tree/2f94c224cea384337febf189984b785987e88788) · [Changes since the previous build](https://github.com/xIBBAx/ochrebound/compare/717c72d19caea297c768ecc7886781e276fc40bb...2f94c224cea384337febf189984b785987e88788)
