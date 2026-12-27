@@ -130,9 +130,14 @@ MonoBehaviour:
   Tree: {fileID: 4300000, guid: 0c4970c25ef73a64da102502c05dffbf, type: 2}
   Legs: {fileID: 4300000, guid: 1a1074e37f916994980387d2517ed100, type: 2}
   Yard: {fileID: 4300000, guid: 327710f2ced12d94f9eefe09f78d2159, type: 2}
+  Water: {fileID: 4300000, guid: a65587eef9d325842b30ad1dfd63219a, type: 2}
+  WaterPaint: {fileID: 2800000, guid: 73e75e8ed355f5244b46525d2735f025, type: 3}
+  Ripple: {fileID: 2800000, guid: f9dbcf43ec800a9499f20a302be8c3b9, type: 3}
   Birds: {fileID: 4300000, guid: 28ccc4ac86bab2d4f8f43485b0058adc, type: 2}
   Fall: {fileID: 4300000, guid: 606a0812e523f0e4fae631300b9ae4fb, type: 2}
   Cloth: {fileID: 4300000, guid: ba7fb7325d43beb47bc1448fcb0a221c, type: 2}
+  Clouds: {fileID: 4300000, guid: 4d8c8f85a34c23a4399040fe6d8e7649, type: 2}
+  CloudPaint: {fileID: 2800000, guid: 86bd5a0678ccd86428d13e75ef6a4e17, type: 3}
   Terrace: {fileID: 4300000, guid: e83a741779d24fa43bdd35b317f5f859, type: 2}
   Finial: {fileID: 21300000, guid: 2f14a2860b2871445b9a4d3f8b0b15ad, type: 3}
   Hung: {fileID: 4300000, guid: 0619feb81752b6e449236277c144e592, type: 2}
@@ -1751,4 +1756,4 @@ MonoBehaviour:
   TreeSize: {x: 1692, y: 1092}
   GiantCrop: {x: 800, y: 40, z: 2504, w: 1668}
   Giant: {x: 74.1, y: 30.8, z: 12000}
-  Paint: b4a9767b6676
+  Paint: 2b0d60f1d1fd

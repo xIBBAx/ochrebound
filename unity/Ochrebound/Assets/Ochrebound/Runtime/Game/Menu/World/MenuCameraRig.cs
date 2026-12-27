@@ -24,7 +24,7 @@ namespace Ochrebound.Game.Menu.World
     public sealed class MenuCameraRig : MonoBehaviour
     {
         public const int Views = 5;
-        const int FarOrder = -200, BirdOrder = -199, FallOrder = 201, ExtOrder = -40, PierOrder = -28, TreeOrder = -26, MidOrder = 39, NearOrder = 200;
+        const int FarOrder = -200, CloudOrder = -199, BirdOrder = -198, FallOrder = 201, ExtOrder = -40, PierOrder = -28, TreeOrder = -26, MidOrder = 39, NearOrder = 200;
         const float NearClip = 0.05f, FarClip = 6000f;
 
         public static MenuCameraRig Instance { get; private set; }
@@ -63,13 +63,13 @@ namespace Ochrebound.Game.Menu.World
         MenuWorldAsset world; MenuWorldPaint paint; OrbitPath path; OrbitBlend blend; OrbitView pose;
         Camera cam; Transform camT; readonly List<ParallaxLayer> planes = new List<ParallaxLayer>();
         Vector3[] planePos; Vector3[] planeScale; float[] planeK;
-        Light2D noRim; Transform root; MeshRenderer near, front, mid, ext, sky, east, tree, legs, yard, birds, fall, cloth, film, hung, lantern, terrace, fringe, fringeBeyond, reliefBeyond, reliefBeyondLeaves, reliefNear, reliefNearLeaves, reliefLegs, reliefLegsLeaves; readonly TerraceEnd end = new TerraceEnd(); readonly MenuPlateCovers covers = new MenuPlateCovers(); readonly MenuPlateCuts cuts = new MenuPlateCuts(); readonly MenuStreet stand = new MenuStreet(); MeshRenderer[] parts; int[] orders; Material shell, stone, lane, fixedShell, raisedBeyond, raisedBeyondLeaves, raisedNear, raisedNearLeaves, raisedLegs, raisedLegsLeaves, distant, eastWalls, leaves, live, thrown, cut, lamp, pieces; bool home; OrbitView story; Vector3 giantAt, flock; readonly List<Renderer> stoodDown = new List<Renderer>(); readonly List<(SpriteRenderer, Color)> secondTitan = new List<(SpriteRenderer, Color)>(); readonly List<(SpriteRenderer, Material)> sheets = new List<(SpriteRenderer, Material)>(); Material sheetTurned;
+        Light2D noRim; Transform root; Material sailing; MeshRenderer near, front, water, mid, ext, sky, clouds, east, tree, legs, yard, birds, fall, cloth, film, hung, lantern, terrace, fringe, fringeBeyond, reliefBeyond, reliefBeyondLeaves, reliefNear, reliefNearLeaves, reliefLegs, reliefLegsLeaves; readonly TerraceEnd end = new TerraceEnd(); readonly MenuPlateCovers covers = new MenuPlateCovers(); readonly MenuPlateCuts cuts = new MenuPlateCuts(); readonly MenuStreet stand = new MenuStreet(); MeshRenderer[] parts; int[] orders; Material shell, stone, lane, flowing, fixedShell, raisedBeyond, raisedBeyondLeaves, raisedNear, raisedNearLeaves, raisedLegs, raisedLegsLeaves, distant, eastWalls, leaves, live, thrown, cut, lamp, pieces; bool home; OrbitView story; Vector3 giantAt, flock; readonly List<Renderer> stoodDown = new List<Renderer>(); readonly List<(SpriteRenderer, Color)> secondTitan = new List<(SpriteRenderer, Color)>(); readonly List<(SpriteRenderer, Material)> sheets = new List<(SpriteRenderer, Material)>(); Material sheetTurned;
         bool turned, applied, primed; int primeFrames; float dissolve = 1f; readonly float[] before = new float[Views]; RenderTexture last; UnityEngine.UI.RawImage veil; Vector2 pointer, pointerSpeed; readonly float[] fit = new float[Views], fitSpeed = new float[Views];
         Vector3 camPos; Quaternion camRot; float camSize, camNear, camFar; bool camOrtho; Color camClear;
-        Vector4 share, rest, line, spot; readonly Matrix4x4[] eyes = new Matrix4x4[4]; readonly Vector3[] eyeAt = new Vector3[4];
+        Vector4 share, rest, line, spot, high; readonly Matrix4x4[] eyes = new Matrix4x4[4]; readonly Vector3[] eyeAt = new Vector3[4];
         static readonly int OrbitId = Shader.PropertyToID("_OchreOrbit"), OrbitEyeId = Shader.PropertyToID("_OchreOrbitEye"), ShareId = Shader.PropertyToID("_MenuShare"), RestId = Shader.PropertyToID("_MenuRest"), LineId = Shader.PropertyToID("_MenuLine"), SpotId = Shader.PropertyToID("_MenuSpot"),
             HourId = Shader.PropertyToID("_MenuHour"), ShadeId = Shader.PropertyToID("_MenuHourShade"), FrameId = Shader.PropertyToID("_MenuFrame"), Frame2Id = Shader.PropertyToID("_MenuFrame2"), InId = Shader.PropertyToID("_MenuIn"), HereId = Shader.PropertyToID("_MenuHere"), WriteId = Shader.PropertyToID("_ZWrite"), WestId = Shader.PropertyToID("_OchreWest"), LaidId = Shader.PropertyToID("_Laid"), PainterId = Shader.PropertyToID("_Painter"), TitanId = Shader.PropertyToID("_MenuTitan"),
-            WindId = Shader.PropertyToID("_MenuWind"), AirId = Shader.PropertyToID("_MenuAir"), GiantId = Shader.PropertyToID("_MenuGiant"), LookId = Shader.PropertyToID("_MenuLook"), ClockId = Shader.PropertyToID("_MenuClock"), FlockId = Shader.PropertyToID("_MenuFlock");
+            WindId = Shader.PropertyToID("_MenuWind"), FlowId = Shader.PropertyToID("_MenuFlow"), HighId = Shader.PropertyToID("_MenuHigh"), AtlasId = Shader.PropertyToID("_Atlas"), AirId = Shader.PropertyToID("_MenuAir"), GiantId = Shader.PropertyToID("_MenuGiant"), LookId = Shader.PropertyToID("_MenuLook"), ClockId = Shader.PropertyToID("_MenuClock"), FlockId = Shader.PropertyToID("_MenuFlock");
         static readonly int[] EyeIds = { Shader.PropertyToID("_MenuEye0"), Shader.PropertyToID("_MenuEye1"), Shader.PropertyToID("_MenuEye2"), Shader.PropertyToID("_MenuEye3") };
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
@@ -90,8 +90,10 @@ namespace Ochrebound.Game.Menu.World
         {
             world = asset; path = street = asset.Path(); indoor = asset.Path(); blend = new OrbitBlend(Views, 0, asset.Weight); root = transform;
             shell = new Material(asset.Shell) { hideFlags = HideFlags.DontSave }; shell.SetVector("_Page", new Vector4(.25f, 0f, 0f, 0f)); stone = new Material(shell) { hideFlags = HideFlags.DontSave }; stone.SetFloat("_Loggia", 1f); lane = new Material(stone) { hideFlags = HideFlags.DontSave }; stone.SetVector("_Page", new Vector4(.5f, .25f, 0f, 0f)); distant = new Material(asset.Distant) { hideFlags = HideFlags.DontSave }; fixedShell = new Material(shell) { hideFlags = HideFlags.DontSave }; fixedShell.SetFloat("_Fixed", 1f);
-            sky = Part("Sky", asset.Sky, distant, FarOrder);
-            ext = Part("Beyond the street", asset.Ext, fixedShell, ExtOrder); mid = Part("The quay", asset.Mid, shell, MidOrder); front = Part("The lane", asset.Front, lane, NearOrder); near = Part("The loggia", asset.Near, stone, NearOrder); legs = Part("The long aqueduct", asset.Legs, lane, ExtOrder); yard = Part("The first yard", asset.Yard, fixedShell, ExtOrder);
+            sky = Part("Sky", asset.Sky, distant, FarOrder); sailing = new Material(distant) { hideFlags = HideFlags.DontSave }; clouds = Part("Clouds that go by", asset.Clouds, sailing, CloudOrder);
+            ext = Part("Beyond the street", asset.Ext, fixedShell, ExtOrder); mid = Part("The quay", asset.Mid, shell, MidOrder); front = Part("The lane", asset.Front, lane, NearOrder);
+            lane.SetTexture("_Ripple", asset.Ripple); flowing = new Material(lane) { hideFlags = HideFlags.DontSave }; flowing.EnableKeyword("MENU_WATER"); water = Part("The channel", asset.Water, flowing, NearOrder);     // MenuWater.hlsl
+            near = Part("The loggia", asset.Near, stone, NearOrder); legs = Part("The long aqueduct", asset.Legs, lane, ExtOrder); yard = Part("The first yard", asset.Yard, fixedShell, ExtOrder);
             eastWalls = new Material(asset.Card) { hideFlags = HideFlags.DontSave }; eastWalls.SetFloat(LaidId, 1f); eastWalls.SetFloat(WriteId, 1f); eastWalls.SetMatrix(PainterId, Cropped(Projector(asset.EastEye, 16f / 9f), asset.EastCrop));
             leaves = new Material(asset.Card) { hideFlags = HideFlags.DontSave }; leaves.SetFloat(LaidId, 0f); leaves.SetFloat(WriteId, 0f);
             east = Part("The street's end", asset.East, eastWalls, ExtOrder); tree = Part("The oak", asset.Tree, leaves, TreeOrder);
@@ -112,13 +114,14 @@ namespace Ochrebound.Game.Menu.World
             // The children's rim is the street's only light of its kind (blend style 3). Turned away from it the 2D renderer would ask for every material without that kind of light,
             // programs nobody has linked yet: on a fresh browser the first turn stood still for seconds. A light of the same kind that gives nothing keeps them as they are.
             noRim = new GameObject("A rim that gives nothing").AddComponent<Light2D>(); noRim.enabled = false; noRim.transform.SetParent(root, false); noRim.lightType = Light2D.LightType.Global; noRim.blendStyleIndex = 3; noRim.color = Color.black; noRim.intensity = 0f; noRim.targetSortingLayers = System.Array.ConvertAll(SortingLayer.layers, l => l.id);
-            parts = new[] { sky, ext, east, tree, mid, front, near, legs, yard, birds, fall, cloth, film, hung, lantern, terrace, fringe, fringeBeyond, reliefBeyond, reliefBeyondLeaves, reliefNear, reliefNearLeaves, reliefLegs, reliefLegsLeaves }; orders = System.Array.ConvertAll(parts, p => p.sortingOrder); home = true;
+            parts = new[] { sky, clouds, ext, east, tree, mid, front, water, near, legs, yard, birds, fall, cloth, film, hung, lantern, terrace, fringe, fringeBeyond, reliefBeyond, reliefBeyondLeaves, reliefNear, reliefNearLeaves, reliefLegs, reliefLegsLeaves }; orders = System.Array.ConvertAll(parts, p => p.sortingOrder); home = true;
             for (int i = 0; i < 4; i++)
             {
                 var v = path.View(i + 1); eyeAt[i] = new Vector3(v.X, v.Y, v.Z);
                 foreach (var a in asset.Anchors) if ((int)a.View == i + 1) v = Painted(a);
-                eyes[i] = Projector(v, PaintedAspect); Shader.SetGlobalMatrix(EyeIds[i], eyes[i]);
+                eyes[i] = Projector(v, PaintedAspect); high[i] = v.Y; Shader.SetGlobalMatrix(EyeIds[i], eyes[i]);
             }
+            Shader.SetGlobalVector(HighId, high);
             { var m = Cropped(eyes[(int)MenuView.Story - 1], asset.HungCrop); cut.SetMatrix(PainterId, m); lamp.SetMatrix(PainterId, m); }
             Shader.SetGlobalVector(HourId, Vector4.one); Shader.SetGlobalVector(ShadeId, Vector4.one); Show(false);
             story = path.View((int)MenuView.Story); giantAt = new Vector3(story.X, story.Y, story.Z) + Quaternion.Euler(-asset.Giant.y, asset.Giant.x, 0f) * Vector3.forward * asset.Giant.z; PlaceGiant();
@@ -127,7 +130,10 @@ namespace Ochrebound.Game.Menu.World
 
         System.Collections.IEnumerator Fetch(MenuWorldAsset asset)
         {
-            yield return paint.Load(asset, stone, distant, eastWalls, leaves, new[] { raisedBeyond, raisedBeyondLeaves, raisedNear, raisedNearLeaves, raisedLegs, raisedLegsLeaves }, lane, shell, fixedShell, distant);
+            yield return paint.Load(asset, stone, distant, eastWalls, leaves, new[] { raisedBeyond, raisedBeyondLeaves, raisedNear, raisedNearLeaves, raisedLegs, raisedLegsLeaves }, lane, flowing, shell, fixedShell, distant);
+            flowing.SetTexture(AtlasId, asset.WaterPaint);                                  // the street's page is not the channel's
+            // the clouds ask the same paintings what stands before the sky, and have paint of their own
+            sailing.CopyPropertiesFromMaterial(distant); sailing.EnableKeyword("MENU_CLOUD"); sailing.SetTexture(AtlasId, asset.CloudPaint); sailing.SetFloat(WriteId, 0f);
             if (paint.Ready) yield return stand.Load(asset, paint["standing"]);
         }
 
@@ -220,7 +226,7 @@ namespace Ochrebound.Game.Menu.World
         void OnDestroy()
         {
             RenderPipelineManager.beginContextRendering -= Drawing; RenderPipelineManager.endContextRendering -= Drawn; PutBack(); stand.Dispose(); end.Dispose(); covers.Dispose(); cuts.Dispose(); Shader.SetGlobalVector(OrbitId, Vector4.zero); paint?.Dispose(); if (last != null) RenderTexture.ReleaseTemporary(last);
-            if (shell != null) Destroy(shell); if (stone != null) Destroy(stone); if (lane != null) Destroy(lane); if (distant != null) Destroy(distant); if (fixedShell != null) Destroy(fixedShell); if (raisedBeyond != null) Destroy(raisedBeyond); if (raisedBeyondLeaves != null) Destroy(raisedBeyondLeaves); if (raisedNear != null) Destroy(raisedNear); if (raisedNearLeaves != null) Destroy(raisedNearLeaves); if (raisedLegs != null) Destroy(raisedLegs); if (raisedLegsLeaves != null) Destroy(raisedLegsLeaves); if (eastWalls != null) Destroy(eastWalls); if (leaves != null) Destroy(leaves); if (live != null) Destroy(live); if (thrown != null) Destroy(thrown); if (cut != null) Destroy(cut); if (lamp != null) Destroy(lamp); if (pieces != null) Destroy(pieces); if (sheet != null) Destroy(sheet); if (sheetTurned != null) Destroy(sheetTurned); if (ironMesh != null) Destroy(ironMesh);
+            if (shell != null) Destroy(shell); if (stone != null) Destroy(stone); if (lane != null) Destroy(lane); if (flowing != null) Destroy(flowing); if (distant != null) Destroy(distant); if (sailing != null) Destroy(sailing); if (fixedShell != null) Destroy(fixedShell); if (raisedBeyond != null) Destroy(raisedBeyond); if (raisedBeyondLeaves != null) Destroy(raisedBeyondLeaves); if (raisedNear != null) Destroy(raisedNear); if (raisedNearLeaves != null) Destroy(raisedNearLeaves); if (raisedLegs != null) Destroy(raisedLegs); if (raisedLegsLeaves != null) Destroy(raisedLegsLeaves); if (eastWalls != null) Destroy(eastWalls); if (leaves != null) Destroy(leaves); if (live != null) Destroy(live); if (thrown != null) Destroy(thrown); if (cut != null) Destroy(cut); if (lamp != null) Destroy(lamp); if (pieces != null) Destroy(pieces); if (sheet != null) Destroy(sheet); if (sheetTurned != null) Destroy(sheetTurned); if (ironMesh != null) Destroy(ironMesh);
             if (Instance == this) Instance = null;
         }
 
@@ -298,7 +304,7 @@ namespace Ochrebound.Game.Menu.World
             Show(false); primed = true;
         }
 
-        void Write(float on) { shell.SetFloat(WriteId, on); fixedShell.SetFloat(WriteId, on); stone.SetFloat(WriteId, on); lane.SetFloat(WriteId, on); distant.SetFloat(WriteId, on); eastWalls.SetFloat(WriteId, on); raisedBeyond.SetFloat(WriteId, on); raisedNear.SetFloat(WriteId, on); raisedLegs.SetFloat(WriteId, on); }
+        void Write(float on) { shell.SetFloat(WriteId, on); fixedShell.SetFloat(WriteId, on); stone.SetFloat(WriteId, on); lane.SetFloat(WriteId, on); flowing.SetFloat(WriteId, on); distant.SetFloat(WriteId, on); eastWalls.SetFloat(WriteId, on); raisedBeyond.SetFloat(WriteId, on); raisedNear.SetFloat(WriteId, on); raisedLegs.SetFloat(WriteId, on); }
 
         /// <summary>How deep the walkway is behind the children at the start of the street (m), up to the foot of the wall painted there.</summary>
         const float Walk = 1.6f;
@@ -309,7 +315,7 @@ namespace Ochrebound.Game.Menu.World
             covers.Show(on); cuts.Show(on); noRim.enabled = on;
             // the houses beyond the lane and the first yard stand at the lower street's west end: up on the High Parapet, where that street is put away, so are they
             bool below = on && !end.Standing; ext.enabled = fringeBeyond.enabled = reliefBeyond.enabled = reliefBeyondLeaves.enabled = yard.enabled = tree.enabled = below; terrace.enabled = on && end.Standing;
-            sky.enabled = east.enabled = mid.enabled = front.enabled = near.enabled = legs.enabled = birds.enabled = cloth.enabled = hung.enabled = lantern.enabled = fringe.enabled = reliefNear.enabled = reliefNearLeaves.enabled = reliefLegs.enabled = reliefLegsLeaves.enabled = on; fall.enabled = on && !Calm; film.enabled = on && indoors;
+            sky.enabled = clouds.enabled = east.enabled = mid.enabled = front.enabled = water.enabled = near.enabled = legs.enabled = birds.enabled = cloth.enabled = hung.enabled = lantern.enabled = fringe.enabled = reliefNear.enabled = reliefNearLeaves.enabled = reliefLegs.enabled = reliefLegsLeaves.enabled = on; fall.enabled = on && !Calm; film.enabled = on && indoors;
             if (walk == null) walk = new MaterialPropertyBlock(); walk.SetFloat(WalkId, home ? Walk : 0f); yard.SetPropertyBlock(walk);      // at the start of the street its own planes stand where the yard is, all but the walkway along its edge
         }
 
@@ -334,7 +340,11 @@ namespace Ochrebound.Game.Menu.World
         /// number of times into it, so it runs for ever without a step. The wind, the water and the birds keep the game's own time:
         /// when a pause stops the world they stop with it. The giant does not. While all the rest stands still, he still looks at you.</summary>
         public const float Round = 240f;
-        readonly GiantGaze gaze = new GiantGaze(); double clock; bool calm;
+        readonly GiantGaze gaze = new GiantGaze(); double clock; int rounds; bool calm; float gust; static readonly int GustId = Shader.PropertyToID("_OchreWindGust");
+        /// <summary>How long one copy of the channel's water is carried along it (s): a whole number of times into the round (MenuWater.hlsl).</summary>
+        const double Copy = 2.0;
+        /// <summary>How many rounds of the clock a cloud is on its way, from one end of the land to the other (MenuShell.shader, CLOUD_WAY).</summary>
+        const int CloudRounds = 8;
         /// <summary>Tests and stills: the clock and the giant as they stand (seconds into the round, lids, eyes on the player).</summary>
         public float Clock { get => (float)clock; set => clock = value; }
         public Vector3? GiantOverride;
@@ -343,14 +353,17 @@ namespace Ochrebound.Game.Menu.World
         void Air(float dt)
         {
             if (Calm != calm) { calm = Calm; Show(true); }
-            if (calm) gaze.Still(); else { gaze.Step(dt, blend.Look((int)MenuView.Story) > 0.94f); clock = (clock + (StepOverride.HasValue || Time.timeScale > 0f ? dt : 0f)) % Round; }
+            if (calm) gaze.Still(); else { gaze.Step(dt, blend.Look((int)MenuView.Story) > 0.94f); clock += StepOverride.HasValue || Time.timeScale > 0f ? dt : 0f; if (clock >= Round) { clock -= Round; rounds = (rounds + 1) % CloudRounds; } }
             float t = (float)(clock / Round), turn = 2f * Mathf.PI; float Wave(int rounds) => (float)(clock / Round * rounds % 1.0) * turn;
             Shader.SetGlobalVector(WindId, new Vector4(Wave(5), Wave(8), Wave(101), Wave(151)));
+            Shader.SetGlobalVector(FlowId, new Vector4((float)(clock / Copy), (float)Copy, calm ? 0f : 1f, t));
+            // the paintings know no place along the street: their leaves take the gust that passes the street's own camera (what stands in the world takes it where it stands, MenuGust.hlsl)
+            float blow = calm ? 0f : Mathf.Clamp01((Shader.GetGlobalFloat(GustId) - 0.7f) / 1.9f); gust = Mathf.Lerp(blow, gust, Mathf.Exp(-2.2f * dt));
             float fire = 0.5f * Mathf.Sin(Wave(1130)) + 0.3f * Mathf.Sin(Wave(1931)) + 0.2f * Mathf.Sin(Wave(443));
-            Shader.SetGlobalVector(AirId, new Vector4(calm ? 0f : 1f, (float)(clock / Round * 96.0 % 1.0), calm ? 0f : 0.10f * fire, 0.5f + 0.5f * Mathf.Sin(Wave(13))));
+            Shader.SetGlobalVector(AirId, new Vector4(calm ? 0f : 1f, 0f, calm ? 0f : 0.10f * fire, gust));
             Vector3 g = GiantOverride ?? new Vector3(gaze.Breath, gaze.Lid, gaze.Down ? 1f : 0f);
             Shader.SetGlobalVector(GiantId, new Vector4(g.x, calm ? 0f : Mathf.Sin(Wave(19)), g.y, g.z)); Shader.SetGlobalVector(LookId, new Vector4(pointer.x * 0.013f, pointer.y * 0.007f, 0f, 0f));
-            Shader.SetGlobalVector(ClockId, new Vector4(t, Round, 0f, 0f)); Shader.SetGlobalVector(FlockId, flock);
+            Shader.SetGlobalVector(ClockId, new Vector4(t, Round, (float)((rounds + clock / Round) / CloudRounds), 0f)); Shader.SetGlobalVector(FlockId, flock);
         }
 
         void Home()

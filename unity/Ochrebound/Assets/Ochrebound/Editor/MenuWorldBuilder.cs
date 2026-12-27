@@ -45,7 +45,7 @@ namespace Ochrebound.EditorTools
                     log.AppendLine($"{name}: {nv} vertices, {ni / 3} triangles, {m.bounds.min:0.0} to {m.bounds.max:0.0}");
                 }
             }
-            log.Append(East(dir)); log.Append(Relief(dir)); AssetDatabase.SaveAssets(); return log.ToString();
+            log.Append(East(dir)); log.Append(Relief(dir)); log.Append(Water(dir)); AssetDatabase.SaveAssets(); return log.ToString();
         }
 
         // what stands out from the walls, on a page of its own (relief/kit.py, write): every corner says where the lamps' light on it is kept, how far it stirs (m) and in what time
@@ -66,6 +66,24 @@ namespace Ochrebound.EditorTools
                     log.AppendLine($"relief {name}: {nv} vertices, {ni / 3} triangles");
                 }
             return log.ToString();
+        }
+
+        // the channel in the lane (tools/water.py): the place on its strip, where the lamps' light on it is kept, and how much lighter or darker the painted lane's own water is there
+        static string Water(string dir)
+        {
+            using (var r = new BinaryReader(File.OpenRead(Path.Combine(dir, "water.bin"))))
+            {
+                int nv = r.ReadInt32(), ni = r.ReadInt32(); var v = new Vector3[nv]; var u = new Vector2[nv]; var light = new Vector2[nv]; var tone = new Vector3[nv]; var t = new int[ni];
+                for (int i = 0; i < nv; i++) v[i] = new Vector3(r.ReadSingle(), r.ReadSingle(), r.ReadSingle());
+                for (int i = 0; i < nv; i++) u[i] = new Vector2(r.ReadSingle(), r.ReadSingle());
+                for (int i = 0; i < nv; i++) light[i] = new Vector2(r.ReadSingle(), r.ReadSingle());
+                for (int i = 0; i < nv; i++) tone[i] = new Vector3(r.ReadSingle(), r.ReadSingle(), r.ReadSingle());
+                for (int i = 0; i < ni; i++) t[i] = r.ReadInt32();
+                string path = $"{Art}/water.asset"; var m = AssetDatabase.LoadAssetAtPath<Mesh>(path); bool made = m == null; if (made) m = new Mesh();
+                m.Clear(); m.name = "Menu world water"; m.vertices = v; m.uv = u; m.SetUVs(1, light); m.SetUVs(2, tone); m.triangles = t; m.RecalculateBounds(); m.UploadMeshData(false);
+                if (made) AssetDatabase.CreateAsset(m, path); else EditorUtility.SetDirty(m);
+                return $"water: {nv} vertices, {ni / 3} triangles\n";
+            }
         }
 
         // the street's end: every corner with the place in the painting it shows; and the oak, a card on the street's own plane
@@ -122,6 +140,17 @@ namespace Ochrebound.EditorTools
             if (i.wrapMode != TextureWrapMode.Repeat || i.sRGBTexture || i.textureType != TextureImporterType.Default)
             {
                 i.textureType = TextureImporterType.Default; i.sRGBTexture = false; i.mipmapEnabled = true; i.wrapMode = TextureWrapMode.Repeat; i.anisoLevel = 4; i.maxTextureSize = 512; i.textureCompression = TextureImporterCompression.CompressedHQ; i.SaveAndReimport();
+            }
+            return AssetDatabase.LoadAssetAtPath<Texture2D>(p);
+        }
+
+        /// <summary>A picture that goes round for ever along the channel (tools/water.py, tools/ripple.py): its water, or the slopes of the ripples on it.</summary>
+        static Texture2D Endless(string name, bool colour)
+        {
+            string p = $"{Art}/{name}.png"; var i = (TextureImporter)AssetImporter.GetAtPath(p); var up = colour ? TextureWrapMode.Clamp : TextureWrapMode.Repeat;
+            if (i.wrapModeU != TextureWrapMode.Repeat || i.wrapModeV != up || i.sRGBTexture != colour || i.maxTextureSize != 4096 || i.anisoLevel != 8)
+            {
+                i.textureType = TextureImporterType.Default; i.sRGBTexture = colour; i.mipmapEnabled = true; i.filterMode = FilterMode.Trilinear; i.wrapModeU = TextureWrapMode.Repeat; i.wrapModeV = up; i.anisoLevel = 8; i.maxTextureSize = 4096; i.alphaSource = TextureImporterAlphaSource.None; i.textureCompression = TextureImporterCompression.CompressedHQ; i.SaveAndReimport();
             }
             return AssetDatabase.LoadAssetAtPath<Texture2D>(p);
         }
@@ -240,9 +269,9 @@ namespace Ochrebound.EditorTools
                 foreach (float s in new[] { 1f, -1f }) { Stroke(new Vector2(s * 0.01f, 0f), new Vector2(s * 0.45f, 0.06f)); Stroke(new Vector2(s * 0.452f, 0.06f), new Vector2(s, -0.14f)); }
                 Stroke(new Vector2(0f, -0.42f), new Vector2(0f, 0.30f));
             }
-            void Card(int kind, Vector3 c, float wide, Vector4 how)
+            void Card(int kind, Vector3 c, float wide, Vector4 how, float own = -1f)
             {
-                float n = U(0f, 1f); int b = at.Count; for (int i = 0; i < 4; i++) { float x = i % 2 * 2 - 1, y = i / 2 * 2 - 1; at.Add(new Vector3(x, y, 0f)); what.Add(new Vector4(kind, n, x * 0.5f + 0.5f, y * 0.5f + 0.5f)); place.Add(new Vector4(c.x, c.y, c.z, wide)); way.Add(how); }
+                float n = own < 0f ? U(0f, 1f) : own; int b = at.Count; for (int i = 0; i < 4; i++) { float x = i % 2 * 2 - 1, y = i / 2 * 2 - 1; at.Add(new Vector3(x, y, 0f)); what.Add(new Vector4(kind, n, x * 0.5f + 0.5f, y * 0.5f + 0.5f)); place.Add(new Vector4(c.x, c.y, c.z, wide)); way.Add(how); }
                 tri.AddRange(new[] { b, b + 2, b + 1, b + 1, b + 2, b + 3 });
             }
             string Keep(string name)
@@ -257,9 +286,26 @@ namespace Ochrebound.EditorTools
             for (int i = 0; i < 15; i++) Bird(bell + new Vector3(U(-1.5f, 1.5f), U(-1.8f, 1.8f), U(-1.5f, 1.5f)), U(3.2f, 7.6f), U(0.5f, 1.4f), (i % 5 == 0 ? -1 : 1) * rng.Next(13, 24), rng.Next(900, 1300), U(0.50f, 0.68f), false, 0.06f);
             string log = Keep("birds");
             for (int i = 0; i < 46; i++) Card(1, new Vector3(U(0.2f, 6.4f), U(2.5f, 5.6f), U(-13.8f, -9.6f)), U(0.10f, 0.40f), new Vector4(rng.Next(5, 14), 0f, U(0.0035f, 0.0085f), rng.Next(20, 60)));
-            for (int i = 0; i < 7; i++) Card(2, new Vector3(U(9.5f, 13f), U(7.5f, 9.5f), U(-6.2f, -4.2f)), U(-1.6f, -0.5f), new Vector4(rng.Next(17, 27), U(9f, 11f), U(0.045f, 0.07f), 0f));            // down past the Story view, from the oak
-            for (int i = 0; i < 6; i++) Card(2, new Vector3(U(1.5f, 5.0f), U(8f, 9.5f), U(-6.4f, -3.8f)), U(0.4f, 1.3f), new Vector4(rng.Next(17, 27), U(9f, 11f), U(0.045f, 0.07f), 0f));               // and past the Sound Folio's, from the arch
-            for (int k = 0; k < 2; k++) for (int i = 0; i < 11; i++) Card(3, P("drop" + k), 0f, new Vector4(rng.Next(168, 190), 0f, U(0.006f, 0.011f), 0f));
+            const float lane = -0.80f; float Beside(float z) => Mathf.Abs(z + 4f) < 0.62f ? z + (z > -4f ? 0.62f : -0.62f) : z;      // what falls comes to lie on the stones; what goes into the channel is carried off (below)
+            for (int i = 0; i < 7; i++) Card(2, new Vector3(U(9.5f, 13f), U(7.5f, 9.5f), Beside(U(-6.2f, -4.2f))), U(-1.6f, -0.5f), new Vector4(rng.Next(5, 8), lane + 0.007f, U(0.045f, 0.07f), 0f));            // down past the Story view, from the oak
+            for (int i = 0; i < 6; i++) Card(2, new Vector3(U(1.5f, 5.0f), U(8f, 9.5f), Beside(U(-6.4f, -3.8f))), U(0.4f, 1.3f), new Vector4(rng.Next(5, 8), lane + 0.007f, U(0.045f, 0.07f), 0f));               // and past the Sound Folio's, from the arch
+            for (int i = 0; i < 3; i++) Card(2, new Vector3(U(5.4f, 8.6f), U(7.5f, 9f), Beside(U(-5.9f, -4.5f))), U(0.3f, 0.8f), new Vector4(rng.Next(4, 7), lane + 0.007f, U(0.045f, 0.06f), 0f));                // and before the ledger
+            // the drops off the arch and off the belfry: the stone they have wetted, then each with the six it breaks into and the ring round them; and what the channel carries off
+            for (int k = 0; k < 2; k++) Card(3, P("drop" + k), 0f, new Vector4(1f, lane, 0f, 8f), 0f);
+            for (int k = 0; k < 2; k++) for (int i = 0; i < 3 + k * 2; i++) { float own = U(0f, 1f), big = U(0.006f, 0.010f); int rounds = rng.Next(37, 47); for (int piece = 0; piece < 8; piece++) Card(3, P("drop" + k), 0f, new Vector4(rounds, lane, big, piece), own); }
+            for (int i = 0; i < 4; i++) Card(7, new Vector3(-30f, -0.944f, 0f), U(0.04f, 0.08f), new Vector4(1f, 36f, U(0.045f, 0.062f), 0f), (i + U(0.1f, 0.9f)) / 4f);
+            // pollen over the lane where the sun is on it; at the flowers butterflies; at the two lamps moths; in the green by the Door, under the white vine and low over the lane the fireflies
+            for (int i = 0; i < 34; i++) Card(1, new Vector3(U(1.5f, 14f), U(-0.4f, 5.2f), U(-6.6f, -2.2f)), U(0.15f, 0.55f), new Vector4(rng.Next(4, 11), 0f, U(0.0035f, 0.0075f), rng.Next(16, 48)));
+            void Wings(Vector3 c, float wide, int kind, float span)
+            {
+                float n = U(0f, 1f); var how = new Vector4(kind > 2 ? rng.Next(60, 96) : rng.Next(26, 40), kind, span * 0.5f, kind > 2 ? rng.Next(4300, 5200) : rng.Next(1500, 2100));
+                foreach (float s in new[] { 1f, -1f }) { int b = at.Count; for (int k = 0; k < 4; k++) { float x = k % 2, y = k / 2; at.Add(new Vector3(s * (x > 0.5f ? 1f : 1e-3f), y * 2f - 1f, 0f)); what.Add(new Vector4(8f, n, x, y)); place.Add(new Vector4(c.x, c.y, c.z, wide)); way.Add(how); } tri.AddRange(new[] { b, b + 2, b + 1, b + 1, b + 2, b + 3 }); }
+            }
+            Wings(new Vector3(13.7f, 3.05f, -1.35f), 0.75f, 0, 0.070f); Wings(new Vector3(14.2f, 2.95f, -1.25f), 0.80f, 1, 0.066f); Wings(new Vector3(13.9f, 4.5f, -1.2f), 0.70f, 0, 0.066f); Wings(new Vector3(17.5f, 4.9f, -1.5f), 0.80f, 1, 0.074f);       // the rock garden, the ivy over the arch and on the forge
+            Wings(new Vector3(1.9f, 6.9f, -1.65f), 0.80f, 1, 0.084f); Wings(new Vector3(2.5f, 6.2f, -1.7f), 0.85f, 2, 0.078f); Wings(new Vector3(1.6f, 3.9f, -9.3f), 0.55f, 0, 0.060f);                // the white vine; one has come in to the ivy
+            for (int i = 0; i < 4; i++) Wings(new Vector3(2.54f, 5.36f, -13.38f), U(0.20f, 0.42f), 3, U(0.030f, 0.042f)); for (int i = 0; i < 3; i++) Wings(new Vector3(13.435f, 4.62f, -7.18f), U(0.18f, 0.36f), 3, U(0.030f, 0.040f));
+            void Spark(Vector3 c, float wide) => Card(9, c, wide, new Vector4(rng.Next(7, 13), rng.Next(37, 61), U(0.075f, 0.105f), 0f));
+            for (int i = 0; i < 9; i++) Spark(new Vector3(U(12.4f, 15.2f), U(2.1f, 3.5f), U(-1.6f, -1.0f)), U(0.4f, 0.9f)); for (int i = 0; i < 5; i++) Spark(new Vector3(U(0.6f, 3.0f), U(5.0f, 7.4f), U(-2.3f, -1.5f)), U(0.4f, 0.9f)); for (int i = 0; i < 6; i++) Spark(new Vector3(U(4.5f, 10.5f), U(-0.45f, 0.3f), U(-6.0f, -3.0f)), U(0.5f, 1.0f));
             log += Keep("fall");
             // the pennants at the belfry, hung where they were painted (tools/bunting.py): a cord as a thin ribbon, each pennant six rows deep so that it can bend
             foreach (var l in File.ReadAllLines(Path.Combine(Source, "bunting.txt")))
@@ -279,7 +325,27 @@ namespace Ochrebound.EditorTools
                 for (int r = 0; r <= rows; r++) foreach (float s in new[] { -1f, 1f }) { float k = r / (float)rows; at.Add(new Vector3(s * (1f - k), k, q[9])); what.Add(new Vector4(w[2] == "r" ? 4f : 5f, run, s * (1f - k), k)); place.Add(new Vector4(mid.x, mid.y, mid.z, half.magnitude)); var u = half.normalized; way.Add(new Vector4(u.x, u.y, u.z, drop)); }
                 for (int r = 0; r < rows; r++) { int c = o + r * 2; tri.AddRange(new[] { c, c + 1, c + 2, c + 1, c + 3, c + 2 }); }
             }
-            log += Keep("cloth"); AssetDatabase.SaveAssets(); return log;
+            log += Keep("cloth"); log += Clouds(); AssetDatabase.SaveAssets(); return log;
+        }
+
+        /// <summary>The clouds that go by (Shaders/MenuShell.shader, MENU_CLOUD): cards, each with one of the painters' own clouds (tools/clouds.py), spread over a way of 7680 m that takes half an hour.</summary>
+        static string Clouds()
+        {
+            var rng = new System.Random(20261227); float U(float a, float b) => a + (float)rng.NextDouble() * (b - a);
+            var size = Array.ConvertAll(File.ReadAllLines(Path.Combine(Source, "clouds.txt")), l => { var w = l.Split(' '); return new Vector2(int.Parse(w[1]), int.Parse(w[2])); });      // each stands in the middle of its place, 1024 x 256 of 2048 x 1024
+            // sixteen near by, where the Story and the Sound Folio have their open sky, so that in either one or two are on their way; eight further off, all round
+            float[] side = { 380f, 900f, 560f, 1200f, 700f, 430f, 1050f, 620f, 820f, 350f, 1150f, 500f, 980f, 740f, 400f, 1100f, 2100f, -1100f, 1500f, -2300f, 2700f, -700f, 1800f, -1700f }; int[] which = { 0, 5, 3, 1, 6, 2, 4, 7, 1, 0, 5, 3, 2, 7, 6, 4, 2, 6, 0, 5, 3, 7, 1, 4 };
+            var v = new System.Collections.Generic.List<Vector3>(); var uv = new System.Collections.Generic.List<Vector2>(); var how = new System.Collections.Generic.List<Vector4>(); var tri = new System.Collections.Generic.List<int>();
+            for (int k = 0; k < side.Length; k++)
+            {
+                int n = which[k]; Vector2 px = size[n] + new Vector2(8f, 8f); float wide = px.x / px.y, high = U(78f, 118f) * Mathf.Lerp(1f, 1.35f, Mathf.InverseLerp(800f, 2600f, Mathf.Abs(side[k]))), begin = k < 16 ? (k + U(0.2f, 0.8f)) / 16f : (k - 16 + U(0.2f, 0.8f)) / 8f, over = U(540f, 720f); int b = v.Count;
+                float u0 = (n % 2 * 1024f + 512f) / 2048f, v0 = 1f - (n / 2 * 256f + 128f) / 1024f;
+                for (int i = 0; i < 4; i++) { float x = i % 2 * 2 - 1, y = i / 2 * 2 - 1; v.Add(new Vector3(x, y / wide, 0f)); uv.Add(new Vector2(u0 + x * px.x * 0.5f / 2048f, v0 + y * px.y * 0.5f / 1024f)); how.Add(new Vector4(begin, side[k], high * wide * 0.5f, over)); }
+                tri.AddRange(new[] { b, b + 2, b + 1, b + 1, b + 2, b + 3 });
+            }
+            string path = $"{Art}/clouds.asset"; var m = AssetDatabase.LoadAssetAtPath<Mesh>(path); bool made = m == null; if (made) m = new Mesh(); m.Clear(); m.name = "Menu world clouds";
+            m.SetVertices(v); m.SetUVs(0, uv); m.SetUVs(1, how); m.SetTriangles(tri, 0); m.bounds = new Bounds(Vector3.zero, Vector3.one * 9000f); m.UploadMeshData(false); if (made) AssetDatabase.CreateAsset(m, path); else EditorUtility.SetDirty(m);
+            return $"clouds: {side.Length}\n";
         }
 
         static Material Mat(string name, bool far, string shader = "Ochrebound/Menu Shell")
@@ -322,9 +388,9 @@ namespace Ochrebound.EditorTools
                 new MenuWorldAsset.Leaf { Name = "screen", View = MenuView.Films, A = new Vector3(-0.66f, 5.15f, -14.30f), B = new Vector3(-0.66f, 5.15f, -10.40f), C = new Vector3(-0.66f, 2.70f, -10.40f), D = new Vector3(-0.66f, 2.70f, -14.30f) },
             };
             Mesh M(string n) => AssetDatabase.LoadAssetAtPath<Mesh>($"{Art}/{n}.asset");
-            a.Near = M("near"); a.Front = M("front"); a.Mid = M("mid"); a.Ext = M("ext"); a.Sky = M("sky"); a.Shell = Mat("MenuWorldShell", false); a.Shell.SetTexture("_Tooth", Tooth()); a.Distant = Mat("MenuWorldDistant", true);
+            a.Near = M("near"); a.Front = M("front"); a.Water = M("water"); a.WaterPaint = Endless("water", true); a.Ripple = Endless("ripple", false); a.Mid = M("mid"); a.Ext = M("ext"); a.Sky = M("sky"); a.Shell = Mat("MenuWorldShell", false); a.Shell.SetTexture("_Tooth", Tooth()); a.Distant = Mat("MenuWorldDistant", true);
             a.East = M("east"); a.Tree = M("tree"); a.Legs = M("legs"); a.Yard = M("yard"); a.Card = Mat("MenuWorldCard", false, "Ochrebound/Menu Card");
-            a.Birds = M("birds"); a.Fall = M("fall"); a.Cloth = M("cloth"); a.Live = Mat("MenuWorldLive", false, "Ochrebound/Menu Life"); a.Live.SetTexture("_Leaf", AssetDatabase.LoadAssetAtPath<Texture2D>($"{Art}/fallen_leaf.png"));
+            a.Birds = M("birds"); a.Fall = M("fall"); a.Cloth = M("cloth"); a.Clouds = M("clouds"); a.CloudPaint = Cut("clouds"); a.Live = Mat("MenuWorldLive", false, "Ochrebound/Menu Life"); a.Live.SetTexture("_Leaf", AssetDatabase.LoadAssetAtPath<Texture2D>($"{Art}/fallen_leaf.png"));
             a.Street = Mat("MenuStreet", false, "Ochrebound/WorldLit"); a.Street.EnableKeyword("OCHRE_STAND"); a.Street.SetFloat("_ZWrite", 1f); a.Street.SetFloat("_SrcBlend", (float)UnityEngine.Rendering.BlendMode.SrcAlpha); a.Figures = Figures(Source);
             var l = Numbers(Source, "lantern", "hung.txt"); a.LanternAt = new Vector2(l[0], l[1]); var c = Numbers(Source, "crop", "hung.txt"); a.HungCrop = new Vector4(c[0], c[1], c[2], c[3]); a.Hung = M("hung"); a.Lantern = M("lantern"); a.HungPaint = Cut("hung"); a.Fringe = M("fringe"); a.FringeBeyond = M("fringe_beyond"); a.FringePaint = Cut("fringe"); a.Terrace = M("terrace"); a.Finial = Finial();
             a.ReliefBeyond = M("relief_beyond"); a.ReliefBeyondLeaves = M("relief_beyond_leaves"); a.ReliefNear = M("relief_loggia"); a.ReliefNearLeaves = M("relief_loggia_leaves"); a.ReliefLegs = M("relief_legs"); a.ReliefLegsLeaves = M("relief_legs_leaves");

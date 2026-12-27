@@ -5,6 +5,7 @@
 // What it is painted with and what light falls on it are asked for at its rest, where both were made.
 #ifndef OCHRE_STANDING_STREET
 #define OCHRE_STANDING_STREET
+#include "Assets/Ochrebound/Shaders/MenuGust.hlsl"
 float4 _MenuWind, _MenuAir;                 // the rig's one clock (MenuAir.hlsl)
 float4 _OchrePainted;                       // the place the Sound page's painting was made from (xy), one over its distance to the street (z), and how near the eye is to it, 0..1 (w)
 
@@ -26,7 +27,7 @@ OchreStood OchreStandUp(float3 at, float4 how, half kind)
     OchreStood o; o.rest = at.xy; how *= 8.0;
     o.there = goes ? 1.0 - left : comes ? left : 1.0;
     o.shade = goes || comes ? 1.0 : lerp(1.0, 2.0 * kind, w * (1.0 - ray));
-    const float3 stir = how.z * w * _MenuAir.x * (0.5 + _MenuAir.w) * float3(sin(_MenuWind.z + how.w), 0.6 * sin(_MenuWind.w + 1.7 * how.w), 0.7 * sin(_MenuWind.z + 2.3 * how.w + 1.1));
+    const float3 stir = MenuBlown(at, how.z * w, how.w, _MenuWind, _MenuAir.x);
     const float3 p = float3(at.xy + lerp(w * how.xy, (at.xy - _OchrePainted.xy) * (w * at.z * _OchrePainted.z), ray), w * at.z); o.here = p.xy;
     o.clip = TransformWorldToHClip(p + stir);
     // At the very start of a turn all of it lies within a finger's breadth, too close for the depth buffer to tell apart. So the depth is that of

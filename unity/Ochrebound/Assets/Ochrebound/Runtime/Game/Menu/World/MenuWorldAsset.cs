@@ -38,7 +38,9 @@ namespace Ochrebound.Game.Menu.World
         [Tooltip("How fast a wish travels to its view (deg/s), and how much faster for every degree there is to turn")] public float Cruise = 72f, Stride = 0.12f;
         public Mesh Near, Front, Mid, Ext, Sky;
         [Tooltip("The street past its last house, the old oak, the long aqueduct behind the houses, and the yard behind the street's first arch")] public Mesh East, Tree, Legs, Yard;
+        [Tooltip("The channel in the lane, below its kerbs: their inner side and the water; the painters' own water, straight and endless; and small ripples, as slopes")] public Mesh Water; public Texture2D WaterPaint, Ripple;
         [Tooltip("What flies far off, what falls and floats close by, and the pennants at the belfry")] public Mesh Birds, Fall, Cloth;
+        [Tooltip("The clouds that go by behind the giant, and the painters' own clouds, cut off their sky")] public Mesh Clouds; public Texture2D CloudPaint;
         [Tooltip("The gate pier the High Parapet ends at, and the ball on it")] public Mesh Terrace; public Sprite Finial;
         [Tooltip("What hangs on the house next door, cut out of the Story painting: the bracket with the awning, and the lantern, which turns to whoever looks")] public Mesh Hung, Lantern;
         [Tooltip("Their piece of that painting, cut out (left, top, width, height, of 3840 x 2160)")] public Texture2D HungPaint; public Vector4 HungCrop;

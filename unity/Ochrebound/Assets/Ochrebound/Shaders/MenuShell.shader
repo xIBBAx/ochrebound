@@ -26,6 +26,7 @@ Shader "Ochrebound/Menu Shell"
         [ToggleUI] _Loggia("The masonry round the eye", Float) = 0
         [ToggleUI] _Fixed("Belongs to the street, not to the room", Float) = 0
         [ToggleUI] _Relief("What stands out from a wall: its corners say themselves where the lamps' light on them is kept, and how they stir", Float) = 0
+        [NoScaleOffset] _Ripple("Small ripples, as slopes, for the lane's water", 2D) = "linearGrey" {}
         _Walk("Of the yard only the walkway: so deep (m, 0 is all of it)", Float) = 0
         [ToggleUI] _ZWrite("Depth write", Float) = 1
         [Enum(UnityEngine.Rendering.CullMode)] _Cull("Cull", Float) = 0
@@ -44,12 +45,15 @@ Shader "Ochrebound/Menu Shell"
             #pragma target 3.5
             #pragma vertex Vert
             #pragma fragment Frag
+            #pragma multi_compile_local _ MENU_WATER MENU_CLOUD
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
             #include "Packages/com.unity.render-pipelines.core/ShaderLibrary/Color.hlsl"
             #define USE_SHAPE_LIGHT_TYPE_0 0
             #include "Assets/Ochrebound/Shaders/NightVision.hlsl"
             #include "Assets/Ochrebound/Shaders/OchreOrbit.hlsl"
             #include "Assets/Ochrebound/Shaders/MenuWorld.hlsl"
+            #include "Assets/Ochrebound/Shaders/MenuGust.hlsl"
+            #include "Assets/Ochrebound/Shaders/MenuWater.hlsl"
 
             TEXTURE2D(_Atlas); SAMPLER(sampler_Atlas); TEXTURE2D(_Light); SAMPLER(sampler_Light); TEXTURECUBE(_Sky); SAMPLER(sampler_Sky); TEXTURE2D(_Titan); SAMPLER(sampler_Titan);
             TEXTURE2D(_View0); TEXTURE2D(_View1); TEXTURE2D(_View2); TEXTURE2D(_View3); SAMPLER(sampler_View0);
@@ -64,15 +68,42 @@ Shader "Ochrebound/Menu Shell"
             float4 _MenuLine, _MenuSpot;                            // the same, let go of sooner: for a wall's painted outline, and sooner still for one before the sky
             float4x4 _MenuTitan;                                    // the world's axes to the giant's own painting: u w, v w, w
 
-            struct A { float3 positionOS : POSITION; float2 uv : TEXCOORD0; float4 more : TEXCOORD1; UNITY_VERTEX_INPUT_INSTANCE_ID };
-            struct V { float4 positionCS : SV_POSITION; float4 uv : TEXCOORD0; float3 p : TEXCOORD1; float3 q0 : TEXCOORD2; float3 q1 : TEXCOORD3; float3 q2 : TEXCOORD4; float3 q3 : TEXCOORD5; UNITY_VERTEX_OUTPUT_STEREO };
+            struct A { float3 positionOS : POSITION; float2 uv : TEXCOORD0; float4 more : TEXCOORD1;
+            #if MENU_WATER
+                float3 tone : TEXCOORD2;
+            #endif
+                UNITY_VERTEX_INPUT_INSTANCE_ID };
+            struct V { float4 positionCS : SV_POSITION; float4 uv : TEXCOORD0; float3 p : TEXCOORD1; float3 q0 : TEXCOORD2; float3 q1 : TEXCOORD3; float3 q2 : TEXCOORD4; float3 q3 : TEXCOORD5;
+            #if MENU_WATER
+                half3 tone : TEXCOORD6;      // how much lighter or darker, and of what colour, the painted lane's own water is here than the strip
+            #endif
+                UNITY_VERTEX_OUTPUT_STEREO };
 
+            #define CLOUD_WAY 7680.0                // from over one end of the land to over the other (m): half an hour of a light wind
             V Vert(A i)
             {
                 V o; UNITY_SETUP_INSTANCE_ID(i); UNITY_INITIALIZE_VERTEX_OUTPUT_STEREO(o);
+            #if MENU_CLOUD
+                // A cloud on its way down the street, six hundred metres up (more: how far round it begins, how far to the side it goes, half its width, its height).
+                // It stands upright towards whoever looks, rises out of the haze at the street's first end and goes under in it at the other.
+                float gone_ = frac(_MenuClock.z + i.more.x); float3 at_ = float3((gone_ - 0.5) * CLOUD_WAY, i.more.w, i.more.y), look_ = normalize(at_), right_ = normalize(cross(float3(0, 1, 0), look_));
+                o.p = at_ + (right_ * i.positionOS.x + cross(look_, right_) * i.positionOS.y) * i.more.z; o.positionCS = TransformWorldToHClip(_WorldSpaceCameraPos + o.p);
+                o.uv = float4(i.uv, 0.94 * smoothstep(0.02, 0.17, gone_) * smoothstep(0.98, 0.83, gone_) * lerp(0.6, 1.0, smoothstep(3800.0, 1500.0, length(at_))), 0.0);
+                o.q0 = mul((float3x3)_MenuEye0, o.p); o.q1 = mul((float3x3)_MenuEye1, o.p); o.q2 = mul((float3x3)_MenuEye2, o.p); o.q3 = mul((float3x3)_MenuEye3, o.p);
+                // nearer than the painted sky, further than anything that stands
+                #if UNITY_REVERSED_Z
+                    o.positionCS.z = 1e-6 * o.positionCS.w;
+                #else
+                    o.positionCS.z = (1.0 - 4e-6) * o.positionCS.w;
+                #endif
+                return o;
+            #else
                 // leaves and washing stir, each so far (m) and in its own time as its corners say; the paintings do not know of it
-                float3 stir = _Relief > 0.5 ? i.more.z * _MenuAir.x * (0.5 + _MenuAir.w) * float3(sin(_MenuWind.z + i.more.w), 0.6 * sin(_MenuWind.w + 1.7 * i.more.w), 0.7 * sin(_MenuWind.z + 2.3 * i.more.w + 1.1)) : 0.0;
+                float3 stir = 0.0; if (_Relief > 0.5) stir = MenuBlown(TransformObjectToWorld(i.positionOS), i.more.z, i.more.w, _MenuWind, _MenuAir.x);
                 o.p = TransformObjectToWorld(i.positionOS + stir); o.positionCS = TransformWorldToHClip(o.p); o.uv = float4(i.uv, _Relief > 0.5 ? i.more.xy : float2(i.uv.x, i.uv.y * _Page.x + _Page.y));
+            #if MENU_WATER
+                o.uv.zw = float2(i.more.x, i.more.y * _Page.x + _Page.y); o.tone = i.tone;
+            #endif
                 // the far world stands so far off that a step to the side cannot move it: only the way you look matters
                 float4 w = _Far > 0.5 ? float4(o.p - _WorldSpaceCameraPos, 0.0) : float4(i.positionOS, 1.0);   // the paintings belong to the room, wherever it stands
                 if (_Far > 0.5) o.p = w.xyz;
@@ -87,6 +118,7 @@ Shader "Ochrebound/Menu Shell"
                 #endif
                 }
                 return o;
+            #endif
             }
 
             // How far to believe a painting here: it must have seen this surface. Four taps, each its own answer, blended:
@@ -97,12 +129,12 @@ Shader "Ochrebound/Menu Shell"
             // let go of at once, the more so the further off what lies behind it is.
             // Along a wall seen at a slant the depth runs away fast, from one tap of the map to the next by more than the measure allows, and
             // the wall fell into bars, one painted, one not. But 1 / depth lies flat over a flat wall: what each tap should hold is known.
-            half Seen(float3 q, float2 uv, float2 gx, float2 gy, float2 gi, int view, half line_)
+            half Seen(float3 q, float down, float2 uv, float2 gx, float2 gy, float2 gi, int view, half line_)
             {
                 float2 t = uv * _Seen_TexelSize.zw - 0.5, f = frac(t); int2 o = int2(floor(t)), m = int2(_Seen_TexelSize.zw) - 1;
                 float4 d = float4(LOAD_TEXTURE2D_ARRAY(_Seen, clamp(o, 0, m), view).r, LOAD_TEXTURE2D_ARRAY(_Seen, clamp(o + int2(1, 0), 0, m), view).r,
                                   LOAD_TEXTURE2D_ARRAY(_Seen, clamp(o + int2(0, 1), 0, m), view).r, LOAD_TEXTURE2D_ARRAY(_Seen, clamp(o + 1, 0, m), view).r);
-                float inv = 1.0 / max(q.z, 1e-3), off = 0.014 * inv + 0.004 * inv * inv;     // the map holds 1 / depth
+                float inv = down / max(q.z, 1e-3), off = 0.014 * inv + 0.004 * inv * inv;     // the map holds 1 / depth
                 float det = gx.x * gy.y - gy.x * gx.y; det = abs(det) < 1e-14 ? 1e14 : 1.0 / det;
                 float2 run = clamp(float2(gi.x * gy.y - gi.y * gx.y, gi.y * gx.x - gi.x * gy.x) * det * _Seen_TexelSize.xy, -0.2 * inv, 0.2 * inv);      // how much 1 / depth changes from tap to tap
                 float4 should = inv + run.x * float4(-f.x, 1.0 - f.x, -f.x, 1.0 - f.x) + run.y * float4(-f.y, -f.y, 1.0 - f.y, 1.0 - f.y);
@@ -132,24 +164,52 @@ Shader "Ochrebound/Menu Shell"
                 return _Far > 0.5 ? 1.0 : max(smoothstep(0.08, 0.26, side) * square, rest);
             }
             // (derivatives are taken before any branch: inside one they are undefined)
-            #define PLACE(q, uv, gx, gy, gi) float2 uv = q.xy / max(q.z, 1e-3), gx = ddx(uv), gy = ddy(uv); float gi##i = 1.0 / max(q.z, 1e-3); float2 gi = float2(ddx(gi##i), ddy(gi##i));
+            // (The water lies lower than the slab the paintings were measured on. What the painter saw in this direction he saw where his look met that slab, so much nearer to him: `down`.)
+            #define PLACE(q, uv, gx, gy, gi, down) float2 uv = q.xy / max(q.z, 1e-3), gx = ddx(uv), gy = ddy(uv); float gi##i = (down) / max(q.z, 1e-3); float2 gi = float2(ddx(gi##i), ddy(gi##i));
+            #if MENU_WATER
+            #define DOWN(k) ((_MenuHigh[k] - i.p.y) / (_MenuHigh[k] + 0.79))
+            #else
+            #define DOWN(k) 1.0
+            #endif
             // Where the paint is read from is what moves (MenuAir.hlsl); what the painting may cover is asked at the place itself.
             // A painting's alpha is 1 where something stands before the giant and the sky.
+            // The channel: the painter's own water goes down it (MenuWater.hlsl). The lights and shades that lie on it, far wider than a stroke, stay where they are:
+            // only what a stroke differs from its own surroundings goes along. The mask says where there is water in the painting at the place it is read from.
+            #if MENU_WATER
+            #define RUNNING(k, q, uv, gx, gy, tex, eye) \
+                    [branch] if (water > 0.0 && _MenuFlow.z > 0.0) \
+                    { \
+                        half3 flow = SAMPLE_TEXTURE2D_LOD(tex, sampler_View0, uv, 5).rgb; half g = 0.0; float3 along = float3(eye._m00, eye._m10, eye._m20); \
+                        [unroll] for (int j = 0; j < 4; j++) \
+                        { \
+                            float3 o_ = q + along * (1.2 * stream.from[j] - 0.6 - stream.d[j] + ripple.x * 0.012); float2 t_ = o_.xy / max(o_.z, 1e-3); half in_ = all(t_ > 0.002) && all(t_ < 0.998) ? SAMPLE_TEXTURE2D_ARRAY_LOD(_Life, sampler_Life, t_, k, 0).g : 0.0; \
+                            flow += (half)stream.w[j] * in_ * (SAMPLE_TEXTURE2D_GRAD(tex, sampler_View0, t_, gx * SHARP, gy * SHARP).rgb - SAMPLE_TEXTURE2D_LOD(tex, sampler_View0, t_, 5).rgb); g += (half)(stream.w[j] * stream.w[j]) * in_; \
+                        } \
+                        s.rgb = lerp(s.rgb, max(flow, 0.0), smoothstep(0.25, 0.9, g) * smoothstep(0.1, 0.6, m.g)); \
+                    }
+            // A puddle: what it mirrors trembles where the wind goes over it, and hangs still in a lull. The mask is the painter's own water, softer towards its rim.
+            #else
+            #define RUNNING(k, q, uv, gx, gy, tex, eye) \
+                    [branch] if (m.g * tremble.z > 0.01) s.rgb = SAMPLE_TEXTURE2D_GRAD(tex, sampler_View0, st + tremble.xy * m.g, gx * SHARP, gy * SHARP).rgb;
+            #endif
+            // What stands before the sky in a painting. The Story painting says it itself (its alpha); the Sound Folio's, which has no giant to let through, says for the clouds
+            // that go by where its hills stand (the water's place in its map: it sees no water).
+            #if MENU_CLOUD
+            #define STANDS(k) (k == 2 ? m.g : s.a)
+            #else
+            #define STANDS(k) s.a
+            #endif
             // The paintings have their smaller sizes too, so that nothing in them glitters where they are seen small; half a size sharper than
             // the rule asks, which is what the eye takes for the painting's own edge.
             #define SHARP 0.71
             #define PAINTING(k, q, uv, gx, gy, gi, tex, eye, share, rest, line_) \
                 [branch] if (share > 0.002 && q.z > 0.02 && all(uv > 0.0) && all(uv < 1.0)) \
                 { \
-                    half a = Seen(q, uv, gx, gy, gi, k == 0 ? 4 : at + k, line_) * Edge(uv, rest) * smoothstep(0.0, 0.2, share) * Drawn(gx, gy, rest); \
+                    half a = Seen(q, DOWN(k), uv, gx, gy, gi, k == 0 ? 4 : at + k, line_) * Edge(uv, rest) * smoothstep(0.0, 0.2, share) * Drawn(gx, gy, rest); \
                     half4 m = SAMPLE_TEXTURE2D_ARRAY_LOD(_Life, sampler_Life, uv, k, 0); float3 w = _Far > 0.5 ? q + mul((float3x3)eye, drift) : q; \
-                    float2 st = w.xy / max(w.z, 1e-3) + MenuStir(m, uv); half4 s = SAMPLE_TEXTURE2D_GRAD(tex, sampler_View0, st, gx * SHARP, gy * SHARP); \
-                    [branch] if (m.g * _MenuAir.x > 0.01) \
-                    { \
-                        float r0 = frac(_MenuAir.y + 0.13 * sin(uv.x * 23.0 + uv.y * 31.0)), r1 = frac(r0 + 0.5); float2 run = MenuRuns[k] * m.g; \
-                        s.rgb = lerp(SAMPLE_TEXTURE2D_GRAD(tex, sampler_View0, st - run * (r0 - 0.5), gx * SHARP, gy * SHARP).rgb, SAMPLE_TEXTURE2D_GRAD(tex, sampler_View0, st - run * (r1 - 0.5), gx * SHARP, gy * SHARP).rgb, abs(2.0 * r0 - 1.0)); \
-                    } \
-                    s.rgb *= (1.0 + m.a * _MenuAir.z) * MenuShine(m, uv); glow = lerp(glow, m.a, a); c = lerp(c, s.rgb, _Far > 0.5 ? a : a * s.a); before = lerp(before, s.a, a); \
+                    float2 st = w.xy / max(w.z, 1e-3) + MenuStir(m, uv, MenuEast[k]); half4 s = SAMPLE_TEXTURE2D_GRAD(tex, sampler_View0, st, gx * SHARP, gy * SHARP); \
+                    RUNNING(k, q, uv, gx, gy, tex, eye) \
+                    s.rgb *= (1.0 + m.a * _MenuAir.z) * MenuShine(m, uv); glow = lerp(glow, m.a, a); c = lerp(c, s.rgb, _Far > 0.5 ? a : a * s.a); before = lerp(before, STANDS(k), a); \
                 }
 
             // The giant, from his own painting: he breathes, his lids come down over his eyes, and behind them his eyes turn.
@@ -169,17 +229,36 @@ Shader "Ochrebound/Menu Shell"
 
             half4 Frag(V i) : SV_Target
             {
+            #if MENU_WATER
+                // the strip: below, the water from the near stone (0) to the far one (shore); above, the far kerb's inner side
+                const float shore = 1.0 - 54.0 / 256.0; float across = saturate(i.uv.y / shore); half water = step(i.p.y, WATER_LINE); Stream stream = MenuStream(across); float2 ripple = MenuRipples(i.p.xz, ddx(i.p.xz), ddy(i.p.xz)) * water, sx_ = ddx(i.uv.xy), sy_ = ddy(i.uv.xy), su_ = i.uv.xy + float2(0.0, ripple.y * 0.006);
+                half4 paint = SAMPLE_TEXTURE2D_GRAD(_Atlas, sampler_Atlas, i.uv.xy, sx_, sy_);
+                [branch] if (water > 0.0 && _MenuFlow.z > 0.0) { half3 sum = 0.0; [unroll] for (int n = 0; n < 4; n++) sum += (half)stream.w[n] * SAMPLE_TEXTURE2D_GRAD(_Atlas, sampler_Atlas, su_ + float2(stream.from[n] - stream.d[n] / WATER_LONG, 0.0), sx_, sy_).rgb; paint.rgb = max(sum, 0.0); }
+                half3 c = paint.rgb * i.tone; half alpha = 1.0;
+            #else
                 half4 paint = SAMPLE_TEXTURE2D(_Atlas, sampler_Atlas, i.uv.xy); half3 c = paint.rgb; half alpha = paint.a;
+            #endif
                 // A wall within reach is seen finer than it was painted: there the painting's own grain goes on, two sizes of it, laid on in metres.
                 float3 px = ddx(i.p), py = ddy(i.p), face = abs(cross(px, py)); float metre = max(length(px), length(py)); half close = _Far > 0.5 ? 0.0 : smoothstep(1.0 / 450.0, 1.0 / 1500.0, metre);
                 float2 at_ = face.x > max(face.y, face.z) ? i.p.zy : face.y > face.z ? i.p.xz : i.p.xy, tx = ddx(at_), ty = ddy(at_);
                 close *= saturate(abs(tx.x * ty.y - tx.y * ty.x) / max(metre * metre, 1e-12) * 2.5);      // seen along the wall the tooth would run together into streaks, like wood
+            #if MENU_WATER
+                close *= 1.0 - water;
+            #endif
                 [branch] if (close > 0.0)
                 {
                     half g = SAMPLE_TEXTURE2D_GRAD(_Tooth, sampler_Tooth, at_ * 2.3, tx * 2.3, ty * 2.3).r + SAMPLE_TEXTURE2D_GRAD(_Tooth, sampler_Tooth, at_.yx * 5.9 + 0.37, tx.yx * 5.9, ty.yx * 5.9).r * 0.8 - 0.9;
                     c *= 1.0 + g * 0.34 * close;
                 }
-                PLACE(i.q0, uv0, gx0, gy0, gi0) PLACE(i.q1, uv1, gx1, gy1, gi1) PLACE(i.q2, uv2, gx2, gy2, gi2) PLACE(i.q3, uv3, gx3, gy3, gi3)
+                PLACE(i.q0, uv0, gx0, gy0, gi0, DOWN(0)) PLACE(i.q1, uv1, gx1, gy1, gi1, DOWN(1)) PLACE(i.q2, uv2, gx2, gy2, gi2, DOWN(2)) PLACE(i.q3, uv3, gx3, gy3, gi3, DOWN(3))
+                float3 tremble = 0.0;
+            #if !MENU_WATER
+                [branch] if (_Far < 0.5 && i.p.y < -0.70 && face.y > 0.9 * length(face) && _MenuFlow.z > 0.0)
+                {
+                    float2 r_ = MenuRipples(i.p.xz * 1.7, px.xz * 1.7, py.xz * 1.7); float paw = 0.5 + 0.5 * sin(i.p.x * 1.1 - i.p.z * 0.7 - _MenuWind.y * 3.0) * sin(i.p.z * 1.9 + _MenuWind.y * 2.0);      // the wind comes down on a puddle here and there
+                    tremble = float3(float2(r_.x * 0.5625, r_.y) * (0.0135 * (0.12 + 0.88 * _MenuAir.w * smoothstep(0.15, 0.75, paw))), 1.0);
+                }
+            #endif
                 half4 giant = 0; half before = 1.0, bank = 0.0, glow = 0.0; float3 drift = 0;
                 if (_Far > 0.5)
                 {
@@ -214,6 +293,11 @@ Shader "Ochrebound/Menu Shell"
                 PAINTING(1, i.q1, uv1, gx1, gy1, gi1, _View1, _MenuEye1, share.y, rest.y, line_.y)
                 PAINTING(2, i.q2, uv2, gx2, gy2, gi2, _View2, _MenuEye2, share.z, rest.z, line_.z)
                 PAINTING(3, i.q3, uv3, gx3, gy3, gi3, _View3, _MenuEye3, share.w, rest.w, line_.w)
+            #if MENU_CLOUD
+                // A cloud goes by before the painted sky and behind all that stands before that sky: the giant, the far town, whatever the painters have in front of them.
+                half there = paint.a * i.uv.z * (1.0 - before) * (1.0 - giant.a); clip(there - 0.004);
+                return half4(MenuLit(paint.rgb, i.p, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0), there);
+            #endif
                 // He stands before every sky, painted or not, and behind whatever the painting has in front of him. Between the leaves of a
                 // crown that hangs before him there is no paint at all: there he is himself.
                 if (_Far > 0.5) { half him = giant.a * (1.0 - before); c = lerp(c, giant.rgb, him); land = max(land, him); } else alpha *= before;
@@ -237,7 +321,22 @@ Shader "Ochrebound/Menu Shell"
                         half2 k = half2(SAMPLE_TEXTURE2D_LOD(_Tooth, sampler_Tooth, q + w0, 1).g, SAMPLE_TEXTURE2D_LOD(_Tooth, sampler_Tooth, q * 0.77 + 0.31 + w1, 1).g); leaves = saturate(1.25 * max(k.x, 0.8 * k.y));
                     }
                 }
+            #if MENU_WATER
+                // along the stones a thin line of light where the water climbs them, broken and never quite still; above it the kerb is wet for a hand's breadth, a little higher
+                // as each ripple passes; and on the water here and there the sun itself, where a ripple is tilted to throw it at the eye
+                float lap = 0.5 + 0.5 * sin(i.p.x * 9.0 - _MenuWind.z) * sin(i.p.x * 3.7 + _MenuWind.y); float off_ = (1.0 - across) * WATER_WIDE;
+                [branch] if (water > 0.0)
+                {
+                    half lum = dot(c, half3(0.3, 0.6, 0.1)); c *= 1.0 + 0.9 * (half)clamp(ripple.y * 0.55 + ripple.x * 0.25, -0.35, 0.35);
+                    c *= 1.0 - 0.34 * smoothstep(0.085, 0.012, off_); c += (0.30 * lum + 0.02) * smoothstep(0.42, 0.75, 0.5 + ripple.x + 0.35 * lap) * exp(-pow((off_ - 0.016 - 0.012 * lap) / 0.006, 2.0));
+                    float2 tilt = MenuStrokes(i.p.xz, px.xz, py.xz); float3 v = normalize(i.p - _WorldSpaceCameraPos), n = normalize(float3(-0.42 * tilt.x, 1.0, -0.42 * tilt.y)), back = v - 2.0 * dot(v, n) * n;
+                    float shine = pow(saturate(dot(back, normalize(float3(MENU_SUN, 1.0)))), 260.0); c = lerp(c, half3(1.0, 0.95, 0.83), (half)(0.88 * smoothstep(0.55, 0.85, shine) * _MenuSun.a * smoothstep(0.03, 0.16, lum)));
+                    air = MenuWet(i.p + float3(0.5 * ripple.x, 0.0, 0.5 * ripple.y), 0.6 + lum) * (0.7 + 1.6 * abs((half)ripple.x)); open_ = 1.0 - saturate(1.6 * air.r); MenuWetHere = 1.0;
+                }
+                else c *= lerp(1.0, 0.72, smoothstep(-0.895 + 0.012 * lap, -0.925 + 0.012 * lap, i.p.y));
+            #else
                 else [branch] if (i.p.y < -0.70 && face.y > 0.9 * length(face)) { air = MenuWet(i.p, dot(c, half3(0.3, 0.6, 0.1))); open_ = 1.0 - saturate(1.6 * air.r); }      // where a fire stands in the wet stone, the night's blue does not
+            #endif
                 c = MenuLit(c, i.p, 0.0, glow, land, star, warm, open_, air, leaves);
                 return half4(c, alpha * MenuLet(i.p, _Loggia > 0.5));
             }

@@ -10,6 +10,7 @@ float4 _MenuFrame;                      // the street's own frame, in its metres
 float4 _MenuFrame2;                     // x how far above the eye the street's own sky ends (its metres)
 half4 _MenuIn;                          // how far what stands inside that frame is let in: x the lane, y the masonry, z along its edge; w: 1 on the ways off the film in the children's room
 half4 _OchreHazeColor; half _OchreHazeShift;     // the hour's air (SceneLighting): none in the afternoon all this was painted in
+static half MenuWetHere = 0.0;          // 1 on the channel's water (MenuShell.shader)
 half4 _MenuHour, _MenuHourShade;        // the hour's daylight against the afternoon these were painted in: on what the sun reaches, and in the shade
 
 // Whatever of this world would show inside the street's frame (a corner of a house in a gap between the planes, a pier beside
@@ -59,6 +60,7 @@ half3 MenuLit(half3 c, float3 p, half far, half glow, half land, half3 star, hal
             {
                 wet = max(smoothstep(0.14, 0.24, d.b - d.r), smoothstep(0.74, 0.88, high) * smoothstep(0.24, 0.13, high - low));
                 if (abs(p.z + 4.0) < 0.405) wet = max(wet, smoothstep(-0.07, 0.01, d.b - d.g));
+                wet = max(wet, MenuWetHere);                          // the channel's own water knows that it is water
                 wet *= smoothstep(-0.70, -0.76, p.y) * smoothstep(46.0, 24.0, distance(p, _WorldSpaceCameraPos));
             }
             moon = lerp(moon, OchreNightAir(_OchreOrbit.y + 3.0, half3(0.07, 0.13, 0.27)) * 0.55 + moon * half3(0.16, 0.19, 0.24) + half3(0.10, 0.13, 0.19) * smoothstep(0.86, 0.98, low), wet);

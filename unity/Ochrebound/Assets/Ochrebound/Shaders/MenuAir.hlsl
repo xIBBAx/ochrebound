@@ -5,8 +5,9 @@
 #ifndef OCHRE_MENU_AIR
 #define OCHRE_MENU_AIR
 float4 _MenuWind;                       // four waves, radians, every one of them whole in the clock's round
-float4 _MenuAir;                        // x how much moves at all, y the water's round 0..1, z the flames' unrest, w one slow gust 0..1
+float4 _MenuAir;                        // x how much moves at all, z the flames' unrest, w the street's own gust, here, 0..1
 float4 _MenuGiant;                      // breath -1..1, lean -1..1, lids 0 open..1 shut, his eyes on the player 0 or 1
+float4 _MenuClock;                      // x 0..1 round the clock, y its length in seconds, z 0..1 round eight of its rounds: the clouds' own way is as long
 float4 _MenuLook;                       // where the player's hand is, as his eyes follow it (of the eyes' own picture)
 
 // The clouds: the whole sky goes round the horizon from left to right, here faster, there slower. `free` is 0 near every outline.
@@ -16,17 +17,20 @@ float3 MenuDrift(float3 d, half free)
     return float3(d.z, 0.16 * sin(dot(d, float3(3.7, -5.2, 6.1)) - _MenuWind.y), -d.x) * (-h * free * _MenuAir.x);
 }
 
-// Leaves and cloth, in a painting's own frame (m: r leaves, b cloth).
-float2 MenuStir(half4 m, float2 uv)
+// Which way the wind goes in each painting: down the street, from its first step to its last, as the painter's eye had it (his own right and up, in heights of the picture).
+static const float2 MenuEast[4] = { float2(0.211, -0.240), float2(0.559, -0.086), float2(0.346, 0.441), float2(-0.211, 0.032) };
+// Leaves and cloth, in a painting's own frame (m: r leaves, b cloth): they lean with the gust and shiver.
+float2 MenuStir(half4 m, float2 uv, float2 east)
 {
     float2 s = 0;
     [branch] if (m.r + m.b > 0.004)
     {
-        float g = 0.55 + 0.45 * sin(uv.x * 5.0 - _MenuWind.y * 2.0) * _MenuAir.w;
+        float g = 0.40 + _MenuAir.w * (0.75 + 0.35 * sin(uv.x * 5.0 - _MenuWind.y * 2.0)), lean = _MenuAir.w * (0.8 + 0.2 * sin(uv.x * 9.0 + uv.y * 7.0 - _MenuWind.y * 3.0)) - 0.2;
         s.x = m.r * g * (0.00078 * sin(uv.x * 47.0 + uv.y * 29.0 - _MenuWind.z) + 0.00040 * sin(uv.x * 83.0 - uv.y * 61.0 - _MenuWind.w));
         s.y = m.r * g * 0.00062 * sin(uv.x * 38.0 - uv.y * 53.0 - _MenuWind.w);
-        s.x += m.b * (0.00125 * sin(uv.y * 21.0 + uv.x * 13.0 - _MenuWind.z) + 0.0005 * sin(uv.y * 44.0 - _MenuWind.w));
-        s.y += m.b * 0.0009 * sin(uv.x * 34.0 + uv.y * 9.0 - _MenuWind.z);
+        s.x += m.b * (0.5 + 0.9 * _MenuAir.w) * (0.00125 * sin(uv.y * 21.0 + uv.x * 13.0 - _MenuWind.z) + 0.0005 * sin(uv.y * 44.0 - _MenuWind.w));
+        s.y += m.b * (0.5 + 0.9 * _MenuAir.w) * 0.0009 * sin(uv.x * 34.0 + uv.y * 9.0 - _MenuWind.z);
+        s -= east * (lean * (0.0034 * m.r + 0.0042 * m.b));      // (paint is read from upwind: what is seen has gone downwind)
         s *= _MenuAir.x;
     }
     return s;
@@ -38,8 +42,6 @@ half3 MenuShine(half4 m, float2 uv)
     half gust = 0.5 + 0.5 * sin(uv.x * 7.0 - uv.y * 3.0 - _MenuWind.y * 2.0), one = 0.5 + 0.5 * sin(uv.x * 71.0 + uv.y * 53.0 - _MenuWind.z), two = 0.5 + 0.5 * sin(uv.x * 43.0 - uv.y * 67.0 - _MenuWind.w);
     return 1.0 + _MenuAir.x * (half3(1.0, 1.06, 0.55) * (m.r * (0.36 * gust * one * two + 0.10 * gust - 0.07)) + half3(1.0, 0.94, 0.80) * (m.b * 0.13 * (gust * one - 0.25)));
 }
-// Which way the water runs in each painting, and how far in one round.
-static const float2 MenuRuns[4] = { float2(-0.0085, -0.0300), float2(0.0400, -0.0049), float2(0, 0), float2(0, 0) };
 
 // The giant's own frame (v up). The mist about his chest never moves; from there up he rises with his breath, the shoulders widen,
 // and the head, one piece, leans a little after it.
@@ -65,7 +67,7 @@ half3 MenuStars(float3 d)
     {
         float grid = k == 0 ? 11.0 : 31.0; float2 g = uv * grid, cell = floor(g); float3 h = frac(sin(float3(dot(float3(cell, side), float3(127.1, 311.7, 74.7)), dot(float3(cell, side), float3(269.5, 183.3, 246.1)), dot(float3(cell, side), float3(113.5, 271.9, 124.6)))) * 43758.5453);
         float size = (k == 0 ? 0.0016 : 0.00085) * (0.7 + 0.6 * h.z), r = max(size, pixel * 0.9), q = length(g - cell - 0.12 - 0.76 * h.xy) / grid / r;
-        half on = step(0.42, frac(h.z * 7.31)), beat = 1.0 + 0.16 * _MenuAir.x * sin(_MenuAir.y * 6.2831853 + h.x * 40.0);
+        half on = step(0.42, frac(h.z * 7.31)), beat = 1.0 + 0.24 * _MenuAir.x * sin(6.2831853 * (_MenuClock.x * floor(53.0 + 67.0 * h.x) + h.y));      // each has a beat of its own, one in two to four seconds
         half3 hue = lerp(half3(0.80, 0.88, 1.0), half3(1.0, 0.86, 0.80), step(0.86, h.y));
         sum += hue * (on * beat * (k == 0 ? 0.85 : 0.55) * (size * size / (r * r)) * (exp(-q * q) + 0.10 * exp(-q * 0.9)));
     }

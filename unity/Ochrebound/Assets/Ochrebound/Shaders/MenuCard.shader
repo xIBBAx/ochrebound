@@ -56,8 +56,8 @@ Shader "Ochrebound/Menu Card"
             half4 Frag(V i) : SV_Target
             {
                 float2 uv = i.q.xy / max(i.q.z, 1e-3); half4 m = 0.0; float2 own = i.own.xy;
-                if (_Laid < 0.5) { own = uv * 0.32; m.r = smoothstep(0.12, 0.45, uv.y); uv += MenuStir(m * 3.0, own); }      // the oak: still at the foot, its crown in the wind
-                if (_Laid > 1.5) { m.r = i.own.z; uv += MenuStir(m, own) * float2(3840.0, 2160.0) * _Paint_TexelSize.xy; }
+                if (_Laid < 0.5) { own = uv * 0.32; m.r = smoothstep(0.12, 0.45, uv.y); uv += MenuStir(m * 3.0, own, float2(1.0, 0.0)); }      // the oak: still at the foot, its crown in the wind
+                if (_Laid > 1.5) { m.r = i.own.z; uv += MenuStir(m, own, float2(0.3, 0.0)) * float2(3840.0, 2160.0) * _Paint_TexelSize.xy; }
                 half4 c = SAMPLE_TEXTURE2D(_Paint, sampler_Paint, uv);
                 clip(c.a - 0.02);
                 half glow = _Lamp * smoothstep(0.30, 0.62, c.r) * max(smoothstep(0.10, 0.34, c.r - c.b), smoothstep(0.52, 0.78, min(c.r, c.g)));      // the glass, and the white heart of the flame
