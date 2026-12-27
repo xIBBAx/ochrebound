@@ -67,6 +67,10 @@ mergeInto(LibraryManager.library, {
       g.viewport(q.w[0], q.w[1], q.w[2], q.w[3]); g.colorMask(q.m[0], q.m[1], q.m[2], q.m[3]); for (var n = 0; n < q.s.length; n++) g.enable(q.s[n]); for (n = 0; n < q.i.length; n += 2) g.pixelStorei(q.i[n], q.i[n + 1]);
     },
 
+    // How many rows of blocks are drawn at once: as many as fit in one step at a part's full size, and its smaller sizes take no more, for
+    // the texture they are drawn into is made for that many.
+    rows: function (p) { return Math.min(p.h + 3 >> 2, Math.max(1, Math.floor(this.PIECE / ((p.w + 3 >> 2) * 16)))); },
+
     // from the network to a list of things to do
     open: function (url) {
       var j = { url: url, state: 0, todo: null, at: 0, wait: [], tex: null, id: 0, id2: 0, own: [], w: 0, h: 0, sizes: 0 }, me = this; this.jobs.push(j);
@@ -88,7 +92,7 @@ mergeInto(LibraryManager.library, {
         if (h.sizes > 1) todo.push({ k: 'sizes', c: c });
         if (h.form === 'bc7' && k.bc) {
           var some = [], sum = 0, flush = function () { if (some.length) todo.push({ k: 'pack', c: c, r: some, n: sum }); some = []; sum = 0; };
-          for (var l = skip; l < h.sizes; l++) { var a = Math.max(1, p.w >> l) + 3 >> 2, b = Math.max(1, p.h >> l) + 3 >> 2, rows = Math.max(1, Math.floor(me.PIECE / (a * 16))); for (var y = 0; y < b; y += rows) { var m = Math.min(rows, b - y); if (sum + a * m * 16 > me.PIECE) flush(); some.push({ l: l, y: y, n: m, w: a, at: sum }); sum += a * m * 16; } }
+          for (var l = skip; l < h.sizes; l++) { var a = Math.max(1, p.w >> l) + 3 >> 2, b = Math.max(1, p.h >> l) + 3 >> 2, rows = me.rows(p); for (var y = 0; y < b; y += rows) { var m = Math.min(rows, b - y); if (sum + a * m * 16 > me.PIECE) flush(); some.push({ l: l, y: y, n: m, w: a, at: sum }); sum += a * m * 16; } }
           flush();
         } else for (var q = skip; q < h.sizes; q++) todo.push({ k: 'copy', c: c, l: q });
         todo.push({ k: 'end', c: c });
@@ -105,8 +109,10 @@ mergeInto(LibraryManager.library, {
         Promise.all([one(s.t.c, b0 === 0xff ? 'image/jpeg' : 'image/png'), s.t.a ? one(s.t.a, 'image/png') : null]).then(function (b) { if (j.state) { b.forEach(function (x) { if (x) x.close(); }); return; } s.b = b; }).catch(bad);
       })(j.todo[i]); }
     },
+    // smooth from the start: Unity sets how a texture is read only where that differs from what it takes for granted (bilinear), and the
+    // card's own beginning is another one, texel by texel
     make: function (g, target, form, sizes, w, h, layers) {
-      var t = g.createTexture(); g.bindTexture(target, t); if (layers) g.texStorage3D(target, sizes, form, w, h, layers); else g.texStorage2D(target, sizes, form, w, h);
+      var t = g.createTexture(); g.bindTexture(target, t); g.texParameteri(target, g.TEXTURE_MIN_FILTER, sizes > 1 ? g.LINEAR_MIPMAP_LINEAR : g.LINEAR); g.texParameteri(target, g.TEXTURE_MAG_FILTER, g.LINEAR); g.texParameteri(target, g.TEXTURE_WRAP_S, g.CLAMP_TO_EDGE); g.texParameteri(target, g.TEXTURE_WRAP_T, g.CLAMP_TO_EDGE); if (layers) g.texStorage3D(target, sizes, form, w, h, layers); else g.texStorage2D(target, sizes, form, w, h);
       if (g.getError() === g.OUT_OF_MEMORY) throw new Error('no room on the card'); var id = GL.getNewId(GL.textures); t.name = id; GL.textures[id] = t; return id;
     },
     // a stack of pictures is the game's own (it takes none from outside): here is its name, and the size it was made for
@@ -129,7 +135,7 @@ mergeInto(LibraryManager.library, {
       var h = j.head, p = s.c.p, k = this.kit(), a = this.aim(g, h, p.l), layers = h.kind === 'array' ? h.layers : 0;
       this.fits(j, 0, j.w, j.h); if (!j.id) j.id = this.make(g, a[0], h.form === 'bc7' && k.bc ? k.bc.COMPRESSED_SRGB_ALPHA_BPTC_UNORM_EXT : h.form === 'r8' ? g.R8 : h.form === 'rgba8' ? g.RGBA8 : g.SRGB8_ALPHA8, j.sizes, j.w, j.h, layers);
       s.c.t = g.createTexture(); g.bindTexture(g.TEXTURE_2D, s.c.t); g.texStorage2D(g.TEXTURE_2D, h.sizes, h.form === 'rgba8' || h.form === 'r8' ? g.RGBA8 : g.SRGB8_ALPHA8, p.w, p.h); g.texParameteri(g.TEXTURE_2D, g.TEXTURE_MIN_FILTER, g.NEAREST_MIPMAP_NEAREST); g.texParameteri(g.TEXTURE_2D, g.TEXTURE_MAG_FILTER, g.NEAREST);
-      if (h.form === 'bc7' && k.bc) { var W = p.w + 3 >> 2; s.c.d = g.createTexture(); g.bindTexture(g.TEXTURE_2D, s.c.d); g.texStorage2D(g.TEXTURE_2D, 1, g.RGBA32UI, W, Math.min(p.h + 3 >> 2, Math.max(1, Math.floor(this.PIECE / (W * 16))))); }
+      if (h.form === 'bc7' && k.bc) { var W = p.w + 3 >> 2; s.c.d = g.createTexture(); g.bindTexture(g.TEXTURE_2D, s.c.d); g.texStorage2D(g.TEXTURE_2D, 1, g.RGBA32UI, W, this.rows(p)); }
     },
     lay: function (g, j, s) {
       var k = this.kit(), p = s.c.p, b = s.b; g.bindTexture(g.TEXTURE_2D, s.c.t); g.texSubImage2D(g.TEXTURE_2D, 0, 0, s.t.y, p.w, s.t.h, g.RGBA, g.UNSIGNED_BYTE, b[0]); b[0].close();

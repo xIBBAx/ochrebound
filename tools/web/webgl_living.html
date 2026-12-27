@@ -217,7 +217,7 @@
   /* The turned camera (turn.js). A page that lies in the world brings no veil of its own until it is lifted to be read. */
   #title.turned :is(#air, #nib, #underdrawing) { visibility: hidden; }
   #chapters { position: absolute; left: max(4vw, env(safe-area-inset-left)); bottom: max(6vh, env(safe-area-inset-bottom)); z-index: 3; width: min(88vw, 27em); padding: min(5vw, 4.4vh);
-    background: var(--paper) url(menu/laid-paper.webp) center / cover; color: var(--ink); transition: opacity 220ms var(--ease); }
+    background: var(--paper) url(menu/laid-paper.webp) center / cover; --rubric: #9a3b22; color: var(--iron); transition: opacity 220ms var(--ease); }
   #chapters.gone { opacity: 0; pointer-events: none; }
   #chapters h2 { font-size: var(--heading); font-weight: 400; letter-spacing: .08em; line-height: 1.1; }
   #chapters p { margin: var(--gap) 0 var(--space); font-size: var(--body); font-style: italic; }
