@@ -26,7 +26,7 @@ namespace Ochrebound.Game.World
         public int Rows = 6;
         [Tooltip("The free hem's breath in the wind: amplitude (m) and period (s)")]
         public float Ripple = 0.01f, RipplePeriod = 3.4f;
-        Mesh mesh; Vector3[] rest, work; ParallaxLayer hostLayer;
+        MeshRenderer cloth; Mesh mesh; Vector3[] rest, work; ParallaxLayer hostLayer;
         static readonly List<DepthSpan> All = new List<DepthSpan>();
 
         /// <summary>Stills in the editor (LiveStills.Shoot) place every span for the camera they render from.</summary>
@@ -57,7 +57,7 @@ namespace Ochrebound.Game.World
             var colors = new Color[rest.Length]; for (int i = 0; i < colors.Length; i++) colors[i] = Color.white; mesh.colors = colors;
             mesh.RecalculateBounds(); var bb = mesh.bounds; bb.Expand(new Vector3(8f, 1f, 0f)); mesh.bounds = bb;
             GetComponent<MeshFilter>().sharedMesh = mesh;
-            var mr = GetComponent<MeshRenderer>(); var mpb = new MaterialPropertyBlock(); mr.GetPropertyBlock(mpb);
+            var mr = cloth = GetComponent<MeshRenderer>(); var mpb = new MaterialPropertyBlock(); mr.GetPropertyBlock(mpb);
             if (Texture != null) mpb.SetTexture("_MainTex", Texture);
             mr.SetPropertyBlock(mpb);
             work = new Vector3[rest.Length];
@@ -79,12 +79,39 @@ namespace Ochrebound.Game.World
 
         public void Apply(float camX) => Apply(camX, float.NaN);
 
+        /// <summary>The menu's turned view (MenuCameraRig). Each column follows the camera by its own share, so each has one true
+        /// distance, D / (1 - share), and one place in the world that no walk can move: there the cloth really does run back
+        /// from the pergola to the house. Called twice a frame, before and after its host plane is stood at its own depth.
+        /// half: half the width of the street's own frame. A span that ends short of that frame was painted to be seen from in front of it: from
+        /// far down the street its cloth would be drawn out into a board, so the turned view is without it there. Nobody sees it go.</summary>
+        public static void StandAll(Vector3 eye, float D, float half, bool placed) { foreach (var d in All) if (d != null) d.Stand(eye, D, half, placed); }
+        void Stand(Vector3 eye, float D, float half, bool placed)
+        {
+            if (mesh == null || work == null) return;
+            int cols = ColumnFactor.Length - 1;
+            if (placed)
+            {
+                for (int i = 0; i < work.Length; i++) work[i] = transform.InverseTransformPoint(work[i]);
+                mesh.vertices = work; mesh.RecalculateBounds(); return;
+            }
+            Apply(eye.x, eye.y);
+            float near = float.MaxValue; for (int i = 0; i < work.Length; i++) near = Mathf.Min(near, Mathf.Abs(transform.TransformPoint(work[i]).x - eye.x));
+            cloth.forceRenderingOff = near > half + 0.4f;
+            float fHost = hostLayer != null ? hostLayer.Factor : 0f;
+            for (int i = 0; i < work.Length; i++)
+            {
+                float k = 1f / Mathf.Max(0.02f, 1f - fHost - ColumnFactor[i % (cols + 1)]); var p = transform.TransformPoint(work[i]);
+                work[i] = new Vector3(eye.x + (p.x - eye.x) * k, eye.y + (p.y - eye.y) * k, D * (k - 1f) + p.z);
+            }
+        }
+
         /// <summary>camY given (play): the breathing camera's dolly (CameraBreath.PlaneShare) is taken per column too, each
         /// column at its own depth's share about the lens beyond the host plane's, so both tied ends stay on their planes
         /// while the frame breathes in.</summary>
         public void Apply(float camX, float camY)
         {
             if (mesh == null || rest == null) return;
+            if (cloth.forceRenderingOff) cloth.forceRenderingOff = false;
             int cols = ColumnFactor.Length - 1, rows = Mathf.Max(1, Rows);
             float d = camX - RefCamX, t = LiveClock.Time;
             hostLayer ??= GetComponentInParent<ParallaxLayer>();

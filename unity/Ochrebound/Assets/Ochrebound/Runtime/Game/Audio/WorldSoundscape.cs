@@ -27,6 +27,9 @@ namespace Ochrebound.Game.Audio
         [DllImport("__Internal")] static extern void OchreSoundscapeUpdate(float windLevel, int hourIndex, float intimacy, float hearthNear, float masterGain, int paused);
         [DllImport("__Internal")] static extern void OchreFoleyStep(int surfaceId, float strength, float gain);
         [DllImport("__Internal")] static extern void OchreThunderRoll(float strength, float pan, float gain);
+        [DllImport("__Internal")] static extern void OchreTurnBeds(float water, float waterPan, float fire, float firePan, float breeze);
+        bool turnHeard;
+        static readonly float[] fires = { 20.3f, 29.1f, 45.9f };      // where the fires stand, as in OchreZoneBeds
         [DllImport("__Internal")] static extern void OchreZoneBeds(float listenerX, int onParapet, int hourIndex, float masterGain, int paused);
 #else
         AudioSource windSrc, thunderSrc, rainSrc;
@@ -134,6 +137,7 @@ namespace Ochrebound.Game.Audio
             bool parapet = Ochrebound.Game.World.VistaOverlookZone.Instance != null && Ochrebound.Game.World.VistaOverlookZone.Instance.OnParapet;
             try { OchreZoneBeds(bedCam != null ? bedCam.transform.position.x : 0f, parapet ? 1 : 0, hour, ambVol * (1f - 0.3f * intimacy), paused ? 1 : 0); }
             catch (Exception e) { Ochrebound.Core.Diag.Fallback("web place beds", e); }
+            TurnedBeds(bedCam, ambVol, hour == GameSettings.SunNight);
 #else
             if (windSrc != null)
             {
@@ -148,6 +152,26 @@ namespace Ochrebound.Game.Audio
             if (rainSrc != null && rainSrc.isPlaying) rainSrc.Pause();
 #endif
         }
+
+#if UNITY_WEBGL && !UNITY_EDITOR
+        // The title's camera turned to another view: the beds come up softly from where they lie (Core/Camera/TurnMix.cs),
+        // and lower still under the Sound Folio, where the player has come to hear the music.
+        void TurnedBeds(Camera cam, float gain, bool night)
+        {
+            var rig = Menu.World.MenuCameraRig.Instance; bool on = rig != null && Menu.World.MenuCameraRig.Turned && cam != null && !AudioListener.pause;
+            if (!on && !turnHeard) return;
+            turnHeard = on; var m = default(Ochrebound.Core.Camera.TurnMix);
+            if (on)
+            {
+                float x = cam.transform.position.x, fire = 1e3f; for (int i = 0; i < fires.Length; i++) if (Mathf.Abs(fires[i] - x) < Mathf.Abs(fire)) fire = fires[i] - x;
+                m = Ochrebound.Core.Camera.TurnMix.At(rig.Share(Menu.World.MenuView.Story), rig.Share(Menu.World.MenuView.Options), rig.Share(Menu.World.MenuView.Sound), rig.Share(Menu.World.MenuView.Films), rig.Pose.Yaw, fire);
+                if (!TitleWindow.Active) gain *= 0.35f;
+                if (night) { m.Water *= 0.75f; m.Fire *= 0.55f; }
+            }
+            try { OchreTurnBeds(m.Water * gain, m.WaterPan, m.Fire * gain, m.FirePan, m.Breeze * gain); }
+            catch (Exception e) { Ochrebound.Core.Diag.Fallback("web turned beds", e); }
+        }
+#endif
 
         /// <summary>Plays a distant rolling mountain-basin thunder rumble after a NightStorm sheet lightning flash.</summary>
         public static void TriggerThunder(float strength, float pan)

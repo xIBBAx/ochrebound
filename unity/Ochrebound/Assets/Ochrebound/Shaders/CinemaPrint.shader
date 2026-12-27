@@ -128,12 +128,15 @@ Shader "Hidden/Ochrebound/CinemaPrint"
                 rich *= min(1.0, pin / max(mr, 1e-4));
                 d = rich;
                 float day = SUNSHADE * (1.0 - nightW);
+                [branch] if (day > 0.0)
+                {
                 float hi = Lv * Lv * (1.0 - smoothstep(0.80, 0.97, mx)), shd = (1.0 - Lv) * (1.0 - Lv);
                 d.r += 0.030 * day * hi * d.r * (1.0 - d.r);
                 d.b -= 0.022 * day * hi * d.b * (1.0 - d.b);
                 d += float3(-0.010, -0.002, 0.016) * (day * shd);
                 d = max(d, 0.0);
                 d *= min(1.0, pin / max(max(d.r, max(d.g, d.b)), 1e-4));     // scaled back, so the hue holds
+                }
             }
 
             // Luminous nocturnal film-print curve (Midnight Watch Over the Aqueduct): preserves rich Prussian-indigo shadow
@@ -156,22 +159,28 @@ Shader "Hidden/Ochrebound/CinemaPrint"
 
             // a giant laughs: a shadow passes over the street (the light dips, the contrast deepens, some colour drains,
             // the shadows cool, the frame's corners close in); heavier, not greyer
-            d = lerp(Luma(d).xxx, d, 1 - 0.12 * dread);
-            d *= 1 - 0.09 * dread;
-            float Lc = saturate(Luma(d));
-            d += float3(-0.016, 0, 0.026) * (dread * (1 - Lc) * (1 - Lc));
-            float2 p = (i.texcoord - 0.5) * 2; p.x *= _PrintScreen.w;
-            float r = length(p) / sqrt(_PrintScreen.w * _PrintScreen.w + 1);
-            d *= 1 - 0.26 * dread * smoothstep(0.45, 1.0, r);
+            [branch] if (dread > 0.0)                                // (exactly nothing at 0, as with the hour below)
+            {
+                d = lerp(Luma(d).xxx, d, 1 - 0.12 * dread);
+                d *= 1 - 0.09 * dread;
+                float Lc = saturate(Luma(d));
+                d += float3(-0.016, 0, 0.026) * (dread * (1 - Lc) * (1 - Lc));
+                float2 p = (i.texcoord - 0.5) * 2; p.x *= _PrintScreen.w;
+                float r = length(p) / sqrt(_PrintScreen.w * _PrintScreen.w + 1);
+                d *= 1 - 0.26 * dread * smoothstep(0.45, 1.0, r);
+            }
 
             // the air toward the Eastern Scar: drier and warmer as the street nears the quarry wall (chalk in the air).
             // Never brighter at the top: red rises only in the mids (0 at white), blue and a touch of green ease, a little
             // colour dries out toward the pixel's own luminance (which never exceeds its brightest channel).
             float air = _PrintDread.y;
-            d = lerp(Luma(d).xxx, d, 1 - 0.05 * air);
-            d.r += 0.03 * air * d.r * (1 - d.r);
-            d.g *= 1 - 0.008 * air;
-            d.b *= 1 - 0.035 * air;
+            [branch] if (air > 0.0)
+            {
+                d = lerp(Luma(d).xxx, d, 1 - 0.05 * air);
+                d.r += 0.03 * air * d.r * (1 - d.r);
+                d.g *= 1 - 0.008 * air;
+                d.b *= 1 - 0.035 * air;
+            }
 
             // Hour of the Quarter film-stock balance (0,0 in authored Golden Afternoon -> exact zero-op).
             // Strictly highlight-pinned (d*(1-d) mid-tone bell + (1-L)^2 shadow floor) so whites never clip and blacks never crush.

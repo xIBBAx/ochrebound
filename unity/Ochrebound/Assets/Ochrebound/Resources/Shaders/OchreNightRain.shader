@@ -90,7 +90,8 @@ Shader "Hidden/Ochrebound/NightRain"
                 half3 shadow = lerp(half3(0.009, 0.016, 0.052), half3(0.003, 0.007, 0.024), _Mode);
                 half3 light = lerp(half3(0.168, 0.233, 0.40), half3(0.125, 0.185, 0.329), _Mode);
                 half3 colour = lerp(shadow, light, scatter * (0.46 + 0.54 * scatter));
-                return half4(colour, min(0.93, ends * pool * volume * (_Alpha / 0.23) * _OchreNight));
+                float a = min(0.93, ends * pool * volume * (_Alpha / 0.23) * _OchreNight); if (a <= 0.0) discard;      // over the bank's top there is no mist
+                return half4(colour, a);
             }
             ENDHLSL
         }

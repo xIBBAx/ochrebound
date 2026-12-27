@@ -69,9 +69,12 @@ OchreRelief FacadeReliefMarch(float2 uv0, float2 worldPos, float pxM)
     [branch] if (live && s0.a >= 0.004)                                 // else outside every outline: the wall, as painted
     {
         float planeShare = _ReliefUvPerM.w;
-        float rmax = max(_ReliefUvPerM.z, 0.01) * _OchreFacadeEye.z;    // metres at 1.0 (strength eases the whole recess)
+        // The menu's camera lifts off and the street stands up as it is built, with a door, an oven and arches of its own (MenuStreet): these
+        // recesses have closed again before it does.
+        float kept = _OchreOrbit.w > 0.5 && planeShare > 0.9 ? max(1.0 - smoothstep(0.02, 0.09, dot(_MenuShare, 1.0)), 0.002) : 1.0;
+        float rmax = max(_ReliefUvPerM.z, 0.01) * _OchreFacadeEye.z * kept;    // metres at 1.0 (strength eases the whole recess)
         float tMax = max(s0.a * rmax, 1e-3);                            // this opening's back plane
-        float2 v = worldPos - _WorldSpaceCameraPos.xy;                  // the eye's offset on screen, metres
+        float2 v = worldPos - OchreEyeThrough(worldPos, OchreEyeXY(), planeShare);     // the eye's offset on screen, metres
         float kShare = _OchreFacadeEye.x * saturate(planeShare);
         float2 D = v * kShare * _ReliefUvPerM.xy;                       // plate uv travelled per metre of recess
         int n = (int)clamp(_OchreFacadeEye.y, 2.0, 16.0);

@@ -908,6 +908,7 @@ namespace Ochrebound.Game.Menu
         {
             page = Page.None;
             Freeze(false);
+            World.MenuCameraRig.Wanted = World.MenuView.Wander;      // a turned camera finishes its way home over the first steps
             bool scoreStarted = TitleWindow.ScoreStarted;
             TitleWindow.Close();
             ClearFrozen();
@@ -927,7 +928,8 @@ namespace Ochrebound.Game.Menu
 #if UNITY_WEBGL && !UNITY_EDITOR
                 // The page already owns this dissolve. A second fade inside
                 // the game would expose the street between the two pages.
-                if (page == Page.Folio) folio.Group.alpha = 1f;
+                // With the camera already up in the sky there is no gap to hide: the folio comes in over the painted world.
+                if (page == Page.Folio && !World.MenuCameraRig.Turned) folio.Group.alpha = 1f;
 #endif
                 Debug.Log("[Ochrebound] page mode: soundtrack -> the Sound Folio");
                 return;

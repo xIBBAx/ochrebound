@@ -40,6 +40,14 @@ namespace Ochrebound.Game.World
         /// <summary>The room is fully up over the street, its film playing: an S from here plays the way out.</summary>
         public bool FullyUp => phase == Phase.Rest && Visible >= 0.999f;
 
+        /// <summary>The room fills the frame, whether or not the menu holds the film back: a menu opened now opens in their room.</summary>
+        public bool Whole => phase == Phase.Rest && fade >= 1f && cur >= 0;
+        /// <summary>The frame the film stands at.</summary>
+        public Texture Picture => cur >= 0 && slots[cur] != null ? slots[cur].Rt : null;
+        /// <summary>The menu's camera takes the film over: it hangs on a wall of the menu's own world while this is 1 (MenuCameraRig).</summary>
+        public float Veil { get => veil; set { veil = Mathf.Clamp01(value); if (group != null) group.alpha = Mathf.SmoothStep(0f, 1f, fade) * (1f - veil); } }
+        float veil;
+
         const float FadeIn = 0.8f, Cross = 0.6f, FadeOut = 0.9f, PrepareTimeout = 8f;
         static readonly Vector2Int Size = new Vector2Int(1920, 1080);
         static int lastRest = -1;
@@ -285,7 +293,7 @@ namespace Ochrebound.Game.World
 
         public void Stop()
         {
-            phase = Phase.Off; cur = next = -1; enterAt = -1f; onOut = null; cue = 0f; outPending = false; fade = 0f; parked = false;
+            phase = Phase.Off; cur = next = -1; enterAt = -1f; onOut = null; cue = 0f; outPending = false; fade = 0f; veil = 0f; parked = false;
             for (int i = 0; i < slots.Length; i++)
             {
                 var s = slots[i]; if (s == null) continue;
@@ -405,7 +413,7 @@ namespace Ochrebound.Game.World
 
             bool up = (phase == Phase.Rest || (phase == Phase.Leaving && !outCalled)) && any;   // nothing to show yet: the street
             fade = Mathf.MoveTowards(fade, up ? 1f : 0f, dt / (up ? FadeIn : FadeOut));
-            if (group != null) group.alpha = Mathf.SmoothStep(0f, 1f, fade);
+            if (group != null) group.alpha = Mathf.SmoothStep(0f, 1f, fade) * (1f - veil);
             if (glyph != null)
             {
 

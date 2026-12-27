@@ -24,9 +24,15 @@ Shader "Hidden/Ochrebound/ShadowComposite"
             TEXTURE2D(_OchreShTex); SAMPLER(sampler_OchreShTex); float4 _OchreShRect;   // the coverage's world rect: min xy, 1/size
             float4 _OchreShEll[8]; float4 _OchreShEllA[2]; float _OchreShEllN;
             float4 _OchreShWarm[3]; half4 _OchreShCool; half4 _OchreShHot;
+            float4 _OchreStand;             // the menu's street as it is built (MenuStreet): y how far it wears these shadows itself (OchreStreetShade.hlsl)
             struct A { float3 p : POSITION; };
             struct V { float4 p : SV_POSITION; float2 w : TEXCOORD0; };
-            V vert(A v) { V o; float3 wp = TransformObjectToWorld(v.p); o.p = TransformWorldToHClip(wp); o.w = wp.xy; return o; }
+            V vert(A v)
+            {
+                V o; float3 wp = TransformObjectToWorld(v.p); o.p = TransformWorldToHClip(wp); o.w = wp.xy;
+                if (_OchreStand.y >= 0.999) o.p = float4(2.0, 2.0, 2.0, 1.0);    // the street stands and wears them itself: no triangle at all
+                return o;
+            }
             half Ovals(float2 w)
             {
                 half c = 0;
@@ -55,7 +61,7 @@ Shader "Hidden/Ochrebound/ShadowComposite"
                     warm = max(warm, h.w * saturate(1.0 - length(i.w - h.xy) / max(h.z, 1e-3)));
                 }
                 half3 tint = lerp(_OchreShCool.rgb, _OchreShHot.rgb, warm);
-                return half4(lerp(half3(1, 1, 1), tint, saturate(cover)), 1);
+                return half4(lerp(half3(1, 1, 1), tint, saturate(cover) * (1.0 - (half)_OchreStand.y)), 1);
             }
             ENDHLSL
         }

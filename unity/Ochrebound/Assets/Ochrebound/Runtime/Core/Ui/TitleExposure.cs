@@ -2,8 +2,8 @@ using System;
 
 namespace Ochrebound.Core.Ui
 {
-    public enum TitleState { Boot, Idle, Hover, Attract, Options, Folio, TransitionOut, Wander }
-    public enum TitleIntent { Rest, Hover, Options, Folio, Wander }
+    public enum TitleState { Boot, Idle, Hover, Attract, Options, Folio, TransitionOut, Wander, Turned }
+    public enum TitleIntent { Rest, Hover, Options, Folio, Wander, Turn }
 
     /// The engine owns the handoff. Smooth short scheduling errors over a few draws, without
     /// replaying a backlog when a background tab wakes. No clock runs between two rendered poses.
@@ -53,6 +53,9 @@ namespace Ochrebound.Core.Ui
         public float Paper { get; private set; }
         float x, y, vx, vy, drift, pulse, driftRate, pulseRate;
         float startX, startY, startMist, speedX, speedY, speedMist;
+        // 0 with the title page over its margin of the street, 1 once the camera has let go of the page to look round
+        float away, awaySpeed;
+        const float HomeAt = 0.85f;
 
         // Exact critically damped response to a fixed target over one frame. Both axes
         // share one decay. Even the largest permitted step is split into at most four samples.
@@ -64,6 +67,10 @@ namespace Ochrebound.Core.Ui
             speed = (speed - 12f * c * dt) * decay;
         }
 
+        /// <summary>The title as it opens. Over a street seen level it starts on its margin; with the camera turned the page
+        /// has let go of the street already, so it starts there and nothing moves until the camera comes home.</summary>
+        public static TitleExposure Opened(float home) => home < 1f ? new TitleExposure { away = 1f } : default;
+
         static float Unit(float n) => Math.Max(0f, Math.Min(1f, n));
         static float Ease(float t)
         {
@@ -74,7 +81,8 @@ namespace Ochrebound.Core.Ui
             return t < 0.5f ? s : 1f - s;
         }
 
-        public void Sample(TitleIntent intent, float dt, float idle, float entry, float px, float py, int tier, bool calm)
+        /// <param name="home">how much of the picture is the street's own view, 0..1 (below one while the camera is turned)</param>
+        public void Sample(TitleIntent intent, float dt, float idle, float entry, float px, float py, int tier, bool calm, float home = 1f)
         {
             if (State == TitleState.Wander) return;
             AttractTime = -1f;
@@ -92,23 +100,25 @@ namespace Ochrebound.Core.Ui
                 State = entry >= EntryTime ? TitleState.Wander : TitleState.TransitionOut;
                 // Integral of v0 * exp(-28t). The quintic envelope has zero slope at both ends.
                 float coast = (1f - (float)Math.Exp(-28f * Math.Max(0f, entry))) / 28f;
-                Veil = 1f - Ease(entry / 1.26f);
+                float left = 1f - Ease(entry / 1.26f);
+                Veil = left * (1f - away);      // from a turned camera the page's soft edge is lifted already
                 Paper = Ease((entry - (EntryTime - 0.35f)) / 0.35f);
                 // A leftward flick points away from the street. Keep its tangent at
                 // contact, but brake it by the first complete 240 Hz frame. Forward
                 // motion and vertical parallax retain their full damping curves.
                 float carry = speedX < 0f ? coast * (1f - Ease(entry * 240f)) : coast;
-                Offset = (startX + speedX * carry) * Veil;
-                Rise = (startY + speedY * coast) * Veil;
-                Mist = (startMist + speedMist * coast) * Veil;
+                Offset = (startX + speedX * carry) * left;
+                Rise = (startY + speedY * coast) * left;
+                Mist = (startMist + speedMist * coast) * left;
                 return;
             }
             else
             {
-                bool rest = intent == TitleIntent.Rest || intent == TitleIntent.Hover;
+                bool rest = (intent == TitleIntent.Rest || intent == TitleIntent.Hover) && home >= HomeAt;
                 bool still = calm || tier < 1;
                 bool attract = rest && !still && idle >= AttractAt;
-                State = intent == TitleIntent.Options ? TitleState.Options :
+                bool turn = intent == TitleIntent.Turn || home < HomeAt;
+                State = turn ? TitleState.Turned : intent == TitleIntent.Options ? TitleState.Options :
                     intent == TitleIntent.Folio ? TitleState.Folio : attract ? TitleState.Attract :
                     intent == TitleIntent.Hover ? TitleState.Hover : TitleState.Idle;
                 float weight = still ? 0f : tier == 1 ? 0.4f : 1f;
@@ -121,7 +131,9 @@ namespace Ochrebound.Core.Ui
                 {
                     Follow(ref x, ref vx, targetX, step, decay);
                     Follow(ref y, ref vy, targetY, step, decay);
+                    Follow(ref away, ref awaySpeed, turn ? 1f : 0f, step, decay);
                 }
+                if (!turn && Math.Abs(away) < 1e-4f && Math.Abs(awaySpeed) < 1e-3f) away = awaySpeed = 0f;
                 float age = Math.Max(0f, idle - AttractAt);
                 if (attract) AttractTime = age % 39f;
                 float arc = attract ? Ease(age / 5f) * weight : 0f;
@@ -134,7 +146,7 @@ namespace Ochrebound.Core.Ui
                 driftRate = rate * (dest - drift);
                 pulseRate = rate * (glow - pulse);
                 if (still) x = y = vx = vy = drift = pulse = driftRate = pulseRate = 0f;
-                Veil = 1f;
+                Veil = 1f - away;
             }
             // Fractions of the camera width. The entire exposed margin lies under opaque ink.
             Offset = (-0.158f + x * 0.013f + drift * 0.031f) * Veil;

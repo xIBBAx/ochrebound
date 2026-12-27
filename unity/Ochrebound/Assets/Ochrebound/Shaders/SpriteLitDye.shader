@@ -54,6 +54,7 @@ Shader "Ochrebound/Sprite-Lit-Dye"
             };
 
             #include "Packages/com.unity.render-pipelines.universal/Shaders/2D/Include/Lit2DCommon.hlsl"
+            #include "Assets/Ochrebound/Shaders/OchreOrbit.hlsl"
             #include "Assets/Ochrebound/Shaders/NightVision.hlsl"   // _OchreNight and the moonlit eye
 
             // NOTE: Do not ifdef the properties here as SRP batcher can not handle different layouts.
@@ -119,6 +120,7 @@ Shader "Ochrebound/Sprite-Lit-Dye"
             half3 DyeToLinear(half3 c) { c = saturate(c); return lerp(pow((c + 0.055) / 1.055, 2.4), c / 12.92, step(c, 0.04045)); }
             half4 LitFragment(Varyings input) : SV_Target
             {
+                input.lightingUV = OchreLightUV(input.lightingUV, input.positionCS);
                 half4 main = input.color * SAMPLE_TEXTURE2D(_MainTex, sampler_MainTex, input.uv);
                 main.rgb = ApplyDye(main.rgb, input.uv, input.color.rgb);
                 const half4 mask = SAMPLE_TEXTURE2D(_MaskTex, sampler_MaskTex, input.uv);

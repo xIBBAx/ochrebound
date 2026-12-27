@@ -1,8 +1,9 @@
   // One DOM lockup across the paper and the Unity camera. The lens samples numbers, never JSON per frame.
   const title = $("title"), cv = $("cv"), nib = $("nib");
-  const phases = ["Boot", "Idle", "Hover", "Attract", "Options", "Folio", "TransitionOut", "Wander"];
+  const phases = ["Boot", "Idle", "Hover", "Attract", "Options", "Folio", "TransitionOut", "Wander", "Turned"];
   const pane = window.ochreWindow = {
     active: false, intent: 0, x: .5, y: .5, last: 0, entry: 0, calm: false, keyed: false, asleep: document.hidden,
+    lookX: 0, lookY: 0, muted: 1, paper: 1,                             // the turned head, and how far an entry has faded the page
     changed(state) { title.dataset.state = phases[state]; },
     draw: drawEntry, pose: drawJamb, beat:-1
   };
@@ -173,6 +174,7 @@
       mark("menu-ready");
       if (typeof window.ochreMenuReady === "function") window.ochreMenuReady();
       padStart();
+      turn.prepare();
     } catch (e) {
       liftPrint();
       if (!$("lost").hidden) return;
@@ -201,7 +203,7 @@
     pane.active = true; pane.intent = 0; pane.x = pane.y = .5;
     touchTitle();
     titleSettings();
-    if (pendingMode !== "soundtrack") restoreLens();
+    if (pendingMode !== "soundtrack" || turn.turned) restoreLens();
     title.classList.add("ready");
   }
   function touchTitle() {
@@ -551,9 +553,10 @@
     }
     if (!pane.calm && seconds < .26) floatMotes(moteTime + seconds * 1000);
     const muted = 1 - easeEntry(seconds / .26);
+    pane.muted = muted;
     if (seconds < .31) for (const node of supporting) node.style.opacity = muted;
     lead.style.opacity = marginal.style.opacity = 1 - easeEntry((seconds - .16) / .26);
-    paper.style.opacity = 1 - easeEntry((seconds - .42) / .73);
+    paper.style.opacity = pane.paper = 1 - easeEntry((seconds - .42) / .73);
     // The camera supplies its true displacement in viewport widths. Keep
     // 2% in reserve until the shop is fully in frame, then lift the feather.
     const stop = Math.min(.204, Math.max(.204 * (1 - easeEntry(seconds / 1.26)), .020 - offset));
@@ -649,7 +652,7 @@
       // PageMode runs inside the last Unity tick. A suspended tab cannot outrun its camera.
       await new Promise(resolve => { resolveEntry = resolve; });
       resolveEntry = null;
-    } else if (!await coverTitle()) return;
+    } else if (!await (turn.turned ? turn.overWorld() : coverTitle())) return;
     title.hidden = true;
     clearFolio();
     edge.style.transform = "";
@@ -658,6 +661,7 @@
     for (const node of supporting) node.style.opacity = "";
     lead.style.opacity = marginal.style.opacity = paper.style.opacity = jamb.style.opacity = "";
     placeJamb(0, 0);
+    pane.muted = pane.paper = 1;
     pane.active = false;
     pane.changed(wander ? 7 : 5);
     mark(wander ? "playable" : "folio-ready");

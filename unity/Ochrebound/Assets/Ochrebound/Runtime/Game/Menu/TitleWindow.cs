@@ -50,7 +50,7 @@ namespace Ochrebound.Game.Menu
         {
 #if UNITY_WEBGL && !UNITY_EDITOR
             if (OchreWindowRead(0) < 0f) return;
-            exposure = default;
+            exposure = TitleExposure.Opened(World.PresshouseUIChoreographer.Home);
             clock = default;
             Active = true;
             Tick();
@@ -70,7 +70,8 @@ namespace Ochrebound.Game.Menu
             float dt = Mathf.Min(Time.unscaledDeltaTime, TitleClock.MaxStep);
             // Read the browser timestamp only for the fraction of the first frame after input.
             float phase = moving ? clock.Advance(dt, Entering ? 0f : OchreWindowRead(2)) : 0f;
-            exposure.Sample(intent, dt, IdleSeconds, phase, OchreWindowRead(3), OchreWindowRead(4), tier, calm);
+            World.PresshouseUIChoreographer.Tick(calm, tier);
+            exposure.Sample(intent, dt, IdleSeconds, phase, OchreWindowRead(3), OchreWindowRead(4), tier, calm, World.PresshouseUIChoreographer.Home);
             if (!moving && StreetMusic.Instance != null) StreetMusic.Instance.PrimeTitle();
             // Start the street under the fading page theme while PageHold still owns input.
             if (Entering && !ScoreStarted && StreetMusic.Instance != null)

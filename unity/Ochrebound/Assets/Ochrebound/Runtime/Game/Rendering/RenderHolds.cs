@@ -51,6 +51,14 @@ namespace Ochrebound.Game.Rendering
             if (r.forceRenderingOff != off) r.forceRenderingOff = off;
         }
 
+        /// <summary>Draw a held renderer all the same (<paramref name="on"/>), or leave it to its holders again. For a view that
+        /// shows it where it really stands while the holder's own view cannot; no hold is changed by it.</summary>
+        public static void Lend(Renderer r, bool on)
+        {
+            if (r == null) return;
+            bool off = !on && held.ContainsKey(r); if (r.forceRenderingOff != off) r.forceRenderingOff = off;
+        }
+
         /// <summary>Is this renderer drawn this frame, as far as its switches go (enabled, not held, in an active object)?</summary>
         public static bool Drawn(Renderer r) => r != null && r.enabled && !r.forceRenderingOff && r.gameObject.activeInHierarchy;
 

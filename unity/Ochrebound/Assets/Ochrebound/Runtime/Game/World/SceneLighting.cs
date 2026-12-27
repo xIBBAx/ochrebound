@@ -303,6 +303,21 @@ namespace Ochrebound.Game.World
             UpdateDynamicLights();
         }
 
+        /// <summary>The hour's daylight against the authored afternoon's (1 there), for paint that carries its own light, such as the world
+        /// round the title page. <paramref name="sun"/>: how far the paint stands in the sun, as the mask of the street's planes has it.
+        /// The 2D lights are multiplied as they are written, so the ratio is taken of the written values. Night is not in it; paint
+        /// takes the night from _OchreNight.</summary>
+        public Color DayTint(float sun)
+        {
+            Color t = Color.white; if (!capturedAuthored) return t;
+            for (int i = 0; i < 3; i++)
+            {
+                float a = authored.Ambient[i] * authored.AmbientStr + authored.Sun[i] * authored.SunStr * sun, b = cur.Ambient[i] * cur.AmbientStr + cur.Sun[i] * cur.SunStr * sun;
+                t[i] = Mathf.Lerp(b / Mathf.Max(a, 1e-3f), 1f, NightWeight);
+            }
+            return t;
+        }
+
         void UpdateDynamicLights()
         {
             float sunSide = Mathf.Clamp(cur.SunDir.x / 0.655f, -1f, 1f);

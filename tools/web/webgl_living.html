@@ -212,6 +212,20 @@
     .sheet-scroll { padding: var(--inset) 6vh; gap: var(--gap); }
     #foot { padding: var(--unit) 0; }
   }
+  /* The turned camera (turn.js). A page that lies in the world brings no veil of its own until it is lifted to be read. */
+  #title.turned :is(#air, #nib, #underdrawing) { visibility: hidden; }
+  #chapters { position: absolute; left: max(4vw, env(safe-area-inset-left)); bottom: max(6vh, env(safe-area-inset-bottom)); z-index: 3; width: min(88vw, 27em); padding: min(5vw, 4.4vh);
+    background: var(--paper) url(menu/laid-paper.webp) center / cover; color: var(--ink); transition: opacity 220ms var(--ease); }
+  #chapters.gone { opacity: 0; pointer-events: none; }
+  #chapters h2 { font-size: var(--heading); font-weight: 400; letter-spacing: .08em; line-height: 1.1; }
+  #chapters p { margin: var(--gap) 0 var(--space); font-size: var(--body); font-style: italic; }
+  #chapters nav { display: flex; flex-wrap: wrap; gap: var(--inset) var(--space); }
+  #ledger.world, #ledger.world.gone { background: none; opacity: 1; transition: none; }
+  #film.world, #film.world.closing { background: none; opacity: 1; transition: none; }
+  #ledger.world::before, #film.world::before { content: ""; position: absolute; inset: 0; opacity: var(--risen, 0); background: rgba(18,12,9,.44); pointer-events: none; }
+  #film.world::before { background: #000; }
+  #film.world > :not(#film-frame) { opacity: var(--risen, 0); }
+  #ledger.world .sheet { position: relative; }
   /* cinema overlays: the arrival stinger (first visit only) and the opening film (opened from the title) */
   #stinger { z-index: 21; background: #000; opacity: 0; transition: opacity 420ms var(--ease); }
   #stinger:focus { outline: none; }
@@ -620,6 +634,11 @@
     <a href="https://docs.ochrebound.ibrahimsultan.com/" target="_blank" rel="noopener" data-print="guide"><span>Field Guide</span></a>
     <span id="impression"></span>
   </nav>
+  <section id="chapters" class="gone" aria-labelledby="chapters-h" hidden inert>
+    <h2 id="chapters-h">Story Chapters</h2>
+    <p>In production.</p>
+    <nav aria-label="Story Chapters"><button class="word on" id="chapters-wander" data-print="return" type="button">Explore Wander now</button><button class="word" id="chapters-back" type="button">Back</button></nav>
+  </section>
   <svg id="nib" viewBox="0 0 23 27" aria-hidden="true" focusable="false">
     <path fill="#2a1b12" stroke="#f3e9dc" stroke-width="1.2" d="M1 1L21 12L14 15L10 25Z"/>
     <path class="core" d="M5 6L17 12L12 13L10 19L4 5L10 12L12 11Z"/>
@@ -2151,7 +2170,7 @@
   const INTRO = window.OchreIntro;
   let filmState = "closed";                                             // closed | opening | playing | closing
   let filmFeed = null, filmBarTimer = 0, filmOpener = null, filmAutoTried = false, filmDuckedAudio = null;
-  let filmMenuBefore = false, filmGesture = false;
+  let filmMenuBefore = false, filmGesture = false, filmTurning = false, filmAgain = false;
   let stingerActive = false, stingerMuted = false, stingerGesture = false;
   let stingerTimer = 0, stingerHideTimer = 0, stingerVideo = null, stingerSound = null, stingerOnDone = null;
   const filmWanted = () => filmState === "opening" || filmState === "playing";
@@ -2283,6 +2302,7 @@
     tick(); clearInterval(filmBarTimer); filmBarTimer = setInterval(tick, 200);
   }
   async function openFilm(source) {
+    if (filmState === "closing" && source === "button") { filmAgain = true; return; }   // answered as soon as it is down
     if (filmState !== "closed" || !FILM || stingerActive || busy || leaving) return;
     if (!$("title").classList.contains("ready") || !$("welcome").hidden) return;
     filmAutoTried = true; filmState = "opening";
@@ -2300,16 +2320,23 @@
     if (POSTER) vid.poster = POSTER;
     vid.muted = opt.soundtrack === 2 || opt.master <= 0;
     vid.volume = Math.max(0, Math.min(1, opt.master == null ? 1 : opt.master));
+    // From the title's own button the magic lantern shows it: the head turns to the lit wall, the first frame is on the
+    // plaster when it gets there, and the film begins as the wall comes up to fill the screen.
+    let arrived = null;
+    if (source === "button" && turn.ready) { const there = new Promise((go) => { arrived = go; }); if (turn.projector(arrived)) arrived = there; else arrived = null; }
     film.hidden = false;
     filmBar();
-    requestAnimationFrame(() => { if (filmWanted()) film.classList.add("on"); });
+    if (!film.classList.contains("world")) requestAnimationFrame(() => { if (filmWanted()) film.classList.add("on"); });
     vid.addEventListener("playing", onFilmPlaying);
     vid.addEventListener("ended", onFilmEnded);
     vid.addEventListener("error", onFilmError);
     const closeBtn = $("film-close");
-    if (closeBtn) { try { closeBtn.focus({ preventScroll: true }); } catch (e) { closeBtn.focus(); } }
+    const toClose = () => { if (closeBtn) { try { closeBtn.focus({ preventScroll: true }); } catch (e) { closeBtn.focus(); } } };
+    filmTurning = !!arrived;                                            // a second press during the turn must not close it
+    if (!arrived) toClose();
     try { filmFeed = feedFilm(); }
     catch (e) { console.warn("Ochrebound: the opening film could not start: " + e); closeFilm("error"); return; }
+    if (arrived) { await arrived; if (!filmWanted()) return; filmTurning = false; toClose(); }
     if (filmFeed && filmFeed.fellBack) return;                          // direct MP4 fallback owns its own play/error path
     try { await vid.play(); } catch (e) {
       if (!filmWanted()) return;
@@ -2330,8 +2357,11 @@
     vid.removeEventListener("ended", onFilmEnded);
     vid.removeEventListener("error", onFilmError);
     try { vid.pause(); } catch (e) { /* not started */ }
-    const film = $("film");
+    const film = $("film"), lit = film.classList.contains("world");
     film.classList.remove("on"); film.classList.add("closing");
+    // The title answers from this moment: its words are awake, and Enter is no longer the closing film's own button.
+    if (lit) $("words").inert = $("foot-l").inert = false;
+    if (film.contains(document.activeElement)) document.activeElement.blur();
     const settle = () => {
       if (filmState !== "closing") return;
       film.hidden = true; film.classList.remove("closing");
@@ -2343,9 +2373,14 @@
       if ($("title").classList.contains("ready") && $("welcome").hidden && !filmActive() && !stingerActive) pauseEnable(true);
       mark("film-close");
       const back = filmOpener && document.contains(filmOpener) && filmOpener.offsetParent !== null ? filmOpener : $("wander");
-      if (back) { try { back.focus({ preventScroll: true }); } catch (e) { try { back.focus(); } catch (e2) { /* focus is optional */ } } }
+      if (back && document.activeElement === document.body) { try { back.focus({ preventScroll: true }); } catch (e) { try { back.focus(); } catch (e2) { /* focus is optional */ } } }
       filmOpener = null; filmMenuBefore = false; filmGesture = false;
+      padStart();
+      const again = filmAgain && page === "title" && turn.wanted <= 0; filmAgain = false;
+      if (again) openFilm("button");
     };
+    if (lit && turn.putAway(settle)) return;                            // back onto the wall it came from, and the head turns home with it
+    turn.home();                                                        // also from a turn that has only been asked for
     const immediately = (osCalm && osCalm.matches) || reason === "error";
     const ms = immediately ? 0 : reason === "ended" ? 560 : 300;
     film.style.transitionDuration = ms + "ms";
@@ -2353,7 +2388,7 @@
   }
   $("film-close").addEventListener("click", () => closeFilm("close"));
   $("skip").addEventListener("click", () => closeFilm("skip"));
-  $("film").addEventListener("click", (e) => { if (e.target === $("film") && filmWanted()) closeFilm("backdrop"); });
+  $("film").addEventListener("click", (e) => { if (e.target === $("film") && filmWanted() && !filmTurning) closeFilm("backdrop"); });
   // The film streams itself through Media Source Extensions, fed by 1 MB HTTP range reads, each read to its end; closing
   // stops asking for more, so no request is cut. The tracks are the film's own (webgl_site.py remuxes them into fragmented
   // files, -c copy); the original's edit lists are restored by the two offsets, so picture and score keep the same timeline.
@@ -2450,12 +2485,13 @@
       choose("title", lists.title().indexOf(b));
     });
   });
-  $("chapter").addEventListener("click", showLockedChapter);
+  $("chapter").addEventListener("click", () => { if (!turn.story()) showLockedChapter(); });
   $("chapter").addEventListener("pointerenter", () => { if (hoverOk() && !lockedNoteTimer) notes.title.textContent = $("chapter").dataset.note || ""; });
   $("chapter").addEventListener("pointerleave", () => { if (hoverOk() && !lockedNoteTimer) notes.title.textContent = ""; });
   $("chapter").addEventListener("focus", () => { if (!lockedNoteTimer) notes.title.textContent = $("chapter").dataset.note || ""; });
   $("chapter").addEventListener("blur", () => { if (!lockedNoteTimer) notes.title.textContent = ""; });
   /*TITLE_JS*/
+  /*TURN_JS*/
   choose("title", 0, false);
   $("wander").addEventListener("click", () => {
     if (busy) return;
@@ -2463,8 +2499,8 @@
   });
   $("opening").hidden = !FILM;
   $("opening").addEventListener("click", () => { if (!busy) openFilm("button"); });
-  $("opts").addEventListener("click", () => { if (!busy) { menuTheme(true); openLedger(); } });
-  $("sound").addEventListener("click", () => { if (!busy) straightIn("soundtrack"); });
+  $("opts").addEventListener("click", () => { if (!busy) { menuTheme(true); if (!turn.options()) openLedger(); } });
+  $("sound").addEventListener("click", () => { if (!busy && !turn.to(3, () => straightIn("soundtrack"))) straightIn("soundtrack"); });
 
   const wake = (e) => { const t = e.target; if (t && t.closest && t.closest("#wander, #sound, #chapter")) return; if (stingerActive || filmActive()) return; if (!busy && !$("title").hidden && $("welcome").hidden) menuTheme(true); };
   window.addEventListener("pointerdown", wake, { passive: true });
@@ -2496,6 +2532,7 @@
     // A closing sheet remains visible for 320 ms, but focus already belongs to the title.
     if (page === "ledger" && !$("ledger").hidden) return ledgerKey(k, shift);
     if (k === "Escape" && reverseFolio()) return true;
+    if (page === "title" && !$("title").hidden) { const turned = turn.key(k, shift); if (turned !== null) return turned; }
     if ($("title").hidden || busy || !$("welcome").hidden || $("menu").inert) return false;
     const items = lists.title(), firstLink = items.findIndex((item) => item.closest("#foot-l"));
     if (k === "Tab") {
@@ -2646,7 +2683,8 @@
     returnTitle();
     const g = $("gold"); g.classList.remove("wait", "breathe"); g.style.transition = ""; g.style.opacity = 0; Spinner.hide("gold"); freeTricks();
     const previous = pendingMode === "soundtrack" ? $("sound") : $("wander");
-    if (previous.id === "sound") uncoverTitle(paperAlpha);
+    if (turn.turned) { turn.wanted = 0; if (fill > 1 && !pane.calm) cv.animate([{ transform:"scale(1)" }, { transform:"scale(" + fill + ")" }], { duration:380, easing:"cubic-bezier(.33,0,.42,1)" }); }
+    else if (previous.id === "sound") uncoverTitle(paperAlpha);
     choose("title", lists.title().indexOf(previous), false);
     previous.focus({ preventScroll: true });
     menuTheme(true); padStart();
@@ -3049,7 +3087,9 @@
     cancelListen(); setListenNote("", 0);
     if (!force && dirty()) { asking = true; zone = "foot"; fsel = 0; syncFocus(); return; }   // ask once: Save and close, Discard, Keep editing
     const L = $("ledger"); drift(L, false); page = "title"; pane.intent = 0; touchTitle();
-    setTimeout(() => { if (page !== "ledger" && L.classList.contains("gone")) L.hidden = true; }, 320);
+    const shut = () => { if (page !== "ledger" && L.classList.contains("gone")) L.hidden = true; };
+    if (turn.turned && !turn.putAway(shut)) turn.to(0);
+    if (!L.classList.contains("world")) setTimeout(shut, 320);
     setTimeout(() => { if (page === "title" && $("welcome").hidden && !busy) { drift($("words"), true); drift($("foot-l"), true); } }, 120);
     if (!busy) { $("words").inert = false; $("foot-l").inert = false; try { $("opts").focus({ preventScroll: true }); } catch (e) { $("opts").focus(); } }
     if (playFilmAfterSave) {

@@ -235,6 +235,35 @@ namespace Ochrebound.Tests
             Assert.IsFalse(Core.World.TownNight.PressPass(5f, 0.3f, 0.8f).On);
         }
 
+        // The camera may leave the title for another view and be called back at any moment. The street under the page may
+        // slide, but it never steps: the most it moves in one 60 Hz frame is a hundredth of the picture.
+        [Test] public void TheMarginLetsGoAndComesBackWithoutAStep()
+        {
+            lens.Sample(TitleIntent.Rest, 1f / 60f, 0f, 0f, 0.5f, 0.5f, 2, false);
+            Assert.AreEqual(-0.158f, lens.Offset, 0.0001f);
+            float last = lens.Offset, most = 0f;
+            for (int i = 0; i < 300; i++)
+            {
+                bool out_ = i < 20 || (i >= 34 && i < 150);                         // out, changed its mind half way, out again, home
+                lens.Sample(out_ ? TitleIntent.Turn : TitleIntent.Rest, 1f / 60f, 0f, 0f, 0.5f, 0.5f, 2, false, out_ ? 0.5f : 1f);
+                most = System.Math.Max(most, System.Math.Abs(lens.Offset - last)); last = lens.Offset;
+                if (i == 149) { Assert.AreEqual(0f, lens.Offset, 0.0002f); Assert.AreEqual(TitleState.Turned, lens.State); }
+            }
+            Assert.Less(most, 0.0125f);
+            Assert.AreEqual(-0.158f, lens.Offset, 0.0001f);
+        }
+
+        [Test] public void OpenedOverATurnedCameraTheStreetStaysWhereItIs()
+        {
+            var open = TitleExposure.Opened(0f);
+            open.Sample(TitleIntent.Turn, 1f / 60f, 0f, 0f, 0.5f, 0.5f, 2, false, 0f);
+            Assert.AreEqual(0f, open.Offset, 0.0001f);
+            Assert.AreEqual(TitleState.Turned, open.State);
+            var level = TitleExposure.Opened(1f);
+            level.Sample(TitleIntent.Rest, 1f / 60f, 0f, 0f, 0.5f, 0.5f, 2, false);
+            Assert.AreEqual(-0.158f, level.Offset, 0.0001f);
+        }
+
         [Test] public void NoManagedBytesInIdleOrAttract()
         {
             for (int i = 0; i < 4000; ++i) Frame(idle: i / 60f);

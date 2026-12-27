@@ -34,6 +34,7 @@ Shader "Hidden/Ochrebound/MountainAtmo"
             #pragma vertex Vert
             #pragma fragment Frag
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
+            #include "Assets/Ochrebound/Shaders/OchreOrbit.hlsl"
 
             TEXTURE2D(_MainTex); SAMPLER(sampler_MainTex);
             TEXTURE2D(_OchreCloudTex); SAMPLER(sampler_OchreCloudTex);
@@ -72,7 +73,7 @@ Shader "Hidden/Ochrebound/MountainAtmo"
                 float3 wp = TransformObjectToWorld(v.pos);
                 o.pos = TransformWorldToHClip(wp);
                 o.uv = v.uv;
-                o.worldXY = wp.xy;
+                o.worldXY = OchreStreetXY(wp);
                 return o;
             }
 
@@ -97,6 +98,7 @@ Shader "Hidden/Ochrebound/MountainAtmo"
             half4 Frag(Vary i) : SV_Target
             {
                 float t = _OchreWorldTime * _Motion;
+                const half skyEnd = OchreSkyEnd(i.worldXY); if (skyEnd <= 0.0) discard;      // a turned view lets this sky go towards the giant: 1 in the street's own picture
 
                 // ---- Mode 1: Soft alpine crepuscular sunbeams slanting across the mountains & distant valley ----
                 if (_Mode > 0.5)
@@ -122,7 +124,7 @@ Shader "Hidden/Ochrebound/MountainAtmo"
                     float envY = smoothstep(0.0, 0.34, uv.y) * smoothstep(1.0, 0.18, uv.y);
                     float headGlow = lerp(0.55, 1.0, smoothstep(0.15, 0.85, uv.y));
 
-                    half a = saturate(rays * cloudGap * envX * envY * headGlow * _Alpha);
+                    half a = saturate(rays * cloudGap * envX * envY * headGlow * _Alpha) * skyEnd;
                     if (a < 0.002) discard;
 
                     // Sunlit atmospheric scatter tint following the active Hour of the Quarter (Linear color space)
@@ -180,7 +182,7 @@ Shader "Hidden/Ochrebound/MountainAtmo"
                     outCol = lerp(outCol, moonCloud, _OchreNight * 0.86);
                     a *= lerp(1.0, 0.58, _OchreNight);
                 }
-                return half4(outCol, saturate(a));
+                return half4(outCol, saturate(a) * skyEnd);
             }
             ENDHLSL
         }

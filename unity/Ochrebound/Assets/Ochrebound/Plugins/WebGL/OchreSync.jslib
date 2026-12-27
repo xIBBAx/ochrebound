@@ -21,6 +21,8 @@ mergeInto(LibraryManager.library, {
       case 2: return (performance.now() - w.entry) / 1000;
       case 3: return w.x;
       case 4: return w.y;
+      case 6: return w.lookX || 0;
+      case 7: return w.lookY || 0;
       default: return w.calm ? 1 : 0;
     }
   },
@@ -31,6 +33,20 @@ mergeInto(LibraryManager.library, {
   OchreWindowFrame: function (seconds, offset, rise) {
     var w = window.ochreWindow;
     if (w && w.active && w.draw) w.draw(seconds, offset, rise);
+  },
+  // The turning camera (tools/web/turn.js). The page says which view it wants, or -1 until it wants the world at all.
+  // The game answers after each draw with where the picture stands. The heap itself is passed, never a new view of it.
+  OchreTurnWanted: function () {
+    var w = window.ochreWindow, t = window.ochreTurn;
+    return w && w.active && t ? t.wanted : -1;
+  },
+  OchreTurnFrame: function (ptr, count) {
+    var t = window.ochreTurn;
+    if (t) t.frame(HEAPF32, ptr >> 2, count);
+  },
+  OchreTurnWorld: function (state) {
+    var t = window.ochreTurn;
+    if (t) t.world(state);
   },
   OchreWindowState: function (state) {
     var w = window.ochreWindow;

@@ -30,7 +30,8 @@ Shader "Ochrebound/CutoutLit"
             #include "Packages/com.unity.render-pipelines.universal/Shaders/2D/Include/Lit2DCommon.hlsl"
             CBUFFER_START(UnityPerMaterial) half4 _Color;  float _Premul; CBUFFER_END
             Varyings LitVertex(Attributes input) { Varyings o = CommonLitVertex(input); o.color = input.color * _Color; o.color.rgb *= lerp(1.0, o.color.a, _Premul); return o; }
-            half4 LitFragment(Varyings input) : SV_Target { return CommonLitFragment(input, input.color); }
+            #include "Assets/Ochrebound/Shaders/OchreOrbit.hlsl"
+            half4 LitFragment(Varyings input) : SV_Target { input.lightingUV = OchreLightUV(input.lightingUV, input.positionCS); return CommonLitFragment(input, input.color); }
             ENDHLSL
         }
         Pass

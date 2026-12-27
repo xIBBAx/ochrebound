@@ -107,6 +107,10 @@ namespace Ochrebound.Game.Rendering
         MeshRenderer comp, dapple; Mesh compMesh, bandMesh, dappleMesh;
         CommandBuffer cmd; MaterialPropertyBlock mpb;
         readonly Vector4[] ell = new Vector4[8]; readonly Vector4[] ellA = new Vector4[2]; readonly Vector4[] warm = new Vector4[3];
+        readonly List<Rect> soft = new List<Rect>(32);   // where a shadow lies this frame, with its penumbra: whole pixels of the coverage
+        readonly List<Vector3> sv = new List<Vector3>(128); readonly List<int> si = new List<int>(192);
+        Mesh softMesh; readonly Plane[] frustum = new Plane[6]; readonly bool[] laid = new bool[LaidX * LaidY];
+        const int LaidX = 32, LaidY = 18;                // the composite's cells
         readonly List<Vector3> qv = new List<Vector3>(4); readonly List<Vector2> qu = new List<Vector2>(4); readonly List<Color32> qc = new List<Color32>(4);
         int drawnSil, lastW, lastH, ellN; float sweepK, sweepT0 = -1f;
         Rect view;                                     // the camera's world rect this frame (the coverage's frame)
@@ -115,9 +119,10 @@ namespace Ochrebound.Game.Rendering
             EllId = Shader.PropertyToID("_OchreShEll"), EllAId = Shader.PropertyToID("_OchreShEllA"), EllNId = Shader.PropertyToID("_OchreShEllN"),
             WarmId = Shader.PropertyToID("_OchreShWarm"), CoolId = Shader.PropertyToID("_OchreShCool"), HotId = Shader.PropertyToID("_OchreShHot"),
             MainTexId = Shader.PropertyToID("_MainTex"), BlurId = Shader.PropertyToID("_BlurStep"), CloudCutId = Shader.PropertyToID("_OchreCloudCut"),
-            StrengthId = Shader.PropertyToID("_Strength"),
+            StrengthId = Shader.PropertyToID("_Strength"), ScaleId = Shader.PropertyToID("_Scale"),
+            LiveId = Shader.PropertyToID("_OchreShLive"), DappleId = Shader.PropertyToID("_OchreDapple"), DappleRectId = Shader.PropertyToID("_OchreDappleRect"),   // for the menu's standing street (OchreStreetShade.hlsl)
             MatV = Shader.PropertyToID("unity_MatrixV"), MatP = Shader.PropertyToID("glstate_matrix_projection"), MatVP = Shader.PropertyToID("unity_MatrixVP");
-        const int PassSil = 0, PassOval = 1, PassBand = 2, PassBlur = 3;
+        const int PassSil = 0, PassOval = 1, PassBand = 2, PassBlur = 3, PassSoft = 4;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         static void ResetStatics() { Instance = null; }
@@ -149,7 +154,7 @@ namespace Ochrebound.Game.Rendering
             dappleMat = new Material(ds) { name = "Fig leaf light (live)", hideFlags = HideFlags.HideAndDontSave };
             cmd = new CommandBuffer { name = "Ochrebound shadow coverage" };
             mpb = new MaterialPropertyBlock();
-            bandMesh = NewDynamicMesh("Shadow band");
+            bandMesh = NewDynamicMesh("Shadow band"); softMesh = NewDynamicMesh("Shadow penumbrae");
             Shader.SetGlobalColor(CoolId, Cool); Shader.SetGlobalColor(HotId, Hot);
             Collect();
             BuildComposite();
@@ -167,10 +172,10 @@ namespace Ochrebound.Game.Rendering
             foreach (var c in contacts) if (c.Gs != null) c.Gs.Draw = true; else if (c.Sr != null) c.Sr.enabled = true;
             foreach (var c in casters) { if (c.Sun != null) Destroy(c.Sun); if (c.Hearth != null) Destroy(c.Hearth); }
             foreach (var om in ovalPool) Destroy(om);
-            if (bandMesh != null) Destroy(bandMesh); if (compMesh != null) Destroy(compMesh); if (dappleMesh != null) Destroy(dappleMesh);
+            if (bandMesh != null) Destroy(bandMesh); if (softMesh != null) Destroy(softMesh); if (compMesh != null) Destroy(compMesh); if (dappleMesh != null) Destroy(dappleMesh);
             if (coverMat != null) Destroy(coverMat); if (compMat != null) Destroy(compMat); if (dappleMat != null) Destroy(dappleMat);
             cmd?.Release();
-            Shader.SetGlobalFloat(CloudCutId, 0f);
+            Shader.SetGlobalFloat(CloudCutId, 0f); Shader.SetGlobalVector(DappleId, Vector4.zero);
             if (Instance == this) Instance = null;
         }
 
@@ -271,6 +276,7 @@ namespace Ochrebound.Game.Rendering
             go.transform.SetParent(transform, false);
             dappleMesh = new Mesh { name = "Fig leaf light quad", hideFlags = HideFlags.HideAndDontSave };
             float x0 = cx - 3.0f, x1 = cx + 2.8f, y0 = ground - 0.35f, y1 = ground + 3.2f;
+            Shader.SetGlobalVector(DappleRectId, new Vector4(x0, y0, 1f / (x1 - x0), 1f / (y1 - y0)));
             dappleMesh.SetVertices(new List<Vector3> { new Vector3(x0, y0), new Vector3(x1, y0), new Vector3(x1, y1), new Vector3(x0, y1) });
             dappleMesh.SetUVs(0, new List<Vector2> { new Vector2(0, 0), new Vector2(1, 0), new Vector2(1, 1), new Vector2(0, 1) });
             dappleMesh.SetTriangles(new[] { 0, 1, 2, 0, 2, 3 }, 0);
@@ -296,6 +302,7 @@ namespace Ochrebound.Game.Rendering
 
         void ReleaseTargets()
         {
+            Shader.SetGlobalFloat(LiveId, 0f);
             if (rt != null) { rt.Release(); Destroy(rt); rt = null; }
             if (tmp != null) { tmp.Release(); Destroy(tmp); tmp = null; }
         }
@@ -324,7 +331,7 @@ namespace Ochrebound.Game.Rendering
                 tmp = new RenderTexture(w, h, rt.graphicsFormat, GraphicsFormat.None) { name = "Shadow coverage (blur)", filterMode = FilterMode.Bilinear, wrapMode = TextureWrapMode.Clamp, useMipMap = false };
                 tmp.Create();
             }
-            Shader.SetGlobalTexture(TexId, rt);
+            Shader.SetGlobalTexture(TexId, rt); Shader.SetGlobalFloat(LiveId, 1f);
             lastW = w; lastH = h;
         }
 
@@ -338,9 +345,8 @@ namespace Ochrebound.Game.Rendering
             view = new Rect(c.x - hw, c.y - hh, hw * 2f, hh * 2f);
             // the composite quad covers the view
             qv.Clear(); qv.Add(new Vector3(view.xMin, view.yMin)); qv.Add(new Vector3(view.xMax, view.yMin)); qv.Add(new Vector3(view.xMax, view.yMax)); qv.Add(new Vector3(view.xMin, view.yMax));
-            compMesh.SetVertices(qv);
-            if (compMesh.GetIndexCount(0) == 0) { compMesh.SetTriangles(Quad, 0); }
-            compMesh.bounds = new Bounds(new Vector3(view.center.x, view.center.y, 0f), new Vector3(view.width, view.height, 1f));
+            compMesh.Clear(); compMesh.SetVertices(qv); compMesh.SetTriangles(Quad, 0);      // the whole view; Lay() cuts it to where a shadow lies
+            compMesh.bounds = new Bounds(new Vector3(view.center.x, view.center.y, 0f), new Vector3(view.width, view.height, 26f));   // (deep enough for the menu's standing street, MenuStreet)
             // the contact ovals (all tiers): from each contact shadow as GroundShadow placed it this frame
             int n = 0;
             ellA[0] = ellA[1] = Vector4.zero;
@@ -368,6 +374,7 @@ namespace Ochrebound.Game.Rendering
                 dapple.enabled = set >= ShadowSet.Street && !onParapet;
                 if (dapple.enabled && dappleMat != null)
                     dappleMat.SetFloat(StrengthId, 0.12f * (sl != null ? sl.ShadowAlphaScale : 1f));
+                Shader.SetGlobalVector(DappleId, dapple.enabled && dappleMat != null ? new Vector4(dappleMat.GetFloat(StrengthId), dappleMat.GetFloat(ScaleId), 0f, 0f) : Vector4.zero);
             }
             // a giant's shadow (Painterly High): starts when a giant begins to laugh, crosses the street in ~7 s of world time
             float dread = CinemaPrint.Dread, now = LiveClock.Time;
@@ -386,62 +393,67 @@ namespace Ochrebound.Game.Rendering
             return new Bounds((a + b) * 0.5f, new Vector3(Mathf.Abs(b.x - a.x), Mathf.Abs(b.y - a.y), 0f));
         }
 
-        // The five-tap blur cannot create coverage outside the source geometry
-        // plus two steps per axis per pass. Accumulate in world space without
-        // touching Mesh.vertices or doing a readback.
-        struct ShadowExtent
+        // The five-tap blur cannot create coverage outside the source geometry plus two steps per axis per pass: `reach` pixels of
+        // the coverage round every shadow hold all of it. Worked out in world space, without touching Mesh.vertices or a readback.
+        void Include(Vector2 min, Vector2 max, int reach)
         {
-            Vector2 low, high;
-            bool hasArea;
-
-            public void Include(Vector2 min, Vector2 max, Rect camera)
-            {
-                if (max.x < camera.xMin || min.x > camera.xMax || max.y < camera.yMin || min.y > camera.yMax) return;
-                low = hasArea ? Vector2.Min(low, min) : min;
-                high = hasArea ? Vector2.Max(high, max) : max;
-                hasArea = true;
-            }
-
-            public void Include(List<Vector3> vertices, Rect camera)
-            {
-                if (vertices.Count == 0) return;
-                Vector2 min = vertices[0], max = min;
-                for (int i = 1; i < vertices.Count; i++)
-                {
-                    min = Vector2.Min(min, vertices[i]);
-                    max = Vector2.Max(max, vertices[i]);
-                }
-                Include(min, max, camera);
-            }
-
-            public Rect Pixels(Rect camera, int width, int height, int reach)
-            {
-                if (!hasArea) return default;
-                float sx = width / camera.width, sy = height / camera.height;
-                int x0 = Mathf.Max(0, Mathf.FloorToInt((low.x - camera.xMin) * sx) - reach);
-                int y0 = Mathf.Max(0, Mathf.FloorToInt((low.y - camera.yMin) * sy) - reach);
-                int x1 = Mathf.Min(width, Mathf.CeilToInt((high.x - camera.xMin) * sx) + reach);
-                int y1 = Mathf.Min(height, Mathf.CeilToInt((high.y - camera.yMin) * sy) + reach);
-                return Rect.MinMaxRect(x0, y0, x1, y1);
-            }
+            if (max.x < view.xMin || min.x > view.xMax || max.y < view.yMin || min.y > view.yMax) return;
+            float sx = rt.width / view.width, sy = rt.height / view.height;
+            int x0 = Mathf.Max(0, Mathf.FloorToInt((min.x - view.xMin) * sx) - reach), y0 = Mathf.Max(0, Mathf.FloorToInt((min.y - view.yMin) * sy) - reach);
+            int x1 = Mathf.Min(rt.width, Mathf.CeilToInt((max.x - view.xMin) * sx) + reach), y1 = Mathf.Min(rt.height, Mathf.CeilToInt((max.y - view.yMin) * sy) + reach);
+            if (x1 > x0 && y1 > y0) soft.Add(Rect.MinMaxRect(x0, y0, x1, y1));
         }
 
-        void Blur(RenderTexture source, RenderTexture dest, Vector4 step, Rect area)
+        void Include(List<Vector3> vertices, int reach)
+        {
+            if (vertices.Count == 0) return;
+            Vector2 min = vertices[0], max = min;
+            for (int i = 1; i < vertices.Count; i++) { min = Vector2.Min(min, vertices[i]); max = Vector2.Max(max, vertices[i]); }
+            Include(min, max, reach);
+        }
+
+        // One quad round every shadow, in the street's metres. Where two of them overlap the blur writes the same value twice (it reads
+        // the other target, never the one it draws into); where the quads together are more than the target, one covers it all.
+        void SoftQuads()
+        {
+            float sum = 0f; for (int i = 0; i < soft.Count; i++) sum += soft[i].width * soft[i].height;
+            if (sum > rt.width * (float)rt.height) { soft.Clear(); soft.Add(new Rect(0f, 0f, rt.width, rt.height)); }
+            float mx = view.width / rt.width, my = view.height / rt.height; sv.Clear(); si.Clear();
+            for (int i = 0; i < soft.Count; i++)
+                Quads(view.xMin + soft[i].xMin * mx, view.yMin + soft[i].yMin * my, view.xMin + soft[i].xMax * mx, view.yMin + soft[i].yMax * my);
+            softMesh.Clear(); softMesh.SetVertices(sv); softMesh.SetTriangles(si, 0, false);
+            softMesh.bounds = new Bounds(new Vector3(view.center.x, view.center.y), new Vector3(view.width + 2f, view.height + 2f, 1f));
+        }
+
+        void Quads(float x0, float y0, float x1, float y1)
+        {
+            int n = sv.Count; sv.Add(new Vector3(x0, y0)); sv.Add(new Vector3(x1, y0)); sv.Add(new Vector3(x1, y1)); sv.Add(new Vector3(x0, y1));
+            si.Add(n); si.Add(n + 1); si.Add(n + 2); si.Add(n); si.Add(n + 2); si.Add(n + 3);
+        }
+
+        // The composite multiplies by one wherever the coverage is empty: only the cells of the view that hold a shadow are drawn, each
+        // once (cells side by side share their corners to the bit, so no seam and no pixel darkened twice).
+        void Lay()
+        {
+            System.Array.Clear(laid, 0, laid.Length); float cx = (float)LaidX / rt.width, cy = (float)LaidY / rt.height;
+            for (int i = 0; i < soft.Count; i++)
+            {
+                int x0 = Mathf.Clamp((int)(soft[i].xMin * cx), 0, LaidX - 1), x1 = Mathf.Clamp((int)(soft[i].xMax * cx), 0, LaidX - 1), y0 = Mathf.Clamp((int)(soft[i].yMin * cy), 0, LaidY - 1), y1 = Mathf.Clamp((int)(soft[i].yMax * cy), 0, LaidY - 1);
+                for (int y = y0; y <= y1; y++) for (int x = x0; x <= x1; x++) laid[y * LaidX + x] = true;
+            }
+            sv.Clear(); si.Clear(); float w = view.width / LaidX, h = view.height / LaidY;
+            for (int y = 0; y < LaidY; y++) for (int x = 0; x < LaidX; x++)
+                if (laid[y * LaidX + x]) Quads(view.xMin + x * w, view.yMin + y * h, view.xMin + (x + 1) * w, view.yMin + (y + 1) * h);
+            var all = compMesh.bounds; compMesh.Clear(); compMesh.SetVertices(sv); compMesh.SetTriangles(si, 0, false); compMesh.bounds = all;
+        }
+
+        void Blur(RenderTexture source, RenderTexture dest, Vector4 step)
         {
             cmd.SetGlobalVector(BlurId, step);
-            // The lower-left coverage projection matches the WebGL scissor.
-            // Keep the original path for inverted targets and the QA reference.
-            if (SystemInfo.graphicsUVStartsAtTop || QaShadowFull || area.width * area.height >= 0.9f * rt.width * rt.height)
-            {
-                cmd.Blit(source, dest, coverMat, PassBlur);
-                return;
-            }
+            if (QaShadowFull) { cmd.Blit(source, dest, coverMat, PassBlur); return; }      // the QA reference: the whole target, as it was
             cmd.SetRenderTarget(dest, RenderBufferLoadAction.DontCare, RenderBufferStoreAction.Store);
-            // A moving shadow must leave clear pixels even when its bounds shrink.
-            cmd.ClearRenderTarget(false, true, Color.clear);
-            cmd.EnableScissorRect(area);
-            cmd.Blit(source, BuiltinRenderTextureType.CurrentActive, coverMat, PassBlur);
-            cmd.DisableScissorRect();
+            cmd.ClearRenderTarget(false, true, Color.clear);                               // a moving shadow must leave clear pixels
+            mpb.SetTexture(MainTexId, source); cmd.DrawMesh(softMesh, Matrix4x4.identity, coverMat, 0, PassSoft, mpb);
         }
 
         void OnBeginCamera(ScriptableRenderContext ctx, Camera c)
@@ -449,6 +461,15 @@ namespace Ochrebound.Game.Rendering
             if (c != cam || set == ShadowSet.Contact || !isActiveAndEnabled) return;
             EnsureTargets();
             if (rt == null) return;
+            // The menu's turned camera may not have the paving in its view at all, and the vista holds it off the screen: then nobody
+            // reads the coverage.
+            if (comp.forceRenderingOff) return;                                      // (a hold, unless the renderer is lent out: RenderHolds)
+            GeometryUtility.CalculateFrustumPlanes(c, frustum); if (!GeometryUtility.TestPlanesAABB(frustum, comp.bounds)) return;
+            int passes = set == ShadowSet.Painterly ? 2 : 1;
+            // Round out each pass separately for bilinear filtering, then
+            // leave two pixels for subpixel positions and rasterization.
+            int reach = (tmp == null ? 0 : passes == 2 ? Mathf.CeilToInt(3f / reduce) + Mathf.CeilToInt(5f / reduce) : 2) + 2;
+            soft.Clear();
             cmd.Clear();
             cmd.SetRenderTarget(rt);
             cmd.ClearRenderTarget(false, true, Color.clear);
@@ -460,14 +481,13 @@ namespace Ochrebound.Game.Rendering
             var gpu = GL.GetGPUProjectionMatrix(proj, true);
             cmd.SetGlobalMatrix(MatV, viewM); cmd.SetGlobalMatrix(MatP, gpu); cmd.SetGlobalMatrix(MatVP, gpu * viewM);
             drawnSil = 0;
-            var extent = new ShadowExtent();
             // contact ovals into the same coverage (one pooled mesh per oval: a command buffer refers to meshes, it does not copy them)
             for (int i = 0; i < ellN; i++)
             {
                 var e = ell[i]; float a = i < 4 ? ellA[0][i] : ellA[1][i - 4];
                 var om = OvalMesh(i);
                 QuadMesh(om, e.x - e.z, e.y - e.w, e.x + e.z, e.y + e.w, -1f, -1f, 1f, 1f, a);
-                extent.Include(new Vector2(e.x - e.z, e.y - e.w), new Vector2(e.x + e.z, e.y + e.w), view);
+                Include(new Vector2(e.x - e.z, e.y - e.w), new Vector2(e.x + e.z, e.y + e.w), reach);
                 cmd.DrawMesh(om, Matrix4x4.identity, coverMat, 0, PassOval);
             }
             for (int i = 0; i < casters.Count; i++)
@@ -483,10 +503,10 @@ namespace Ochrebound.Game.Rendering
                 mpb.SetTexture(MainTexId, c2.Tex);
                 cmd.DrawMesh(c2.Sun, Matrix4x4.identity, coverMat, 0, PassSil, mpb);
                 drawnSil++;
-                if (c2.C.Count > 0 && c2.C[0].a != 0) extent.Include(c2.V, view);
+                if (c2.C.Count > 0 && c2.C[0].a != 0) Include(c2.V, reach);
                 if (set >= ShadowSet.Street && c2.HV.Count > 0)
                 {
-                    extent.Include(c2.HV, view);
+                    Include(c2.HV, reach);
                     cmd.DrawMesh(c2.Hearth, Matrix4x4.identity, coverMat, 0, PassSil, mpb);
                 }
             }
@@ -495,23 +515,20 @@ namespace Ochrebound.Game.Rendering
                 float bw = view.width * 0.9f, x = Mathf.Lerp(view.xMin - bw, view.xMax, sweepK);
                 float g = view.yMin, top = view.yMin + view.height * 0.85f;
                 QuadMesh(bandMesh, x, g, x + bw, top, 0f, 0f, 1f, 1f, SweepStrength * Mathf.Clamp01(CinemaPrint.Dread));
-                extent.Include(new Vector2(x, g), new Vector2(x + bw, top), view);
+                Include(new Vector2(x, g), new Vector2(x + bw, top), reach);
                 cmd.DrawMesh(bandMesh, Matrix4x4.identity, coverMat, 0, PassBand);
             }
-            if (tmp != null)
+            if (tmp != null && soft.Count > 0)
             {   // the penumbra: one separable Gaussian on Balanced, two (wider) on Painterly High
-                int passes = set == ShadowSet.Painterly ? 2 : 1;
-                // Round out each pass separately for bilinear filtering, then
-                // leave two pixels for subpixel positions and rasterization.
-                int reach = passes == 2 ? Mathf.CeilToInt(3f / reduce) + Mathf.CeilToInt(5f / reduce) : 2;
-                Rect area = extent.Pixels(view, rt.width, rt.height, reach + 2);
-                for (int p = 0; area.width > 0f && area.height > 0f && p < passes; p++)
+                SoftQuads();
+                for (int p = 0; p < passes; p++)
                 {
                     float r = set == ShadowSet.Painterly ? (1.5f + p) / reduce : 1f;     // the same reach on screen at any coverage size
-                    Blur(rt, tmp, new Vector4(r / rt.width, 0f, 0f, 0f), area);
-                    Blur(tmp, rt, new Vector4(0f, r / rt.height, 0f, 0f), area);
+                    Blur(rt, tmp, new Vector4(r / rt.width, 0f, 1f / rt.width, 1f / rt.height));
+                    Blur(tmp, rt, new Vector4(0f, r / rt.height, 1f / rt.width, 1f / rt.height));
                 }
             }
+            if (!QaShadowFull) Lay();
             ctx.ExecuteCommandBuffer(cmd);
             cmd.Clear();
         }

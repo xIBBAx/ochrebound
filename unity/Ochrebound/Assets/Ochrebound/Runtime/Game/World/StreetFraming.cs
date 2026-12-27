@@ -23,9 +23,11 @@ namespace Ochrebound.Game.World
         public static Vector2 ViewfinderFocus;          // desired world camera centre while in Viewfinder
         public static float LastBaseOrtho { get; private set; } = 3.8069f;
         public static StreetFraming Instance { get; private set; }
+        /// <summary>How far the title page is holding the camera to one side of where the street put it (m).</summary>
+        public static float TitleAside { get; private set; }
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-        static void ResetStatics() { ViewfinderActive = false; ViewfinderZoom = 1f; ViewfinderFocus = Vector2.zero; LastBaseOrtho = 3.8069f; Instance = null; }
+        static void ResetStatics() { ViewfinderActive = false; ViewfinderZoom = 1f; ViewfinderFocus = Vector2.zero; LastBaseOrtho = 3.8069f; TitleAside = 0f; Instance = null; }
 
         protected override void OnEnable() { base.OnEnable(); Instance = this; }
         protected override void OnDestroy() { if (Instance == this) Instance = null; base.OnDestroy(); }
@@ -78,9 +80,11 @@ namespace Ochrebound.Game.World
             }
             // Apply after gameplay clamping. The print shop occupies the covered left fifth.
             // Cinemachine writes the clean state each frame, so a stationary camera cannot accumulate drift.
+            TitleAside = 0f;
             if (Application.isPlaying && Menu.TitleWindow.Active)
             {
-                p.x += 2f * baseOrtho * aspect * Menu.TitleWindow.Offset;
+                TitleAside = 2f * baseOrtho * aspect * Menu.TitleWindow.Offset;
+                p.x += TitleAside;
                 p.y += baseOrtho * Menu.TitleWindow.Rise;
             }
             state.RawPosition = p;

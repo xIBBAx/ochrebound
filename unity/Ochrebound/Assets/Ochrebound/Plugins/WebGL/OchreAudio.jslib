@@ -159,6 +159,26 @@ mergeInto(LibraryManager.library, {
       }
     } catch (e) { console.info("Ochrebound: place beds unavailable (" + e + ")"); }
   },
+  // The same three beds while the title's camera is turned (TurnMix.cs): each has a second way out with its own level and
+  // side, so the street's own mix above never hears of it. Nothing is fetched here: a bed that is not up yet stays silent.
+  OchreTurnBeds: function (water, waterPan, fire, firePan, breeze) {
+    try {
+      var ctx = typeof WEBAudio !== "undefined" && WEBAudio.audioContext, z = ctx && ctx.__ochreZones;
+      if (!z || ctx.state !== "running") return;
+      var now = ctx.currentTime, turn = function (k, level, pan) {
+        var b = z.beds[k]; if (!b) return;
+        if (!b.turn) {
+          if (!b.src || level <= 0) return;
+          b.turn = ctx.createGain(); b.turn.gain.value = 0; b.side = ctx.createStereoPanner ? ctx.createStereoPanner() : null;
+          b.src.connect(b.turn); var dest = ctx.__ochreMuffle ? ctx.__ochreMuffle.lp : ctx.destination;
+          if (b.side) { b.turn.connect(b.side); b.side.connect(dest); } else b.turn.connect(dest);
+        }
+        b.turn.gain.setTargetAtTime(Math.max(0, Math.min(.5, level)), now, .35);
+        if (b.side) b.side.pan.setTargetAtTime(Math.max(-.8, Math.min(.8, pan)), now, .12);
+      };
+      turn("water", water, waterPan); turn("fire", fire, firePan); turn("breeze", breeze, 0);
+    } catch (e) { console.info("Ochrebound: the turned beds are unavailable (" + e + ")"); }
+  },
   OchreFoleyStep: function (surfaceId, strength, gain) {
     try {
       if (typeof WEBAudio === "undefined" || !WEBAudio.audioContext) return;

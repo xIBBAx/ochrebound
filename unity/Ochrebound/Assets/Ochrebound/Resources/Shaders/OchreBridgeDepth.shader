@@ -5,7 +5,8 @@
 // the bridge's depth: q(u) = p + u k (p - eye), u in [0, 1], where k = thickness / eye distance. The first stone it
 // meets is the face it sees there: that stone's own paint (the joined plates, tools/art/bridge_depth.py), darker the
 // deeper it lies, the sun reaching only a face turned to it and only near the front, lit by the same 2D lights as the
-// plates (ambient; sun through mask R; lanterns on the face's normal). Where the plate's stone covers the pixel the
+// plates (ambient; sun through mask R; lanterns on the face's normal). Once the
+// menu's camera has turned a little the openings are real passages instead (OchreBridgeVault.shader) and this rests. Where the plate's stone covers the pixel the
 // march is skipped (the plate is drawn over it anyway). Explicit-LOD taps only (no gradients in the loop: WebGL/D3D).
 Shader "Hidden/Ochrebound/BridgeDepth"
 {
@@ -21,6 +22,7 @@ Shader "Hidden/Ochrebound/BridgeDepth"
             float4 _BandRect;
         CBUFFER_END
         TEXTURE2D(_BandTex); SAMPLER(sampler_BandTex);
+        #include "Assets/Ochrebound/Shaders/OchreRay.hlsl"
         float4 _OchreBridgeEye;      // xy: the eye in the street plane's metres, z: depth ratio k, w: march steps
         #include "Assets/Ochrebound/Shaders/RevealedFace.hlsl"   // the made face's material (and _OchreSunDir)
 
@@ -42,7 +44,7 @@ Shader "Hidden/Ochrebound/BridgeDepth"
         {
             hitP = p;
             if (_OchreBridgeEye.z <= 0.0) return 0;
-            float2 d = (p - _OchreBridgeEye.xy) * _OchreBridgeEye.z;
+            float2 d = (p - OchreEyeThrough(p, _OchreBridgeEye.xy, 1.0)) * _OchreBridgeEye.z;
             int n = (int)clamp(_OchreBridgeEye.w, 2.0, 16.0);
             float stepU = 1.0 / n;
             float lo = 0.0, hi = 2.0, uMax = 1.0, uStep = 1.0;
@@ -92,6 +94,8 @@ Shader "Hidden/Ochrebound/BridgeDepth"
             if (dot(g, g) < 1e-6) nrm = -normalize(d + 1e-5);           // deep in stone: facing back along the ray
             return float4(cov, uHit, nrm);
         }
+
+        bool InVault() { return _OchreOrbit.w > 0.5 && _OchreOrbitEye.w > 0.5; }
     ENDHLSL
 
     SubShader
@@ -111,6 +115,8 @@ Shader "Hidden/Ochrebound/BridgeDepth"
             #include_with_pragmas "Packages/com.unity.render-pipelines.universal/Shaders/2D/Include/ShapeLightShared.hlsl"
             #include "Packages/com.unity.render-pipelines.universal/Shaders/2D/Include/CombinedShapeLightShared.hlsl"
 
+            #include "Assets/Ochrebound/Shaders/OchreOrbit.hlsl"
+
             struct Attr { float3 pos : POSITION; };
             struct Vary { float4 pos : SV_POSITION; float2 plane : TEXCOORD0; half2 lightingUV : TEXCOORD1; };
             static const float BridgeThickness = 1.0;   // metres of stone at u = 1 (DepthRatio is per metre of it)
@@ -118,7 +124,7 @@ Shader "Hidden/Ochrebound/BridgeDepth"
             Vary Vert(Attr v)
             {
                 Vary o;
-                o.pos = TransformObjectToHClip(v.pos);
+                o.pos = InVault() ? float4(2, 2, 2, 1) : TransformObjectToHClip(v.pos);
                 o.plane = v.pos.xy;                       // the mesh is built in the street plane's own metres
                 o.lightingUV = half2(ComputeScreenPos(o.pos / o.pos.w).xy);
                 return o;
@@ -141,7 +147,7 @@ Shader "Hidden/Ochrebound/BridgeDepth"
                 // crease at the back, the arris worn pale, runoff from the deck streaking down the piers, meso/micro
                 // tooth faded before it can alias. The sun is this shader's own (the 2D sun through mask R, below)
                 float2 n2 = OchreSafeNormalize(f.zw, float2(0.0, 1.0));
-                float2 eye = _OchreBridgeEye.xy;
+                float2 eye = OchreEyeThrough(p, _OchreBridgeEye.xy, 1.0);
                 float dtPerPx = pxM / max(_OchreBridgeEye.z * length(p - eye), 1e-4);
                 OchreFace face;
                 face.paint = stone; face.n2 = n2; face.depth = u * BridgeThickness; face.depthMax = BridgeThickness;
@@ -158,7 +164,7 @@ Shader "Hidden/Ochrebound/BridgeDepth"
 
                 SurfaceData2D sd; InputData2D id;
                 InitializeSurfaceData(stone, f.x, mask, half3(0, 0, 1), sd);
-                InitializeInputData(p, i.lightingUV, id);
+                InitializeInputData(p, OchreLightUV(i.lightingUV, i.pos), id);
                 half4 c = CombinedShapeLightShared(sd, id);
                 return half4(c.rgb, f.x);
             }
@@ -179,7 +185,7 @@ Shader "Hidden/Ochrebound/BridgeDepth"
             VaryN VertN(AttrN v)
             {
                 VaryN o;
-                o.pos = TransformObjectToHClip(v.pos);
+                o.pos = InVault() ? float4(2, 2, 2, 1) : TransformObjectToHClip(v.pos);
                 o.plane = v.pos.xy;
                 return o;
             }

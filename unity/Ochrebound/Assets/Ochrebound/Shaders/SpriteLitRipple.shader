@@ -42,6 +42,7 @@ Shader "Ochrebound/SpriteLitRipple"
                 half4 _Color; float _Amp, _Freq, _Speed, _BandFrom, _BandTo, _Rise; float _BandAxis;
              float _Premul; CBUFFER_END
             static float _Anchor = 0, _Sway = 0, _Bend = 1, _Flutter = 0;   // (WindSway.hlsl's sway inputs; unused here)
+            #include "Assets/Ochrebound/Shaders/OchreOrbit.hlsl"
             #include "Assets/Ochrebound/Shaders/NightVision.hlsl"   // the moonlight's colour drain (awnings, vines, smoke)
             #include "Assets/Ochrebound/Shaders/WindSway.hlsl"   // _OchreWind (clock z) and the street's travelling gusts
             Varyings LitVertex(Attributes input)
@@ -65,6 +66,7 @@ Shader "Ochrebound/SpriteLitRipple"
             }
             half4 LitFragment(Varyings input) : SV_Target
             {
+                input.lightingUV = OchreLightUV(input.lightingUV, input.positionCS);
                 float2 uv = input.uv;
                 float w = smoothstep(_BandFrom, _BandTo, lerp(uv.y, uv.x, _BandAxis));
                 float t = _OchreWind.z * _Speed;

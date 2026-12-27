@@ -16,7 +16,11 @@ namespace Ochrebound.Game.World
         public float Bob = 0.04f, BobPeriod = 5.2f, Roll = 0.6f, FadeEdge = 1.5f;
         public bool FlipWithDirection;
         public int Seed = 1;
-        Vector3 start; Quaternion rot0; Vector3 scale0; bool have; SpriteRenderer sr; float alpha0 = 1f;
+        /// <summary>The menu's camera can turn and see where a route ends. While it does, whatever has no fade of its own thins out over this many
+        /// metres there instead of being gone at once (MenuCameraRig). 0 in the street's own picture, which never sees an end.</summary>
+        public static float Ends;
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)] static void ResetStatics() => Ends = 0f;
+        Vector3 start; Quaternion rot0; Vector3 scale0; bool have; SpriteRenderer sr; float alpha0 = 1f; bool thinned;
 
         void OnEnable()
         {
@@ -41,9 +45,10 @@ namespace Ochrebound.Game.World
             transform.localPosition = new Vector3(x, y, start.z);
             transform.localRotation = rot0 * Quaternion.Euler(0f, 0f, Roll * Mathf.Sin(t * w * 0.8f + ph + 0.7f));
             if (FlipWithDirection) transform.localScale = new Vector3(Mathf.Abs(scale0.x) * Mathf.Sign(Speed == 0 ? 1 : Speed), scale0.y, scale0.z);
-            if (sr != null && FadeEdge > 0f)
+            float edge = Mathf.Max(FadeEdge, Ends);
+            if (sr != null && (edge > 0f || thinned))
             {
-                float e = Mathf.Min(x - MinX, MaxX - x) / FadeEdge;
+                float e = edge > 0f ? Mathf.Min(x - MinX, MaxX - x) / edge : 1f; thinned = edge > FadeEdge;
                 var c = sr.color; c.a = alpha0 * Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(e)); sr.color = c;
             }
         }

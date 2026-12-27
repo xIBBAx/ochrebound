@@ -20,9 +20,15 @@ Shader "Hidden/Ochrebound/CanopyDapple"
             float _OchreWorldTime;
             float4 _OchreWind;
             half4 _OchreShCool;
+            float4 _OchreStand;             // the menu's street as it is built (MenuStreet): y how far it wears this light itself (OchreStreetShade.hlsl)
             struct A { float3 p : POSITION; float2 uv : TEXCOORD0; };
             struct V { float4 p : SV_POSITION; float2 uv : TEXCOORD0; float2 w : TEXCOORD1; };
-            V vert(A v) { V o; float3 wp = TransformObjectToWorld(v.p); o.p = TransformWorldToHClip(wp); o.uv = v.uv; o.w = wp.xy; return o; }
+            V vert(A v)
+            {
+                V o; float3 wp = TransformObjectToWorld(v.p); o.p = TransformWorldToHClip(wp); o.uv = v.uv; o.w = wp.xy;
+                if (_OchreStand.y >= 0.999) o.p = float4(2.0, 2.0, 2.0, 1.0);    // the street stands and wears it itself
+                return o;
+            }
             float hash(float2 p) { p = frac(p * float2(123.34, 456.21)); p += dot(p, p + 45.32); return frac(p.x * p.y); }
             float noise(float2 p)
             {
@@ -38,7 +44,7 @@ Shader "Hidden/Ochrebound/CanopyDapple"
                 float leaves = noise(p) * 0.65 + noise(p * 2.13 + 7.1) * 0.35;
                 half shade = smoothstep(0.42, 0.62, leaves);                         // soft-edged leaf shapes
                 half edge = smoothstep(0.0, 0.22, i.uv.x) * smoothstep(1.0, 0.78, i.uv.x) * smoothstep(0.0, 0.12, i.uv.y) * smoothstep(1.0, 0.55, i.uv.y);
-                half k = saturate(shade * edge * _Strength * 3.0);                   // 0.12 -> at most ~14 % darker in a leaf's shade
+                half k = saturate(shade * edge * _Strength * 3.0) * (1.0 - (half)_OchreStand.y);   // 0.12 -> at most ~14 % darker in a leaf's shade
                 half3 tint = lerp(half3(0.62, 0.60, 0.72), saturate(_OchreShCool.rgb + 0.40), 0.55);
                 return half4(lerp(half3(1, 1, 1), tint, k), 1);
             }

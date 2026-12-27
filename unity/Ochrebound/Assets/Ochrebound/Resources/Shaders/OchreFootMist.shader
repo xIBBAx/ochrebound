@@ -20,7 +20,7 @@ Shader "Hidden/Ochrebound/FootMist"
             float4 _OchreWindWorld;
 
             struct Attr { float3 pos : POSITION; half4 col : COLOR; float2 uv : TEXCOORD0; UNITY_VERTEX_INPUT_INSTANCE_ID };
-            struct Vary { float4 pos : SV_POSITION; half4 col : COLOR; float3 uv : TEXCOORD0; UNITY_VERTEX_OUTPUT_STEREO };
+            struct Vary { float4 pos : SV_POSITION; half4 col : COLOR; float3 uv : TEXCOORD0; float3 ray : TEXCOORD1; UNITY_VERTEX_OUTPUT_STEREO };
 
             Vary Vert(Attr v)
             {
@@ -31,6 +31,7 @@ Shader "Hidden/Ochrebound/FootMist"
                 v.pos = UnityFlipSprite(v.pos, unity_SpriteProps.xy);
                 float3 wp = TransformObjectToWorld(v.pos);
                 o.pos = TransformWorldToHClip(wp);
+                o.ray = wp - _WorldSpaceCameraPos;
                 o.col = v.col * unity_SpriteColor;
                 // The CPU samples both ends of the street. Address texel centres.
                 float along = (wp.x - _OchreWindWorld.x) * _OchreWindWorld.y;
@@ -67,6 +68,9 @@ Shader "Hidden/Ochrebound/FootMist"
                 }
                 half4 mist = SAMPLE_TEXTURE2D(_MainTex, sampler_MainTex, uv) * i.col;
                 mist.a = saturate(mist.a * (1.0 - 0.95 * foot) * (1.0 + 0.24 * lip));
+                // The menu looks down the street: along the sheet its wisps would be squeezed into upright flames. It thins out there,
+                // as mist does with distance. From the street's own camera (never past 58 degrees) the factor is exactly 1.
+                mist.a *= smoothstep(0.08, 0.52, abs(i.ray.z) / max(length(i.ray), 1e-3));
                 return mist;
             }
             ENDHLSL

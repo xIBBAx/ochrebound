@@ -152,7 +152,8 @@ namespace Ochrebound.Game.Menu
         public static void ShowKey(TextMeshPro t, SpriteRenderer back, float opacity)
         {
             if (t == null) return;
-            opacity = Mathf.SmoothStep(0f, 1f, opacity);
+            // a key belongs to the walk: it goes out in the first moments of a menu's turn and comes back with the street
+            opacity = Mathf.SmoothStep(0f, 1f, opacity * Mathf.InverseLerp(0.82f, 1f, Ochrebound.Game.Menu.World.PresshouseUIChoreographer.Home));
             t.enabled = opacity > .001f;
             t.color = Ink.A(Ink.Vellum, opacity);
             if (back == null) return;

@@ -82,7 +82,7 @@ Shader "Hidden/Ochrebound/MicroFX"
                     float edgeX = smoothstep(0.0, 0.18, uv.x) * smoothstep(1.0, 0.82, uv.x);
                     float edgeY = smoothstep(0.0, 0.30, uv.y) * smoothstep(1.0, 0.36, uv.y);
                     half3 col = lerp(_Tint.rgb, _OchreHazeColor.rgb, 0.72);
-                    half a = saturate(wisp * edgeX * edgeY * _Alpha);
+                    half a = saturate(wisp * edgeX * edgeY * _Alpha); if (a <= 0.0) discard;
                     return half4(col, a);
                 }
 

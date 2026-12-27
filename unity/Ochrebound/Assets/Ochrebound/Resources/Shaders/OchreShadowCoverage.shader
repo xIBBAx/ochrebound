@@ -6,6 +6,7 @@
 //   Pass 1 Oval        a soft contact oval (uv -1..1 across the quad): the old contact shadow's flat 0.78 plateau and rim
 //   Pass 2 Band        a giant's shadow passing over the street: a soft band across u, fading out toward the roofs (v)
 //   Pass 3 Blur        a 5-tap separable Gaussian of _MainTex along _BlurStep (uv per tap; the penumbra), for cmd.Blit
+//   Pass 4 Blur        the same Gaussian, drawn as quads round the shadows only
 Shader "Hidden/Ochrebound/ShadowCoverage"
 {
     Properties { _MainTex ("Source", 2D) = "black" {} }
@@ -80,6 +81,28 @@ Shader "Hidden/Ochrebound/ShadowCoverage"
                 half s = SAMPLE_TEXTURE2D(_MainTex, sampler_MainTex, i.uv).r * 0.3829;
                 s += (SAMPLE_TEXTURE2D(_MainTex, sampler_MainTex, i.uv + d).r + SAMPLE_TEXTURE2D(_MainTex, sampler_MainTex, i.uv - d).r) * 0.2417;
                 s += (SAMPLE_TEXTURE2D(_MainTex, sampler_MainTex, i.uv + 2.0 * d).r + SAMPLE_TEXTURE2D(_MainTex, sampler_MainTex, i.uv - 2.0 * d).r) * 0.0668;
+                return half4(s, s, s, s);
+            }
+            ENDHLSL
+        }
+        Pass
+        {
+            // The same blur, drawn only where a shadow lies: quads in the street's metres (OchreShadowSystem, Blur). Each pixel reads the
+            // source at its own place in the target (_BlurStep.zw: 1 / size), so no API's idea of which way is up comes into it.
+            Name "Blur, where a shadow lies"
+            Blend Off ColorMask R
+            HLSLPROGRAM
+            #pragma vertex rvert
+            #pragma fragment frag
+            struct RA { float3 p : POSITION; };
+            struct RV { float4 p : SV_POSITION; };
+            RV rvert(RA v) { RV o; o.p = TransformWorldToHClip(v.p); return o; }
+            half4 frag(RV i) : SV_Target
+            {
+                float2 uv = i.p.xy * _BlurStep.zw, d = _BlurStep.xy;
+                half s = SAMPLE_TEXTURE2D_LOD(_MainTex, sampler_MainTex, uv, 0).r * 0.3829;
+                s += (SAMPLE_TEXTURE2D_LOD(_MainTex, sampler_MainTex, uv + d, 0).r + SAMPLE_TEXTURE2D_LOD(_MainTex, sampler_MainTex, uv - d, 0).r) * 0.2417;
+                s += (SAMPLE_TEXTURE2D_LOD(_MainTex, sampler_MainTex, uv + 2.0 * d, 0).r + SAMPLE_TEXTURE2D_LOD(_MainTex, sampler_MainTex, uv - 2.0 * d, 0).r) * 0.0668;
                 return half4(s, s, s, s);
             }
             ENDHLSL

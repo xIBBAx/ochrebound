@@ -80,6 +80,7 @@ Shader "Ochrebound/ArchView"
             float _OchreVistaRise;      // the High Parapet crane's rise (VistaOverlookZone): planes drop (1 - f) R, so the view shifts by its depth's share
             float4 _OchreCloud;
             TEXTURE2D(_OchreCloudTex); SAMPLER(sampler_OchreCloudTex);
+            #include "Assets/Ochrebound/Shaders/OchreOrbit.hlsl"
             #include "Assets/Ochrebound/Shaders/NightVision.hlsl"   // _OchreNight and the moonlit eye
             #include "Assets/Ochrebound/Shaders/NightAir.hlsl"      // at night the air is the night sky's own colour
 
@@ -94,7 +95,7 @@ Shader "Ochrebound/ArchView"
                 o.uv = input.uv;
                 o.lightingUV = half2(ComputeScreenPos(o.positionCS / o.positionCS.w).xy);
                 o.color = input.color * _Color * unity_SpriteColor;
-                o.worldXY = TransformObjectToWorld(input.positionOS).xy;
+                o.worldXY = OchreStreetXY(TransformObjectToWorld(input.positionOS));
                 return o;
             }
 
@@ -115,7 +116,7 @@ Shader "Ochrebound/ArchView"
                 clip(win - 0.002);
                 // the fragment on the aqueduct's plane, then the point of the land behind that lines up with it now
                 float2 local = _ArchRect.xy + input.uv * _ArchRect.zw;
-                float2 cam = _WorldSpaceCameraPos.xy + float2(0.0, _OchreVistaRise) - _ViewParallax.zw;
+                float2 cam = OchreEyeThrough(input.worldXY, OchreEyeXY(), 1.0 - _ParallaxF.x) + float2(0.0, _OchreVistaRise) - _ViewParallax.zw;
                 float2 q = local - _ViewParallax.xy * cam;
                 float2 vuv = saturate((q - _ViewRect.xy) / _ViewRect.zw);
                 half3 view = SAMPLE_TEXTURE2D(_ViewTex, sampler_ViewTex, vuv).rgb * input.color.rgb;
@@ -124,7 +125,7 @@ Shader "Ochrebound/ArchView"
                 InputData2D inputData;
                 // the planes' own light mask (mask_r: R = in the sun, G = 0 so the heroes' rim light never washes the far land)
                 InitializeSurfaceData(view, win, half4(1, 0, 0, 1), half3(0, 0, 1), surfaceData);
-                InitializeInputData(input.uv, input.lightingUV, inputData);
+                InitializeInputData(input.uv, OchreLightUV(input.lightingUV, input.positionCS), inputData);
                 half4 lit = CombinedShapeLightShared(surfaceData, inputData);
 
                 half3 c = ToDisplay(lit.rgb);
@@ -178,7 +179,7 @@ Shader "Ochrebound/ArchView"
                 }
                 if (_CloudShadow > 0.0)
                 {   // the same drifting dapple WorldLit lays on a plane, riding with the view at its own depth
-                    float2 planeXY = input.worldXY - (_ParallaxF.xy + _ViewParallax.xy) * _WorldSpaceCameraPos.xy;
+                    float2 planeXY = input.worldXY - (_ParallaxF.xy + _ViewParallax.xy) * OchreEyeXY();
                     float2 cp = planeXY * _OchreCloud.x + _OchreCloud.yz * _OchreCloud.w;
                     half n = SAMPLE_TEXTURE2D(_OchreCloudTex, sampler_OchreCloudTex, cp).r * 0.65
                            + SAMPLE_TEXTURE2D(_OchreCloudTex, sampler_OchreCloudTex, cp * 2.3 + 0.37).r * 0.35;

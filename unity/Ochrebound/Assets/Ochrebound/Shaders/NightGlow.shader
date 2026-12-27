@@ -20,6 +20,7 @@ Shader "Ochrebound/NightGlow"
             #pragma vertex vert
             #pragma fragment frag
             #include "Packages/com.unity.render-pipelines.universal/Shaders/2D/Include/Core2D.hlsl"
+            #include "Assets/Ochrebound/Shaders/OchreOrbit.hlsl"
             TEXTURE2D(_MainTex); SAMPLER(sampler_MainTex);
             CBUFFER_START(UnityPerMaterial) half _Intensity; half _MoonHole; float4 _StarMaskRect; CBUFFER_END
             float4 _OchreMoonWorld, _OchreSkyOrigin;
@@ -36,7 +37,7 @@ Shader "Ochrebound/NightGlow"
                 o.p = TransformObjectToHClip(v.positionOS);
                 o.c = v.c * unity_SpriteColor;
                 o.uv = v.uv;
-                o.w = TransformObjectToWorld(v.positionOS).xy;
+                o.w = OchreStreetXY(TransformObjectToWorld(v.positionOS));
                 return o;
             }
             half4 frag(V i) : SV_Target
@@ -49,8 +50,11 @@ Shader "Ochrebound/NightGlow"
                         hole = smoothstep(_OchreMoonWorld.z * 0.97, _OchreMoonWorld.z * 1.05, distance(i.w, _OchreMoonWorld.xy));
                     float2 q = (i.w - _OchreSkyOrigin.xy - _StarMaskRect.xy) / max(_StarMaskRect.zw, 1e-3);
                     hole *= SAMPLE_TEXTURE2D(_StarMask, sampler_StarMask, q).r;      // no star through a cloud
+                    hole *= OchreSkyEnd(i.w);
                 }
-                return half4(t.rgb * t.a * _Intensity * hole, 0);
+                half3 light = t.rgb * (t.a * _Intensity * hole);
+                if (max(light.r, max(light.g, light.b)) <= 0.0) discard;      // it is added: where there is none the picture stays as it is (between the stars, 97 parts in 100)
+                return half4(light, 0);
             }
             ENDHLSL
         }

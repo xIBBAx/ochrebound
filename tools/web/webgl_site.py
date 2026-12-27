@@ -426,6 +426,7 @@ def main():
         here = Path(__file__).resolve().parent
         tpl = tpl.replace("/*TITLE_CSS*/", (here / "title.css").read_text())
         tpl = tpl.replace("/*TITLE_JS*/", (here / "title.js").read_text())
+        tpl = tpl.replace("/*TURN_JS*/", (here / "turn.js").read_text())
         tpl = tpl.replace("/*TITLE_GRID*/", (here / "title-grid.js").read_text())
         tpl = tpl.replace("/*FILM_JS*/", (here / "film.js").read_text())
         tpl = tpl.replace("<!--PRESSHOUSE_WORDMARK-->", (here / "menu/wordmark.svg").read_text())

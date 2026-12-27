@@ -28,6 +28,7 @@ Shader "Ochrebound/NightMoon"
             #pragma vertex vert
             #pragma fragment frag
             #include "Packages/com.unity.render-pipelines.universal/Shaders/2D/Include/Core2D.hlsl"
+            #include "Assets/Ochrebound/Shaders/OchreOrbit.hlsl"
             TEXTURE2D(_MainTex); SAMPLER(sampler_MainTex);
             CBUFFER_START(UnityPerMaterial) half _Phase, _Tilt, _Earth, _Bright, _Halo; CBUFFER_END
             struct A { float3 positionOS : POSITION; half4 c : COLOR; float2 uv : TEXCOORD0; UNITY_VERTEX_INPUT_INSTANCE_ID };
@@ -40,6 +41,13 @@ Shader "Ochrebound/NightMoon"
                 SetUpSpriteInstanceProperties();
                 v.positionOS = UnityFlipSprite(v.positionOS, unity_SpriteProps.xy);
                 o.p = TransformObjectToHClip(v.positionOS);
+                if (_OchreOrbit.w > 0.5)
+                {   // the turned menu: the sky's plane is seen aslant there, and the moon would be an egg on it. It turns to the eye and
+                    // keeps the size it has over the street (from the street's own eye that is where it is and how it looks anyway)
+                    float3 at = TransformObjectToWorld(float3(0.0, 0.0, 0.0)), off = TransformObjectToWorld(v.positionOS) - at; float3x3 look = (float3x3)UNITY_MATRIX_V;
+                    float grow = -mul(UNITY_MATRIX_V, float4(at, 1.0)).z / max(_OchreOrbit.z + at.z, 0.05);
+                    o.p = TransformWorldToHClip(at + (look[0] * off.x + look[1] * off.y) * max(grow, 0.0));
+                }
                 o.c = v.c * unity_SpriteColor;
                 o.uv = v.uv;
                 return o;

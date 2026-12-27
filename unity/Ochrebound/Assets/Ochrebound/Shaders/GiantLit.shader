@@ -101,6 +101,7 @@ Shader "Ochrebound/GiantLit"
             };
 
             #include "Packages/com.unity.render-pipelines.universal/Shaders/2D/Include/Lit2DCommon.hlsl"
+            #include "Assets/Ochrebound/Shaders/OchreOrbit.hlsl"
 
             CBUFFER_START(UnityPerMaterial)
                 half4 _Color, _HazeColor, _MistColor;
@@ -120,7 +121,7 @@ Shader "Ochrebound/GiantLit"
                 input.positionOS = UnityFlipSprite(input.positionOS, unity_SpriteProps.xy);
                 Varyings o = CommonLitVertex(input);
                 o.color = input.color * _Color * unity_SpriteColor; o.color.rgb *= lerp(1.0, o.color.a, _Premul);
-                o.worldXY = TransformObjectToWorld(input.positionOS).xy;
+                o.worldXY = OchreStreetXY(TransformObjectToWorld(input.positionOS));
                 return o;
             }
 
@@ -238,10 +239,14 @@ Shader "Ochrebound/GiantLit"
                     uv.x += (dep - 0.5) * _Relief * _ReliefShift * (1.0 - _VideoMix);
                 }
                 // motion-vector blending between this key and the next
-                float2 f = (SAMPLE_TEXTURE2D(_FlowTex, sampler_FlowTex, uv).rg * 2.0 - 1.0) * _FlowScale.xy;
-                half4 ka = SAMPLE_TEXTURE2D(_MainTex, sampler_MainTex, uv - f * _Blend);
-                half4 kb = SAMPLE_TEXTURE2D(_NextTex, sampler_NextTex, uv + f * (1.0 - _Blend));
-                half4 tex = _Blend > 0.0 ? lerp(ka, kb, (half)_Blend) : ka;
+                half4 tex = 0;
+                [branch] if (_VideoMix < 1.0)                            // the same for the whole giant: at 1 the clip is all there is
+                {
+                    float2 f = (SAMPLE_TEXTURE2D(_FlowTex, sampler_FlowTex, uv).rg * 2.0 - 1.0) * _FlowScale.xy;
+                    half4 ka = SAMPLE_TEXTURE2D(_MainTex, sampler_MainTex, uv - f * _Blend);
+                    half4 kb = SAMPLE_TEXTURE2D(_NextTex, sampler_NextTex, uv + f * (1.0 - _Blend));
+                    tex = _Blend > 0.0 ? lerp(ka, kb, (half)_Blend) : ka;
+                }
                 // the clip's own frame (owner, 24-25 Nov: the original video's motion and quality, nothing in between):
                 // a packed video frame, straight colour on top, sRGB-encoded coverage below; the GPU decodes both to
                 // linear, so colour x coverage is exactly the rest drawing's premultiplied convention
@@ -315,12 +320,14 @@ Shader "Ochrebound/GiantLit"
                 }
                 if (_Premul > 0.5) tex.rgb *= acov / max(a0, 1e-3);
                 tex.a = acov;
+                const half edgeHere = fwidth(acov);                      // for the wash's edge below: taken here, before anything is let go
+                if (acov <= 0.0) discard;                                // the empty part of the frame round him
                 const half4 mainc = input.color * tex;
                 const half4 mask = SAMPLE_TEXTURE2D(_MaskTex, sampler_MaskTex, uv);
                 const half3 normalTS = UnpackNormal(SAMPLE_TEXTURE2D(_NormalMap, sampler_NormalMap, uv));
                 SurfaceData2D surfaceData; InputData2D inputData;
                 InitializeSurfaceData(mainc.rgb, mainc.a, mask, normalTS, surfaceData);
-                InitializeInputData(uv, input.lightingUV, inputData);
+                InitializeInputData(uv, OchreLightUV(input.lightingUV, input.positionCS), inputData);
                 half4 lit = CombinedShapeLightShared(surfaceData, inputData);
                 if (_Premul > 0.5) lit.rgb /= max(lit.a, 1e-3);          // grade the colour, not colour x coverage
                 half3 c = ToDisplay(lit.rgb);
@@ -366,7 +373,7 @@ Shader "Ochrebound/GiantLit"
                     // the ring (four coverage reads, eight texture reads) runs only within about a pixel of the
                     // silhouette, where the coverage changes between neighbouring pixels: the giants fill much of the frame
                     // and their solid interiors need none of it. Off on Eco (the relief's tier scale)
-                    half edgeHere = fwidth(acov);                       // taken in uniform control flow, before the branch
+                    // (edgeHere: how fast the coverage changes, taken above in uniform control flow, before the branch)
                     if (_OchreReliefScale > 0.0 && acov > 0.88 && edgeHere > 0.004)
                     {
                         float2 t = 2.2 * float2(max(_VideoTexel.x, 1.0 / 2048.0), 2.0 * max(_VideoTexel.y, 1.0 / 4096.0));

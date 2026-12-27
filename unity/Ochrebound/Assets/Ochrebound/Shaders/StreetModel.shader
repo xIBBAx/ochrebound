@@ -73,6 +73,7 @@ Shader "Ochrebound/StreetModel"
             CBUFFER_END
             float4 _OchreSunDir;
             half4 _OchreSunColor;
+            #include "Assets/Ochrebound/Shaders/OchreOrbit.hlsl"
             #include "Assets/Ochrebound/Shaders/NightVision.hlsl"   // _OchreNight and the moonlit eye (0 by day: exact identity)
             float4 _OchreHearth0, _OchreHearth1, _OchreHearth2;
             half4 _OchreHearthCol0, _OchreHearthCol1, _OchreHearthCol2;
@@ -81,7 +82,7 @@ Shader "Ochrebound/StreetModel"
             {
                 Varyings o = (Varyings)0;
                 o.positionWS = TransformObjectToWorld(input.positionOS);
-                o.positionCS = TransformWorldToHClip(o.positionWS);
+                o.positionCS = TransformWorldToHClip(o.positionWS); o.positionCS.z += OchreModelDepth(o.positionWS.z);
                 o.uv = TRANSFORM_TEX(input.uv, _MainTex);
                 o.lightingUV = half2(ComputeScreenPos(o.positionCS / o.positionCS.w).xy);
                 o.normalWS = TransformObjectToWorldNormal(input.normalOS);
@@ -122,7 +123,7 @@ Shader "Ochrebound/StreetModel"
                 SurfaceData2D surfaceData;
                 InputData2D inputData;
                 InitializeSurfaceData(albedo, 1.0, half4(1, 0, 0, 1), half3(0, 0, 1), surfaceData);
-                InitializeInputData(i.uv, i.lightingUV, inputData);
+                InitializeInputData(i.uv, OchreLightUV(i.lightingUV, i.positionCS), inputData);
                 half3 c = ToDisplay(CombinedShapeLightShared(surfaceData, inputData).rgb);
 
                 float3 n = normalize(i.normalWS) * (front ? 1.0 : -1.0);
@@ -144,7 +145,7 @@ Shader "Ochrebound/StreetModel"
                     c += _Spec * (1.0 - 0.55 * _OchreNight) * pow(saturate(dot(r, L)), _Gloss) * (0.55 + 0.45 * sun) * smoothstep(0.0, 0.3, wrap);
                 }
                 // under the moon the 3D vessels and potted plants take the same scotopic eye as the painted plates (exact identity by day)
-                c = OchreNightVision(c, i.lightingUV);
+                c = OchreNightVision(c, OchreLightUV(i.lightingUV, i.positionCS));
                 // ink where the surface turns away from the eye (the camera looks along +z)
                 half rim = 1.0 - saturate(abs(n.z));
                 half ink = smoothstep(0.62, 0.97, rim) * _Ink;
