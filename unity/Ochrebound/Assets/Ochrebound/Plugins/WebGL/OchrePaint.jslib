@@ -71,10 +71,25 @@ mergeInto(LibraryManager.library, {
     // the texture they are drawn into is made for that many.
     rows: function (p) { return Math.min(p.h + 3 >> 2, Math.max(1, Math.floor(this.PIECE / ((p.w + 3 >> 2) * 16)))); },
 
+    // A whole file, over a line that may stall or break off: after three quarters of a minute without a byte, or when the line breaks, it is asked for again,
+    // each time a little later, seven times in all. An answer that says it is not there is believed at once.
+    get: function (url) {
+      return new Promise(function (done, fail) {
+        var tries = 0;
+        (function ask() {
+          var stop = new AbortController(), late = 0, wake = function () { clearTimeout(late); late = setTimeout(function () { stop.abort(new Error('nothing came for 45 s')); }, 45000); }; wake();
+          fetch(url, { priority: 'low', signal: stop.signal, cache: tries ? 'reload' : 'default' }).then(function (r) {
+            if (!r.ok) { var e = new Error('answer ' + r.status); e.final = r.status < 500 && r.status !== 408 && r.status !== 429; throw e; }
+            var whole = r.headers.get('content-encoding') ? 0 : +r.headers.get('content-length');
+            return new Response(r.body.pipeThrough(new TransformStream({ transform: function (x, to) { wake(); to.enqueue(x); } }))).arrayBuffer().then(function (b) { if (whole && b.byteLength !== whole) throw new Error(b.byteLength + ' of ' + whole + ' bytes'); return b; });
+          }).then(function (b) { clearTimeout(late); done(b); }, function (e) { clearTimeout(late); if (e && e.final || ++tries > 6) fail(e); else setTimeout(ask, Math.min(30000, 1000 << tries)); });
+        })();
+      });
+    },
     // from the network to a list of things to do
     open: function (url) {
       var j = { url: url, state: 0, todo: null, at: 0, wait: [], tex: null, id: 0, id2: 0, own: [], w: 0, h: 0, sizes: 0 }, me = this; this.jobs.push(j);
-      fetch(url, { priority: 'low' }).then(function (r) { if (!r.ok) throw new Error('answer ' + r.status); return r.arrayBuffer(); }).then(function (b) {
+      this.get(url).then(function (b) {
         var v = new DataView(b), n = b.byteLength > 8 && v.getUint32(0, true) === 0x544e504f ? v.getUint32(4, true) : 0; if (!n) throw new Error('not a paint file');
         j.head = JSON.parse(new TextDecoder().decode(new Uint8Array(b, 8, n))); j.data = b; j.from = 8 + n; me.plan(j);
       }).catch(function (e) { me.fail(j, e); });
@@ -190,11 +205,12 @@ mergeInto(LibraryManager.library, {
   OchrePaintDrop: function (name) { OchrePaint.drop(name); },
 
   // A file of shapes (Runtime/Game/Menu/World/MenuStreet.cs): the browser fetches and unpacks it, it is kept out here, and the game takes a piece at a time.
+  $OchreBytes__deps: ['$OchrePaint'],
   $OchreBytes: {
     jobs: [],
     open: function (url) {
       var j = { state: 0, data: null }; this.jobs.push(j);
-      fetch(url, { priority: 'low' }).then(function (r) { if (!r.ok) throw new Error('answer ' + r.status); return r.arrayBuffer(); }).then(function (b) {
+      OchrePaint.get(url).then(function (b) {
         var u = new Uint8Array(b); return u[0] === 31 && u[1] === 139 ? new Response(new Blob([u]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer() : b;      // (a host that unpacked it on the way has done it already)
       }).then(function (b) { if (j.state === 0) { j.data = new Uint8Array(b); j.state = 1; } }).catch(function (e) { j.state = -1; console.warn('Ochrebound: ' + url.split('?')[0].split('/').pop() + ' did not arrive (' + (e && e.message || e) + ')'); });
       return this.jobs.length;

@@ -98,7 +98,7 @@ namespace Ochrebound.EditorTools
             using (var r = new BinaryReader(File.OpenRead(Path.Combine(dir, "hung.bin")))) foreach (var name in new[] { "hung", "lantern" })      // the bracket and the awning next door, then the lantern about its own middle (tools/hung.py)
             {
                 int nv = r.ReadInt32(), ni = r.ReadInt32(); Vector3[] Three() { var a = new Vector3[nv]; for (int i = 0; i < nv; i++) a[i] = new Vector3(r.ReadSingle(), r.ReadSingle(), r.ReadSingle()); return a; }
-                var v = Three(); var q = Three(); var t = new int[ni]; for (int i = 0; i < ni; i++) t[i] = r.ReadInt32(); Save(name, v, q, t);
+                var v = Three(); var q = Three(); var own = Three(); var t = new int[ni]; for (int i = 0; i < ni; i++) t[i] = r.ReadInt32(); Save(name, v, q, t, own);
             }
             using (var r = new BinaryReader(File.OpenRead(Path.Combine(dir, "fringe.bin")))) foreach (var name in new[] { "fringe", "fringe_beyond" })      // tiles and ivy past the walls' edges (tools/fringe.py)
             {

@@ -95,7 +95,7 @@ Shader "Ochrebound/WorldLit"
                 float4 worldXY : TEXCOORD6;     // xy: world; zw: the fragment's place on its own parallax plane
             #if defined(OCHRE_STAND)
                 half4 local : TEXCOORD4;        // the paint round about it (linear), and the shade it stands in
-                float2 stood : TEXCOORD5;       // where it stands now (world xy): the street's shadows are asked for there (OchreStreetShade.hlsl)
+                float3 stood : TEXCOORD5;       // where it stands now: the street's shadows are asked for there (OchreStreetShade.hlsl), and the morning's mist (MenuMist.hlsl)
             #endif
             };
 
@@ -270,6 +270,7 @@ Shader "Ochrebound/WorldLit"
             // _OchreCloudTex is a soft tileable noise (two octaves sampled here make the dapple)
             float4 _OchreCloud;
             TEXTURE2D(_OchreCloudTex); SAMPLER(sampler_OchreCloudTex);
+            #include "Assets/Ochrebound/Shaders/MenuMist.hlsl"
 
             float2 Hash22(float2 p)
             {
@@ -395,7 +396,18 @@ Shader "Ochrebound/WorldLit"
                 half3 paint = FacadeReliefPaint(rel); half paintMix = FacadeReliefPaintMix(rel);
                 OchreBelow(uv, paint, paintMix, input.worldXY.y, _ParallaxF.x, uvPerM, tUVdx, tUVdy);
             #else
-                OchreRelief rel = (OchreRelief)0; const float2 uv = uv0; const half3 paint = 0.0; const half paintMix = 0.0;      // its doors and ovens are deep as they stand
+                // The air over the forge's and the oven's fire shakes here too. On the sheet of made paint, where each thing has another beside it, by no more than the rim round each (two of its pixels)
+                if (_OchreHeatScale > 0.01)
+                {
+                    float2 q0 = (input.worldXY.xy - _OchreHeat0.xy) / max(_OchreHeat0.zw, 0.01), q1 = (input.worldXY.xy - _OchreHeat1.xy) / max(_OchreHeat1.zw, 0.01);
+                    float m0 = _OchreHeat0.z > 0.01 ? saturate(1.0 - dot(q0, q0)) : 0.0, m1 = _OchreHeat1.z > 0.01 ? saturate(1.0 - dot(q1, q1)) : 0.0, hm = max(m0 * m0, m1 * m1) * _OchreHeatScale * _OchreStand.x;
+                    [branch] if (hm > 0.005)
+                    {
+                        uint wide, high; _MainTex.GetDimensions(wide, high);
+                        warp = HeatOffset(input.worldXY.xy * float2(0.18, 0.22), _OchreCloud.w * 1.15) * (_StandUv.x > 0.0 ? float2(0.0019, 0.0019) : 2.6 / float2(wide, high)) * hm;
+                    }
+                }
+                OchreRelief rel = (OchreRelief)0; const float2 uv = uv0 + warp; const half3 paint = 0.0; const half paintMix = 0.0;      // its doors and ovens are deep as they stand
             #endif
                 float2 nightUv, nightScale; half nightInner;
                 const half nightW = NightCutLocate(uv, nightUv, nightScale, nightInner);
@@ -531,9 +543,11 @@ Shader "Ochrebound/WorldLit"
             #if defined(OCHRE_STAND)
                 c *= input.local.a;
                 aOut *= there; clip(aOut - 0.02);
-                const half3 lin = ToLinear(c) * OchreStreetShade(input.stood);  // the street's shadows and the fig's leaf light, where it stands now
+                [branch] if (_MenuMist.x > 0.0) c = lerp(c, _MenuMistColor.rgb, MENU_MIST(input.stood));
+                const half3 lin = ToLinear(c) * OchreStreetShade(input.stood.xy);  // the street's shadows and the fig's leaf light, where it stands now
             #else
                 aOut *= OchreSpare(uv0, _ParallaxF.x);
+                [branch] if (_MenuMist.x > 0.0 && _ParallaxF.x < 0.01) c = lerp(c, _MenuMistColor.rgb, MENU_MIST(float3(input.worldXY.xy, 0.0)));      // the quay's own wall, while the title page is turned
                 const half3 lin = ToLinear(c);
             #endif
                 return half4(lin * (_Premul > 0.5 ? aOut : 1.0), aOut);

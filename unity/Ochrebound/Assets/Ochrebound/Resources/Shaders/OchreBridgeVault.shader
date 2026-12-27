@@ -4,6 +4,7 @@
 // as _OchreOrbitEye.w says (from the thin bridge the street camera knows to the whole street, over the first of a turn). The
 // stone is the plate's own at the arris, laid in level courses that run in with the depth, one size of stone for all of them.
 // They stand on the lane's own paving, which goes on under them and out at the far end.
+// The sun on the channel in the lane throws a net of light up into them, and in the first hour the morning's mist lies in them as well.
 // Lit by the street's own 2D lights. Drawn behind the plates, in front of the canyon, and only while the view is turned.
 Shader "Hidden/Ochrebound/BridgeVault"
 {
@@ -74,10 +75,29 @@ Shader "Hidden/Ochrebound/BridgeVault"
             #include_with_pragmas "Packages/com.unity.render-pipelines.universal/Shaders/2D/Include/ShapeLightShared.hlsl"
             #include "Packages/com.unity.render-pipelines.universal/Shaders/2D/Include/CombinedShapeLightShared.hlsl"
             #include "Assets/Ochrebound/Shaders/OchreOrbit.hlsl"
+            #include "Packages/com.unity.render-pipelines.core/ShaderLibrary/Color.hlsl"
+            TEXTURE2D(_OchreCloudTex); SAMPLER(sampler_OchreCloudTex); float4 _MenuClock; half4 _MenuSun;      // MenuAir.hlsl, MenuLight.hlsl
+            #include "Assets/Ochrebound/Shaders/MenuMist.hlsl"
             struct Vary { float4 pos : SV_POSITION; float3 at : TEXCOORD0; float3 n2 : TEXCOORD1; float2 along : TEXCOORD2; nointerpolation float2 own : TEXCOORD3; };
             static const float Course = 1.90;                                   // metres of wall in the sheet: eight courses, as tall as the painted stones beside them
 
             Vary Vert(Attr v) { Vary o; o.at = Laid(v.pos, v.normal); o.pos = VaultClip(o.at); o.n2 = v.normal; o.along = v.along; o.own = v.own; return o; }
+
+            half3 Misty(half3 c, float3 p) { [branch] if (_MenuMist.x > 0.0) c = SRGBToLinear(lerp(LinearToSRGB(saturate(c)), _MenuMistColor.rgb, MENU_MIST(TransformObjectToWorld(p)))); return c; }
+
+            // What the water in the lane throws back of the sun: a net of light on all that looks down, brightest by the mouth. Two soft patterns go over each
+            // other in different directions, and it shines where they are alike. foot: a pixel's size there (m); far off only its mean is left.
+            half Play(float3 at, float2 n2, float foot)
+            {
+                half up = (half)(saturate(0.35 - 1.0 * n2.y) * smoothstep(1.9, 0.0, at.z)) * _MenuSun.a;
+                [branch] if (up > 0.004)
+                {
+                    const float t = _MenuClock.x; float2 g = float2(at.x + 0.8 * at.y, 0.8 * at.z) / 1.7; float lod = max(0.0, log2(foot * 256.0 / 1.7));
+                    half a = SAMPLE_TEXTURE2D_LOD(_OchreCloudTex, sampler_OchreCloudTex, g + float2(frac(t * 9.0), frac(t * 4.0)), lod).r, b = SAMPLE_TEXTURE2D_LOD(_OchreCloudTex, sampler_OchreCloudTex, g * 1.19 + float2(0.31 - frac(t * 7.0), 0.17 + frac(t * 5.0)), lod).r;
+                    half net = saturate(1.0 - abs(a - b) * 4.6); up *= lerp(net * net * net, 0.27, (half)saturate(foot / 0.035));
+                }
+                return up;
+            }
 
             // The floor: its own stretch of the lane's stones for every passage, no two alike side by side. The least light lies in the middle
             // and along the foot of the walls, the most where it runs out under the open sky on the other side.
@@ -92,7 +112,7 @@ Shader "Hidden/Ochrebound/BridgeVault"
                 SurfaceData2D sd; InputData2D id;
                 InitializeSurfaceData(stone, 1.0, half4(0, 0, 0, 1), half3(0, 0, 1), sd);
                 InitializeInputData(float2(i.at.x, 0.06), OchreLightUV(0, i.pos), id);
-                return half4(CombinedShapeLightShared(sd, id).rgb, shown);
+                return half4(Misty(CombinedShapeLightShared(sd, id).rgb, i.at), shown);
             }
 
             half4 Frag(Vary i) : SV_Target
@@ -113,11 +133,12 @@ Shader "Hidden/Ochrebound/BridgeVault"
                 face.place = (half)saturate((q.y - _BandRect.y) / max(_BandRect.w, 0.01)); face.sunFront = 0.0; face.worldPos = q; face.seed = OchreHash12(float2(i.along.y, n2.x > 0.0 ? 1.0 : 0.0)); face.groundLevel = 0.0;
                 stone = OchreRevealedFace(face);
                 stone *= lerp(1.0, lerp(1.0, 0.74, smoothstep(0.0, 1.3, into)) + 0.18 * smoothstep(1.6, 0.0, T - into), in_);      // least light in the middle of the passage
+                { half play = Play(i.at, n2, max(foot.x, foot.y)) * in_; stone = stone * (1.0 + 0.70 * play) + half3(0.075, 0.062, 0.040) * play; }
                 half4 mask = half4(saturate(dot(n2, OchreSafeNormalize(_OchreSunDir.xy, float2(0.0, 1.0)))) * (1.0 - smoothstep(0.04, 0.65, into)) * 0.55, 0, 0, 1);
                 SurfaceData2D sd; InputData2D id;
                 InitializeSurfaceData(stone, 1.0, mask, half3(0, 0, 1), sd);
                 InitializeInputData(q, OchreLightUV(0, i.pos), id);
-                return half4(CombinedShapeLightShared(sd, id).rgb, scrap);
+                return half4(Misty(CombinedShapeLightShared(sd, id).rgb, i.at), scrap);
             }
             ENDHLSL
         }

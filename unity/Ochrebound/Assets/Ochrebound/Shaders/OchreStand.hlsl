@@ -6,6 +6,7 @@
 #ifndef OCHRE_STANDING_STREET
 #define OCHRE_STANDING_STREET
 #include "Assets/Ochrebound/Shaders/MenuGust.hlsl"
+#include "Assets/Ochrebound/Shaders/MenuMist.hlsl"
 float4 _MenuWind, _MenuAir;                 // the rig's one clock (MenuAir.hlsl)
 float4 _OchrePainted;                       // the place the Sound page's painting was made from (xy), one over its distance to the street (z), and how near the eye is to it, 0..1 (w)
 
@@ -16,7 +17,7 @@ float4 _OchrePainted;                       // the place the Sound page's painti
 float OchreInThatPicture(float2 rest) { return smoothstep(3.0, 4.4, rest.y) * (1.0 - smoothstep(5.6, 8.4, rest.x)); }
 float2 OchreOnItsRay(float2 rest) { return OchreInThatPicture(rest) * float2(_OchrePainted.w, _OchreStand.w); }
 
-struct OchreStood { float4 clip; float2 rest, here; half there, shade; };      // here: where it stands now (world xy)
+struct OchreStood { float4 clip; float2 rest; float3 here; half there, shade; };      // here: where it stands now
 
 // at: the rest and, in z, the depth; how: dx, dy (m), stir (m), phase, all over eight; kind: 0 paint that goes as the street stands up, 1/255 what
 // comes in its place, else twice the shade it stands in
@@ -28,7 +29,7 @@ OchreStood OchreStandUp(float3 at, float4 how, half kind)
     o.there = goes ? 1.0 - left : comes ? left : 1.0;
     o.shade = goes || comes ? 1.0 : lerp(1.0, 2.0 * kind, w * (1.0 - ray));
     const float3 stir = MenuBlown(at, how.z * w, how.w, _MenuWind, _MenuAir.x);
-    const float3 p = float3(at.xy + lerp(w * how.xy, (at.xy - _OchrePainted.xy) * (w * at.z * _OchrePainted.z), ray), w * at.z); o.here = p.xy;
+    const float3 p = float3(at.xy + lerp(w * how.xy, (at.xy - _OchrePainted.xy) * (w * at.z * _OchrePainted.z), ray), w * at.z); o.here = p;
     o.clip = TransformWorldToHClip(p + stir);
     // At the very start of a turn all of it lies within a finger's breadth, too close for the depth buffer to tell apart. So the depth is that of
     // a street already a quarter up: the point pushed on along the eye's own ray, by one factor for all that stands equally deep, so a face

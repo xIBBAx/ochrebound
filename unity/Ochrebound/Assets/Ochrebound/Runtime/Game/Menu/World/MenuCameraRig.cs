@@ -73,7 +73,7 @@ namespace Ochrebound.Game.Menu.World
         static readonly int[] EyeIds = { Shader.PropertyToID("_MenuEye0"), Shader.PropertyToID("_MenuEye1"), Shader.PropertyToID("_MenuEye2"), Shader.PropertyToID("_MenuEye3") };
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-        static void ResetStatics() { Instance = null; Wanted = MenuView.Wander; Shader.SetGlobalVector(OrbitId, Vector4.zero); }
+        static void ResetStatics() { Instance = null; Wanted = MenuView.Wander; Shader.SetGlobalVector(OrbitId, Vector4.zero); Shader.SetGlobalVector(MistId, Vector4.zero); }
 
         /// <summary>The rig of the open street (made on first asking).</summary>
         public static MenuCameraRig Ensure()
@@ -98,7 +98,7 @@ namespace Ochrebound.Game.Menu.World
             leaves = new Material(asset.Card) { hideFlags = HideFlags.DontSave }; leaves.SetFloat(LaidId, 0f); leaves.SetFloat(WriteId, 0f);
             east = Part("The street's end", asset.East, eastWalls, ExtOrder); tree = Part("The oak", asset.Tree, leaves, TreeOrder);
             live = new Material(asset.Live) { hideFlags = HideFlags.DontSave }; birds = Part("Birds", asset.Birds, live, BirdOrder); fall = Part("Leaves, dust and drops", asset.Fall, live, FallOrder); cloth = Part("Pennants", asset.Cloth, live, FallOrder);
-            cut = new Material(asset.Card) { hideFlags = HideFlags.DontSave }; cut.SetFloat(LaidId, 1f); cut.SetFloat(WriteId, 0f); cut.SetTexture("_Paint", asset.HungPaint); lamp = new Material(cut) { hideFlags = HideFlags.DontSave }; lamp.SetFloat("_Lamp", 1f);
+            cut = new Material(asset.Card) { hideFlags = HideFlags.DontSave }; cut.SetFloat(LaidId, 1f); cut.SetFloat(WriteId, 0f); cut.SetTexture("_Paint", asset.HungPaint); lamp = new Material(cut) { hideFlags = HideFlags.DontSave }; lamp.SetFloat("_Lamp", 1f); cut.SetFloat("_Cloth", 1f);
             hung = Part("The awning next door", asset.Hung, cut, NearOrder + 1); lantern = Part("The lantern next door", asset.Lantern, lamp, NearOrder + 2);
             pieces = new Material(cut) { hideFlags = HideFlags.DontSave }; pieces.SetFloat(LaidId, 2f); pieces.SetTexture("_Paint", asset.FringePaint);
             fringe = Part("Tiles and ivy past the walls", asset.Fringe, pieces, NearOrder + 1); fringeBeyond = Part("Tiles and ivy past the houses beyond", asset.FringeBeyond, pieces, ExtOrder + 1);
@@ -225,7 +225,7 @@ namespace Ochrebound.Game.Menu.World
         void Awake() { if (Instance != null && Instance != this) { Destroy(gameObject); return; } Instance = this; RenderPipelineManager.beginContextRendering += Drawing; RenderPipelineManager.endContextRendering += Drawn; }
         void OnDestroy()
         {
-            RenderPipelineManager.beginContextRendering -= Drawing; RenderPipelineManager.endContextRendering -= Drawn; PutBack(); stand.Dispose(); end.Dispose(); covers.Dispose(); cuts.Dispose(); Shader.SetGlobalVector(OrbitId, Vector4.zero); paint?.Dispose(); if (last != null) RenderTexture.ReleaseTemporary(last);
+            RenderPipelineManager.beginContextRendering -= Drawing; RenderPipelineManager.endContextRendering -= Drawn; PutBack(); stand.Dispose(); end.Dispose(); covers.Dispose(); cuts.Dispose(); Shader.SetGlobalVector(OrbitId, Vector4.zero); Shader.SetGlobalVector(MistId, Vector4.zero); paint?.Dispose(); if (last != null) RenderTexture.ReleaseTemporary(last);
             if (shell != null) Destroy(shell); if (stone != null) Destroy(stone); if (lane != null) Destroy(lane); if (flowing != null) Destroy(flowing); if (distant != null) Destroy(distant); if (sailing != null) Destroy(sailing); if (fixedShell != null) Destroy(fixedShell); if (raisedBeyond != null) Destroy(raisedBeyond); if (raisedBeyondLeaves != null) Destroy(raisedBeyondLeaves); if (raisedNear != null) Destroy(raisedNear); if (raisedNearLeaves != null) Destroy(raisedNearLeaves); if (raisedLegs != null) Destroy(raisedLegs); if (raisedLegsLeaves != null) Destroy(raisedLegsLeaves); if (eastWalls != null) Destroy(eastWalls); if (leaves != null) Destroy(leaves); if (live != null) Destroy(live); if (thrown != null) Destroy(thrown); if (cut != null) Destroy(cut); if (lamp != null) Destroy(lamp); if (pieces != null) Destroy(pieces); if (sheet != null) Destroy(sheet); if (sheetTurned != null) Destroy(sheetTurned); if (ironMesh != null) Destroy(ironMesh);
             if (Instance == this) Instance = null;
         }
@@ -333,7 +333,7 @@ namespace Ochrebound.Game.Menu.World
                 turned = true; Show(true); pointer = pointerSpeed = Vector2.zero; System.Array.Clear(fit, 0, Views);
                 Leave();
             }
-            Aim(dt); Air(dt); Turn(); PresshouseUIChoreographer.Publish(this);
+            Aim(dt); Air(dt); Turn(dt); PresshouseUIChoreographer.Publish(this);
         }
 
         /// <summary>The clock of everything that moves out there: one round is four minutes, and every wave, wing and drop goes a whole
@@ -368,7 +368,7 @@ namespace Ochrebound.Game.Menu.World
 
         void Home()
         {
-            turned = false; Wash(0f); stand.Home(); end.Stand(false, null, null); Below(false); SkyDrift.Ends = 0f; Show(false); Shader.SetGlobalVector(OrbitId, Vector4.zero);
+            turned = false; Wash(0f); stand.Home(); end.Stand(false, null, null); Below(false); SkyDrift.Ends = 0f; Show(false); Shader.SetGlobalVector(OrbitId, Vector4.zero); Shader.SetGlobalVector(MistId, Vector4.zero);
             foreach (var r in stoodDown) Rendering.RenderHolds.Set(this, r, false);
             foreach (var (r, own) in sheets) if (r != null) r.sharedMaterial = own;
             foreach (var (r, _) in secondTitan) Rendering.RenderHolds.Set(this, r, false);
@@ -463,7 +463,7 @@ namespace Ochrebound.Game.Menu.World
             float d = at - to, k = Mathf.Exp(-rate * dt), c = speed + rate * d; at = to + (d + c * dt) * k; speed = (speed - rate * c * dt) * k;
         }
 
-        void Turn()
+        void Turn(float dt)
         {
             float D = world.Distance;
             camPos = camT.position; camRot = camT.rotation; camSize = cam.orthographicSize; camNear = cam.nearClipPlane; camFar = cam.farClipPlane; camOrtho = cam.orthographic; camClear = cam.backgroundColor;
@@ -506,8 +506,20 @@ namespace Ochrebound.Game.Menu.World
             float clear = Mathf.Max(Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(1.15f, 0.45f, Mathf.Abs(eye.x - Along - world.Hub.x))), Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0.25f, 0.55f, away)));
             if (indoors) clear = 1f;
             Shader.SetGlobalVector(InId, new Vector4(let, let * clear, Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0f, 0.02f, away)), indoors ? 1f : 0f));
-            Lamps(light);
+            Lamps(light); Mist(light, dt, away);
             Shader.SetGlobalVector(FrameId, new Vector4(camPos.x, camPos.y, camSize * cam.aspect, camSize)); Shader.SetGlobalVector(Frame2Id, new Vector4(SkyTop, 0f, 0f, 0f));
+        }
+
+        /// Early in the morning mist lies in the lane (MenuMist.hlsl). It thins out over some seconds when the hour is changed. The street one walks knows of
+        /// none, so it comes with the turn and is gone before the way back is.
+        static readonly int MistId = Shader.PropertyToID("_MenuMist"), MistColorId = Shader.PropertyToID("_MenuMistColor"); float mist;
+        const float MistThick = 0.22f, MistHigh = 0.55f;      // how much of what stands in it a metre of it takes away where it lies (one over m), and how high it stands (m)
+        void Mist(SceneLighting light, float dt, float away)
+        {
+            float want = light != null && light.CurrentHour == Ochrebound.Core.Settings.GameSettings.SunMorning ? 1f : 0f; mist = away < 0.02f || dt <= 0f ? want : Mathf.MoveTowards(mist, want, dt / 4f);
+            float gone = (float)((rounds + clock / Round) * 0.5 % 1.0);      // half its own pattern's length in a round: 17 cm a second
+            Shader.SetGlobalVector(MistId, new Vector4(MistThick * Mathf.SmoothStep(0f, 1f, mist) * Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0.05f, 0.60f, away)), MistHigh, gone, 0f));
+            Color c = light != null ? light.HazeColor : Color.white; Shader.SetGlobalVector(MistColorId, new Vector4(c.r, c.g, c.b, 1f));
         }
 
         /// <summary>The middle of the ball on the terrace's gate pier (m above the lane's own zero).</summary>
@@ -573,7 +585,7 @@ namespace Ochrebound.Game.Menu.World
             if (!FindStreet()) return;
             bool was = turned; if (!was) { turned = true; Show(true); Leave(); }
             var target = cam.targetTexture; cam.targetTexture = into; float aspect = cam.aspect; cam.aspect = into.width / (float)into.height;
-            Aim(0f); Air(0f); Turn(); cam.Render(); PutBack();
+            Aim(0f); Air(0f); Turn(0f); cam.Render(); PutBack();
             cam.targetTexture = target; cam.ResetAspect(); if (!was) Home();
         }
 

@@ -192,10 +192,10 @@ Shader "Ochrebound/Menu Shell"
             #define RUNNING(k, q, uv, gx, gy, tex, eye) \
                     [branch] if (m.g * tremble.z > 0.01) s.rgb = SAMPLE_TEXTURE2D_GRAD(tex, sampler_View0, st + tremble.xy * m.g, gx * SHARP, gy * SHARP).rgb;
             #endif
-            // What stands before the sky in a painting. The Story painting says it itself (its alpha); the Sound Folio's, which has no giant to let through, says for the clouds
-            // that go by where its hills stand (the water's place in its map: it sees no water).
+            // What stands before the sky in a painting: its alpha says so. The Sound Folio's leaves its hills out, and tells the clouds that go by where they stand
+            // in the water's place in its map (it sees no water).
             #if MENU_CLOUD
-            #define STANDS(k) (k == 2 ? m.g : s.a)
+            #define STANDS(k) (k == 2 ? max(m.g, s.a) : s.a)
             #else
             #define STANDS(k) s.a
             #endif
@@ -209,7 +209,7 @@ Shader "Ochrebound/Menu Shell"
                     half4 m = SAMPLE_TEXTURE2D_ARRAY_LOD(_Life, sampler_Life, uv, k, 0); float3 w = _Far > 0.5 ? q + mul((float3x3)eye, drift) : q; \
                     float2 st = w.xy / max(w.z, 1e-3) + MenuStir(m, uv, MenuEast[k]); half4 s = SAMPLE_TEXTURE2D_GRAD(tex, sampler_View0, st, gx * SHARP, gy * SHARP); \
                     RUNNING(k, q, uv, gx, gy, tex, eye) \
-                    s.rgb *= (1.0 + m.a * _MenuAir.z) * MenuShine(m, uv); glow = lerp(glow, m.a, a); c = lerp(c, s.rgb, _Far > 0.5 ? a : a * s.a); before = lerp(before, STANDS(k), a); \
+                    s.rgb *= (1.0 + m.a * _MenuAir.z) * MenuShine(m, uv); glow = lerp(glow, m.a, a); c = lerp(c, s.rgb, _Far > 0.5 ? a : a * s.a); before = lerp(before, STANDS(k), a); leaf = lerp(leaf, k == 2 ? s.a : 0.0, a); \
                 }
 
             // The giant, from his own painting: he breathes, his lids come down over his eyes, and behind them his eyes turn.
@@ -259,7 +259,7 @@ Shader "Ochrebound/Menu Shell"
                     tremble = float3(float2(r_.x * 0.5625, r_.y) * (0.0135 * (0.12 + 0.88 * _MenuAir.w * smoothstep(0.15, 0.75, paw))), 1.0);
                 }
             #endif
-                half4 giant = 0; half before = 1.0, bank = 0.0, glow = 0.0; float3 drift = 0;
+                half4 giant = 0; half before = 1.0, bank = 0.0, glow = 0.0, leaf = 0.0; float3 drift = 0;
                 if (_Far > 0.5)
                 {
                     float far = length(i.p); drift = MenuDrift(i.p / far, SAMPLE_TEXTURECUBE_LOD(_Drift, sampler_Drift, i.p, 0).r) * far;
@@ -300,7 +300,7 @@ Shader "Ochrebound/Menu Shell"
             #endif
                 // He stands before every sky, painted or not, and behind whatever the painting has in front of him. Between the leaves of a
                 // crown that hangs before him there is no paint at all: there he is himself.
-                if (_Far > 0.5) { half him = giant.a * (1.0 - before); c = lerp(c, giant.rgb, him); land = max(land, him); } else alpha *= before;
+                if (_Far > 0.5) { half him = giant.a * (1.0 - before); c = lerp(c, giant.rgb, him); land = max(land, max(him, leaf)); MenuCloseHere = leaf; } else alpha *= before;
                 half3 star = 0.0; [branch] if (_Far > 0.5 && _OchreNight > 0.0) star = MenuStars(i.p);
                 [branch] if (_Far > 0.5) return half4(MenuLit(c, i.p, 1.0, glow, land, star, 0.0, 1.0, 0.0, 0.0), alpha);
                 // The room is all that belongs to the loggia, sills and all. The lit wall and the lantern next door share one place in the map: inside it is

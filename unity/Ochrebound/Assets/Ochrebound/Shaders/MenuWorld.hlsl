@@ -5,12 +5,14 @@
 #include "Assets/Ochrebound/Shaders/NightAir.hlsl"
 #include "Assets/Ochrebound/Shaders/MenuAir.hlsl"
 #include "Assets/Ochrebound/Shaders/MenuLight.hlsl"
+#include "Assets/Ochrebound/Shaders/MenuMist.hlsl"
 half _MenuHere;                         // 1 while the room stands where it was painted, 0 anywhere else along the street
 float4 _MenuFrame;                      // the street's own frame, in its metres: middle, half size
 float4 _MenuFrame2;                     // x how far above the eye the street's own sky ends (its metres)
 half4 _MenuIn;                          // how far what stands inside that frame is let in: x the lane, y the masonry, z along its edge; w: 1 on the ways off the film in the children's room
 half4 _OchreHazeColor; half _OchreHazeShift;     // the hour's air (SceneLighting): none in the afternoon all this was painted in
 static half MenuWetHere = 0.0;          // 1 on the channel's water (MenuShell.shader)
+static half MenuCloseHere = 0.0;        // 1 where the far sky's painting has a leaf or a tile of a house close by before it: no mist lies between
 half4 _MenuHour, _MenuHourShade;        // the hour's daylight against the afternoon these were painted in: on what the sun reaches, and in the shade
 
 // Whatever of this world would show inside the street's frame (a corner of a house in a gap between the planes, a pier beside
@@ -45,14 +47,14 @@ half3 MenuLit(half3 c, float3 p, half far, half glow, half land, half3 star, hal
     c *= lerp(_MenuHourShade.rgb, _MenuHour.rgb, sunny);
     [branch] if (far < 0.5 && _MenuSun.a > 0.0) c *= MenuCloud(p) * (1.0 - half3(0.20, 0.17, 0.12) * (leaves * sunny * _MenuSun.a));
     half3 paint = c * (1.0 - saturate(glow * 1.4));
-    half away = far > 0.5 ? 0.42 * land : smoothstep(14.0, 95.0, distance(p, _WorldSpaceCameraPos)) * 0.42;
+    half away = far > 0.5 ? 0.42 * land * (1.0 - MenuCloseHere) : smoothstep(14.0, 95.0, distance(p, _WorldSpaceCameraPos)) * 0.42;
     [branch] if (_OchreNight > 0.0 || _OchreHazeShift > 0.0)
     {
         half3 d = LinearToSRGB(c), was = d;
         d = lerp(d, _OchreHazeColor.rgb, away * _OchreHazeShift * (1.0 - _OchreNight));
         [branch] if (_OchreNight > 0.0)
         {
-            half3 moon = OchreMoonlit(d) * (lerp(0.62, 0.80, far) * lerp(0.50, 1.0, open_)), air = OchreNightAir(_OchreOrbit.y + 1.0, half3(0.10, 0.18, 0.36));
+            half3 moon = OchreMoonlit(d) * (lerp(0.62, 0.80, far * (1.0 - MenuCloseHere)) * lerp(0.50, 1.0, open_)), air = OchreNightAir(_OchreOrbit.y + 1.0, half3(0.10, 0.18, 0.36));
             // The puddles and the channel were painted under a blue sky with white clouds. By night they mirror the night: dark, a dull glint left of the brightest strokes.
             // In the channel the clouds are pink as well, where its stones never are bluer than they are green. Far off a wet lane throws back the pale air low over the land, so there the paint stays.
             half low = min(d.r, min(d.g, d.b)), high = max(d.r, max(d.g, d.b)), wet = 0.0;
@@ -69,6 +71,7 @@ half3 MenuLit(half3 c, float3 p, half far, half glow, half land, half3 star, hal
         }
         c = SRGBToLinear(saturate(d));
     }
+    [branch] if (far < 0.5 && _MenuMist.x > 0.0) c = SRGBToLinear(lerp(LinearToSRGB(c), _MenuMistColor.rgb, MENU_MIST(p)));
     half3 more = paint * warm + air_;
     [branch] if (more.r + more.g + more.b > 0.0005) c = MenuFilm(c, more);
     return c;

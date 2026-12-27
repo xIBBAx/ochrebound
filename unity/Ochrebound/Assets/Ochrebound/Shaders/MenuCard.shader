@@ -2,7 +2,8 @@
 //  _Laid 0: a painted card on the street's own plane, read by its uv.
 //  _Laid 1: real walls with one painting laid on them from the point it was painted from. Each corner carries the place in that
 //           painting it shows (its own, or the same kind of wall further along for what the painter could not see), so paint is
-//           moved but never stretched. What hangs on the house next door (a lantern, its bracket, an awning) is laid the same way. Same light, same night as everything else round the title page (MenuWorld.hlsl).
+//           moved but never stretched. What hangs on the house next door (a lantern, its bracket, an awning) is laid the same way, and the awning's cloth (own: its place in the painting, and in z how
+//           loose it is) breathes with the wind. Same light, same night as everything else round the title page (MenuWorld.hlsl).
 //  _Laid 2: what hangs out past a wall's straight edge (tiles, ivy): small pieces of a painting, packed; each corner has its place in the
 //           sheet, how much it is leaves (z), and its place in the painting (own), so that it stirs with the painting's own wind.
 Shader "Ochrebound/Menu Card"
@@ -12,6 +13,7 @@ Shader "Ochrebound/Menu Card"
         [NoScaleOffset] _Paint("Paint", 2D) = "grey" {}
         _Laid("1 laid on walls from the painter's eye, 2 pieces past a wall's edge", Float) = 0
         [ToggleUI] _Lamp("A lantern: its glass keeps its light at night", Float) = 0
+        [ToggleUI] _Cloth("Hangs next door: its cloth is loose, each corner says how much", Float) = 0
         [ToggleUI] _ZWrite("Depth write", Float) = 0
     }
     SubShader
@@ -38,7 +40,7 @@ Shader "Ochrebound/Menu Card"
             TEXTURE2D(_Paint); SAMPLER(sampler_Paint);
             CBUFFER_START(UnityPerMaterial)
                 float4x4 _Painter;                      // the street's axes to the painting: u w, v w, w
-                half _Laid, _Lamp, _ZWrite;
+                half _Laid, _Lamp, _Cloth, _ZWrite;
                 float4 _Paint_TexelSize;
             CBUFFER_END
 
@@ -49,7 +51,7 @@ Shader "Ochrebound/Menu Card"
             {
                 V o; UNITY_SETUP_INSTANCE_ID(i); UNITY_INITIALIZE_VERTEX_OUTPUT_STEREO(o);
                 o.p = TransformObjectToWorld(i.positionOS); o.positionCS = TransformWorldToHClip(o.p);
-                o.q = _Laid > 0.5 && _Laid < 1.5 ? mul(_Painter, float4(i.paint, 1.0)).xyz : float3(i.paint.xy, 1.0); o.own = float3(i.own.xy, i.paint.z);
+                o.q = _Laid > 0.5 && _Laid < 1.5 ? mul(_Painter, float4(i.paint, 1.0)).xyz : float3(i.paint.xy, 1.0); o.own = float3(i.own.xy, _Laid > 1.5 ? i.paint.z : i.own.z);
                 return o;
             }
 
@@ -57,6 +59,7 @@ Shader "Ochrebound/Menu Card"
             {
                 float2 uv = i.q.xy / max(i.q.z, 1e-3); half4 m = 0.0; float2 own = i.own.xy;
                 if (_Laid < 0.5) { own = uv * 0.32; m.r = smoothstep(0.12, 0.45, uv.y); uv += MenuStir(m * 3.0, own, float2(1.0, 0.0)); }      // the oak: still at the foot, its crown in the wind
+                else if (_Cloth > 0.5 && _Laid < 1.5) { m.b = i.own.z; uv += MenuStir(m, own, MenuEast[0]) * float2(7680.0, 4320.0) * _Paint_TexelSize.xy; }      // (its sheet is the painting at twice its size, tools/art/menuworld/hung.py)
                 if (_Laid > 1.5) { m.r = i.own.z; uv += MenuStir(m, own, float2(0.3, 0.0)) * float2(3840.0, 2160.0) * _Paint_TexelSize.xy; }
                 half4 c = SAMPLE_TEXTURE2D(_Paint, sampler_Paint, uv);
                 clip(c.a - 0.02);
