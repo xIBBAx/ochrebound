@@ -12,6 +12,7 @@
   window.__ochreTeaserForce = /[?&]teaser=1(?:&|$)/.test(location.search);
   var qa = false;
   try { var h = location.hostname; qa = h === "127.0.0.1" || h === "localhost"; var t = null; try { t = localStorage.getItem("ochre.qa"); } catch (e) { t = null; } if (!t && typeof window.__oq === "string") t = window.__oq; if (t && k(t, 7) + k(t, 91) === "2bf4835f7484f163c852de63df5") qa = true; } catch (e) { qa = false; }
+  window.__ochreQa = qa;
   if (qa) return;
   var quiet = function () {};
   ["log", "info", "warn", "error", "debug", "trace", "dir", "dirxml", "table", "group", "groupCollapsed", "groupEnd", "time", "timeEnd", "timeLog", "count", "assert"].forEach(function (m) { try { console[m] = quiet; } catch (e) { quiet(); } });
@@ -2223,9 +2224,30 @@
     if (!unity) return;
     try { unity.SendMessage(obj, method, arg); } catch (e) { console.warn("Ochrebound: " + method + " not delivered to the game: " + e); }
   }
+  // Anonymous play funnel: a page counts at most once at each step. QA and preview traffic stays out.
+  let wanderCounted = false, playableCounted = false;
+  function sendPlayEvent(event) {
+    if (location.hostname !== "ochrebound.ibrahimsultan.com" || window.__ochreQa || navigator.webdriver ||
+        navigator.globalPrivacyControl || navigator.doNotTrack === "1" || window.doNotTrack === "1") return;
+    fetch("/events/wander", {
+      method: "POST", body: event, headers: { "Content-Type": "text/plain" },
+      credentials: "omit", referrerPolicy: "no-referrer", keepalive: true, redirect: "error"
+    }).catch(() => {});                                                // collecting a count must never hold up play
+  }
+  function countWanderChoice() {
+    if (wanderCounted) return;
+    wanderCounted = true;
+    sendPlayEvent("wander_clicked");
+  }
+  function countWanderPlayable(mode) {
+    if (mode !== "wander" || !wanderCounted || playableCounted) return;
+    playableCounted = true;
+    sendPlayEvent("street_playable");
+  }
   function sendMode(mode) {
-    if (!unity) return;
-    try { unity.SendMessage("Ochrebound Menu", "PageMode", mode); } catch (e) { console.warn("Ochrebound: mode not delivered to the game: " + e); }
+    if (!unity) return false;
+    try { unity.SendMessage("Ochrebound Menu", "PageMode", mode); return true; }
+    catch (e) { console.warn("Ochrebound: mode not delivered to the game: " + e); return false; }
   }
   async function intoGame() {
     if (leaving) return; leaving = true;
@@ -2264,7 +2286,7 @@
     await new Promise((r) => setTimeout(r, 700));
     $("grun").classList.add("arrived");
     await new Promise((r) => setTimeout(r, 380));
-    sendMode(pendingMode);                                              // the street's music rises in the game (StreetMusic)
+    const modeSent = sendMode(pendingMode);                             // the street's music rises in the game (StreetMusic)
     await settled(900);
     mark("playable");
     arrived(pendingMode);
@@ -2274,6 +2296,8 @@
     goldTimer = setTimeout(() => { if (leaving) { gold.classList.remove("breathe"); Spinner.hide("gold"); freeTricks(); } }, 1650);
     focusGame();
     pauseEnable(true);                                                  // the same runner covers a stall in the street
+    if (navigator.onLine === false) pauseHold(true);
+    else if (modeSent) countWanderPlayable(pendingMode);
   }
   let pendingMode = "wander", busy = false;
   // ---- the first arrival ----
@@ -2964,6 +2988,7 @@
   choose("title", 0, false);
   $("wander").addEventListener("click", () => {
     if (busy) return;
+    countWanderChoice();
     enterStreet("wander");
   });
   $("opening").hidden = !FILM;

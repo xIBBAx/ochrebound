@@ -203,6 +203,7 @@
       if (busy) return;
       from = $("wander"); strike("wander");
       home(true);
+      countWanderChoice();
       enterStreet("wander");
     });
     // The Sound Folio is the game's own page. It comes in over the turned sky, so nothing has to cover the change.
