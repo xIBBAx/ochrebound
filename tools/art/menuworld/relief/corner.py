@@ -1,0 +1,20 @@
+# corner.py (after housefront.py) : the wall from the orange house's right end on, round the foot of the tall house, in one picture with the orange house: the drawing from up/row.png, which has the street's own plate there,
+# the tone from the page. out: relief/front_corner.png, x -4.10 .. 3.24, y 1.40 .. 8.93, z .06, 190.7 px each metre (the first 593 columns below y 8.70 are front_orange.png)
+import sys; sys.path[:0]=['/mnt/d/ochrebound-handoff/menu360/tools','/mnt/d/ochrebound-handoff/menu360/tools/relief']
+from housefront import *
+x0,x1,y0,y1,z=-4.10,3.24,1.40,8.93,.06; w,h=int(round((x1-x0)*D)),int(round((y1-y0)*D)); X,Y=np.meshgrid(x0+(np.arange(w)+.5)/D,y1-(np.arange(h)+.5)/D)
+A,H=affine(); SH=H*2//3; page={0:cv2.imread(R+'out/surfaces.png').astype(np.float32),1:cv2.imread(R+'out/street.png').astype(np.float32)}; pg=np.zeros((h,w,3),np.float32); ok=np.zeros((h,w),bool)
+for a in A:
+    if a['i'] not in(2183,2184): continue
+    m=(X>=a['lo'][0])&(X<=a['hi'][0])&(Y>=a['lo'][1]-.003)&(Y<=a['hi'][1]+.003); u=np.stack([X,Y,np.ones_like(X)],-1)@a['M']; u[...,1]-=SH if a['page'] else 0; pg[m]=cv2.remap(page[a['page']],(u[...,0]-.5).astype(np.float32),(u[...,1]-.5).astype(np.float32),cv2.INTER_LINEAR,borderMode=cv2.BORDER_REPLICATE)[m]; ok|=m
+g=np.load(R+'out/_row_gain.npy'); u,v=spot('row',X,Y,z); r=cv2.remap(cv2.imread(R+'up/row.png').astype(np.float32),(u-.5).astype(np.float32),(v-.5).astype(np.float32),cv2.INTER_LANCZOS4,borderMode=cv2.BORDER_REPLICATE)
+s=lambda a,b:np.clip(cv2.phaseCorrelate(np.float32(a),np.float32(b))[0],-9,9); t=lambda c:cv2.cvtColor(c.clip(0,255).astype(np.uint8),cv2.COLOR_BGR2GRAY)
+for n,(a,b,c,d_) in dict(window=(620,560,740,760),creeper=(640,130,900,420),above=(900,40,1300,220)).items(): print(n,'drawing against page: moved',np.round(s(t(r)[b:d_,a:c],t(pg)[b:d_,a:c]),2))
+have=(ok&(X>-.90)&(v>1)).astype(np.float32); s_=28.; w_=G(have,s_); lo=lambda c:G(c*have[...,None],s_)/np.maximum(w_,1e-3)[...,None]; k=np.clip((lo(pg)+6)/(lo(r)+6),.72,1.35); far=np.array([np.median(k[(have>0)&(np.abs(Y-yy)<.12)&(X<-.6)],0) if ((have>0)&(np.abs(Y-yy)<.12)&(X<-.6)).any() else [1,1,1] for yy in(Y[::24,0])]); fk=np.stack([np.interp(np.arange(h),np.arange(0,h,24)[:len(far)],far[:,c]) for c in range(3)],-1); a=np.clip(w_/.35,0,1)[...,None]; k=k*a+fk[:,None]*(1-a); o=np.clip((r+6)*k-6,0,255)
+print('tone moved by',np.round(np.percentile(k[have>0],[5,50,95]),3),'left %.1f of 255'%np.abs(o-pg)[have>0].mean())
+f=cv2.imread(R+'relief/front_orange.png').astype(np.float32); f=f[:,:593] if f.shape[1]<700 else f; dy=int(round((y1-8.70)*D)); q=np.zeros_like(o); q[dy:dy+f.shape[0],:593]=f[:h-dy,:593]; q[:dy,:593]=f[:1,:593]; e=np.clip((593-np.arange(w))/24.,0,1); e=(e*e*(3-2*e))[None,:,None]; o=o*(1-e)+q*e
+# what was cut off where the painter was shown the street's own plate (column 600) is finished here: the blue tiles go on to the house's corner, the lintel gets its left end
+yo=dy; a,b=586,757; n=b-a; src=o[yo+655:yo+717,141:141+n].copy(); ref=o[yo+667:yo+699,545:598].reshape(-1,3); sg=o[yo+667:yo+699,100:155].reshape(-1,3); mean=lambda q,k:q[k].mean(0); blue=lambda q:(q[:,0]>q[:,2]); gb=mean(ref,blue(ref))/mean(sg,blue(sg)); gc=mean(ref,~blue(ref))/mean(sg,~blue(sg)); w_=np.clip((src[...,0]-src[...,2]+30)/60,0,1)[...,None]; src=src*(gb*w_+gc*(1-w_)); t=np.linspace(0,1,n)[None]; yy=np.arange(62,dtype=np.float32)[:,None]; sy=(yy/(.90+.10*t)).astype(np.float32); sx=np.repeat(np.arange(n,dtype=np.float32)[None],62,0); band_=cv2.remap(src.astype(np.float32),sx,np.clip(sy,0,61),cv2.INTER_LINEAR); bot=(712-655)*(.90+.10*t); m=np.clip((yy-1.5)/1.5,0,1)*np.clip((bot+1.5-yy)/1.5,0,1)*ss(0,20,np.arange(n)[None]); o[yo+655:yo+717,a:b]=o[yo+655:yo+717,a:b]*(1-m[...,None])+band_*m[...,None]
+end=o[yo+732:yo+769,702:724][:,::-1].copy(); o[yo+732:yo+769,580:602]=end
+cv2.imwrite(R+'relief/front_corner.png',o.clip(0,255).astype(np.uint8)); print(o.shape)
+c=o[yo+560:yo+1060,500:800]; cv2.imwrite('/tmp/w/corner.png',cv2.resize(c,None,fx=2.6,fy=2.6,interpolation=cv2.INTER_CUBIC).clip(0,255).astype(np.uint8))

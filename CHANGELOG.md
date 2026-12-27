@@ -2,7 +2,7 @@
 
 ## 27 December 2026
 
-[Play Ochrebound](https://ochrebound.ibrahimsultan.com/) · [Game source at 4da79a8d](https://github.com/xIBBAx/ochrebound/tree/4da79a8d3c749b075568e42966e82b435c4b9e69) · [Changes since the previous build](https://github.com/xIBBAx/ochrebound/compare/4ad98dfd...4da79a8d)
+[Play Ochrebound](https://ochrebound.ibrahimsultan.com/) · [Game source at 85397573](https://github.com/xIBBAx/ochrebound/tree/8539757308319ac3e29a3bfde360e2e849c0fcb8) · [Changes since the previous build](https://github.com/xIBBAx/ochrebound/compare/4ad98dfd...85397573)
 
 ### The title turns round
 
@@ -17,10 +17,14 @@
 - One gust passes the leaves, the washing, the flags and the lamps in the order in which it reaches them.
 - 24 clouds cut from the painted skies go by behind the roofs, the hills and the giant.
 - Butterflies fly by day, moths and fireflies at night. Leaves land on the lane, lie there and are taken on.
+- At **Early Morning** mist lies in the lane: a breath over the stones near you, thick where they run towards the gate. It drains away over four seconds when you choose another hour.
+- The sun on the channel throws moving light up into the arches under the street. The awning next door swings with the gusts, and the air trembles a little over the forge and the oven.
 
 ### What changed under the hood
 
 The page now links the engine's shader programs while the street downloads. On a first visit the engine used to wait 10 to 25 seconds in all for its 52 programs, and the title stood still meanwhile. The same links now take 94 ms, measured on a GTX 1660 Ti laptop.
+
+A picture of the turning title that stalls or breaks off on its way is now asked for again, up to seven times in all. Before, one lost file left that visit without the turn.
 
 [How the turning title was made](https://docs.ochrebound.ibrahimsultan.com/craft/turning-title)
 
