@@ -173,7 +173,7 @@ def check_font_coverage(html: str, fonts_dir: Path):
 # any word that would name the tools, the people or the dates behind the page is still in what ships.
 ESBUILD = Path("/mnt/d/ochrebound-tools/esbuild/node_modules/.bin/esbuild")
 SOURCE_ONLY = ("acrobat.js", "acrobat.json", "layers.json", "tricks.json", "runner.json", "tiers.js", "wordmark.png",
-               "postcard_mark.png", "runner.png", "runner_ready.png", "swift.png", "arches.png", "titan_haze.png")
+               "postcard_mark.png", "runner.png", "runner_ready.png", "swift.png", "arches.png", "arch-vector.svg", "titan_haze.png")
 TELLS = ("Gemini", "ChatGPT", "Nano Banana", "Claude", "Codex", "Antigravity", "Mixamo", "Blender", "owner", " Nov 2026",
          " Dec 2026", "Oct 2026", "tools/art", "tools/web", "ArtDirection", "D:\\", "/mnt/")
 
@@ -394,7 +394,7 @@ def main():
             if f.is_file() and f.suffix != ".meta":
                 # the Sound Folio's pictures always ship: the game fetches them itself, and a list that forgot them would
                 # leave every jacket and machine blank with nothing said
-                if a.streaming_dirs and f.relative_to(sa).parts[0] not in a.streaming_dirs.split(",") + ["soundtrack"]:
+                if a.streaming_dirs and f.relative_to(sa).parts[0] not in a.streaming_dirs.split(",") + ["soundtrack", "foley"]:
                     continue
                 if f.stat().st_size > 25 * 1024 * 1024:
                     raise SystemExit(f"{f.name} is over 25 MiB; a host like Pages would refuse it")
@@ -429,6 +429,7 @@ def main():
         tpl = tpl.replace("/*TURN_JS*/", (here / "turn.js").read_text())
         tpl = tpl.replace("/*TITLE_GRID*/", (here / "title-grid.js").read_text())
         tpl = tpl.replace("/*FILM_JS*/", (here / "film.js").read_text())
+        tpl = tpl.replace("/*SFX_JS*/", (here / "sfx.js").read_text())
         tpl = tpl.replace("<!--PRESSHOUSE_WORDMARK-->", (here / "menu/wordmark.svg").read_text())
         tpl = tpl.replace("<!--PRESSHOUSE_JAMB-->", (here / "presshouse-jamb.svg").read_text())
         for slot, name in (("SEAL", "basin-seal"), ("WANDER", "wander")):
@@ -528,12 +529,23 @@ def main():
     html = html.replace(tiers_tag, "<script>\n" + (here / "menu/tiers.js").read_text() + "\n</script>")
     check_runner_css(html, json.loads((here / "menu/runner.json").read_text()))
     check_font_coverage(html, here / "menu/fonts")
+    # the phone edition's script writes its own labels (19 Dec 2026). Its nested template literals defeat the literal reader
+    # above, so every character beyond ASCII in the file (the ones a subset can lack: the middle dot, curly quotes) is
+    # looked up directly; its ASCII text is the same alphabet the page already passes with
+    from fontTools.ttLib import TTFont
+    need = {c for c in (here / "menu/mobile.js").read_text(encoding="utf-8") if ord(c) > 126}
+    for name in ("cormorant-600.woff2", "cormorant-600i.woff2"):
+        cmap = TTFont(str(here / "menu/fonts" / name)).getBestCmap()
+        lack = sorted(c for c in need if ord(c) not in cmap)
+        if lack:
+            raise SystemExit(f"menu/mobile.js shows characters {name} lacks: " + " ".join(f"U+{ord(c):04X}" for c in lack))
     for var, f in (("--run", "runner.png"), ("--ready", "runner_ready.png"), ("--swift", "swift.png"),
-                   ("--arches", "arches.png"), ("--titan", "titan_haze.png")):            # the loader's running scene (3 Dec 2026)
+                   ("--arches", "arch-vector.svg"), ("--titan", "titan_haze.png")):            # the loader's running scene (3 Dec 2026)
         decl = f'{var}: url("menu/{f}")'
         if decl not in html:
             raise SystemExit(f"the page no longer declares {decl} (Frame-0 inlining)")
-        html = html.replace(decl, f'{var}: url("data:image/png;base64,{base64.b64encode((here / "menu" / f).read_bytes()).decode()}")')
+        mime = "image/svg+xml" if f.endswith(".svg") else "image/png"
+        html = html.replace(decl, f'{var}: url("data:{mime};base64,{base64.b64encode((here / "menu" / f).read_bytes()).decode()}")')
     # The Options sheet can first open after the player has gone offline.
     if "--press-links:" in html:
         links = '--press-links: url("menu/presslinks.svg")'
@@ -555,7 +567,7 @@ def main():
         if not f.is_file():
             return m.group(0)
         return f"{m.group(1)}{rel}?v={hashlib.sha256(f.read_bytes()).hexdigest()[:10]}"
-    html = re.sub(r'(["(=])((?:menu|vendor|film|music)/[A-Za-z0-9_./-]+\.(?:webp|png|jpg|svg|woff2|js|mjs|m4a|mp4|ogg))(?![?\w])', version, html)
+    html = re.sub(r'(["(=])((?:menu|vendor|film|music)/[A-Za-z0-9_./-]+\.(?:webp|png|jpg|svg|woff2|js|mjs|css|m4a|mp4|ogg))(?![?\w])', version, html)
     beacon = ""
     if a.analytics_token:
         beacon = ('<script defer src="https://static.cloudflareinsights.com/beacon.min.js" '
@@ -564,6 +576,39 @@ def main():
     if a.private:
         html = html.replace('<meta charset="utf-8">', '<meta charset="utf-8">\n<meta name="robots" content="noindex, nofollow">', 1)
     html = seal(html)
+    # the phone edition (19 Dec 2026): small stills of the two film posters for Films & Art, then every phone still by its
+    # content hash (menu/* and film/* are cached for a year), handed to menu/mobile.js and written into the page's srcsets
+    mx_art = {}
+    for name in ("poster", "teaser-poster"):
+        src = out / "film" / f"{name}.webp"
+        if src.is_file():
+            with _Image.open(src) as im:
+                im.convert("RGB").resize((640, round(im.height * 640 / im.width)), _Image.LANCZOS).save(
+                    out / "film" / f"{name}-640.webp", "WEBP", quality=78, method=6)
+    for f in sorted(list((out / "menu" / "m").glob("*.webp")) + list((out / "film").glob("*-640.webp"))):
+        rel = f.relative_to(out).as_posix()
+        mx_art[rel] = f"{rel}?v={hashlib.sha256(f.read_bytes()).hexdigest()[:10]}"
+    if not any(k.startswith("menu/m/basin-day-") for k in mx_art):
+        raise SystemExit("menu/m/ has no phone stills: run tools/web/mobile_art.py")
+    html = re.sub(r'(?<![\w/?])(menu/m/[A-Za-z0-9_.-]+\.webp|film/[A-Za-z0-9_.-]+-640\.webp)(?![?\w])', lambda m: mx_art.get(m.group(1), m.group(1)), html)
+    for rel, loader in (("menu/mobile.css", "css"), ("menu/mobile.js", "js"), ("menu/ui-sfx.js", "js")):
+        mf = out / rel
+        if mf.is_file():
+            body = mf.read_text(encoding="utf-8")
+            if rel == "menu/ui-sfx.js":
+                ui_dir = out / "menu" / "ui-sfx"
+                if ui_dir.is_dir():
+                    urls = {
+                        p.stem: f"menu/ui-sfx/{p.name}?v={hashlib.sha256(p.read_bytes()).hexdigest()[:10]}"
+                        for p in sorted(ui_dir.glob("*.m4a"))
+                    }
+                    body = f"window.__ochreUiSfxUrls={json.dumps(urls, separators=(',', ':'))};\n" + body
+            if rel == "menu/mobile.js":
+                body = f"window.__mxArt={json.dumps(mx_art, separators=(',', ':'))};\n" + body
+            mf.write_text(minify(body, loader), encoding="utf-8", newline="\n")
+    html = re.sub(r'(menu/(?:mobile\.(?:css|js)|ui-sfx\.js))\?v=[a-f0-9]+',
+                  lambda m: f"{m.group(1)}?v={hashlib.sha256((out / m.group(1)).read_bytes()).hexdigest()[:10]}",
+                  html)
     html = externalize(html, out)
     drop_source_only(out, html)
     (out / "index.html").write_text(html, encoding="utf-8", newline="\n")

@@ -231,6 +231,7 @@ namespace Ochrebound.Game.World
         // ------------------------------------------------------------------------------------------------ in
         void BeginIn()
         {
+            Audio.WorldSoundscape.Portal(new Vector2(CentreX, SillY));
             State = Stage.In; leaving = false;
             PlayerInput2D.Lock(this);
             // the first film of their room and the way out are readied as they walk in (one still fading from a moment ago
@@ -368,6 +369,7 @@ namespace Ochrebound.Game.World
             if (tread != w.LastTread && tread > 0 && tread < Treads && vis > 0.4f)
             {   // a foot planted: a breath of pale mortar off the step
                 w.LastTread = tread;
+                Audio.WorldSoundscape.Tread(w.Body, p, s);
                 if (Fx != null) Fx.Burst(p, 0.3f * s, dir, FootstepSurfaceFX.Surface.Stairs, false);
             }
         }
@@ -378,6 +380,7 @@ namespace Ochrebound.Game.World
         void BeginOut()
         {
             if (State == Stage.Out) return;
+            Audio.WorldSoundscape.Portal(new Vector2(CentreX, SillY));
             State = Stage.Out; leaving = true; rearm = false;
             foreach (var w in new[] { wi, wk })
             {

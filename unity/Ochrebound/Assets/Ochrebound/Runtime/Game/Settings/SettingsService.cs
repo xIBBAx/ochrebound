@@ -93,10 +93,12 @@ namespace Ochrebound.Game
             var d = s.DiffFrom(applied);
             LastApplied = d;
             if (d == SettingsDomain.None) return;
+            bool first = applied == null;
             applied = s.Clamped();
             if ((d & SettingsDomain.Audio) != 0)
             {
                 AudioBus.Set(Bus.Ambience, s.Ambience); AudioBus.Set(Bus.World, s.World); AudioBus.Set(Bus.Interface, s.Interface);
+                AudioBus.Switches(s.MusicEnabled, !s.EffectsOff, first);
                 AudioListener.volume = s.Master;
             }
             if ((d & SettingsDomain.Display) != 0 && !Application.isEditor && Application.platform != RuntimePlatform.WebGLPlayer)

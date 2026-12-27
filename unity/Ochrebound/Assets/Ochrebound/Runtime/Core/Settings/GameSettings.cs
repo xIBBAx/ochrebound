@@ -59,6 +59,14 @@ namespace Ochrebound.Core.Settings
         // the music (owner, 28 Nov 2026): 0 Original Score (the title theme, the film's own score, the street theme),
         // 1 Lo-Fi Ambient (the street's original lo-fi track everywhere), 2 Off
         public int Soundtrack;
+        public bool MusicOff, EffectsOff;
+
+        public bool MusicEnabled => !MusicOff && Soundtrack != SoundtrackOff;
+        public void ToggleMusic()
+        {
+            MusicOff = MusicEnabled;
+            if (Soundtrack == SoundtrackOff) Soundtrack = SoundtrackOriginal;
+        }
         // Atmosphere (creative controls, Dec 2026): Hour of the Quarter & Basin Wind — defaults match authored painting 1:1
         public int SunHour;                      // 0 Golden Afternoon, 1 Early Morning, 2 Amber Dusk, 3 Silver Overcast, 4 Night
         public int WindMood = 1;                 // 0 Still, 1 Gentle (default), 2 Brisk, 3 Mountain Gusts
@@ -122,7 +130,7 @@ namespace Ochrebound.Core.Settings
                 && Math.Abs(RenderScale - o.RenderScale) < 1e-4f
                 && Print == o.Print && Motion == o.Motion && CoolLaptop == o.CoolLaptop
                 && Math.Abs(UiScale - o.UiScale) < 1e-4f
-                && Soundtrack == o.Soundtrack && SunHour == o.SunHour && WindMood == o.WindMood && HourFromClock == o.HourFromClock
+                && Soundtrack == o.Soundtrack && MusicOff == o.MusicOff && EffectsOff == o.EffectsOff && SunHour == o.SunHour && WindMood == o.WindMood && HourFromClock == o.HourFromClock
                 && string.Equals(Gpu ?? "", o.Gpu ?? "", StringComparison.Ordinal);
         }
 
@@ -133,7 +141,8 @@ namespace Ochrebound.Core.Settings
             if (o == null) return SettingsDomain.All;
             var d = SettingsDomain.None;
             static bool F(float a, float b) => Math.Abs(a - b) >= 1e-4f;
-            if (F(Master, o.Master) || F(Ambience, o.Ambience) || F(World, o.World) || F(Interface, o.Interface) || Soundtrack != o.Soundtrack)
+            if (F(Master, o.Master) || F(Ambience, o.Ambience) || F(World, o.World) || F(Interface, o.Interface) || Soundtrack != o.Soundtrack
+                || MusicOff != o.MusicOff || EffectsOff != o.EffectsOff)
                 d |= SettingsDomain.Audio;
             if (Quality != o.Quality || FpsCap != o.FpsCap || F(RenderScale, o.RenderScale) || Print != o.Print || Motion != o.Motion
                 || CoolLaptop != o.CoolLaptop || !string.Equals(Gpu ?? "", o.Gpu ?? "", StringComparison.Ordinal))
@@ -170,6 +179,8 @@ namespace Ochrebound.Core.Settings
             sb.Append("cool_laptop=").Append(CoolLaptop ? 1 : 0).Append('\n');
             sb.Append("ui_scale=").Append(UiScale.ToString("0.###", ci)).Append('\n');
             sb.Append("soundtrack=").Append(Soundtrack.ToString(ci)).Append('\n');
+            sb.Append("music_off=").Append(MusicOff ? 1 : 0).Append('\n');
+            sb.Append("effects_off=").Append(EffectsOff ? 1 : 0).Append('\n');
             sb.Append("sun_hour=").Append(SunHour.ToString(ci)).Append('\n');
             sb.Append("wind_mood=").Append(WindMood.ToString(ci)).Append('\n');
             sb.Append("hour_clock=").Append(HourFromClock ? 1 : 0).Append('\n');
@@ -213,6 +224,8 @@ namespace Ochrebound.Core.Settings
                     case "cool_laptop": s.CoolLaptop = B(s.CoolLaptop); break;
                     case "ui_scale": s.UiScale = F(s.UiScale); break;
                     case "soundtrack": s.Soundtrack = I(s.Soundtrack); break;
+                    case "music_off": s.MusicOff = B(s.MusicOff); break;
+                    case "effects_off": s.EffectsOff = B(s.EffectsOff); break;
                     case "sun_hour": s.SunHour = I(s.SunHour); break;
                     case "wind_mood": s.WindMood = I(s.WindMood); break;
                     case "hour_clock": s.HourFromClock = B(s.HourFromClock); break;
@@ -271,7 +284,7 @@ namespace Ochrebound.Core.Settings
         static readonly HashSet<string> Known = new HashSet<string>(StringComparer.Ordinal)
         {
             "reduced_motion", "sound_captions", "caption_scale", "master", "ambience", "world", "interface", "fullscreen", "resolution",
-            "bindings", "quality", "fps_cap", "render_scale", "print", "motion", "cool_laptop", "ui_scale", "soundtrack", "sun_hour", "wind_mood", "gpu",
+            "bindings", "quality", "fps_cap", "render_scale", "print", "motion", "cool_laptop", "ui_scale", "soundtrack", "music_off", "effects_off", "sun_hour", "wind_mood", "gpu",
         };
 
         /// <summary>The performance choices back to Auto (recommended): the tier picks them for this machine.</summary>

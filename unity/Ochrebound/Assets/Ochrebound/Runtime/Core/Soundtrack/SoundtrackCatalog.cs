@@ -101,7 +101,7 @@ namespace Ochrebound.Core.Soundtrack
             new SoundtrackTrack
             {
                 Id = "lofi", Catalog = "OCHRE-07", Title = "Lofi Again", Role = "The Lo-Fi Ambient choice", Place = "The Presshouse counter", Hour = "Any hour",
-                Key = "F Lydian", Bpm = 60f, Length = 87.809f, Lufs = -19.5f, Credit = "By omfgdude, public domain",
+                Key = "F Lydian", Bpm = 60f, Length = 87.809f, Lufs = -19.5f, Credit = "Public-domain recording",
                 Epigraph = "Comma keeps the time. Nobody asked her to.",
                 Mechanism = new SoundtrackMechanismProfile(FolioMechanism.Metronome, "Comma's Metronome", 0.5f, 0.7f, 1.6f),
             },

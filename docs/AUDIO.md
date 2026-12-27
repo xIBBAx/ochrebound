@@ -1,6 +1,6 @@
 # Sound and Score: How It Works
 
-Every piece of music in Ochrebound, how the street moves between its day and its night, and the Sound Folio, the room on the title page where all of it can be played. For the sound effects and the place beds see [Asset Licenses](ASSET_LICENSES.md).
+Every piece of music in Ochrebound, how the street moves between its day and its night, and the Sound Folio, the room on the title page where all of it can be played. The [sound effects production notes](SFX_PRODUCTION.md) cover the live Foley bank and place beds.
 
 ## The catalogue
 
@@ -73,7 +73,7 @@ The web build does not carry the five recordings a visitor may never hear. `Ochr
 
 ## The Sound Folio
 
-Choose **Sound Folio** on the title page. The **Soundtrack** row in Display & Sound changes the music setting.
+Choose **Sound Folio** on the title page. The **Music** switch in Display & Sound controls the score and the Folio independently of **Sound Effects**. The **Soundtrack** row chooses the original score or the lo-fi track.
 
 The web title reveals the pencil drawing before it calls `PageMode("soundtrack")`. Escape before that handoff reverses the turn and restores focus. After the handoff, `Runtime/Game/Soundtrack/SoundFolio.cs` handles the jacket and player. Back closes the jacket first, then returns to the title. `SoundFolioArt.cs` prepares the original artwork one layer per frame.
 

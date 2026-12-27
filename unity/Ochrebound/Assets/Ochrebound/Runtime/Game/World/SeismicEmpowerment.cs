@@ -289,6 +289,7 @@ namespace Ochrebound.Game.World
             impacted = true;
             GlobalWindField.Shockwave(originX, t, strength);                     // the front itself rolls outward
             TremorRolled?.Invoke(originX);
+            Audio.WorldSoundscape.Quake(strength, new Vector3(originX, 3f, 26f));
             var cam = Camera.main;
             if (fx == null || cam == null) return;
             float camX = cam.transform.position.x, halfW = cam.orthographicSize * cam.aspect;

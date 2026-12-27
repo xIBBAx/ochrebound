@@ -1,0 +1,2721 @@
+[
+  {
+    "cue": "FootStone",
+    "kind": "foot",
+    "seconds": 0.41,
+    "takes": [
+      [
+        {
+          "take": "stone_walk",
+          "length": 0.4,
+          "hit": 0,
+          "rate": 1,
+          "shape": [
+            0.009,
+            0.075
+          ],
+          "separation": 0.23
+        }
+      ],
+      [
+        {
+          "take": "stone_walk",
+          "length": 0.4,
+          "hit": 0,
+          "rate": 0.99,
+          "shape": [
+            0.009,
+            0.075
+          ],
+          "separation": 0.23
+        }
+      ],
+      [
+        {
+          "take": "stone_walk",
+          "length": 0.4,
+          "hit": 0,
+          "rate": 1.02,
+          "shape": [
+            0.009,
+            0.075
+          ],
+          "separation": 0.23
+        }
+      ],
+      [
+        {
+          "take": "stone_walk",
+          "length": 0.4,
+          "hit": 0,
+          "rate": 0.97,
+          "shape": [
+            0.009,
+            0.075
+          ],
+          "separation": 0.23
+        }
+      ],
+      [
+        {
+          "take": "stone_walk",
+          "length": 0.4,
+          "hit": 0,
+          "rate": 1.01,
+          "shape": [
+            0.009,
+            0.075
+          ],
+          "separation": 0.23
+        }
+      ],
+      [
+        {
+          "take": "stone_walk",
+          "length": 0.4,
+          "hit": 0,
+          "rate": 0.95,
+          "shape": [
+            0.009,
+            0.075
+          ],
+          "separation": 0.23
+        }
+      ]
+    ]
+  },
+  {
+    "cue": "FootStair",
+    "kind": "foot",
+    "seconds": 0.41,
+    "takes": [
+      [
+        {
+          "take": "masonry",
+          "length": 0.4,
+          "hit": 0,
+          "rate": 1,
+          "shape": [
+            0.009,
+            0.075
+          ],
+          "separation": 0.23
+        },
+        {
+          "take": "dry_scrape",
+          "length": 0.25,
+          "hit": 1,
+          "offset": 0.015,
+          "db": -13,
+          "high": 2800,
+          "shape": [
+            0.01,
+            0.075
+          ]
+        }
+      ],
+      [
+        {
+          "take": "masonry",
+          "length": 0.4,
+          "hit": 0,
+          "rate": 0.99,
+          "shape": [
+            0.009,
+            0.075
+          ],
+          "separation": 0.23
+        },
+        {
+          "take": "dry_scrape",
+          "length": 0.25,
+          "hit": 1,
+          "offset": 0.015,
+          "db": -13,
+          "high": 2800,
+          "shape": [
+            0.01,
+            0.075
+          ]
+        }
+      ],
+      [
+        {
+          "take": "masonry",
+          "length": 0.4,
+          "hit": 0,
+          "rate": 1.02,
+          "shape": [
+            0.009,
+            0.075
+          ],
+          "separation": 0.23
+        },
+        {
+          "take": "dry_scrape",
+          "length": 0.25,
+          "hit": 1,
+          "offset": 0.015,
+          "db": -13,
+          "high": 2800,
+          "shape": [
+            0.01,
+            0.075
+          ]
+        }
+      ],
+      [
+        {
+          "take": "masonry",
+          "length": 0.4,
+          "hit": 0,
+          "rate": 0.97,
+          "shape": [
+            0.009,
+            0.075
+          ],
+          "separation": 0.23
+        },
+        {
+          "take": "dry_scrape",
+          "length": 0.25,
+          "hit": 1,
+          "offset": 0.015,
+          "db": -13,
+          "high": 2800,
+          "shape": [
+            0.01,
+            0.075
+          ]
+        }
+      ],
+      [
+        {
+          "take": "masonry",
+          "length": 0.4,
+          "hit": 0,
+          "rate": 1.01,
+          "shape": [
+            0.009,
+            0.075
+          ],
+          "separation": 0.23
+        },
+        {
+          "take": "dry_scrape",
+          "length": 0.25,
+          "hit": 1,
+          "offset": 0.015,
+          "db": -13,
+          "high": 2800,
+          "shape": [
+            0.01,
+            0.075
+          ]
+        }
+      ],
+      [
+        {
+          "take": "masonry",
+          "length": 0.4,
+          "hit": 0,
+          "rate": 0.95,
+          "shape": [
+            0.009,
+            0.075
+          ],
+          "separation": 0.23
+        },
+        {
+          "take": "dry_scrape",
+          "length": 0.25,
+          "hit": 1,
+          "offset": 0.015,
+          "db": -13,
+          "high": 2800,
+          "shape": [
+            0.01,
+            0.075
+          ]
+        }
+      ]
+    ]
+  },
+  {
+    "cue": "FootDirt",
+    "kind": "foot",
+    "seconds": 0.41,
+    "takes": [
+      [
+        {
+          "take": "dirt",
+          "length": 0.4,
+          "hit": 0,
+          "rate": 1,
+          "shape": [
+            0.009,
+            0.075
+          ],
+          "separation": 0.23
+        }
+      ],
+      [
+        {
+          "take": "dirt",
+          "length": 0.4,
+          "hit": 0,
+          "rate": 0.99,
+          "shape": [
+            0.009,
+            0.075
+          ],
+          "separation": 0.23
+        }
+      ],
+      [
+        {
+          "take": "dirt",
+          "length": 0.4,
+          "hit": 0,
+          "rate": 1.02,
+          "shape": [
+            0.009,
+            0.075
+          ],
+          "separation": 0.23
+        }
+      ],
+      [
+        {
+          "take": "dirt",
+          "length": 0.4,
+          "hit": 0,
+          "rate": 0.97,
+          "shape": [
+            0.009,
+            0.075
+          ],
+          "separation": 0.23
+        }
+      ],
+      [
+        {
+          "take": "dirt",
+          "length": 0.4,
+          "hit": 0,
+          "rate": 1.01,
+          "shape": [
+            0.009,
+            0.075
+          ],
+          "separation": 0.23
+        }
+      ],
+      [
+        {
+          "take": "dirt",
+          "length": 0.4,
+          "hit": 0,
+          "rate": 0.95,
+          "shape": [
+            0.009,
+            0.075
+          ],
+          "separation": 0.23
+        }
+      ]
+    ]
+  },
+  {
+    "cue": "FootGrass",
+    "kind": "foot",
+    "seconds": 0.41,
+    "takes": [
+      [
+        {
+          "take": "grass",
+          "length": 0.4,
+          "hit": 0,
+          "rate": 1,
+          "shape": [
+            0.009,
+            0.075
+          ],
+          "separation": 0.23
+        }
+      ],
+      [
+        {
+          "take": "grass",
+          "length": 0.4,
+          "hit": 0,
+          "rate": 0.99,
+          "shape": [
+            0.009,
+            0.075
+          ],
+          "separation": 0.23
+        }
+      ],
+      [
+        {
+          "take": "grass",
+          "length": 0.4,
+          "hit": 0,
+          "rate": 1.02,
+          "shape": [
+            0.009,
+            0.075
+          ],
+          "separation": 0.23
+        }
+      ],
+      [
+        {
+          "take": "grass",
+          "length": 0.4,
+          "hit": 0,
+          "rate": 0.97,
+          "shape": [
+            0.009,
+            0.075
+          ],
+          "separation": 0.23
+        }
+      ],
+      [
+        {
+          "take": "grass",
+          "length": 0.4,
+          "hit": 0,
+          "rate": 1.01,
+          "shape": [
+            0.009,
+            0.075
+          ],
+          "separation": 0.23
+        }
+      ],
+      [
+        {
+          "take": "grass",
+          "length": 0.4,
+          "hit": 0,
+          "rate": 0.95,
+          "shape": [
+            0.009,
+            0.075
+          ],
+          "separation": 0.23
+        }
+      ]
+    ]
+  },
+  {
+    "cue": "FootWood",
+    "kind": "foot",
+    "seconds": 0.41,
+    "takes": [
+      [
+        {
+          "take": "wood_walk",
+          "length": 0.4,
+          "hit": 0,
+          "rate": 1,
+          "shape": [
+            0.009,
+            0.075
+          ],
+          "separation": 0.23
+        },
+        {
+          "take": "bridge_walk",
+          "length": 0.25,
+          "hit": 1,
+          "offset": 0.015,
+          "db": -13,
+          "high": 2800,
+          "shape": [
+            0.01,
+            0.075
+          ]
+        }
+      ],
+      [
+        {
+          "take": "wood_walk",
+          "length": 0.4,
+          "hit": 0,
+          "rate": 0.99,
+          "shape": [
+            0.009,
+            0.075
+          ],
+          "separation": 0.23
+        },
+        {
+          "take": "bridge_walk",
+          "length": 0.25,
+          "hit": 1,
+          "offset": 0.015,
+          "db": -13,
+          "high": 2800,
+          "shape": [
+            0.01,
+            0.075
+          ]
+        }
+      ],
+      [
+        {
+          "take": "wood_walk",
+          "length": 0.4,
+          "hit": 0,
+          "rate": 1.02,
+          "shape": [
+            0.009,
+            0.075
+          ],
+          "separation": 0.23
+        },
+        {
+          "take": "bridge_walk",
+          "length": 0.25,
+          "hit": 1,
+          "offset": 0.015,
+          "db": -13,
+          "high": 2800,
+          "shape": [
+            0.01,
+            0.075
+          ]
+        }
+      ],
+      [
+        {
+          "take": "wood_walk",
+          "length": 0.4,
+          "hit": 0,
+          "rate": 0.97,
+          "shape": [
+            0.009,
+            0.075
+          ],
+          "separation": 0.23
+        },
+        {
+          "take": "bridge_walk",
+          "length": 0.25,
+          "hit": 1,
+          "offset": 0.015,
+          "db": -13,
+          "high": 2800,
+          "shape": [
+            0.01,
+            0.075
+          ]
+        }
+      ],
+      [
+        {
+          "take": "wood_walk",
+          "length": 0.4,
+          "hit": 0,
+          "rate": 1.01,
+          "shape": [
+            0.009,
+            0.075
+          ],
+          "separation": 0.23
+        },
+        {
+          "take": "bridge_walk",
+          "length": 0.25,
+          "hit": 1,
+          "offset": 0.015,
+          "db": -13,
+          "high": 2800,
+          "shape": [
+            0.01,
+            0.075
+          ]
+        }
+      ],
+      [
+        {
+          "take": "wood_walk",
+          "length": 0.4,
+          "hit": 0,
+          "rate": 0.95,
+          "shape": [
+            0.009,
+            0.075
+          ],
+          "separation": 0.23
+        },
+        {
+          "take": "bridge_walk",
+          "length": 0.25,
+          "hit": 1,
+          "offset": 0.015,
+          "db": -13,
+          "high": 2800,
+          "shape": [
+            0.01,
+            0.075
+          ]
+        }
+      ]
+    ]
+  },
+  {
+    "cue": "FootMud",
+    "kind": "foot",
+    "seconds": 0.41,
+    "takes": [
+      [
+        {
+          "take": "mud",
+          "length": 0.4,
+          "hit": 0,
+          "rate": 1,
+          "shape": [
+            0.009,
+            0.075
+          ],
+          "separation": 0.23
+        },
+        {
+          "take": "wet_cloth",
+          "length": 0.25,
+          "hit": 1,
+          "offset": 0.015,
+          "db": -13,
+          "high": 2800,
+          "shape": [
+            0.01,
+            0.075
+          ]
+        }
+      ],
+      [
+        {
+          "take": "mud",
+          "length": 0.4,
+          "hit": 0,
+          "rate": 0.99,
+          "shape": [
+            0.009,
+            0.075
+          ],
+          "separation": 0.23
+        },
+        {
+          "take": "wet_cloth",
+          "length": 0.25,
+          "hit": 1,
+          "offset": 0.015,
+          "db": -13,
+          "high": 2800,
+          "shape": [
+            0.01,
+            0.075
+          ]
+        }
+      ],
+      [
+        {
+          "take": "mud",
+          "length": 0.4,
+          "hit": 0,
+          "rate": 1.02,
+          "shape": [
+            0.009,
+            0.075
+          ],
+          "separation": 0.23
+        },
+        {
+          "take": "wet_cloth",
+          "length": 0.25,
+          "hit": 1,
+          "offset": 0.015,
+          "db": -13,
+          "high": 2800,
+          "shape": [
+            0.01,
+            0.075
+          ]
+        }
+      ],
+      [
+        {
+          "take": "mud",
+          "length": 0.4,
+          "hit": 0,
+          "rate": 0.97,
+          "shape": [
+            0.009,
+            0.075
+          ],
+          "separation": 0.23
+        },
+        {
+          "take": "wet_cloth",
+          "length": 0.25,
+          "hit": 1,
+          "offset": 0.015,
+          "db": -13,
+          "high": 2800,
+          "shape": [
+            0.01,
+            0.075
+          ]
+        }
+      ],
+      [
+        {
+          "take": "mud",
+          "length": 0.4,
+          "hit": 0,
+          "rate": 1.01,
+          "shape": [
+            0.009,
+            0.075
+          ],
+          "separation": 0.23
+        },
+        {
+          "take": "wet_cloth",
+          "length": 0.25,
+          "hit": 1,
+          "offset": 0.015,
+          "db": -13,
+          "high": 2800,
+          "shape": [
+            0.01,
+            0.075
+          ]
+        }
+      ],
+      [
+        {
+          "take": "mud",
+          "length": 0.4,
+          "hit": 0,
+          "rate": 0.95,
+          "shape": [
+            0.009,
+            0.075
+          ],
+          "separation": 0.23
+        },
+        {
+          "take": "wet_cloth",
+          "length": 0.25,
+          "hit": 1,
+          "offset": 0.015,
+          "db": -13,
+          "high": 2800,
+          "shape": [
+            0.01,
+            0.075
+          ]
+        }
+      ]
+    ]
+  },
+  {
+    "cue": "FootChalk",
+    "kind": "foot",
+    "seconds": 0.41,
+    "takes": [
+      [
+        {
+          "take": "dirt",
+          "length": 0.4,
+          "hit": 0,
+          "rate": 1,
+          "shape": [
+            0.009,
+            0.075
+          ],
+          "separation": 0.23
+        },
+        {
+          "take": "masonry",
+          "length": 0.25,
+          "hit": 1,
+          "offset": 0.015,
+          "db": -13,
+          "high": 2800,
+          "shape": [
+            0.01,
+            0.075
+          ]
+        }
+      ],
+      [
+        {
+          "take": "dirt",
+          "length": 0.4,
+          "hit": 0,
+          "rate": 0.99,
+          "shape": [
+            0.009,
+            0.075
+          ],
+          "separation": 0.23
+        },
+        {
+          "take": "masonry",
+          "length": 0.25,
+          "hit": 1,
+          "offset": 0.015,
+          "db": -13,
+          "high": 2800,
+          "shape": [
+            0.01,
+            0.075
+          ]
+        }
+      ],
+      [
+        {
+          "take": "dirt",
+          "length": 0.4,
+          "hit": 0,
+          "rate": 1.02,
+          "shape": [
+            0.009,
+            0.075
+          ],
+          "separation": 0.23
+        },
+        {
+          "take": "masonry",
+          "length": 0.25,
+          "hit": 1,
+          "offset": 0.015,
+          "db": -13,
+          "high": 2800,
+          "shape": [
+            0.01,
+            0.075
+          ]
+        }
+      ],
+      [
+        {
+          "take": "dirt",
+          "length": 0.4,
+          "hit": 0,
+          "rate": 0.97,
+          "shape": [
+            0.009,
+            0.075
+          ],
+          "separation": 0.23
+        },
+        {
+          "take": "masonry",
+          "length": 0.25,
+          "hit": 1,
+          "offset": 0.015,
+          "db": -13,
+          "high": 2800,
+          "shape": [
+            0.01,
+            0.075
+          ]
+        }
+      ],
+      [
+        {
+          "take": "dirt",
+          "length": 0.4,
+          "hit": 0,
+          "rate": 1.01,
+          "shape": [
+            0.009,
+            0.075
+          ],
+          "separation": 0.23
+        },
+        {
+          "take": "masonry",
+          "length": 0.25,
+          "hit": 1,
+          "offset": 0.015,
+          "db": -13,
+          "high": 2800,
+          "shape": [
+            0.01,
+            0.075
+          ]
+        }
+      ],
+      [
+        {
+          "take": "dirt",
+          "length": 0.4,
+          "hit": 0,
+          "rate": 0.95,
+          "shape": [
+            0.009,
+            0.075
+          ],
+          "separation": 0.23
+        },
+        {
+          "take": "masonry",
+          "length": 0.25,
+          "hit": 1,
+          "offset": 0.015,
+          "db": -13,
+          "high": 2800,
+          "shape": [
+            0.01,
+            0.075
+          ]
+        }
+      ]
+    ]
+  },
+  {
+    "cue": "FootWater",
+    "kind": "foot",
+    "seconds": 0.41,
+    "takes": [
+      [
+        {
+          "take": "mud",
+          "length": 0.4,
+          "hit": 0,
+          "rate": 1,
+          "shape": [
+            0.009,
+            0.075
+          ],
+          "separation": 0.23
+        },
+        {
+          "take": "water_step",
+          "length": 0.25,
+          "hit": 1,
+          "offset": 0.015,
+          "db": -13,
+          "high": 2800,
+          "shape": [
+            0.01,
+            0.075
+          ]
+        }
+      ],
+      [
+        {
+          "take": "mud",
+          "length": 0.4,
+          "hit": 0,
+          "rate": 0.99,
+          "shape": [
+            0.009,
+            0.075
+          ],
+          "separation": 0.23
+        },
+        {
+          "take": "water_step",
+          "length": 0.25,
+          "hit": 1,
+          "offset": 0.015,
+          "db": -13,
+          "high": 2800,
+          "shape": [
+            0.01,
+            0.075
+          ]
+        }
+      ],
+      [
+        {
+          "take": "mud",
+          "length": 0.4,
+          "hit": 0,
+          "rate": 1.02,
+          "shape": [
+            0.009,
+            0.075
+          ],
+          "separation": 0.23
+        },
+        {
+          "take": "water_step",
+          "length": 0.25,
+          "hit": 1,
+          "offset": 0.015,
+          "db": -13,
+          "high": 2800,
+          "shape": [
+            0.01,
+            0.075
+          ]
+        }
+      ],
+      [
+        {
+          "take": "mud",
+          "length": 0.4,
+          "hit": 0,
+          "rate": 0.97,
+          "shape": [
+            0.009,
+            0.075
+          ],
+          "separation": 0.23
+        },
+        {
+          "take": "water_step",
+          "length": 0.25,
+          "hit": 1,
+          "offset": 0.015,
+          "db": -13,
+          "high": 2800,
+          "shape": [
+            0.01,
+            0.075
+          ]
+        }
+      ],
+      [
+        {
+          "take": "mud",
+          "length": 0.4,
+          "hit": 0,
+          "rate": 1.01,
+          "shape": [
+            0.009,
+            0.075
+          ],
+          "separation": 0.23
+        },
+        {
+          "take": "water_step",
+          "length": 0.25,
+          "hit": 1,
+          "offset": 0.015,
+          "db": -13,
+          "high": 2800,
+          "shape": [
+            0.01,
+            0.075
+          ]
+        }
+      ],
+      [
+        {
+          "take": "mud",
+          "length": 0.4,
+          "hit": 0,
+          "rate": 0.95,
+          "shape": [
+            0.009,
+            0.075
+          ],
+          "separation": 0.23
+        },
+        {
+          "take": "water_step",
+          "length": 0.25,
+          "hit": 1,
+          "offset": 0.015,
+          "db": -13,
+          "high": 2800,
+          "shape": [
+            0.01,
+            0.075
+          ]
+        }
+      ]
+    ]
+  },
+  {
+    "cue": "Landing",
+    "kind": "foot",
+    "seconds": 0.56,
+    "count": 3,
+    "layers": [
+      {
+        "take": "boot_drop",
+        "length": 0.52,
+        "hit": 0,
+        "shape": [
+          0.013,
+          0.12
+        ]
+      }
+    ]
+  },
+  {
+    "cue": "Scuff",
+    "kind": "foot",
+    "seconds": 0.39,
+    "count": 3,
+    "layers": [
+      {
+        "take": "grass",
+        "length": 0.37,
+        "hit": 0,
+        "high": 5300,
+        "shape": [
+          0.012,
+          0.14
+        ]
+      }
+    ]
+  },
+  {
+    "cue": "Scarf",
+    "kind": "foot",
+    "seconds": 0.49,
+    "count": 3,
+    "layers": [
+      {
+        "take": "scarf",
+        "length": 0.45,
+        "hit": 0,
+        "high": 6100,
+        "shape": [
+          0.013,
+          0.12
+        ]
+      }
+    ]
+  },
+  {
+    "cue": "Jacket",
+    "kind": "foot",
+    "seconds": 0.45,
+    "count": 3,
+    "layers": [
+      {
+        "take": "cloth",
+        "length": 0.42,
+        "hit": 0,
+        "high": 4600,
+        "shape": [
+          0.015,
+          0.11
+        ]
+      }
+    ]
+  },
+  {
+    "cue": "Effort",
+    "kind": "foot",
+    "seconds": 0.55,
+    "count": 3,
+    "layers": [
+      {
+        "take": "breath",
+        "length": 0.52,
+        "hit": 0,
+        "high": 4200,
+        "shape": [
+          0.018,
+          0.15
+        ]
+      }
+    ]
+  },
+  {
+    "cue": "Collision",
+    "kind": "foot",
+    "seconds": 0.41,
+    "count": 2,
+    "layers": [
+      {
+        "take": "boot_drop",
+        "length": 0.36,
+        "hit": 0,
+        "rate": 0.87,
+        "shape": [
+          0.013,
+          0.11
+        ]
+      },
+      {
+        "take": "cloth_tap",
+        "length": 0.27,
+        "hit": 0,
+        "db": -10,
+        "high": 4600
+      }
+    ]
+  },
+  {
+    "cue": "FlightIshia",
+    "kind": "foot",
+    "seconds": 3.8,
+    "loop": 0.56,
+    "layers": [
+      {
+        "take": "scarf",
+        "length": 0.52,
+        "start": 0.12,
+        "shape": [
+          0.12,
+          0.12
+        ],
+        "db": -13,
+        "offset": 0.36
+      },
+      {
+        "take": "wind",
+        "length": 3.8,
+        "start": 22,
+        "high": 3200
+      }
+    ]
+  },
+  {
+    "cue": "FlightKai",
+    "kind": "foot",
+    "seconds": 3.9,
+    "loop": 0.58,
+    "layers": [
+      {
+        "take": "cloth",
+        "length": 0.62,
+        "start": 0.4,
+        "shape": [
+          0.13,
+          0.15
+        ],
+        "db": -13,
+        "offset": 0.42
+      },
+      {
+        "take": "wind",
+        "length": 3.9,
+        "start": 30,
+        "high": 2550
+      }
+    ]
+  },
+  {
+    "cue": "Leaves",
+    "kind": "foot",
+    "seconds": 0.64,
+    "count": 3,
+    "layers": [
+      {
+        "take": "foliage",
+        "length": 0.6,
+        "hit": 0,
+        "shape": [
+          0.04,
+          0.15
+        ],
+        "high": 6500
+      },
+      {
+        "take": "scarf",
+        "length": 0.3,
+        "hit": 0,
+        "db": -12,
+        "offset": 0.12
+      }
+    ]
+  },
+  {
+    "cue": "StitchIshia",
+    "kind": "power",
+    "seconds": 0.72,
+    "count": 2,
+    "layers": [
+      {
+        "take": "vellum",
+        "length": 0.4,
+        "hit": 0,
+        "shape": [
+          0.04,
+          0.08
+        ],
+        "rate": 1.13
+      },
+      {
+        "take": "craft_performance",
+        "length": 0.68,
+        "start": 4.25,
+        "low": 150,
+        "high": 4000,
+        "db": -8,
+        "offset": 0.016,
+        "shape": [
+          0.035,
+          0.13
+        ]
+      },
+      {
+        "take": "stamp",
+        "length": 0.29,
+        "hit": 0,
+        "high": 4300,
+        "db": -7,
+        "offset": 0.166,
+        "shape": [
+          0.012,
+          0.13
+        ]
+      }
+    ]
+  },
+  {
+    "cue": "StitchKai",
+    "kind": "power",
+    "seconds": 0.8,
+    "count": 2,
+    "layers": [
+      {
+        "take": "cloth_tap",
+        "length": 0.46,
+        "hit": 0,
+        "shape": [
+          0.03,
+          0.105
+        ],
+        "rate": 0.87
+      },
+      {
+        "take": "craft_performance",
+        "length": 0.76,
+        "start": 13.28,
+        "low": 100,
+        "high": 3600,
+        "db": -7,
+        "offset": 0.02,
+        "shape": [
+          0.04,
+          0.17
+        ]
+      },
+      {
+        "take": "brass",
+        "length": 0.28,
+        "hit": 0,
+        "rate": 0.75,
+        "high": 2850,
+        "db": -10,
+        "offset": 0.22,
+        "shape": [
+          0.024,
+          0.13
+        ]
+      }
+    ]
+  },
+  {
+    "cue": "StitchSettle",
+    "kind": "power",
+    "seconds": 0.62,
+    "count": 2,
+    "layers": [
+      {
+        "take": "book",
+        "length": 0.44,
+        "hit": 0,
+        "rate": 0.95,
+        "high": 4800,
+        "shape": [
+          0.014,
+          0.14
+        ]
+      },
+      {
+        "take": "vellum",
+        "length": 0.51,
+        "hit": 3,
+        "offset": 0.09,
+        "high": 4400,
+        "db": -3,
+        "shape": [
+          0.029,
+          0.16
+        ]
+      }
+    ]
+  },
+  {
+    "cue": "StitchBlocked",
+    "kind": "foot",
+    "seconds": 0.34,
+    "count": 2,
+    "layers": [
+      {
+        "take": "stamp",
+        "length": 0.32,
+        "hit": 0,
+        "rate": 0.84,
+        "high": 3200,
+        "shape": [
+          0.021,
+          0.14
+        ]
+      }
+    ]
+  },
+  {
+    "cue": "Press",
+    "kind": "presence",
+    "seconds": 0.73,
+    "count": 3,
+    "layers": [
+      {
+        "take": "wood_tap",
+        "length": 0.43,
+        "hit": 0,
+        "rate": 0.78,
+        "high": 4900,
+        "shape": [
+          0.018,
+          0.13
+        ]
+      },
+      {
+        "take": "fresh_paper",
+        "length": 0.56,
+        "hit": 0,
+        "db": -7,
+        "offset": 0.14,
+        "shape": [
+          0.032,
+          0.16
+        ]
+      }
+    ]
+  },
+  {
+    "cue": "Paper",
+    "kind": "presence",
+    "seconds": 0.62,
+    "count": 3,
+    "layers": [
+      {
+        "take": "vellum",
+        "length": 0.59,
+        "hit": 0,
+        "high": 6800,
+        "shape": [
+          0.024,
+          0.12
+        ]
+      }
+    ]
+  },
+  {
+    "cue": "PageTurn",
+    "kind": "presence",
+    "seconds": 0.58,
+    "count": 3,
+    "layers": [
+      {
+        "take": "fresh_paper",
+        "length": 0.47,
+        "hit": 0,
+        "high": 5800,
+        "shape": [
+          0.017,
+          0.15
+        ]
+      },
+      {
+        "take": "vellum",
+        "length": 0.51,
+        "hit": 1,
+        "offset": 0.047,
+        "high": 4600,
+        "db": -11,
+        "shape": [
+          0.028,
+          0.11
+        ]
+      }
+    ]
+  },
+  {
+    "cue": "Timber",
+    "kind": "presence",
+    "seconds": 1.34,
+    "count": 2,
+    "layers": [
+      {
+        "take": "wood_creak",
+        "length": 1.26,
+        "hit": 0,
+        "high": 3800,
+        "shape": [
+          0.085,
+          0.24
+        ]
+      }
+    ]
+  },
+  {
+    "cue": "Smith",
+    "kind": "presence",
+    "seconds": 0.65,
+    "count": 3,
+    "layers": [
+      {
+        "take": "forge",
+        "length": 0.53,
+        "hit": 0,
+        "high": 4250,
+        "shape": [
+          0.018,
+          0.14
+        ]
+      },
+      {
+        "take": "wood_tap",
+        "length": 0.37,
+        "hit": 0,
+        "low": 105,
+        "high": 3200,
+        "db": -4,
+        "shape": [
+          0.016,
+          0.13
+        ]
+      }
+    ]
+  },
+  {
+    "cue": "Carpenter",
+    "kind": "presence",
+    "seconds": 0.81,
+    "count": 3,
+    "layers": [
+      {
+        "take": "dry_scrape",
+        "length": 0.73,
+        "hit": 0,
+        "high": 5700,
+        "shape": [
+          0.038,
+          0.19
+        ]
+      }
+    ]
+  },
+  {
+    "cue": "Sweep",
+    "kind": "presence",
+    "seconds": 0.81,
+    "count": 3,
+    "layers": [
+      {
+        "take": "grass",
+        "length": 0.52,
+        "hit": 0,
+        "rate": 0.85,
+        "high": 4700,
+        "shape": [
+          0.08,
+          0.15
+        ]
+      },
+      {
+        "take": "dry_scrape",
+        "length": 0.69,
+        "hit": 0,
+        "offset": 0.06,
+        "rate": 0.91,
+        "db": -6,
+        "shape": [
+          0.08,
+          0.18
+        ]
+      }
+    ]
+  },
+  {
+    "cue": "Crate",
+    "kind": "presence",
+    "seconds": 0.65,
+    "count": 3,
+    "layers": [
+      {
+        "take": "book",
+        "length": 0.49,
+        "hit": 0,
+        "rate": 0.81,
+        "high": 5500,
+        "shape": [
+          0.016,
+          0.16
+        ]
+      },
+      {
+        "take": "wood_creak",
+        "length": 0.41,
+        "hit": 0,
+        "db": -8,
+        "offset": 0.09,
+        "shape": [
+          0.035,
+          0.11
+        ]
+      }
+    ]
+  },
+  {
+    "cue": "Clay",
+    "kind": "presence",
+    "seconds": 0.93,
+    "count": 2,
+    "layers": [
+      {
+        "take": "clay",
+        "length": 0.88,
+        "hit": 0,
+        "high": 5200,
+        "shape": [
+          0.08,
+          0.2
+        ]
+      }
+    ]
+  },
+  {
+    "cue": "Latch",
+    "kind": "presence",
+    "seconds": 0.69,
+    "count": 2,
+    "layers": [
+      {
+        "take": "brass",
+        "length": 0.6,
+        "hit": 0,
+        "rate": 0.79,
+        "high": 4900,
+        "shape": [
+          0.021,
+          0.21
+        ]
+      },
+      {
+        "take": "wood_tap",
+        "length": 0.43,
+        "hit": 0,
+        "offset": 0.16,
+        "db": -5,
+        "shape": [
+          0.018,
+          0.13
+        ]
+      }
+    ]
+  },
+  {
+    "cue": "Baker",
+    "kind": "presence",
+    "seconds": 0.78,
+    "count": 2,
+    "layers": [
+      {
+        "take": "book",
+        "length": 0.46,
+        "hit": 0,
+        "high": 3000,
+        "shape": [
+          0.045,
+          0.13
+        ]
+      },
+      {
+        "take": "push",
+        "length": 0.6,
+        "hit": 0,
+        "offset": 0.12,
+        "db": -13,
+        "high": 4600,
+        "shape": [
+          0.038,
+          0.14
+        ]
+      }
+    ]
+  },
+  {
+    "cue": "Crowd",
+    "kind": "bed",
+    "seconds": 22.3,
+    "loop": 2.3,
+    "layers": [
+      {
+        "take": "courtyard",
+        "length": 22.3,
+        "start": 4,
+        "high": 1950
+      }
+    ]
+  },
+  {
+    "cue": "Talk",
+    "kind": "presence",
+    "seconds": 2.5,
+    "layers": [
+      {
+        "take": "crowd",
+        "length": 2.5,
+        "start": 6,
+        "high": 2900,
+        "shape": [
+          0.18,
+          0.3
+        ]
+      },
+      {
+        "take": "court_performance",
+        "length": 1.9,
+        "start": 14.2,
+        "high": 2300,
+        "db": -13,
+        "offset": 0.28,
+        "shape": [
+          0.19,
+          0.3
+        ]
+      }
+    ]
+  },
+  {
+    "cue": "TownLaugh",
+    "kind": "presence",
+    "seconds": 1.89,
+    "layers": [
+      {
+        "take": "court_performance",
+        "length": 1.85,
+        "start": 10.65,
+        "low": 120,
+        "high": 2800,
+        "shape": [
+          0.08,
+          0.29
+        ]
+      }
+    ]
+  },
+  {
+    "cue": "Coo",
+    "kind": "presence",
+    "seconds": 0.86,
+    "layers": [
+      {
+        "take": "birds",
+        "length": 0.84,
+        "start": 12.7,
+        "high": 3100,
+        "shape": [
+          0.07,
+          0.19
+        ]
+      }
+    ]
+  },
+  {
+    "cue": "Bird",
+    "kind": "presence",
+    "seconds": 1.4,
+    "count": 3,
+    "layers": [
+      {
+        "take": "bird_detail",
+        "length": 1.36,
+        "hit": 0,
+        "detect_low": 900,
+        "detect_high": 4300,
+        "high": 5500,
+        "shape": [
+          0.06,
+          0.2
+        ]
+      }
+    ]
+  },
+  {
+    "cue": "Wings",
+    "kind": "presence",
+    "seconds": 0.92,
+    "count": 2,
+    "layers": [
+      {
+        "take": "wings",
+        "length": 0.86,
+        "hit": 0,
+        "high": 4300,
+        "shape": [
+          0.032,
+          0.19
+        ]
+      }
+    ]
+  },
+  {
+    "cue": "Owl",
+    "kind": "presence",
+    "seconds": 1.79,
+    "count": 2,
+    "layers": [
+      {
+        "take": "owl",
+        "length": 1.75,
+        "hit": 0,
+        "detect_low": 340,
+        "detect_high": 2000,
+        "high": 2600,
+        "shape": [
+          0.07,
+          0.28
+        ]
+      }
+    ]
+  },
+  {
+    "cue": "Fire",
+    "kind": "bed",
+    "seconds": 16.4,
+    "loop": 2.0,
+    "layers": [
+      {
+        "take": "fire",
+        "length": 16.4,
+        "start": 9.6,
+        "high": 5800
+      }
+    ]
+  },
+  {
+    "cue": "Well",
+    "kind": "bed",
+    "seconds": 22.0,
+    "loop": 2.0,
+    "layers": [
+      {
+        "take": "water",
+        "length": 22.0,
+        "start": 2.2,
+        "high": 5600
+      }
+    ]
+  },
+  {
+    "cue": "Aqueduct",
+    "kind": "bed",
+    "seconds": 20.7,
+    "loop": 2.0,
+    "layers": [
+      {
+        "take": "channel",
+        "length": 20.7,
+        "start": 1.8,
+        "high": 3600
+      }
+    ]
+  },
+  {
+    "cue": "Parapet",
+    "kind": "bed",
+    "seconds": 24.0,
+    "loop": 2.2,
+    "layers": [
+      {
+        "take": "wind",
+        "length": 24.0,
+        "start": 12.7
+      },
+      {
+        "take": "dry_wind",
+        "length": 24.0,
+        "start": 4,
+        "db": -16,
+        "high": 2600
+      }
+    ]
+  },
+  {
+    "cue": "ArchAir",
+    "kind": "bed",
+    "seconds": 18.4,
+    "loop": 2.3,
+    "layers": [
+      {
+        "take": "basin",
+        "length": 18.4,
+        "start": 2.5,
+        "high": 1800
+      }
+    ]
+  },
+  {
+    "cue": "HomeAir",
+    "kind": "bed",
+    "seconds": 16.8,
+    "loop": 1.8,
+    "layers": [
+      {
+        "take": "dry_wind",
+        "length": 16.8,
+        "start": 9,
+        "high": 1300
+      },
+      {
+        "take": "fire",
+        "length": 16.8,
+        "start": 6,
+        "db": -12,
+        "high": 3200
+      }
+    ]
+  },
+  {
+    "cue": "ArchPulse",
+    "kind": "power",
+    "seconds": 3.8,
+    "layers": [
+      {
+        "take": "tremor",
+        "length": 1.3,
+        "hit": 0,
+        "offset": 0.08,
+        "rate": 0.91,
+        "high": 530,
+        "shape": [
+          0.09,
+          0.45
+        ],
+        "db": 0
+      },
+      {
+        "take": "tremor",
+        "length": 1.3,
+        "hit": 0,
+        "offset": 0.79,
+        "rate": 0.86,
+        "high": 530,
+        "shape": [
+          0.09,
+          0.45
+        ],
+        "db": -1.5
+      },
+      {
+        "take": "tremor",
+        "length": 1.3,
+        "hit": 0,
+        "offset": 1.61,
+        "rate": 0.81,
+        "high": 530,
+        "shape": [
+          0.09,
+          0.45
+        ],
+        "db": -4
+      },
+      {
+        "take": "craft_performance",
+        "length": 3.8,
+        "start": 26,
+        "db": -9,
+        "high": 720,
+        "shape": [
+          0.13,
+          0.36
+        ]
+      }
+    ]
+  },
+  {
+    "cue": "Tremor",
+    "kind": "presence",
+    "seconds": 3.3,
+    "layers": [
+      {
+        "take": "tremor",
+        "length": 3.3,
+        "hit": 0,
+        "detect_low": 30,
+        "high": 750,
+        "rate": 0.82,
+        "shape": [
+          0.1,
+          0.53
+        ]
+      }
+    ]
+  },
+  {
+    "cue": "Morning",
+    "kind": "bed",
+    "seconds": 26.4,
+    "loop": 2.4,
+    "channels": 2,
+    "layers": [
+      {
+        "take": "wind",
+        "length": 26.4,
+        "start": 19.6
+      },
+      {
+        "take": "birds",
+        "length": 26.4,
+        "start": 8,
+        "db": -10,
+        "high": 6600
+      },
+      {
+        "take": "craft_performance",
+        "length": 26.4,
+        "start": 41,
+        "db": -18,
+        "high": 1400
+      }
+    ]
+  },
+  {
+    "cue": "Day",
+    "kind": "bed",
+    "seconds": 29.2,
+    "loop": 2.4,
+    "channels": 2,
+    "layers": [
+      {
+        "take": "basin",
+        "length": 29.2,
+        "start": 1.2
+      },
+      {
+        "take": "wind",
+        "length": 29.2,
+        "start": 5.1,
+        "db": -6
+      },
+      {
+        "take": "town",
+        "length": 29.2,
+        "start": 9,
+        "db": -17,
+        "high": 1600
+      }
+    ]
+  },
+  {
+    "cue": "Dusk",
+    "kind": "bed",
+    "seconds": 25.2,
+    "loop": 2.3,
+    "channels": 2,
+    "layers": [
+      {
+        "take": "dry_wind",
+        "length": 25.2,
+        "start": 6.1,
+        "high": 3900
+      },
+      {
+        "take": "wind",
+        "length": 25.2,
+        "start": 15,
+        "db": -7
+      },
+      {
+        "take": "craft_performance",
+        "length": 25.2,
+        "start": 79,
+        "db": -17,
+        "high": 1000
+      }
+    ]
+  },
+  {
+    "cue": "Overcast",
+    "kind": "bed",
+    "seconds": 26.0,
+    "loop": 2.4,
+    "channels": 2,
+    "layers": [
+      {
+        "take": "wind",
+        "length": 26,
+        "start": 36,
+        "high": 4700
+      },
+      {
+        "take": "dry_wind",
+        "length": 26,
+        "start": 7,
+        "high": 1400,
+        "db": -7
+      }
+    ]
+  },
+  {
+    "cue": "Night",
+    "kind": "bed",
+    "seconds": 28.0,
+    "loop": 2.4,
+    "channels": 2,
+    "layers": [
+      {
+        "take": "dry_wind",
+        "length": 28,
+        "start": 14,
+        "high": 2550
+      },
+      {
+        "take": "night_insects",
+        "length": 28,
+        "start": 6,
+        "db": -7,
+        "high": 5900
+      },
+      {
+        "take": "water",
+        "length": 28,
+        "start": 7,
+        "db": -16,
+        "high": 2700
+      }
+    ]
+  },
+  {
+    "cue": "KingBreath",
+    "kind": "royal",
+    "seconds": 2.1,
+    "layers": [
+      {
+        "take": "court_performance",
+        "length": 2.1,
+        "start": 1.5,
+        "rate": 0.83,
+        "high": 4800,
+        "shape": [
+          0.047,
+          0.23
+        ]
+      },
+      {
+        "take": "cloth",
+        "length": 0.64,
+        "hit": 0,
+        "offset": 0.16,
+        "db": -19,
+        "high": 3100,
+        "shape": [
+          0.08,
+          0.15
+        ]
+      }
+    ]
+  },
+  {
+    "cue": "KingSmirk",
+    "kind": "royal",
+    "seconds": 1.05,
+    "layers": [
+      {
+        "take": "court_performance",
+        "length": 1.05,
+        "start": 5.85,
+        "rate": 0.83,
+        "high": 4800,
+        "shape": [
+          0.047,
+          0.23
+        ]
+      },
+      {
+        "take": "cloth",
+        "length": 0.64,
+        "hit": 0,
+        "offset": 0.16,
+        "db": -19,
+        "high": 3100,
+        "shape": [
+          0.08,
+          0.15
+        ]
+      }
+    ]
+  },
+  {
+    "cue": "KingLaugh",
+    "kind": "royal",
+    "seconds": 2.9,
+    "layers": [
+      {
+        "take": "court_performance",
+        "length": 2.9,
+        "start": 9.9,
+        "rate": 0.83,
+        "high": 4800,
+        "shape": [
+          0.047,
+          0.23
+        ]
+      },
+      {
+        "take": "cloth",
+        "length": 0.64,
+        "hit": 0,
+        "offset": 0.16,
+        "db": -19,
+        "high": 3100,
+        "shape": [
+          0.08,
+          0.15
+        ]
+      }
+    ]
+  },
+  {
+    "cue": "KingMurmur",
+    "kind": "royal",
+    "seconds": 2.6,
+    "layers": [
+      {
+        "take": "court_performance",
+        "length": 2.6,
+        "start": 16.5,
+        "rate": 0.83,
+        "high": 4800,
+        "shape": [
+          0.047,
+          0.23
+        ]
+      },
+      {
+        "take": "cloth",
+        "length": 0.64,
+        "hit": 0,
+        "offset": 0.16,
+        "db": -19,
+        "high": 3100,
+        "shape": [
+          0.08,
+          0.15
+        ]
+      }
+    ]
+  },
+  {
+    "cue": "QueenBreath",
+    "kind": "royal",
+    "seconds": 2.1,
+    "layers": [
+      {
+        "take": "court_performance",
+        "length": 2.1,
+        "start": 27.0,
+        "rate": 0.96,
+        "high": 6200,
+        "shape": [
+          0.047,
+          0.23
+        ]
+      },
+      {
+        "take": "cloth",
+        "length": 0.64,
+        "hit": 0,
+        "offset": 0.16,
+        "db": -19,
+        "high": 3100,
+        "shape": [
+          0.08,
+          0.15
+        ]
+      }
+    ]
+  },
+  {
+    "cue": "QueenSmirk",
+    "kind": "royal",
+    "seconds": 1.05,
+    "layers": [
+      {
+        "take": "court_performance",
+        "length": 1.05,
+        "start": 31.35,
+        "rate": 0.96,
+        "high": 6200,
+        "shape": [
+          0.047,
+          0.23
+        ]
+      },
+      {
+        "take": "cloth",
+        "length": 0.64,
+        "hit": 0,
+        "offset": 0.16,
+        "db": -19,
+        "high": 3100,
+        "shape": [
+          0.08,
+          0.15
+        ]
+      }
+    ]
+  },
+  {
+    "cue": "QueenLaugh",
+    "kind": "royal",
+    "seconds": 2.9,
+    "layers": [
+      {
+        "take": "court_performance",
+        "length": 2.9,
+        "start": 35.4,
+        "rate": 0.96,
+        "high": 6200,
+        "shape": [
+          0.047,
+          0.23
+        ]
+      },
+      {
+        "take": "cloth",
+        "length": 0.64,
+        "hit": 0,
+        "offset": 0.16,
+        "db": -19,
+        "high": 3100,
+        "shape": [
+          0.08,
+          0.15
+        ]
+      }
+    ]
+  },
+  {
+    "cue": "QueenMurmur",
+    "kind": "royal",
+    "seconds": 2.6,
+    "layers": [
+      {
+        "take": "court_performance",
+        "length": 2.6,
+        "start": 42.0,
+        "rate": 0.96,
+        "high": 6200,
+        "shape": [
+          0.047,
+          0.23
+        ]
+      },
+      {
+        "take": "cloth",
+        "length": 0.64,
+        "hit": 0,
+        "offset": 0.16,
+        "db": -19,
+        "high": 3100,
+        "shape": [
+          0.08,
+          0.15
+        ]
+      }
+    ]
+  },
+  {
+    "cue": "Robe",
+    "kind": "royal",
+    "seconds": 1.08,
+    "count": 2,
+    "layers": [
+      {
+        "take": "cloth",
+        "length": 1.0,
+        "hit": 0,
+        "rate": 0.69,
+        "high": 2400,
+        "shape": [
+          0.05,
+          0.22
+        ]
+      },
+      {
+        "take": "wood_creak",
+        "length": 0.77,
+        "hit": 0,
+        "offset": 0.12,
+        "db": -15,
+        "high": 1200,
+        "shape": [
+          0.08,
+          0.16
+        ]
+      }
+    ]
+  },
+  {
+    "cue": "AshkarBreath",
+    "kind": "titan",
+    "seconds": 4.7,
+    "layers": [
+      {
+        "take": "titan_performance",
+        "length": 2.914,
+        "start": 1.3,
+        "rate": 0.62,
+        "high": 2900,
+        "shape": [
+          0.09,
+          0.32
+        ]
+      },
+      {
+        "take": "tremor",
+        "length": 3.1490000000000005,
+        "hit": 0,
+        "rate": 0.66,
+        "high": 220,
+        "low": 26,
+        "db": -15,
+        "offset": 0.18,
+        "shape": [
+          0.16,
+          0.45
+        ]
+      },
+      {
+        "take": "dry_wind",
+        "length": 4.7,
+        "start": 8.5,
+        "high": 760,
+        "db": -8,
+        "shape": [
+          0.19,
+          0.62
+        ]
+      }
+    ]
+  },
+  {
+    "cue": "AshkarHum",
+    "kind": "titan",
+    "seconds": 4.9,
+    "layers": [
+      {
+        "take": "titan_performance",
+        "length": 2.793,
+        "start": 7.6,
+        "rate": 0.57,
+        "high": 2900,
+        "shape": [
+          0.09,
+          0.32
+        ]
+      },
+      {
+        "take": "tremor",
+        "length": 3.2830000000000004,
+        "hit": 0,
+        "rate": 0.66,
+        "high": 220,
+        "low": 26,
+        "db": -15,
+        "offset": 0.18,
+        "shape": [
+          0.16,
+          0.45
+        ]
+      },
+      {
+        "take": "dry_wind",
+        "length": 4.9,
+        "start": 10.6,
+        "high": 760,
+        "db": -8,
+        "shape": [
+          0.19,
+          0.62
+        ]
+      }
+    ],
+    "chest": [
+      66,
+      110
+    ]
+  },
+  {
+    "cue": "AshkarChuckle",
+    "kind": "titan",
+    "seconds": 4.6,
+    "layers": [
+      {
+        "take": "titan_performance",
+        "length": 2.7139999999999995,
+        "start": 13.600000000000001,
+        "rate": 0.59,
+        "high": 2900,
+        "shape": [
+          0.09,
+          0.32
+        ]
+      },
+      {
+        "take": "tremor",
+        "length": 3.082,
+        "hit": 0,
+        "rate": 0.66,
+        "high": 220,
+        "low": 26,
+        "db": -15,
+        "offset": 0.18,
+        "shape": [
+          0.16,
+          0.45
+        ]
+      },
+      {
+        "take": "dry_wind",
+        "length": 4.6,
+        "start": 12.600000000000001,
+        "high": 760,
+        "db": -8,
+        "shape": [
+          0.19,
+          0.62
+        ]
+      }
+    ]
+  },
+  {
+    "cue": "AshkarCall",
+    "kind": "titan",
+    "seconds": 6.4,
+    "layers": [
+      {
+        "take": "titan_performance",
+        "length": 3.904,
+        "start": 18.400000000000002,
+        "rate": 0.61,
+        "high": 2900,
+        "shape": [
+          0.09,
+          0.32
+        ]
+      },
+      {
+        "take": "tremor",
+        "length": 4.288,
+        "hit": 0,
+        "rate": 0.66,
+        "high": 220,
+        "low": 26,
+        "db": -15,
+        "offset": 0.18,
+        "shape": [
+          0.16,
+          0.45
+        ]
+      },
+      {
+        "take": "dry_wind",
+        "length": 6.4,
+        "start": 14.2,
+        "high": 760,
+        "db": -8,
+        "shape": [
+          0.19,
+          0.62
+        ]
+      }
+    ]
+  },
+  {
+    "cue": "OromBreath",
+    "kind": "titan",
+    "seconds": 4.7,
+    "layers": [
+      {
+        "take": "titan_performance",
+        "length": 2.068,
+        "start": 29.8,
+        "rate": 0.44,
+        "high": 2900,
+        "shape": [
+          0.09,
+          0.32
+        ]
+      },
+      {
+        "take": "tremor",
+        "length": 3.1490000000000005,
+        "hit": 0,
+        "rate": 0.54,
+        "high": 220,
+        "low": 26,
+        "db": -9,
+        "offset": 0.18,
+        "shape": [
+          0.16,
+          0.45
+        ]
+      },
+      {
+        "take": "dry_wind",
+        "length": 4.7,
+        "start": 8.5,
+        "high": 760,
+        "db": -14,
+        "shape": [
+          0.19,
+          0.62
+        ]
+      }
+    ],
+    "chest": [
+      31,
+      77
+    ]
+  },
+  {
+    "cue": "OromHum",
+    "kind": "titan",
+    "seconds": 4.9,
+    "layers": [
+      {
+        "take": "titan_performance",
+        "length": 1.4161,
+        "start": 36.1,
+        "rate": 0.289,
+        "high": 2900,
+        "shape": [
+          0.09,
+          0.32
+        ]
+      },
+      {
+        "take": "tremor",
+        "length": 3.2830000000000004,
+        "hit": 0,
+        "rate": 0.54,
+        "high": 220,
+        "low": 26,
+        "db": -5,
+        "offset": 0.18,
+        "shape": [
+          0.16,
+          0.45
+        ]
+      },
+      {
+        "take": "dry_wind",
+        "length": 4.9,
+        "start": 10.6,
+        "high": 760,
+        "db": -14,
+        "shape": [
+          0.19,
+          0.62
+        ]
+      }
+    ],
+    "chest": [
+      31,
+      77
+    ]
+  },
+  {
+    "cue": "OromChuckle",
+    "kind": "titan",
+    "seconds": 4.6,
+    "layers": [
+      {
+        "take": "titan_performance",
+        "length": 1.9779999999999998,
+        "start": 42.1,
+        "rate": 0.43,
+        "high": 2900,
+        "shape": [
+          0.09,
+          0.32
+        ]
+      },
+      {
+        "take": "tremor",
+        "length": 3.082,
+        "hit": 0,
+        "rate": 0.54,
+        "high": 220,
+        "low": 26,
+        "db": -9,
+        "offset": 0.18,
+        "shape": [
+          0.16,
+          0.45
+        ]
+      },
+      {
+        "take": "dry_wind",
+        "length": 4.6,
+        "start": 12.600000000000001,
+        "high": 760,
+        "db": -14,
+        "shape": [
+          0.19,
+          0.62
+        ]
+      }
+    ]
+  },
+  {
+    "cue": "OromCall",
+    "kind": "titan",
+    "seconds": 6.4,
+    "layers": [
+      {
+        "take": "titan_performance",
+        "length": 2.688,
+        "start": 46.900000000000006,
+        "rate": 0.42,
+        "high": 2900,
+        "shape": [
+          0.09,
+          0.32
+        ]
+      },
+      {
+        "take": "tremor",
+        "length": 4.288,
+        "hit": 0,
+        "rate": 0.54,
+        "high": 220,
+        "low": 26,
+        "db": -9,
+        "offset": 0.18,
+        "shape": [
+          0.16,
+          0.45
+        ]
+      },
+      {
+        "take": "dry_wind",
+        "length": 6.4,
+        "start": 14.2,
+        "high": 760,
+        "db": -14,
+        "shape": [
+          0.19,
+          0.62
+        ]
+      }
+    ]
+  }
+]

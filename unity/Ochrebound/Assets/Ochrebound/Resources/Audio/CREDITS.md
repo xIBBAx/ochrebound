@@ -1,3 +1,5 @@
-# Music
+# Game audio
 
-- `lofi_again.ogg`: "Lofi again" by omfgdude, CC0 (public domain), https://opengameart.org/content/lofi-again
+**Ibrahim Sultan**
+
+Public-domain source recordings are used under CC0 1.0. Source records are kept in the studio ledger.

@@ -130,6 +130,7 @@ namespace Ochrebound.Game
             LastInput = input;
             Contacts = Probe(Position);
             Model.BrakeTo = BrakeTo;
+            Vector2 beforeMotion = new Vector2(Model.Velocity.X, Model.Velocity.Y);
             Model.Step(input, Contacts, dt);
             InputTrace.Step(this);
             Vector2 v = new Vector2(Model.Velocity.X, Model.Velocity.Y);
@@ -143,6 +144,7 @@ namespace Ochrebound.Game
             if ((hitX && Mathf.Sign(push) == Mathf.Sign(v.x) || leaning) && push != 0f && Contacts.Grounded
                 && TryStep(p, new Vector2(push * Mathf.Max(Mathf.Abs(v.x * dt) - Mathf.Abs(p.x - Position.x), 0.001f), 0f), out var stepped))
             { stepVisual -= stepped.y - p.y; p = stepped; hitX = false; StepsTaken++; }
+            bool wallImpact = hitX || (leaning && Mathf.Abs(v.x) <= 0.01f);
             if (KeepClearOf != null && Mathf.Abs(KeepClearOf.Position.y - p.y) < 1.3f)
             {
                 float ox = KeepClearOf.Position.x, before = Position.x - ox, after = p.x - ox;
@@ -157,6 +159,8 @@ namespace Ochrebound.Game
             // standing: settle onto the floor (a landing that ends inside the ground probe's reach would otherwise hover
             // there, up to 3 cm above the stone, because the model stops a grounded body's fall)
             if (Contacts.Grounded && Model.Velocity.Y <= 0f) p = Sweep(p, new Vector2(0f, -Skin * 3f), out _);
+            float bump = wallImpact ? Mathf.Abs(beforeMotion.x) : hitY && v.y > 0f ? v.y : 0f;
+            if (bump > 1.2f) Audio.WorldSoundscape.Wall(this, p + Vector2.up * .45f, Mathf.Clamp01(bump / 7f));
             if (hitX) Model.Velocity = new Vec2(0f, Model.Velocity.Y);
             if (hitY) Model.Velocity = new Vec2(Model.Velocity.X, 0f);
             if (BrakeTo > 0f) BrakeTo = Mathf.Max(0.0005f, BrakeTo - Mathf.Abs(p.x - Position.x));   // the distance still to go

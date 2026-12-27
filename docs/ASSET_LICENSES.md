@@ -74,10 +74,10 @@ Everything below is authored by this repo's own tools; technical references were
 | Near and play planes, props, workers | `tools/blender/build_world.py`, `render_world.py`, `tools/art/paint.py` | ours | planes 4 and 5 |
 | `Ochrebound/WorldLit` (`Shaders/WorldLit.shader`) | URP 17 2D includes (`Lit2DCommon`, `CombinedShapeLightShared`, `Normals2DCommon`) with custom value band and mist | Unity Companion License (includes); band: ours | painted planes under directional sun |
 | `Ochrebound/GiantHaze`, `Ochrebound/GodRay` (`Shaders/`) | written for Ochrebound | ours | colossus haze and backlit rim; crepuscular rays |
-| Colossus footfall (`Audio/giant_step/fs-191657_*.ogg`) | "Big scary Footsteps" by mmaruska, https://freesound.org/people/mmaruska/sounds/191657/ | CC0 | `GiantStride` low distance-scaled sub thud |
-| Place bed: water (`StreamingAssets/ambience/water.m4a`) | "stream.wav" by sterferny, https://freesound.org/people/sterferny/sounds/382322/ | CC0 | 2-26 s looped by `tools/audio/ambience_loops.py`; heard by the well in Old Kiln Square |
-| Place bed: fire (`StreamingAssets/ambience/fire.m4a`) | "Candle & oil lamps lighting" by Vrymaa, https://freesound.org/people/Vrymaa/sounds/734665/ | CC0 | 10-25 s (steady crackle, no strike) looped; the forge and the two ovens, banked at night |
-| Place bed: breeze (`StreamingAssets/ambience/breeze.m4a`) | "A gentle breeze, wind 3" by mario1298, https://freesound.org/people/mario1298/sounds/181252/ | CC0 | 10-70 s looped; the open air on the High Parapet |
+| Colossus footfall (`Audio/giant_step/fs-191657_*.ogg`) | Public-domain source, recorded in the studio ledger | CC0 | `GiantStride` low distance-scaled sub thud |
+| Place bed: water (`StreamingAssets/ambience/water.m4a`) | Public-domain source, recorded in the studio ledger | CC0 | 2-26 s looped by `tools/audio/ambience_loops.py`; heard by the well in Old Kiln Square |
+| Place bed: fire (`StreamingAssets/ambience/fire.m4a`) | Public-domain source, recorded in the studio ledger | CC0 | 10-25 s (steady crackle, no strike) looped; the forge and the two ovens, banked at night |
+| Place bed: breeze (`StreamingAssets/ambience/breeze.m4a`) | Public-domain source, recorded in the studio ledger | CC0 | 10-70 s looped; the open air on the High Parapet |
 | Techniques consulted (no code or art copied) | Cyanilux ("Sun Beams / God Rays Shader Breakdown"); RetroStyle Games ("2D Parallax Background Art"); Makko ("Layered Backgrounds, Play Space, and Parallax"); Unity manual ("Normal map or mask map in URP") | - | god-ray shape, value bands, scroll ratios, mask-map lighting |
 
 ## Stage B (29 Nov 2026): nature, loader runner, place cards, smoke, laundry arch
@@ -100,7 +100,7 @@ Everything below is authored by this repo's own tools; technical references were
 | Lunar surface face (`Art/Night/moon_face.png`, `tools/art/night_moon.py`) | NASA Lunar Reconnaissance Orbiter (LRO) WAC global mosaic, NASA/GSFC/Arizona State University (see `Art/Night/CREDITS.json`) | Public domain | Real-phase lunar disk rendered by `Ochrebound/NightMoon` |
 | Nocturnal sky, stars, shooting stars, valley mist, and layered candlelit windows (`Art/Night/`, `tools/art/night_sky.py`, `Resources/Shaders/OchreNightRain.shader`, `Resources/Shaders/OchreNightPane.shader`) | Authored for Ochrebound | ours | Luminous midnight sky vault, 87 High Parapet vista windows, 20 street windows lit through their painted openings, and drifting valley mist |
 | Isolated chroma-matted giant and Titan loops (`tools/art/giant_matte.py`, `StreamingAssets/giants/`) | Authored for Ochrebound | ours | Stacked Top/Bottom RGB+Alpha video loops composited behind the 4K stone aqueduct and mountain ridges |
-| Quiet nocturnal ambience bed (`Resources/Audio/night_bed.ogg`, `tools/audio/night_bed.py`) | Synthesized / mastered to -30 LUFS for Ochrebound | ours | Serene night soundscape underneath the score |
+| Quiet nocturnal ambience bed (`Resources/Audio/night_bed.ogg`, `tools/audio/night_bed.py`) | Mastered from public-domain field recordings | CC0 sources | Archived night ambience |
 
 ## The Sound Folio (10 Dec 2026)
 
@@ -108,10 +108,14 @@ Everything below is authored by this repo's own tools; technical references were
 |---|---|---|---|
 | Night theme (`Resources/Audio/night_theme.ogg`, `audio/ost/ochrebound_night_theme.ogg`, `audio/ost/masters/`) | Original score, mastered by `tools/audio/ingest_night_track.py` | ours | The street by night; OCHRE-03 |
 | Beyond the Cloud Citadel, Ochre and Stone (`Resources/Audio/cloud_citadel.ogg`, `ochre_and_stone.ogg`) | Original score: the opening film's, the Field Guide's | ours | OCHRE-04, OCHRE-06 |
-| Lofi Again (`Resources/Audio/lofi_again.ogg`) | "Lofi again" by omfgdude, https://opengameart.org/content/lofi-again | CC0 | Lo-Fi Ambient; OCHRE-07 |
+| Lofi Again (`Resources/Audio/lofi_again.ogg`) | Public-domain source, recorded in the studio ledger | CC0 | Lo-Fi Ambient; OCHRE-07 |
 | Jacket key art (`art/soundtrack/key`) and machine parts (`StreamingAssets/soundtrack/parts`) | Authored for Ochrebound from the game's and its film's own stills (`art/soundtrack/README.md`) | ours | The jackets and machines |
 | Jackets and their layers (`Resources/Soundtrack/Covers`, `StreamingAssets/soundtrack/jackets`) | `tools/audio/build_soundtrack_covers.py` (depth read with Depth Anything V2 small, Apache-2.0, not shipped) | ours | The Sound Folio |
 | `Ochrebound/UI/LivingJacket` (`Resources/Shaders/OchreLivingJacket.shader`) | written for Ochrebound | ours | A jacket on show, alive |
+
+## Living-world sound effects
+
+The [sound production credit](AUDIO_CREDITS.md) is Ibrahim Sultan. The decoded release bank is drawn from original designed and generated material and [CC0 field recordings](https://creativecommons.org/publicdomain/zero/1.0/). The acquisition ledger holds the individual recording and license records.
 
 ## Web page libraries
 

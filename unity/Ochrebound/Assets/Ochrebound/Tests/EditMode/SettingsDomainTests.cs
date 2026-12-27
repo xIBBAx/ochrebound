@@ -24,6 +24,8 @@ namespace Ochrebound.Tests
             ["World"] = (s => s.World = 0.2f, SettingsDomain.Audio),
             ["Interface"] = (s => s.Interface = 0.1f, SettingsDomain.Audio),
             ["Soundtrack"] = (s => s.Soundtrack = GameSettings.SoundtrackOff, SettingsDomain.Audio),
+            ["MusicOff"] = (s => s.MusicOff = true, SettingsDomain.Audio),
+            ["EffectsOff"] = (s => s.EffectsOff = true, SettingsDomain.Audio),
             ["Fullscreen"] = (s => s.Fullscreen = !s.Fullscreen, SettingsDomain.Display),
             ["Width"] = (s => s.Width = 1280, SettingsDomain.Display),
             ["Height"] = (s => s.Height = 720, SettingsDomain.Display),
@@ -40,6 +42,32 @@ namespace Ochrebound.Tests
             ["WindMood"] = (s => s.WindMood = GameSettings.WindGusts, SettingsDomain.World),
             ["HourFromClock"] = (s => s.HourFromClock = !s.HourFromClock, SettingsDomain.World),
         };
+
+        [TestCase(false, false)]
+        [TestCase(false, true)]
+        [TestCase(true, false)]
+        [TestCase(true, true)]
+        public void IndependentAudioChoicesSurviveSerialization(bool music, bool effects)
+        {
+            var original = new GameSettings { MusicOff = !music, EffectsOff = !effects, Soundtrack = GameSettings.SoundtrackLoFi };
+            var restored = GameSettings.Parse(original.Serialize());
+            Assert.That(restored.MusicEnabled, Is.EqualTo(music));
+            Assert.That(!restored.EffectsOff, Is.EqualTo(effects));
+            restored.ToggleMusic();
+            Assert.That(restored.MusicEnabled, Is.EqualTo(!music));
+            Assert.That(!restored.EffectsOff, Is.EqualTo(effects));
+            Assert.That(restored.Soundtrack, Is.EqualTo(GameSettings.SoundtrackLoFi));
+        }
+
+        [Test]
+        public void LegacySoundtrackOffKeepsMusicMutedWithEffectsEnabled()
+        {
+            var restored = GameSettings.Parse("soundtrack=2\n");
+            Assert.That(restored.MusicEnabled, Is.False);
+            Assert.That(restored.EffectsOff, Is.False);
+            restored.ToggleMusic();
+            Assert.That(restored.MusicEnabled, Is.True);
+        }
 
         [Test]
         public void EveryFieldBelongsToADomain()

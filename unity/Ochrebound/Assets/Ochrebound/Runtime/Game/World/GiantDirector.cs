@@ -165,6 +165,7 @@ namespace Ochrebound.Game.World
                     if (target != null)
                     {
                         g.State = GiantActor.Phase.Notice; g.Target = target; g.NoticeAt = t + U(0.4f, 1.0f);
+                        if (Application.isPlaying) Audio.WorldSoundscape.Notice(g);
                     }
                 }
                 if (cands.Count == 0) nextNotice = t + 2f;      // look again soon

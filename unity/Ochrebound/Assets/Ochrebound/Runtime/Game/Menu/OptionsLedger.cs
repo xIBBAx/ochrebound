@@ -14,7 +14,7 @@ namespace Ochrebound.Game.Menu
     /// OPTIONS (owner, 28 Nov 2026): a warm manuscript ledger over the world, three leaves:
     ///   Performance (the default): this machine and the tier it was given; Quality, Frame Cap, Resolution, Film Print,
     ///   World Life, Cool Laptop.
-    ///   Display &amp; Sound: Window, UI Size, Volume, Soundtrack (Original Score / Lo-Fi Ambient / Off), Reduced Motion.
+    ///   Display &amp; Sound: Window, UI Size, Volume, Music, Sound Effects, Soundtrack, Reduced Motion.
     ///   Controls: the play keys and the gamepad as they are bound.
     /// Every change is shown at once (no reload) and kept only on SAVE (owner: "give them save option"); DISCARD returns
     /// to what was saved. Leaving with unsaved changes asks once: Save and close, Discard, Keep editing.
@@ -244,7 +244,7 @@ namespace Ochrebound.Game.Menu
         static string TierName(int q) => q < 0 ? $"Auto · {HardwareClassifier.Label(HardwareProfiler.Detected)}" : HardwareClassifier.Label((QualityTier)q);
         static string PrintName(PrintMode p) => p == PrintMode.Full ? "Full" : p == PrintMode.StillGrain ? "Still grain" : "Off";
         static string LifeName(MotionDensity m) => m == MotionDensity.Minimal ? "Quiet" : m == MotionDensity.Standard ? "Lively" : "Bustling";
-        static string TrackName(int t) => t == GameSettings.SoundtrackLoFi ? "Lo-Fi Ambient" : t == GameSettings.SoundtrackOff ? "Off" : "Original Score";
+        static string TrackName(int t) => t == GameSettings.SoundtrackLoFi ? "Lo-Fi Ambient" : "Original Score";
         static string ShakeName(int v) => v == GameSettings.ShakeOff ? "Off" : v == GameSettings.ShakeSoft ? "Soft" : "Full";
         static TierSettings TierDefaults => HardwareClassifier.Settings(PerformanceGovernor.ActiveTier);
 
@@ -256,7 +256,11 @@ namespace Ochrebound.Game.Menu
             return vals[(i + d + vals.Length) % vals.Length];
         }
 
-        static void Edit(Action<GameSettings> e) => SettingsService.Preview(e);
+        static void Edit(Action<GameSettings> e)
+        {
+            SettingsService.Preview(e);
+            Audio.WorldSoundscape.Ui();
+        }
 
         void SetTab(int t)
         {
@@ -298,8 +302,15 @@ namespace Ochrebound.Game.Menu
                 Add("Interface size", "The size of the menus and the words on screen.",
                     () => Pct(S.UiScale), d => Edit(s => s.UiScale = Cycle(GameSettings.UiScales, s.UiScale, d)));
                 Add("Volume", "The overall loudness of the game.", () => Pct(S.Master), d => Edit(s => s.Master = GameSettings.StepVolume(s.Master, d)));
-                Add("Soundtrack", "The original score, the calm lo-fi track, or no music.",
-                    () => TrackName(S.Soundtrack), d => Edit(s => s.Soundtrack = Cycle(new[] { GameSettings.SoundtrackOriginal, GameSettings.SoundtrackLoFi, GameSettings.SoundtrackOff }, s.Soundtrack, d)));
+                Add("Music", "", () => S.MusicEnabled ? "On" : "Off", _ => Edit(s => s.ToggleMusic()));
+                Add("Sound Effects", "", () => S.EffectsOff ? "Off" : "On", _ => Edit(s => s.EffectsOff = !s.EffectsOff));
+                Add("Soundtrack", "Choose the original score or the lo-fi track.",
+                    () => TrackName(S.Soundtrack), _ => Edit(s =>
+                    {
+                        bool enabled = s.MusicEnabled;
+                        s.Soundtrack = s.Soundtrack == GameSettings.SoundtrackLoFi ? GameSettings.SoundtrackOriginal : GameSettings.SoundtrackLoFi;
+                        s.MusicOff = !enabled;
+                    }));
                 Add("Hour of day", "Choose the light or follow your local time.",
                     () => S.HourFromClock ? "Local time" : Ochrebound.Game.World.SceneLighting.HourName(S.SunHour),
                     d => Edit(s =>

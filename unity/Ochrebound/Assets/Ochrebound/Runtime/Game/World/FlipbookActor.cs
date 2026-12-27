@@ -199,9 +199,19 @@ namespace Ochrebound.Game.World
                 sr.SetPropertyBlock(mpb);
             }
             // the blow: sparks off the iron and the forge's flash on the frames the hammer lands
-            if (f != lastFrame && BurstFrames != null)
-                foreach (var b in BurstFrames)
-                    if (b == f && NightHide < 0.5f) { if (Burst != null) Burst.Emit(BurstCount); flash = 1f; }
+            if (f != lastFrame && NightHide < .5f)
+            {
+                if (BurstFrames != null)
+                    foreach (var b in BurstFrames)
+                        if (b == f) { if (Burst != null) Burst.Emit(BurstCount); flash = 1f; }
+                if (Application.isPlaying)
+                {
+                    bool impact = BurstFrames != null && System.Array.IndexOf(BurstFrames, f) >= 0;
+                    int first = LoopStarts != null && loop < LoopStarts.Length ? LoopStarts[loop] : 0;
+                    if (impact || (f == first && (!DirectedNow || dPlaying)))
+                        Audio.WorldSoundscape.Work(this, impact);
+                }
+            }
             lastFrame = f;
             if (Flash != null)
             {   // the forge answers a blow with a little more glow, swelling and settling (25 Nov 2026, the live audit D-12:

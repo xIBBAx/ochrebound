@@ -52,6 +52,7 @@
 <link rel="preload" as="font" type="font/woff2" href="menu/fonts/OchreboundDisplay-Italic.woff2" crossorigin>
 <link rel="preload" as="image" href="menu/folio-sketch.webp" media="(hover:hover)" fetchpriority="high">
 <script src="menu/tiers.js"></script>
+<script src="menu/ui-sfx.js" defer></script>
 <style>
   /* Original display cuts for the title. The existing books keep their own text faces. */
   @font-face { font-family: "Cormorant Garamond"; font-weight: 600; font-style: normal; font-display: block; src: url(menu/fonts/cormorant-600.woff2) format("woff2"); }
@@ -187,11 +188,11 @@
   #rows.controls-leaf .reset-row button { --action-cut: url("marks/ob-restore-defaults.svg"); }
   #rows.controls-leaf .listening button { --action-cut: url("marks/ob-keyboard.svg"); }
   #skip { --action-cut: url("marks/ob-folio-next.svg"); }
-  #mg-share { --action-cut: url("marks/ob-share-link.svg"); }
+  #mx-share { --action-cut: url("marks/ob-share-link.svg"); }
   #rows button::before {
     content: ""; display: block; margin: auto; width: 1.16em; height: 1.16em; background-color: currentColor;
   }
-  :is(#leaves button, #acts [data-act="0"], #acts [data-act="1"], #rows button, #mg-share, #skip)::before {
+  :is(#leaves button, #acts [data-act="0"], #acts [data-act="1"], #rows button, #mx-share, #skip)::before {
     -webkit-mask: var(--action-cut) center / contain no-repeat;
     mask: var(--action-cut) center / contain no-repeat;
     pointer-events: none;
@@ -221,16 +222,19 @@
   #chapters p { margin: var(--gap) 0 var(--space); font-size: var(--body); font-style: italic; }
   #chapters nav { display: flex; flex-wrap: wrap; gap: var(--inset) var(--space); }
   #ledger.world, #ledger.world.gone { background: none; opacity: 1; transition: none; }
-  #film.world, #film.world.closing { background: none; opacity: 1; transition: none; }
+  #film.world { background: none; opacity: 1; pointer-events: auto; transition: none; }
   #ledger.world::before, #film.world::before { content: ""; position: absolute; inset: 0; opacity: var(--risen, 0); background: rgba(18,12,9,.44); pointer-events: none; }
   #film.world::before { background: #000; }
   #film.world > :not(#film-frame) { opacity: var(--risen, 0); }
   #ledger.world .sheet { position: relative; }
   /* cinema overlays: the arrival stinger (first visit only) and the opening film (opened from the title) */
-  #stinger { z-index: 21; background: #000; opacity: 0; transition: opacity 420ms var(--ease); }
+  .cinema { background: #000; opacity: 0; pointer-events: none;
+    transition: opacity var(--cinema-fade, 420ms) cubic-bezier(0.22, 1, 0.36, 1);
+    will-change: opacity; contain: layout paint style; }
+  .cinema.on { opacity: 1; pointer-events: auto; }
+  #title[inert], #welcome[inert] { pointer-events: none; }
+  #stinger { z-index: 21; }
   #stinger:focus { outline: none; }
-  #stinger.on { opacity: 1; }
-  #stinger.leaving { opacity: 0; pointer-events: none; }
   #stinger video { display: block; width: 100%; height: 100%; object-fit: cover; background: #000; }
   #stinger .stinger-ui { position: absolute; inset: 0; pointer-events: none; display: flex; flex-direction: column; justify-content: space-between; align-items: flex-start;
                          padding: max(18px, env(safe-area-inset-top)) max(24px, env(safe-area-inset-right)) max(22px, env(safe-area-inset-bottom)) max(26px, env(safe-area-inset-left));
@@ -238,17 +242,21 @@
   #stinger .stinger-skip { pointer-events: auto; align-self: flex-end; min-height: 44px; padding: 8px 4px; color: var(--paper); background: none; border: 0;
                            font: 400 var(--label)/1.2 var(--serif); letter-spacing: .1em; text-shadow: 0 1px 12px rgba(0,0,0,.72); }
   #stinger .stinger-skip:hover { text-decoration: underline; text-underline-offset: 5px; }
+  #stinger.await-sound, #film.await-sound { cursor: pointer; }
+  #stinger.await-sound .stinger-sound, #film .film-sound { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); z-index: 3; }
   #stinger .stinger-sound { pointer-events: auto; display: inline-flex; align-items: center; gap: .55em; min-height: 44px; padding: 9px 18px; border-radius: 999px;
                             color: var(--paper); background: rgba(18,12,9,.76); border: 1px solid rgba(243,233,220,.36); font: 400 var(--label)/1.15 var(--serif); letter-spacing: .06em; }
   #stinger .stinger-sound:hover { background: rgba(18,12,9,.92); }
   #stinger .stinger-sound svg { width: 1.05em; height: 1.05em; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
-  #stinger button:focus-visible, #film-close:focus-visible { outline: 2px solid var(--paper); outline-offset: 4px; }
+  #stinger button:focus-visible, #film-close:focus-visible, #film .film-sound:focus-visible { outline: 2px solid var(--paper); outline-offset: 4px; }
   /* the opening film: 16:9 inside a black cinema overlay; never cropped, bars close on a click */
-  #film { z-index: 9; display: grid; place-items: center; background: #000; opacity: 0; transition: opacity 420ms var(--ease); }
-  #film.on { opacity: 1; }
-  #film.closing { opacity: 0; pointer-events: none; }
+  #film { z-index: 9; display: grid; place-items: center; }
   #film-frame { position: relative; width: min(100vw, calc(100vh * 16 / 9)); width: min(100vw, calc(100dvh * 16 / 9)); aspect-ratio: 16 / 9; max-height: 100vh; max-height: 100dvh; background: #000; }
   #film video { width: 100%; height: 100%; object-fit: contain; display: block; background: #000; }
+  #film .film-sound { pointer-events: auto; display: inline-flex; align-items: center; gap: .55em; min-height: 44px; padding: 10px 22px; border-radius: 999px;
+                     color: var(--paper); background: rgba(18,12,9,.82); border: 1px solid rgba(243,233,220,.42); font: 400 var(--label)/1.15 var(--serif); letter-spacing: .06em; }
+  #film .film-sound:hover { background: rgba(18,12,9,.94); }
+  #film .film-sound svg { width: 1.05em; height: 1.05em; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
   #film-close { position: absolute; top: max(18px, env(safe-area-inset-top)); right: max(22px, env(safe-area-inset-right)); z-index: 2; display: grid; place-items: center;
                 width: 44px; height: 44px; padding: 0; color: var(--paper); background: rgba(18,12,9,.68); border: 1px solid rgba(243,233,220,.3); border-radius: 2px; }
   #film-close:hover { background: rgba(18,12,9,.92); }
@@ -260,11 +268,14 @@
   #filmbar .fl { display: flex; align-items: center; gap: 16px; }
   #filmbar .fl i { position: relative; display: block; width: min(220px, 24vw); height: 2px; background: rgba(243,233,220,.28); overflow: hidden; }
   #filmbar .fl b { display: block; height: 100%; width: 100%; background: var(--paper); transform: scaleX(0); transform-origin: 0 50%; transition: transform 300ms linear; }
+  #film-close, #filmbar { transition: opacity 180ms var(--ease); }
+  #film.endcard #film-close:not(:hover, :focus-visible), #film.endcard #filmbar:not(:focus-within) { opacity: 0; }
+  #film.endcard #filmbar:not(:focus-within) > * { pointer-events: none; }
   #fstate { font-style: italic; letter-spacing: .04em; }
   #skip { font: 400 var(--label)/1.2 var(--serif); letter-spacing: .12em; text-transform: uppercase; padding: 12px 4px; min-height: 44px; color: var(--paper); background: none; border: 0; cursor: pointer; }
   #skip:hover { text-decoration: underline; text-underline-offset: 6px; }
   #skip:focus-visible { outline: 2px solid var(--paper); outline-offset: 4px; }
-  @media (prefers-reduced-motion: reduce) { #stinger, #stinger.leaving, #film, #film.closing { transition-duration: 1ms; } }
+  @media (prefers-reduced-motion: reduce) { .cinema, #film-close, #filmbar { transition-duration: 0ms; } }
   /* the loader sits in the centre of the gold (owner, 29 Nov 2026): --gline is where the progress line lies; 11 px below
      the middle centres the whole group (the runner's 56 px above the line, the manuscript line 12-34 px below it) */
   #gold { --gline: calc(50% - 11px); z-index: 6; pointer-events: none; opacity: 0; visibility: hidden; transition: opacity 900ms var(--ease);
@@ -308,13 +319,13 @@
      terracotta streaming behind. One 2480 ms loop (four strides) times the arches, the vault and the dust together; she
      travels along the line with the download itself. Composited transform and opacity only: the scene keeps moving while the
      engine downloads and compiles, whatever the main thread is doing. */
-  :root { --arches: url("menu/arches.png"); --titan: url("menu/titan_haze.png"); }
+  :root { --arches: url("menu/arch-vector.svg"); --titan: url("menu/titan_haze.png"); }
   .run .track { position: absolute; left: -96px; bottom: 0; width: 230px; height: 18px; overflow: hidden; pointer-events: none;
                 -webkit-mask-image: linear-gradient(90deg, transparent, #000 24%, #000 76%, transparent); mask-image: linear-gradient(90deg, transparent, #000 24%, #000 76%, transparent); }
   .run .stones { position: absolute; left: 0; bottom: 1px; width: 460px; height: 2px; will-change: transform;
                  background: repeating-linear-gradient(90deg, rgba(80,48,14,.32) 0 8px, transparent 8px 12px); animation: stones 300ms linear infinite; }
   @keyframes stones { to { transform: translate3d(-24px, 0, 0); } }
-  .run .arch { position: absolute; left: 0; bottom: 2px; width: 26px; height: 14px; background: var(--arches) 0 0 / 26px 14px no-repeat;
+  .run .arch { position: absolute; left: 0; bottom: 2px; width: 38px; height: 14px; background: var(--arches) center bottom / contain no-repeat;
                opacity: 0; will-change: transform, opacity; animation: arches 2480ms linear infinite; }
   @keyframes arches { 0% { transform: translate3d(210px, 0, 0); opacity: 0; } 8% { opacity: .9; } 88% { opacity: .9; } 100% { transform: translate3d(12px, 0, 0); opacity: 0; } }
   .run .vault { position: relative; width: 62px; height: 56px; will-change: transform; animation: vault 2480ms infinite; }
@@ -339,38 +350,34 @@
   [data-calm] .run .stones, [data-calm] .run .vault { transform: none !important; }
   [data-calm] .run .arch, [data-calm] .run .dust, [data-calm] .run .wind, [data-calm] .tks, [data-calm] .tpw { visibility: hidden; }
   [data-calm] .titan { transform: translate3d(-50%, 0, 0) !important; }
-  /* Only the small area behind Ishia takes ink. Keep the full hit guard
-     without painting a screen-sized gradient on a 4K compositor layer. */
+  /* Frameless teaser/wait lockup: no banner or backdrop box, whisper-quiet ivory type and miniature hairline rule only. */
   #pause {
-    position:fixed; inset:0; z-index:7; display:grid; place-content:center; justify-items:center;
-    pointer-events:none; opacity:0; --ink-bed:246,232,206;
+    position:fixed; top:50%; left:50%; width:min(820px,88vw); height:min(500px,68vh); z-index:7;
+    transform:translate3d(-50%,-50%,0); display:grid; place-content:center; justify-items:center;
+    pointer-events:none; opacity:0;
   }
-  #pause::before {
-    content:""; position:absolute; z-index:-1; left:50%; top:52%; transform:translate(-50%,-50%);
-    width:min(720px,74vw); height:min(440px,64vh);
-    background:radial-gradient(ellipse closest-side,rgba(var(--ink-bed),.74),rgba(var(--ink-bed),0));
-  }
-  #title.night ~ #pause { --ink-bed:16,21,34; }
   #title.night ~ #pause .titan { opacity:.04; }
   @media (min-height:1080px) {
     #pause .run { scale:1.25; }
-    #pause #pline { margin-top:24px; }
+    #pause #pwait { margin-top:20px; }
   }
   @media (min-height:1600px) {
     #pause .run { scale:2; }
-    #pause #pline { margin-top:52px; }
+    #pause #pwait { margin-top:46px; }
   }
-  #pause.block { pointer-events: auto; cursor: progress; }
+  #pause.armed, #pause.wait-layer { will-change: opacity; }
+  #pause.wait-layer { z-index: 22; transition: opacity 150ms var(--ease); }
+  #pause.waiting { opacity: 1 !important; }
   #pause .titan { position: absolute; top: calc(50% - 118px); bottom: auto; opacity: .07; }
-  #pline:not(:empty) { background: var(--paper); }
-  #title.night ~ #pause #pline:not(:empty) { color:#fef3da; background:#101522; }
   #pause .run { position: relative; margin-top: 40px; }
   #pause .run::after { content: ""; position: absolute; left: -60px; right: -60px; bottom: 0; height: 1px; background: rgba(80,48,14,.22); }
-  /* Keep the same track position when the network status appears or clears. */
-  #pline { margin:14px 0 0; padding:var(--unit) var(--space); min-height:calc(1.2em + 2 * var(--unit));
-           font:400 var(--label)/1.2 "Ochrebound Display",serif; color:var(--iron); text-align:center; }
-  #grun { position: absolute; left: 50%; bottom: var(--gline); margin-left: calc(min(220px, 40vw) / -2 - 31px); opacity: 0; transition: opacity 400ms, transform 450ms linear; will-change: transform; }
-  #gold.wait #grun { opacity: .92; }
+  #pwait { display:grid; justify-items:center; margin-top:14px; pointer-events:none; }
+  #pline { margin:0; padding:0; width:min(92vw,780px); height:1.25em; display:flex; align-items:center; justify-content:center;
+           contain:layout style paint; font:400 clamp(10px, .68vw, 12px)/1.25 "Ochrebound Display",var(--serif),serif; letter-spacing:.34em; text-indent:.34em;
+           text-transform:uppercase; color:#F5EFE6; opacity:.9; text-align:center; white-space:nowrap; }
+  .porn { display:block; width:min(92px,24vw); height:7px; margin:7px 0 0; overflow:visible; }
+  #grun { position: absolute; left: 50%; bottom: var(--gline); margin-left: calc(min(220px, 40vw) / -2 - 31px); opacity: 0; transition: opacity 150ms var(--ease), transform 450ms linear; will-change: transform; }
+  #gold.wait.wait-run #grun { opacity: .92; }
   #gold.shown { visibility: visible; }
   /* her acrobatics' frames are made with the page; they show only while the acrobatics' timeline runs (#grun.tricks) */
   #grun .tks, #grun .tpw { position: absolute; left: 0; top: 0; pointer-events: none; }
@@ -416,18 +423,9 @@
     transition:transform 520ms var(--ease);
   }
   #f0:has(~ #title.night), #title.night ~ #pause .run { filter:invert(1) hue-rotate(180deg) sepia(.32); }
-  #f0[data-calm] .run { transform:none; transition:none; }
-  /* the ink mark (owner, 29 Nov 2026): a 26 px tapered brush ring with a terracotta dot turning slowly, bottom right, on a
-     faint vellum halo so it reads over bright sky and dark roofs alike; it appears only when the visitor would otherwise
-     wait (a stall of the game's frames, or a utility action still running, past 400 ms) and stays 300 ms at least */
-  #busy { position: fixed; right: max(24px, env(safe-area-inset-right)); bottom: max(20px, env(safe-area-inset-bottom)); z-index: 8; width: 44px; height: 44px;
-          display: grid; place-items: center; pointer-events: none; opacity: 0; will-change: opacity;
-          background: radial-gradient(closest-side, rgba(243,233,220,.82), rgba(243,233,220,.55) 62%, rgba(243,233,220,0)); border-radius: 50%; }
-  #busy svg { display: block; will-change: transform; animation: turn 1.3s linear infinite; }
-  /* desktop web (owner, 29 Nov 2026): the ink mark waits in the centre of the screen, like the loader's runner; it only shows
-     once the gold has gone, so the two never meet. Touch-only screens keep it bottom right. */
-  @media (any-pointer: fine) { #busy { right: auto; bottom: auto; left: 50%; top: 50%; margin: -22px 0 0 -22px; } }
-  @keyframes turn { to { transform: rotate(360deg); } }
+  #f0[data-calm] .run { transform:none; transition:opacity 150ms var(--ease); }
+  #f0 .run { opacity: 0; transition: transform 520ms var(--ease), opacity 150ms var(--ease); }
+  #f0.wait-run .run { opacity: 1; }
   /* while the game finishes loading, the golden light breathes: a slow warm swell, never a still frame (25 Nov 2026) */
   #gold::before { content: ""; position: absolute; inset: -12%; opacity: 0; pointer-events: none;
           background: radial-gradient(42% 38% at 50% 54%, rgba(255,247,224,.62) 0%, rgba(255,240,205,.25) 45%, rgba(255,236,196,0) 72%); }
@@ -437,14 +435,44 @@
   /* the game: full window from 16:9 to 21:9; a narrower or wider window (or an embedding frame) gets clean bars */
   #game { z-index: 1; display: grid; place-items: center; background: var(--night); }
   #game canvas { width: min(100vw, calc(100dvh * 21 / 9)); height: min(100dvh, calc(100vw * 9 / 16)); background: var(--night); }
-  /* ---- strict mobile gate (phones & touch-only tablets): handcrafted Ochrebound bookplate on warm vellum, zero heavy downloads ---- */
-  #mobile-gate { display: none; position: fixed; inset: 0; z-index: 20; overflow-y: auto; overflow-x: hidden; -webkit-overflow-scrolling: touch;
-                 background: radial-gradient(120% 90% at 50% 34%, #f7efe2 0%, var(--paper) 58%, #e8d9c3 100%); color: var(--iron);
-                 padding: max(14px, env(safe-area-inset-top)) max(14px, env(safe-area-inset-right)) max(18px, env(safe-area-inset-bottom)) max(14px, env(safe-area-inset-left)); }
-  html[data-mobile] #mobile-gate { display: flex; align-items: center; justify-content: center; }
+  /* ---- the phone edition (touch-only phones and tablets; 19 Dec 2026): one open page, never a card. The painting dissolves
+     into the laid-paper sheet; the lockup echoes the desktop title; the premise leads at 30 px. Desktop removes it. ---- */
+  #mobile-gate { display: none; }
   html[data-mobile] #f0, html[data-mobile] #title, html[data-mobile] #game, html[data-mobile] #gold,
   html[data-mobile] #pause, html[data-mobile] #film, html[data-mobile] #stinger, html[data-mobile] #ledger,
-  html[data-mobile] #welcome, html[data-mobile] #busy { display: none !important; }
+  html[data-mobile] #welcome { display: none !important; }
+  /* Roles, not decoration: paper is the ground, ink the text, soft ink the quieter text, tint the quiet tonal fill,
+     the rubric the one action colour. After curfew the ground is the night plate's indigo and the action takes the lamps'
+     gold. Contrast (WCAG): ink on paper 14.9:1, soft ink 8.4:1, paper on rubric 6.2:1; night: paper on indigo 15.6:1,
+     soft 10.6:1, ink on gold 10.9:1. */
+  html[data-mobile] {
+    --mx-paper: #f3e9dc; --mx-ink: #2a1b12; --mx-soft: #583f30; --mx-accent: #9a3b22; --mx-on-accent: #f3e9dc;
+    --mx-tint: rgba(42, 27, 18, .058); --mx-tint-active: rgba(154, 59, 34, .14);
+    --mx-glass-bg: rgba(243, 233, 220, .78); --mx-glass-edge: rgba(42, 27, 18, .16);
+    --mx-glass-btn: rgba(42, 27, 18, .085); --mx-wash-veil: rgba(243, 233, 220, .68);
+    --mx-line: rgba(42, 27, 18, .22); --mx-thread: rgba(154, 59, 34, .34); --mx-press: rgba(154, 59, 34, .14);
+    --mx-focus: #9a3b22; --mx-plate: #e6cda2; --mx-wash-rgb: 243, 233, 220;
+    --mx-s: 1rem; --mx-m: 1.125rem; --mx-l: 1.375rem; --mx-xl: 1.875rem;
+    --mx-pad: max(24px, env(safe-area-inset-left), env(safe-area-inset-right));
+    color-scheme: light;
+  }
+  html[data-mobile][data-mx-light="night"] {
+    --mx-paper: #101522; --mx-ink: #f3e9dc; --mx-soft: #cdbfa9; --mx-accent: #f3c77a; --mx-on-accent: #2a1b12;
+    --mx-tint: rgba(243, 233, 220, .072); --mx-tint-active: rgba(243, 199, 122, .16);
+    --mx-glass-bg: rgba(16, 21, 34, .72); --mx-glass-edge: rgba(243, 199, 122, .22);
+    --mx-glass-btn: rgba(243, 233, 220, .11); --mx-wash-veil: rgba(16, 21, 34, .56);
+    --mx-line: rgba(243, 233, 220, .24); --mx-thread: rgba(243, 199, 122, .38); --mx-press: rgba(243, 199, 122, .16);
+    --mx-focus: #f3c77a; --mx-plate: #1b2235; --mx-wash-rgb: 16, 21, 34;
+    color-scheme: dark;
+  }
+  /* one normal page scroll: the desktop's fixed, unselectable stage does not apply to the phone page */
+  html[data-mobile] { height: auto; min-height: 100%; overflow-x: hidden; overflow-y: auto; overscroll-behavior: auto; background: var(--mx-paper); }
+  html[data-mobile] body { height: auto; min-height: 100%; overflow: visible; overscroll-behavior: auto; background-color: var(--mx-paper);
+    color: var(--mx-ink); -webkit-user-select: text; user-select: text; -webkit-touch-callout: default; }
+  /* Seamless laid-paper sheet in day mode only: fixed viewport cover avoids any tile seam on wide/landscape screens. */
+  html[data-mobile]:not([data-mx-light="night"]) body::before { content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none;
+    background: url(menu/laid-paper.webp) center / cover no-repeat; opacity: .36; }
+  @keyframes mx-fade { from { opacity: 0; } to { opacity: 1; } }
   .vh { position: absolute !important; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
   .leaf { z-index: 8; }
   .leaf section { background: var(--paper) url(menu/laid-paper.webp) center / cover; width: min(88vw, 38em); padding: min(6vw, 6vh); }
@@ -463,30 +491,141 @@
       calc(100% - var(--cut)) 100%, var(--cut) 100%, 0 calc(100% - var(--cut)), 0 var(--cut)); }
   #teach.on { opacity: 1; }
   #teach.top { bottom: auto; top: 2vh; font-size: var(--label); font-style: italic; }
-  .mg-frame { width: min(100%, 560px); margin: auto; }
-  .mg-body, .mg-copy, .mg-lead { display: grid; gap: var(--inset); text-align: center; }
-  .mg-kicker, .mg-btn { text-transform: uppercase; letter-spacing: .08em; }
-  .mg-mark { width: 84%; height: auto; display: block; margin: auto; }
-  .mg-plate { display: block; }
-  .mg-plate img { display: block; width: 100%; height: min(26dvh, 50vw); object-fit: cover; }
-  .mg-title { font-size: var(--heading); font-weight: 400; }
-  .mg-desc, .mg-status { font-size: var(--body); font-style: italic; }
-  .mg-desc { max-width: 34em; margin: 0 auto; line-height: 1.4; }
-  .mg-inline { text-decoration: underline; text-underline-offset: .18em; color: var(--iron); }
-  .mg-actions { display: grid; justify-items: center; }
-  .mg-btn { display: inline-flex; align-items: center; min-height: 44px; color: var(--rubric); }
-  .mg-status:empty { display: none; }
-  .mg-status { overflow-wrap: anywhere; }
-  .mg-links { padding-top: 1.25em; }
-  .ns { max-width: 40em; margin: 12vh auto; padding: var(--space); font-size: var(--body); background: var(--paper); }
-  @media (max-height: 690px) {
-    .mg-body, .mg-copy, .mg-lead { gap: var(--gap); }
+  html[data-mobile] #mobile-gate { display: block; font-size: var(--mx-m); line-height: 1.42; color: var(--mx-ink); }
+  html[data-mobile] #mobile-gate :is(a, button) { -webkit-tap-highlight-color: var(--mx-press); touch-action: manipulation; }
+  html[data-mobile] #mobile-gate button { -webkit-user-select: none; user-select: none; }
+  html[data-mobile] #mobile-gate :is(a, button, [tabindex]):focus-visible { outline: 2px solid var(--mx-focus); outline-offset: 3px; }
+  .mx-view:not([hidden]) { animation: mx-fade 180ms var(--ease) both; }
+  /* Glassine: translucent tissue bound over the engraved plate (day) or smoked indigo over lamplight (night). */
+  .mx-glass { position: relative; z-index: 2; background-color: var(--mx-glass-bg);
+              -webkit-backdrop-filter: blur(14px) saturate(1.06); backdrop-filter: blur(14px) saturate(1.06);
+              border: 1px solid var(--mx-glass-edge); border-radius: 2px; }
+  html[data-mobile][data-mx-light="night"] .mx-glass { -webkit-backdrop-filter: blur(14px) saturate(1.18); backdrop-filter: blur(14px) saturate(1.18); }
+  html[data-mobile]:not([data-mx-light="night"]) .mx-glass::before { content: ""; position: absolute; inset: 0; pointer-events: none; z-index: 0;
+    border-radius: inherit; background: url(menu/laid-paper.webp) center / 420px repeat; opacity: .16; mix-blend-mode: multiply; }
+  .mx-glass > * { position: relative; z-index: 1; }
+  .mx-glass .mx-btn:not(.mx-primary) { background: var(--mx-glass-btn); }
+  .mx-top { max-width: 720px; margin: 0 auto; display: grid; grid-template-columns: minmax(0, 1fr); }
+  /* Lockup echoing the desktop title: wordmark, hairline with rubric lozenge, letter-spaced small-caps line.
+     In portrait it sits on clean paper above the stage so the giant's head and aqueduct stay unobstructed. */
+  .mx-lockup { padding: max(20px, calc(env(safe-area-inset-top) + 12px)) var(--mx-pad) 12px; width: 100%; max-width: clamp(288px, 80vw, 360px); }
+  .mx-mark { display: block; width: 100%; aspect-ratio: 1100 / 96; margin: 0; background: var(--mx-ink);
+             -webkit-mask: url(menu/wordmark.svg) left center / contain no-repeat; mask: url(menu/wordmark.svg) left center / contain no-repeat; }
+  .mx-thread { display: flex; align-items: center; gap: 8px; margin: 8px 0 8px; width: 100%; }
+  .mx-thread::before, .mx-thread::after { content: ""; height: 1px; flex: 1; background: var(--mx-thread); }
+  .mx-thread i { width: 5px; height: 5px; flex: none; background: var(--mx-accent); transform: rotate(45deg); }
+  .mx-kicker { font-size: var(--mx-s); line-height: 1.15; letter-spacing: .14em; text-transform: uppercase; color: var(--mx-ink); }
+  /* Plate stage: the painting runs behind the lower glassine pane so roofs (day) and golden lamps (night) soften through it. */
+  .mx-stage { position: relative; overflow: hidden; padding-top: clamp(216px, 58vw, 310px); padding-bottom: 16px; }
+  .mx-hero { position: absolute; inset: 0; margin: 0; z-index: 0; pointer-events: none; }
+  .mx-plate { display: block; width: 100%; height: 100%; object-fit: cover; object-position: 92% 6%;
+              background: var(--mx-plate); transition: opacity 180ms var(--ease);
+              -webkit-mask-image: linear-gradient(to bottom, transparent 0%, rgba(0, 0, 0, .65) 5%, #000 10%, #000 94%, transparent 100%);
+              mask-image: linear-gradient(to bottom, transparent 0%, rgba(0, 0, 0, .65) 5%, #000 10%, #000 94%, transparent 100%); }
+  .mx-intro { margin: 0 max(8px, calc(var(--mx-pad) - 16px)); padding: 16px 16px; }
+  .mx-lead { font-size: var(--mx-xl); line-height: 1.18; letter-spacing: -.005em; max-width: 16em; margin-bottom: 16px; text-wrap: balance; }
+  .mx-actions { display: grid; gap: 12px; max-width: 26rem; }
+  .mx-btn { display: flex; align-items: center; flex-wrap: nowrap; column-gap: 12px;
+            width: 100%; min-height: 52px; padding: 12px 16px; border-radius: 2px;
+            font-size: var(--mx-m); line-height: 1.2; color: var(--mx-ink); text-align: left;
+            background: var(--mx-tint); transition: background-color 140ms var(--ease); }
+  .mx-btn::before { width: 1.12em; height: 1.12em; flex: none; }
+  .mx-btn:active { background-color: var(--mx-press); }
+  .mx-btn-solo { justify-content: center; gap: 8px; }
+  .mx-btn-pair { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 12px; flex: 1; min-width: 0; }
+  .mx-primary { min-height: 56px; background: var(--mx-accent); color: var(--mx-on-accent); }
+  .mx-primary:active { background-color: var(--mx-accent); box-shadow: inset 0 0 0 100px rgba(18, 12, 9, .18); }
+  .mx-meta { font-size: var(--mx-s); font-style: normal; font-variant-numeric: tabular-nums; letter-spacing: .02em; white-space: nowrap; }
+  .mx-note { margin-top: 16px; font-size: var(--mx-s); font-style: normal; color: var(--mx-soft); text-wrap: balance; }
+  .mx-fallback { margin-top: 12px; max-width: 26rem; overflow-wrap: anywhere; font-size: var(--mx-s); }
+  .mx-url { color: var(--mx-accent); -webkit-user-select: all; user-select: all; }
+  .mx-places { max-width: 720px; margin: 44px auto 0; padding: 0 var(--mx-pad); display: grid; gap: 8px; }
+  .mx-places::before { content: ""; height: 1px; margin-bottom: 16px; background: var(--mx-line); }
+  .mx-place { display: grid; grid-template-columns: 72px minmax(0, 1fr); align-items: center; column-gap: 16px;
+              padding: 12px 12px; margin: 0 -12px; border-radius: 2px; color: inherit; transition: background-color 140ms var(--ease); }
+  .mx-place-thumb { display: block; width: 72px; height: 48px; object-fit: cover; border-radius: 2px; background: var(--mx-plate);
+                    opacity: 0; transition: opacity 180ms var(--ease); }
+  .mx-place-thumb.loaded { opacity: 1; }
+  .mx-place-thumb--sq { width: 72px; height: 72px; }
+  .mx-place-body { display: grid; gap: 4px; }
+  .mx-place-name { display: block; font-size: var(--mx-l); line-height: 1.2; color: var(--mx-ink); }
+  .mx-place-desc { display: block; font-size: var(--mx-s); line-height: 1.32; color: var(--mx-soft); }
+  .mx-place:active { background-color: var(--mx-tint-active); }
+  .mx-place:active .mx-place-name { color: var(--mx-accent); }
+  .mx-section { max-width: 720px; margin: 40px auto 0; padding: 0 var(--mx-pad); }
+  .mx-section p { max-width: 34em; margin-bottom: 12px; }
+  .mx-h2 { font-size: var(--mx-l); font-weight: 400; line-height: 1.22; margin-bottom: 12px; letter-spacing: .01em; }
+  .mx-share { max-width: 26rem; margin-top: 8px; }
+  .mx-foot { max-width: 720px; margin: 40px auto 0; padding: 0 var(--mx-pad) max(36px, calc(env(safe-area-inset-bottom) + 24px)); }
+  .mx-foot::before { content: ""; display: block; height: 1px; margin-bottom: 20px; background: var(--mx-line); }
+  /* Two-word light switch echoing the desktop Options leaves: active choice in rubric with the painted ink rule beneath. */
+  .mx-switch { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 16px; min-height: 48px; padding: 4px 0;
+               font-size: var(--mx-s); letter-spacing: .1em; text-transform: uppercase; text-align: left; color: var(--mx-soft); }
+  .mx-switch-opt { position: relative; padding: 4px 0; transition: color 140ms var(--ease); }
+  .mx-switch-opt::after { content: ""; position: absolute; left: 0; right: 0; bottom: -4px; height: 4px;
+    background-color: var(--mx-accent); -webkit-mask: var(--rule) center / 100% 100% no-repeat; mask: var(--rule) center / 100% 100% no-repeat;
+    opacity: 0; transition: opacity 160ms var(--ease); }
+  .mx-switch-sep { width: 4px; height: 4px; flex: none; transform: rotate(45deg); background: var(--mx-line); }
+  .mx-switch[aria-checked="false"] [data-opt="day"],
+  .mx-switch[aria-checked="true"] [data-opt="night"] { color: var(--mx-accent); }
+  .mx-switch[aria-checked="false"] [data-opt="day"]::after,
+  .mx-switch[aria-checked="true"] [data-opt="night"]::after { opacity: 1; }
+  .mx-switch:active { background-color: transparent; }
+  /* the resources are the presshouse marks alone: each a 48 px target, named for assistive technology */
+  .mx-links { list-style: none; display: flex; gap: 8px; margin: 16px 0 8px -12px; }
+  .mx-links a { display: grid; place-items: center; width: 48px; height: 48px; border-radius: 2px; color: var(--mx-ink); transition: background-color 140ms var(--ease), color 140ms var(--ease); }
+  .mx-links a::before { width: 24px; height: 24px; }
+  .mx-links a:active { background-color: var(--mx-press); color: var(--mx-accent); }
+  .mx-credit { color: var(--mx-soft); font-size: var(--mx-s); font-style: normal; }
+  html[data-mobile][data-mx-route] #mx-basin { display: none; }      /* a deep link to a companion page never flashes the Basin */
+  @media (forced-colors: active) { .mx-mark { forced-color-adjust: none; background: CanvasText; } .mx-links a::before { forced-color-adjust: none; background: LinkText; } }
+  @media (prefers-reduced-motion: reduce) {
+    .mx-view:not([hidden]), .mx-plate, .mx-btn, .mx-place, .mx-place-thumb, .mx-switch-opt, .mx-switch-opt::after, .mx-links a { animation: none; transition: none; }
   }
+  @media (max-width: 359px) {
+    .mx-btn { padding: 12px 16px; column-gap: 8px; font-size: var(--mx-s); }
+    .mx-meta { font-size: var(--mx-s); }
+  }
+  /* a short screen held upright (320 x 470 and the like): tight lockup above, clear giant, compact glassine pane with both actions visible */
+  @media (orientation: portrait) and (max-height: 600px) {
+    .mx-lockup { padding: max(12px, calc(env(safe-area-inset-top) + 8px)) var(--mx-pad) 8px; max-width: 248px; }
+    .mx-thread { margin: 4px 0 4px; }
+    .mx-stage { padding-top: max(112px, calc(100svh - 358px)); padding-bottom: 12px; }
+    .mx-plate { object-position: 96% 8%; }
+    .mx-intro { padding: 12px 16px; }
+    .mx-lead { font-size: var(--mx-xl); line-height: 1.12; margin-bottom: 10px; }
+    .mx-actions { gap: 8px; }
+    .mx-primary { min-height: 52px; }
+    .mx-btn { min-height: 48px; }
+    .mx-note { margin-top: 6px; }
+  }
+  /* a phone on its side: untouched painting across the left half dissolving rightward under a calm glassine folio pane */
   @media (orientation: landscape) and (max-height: 540px) {
-    .mg-frame { width: min(92vw, 960px); }
-    .mg-body { grid-template-columns: 40% 1fr; gap: var(--space); align-items: center; }
-    .mg-plate img { height: 40vh; }
+    .mx-top { max-width: 960px; margin: 0 auto; position: relative; display: grid; grid-template-columns: minmax(0, 50%) minmax(0, 1fr);
+              grid-template-rows: 1fr auto auto 1fr; column-gap: 16px; min-height: 100svh; align-items: end; }
+    .mx-stage { display: contents; overflow: visible; }
+    .mx-hero { position: absolute; inset: 0 auto 0 0; width: 55%; height: 100%; z-index: 0; }
+    .mx-plate { height: 100%; aspect-ratio: auto; object-position: 78% 12%;
+      -webkit-mask-image: linear-gradient(to right, #000 0%, #000 76%, rgba(0, 0, 0, .54) 90%, transparent 100%);
+      mask-image: linear-gradient(to right, #000 0%, #000 76%, rgba(0, 0, 0, .54) 90%, transparent 100%); }
+    .mx-lockup { grid-column: 2; grid-row: 2; align-self: end; padding: max(12px, env(safe-area-inset-top)) var(--mx-pad) 12px 16px; max-width: 304px; z-index: 2; }
+    .mx-thread { margin: 8px 0 8px; }
+    .mx-intro { grid-column: 2; grid-row: 3; align-self: start; margin: 0 var(--mx-pad) max(12px, env(safe-area-inset-bottom)) 0; padding: 16px; z-index: 2; }
+    .mx-lead { margin-bottom: 14px; }
+    .mx-actions { gap: 8px; }
+    .mx-note { margin-top: 10px; }
   }
+  @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+    .mx-glass { background-color: var(--mx-paper); }
+  }
+  @media (prefers-reduced-transparency: reduce) {
+    .mx-glass { background-color: var(--mx-paper); -webkit-backdrop-filter: none; backdrop-filter: none; }
+    html[data-mobile]:not([data-mx-light="night"]) .mx-glass::before { opacity: .22; }
+  }
+  @media (forced-colors: active) {
+    .mx-glass { background: Canvas; border-color: CanvasText; -webkit-backdrop-filter: none; backdrop-filter: none; }
+  }
+  .ns { max-width: 40em; margin: 12vh auto; padding: var(--space); font-size: var(--body); background: var(--paper); }
   [hidden] { display: none !important; }
   @media (prefers-reduced-motion: reduce) {
     .d, .gone .d { transition: opacity 150ms linear !important; transform: none !important; }
@@ -497,31 +636,60 @@
 <!--CFBEACON-->
 </head>
 <body>
-<div id="mobile-gate" role="main" aria-label="Ochrebound is played on a desktop or laptop computer">
-  <article class="mg-frame">
-    <div class="mg-body">
-      <div class="mg-lead">
-        <p class="mg-kicker">Ibrahim Sultan presents</p>
-        <h1 class="mg-h1"><img class="mg-mark" draggable="false" src="menu/wordmark.svg" alt="" width="1100" height="96"><span class="vh">Ochrebound</span></h1>
-        <a class="mg-plate" href="https://www.youtube.com/shorts/8ICOtczxOjc" target="_blank" rel="noopener" aria-label="Watch the 38 second trailer"><img id="mg-img" draggable="false" data-src="title.webp" alt="Ochrebound: the sunlit Old Quarter of the Ochre Basin" decoding="async"></a>
-      </div>
-      <div class="mg-copy">
-        <h2 class="mg-title">Play on a desktop or laptop.</h2>
-        <p class="mg-desc"><a class="mg-inline" href="https://ibrahimsultan.com/ochrebound" target="_blank" rel="noopener">Ochrebound</a> is a painted 2.5D exploration game (Wander open now, story chapters in production). Play in a desktop browser with a keyboard or controller. Two orphans, Ishia and Kai, live in the Old Quarter of the Ochre Basin beneath the giants who keep their city. Read the <a class="mg-inline" href="https://docs.ochrebound.ibrahimsultan.com/" target="_blank" rel="noopener">Field Guide</a> or open this link on your computer.</p>
-        <nav class="mg-actions" aria-label="Copy or share the game link">
-          <button class="mg-btn secondary" id="mg-copy" data-print="link" type="button">Copy game link</button>
-          <button class="mg-btn secondary" id="mg-share" data-print="share" type="button" hidden>Share link</button>
-        </nav>
-        <p class="mg-status" id="mg-status" aria-live="polite"></p>
-        <nav class="mg-links imprints" aria-label="About Ochrebound">
-          <a href="https://www.youtube.com/shorts/8ICOtczxOjc" target="_blank" rel="noopener" data-print="trailer"><span>Trailer</span></a>
-          <a href="https://ibrahimsultan.com/ochrebound" target="_blank" rel="noopener" aria-label="About the game" data-print="about"><span>About</span></a>
-          <a href="https://github.com/xIBBAx/ochrebound" target="_blank" rel="noopener" data-print="github"><span>GitHub</span></a>
-          <a href="https://docs.ochrebound.ibrahimsultan.com/" target="_blank" rel="noopener" data-print="guide"><span>Field Guide</span></a>
-        </nav>
+<div id="mobile-gate">
+  <main class="mx-view" id="mx-basin" aria-labelledby="mx-title">
+    <div class="mx-top">
+      <header class="mx-lockup">
+        <h1 class="mx-mark" id="mx-title"><span class="vh">Ochrebound</span></h1>
+        <div class="mx-thread" aria-hidden="true"><i></i></div>
+        <p class="mx-kicker">The Old Quarter</p>
+      </header>
+      <div class="mx-stage">
+        <figure class="mx-hero">
+          <img class="mx-plate" id="mx-plate" width="960" height="843" decoding="async" fetchpriority="high" draggable="false"
+               sizes="(orientation: landscape) and (max-height: 540px) 64vw, min(100vw, 720px)"
+               data-day-src="menu/m/basin-day-820.webp" data-day-srcset="menu/m/basin-day-640.webp 640w, menu/m/basin-day-820.webp 820w, menu/m/basin-day-960.webp 960w"
+               data-night-src="menu/m/basin-night-820.webp" data-night-srcset="menu/m/basin-night-640.webp 640w, menu/m/basin-night-820.webp 819w"
+               alt="The Old Quarter of the Ochre Basin: tiled roofs, a stone aqueduct and, along the ridge above, a giant asleep">
+        </figure>
+        <div class="mx-intro mx-glass">
+          <p class="mx-lead">Explore a painted city beneath sleeping giants.</p>
+          <div class="mx-actions">
+            <a class="mx-btn mx-primary" id="mx-trailer" href="https://www.youtube.com/shorts/8ICOtczxOjc" target="_blank" rel="noopener" data-print="trailer"><span class="mx-btn-pair"><span>Watch the trailer</span><span class="mx-meta">0:38 YouTube</span></span></a>
+            <button class="mx-btn" id="mx-copy" type="button" data-print="link">Copy desktop link</button>
+          </div>
+          <p class="vh" id="mx-status" role="status"></p>
+          <p class="mx-fallback" id="mx-fallback" hidden>This browser blocked copying. Press and hold the address to copy it: <span class="mx-url" id="mx-url">ochrebound.ibrahimsultan.com</span></p>
+          <p class="mx-note">Wander is free on desktop. Keyboard or controller.</p>
+        </div>
       </div>
     </div>
-  </article>
+    <nav class="mx-places" aria-label="More of Ochrebound">
+      <a class="mx-place" id="mx-go-folio" href="#sound-folio" data-sfx="open">
+        <img class="mx-place-thumb mx-place-thumb--sq" data-src="menu/m/ochre_01-160.webp" width="72" height="72" alt="" decoding="async" draggable="false">
+        <span class="mx-place-body"><span class="mx-place-name">Sound Folio</span><span class="mx-place-desc" id="mx-folio-desc">Five recordings from the score, each with its painted jacket.</span></span>
+      </a>
+      <a class="mx-place" id="mx-go-films" href="#films-and-art" data-sfx="open">
+        <img class="mx-place-thumb" data-src="film/poster-640.webp" width="72" height="48" alt="" decoding="async" draggable="false">
+        <span class="mx-place-body"><span class="mx-place-name">Films &amp; Art</span><span class="mx-place-desc">The arrival teaser, the opening film and the painted plates.</span></span>
+      </a>
+    </nav>
+    <section class="mx-section" aria-labelledby="mx-about-h">
+      <h2 class="mx-h2" id="mx-about-h">About the game</h2>
+      <p>Ochrebound is a painted 2.5D exploration game (Wander open now, story chapters in production). Two orphans, Ishia and Kai, live in the Old Quarter of the Ochre Basin, under the giants who keep their city.</p>
+      <p>In Wander you walk the Old Quarter by day and by night. It runs in a desktop browser, with nothing to install.</p>
+      <button class="mx-btn mx-btn-solo mx-share" id="mx-share" type="button" hidden>Send the link to your computer</button>
+    </section>
+    <footer class="mx-foot">
+      <button class="mx-switch" id="mx-light" type="button" role="switch" aria-checked="false" aria-label="Show the quarter after curfew"><span class="mx-switch-opt" data-opt="day" aria-hidden="true">First light</span><span class="mx-switch-sep" aria-hidden="true"></span><span class="mx-switch-opt" data-opt="night" aria-hidden="true">After curfew</span><span class="vh" id="mx-light-state">Off</span></button>
+      <ul class="mx-links" aria-label="Resources">
+        <li><a href="https://ibrahimsultan.com/ochrebound" target="_blank" rel="noopener" data-print="about" aria-label="About the game" title="About the game"></a></li>
+        <li><a href="https://docs.ochrebound.ibrahimsultan.com/" target="_blank" rel="noopener" data-print="guide" aria-label="Field Guide" title="Field Guide"></a></li>
+        <li><a href="https://github.com/xIBBAx/ochrebound" target="_blank" rel="noopener" data-print="github" aria-label="Source on GitHub" title="Source on GitHub"></a></li>
+      </ul>
+      <p class="mx-credit">Made by Ibrahim Sultan.</p>
+    </footer>
+  </main>
 </div>
 <noscript><main class="ns"><h1>Ochrebound</h1><p>A painted 2.5D exploration game (Wander open now, story chapters in production). Play in a desktop browser with a keyboard or a controller. Two orphans, Ishia and Kai, live in the Old Quarter of the Ochre Basin, under the giants who keep their city. Choose Wander to explore the Old Quarter by day and by night, or Sound Folio to hear the score. The game needs JavaScript and WebGL 2.</p><p><a href="https://ibrahimsultan.com/ochrebound" data-print="about">About the game</a> · <a href="https://github.com/xIBBAx/ochrebound" data-print="github">Source on GitHub</a> · <a href="https://docs.ochrebound.ibrahimsultan.com/" data-print="guide">Field Guide</a></p></main></noscript>
 <div id="f0" aria-hidden="true"><div class="run"><div class="track"><span class="stones"></span><span class="arch"></span></div><div class="vault"><div class="runner"><i></i></div></div><b></b><b></b><b></b><span class="dust"></span><span class="dust"></span><span class="wind"></span><span class="wind"></span></div></div>
@@ -540,6 +708,14 @@
   window.__ochreDevice = { isMobile: isMobile, forceDesktop: forceDesktop, anyFine: anyFine, coarse: coarse, noHover: noHover, coarseNoHover: coarseNoHover, uaDataMobile: uaDataMobile, mobileUa: mobileUa, ipadDesktop: ipadDesktop, maxTouchPoints: navigator.maxTouchPoints || 0 };
   if (isMobile) {
     document.documentElement.setAttribute("data-mobile", "");
+    // the phone page's light and its plate, chosen before the plate's first byte is asked for (the desktop never asks)
+    var light = "day";
+    try { if (localStorage.getItem("ochre.mg.theme") === "night") light = "night"; } catch (e) { light = "day"; }
+    document.documentElement.setAttribute("data-mx-light", light);
+    var route = location.hash.slice(1);
+    if (route === "sound-folio" || route === "films-and-art") document.documentElement.setAttribute("data-mx-route", route);
+    var plate = document.getElementById("mx-plate");
+    if (plate) { plate.srcset = plate.getAttribute("data-" + light + "-srcset"); plate.src = plate.getAttribute("data-" + light + "-src"); }
     return;
   }
   var f = document.getElementById("f0"), calm = false;
@@ -670,10 +846,11 @@
     <nav><button class="word on" id="l-reload" data-print="return" type="button">Reload</button><button class="word" id="l-copy" data-print="link" type="button">Copy link</button><a class="word" href="https://www.youtube.com/shorts/8ICOtczxOjc" target="_blank" rel="noopener" data-print="trailer">Watch the trailer</a></nav>
   </section>
 </div>
-<div class="layer" id="stinger" hidden></div>
-<div class="layer" id="film" hidden role="dialog" aria-modal="true" aria-label="Opening film">
-  <div id="film-frame"><video id="vid" playsinline preload="none" disablepictureinpicture></video></div>
+<div class="layer cinema" id="stinger" hidden></div>
+<div class="layer cinema" id="film" hidden role="dialog" aria-modal="true" aria-label="Opening film">
+  <div id="film-frame"><template id="film-player"><video id="vid" playsinline preload="none" disablepictureinpicture></video></template></div>
   <button id="film-close" type="button" aria-label="Close film"><svg viewBox="0 0 18 18" aria-hidden="true" focusable="false"><path d="M2.5 2.5L15.5 15.5M15.5 2.5L2.5 15.5"/></svg></button>
+  <button id="film-sound" class="film-sound" type="button" hidden><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 9.5h3.2L12 5.8v12.4l-4.8-3.7H4zM15.4 9.2a4.2 4.2 0 010 5.6M18.1 6.6a7.8 7.8 0 010 10.8"/></svg><span>Sound On</span></button>
   <div id="filmbar" hidden><div class="fl"><i role="progressbar" aria-label="Opening film" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><b id="fbar"></b></i><span id="fstate" aria-live="polite">Opening film</span></div><button id="skip" type="button">Close film &middot; Esc</button></div>
 </div>
 <div class="layer" id="gold"><div class="titan"></div><div class="swift"><i></i></div><div class="run" id="grun"><div class="track"><span class="stones"></span><span class="arch"></span></div><div class="vault"><div class="runner"><i></i></div></div><b></b><b></b><b></b><span class="dust"></span><span class="dust"></span><span class="wind"></span><span class="wind"></span></div><i id="gline" role="progressbar" aria-label="Ochrebound loading" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><b id="bar"></b></i><p id="gpct" aria-hidden="true">0 %</p><div id="glines" aria-hidden="true"><em>Inking the Basin…</em><em>Waking the Aqueducts…</em><em>Opening the Ledger…</em></div></div>
@@ -682,9 +859,9 @@
 <template id="teach-jump"><span><kbd data-key="jump">Space</kbd> Jump</span></template>
 <template id="teach-read"><span><kbd data-key="interact">E</kbd> Look and read</span></template>
 <template id="teach-stitch"><span><kbd data-key="stitch">Q</kbd> Stitch</span> <span><kbd data-key="hour">H</kbd> Change the hour</span></template>
-<div id="pause"><div class="titan" aria-hidden="true"></div><div class="run" aria-hidden="true"><div class="track"><span class="stones"></span><span class="arch"></span></div><div class="vault"><div class="runner"><i></i></div></div><b></b><b></b><b></b><span class="dust"></span><span class="dust"></span><span class="wind"></span><span class="wind"></span></div><p id="pline" role="status"></p></div>
-<div id="busy" role="status" aria-label="Working"><svg viewBox="0 0 26 26" width="26" height="26" aria-hidden="true"><path d="M13.00 2.45 L14.15 2.54 L15.27 2.76 L16.36 3.09 L17.41 3.54 L18.40 4.10 L19.32 4.77 L20.16 5.52 L20.91 6.36 L21.56 7.28 L22.11 8.26 L22.54 9.29 L22.87 10.36 L23.07 11.45 L23.15 12.56 L23.11 13.66 L22.95 14.75 L22.68 15.82 L22.29 16.85 L21.79 17.82 L21.19 18.74 L20.50 19.58 L19.72 20.33 L18.87 21.00 L17.95 21.57 L16.98 22.03 L15.96 22.39 L14.92 22.63 L13.85 22.76 L12.79 22.77 L11.73 22.66 L10.69 22.44 L9.68 22.11 L8.72 21.68 L7.81 21.14 L6.97 20.51 L6.21 19.79 L5.53 19.00 L4.94 18.14 L4.44 17.22 L4.06 16.26 L3.78 15.26 L3.60 14.24 L3.55 13.21 L3.60 12.18 L3.76 11.16 L4.03 10.17 L4.41 9.22 L4.88 8.31 L5.18 8.49 L4.75 9.37 L4.42 10.29 L4.19 11.25 L4.07 12.22 L4.06 13.20 L4.15 14.16 L4.35 15.12 L4.65 16.04 L5.05 16.92 L5.55 17.75 L6.12 18.52 L6.78 19.22 L7.51 19.84 L8.30 20.38 L9.14 20.83 L10.02 21.18 L10.94 21.43 L11.87 21.58 L12.81 21.63 L13.75 21.57 L14.67 21.41 L15.57 21.16 L16.44 20.81 L17.25 20.36 L18.01 19.84 L18.71 19.23 L19.34 18.56 L19.88 17.82 L20.34 17.03 L20.71 16.19 L20.99 15.33 L21.17 14.44 L21.25 13.54 L21.23 12.64 L21.12 11.75 L20.91 10.88 L20.60 10.04 L20.21 9.25 L19.74 8.50 L19.19 7.81 L18.57 7.19 L17.88 6.64 L17.15 6.17 L16.37 5.78 L15.55 5.49 L14.71 5.28 L13.86 5.17 L13.00 5.15 Z" fill="#1e1410" fill-opacity=".86"/><circle cx="10.77" cy="4.07" r="1.9" fill="#9a3b22"/></svg></div>
-<script>/*FILM_JS*/</script>
+<div id="pause"><div class="titan" aria-hidden="true"></div><div class="run" aria-hidden="true"><div class="track"><span class="stones"></span><span class="arch"></span></div><div class="vault"><div class="runner"><i></i></div></div><b></b><b></b><b></b><span class="dust"></span><span class="dust"></span><span class="wind"></span><span class="wind"></span></div><div id="pwait"><p id="pline" role="status"></p><svg class="porn" viewBox="0 0 92 7" aria-hidden="true" focusable="false"><defs><linearGradient id="pwrule" gradientUnits="userSpaceOnUse" x1="2" y1="3.5" x2="90" y2="3.5"><stop offset="0" stop-color="#F5EFE6" stop-opacity="0"/><stop offset=".42" stop-color="#F5EFE6" stop-opacity=".28"/><stop offset=".58" stop-color="#F5EFE6" stop-opacity=".28"/><stop offset="1" stop-color="#F5EFE6" stop-opacity="0"/></linearGradient></defs><path d="M2 3.5H40M52 3.5H90" stroke="url(#pwrule)" stroke-width=".6" fill="none"/><path d="M46 1.5 48 3.5 46 5.5 44 3.5Z" fill="#F5EFE6" fill-opacity=".34"/></svg></div></div>
+<script>/*FILM_JS*/
+/*SFX_JS*/</script>
 <script>
 (() => {
   "use strict";
@@ -745,49 +922,21 @@
   window.ochreAmbience = AMBIENCE;
   const deviceInfo = window.__ochreDevice || { isMobile: false };
   window.ochreDeviceGate = () => Object.assign({}, deviceInfo);
-  // Strict mobile gate: stops here on phones and touch-only tablets before a single byte of the WebGL engine, film,
-  // giant clips, acrobatics or GPU benchmark tables is ever requested (zero OOM crash risk, < 300 KB total transfer).
+  // The phone edition stops here, before a byte of the WebGL engine, the films, the giants or the GPU tables is asked for.
+  // Its own script (menu/mobile.js) runs the copy and share actions, the light, Sound Folio and Films & Art; its stylesheet
+  // (menu/mobile.css) dresses the two companion pages and is never fetched by a desktop.
   if (deviceInfo.isMobile) {
     const dt = $("title");
     if (dt) dt.remove();
-    const img = $("mg-img");
-    if (img && img.dataset.src) img.src = img.dataset.src;
-    const canonical = location.href.split("#")[0].split("?")[0];
-    const cleanHost = canonical.replace(/^https?:\/\//, "").replace(/\/$/, "");
-    const status = $("mg-status");
-    const copyText = async (text) => {
-      if (navigator.clipboard && typeof navigator.clipboard.writeText === "function") {
-        await navigator.clipboard.writeText(text);
-        return true;
-      }
-      const ta = document.createElement("textarea");
-      ta.value = text; ta.setAttribute("readonly", ""); ta.style.cssText = "position:fixed;top:-9999px;left:-9999px;opacity:0;";
-      document.body.appendChild(ta); ta.select(); ta.setSelectionRange(0, text.length);
-      let ok = false;
-      try { ok = document.execCommand("copy"); } finally { ta.remove(); }
-      if (!ok) throw new Error("copy unavailable");
-      return true;
-    };
-    const copyBtn = $("mg-copy");
-    if (copyBtn) copyBtn.addEventListener("click", async () => {
-      try {
-        await copyText(canonical);
-        copyBtn.textContent = "Copied";
-        if (status) { status.textContent = "Open the link on your computer."; status.classList.add("ok"); }
-        setTimeout(() => { copyBtn.textContent = "Copy game link"; }, 2600);
-      } catch (e) {
-        console.warn("Ochrebound: the clipboard refused the link: " + e);
-        if (status) { status.textContent = cleanHost; status.classList.add("ok"); }
-      }
-    });
-    const shareBtn = $("mg-share");
-    if (shareBtn && typeof navigator.share === "function") {
-      shareBtn.hidden = false;
-      shareBtn.addEventListener("click", async () => {
-        try { await navigator.share({ title: "Ochrebound", text: "Ochrebound: open it on a desktop or laptop computer.", url: canonical }); }
-        catch (e) { if (!e || e.name !== "AbortError") console.warn("Ochrebound: share sheet unavailable: " + e); }
-      });
-    }
+    const mCss = document.createElement("link");
+    mCss.rel = "stylesheet";
+    mCss.id = "mx-css";
+    mCss.href = "menu/mobile.css";
+    document.head.appendChild(mCss);
+    const mJs = document.createElement("script");
+    mJs.src = "menu/mobile.js";
+    mJs.defer = true;
+    document.head.appendChild(mJs);
     return;
   }
   { const mg = $("mobile-gate"); if (mg) mg.remove(); }
@@ -813,6 +962,10 @@
     const now = () => (document.timeline && document.timeline.currentTime != null ? document.timeline.currentTime : performance.now());
     const EPOCH = Math.round(now());
     const live = { f0: true, gold: false, pause: false };               // #f0 may show until the title is ready
+    const stageTimer = Object.fromEntries(["f0", "gold"].map(name => [name, window.OchreIntro.waitIndicator((on) => {
+      HOSTS[name].classList.toggle("wait-run", on);
+    })]));
+    const stageWait = (name, on) => stageTimer[name](on, document.visibilityState !== "visible");
     const seen = new WeakSet();
     let calm = HOSTS.f0.hasAttribute("data-calm"), tricksStart = null, timer = 0;
     const stats = { checks: 0, aligned: 0, repaired: 0, loops: { f0: 0, gold: 0, pause: 0 } };
@@ -845,20 +998,26 @@
       else if (!any && timer) { clearInterval(timer); timer = 0; }
     }
     function set(name, on) { live[name] = on; check(name); watch(); }
-    document.addEventListener("visibilitychange", () => { if (!document.hidden) requestAnimationFrame(checkAll); else checkAll(); });
+    document.addEventListener("visibilitychange", () => {
+      stageWait("f0", HOSTS.f0.classList.contains("on"));
+      stageWait("gold", live.gold && HOSTS.gold.classList.contains("wait"));
+      if (!document.hidden) requestAnimationFrame(checkAll); else checkAll();
+    });
     checkAll();                                                         // from the first moment: the hidden hosts rest, #f0 runs on the shared time
     return {
       showing: (name) => live[name],
       show(name) {
         if (name === "gold") HOSTS.gold.classList.add("shown");
-        if (name === "f0") HOSTS.f0.classList.add("on");
+        if (name === "f0") { HOSTS.f0.classList.add("on"); stageWait("f0", true); }
         set(name, true);
       },
       cross(k) {
         if (live.f0) HOSTS.f0.querySelector(".run").style.setProperty("--progress", k.toFixed(4));
       },
-      fadePrint() { HOSTS.f0.classList.remove("on"); },
+      fadePrint() { stageWait("f0", false); HOSTS.f0.classList.remove("on"); },
+      waitGold(on) { stageWait("gold", on); },
       hide(name) {
+        if (name !== "pause") stageWait(name, false);
         if (name === "gold") { HOSTS.gold.classList.remove("shown"); tricksStart = null; }
         if (name === "f0") HOSTS.f0.classList.remove("on");
         set(name, false);
@@ -1173,7 +1332,7 @@
   // shown at once, kept only on SAVE (owner, 28 Nov 2026); a different graphics card puts the performance choices back to
   // Auto; unreadable or newer -> the defaults, said in the console; storage refused (a private window) -> kept in memory
   const SCHEMA = 2;
-  const OPT0 = { schema_version: SCHEMA, quality: -1, fps_cap: -1, render_scale: 0, print: -1, motion: -1, cool_laptop: 0, ui_scale: 1, master: 1, soundtrack: 0, reduced_motion: 0, shake: 2, sun_hour: 0, wind_mood: 1, hour_clock: 0, gpu: "", bindings: "" };
+  const OPT0 = { schema_version: SCHEMA, quality: -1, fps_cap: -1, render_scale: 0, print: -1, motion: -1, cool_laptop: 0, ui_scale: 1, master: 1, soundtrack: 0, music_off: 0, effects_off: 0, reduced_motion: 0, shake: 2, sun_hour: 0, wind_mood: 1, hour_clock: 0, gpu: "", bindings: "" };
   const PERF = ["quality", "fps_cap", "render_scale", "print", "motion", "cool_laptop"];
   const lsGet = (k) => { try { return localStorage.getItem(k); } catch (e) { return null; } };
   const lsSet = (k, v) => { try { localStorage.setItem(k, v); return true; } catch (e) { console.info("Ochrebound: " + k + " not kept (" + e + ")"); return false; } };
@@ -1202,6 +1361,9 @@
     }
   } catch (e) { storageOk = false; console.warn("Ochrebound: this window keeps no settings (storage refused): " + e); }
   let opt = Object.assign({}, saved);
+  const musicEnabled = () => opt.music_off !== 1 && opt.soundtrack !== 2;
+  const effectsEnabled = () => opt.effects_off !== 1;
+  window.__ochreUiSfxState = () => ({ on: effectsEnabled(), vol: Math.max(0, Math.min(1, opt.master == null ? 1 : opt.master)) });
   // after the probe: a different graphics card puts the performance choices back to Auto (the stored set and the shown one)
   function settleGpu() {
     if (storedGpu && hw.gpu && storedGpu !== hw.gpu) {
@@ -1242,7 +1404,7 @@
   // SettingsDomain), so a volume never re-resolves the picture and a tier never touches the sound or Ishia's loader.
   const DOMAINS = {
     graphics: ["quality", "fps_cap", "render_scale", "print", "motion", "cool_laptop", "gpu"],
-    audio: ["master", "soundtrack"],
+    audio: ["master", "soundtrack", "music_off", "effects_off"],
     controls: ["bindings"],
     hud: ["ui_scale"],
     world: ["sun_hour", "wind_mood", "hour_clock"],
@@ -1254,8 +1416,34 @@
     graphics: () => {},
     audio: () => {
       setContactLevel();
-      if (menuAudio) menuAudio.volume = menuLevel();
-      const v = $("vid"); v.muted = opt.soundtrack === 2; v.volume = Math.max(0, Math.min(1, opt.master == null ? 1 : opt.master));
+      if (window.ochreUiSfx && window.ochreUiSfx.sync) window.ochreUiSfx.sync(250);
+      const musicChanged = titleMusicEnabled !== musicEnabled();
+      titleMusicEnabled = musicEnabled();
+      if (musicChanged && !busy && !$("title").hidden && $("welcome").hidden) menuTheme(titleMusicEnabled, 250, 250);
+      else if (menuAudio && menuWant && !filmActive() && !stingerActive) menuAudio.volume = menuLevel();
+      const v = $("vid");
+      const targetVol = Math.max(0, Math.min(1, opt.master == null ? 1 : opt.master));
+      const musicOff = !musicEnabled() || opt.master <= 0;
+      if (v) {
+        if (!musicOff && filmAwaitingSound) {
+          v.muted = true;
+          v.volume = 0.0001;
+        } else {
+          v.muted = musicOff;
+          v.volume = targetVol;
+        }
+      }
+      if (stingerVideo && stingerActive && !stingerClosing) {
+        if (musicOff) {
+          stingerMuted = true;
+          stingerVideo.muted = true;
+          stingerVideo.volume = targetVol;
+        } else if (!$("stinger").classList.contains("await-sound")) {
+          stingerMuted = false;
+          stingerVideo.muted = false;
+          stingerVideo.volume = targetVol;
+        }
+      }
     },
     controls: () => {},
     hud: () => document.documentElement.style.setProperty("--ui", String(opt.ui_scale || 1)),
@@ -1606,7 +1794,6 @@
       blobs[i] = await reloadPart(part);
     }
   }
-  const vid = $("vid");
   // the giants' clips held in memory as blob URLs before the engine starts (the live audit D-10: no ranged re-fetches)
   window.ochreGiantUrls = window.ochreGiantUrls || {};
   let giantsJob = null;
@@ -1870,13 +2057,14 @@
               return {};
             },
             companyName: "Ibrahim Sultan", productName: "Ochrebound", productVersion: "living",
-            devicePixelRatio: dpr, matchWebGLToCanvasSize: false,
+            devicePixelRatio: dpr, matchWebGLToCanvasSize: false, postMainLoop: gameFrameDone,
             // Unity 6: the engine persists Application.persistentDataPath to IndexedDB on every write (OchreSync.jslib joins
             // that queue); without it every manual flush logs a deprecation warning (B3, 29 Nov 2026)
             autoSyncPersistentDataPath: true,
             showBanner: (msg, type) => { console[type === "error" ? "error" : "warn"](msg); },
           }).then(resolve, reject);
         });
+        trackFolioLoads(unity.Module);
       } finally {
         bootingWasm = false;
         loopExpect = performance.now() + 1000;
@@ -1890,6 +2078,7 @@
       if (!leaving) {
         sendTo("Ochrebound Menu", "PageHold", "");
         sendTo("Ochrebound Governor", "PageBackdrop", pane.active ? "0" : "1");
+        if (filmWanted() || (stingerActive && !stingerClosing)) holdGameAudio();
       }
       if (pane.active) {
         loadAt(0.94, 900);
@@ -1905,75 +2094,110 @@
 
   // the title's own theme ("The Colossus Rests"): a browser lets a page sound only after the visitor's first touch, so it
   // rises then (never when that touch is already the way into the game); Soundtrack Off keeps it silent
-  let menuAudio = null, menuFade = 0;
+  let titleMusicEnabled = musicEnabled();
+  let menuAudio = null, menuFade = 0, menuPause = 0, menuRise = 1500, menuWant = false, menuWait = null;
   const menuLevel = () => 0.7 * Math.max(0, Math.min(1, opt.master == null ? 1 : opt.master));
   // Desktop web (29 Nov 2026): the theme's file is fetched whole once and played by Web Audio from memory. A paused media
   // element has its read cut by the browser some seconds after WANDER (net::ERR_ABORTED, measured on the stream and on an
   // in-memory blob alike), the teaser's old fault (B2); a decoded buffer has no read to cut. The player below answers the
   // same calls as an <audio> (volume, play, pause, paused, src), so the fades and the Options' volume work unchanged; it
-  // resumes where it stopped, and its decoded copy (~60 MB) is let go whenever it stops. Touch-only screens stream as before.
+  // resumes where it stopped. Keep the decoded copy through a film so the return can start on the picture's clock.
   function bufferTheme(url) {
     const AC = window.AudioContext || window.webkitAudioContext;
     if (!AC) return Object.assign(new Audio(url), { loop: true, preload: "auto", volume: 0, ready: Promise.resolve() });
     let ctx, gain;
     try { ctx = new AC(); gain = ctx.createGain(); gain.gain.value = 0; gain.connect(ctx.destination); }
     catch (e) { console.warn("Ochrebound: Web Audio unavailable for title theme, falling back to audio element: " + e); return Object.assign(new Audio(url), { loop: true, preload: "auto", volume: 0, ready: Promise.resolve() }); }
-    let bytes = null, buf = null, node = null, src = "", paused = true, vol = 0, startedAt = 0, offset = 0;
-    const decode = () => buf ? Promise.resolve(buf) : ctx.decodeAudioData(bytes.slice(0)).then((b) => (buf = b));
+    let bytes = null, buf = null, decoding = null, node = null, src = "", paused = true, startedAt = 0, offset = 0;
+    const decode = () => buf ? Promise.resolve(buf) : (decoding ||= ctx.decodeAudioData(bytes.slice(0))
+      .then((decoded) => (buf = decoded)).finally(() => { decoding = null; }));
     const p = {
       ready: fetch(url).then((r) => { if (!r.ok) throw new Error(url + " answered HTTP " + r.status); return r.arrayBuffer(); })
                        .then((a) => { bytes = a; src = url; })
                        .catch((error) => { ctx.close(); throw error; }),
       get src() { return src; },
       get paused() { return paused; },
-      get volume() { return vol; },
-      set volume(v) { vol = v; gain.gain.value = v; },
+      get volume() { return gain.gain.value; },
+      set volume(v) { INTRO.rampGain(gain.gain, ctx.currentTime, v, 0); },
+      rampTo(v, ms, from) { INTRO.rampGain(gain.gain, ctx.currentTime, v, ms, from); },
+      warm(unlock) {
+        if (unlock && ctx.state === "suspended") ctx.resume().catch(() => {});
+        return p.ready.then(decode);
+      },
       play() {
         paused = false;
         return (ctx.state === "suspended" ? ctx.resume() : Promise.resolve()).then(decode).then((b) => {
           if (paused || node) return;
           node = ctx.createBufferSource(); node.buffer = b; node.loop = true; node.connect(gain);
           const at = offset % b.duration; node.start(0, at); startedAt = ctx.currentTime - at;
-        });
+        }).catch((error) => { paused = true; throw error; });
       },
-      pause() {
+      pause(keepWarm = false) {
         paused = true;
         if (node) { offset = ctx.currentTime - startedAt; node.stop(); node.disconnect(); node = null; }
-        buf = null;
+        if (!keepWarm) buf = null;
       },
     };
     return p;
   }
-  let menuWant = false;
-  function menuTheme(on, fadeOut = 450) {
-    if (!MENUMUSIC) return;
-    if (on && (opt.soundtrack === 2 || opt.master <= 0 || document.hidden || filmActive() || stingerActive)) on = false;
-    menuWant = on;
-    if (on && !menuAudio) {
-      // Keep the player's request through an offline Options visit. A departure or mute cancels it.
-      if (navigator.onLine === false) return;
-      if (!fineWeb) menuAudio = Object.assign(new Audio(MENUMUSIC), { loop: true, preload: "auto", volume: 0 });
-      else {
-        menuAudio = bufferTheme(MENUMUSIC);
-        const arriving = menuAudio;
-        arriving.ready.then(() => { arriving.volume = 0; if (menuWant) menuTheme(true); })
-          .catch((e) => {
-            if (menuAudio === arriving) menuAudio = null;
-            console.warn("Ochrebound: the title's theme could not load: " + e);
-          });
-        return;
-      }
+  function prepareMenuAudio() {
+    if (menuAudio || !MENUMUSIC || navigator.onLine === false) return;
+    if (!fineWeb) menuAudio = Object.assign(new Audio(MENUMUSIC), { loop: true, preload: "auto", volume: 0 });
+    else {
+      const arriving = menuAudio = bufferTheme(MENUMUSIC);
+      arriving.ready.then(() => { if (menuAudio === arriving && menuWant) menuTheme(true, 450, menuRise); })
+        .catch((e) => {
+          if (menuAudio === arriving) menuAudio = null;
+          menuWait?.(); menuWait = null;
+          console.warn("Ochrebound: the title's theme could not load: " + e);
+        });
     }
-    if (!menuAudio || !menuAudio.src) return;                           // still arriving: it rises when it lands
+  }
+  function warmMenuAudio(unlock) {
+    if (!musicEnabled() || opt.master <= 0) return;
+    prepareMenuAudio();
+    menuAudio?.warm?.(unlock).catch(() => { /* Playback can retry after a gesture. */ });
+  }
+  function menuTheme(on, fadeOut = 450, fadeIn = 1500) {
+    if (!MENUMUSIC) return;
+    if (on && (!musicEnabled() || opt.master <= 0 || (filmActive() && !filmTail) || (stingerActive && !stingerClosing))) on = false;
+    menuWant = on;
+    if (on) {
+      menuRise = fadeIn;
+      if (document.hidden) return;
+      prepareMenuAudio();
+    } else {
+      menuWait?.(true); menuWait = null;
+    }
+    const audio = menuAudio;
+    if (!audio?.src) {
+      if (on && audio && !menuWait) menuWait = beginWait("Loading audio");
+      return;
+    }
     cancelAnimationFrame(menuFade);
-    const from = menuAudio.volume, to = on ? menuLevel() : 0, ms = on ? 1500 : fadeOut, t0 = performance.now();
-    if (on && menuAudio.paused) menuAudio.play().catch((e) => console.warn("Ochrebound: the title's theme could not start: " + e));
+    clearTimeout(menuPause);
+    const keepWarm = () => filmActive() || stingerActive;
+    const starting = on && audio.paused;
+    if (starting) {
+      if (!audio.rampTo) audio.volume = 0.0001;
+      const end = menuWait ||= beginWait("Loading audio");
+      audio.play().catch((e) => {
+        if (menuWant && e?.name !== "NotAllowedError") console.warn("Ochrebound: the title's theme could not start: " + e);
+      }).finally(() => { if (menuWait === end) { menuWait = null; end(); } });
+    }
+    const to = on ? menuLevel() : 0, ms = on ? fadeIn : fadeOut;
+    if (audio.rampTo) {
+      audio.rampTo(to, ms, starting ? 0.0001 : undefined);
+      if (!on) menuPause = setTimeout(() => audio.pause(keepWarm()), ms + 25);
+      return;
+    }
+    const from = audio.volume, t0 = performance.now();
     // The first frame timestamp can precede the gesture that requested it.
     const step = (t) => {
       const k = ms > 0 ? Math.max(0, Math.min(1, (t - t0) / ms)) : 1;
-      menuAudio.volume = from + (to - from) * k;
+      audio.volume = from + (to - from) * k;
       if (k < 1) menuFade = requestAnimationFrame(step);
-      else if (!on) menuAudio.pause();
+      else if (!on) audio.pause();
     };
     menuFade = requestAnimationFrame(step);
   }
@@ -2023,6 +2247,7 @@
     await new Promise((r) => setTimeout(r, 900));
     $("title").hidden = true;
     gold.classList.add("wait", "breathe");
+    Spinner.waitGold(true);
     Spinner.check("gold");                                              // align the newly started sunbreath loop to EPOCH on frame 0
     try { await bootGame(); pace(false); }
     catch (e) {
@@ -2043,12 +2268,12 @@
     await settled(900);
     mark("playable");
     arrived(pendingMode);
+    Spinner.waitGold(false);
     gold.classList.remove("wait");
     gold.style.transition = "opacity 1600ms cubic-bezier(.22,.61,.36,1)"; gold.style.opacity = 0;
     goldTimer = setTimeout(() => { if (leaving) { gold.classList.remove("breathe"); Spinner.hide("gold"); freeTricks(); } }, 1650);
     focusGame();
-    pauseEnable(true);                                                  // from now on a real stall shows Ishia, during the stall itself
-                                                                        // (the ink mark stays for the page's own actions: busy0)
+    pauseEnable(true);                                                  // the same runner covers a stall in the street
   }
   let pendingMode = "wander", busy = false;
   // ---- the first arrival ----
@@ -2169,13 +2394,25 @@
   // ---- cinema: the five-second arrival stinger (pre-game) and the opening film (lazy, opened from the title) ----
   const INTRO = window.OchreIntro;
   let filmState = "closed";                                             // closed | opening | playing | closing
-  let filmFeed = null, filmBarTimer = 0, filmOpener = null, filmAutoTried = false, filmDuckedAudio = null;
-  let filmMenuBefore = false, filmGesture = false, filmTurning = false, filmAgain = false;
-  let stingerActive = false, stingerMuted = false, stingerGesture = false;
-  let stingerTimer = 0, stingerHideTimer = 0, stingerVideo = null, stingerSound = null, stingerOnDone = null;
+  let vid = null, filmFeed = null, filmFrames = null, filmBarTimer = 0, filmOpener = null, filmUnlock = null;
+  let filmAutoTried = false, filmDuckedAudio = null, filmTail = false, filmMenuBefore = false, filmAwaitingSound = false;
+  let filmTurning = false, filmAgain = false, filmAside = false;        // the wall route (turn.js): on the way there, asked for again, on the way back
+  let stingerActive = false, stingerClosing = false, stingerMuted = false, stingerGesture = false;
+  let stingerTimer = 0, stingerVideo = null, stingerSound = null, stingerUnlock = null, stingerOnDone = null;
+  let stopCinemaWait = null;
   const filmWanted = () => filmState === "opening" || filmState === "playing";
   const filmActive = () => filmState !== "closed";
+  const cinemaFade = (ms) => calmNow() ? 0 : ms;
 
+  function lockCinemaInput() {
+    const layers = [$("title"), $("welcome")];
+    const blocked = layers.map((layer) => layer.inert);
+    for (const layer of layers) layer.inert = true;
+    return () => layers.forEach((layer, i) => { layer.inert = blocked[i]; });
+  }
+  function restoreCinemaMenu(ms) {
+    if (!leaving && !$("title").hidden && $("welcome").hidden) menuTheme(true, 220, ms);
+  }
   function stingerControls() {
     return [stingerSound, $("stinger-skip")].filter((el) => el && !el.hidden);
   }
@@ -2186,42 +2423,84 @@
     const next = items[i < 0 ? (back ? items.length - 1 : 0) : (i + (back ? -1 : 1) + items.length) % items.length];
     try { next.focus({ preventScroll: true }); } catch (e) { next.focus(); }
   }
-  function unmuteStinger() {
-    if (!stingerActive || !stingerVideo) return;
-    stingerMuted = false; stingerGesture = true;
-    stingerVideo.muted = false;
-    stingerVideo.volume = Math.max(0, Math.min(1, opt.master == null ? 1 : opt.master));
-    if (stingerSound) stingerSound.hidden = true;
-    if (stingerVideo.paused && !stingerVideo.ended) stingerVideo.play().catch((e) => { console.warn("Ochrebound: the arrival stinger did not resume sound: " + e); });
+  let stingerLastTime = 0, stingerLastMoveAt = 0, stingerRetries = 0;
+  function clearStingerWatch() { clearInterval(stingerTimer); stingerTimer = 0; }
+  function armStingerTimer() {
+    clearStingerWatch();
+    stingerLastTime = stingerVideo ? (stingerVideo.currentTime || 0) : 0;
+    stingerLastMoveAt = performance.now();
+    stingerTimer = setInterval(() => {
+      if (!stingerActive || stingerClosing || !stingerVideo) { clearStingerWatch(); return; }
+      const host = $("stinger");
+      if (document.hidden || host.classList.contains("await-sound")) { stingerLastMoveAt = performance.now(); return; }
+      const cur = stingerVideo.currentTime || 0;
+      if (cur > stingerLastTime + 0.02) { stingerLastTime = cur; stingerLastMoveAt = performance.now(); return; }
+      // Never kill the teaser after 9s wall-clock while buffering/recovering from jitter: only give up after 45s dead stall
+      if (performance.now() - stingerLastMoveAt > 45000) {
+        console.warn("Ochrebound: the arrival stinger stalled for 45s and timed out");
+        finishStinger("timeout");
+      }
+    }, 1000);
   }
-  function finishStinger(reason, instant) {
-    if (!stingerActive) return;
-    stingerActive = false;
-    const host = $("stinger"), video = stingerVideo, gesture = stingerGesture;
-    clearTimeout(stingerTimer); stingerTimer = 0;
-    clearTimeout(stingerHideTimer); stingerHideTimer = 0;
-    stingerGesture = false;
-    try { INTRO.markSeen(); } catch (e) { console.warn("Ochrebound: the arrival record was not kept: " + e); }
-    host.classList.remove("on"); host.classList.add("leaving");
-    const settle = () => {
-      host.hidden = true; host.classList.remove("leaving"); host.textContent = "";
-      if (video) { try { video.pause(); video.removeAttribute("src"); video.load(); } catch (e) { /* already gone */ } }
+  function unmuteStinger() {
+    if (!stingerActive || stingerClosing || !stingerVideo || !musicEnabled() || opt.master <= 0) return;
+    const video = stingerVideo, host = $("stinger");
+    stingerMuted = false; stingerGesture = true;
+    host.classList.remove("await-sound");
+    if (stingerSound) stingerSound.hidden = true;
+    $("stinger-skip")?.focus({ preventScroll: true });
+    warmMenuAudio(true);
+    if (video.readyState < 3 && !stopCinemaWait) stopCinemaWait = watchCinema(video, "Loading teaser");
+    if (video.currentTime > 0.25 && video.paused) {
+      try { video.currentTime = 0; } catch (e) { /* allow resume from current frame */ }
+    }
+    const target = Math.max(0, Math.min(1, opt.master == null ? 1 : opt.master));
+    video.muted = false;
+    INTRO.rampClip(video, target, 120, 0.0001);
+    armStingerTimer();
+    if (video.paused && !video.ended) video.play().catch((e) => { console.warn("Ochrebound: the arrival stinger did not resume sound: " + e); });
+  }
+  function finishStinger(reason) {
+    if (!stingerActive || stingerClosing) return;
+    stingerClosing = true;
+    stopCinemaWait?.(); stopCinemaWait = null;
+    const host = $("stinger"), video = stingerVideo;
+    host.classList.remove("await-sound");
+    const ms = cinemaFade(reason === "ended" ? 550 : 220);
+    clearStingerWatch();
+    // Never burn the 14-day fresh-visitor cooldown on a network error or dead stall
+    if (reason === "ended" || reason === "skip" || reason === "backdrop") {
+      try { INTRO.markSeen(); } catch (e) { console.warn("Ochrebound: the arrival record was not kept: " + e); }
+    }
+    if (reason !== "ended") INTRO.softenClip(video, 220);
+    if (stingerGesture) restoreCinemaMenu(reason === "ended" ? 1050 : 220);
+    mark("stinger-fade");
+    INTRO.fadeOverlay(host, ms, () => {
+      stingerActive = stingerClosing = stingerGesture = false;
       stingerVideo = null; stingerSound = null;
+      stingerUnlock(); stingerUnlock = null;
+      releaseGameAudio();
+      if (!$("welcome").hidden) $("w-enter").focus({preventScroll: true});
+      else if ($("title").classList.contains("ready")) $("wander").focus({preventScroll: true});
+      mark("stinger-close");
       const done = stingerOnDone; stingerOnDone = null;
-      if (typeof done === "function") done();
-      if (gesture && !filmActive() && !leaving && !$("title").hidden && $("welcome").hidden && !document.hidden) menuTheme(true, 900);
-    };
-    if (instant || !!(osCalm && osCalm.matches)) settle(); else stingerHideTimer = setTimeout(settle, 440);
+      done?.();
+      if (!filmActive() && $("title").classList.contains("ready")) pauseEnable(true);
+      INTRO.retireClip(video, () => { host.hidden = true; host.replaceChildren(); }, !ms);
+    });
   }
   function startArrivalStinger(done) {
     if (!STINGER || stingerActive || filmActive() || busy || leaving) return false;
     stingerOnDone = typeof done === "function" ? done : null;
-    stingerActive = true; stingerMuted = false; stingerGesture = false;
+    stingerActive = true; stingerMuted = false; stingerGesture = false; stingerRetries = 0;
     const host = $("stinger");
     host.textContent = "";
+    host.inert = false;
+    host.classList.remove("await-sound");
     host.setAttribute("role", "dialog"); host.setAttribute("aria-modal", "true"); host.setAttribute("aria-label", "Ochrebound arrival stinger"); host.tabIndex = -1;
     const video = document.createElement("video");
     video.id = "stinger-vid"; video.playsInline = true; video.preload = "auto"; video.disablePictureInPicture = true;
+    stopCinemaWait = watchCinema(video, "Loading teaser");
     if (STINGER.poster) video.poster = STINGER.poster;
     video.src = STINGER.src;
     const ui = document.createElement("div"); ui.className = "stinger-ui";
@@ -2230,55 +2509,111 @@
     sound.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 9.5h3.2L12 5.8v12.4l-4.8-3.7H4zM15.4 9.2a4.2 4.2 0 010 5.6M18.1 6.6a7.8 7.8 0 010 10.8"/></svg><span>Sound On</span>';
     ui.append(skip, sound); host.append(video, ui);
     video.addEventListener("ended", () => finishStinger("ended"));
-    video.addEventListener("error", () => { if (stingerActive) { console.warn("Ochrebound: the arrival stinger failed to play"); finishStinger("error"); } });
+    video.addEventListener("waiting", () => { if (stingerActive && !stingerClosing) stingerLastMoveAt = performance.now(); });
+    video.addEventListener("progress", () => { if (stingerActive && !stingerClosing) stingerLastMoveAt = performance.now(); });
+    video.addEventListener("canplay", () => {
+      if (stingerActive && !stingerClosing && !host.classList.contains("await-sound") && video.paused && !video.ended) {
+        video.play().catch(() => {});
+      }
+    });
+    video.addEventListener("error", () => {
+      if (!stingerActive || stingerClosing) return;
+      if (stingerRetries < 2) {
+        stingerRetries++;
+        const savedAt = video.currentTime || 0;
+        const sep = STINGER.src.includes("?") ? "&" : "?";
+        setTimeout(() => {
+          if (!stingerActive || stingerClosing || stingerVideo !== video) return;
+          video.src = STINGER.src + sep + "r=" + stingerRetries;
+          video.load();
+          video.addEventListener("loadedmetadata", () => {
+            if (savedAt > 0.1 && savedAt < (STINGER.dur || 5) - 0.5) {
+              try { video.currentTime = savedAt; } catch (e) { /* start cleanly */ }
+            }
+          }, { once: true });
+          armStingerTimer();
+          if (!host.classList.contains("await-sound")) video.play().catch(() => {});
+        }, 450 * stingerRetries);
+        return;
+      }
+      console.warn("Ochrebound: the arrival stinger failed to play");
+      finishStinger("error");
+    });
     skip.addEventListener("click", (e) => { e.stopPropagation(); stingerGesture = true; finishStinger("skip"); });
     sound.addEventListener("click", (e) => { e.stopPropagation(); unmuteStinger(); });
-    host.addEventListener("click", (e) => { if (stingerActive && !(e.target instanceof Element && e.target.closest("button"))) { stingerGesture = true; finishStinger("backdrop"); } });
+    host.addEventListener("click", (e) => {
+      if (!stingerActive || stingerClosing) return;
+      if (e.target instanceof Element && e.target.closest("button")) return;
+      if (stingerMuted && musicEnabled() && opt.master > 0) { unmuteStinger(); return; }
+      stingerGesture = true; finishStinger("backdrop");
+    });
     stingerVideo = video; stingerSound = sound;
-    const mutedBySetting = opt.soundtrack === 2 || opt.master <= 0;
+    stingerUnlock = lockCinemaInput();
+    holdGameAudio();
+    const mutedBySetting = !musicEnabled() || opt.master <= 0;
+    const targetVol = Math.max(0, Math.min(1, opt.master == null ? 1 : opt.master));
     video.muted = mutedBySetting;
-    video.volume = Math.max(0, Math.min(1, opt.master == null ? 1 : opt.master));
+    video.volume = mutedBySetting ? targetVol : 0.0001;
     host.hidden = false; host.classList.add("on");
     try { host.focus({ preventScroll: true }); } catch (e) { /* focus is optional */ }
     mark("stinger-start");
-    stingerTimer = setTimeout(() => { if (stingerActive) finishStinger("timeout"); }, Math.max(9000, ((STINGER.dur || 5) + 4) * 1000));
-    const muteAndPlay = () => {
+    const awaitGestureForSound = () => {
+      clearStingerWatch();
+      stopCinemaWait?.(); stopCinemaWait = null;
+      video.pause();
       video.muted = true; stingerMuted = true;
-      if (stingerSound) stingerSound.hidden = false;
-      video.play().catch((e) => { if (stingerActive) { console.warn("Ochrebound: the arrival stinger could not play muted: " + e); finishStinger("error"); } });
+      host.classList.add("await-sound");
+      if (stingerSound) {
+        stingerSound.hidden = false;
+        try { stingerSound.focus({ preventScroll: true }); } catch (e) { stingerSound.focus(); }
+      }
     };
     if (mutedBySetting) {
       stingerMuted = true;
+      armStingerTimer();
       video.play().catch((e) => { if (stingerActive) { console.warn("Ochrebound: the arrival stinger could not play: " + e); finishStinger("error"); } });
     } else {
-      video.play().catch((e) => {
+      armStingerTimer();
+      video.play().then(() => {
+        if (!stingerActive || stingerClosing || stingerMuted) return;
+        INTRO.rampClip(video, targetVol, 120, Math.min(video.volume || 0.0001, 0.0001));
+      }).catch((e) => {
         if (!stingerActive) return;
-        if (e && e.name === "NotAllowedError") muteAndPlay();
+        if (e && e.name === "NotAllowedError") awaitGestureForSound();
         else { console.warn("Ochrebound: the arrival stinger could not play: " + e); finishStinger("error"); }
       });
     }
     return true;
   }
 
-  // The opening film is lazy: no byte of it is requested until openFilm(). While it plays, the title theme fades out and the
-  // engine's Web Audio graph (street music and place beds) is suspended; closing restores both.
-  function duckLiveAudio(on) {
-    if (on) {
-      menuTheme(false, 220);
-      try {
-        const m = window.__ochreMuffle;
-        const ctx = m && m.lp && m.lp.context ? m.lp.context : (window.WEBAudio && WEBAudio.audioContext);
-        if (ctx) {
-          filmDuckedAudio = ctx;
-          const hold = () => { if (filmActive() && ctx.state === "running") ctx.suspend().catch(() => {}); };
-          hold(); setTimeout(hold, 0); setTimeout(hold, 140);
-        }
-      } catch (e) { console.warn("Ochrebound: the game's audio could not be held for the film: " + e); }
-    } else if (filmDuckedAudio) {
-      const ctx = filmDuckedAudio; filmDuckedAudio = null;
-      try { if (ctx.state === "suspended") ctx.resume().catch(() => {}); } catch (e) { /* context closed */ }
-    }
+  let filmHold = false, audioHoldTimer = 0, tabHold = document.hidden;
+  function rampGamePicture(ctx, value, seconds) {
+    const gain = window.__ochreMuffle?.picture?.gain;
+    if (!gain) return;
+    const now = ctx.currentTime;
+    if (gain.cancelAndHoldAtTime) gain.cancelAndHoldAtTime(now);
+    else { const from = gain.value; gain.cancelScheduledValues(now); gain.setValueAtTime(from, now); }
+    gain.linearRampToValueAtTime(value, now + seconds);
   }
+  function holdGameAudio() { filmHold = true; syncGameHold(); }
+  function releaseGameAudio() { filmHold = false; syncGameHold(); }
+  function syncGameHold() {
+    if (filmHold || tabHold) {
+      const ctx = window.__ochreMuffle?.lp?.context || window.WEBAudio?.audioContext;
+      if (filmDuckedAudio || ctx?.state !== "running") return;
+      filmDuckedAudio = ctx;
+      rampGamePicture(ctx, 0, .11);
+      audioHoldTimer = setTimeout(() => {
+        if (filmDuckedAudio === ctx && ctx.state === "running") ctx.suspend().catch(() => {});
+      }, 135);
+      return;
+    }
+    clearTimeout(audioHoldTimer);
+    const ctx = filmDuckedAudio; filmDuckedAudio = null;
+    if (ctx && ctx.state !== "closed")
+      ctx.resume().then(() => { if (!filmDuckedAudio) rampGamePicture(ctx, 1, .25); }).catch(() => {});
+  }
+  document.addEventListener("visibilitychange", () => { tabHold = document.hidden; syncGameHold(); });
   function maybeAutoFilm() {
     if (filmAutoTried || !savedFilm || !FILM || stingerActive || busy || leaving) return;
     if (!$("title").classList.contains("ready") || !$("welcome").hidden) return;
@@ -2287,9 +2622,18 @@
   }
   window.ochreMenuReady = maybeAutoFilm;
 
-  function onFilmPlaying() { if (filmWanted()) { filmState = "playing"; mark("film-play"); } }
-  function onFilmEnded() { closeFilm("ended"); }
-  function onFilmError() { if (filmWanted()) { console.warn("Ochrebound: the opening film stopped with an error"); closeFilm("error"); } }
+  function cueFilmAudio(ms) {
+    if (filmTail) return;
+    filmTail = true;
+    if (filmMenuBefore) restoreCinemaMenu(ms);
+  }
+  function onFilmFrame(mediaTime) {
+    const film = $("film");
+    film.classList.toggle("endcard", mediaTime >= 60.50);
+    if (mediaTime >= 60.85) cueFilmAudio(1050);
+    // At 24 fps the first frame at or past 61.22 s is the 61.25 s hold.
+    if (mediaTime >= 61.22) closeFilm("match");
+  }
   function filmBar() {
     const bar = $("filmbar"), fill = $("fbar"), state = $("fstate"), line = bar.querySelector("[role=progressbar]");
     bar.hidden = false; state.textContent = "Opening film"; $("skip").textContent = "Close film · Esc";
@@ -2301,134 +2645,259 @@
     };
     tick(); clearInterval(filmBarTimer); filmBarTimer = setInterval(tick, 200);
   }
-  async function openFilm(source) {
+  function openFilm(source) {
     if (filmState === "closing" && source === "button") { filmAgain = true; return; }   // answered as soon as it is down
-    if (filmState !== "closed" || !FILM || stingerActive || busy || leaving) return;
+    if (filmActive() || !FILM || stingerActive || busy || leaving) return;
     if (!$("title").classList.contains("ready") || !$("welcome").hidden) return;
-    filmAutoTried = true; filmState = "opening";
+    filmAutoTried = true; filmState = "opening"; filmAwaitingSound = false;
     const active = document.activeElement;
     filmOpener = active instanceof HTMLElement && document.contains(active) ? active : null;
-    filmMenuBefore = !!(menuWant && menuAudio && !menuAudio.paused);
-    filmGesture = false;
+    filmMenuBefore = menuWant || source !== "auto";
+    filmTail = false;
+    filmUnlock = lockCinemaInput();
     pauseEnable(false);
     clearLockedNote();
-    duckLiveAudio(true);
+    menuTheme(false, 220);
+    holdGameAudio();
+    if (filmMenuBefore) warmMenuAudio(source === "button");
     mark("film-open");
     const film = $("film");
-    film.style.transitionDuration = "";
-    film.classList.remove("closing");
-    if (POSTER) vid.poster = POSTER;
-    vid.muted = opt.soundtrack === 2 || opt.master <= 0;
-    vid.volume = Math.max(0, Math.min(1, opt.master == null ? 1 : opt.master));
+    film.style.removeProperty("--cinema-fade");
+    film.classList.remove("endcard", "await-sound");
+    if ($("film-sound")) $("film-sound").hidden = true;
+    film.inert = false;
+    const video = vid = $("film-player").content.firstElementChild.cloneNode(true);
+    $("film-frame").append(video);
+    if (POSTER) video.poster = POSTER;
+    const mutedBySetting = !musicEnabled() || opt.master <= 0;
+    const targetVol = Math.max(0, Math.min(1, opt.master == null ? 1 : opt.master));
+    video.muted = mutedBySetting;
+    video.volume = mutedBySetting ? targetVol : 0.0001;
     // From the title's own button the magic lantern shows it: the head turns to the lit wall, the first frame is on the
     // plaster when it gets there, and the film begins as the wall comes up to fill the screen.
     let arrived = null;
     if (source === "button" && turn.ready) { const there = new Promise((go) => { arrived = go; }); if (turn.projector(arrived)) arrived = there; else arrived = null; }
+    filmTurning = !!arrived;                                            // nothing plays, and a second press closes nothing, during the turn
     film.hidden = false;
     filmBar();
-    if (!film.classList.contains("world")) requestAnimationFrame(() => { if (filmWanted()) film.classList.add("on"); });
-    vid.addEventListener("playing", onFilmPlaying);
-    vid.addEventListener("ended", onFilmEnded);
-    vid.addEventListener("error", onFilmError);
-    const closeBtn = $("film-close");
-    const toClose = () => { if (closeBtn) { try { closeBtn.focus({ preventScroll: true }); } catch (e) { closeBtn.focus(); } } };
-    filmTurning = !!arrived;                                            // a second press during the turn must not close it
-    if (!arrived) toClose();
-    try { filmFeed = feedFilm(); }
-    catch (e) { console.warn("Ochrebound: the opening film could not start: " + e); closeFilm("error"); return; }
-    if (arrived) { await arrived; if (!filmWanted()) return; filmTurning = false; toClose(); }
-    if (filmFeed && filmFeed.fellBack) return;                          // direct MP4 fallback owns its own play/error path
-    try { await vid.play(); } catch (e) {
-      if (!filmWanted()) return;
-      if (filmFeed && filmFeed.fellBack) return;
-      console.warn("Ochrebound: the opening film could not play: " + e);
+    if (!film.classList.contains("world")) requestAnimationFrame(() => { if (vid === video && filmWanted()) film.classList.add("on"); });
+    video.addEventListener("playing", () => {
+      if (vid !== video || !filmWanted()) return;
+      filmState = "playing";
+      holdGameAudio();
+      if (!video.muted && !filmAwaitingSound && musicEnabled() && opt.master > 0) {
+        const goal = Math.max(0, Math.min(1, opt.master == null ? 1 : opt.master));
+        INTRO.rampClip(video, goal, 140, Math.min(video.volume || 0.0001, 0.0001));
+      }
+      mark("film-play");
+    }, {once: true});
+    video.addEventListener("ended", () => { if (vid === video) closeFilm("ended"); }, {once: true});
+    video.addEventListener("error", () => {
+      if (vid !== video || !filmWanted()) return;
+      // Recover seamlessly mid-film via direct MP4 range stream instead of aborting to menu on one jitter
+      if (filmFeed && !filmFeed.fellBack) {
+        filmFeed.fallback(video.currentTime || 0);
+        return;
+      }
       closeFilm("error");
-      return;
+    });
+    video.addEventListener("canplay", () => {
+      if (vid === video && filmWanted() && !filmTurning && !filmAwaitingSound && video.paused && !video.ended) {
+        video.play().catch(() => {});
+      }
+    });
+    if (FILM.dur === 62) filmFrames = INTRO.watchFrames(video, onFilmFrame);
+    try { filmFeed = feedFilm(video); }
+    catch (e) { filmPlayError(video, e); return; }
+    const begin = () => {
+      if (vid !== video || !filmWanted()) return;
+      filmTurning = false;
+      $("film-close").focus({preventScroll: true});
+      stopCinemaWait = watchCinema(video, "Loading film");
+      if (arrived || !filmFeed.fellBack) playOpening(video).catch((e) => { if (!filmFeed?.fellBack) filmPlayError(video, e); });
+    };
+    if (!arrived) { begin(); return; }
+    video.play().catch(() => { /* paused at once: Safari hands out the right to sound only inside the press itself */ });
+    video.pause();
+    arrived.then(begin);
+  }
+  function filmPlayError(video, error) {
+    if (vid !== video || !filmWanted() || error?.name === "AbortError") return;
+    console.warn("Ochrebound: the opening film could not play: " + error);
+    closeFilm("error");
+  }
+  function unmuteFilm() {
+    if (!vid || !filmWanted() || !filmAwaitingSound || !musicEnabled() || opt.master <= 0) return;
+    const video = vid;
+    filmAwaitingSound = false;
+    $("film").classList.remove("await-sound");
+    if ($("film-sound")) $("film-sound").hidden = true;
+    try { $("film-close").focus({ preventScroll: true }); } catch (e) { $("film-close").focus(); }
+    warmMenuAudio(true);
+    if (video.readyState < 3 && !stopCinemaWait) stopCinemaWait = watchCinema(video, "Loading film");
+    if (video.currentTime > 0.25 && video.paused) {
+      try { video.currentTime = 0; } catch (e) { /* resume cleanly */ }
     }
-    if (filmState === "opening") filmState = "playing";
+    const target = Math.max(0, Math.min(1, opt.master == null ? 1 : opt.master));
+    video.muted = false;
+    INTRO.rampClip(video, target, 140, 0.0001);
+    video.play().catch((e) => filmPlayError(video, e));
+  }
+  async function playOpening(video) {
+    if (filmTurning) return;                                            // begin() asks again when the wall is in view
+    try { await video.play(); }
+    catch (e) {
+      if (vid !== video || !filmWanted()) return;
+      if (e?.name !== "NotAllowedError" || video.muted) throw e;
+      stopCinemaWait?.(); stopCinemaWait = null;
+      video.pause();
+      video.muted = true;
+      filmAwaitingSound = true;
+      $("film").classList.add("await-sound");
+      const sound = $("film-sound");
+      if (sound) {
+        sound.hidden = false;
+        try { sound.focus({ preventScroll: true }); } catch (_) { sound.focus(); }
+      }
+    }
   }
   function closeFilm(reason) {
     if (!filmWanted()) return;
     filmState = "closing";
-    if (reason !== "ended" && reason !== "error") filmGesture = true;
+    filmAwaitingSound = filmTurning = false;
+    stopCinemaWait?.(); stopCinemaWait = null;
+    const natural = reason === "match" || reason === "ended";
+    const ms = cinemaFade(natural ? 550 : 220);
+    if (!natural && reason !== "error" && !filmMenuBefore) {
+      filmMenuBefore = true;
+      if (filmTail) restoreCinemaMenu(220);
+    }
+    cueFilmAudio(natural ? 1050 : 220);
     clearInterval(filmBarTimer); filmBarTimer = 0;
-    if (filmFeed) { filmFeed.stop(); filmFeed = null; }
-    vid.removeEventListener("playing", onFilmPlaying);
-    vid.removeEventListener("ended", onFilmEnded);
-    vid.removeEventListener("error", onFilmError);
-    try { vid.pause(); } catch (e) { /* not started */ }
-    const film = $("film"), lit = film.classList.contains("world");
-    film.classList.remove("on"); film.classList.add("closing");
-    // The title answers from this moment: its words are awake, and Enter is no longer the closing film's own button.
-    if (lit) $("words").inert = $("foot-l").inert = false;
-    if (film.contains(document.activeElement)) document.activeElement.blur();
+    filmFrames?.(); filmFrames = null;
+    const film = $("film"), video = vid, feed = filmFeed, lit = film.classList.contains("world");
+    film.classList.remove("await-sound");
+    if ($("film-sound")) $("film-sound").hidden = true;
+    if (!natural) INTRO.softenClip(video, 220);
+    mark("film-fade");
     const settle = () => {
-      if (filmState !== "closing") return;
-      film.hidden = true; film.classList.remove("closing");
-      try { vid.removeAttribute("src"); vid.removeAttribute("poster"); vid.load(); } catch (e) { /* already empty */ }
-      filmState = "closed";
-      duckLiveAudio(false);
-      const restore = (filmMenuBefore || filmGesture) && !$("title").hidden && $("welcome").hidden && !leaving && !stingerActive && !document.hidden;
-      if (restore) menuTheme(true, 600);
-      if ($("title").classList.contains("ready") && $("welcome").hidden && !filmActive() && !stingerActive) pauseEnable(true);
+      if (lit) film.hidden = true;                                      // it went down with its wall: nothing is left to fade
+      video.hidden = true;
+      video.removeAttribute("id");
+      vid = filmFeed = null;
+      filmState = "closed"; filmAside = false;
+      filmUnlock?.(); filmUnlock = null;
+      releaseGameAudio();
+      if ($("welcome").hidden) { pauseWanted = true; pauseRearmSoon(); }
       mark("film-close");
-      const back = filmOpener && document.contains(filmOpener) && filmOpener.offsetParent !== null ? filmOpener : $("wander");
-      if (back && document.activeElement === document.body) { try { back.focus({ preventScroll: true }); } catch (e) { try { back.focus(); } catch (e2) { /* focus is optional */ } } }
-      filmOpener = null; filmMenuBefore = false; filmGesture = false;
+      const back = filmOpener?.isConnected && filmOpener.offsetParent !== null ? filmOpener : $("wander");
+      filmOpener = null; filmMenuBefore = filmTail = false;
+      if (!lit || document.activeElement === document.body) back.focus({preventScroll: true});
+      INTRO.retireClip(video, () => {
+        feed?.stop();
+        if (!filmActive()) film.hidden = true;
+        mark("film-release");
+      }, reason === "match" || !ms);
       padStart();
       const again = filmAgain && page === "title" && turn.wanted <= 0; filmAgain = false;
       if (again) openFilm("button");
     };
-    if (lit && turn.putAway(settle)) return;                            // back onto the wall it came from, and the head turns home with it
+    if (lit) {                                                          // the title answers from this moment, not only once the film is down
+      filmAside = film.inert = true;
+      filmUnlock(); filmUnlock = null;
+      $("words").inert = $("foot-l").inert = false;
+      if (turn.putAway(settle)) return;                                 // back onto the wall it came from, and the head turns home with it
+    }
     turn.home();                                                        // also from a turn that has only been asked for
-    const immediately = (osCalm && osCalm.matches) || reason === "error";
-    const ms = immediately ? 0 : reason === "ended" ? 560 : 300;
-    film.style.transitionDuration = ms + "ms";
-    if (!ms) settle(); else setTimeout(settle, ms + 20);
+    INTRO.fadeOverlay(film, ms, settle);
   }
   $("film-close").addEventListener("click", () => closeFilm("close"));
   $("skip").addEventListener("click", () => closeFilm("skip"));
-  $("film").addEventListener("click", (e) => { if (e.target === $("film") && filmWanted() && !filmTurning) closeFilm("backdrop"); });
+  $("film-sound").addEventListener("click", (e) => { e.stopPropagation(); unmuteFilm(); });
+  $("film").addEventListener("click", (e) => {
+    if (!filmWanted()) return;
+    if (filmAwaitingSound && !(e.target instanceof Element && e.target.closest("#film-close, #skip"))) {
+      unmuteFilm();
+      return;
+    }
+    if (e.target === $("film") && !filmTurning) closeFilm("backdrop");
+  });
   // The film streams itself through Media Source Extensions, fed by 1 MB HTTP range reads, each read to its end; closing
   // stops asking for more, so no request is cut. The tracks are the film's own (webgl_site.py remuxes them into fragmented
   // files, -c copy); the original's edit lists are restored by the two offsets, so picture and score keep the same timeline.
   // A host without ranges answers 200 once and the whole file is appended. A browser without MSE plays the MP4 directly.
-  function feedFilm() {
-    let stopped = false, fellBack = false;
-    const fallbackDirect = () => {
-      if (stopped) return;
-      fellBack = true;
-      vid.preload = "auto"; vid.src = FILM.src; vid.load();
-      vid.play().catch((e) => { if (!stopped && filmWanted()) { console.warn("Ochrebound: the opening film could not play: " + e); closeFilm("error"); } });
+  function feedFilm(video) {
+    let stop = false, fellBack = false, objectUrl = "";
+    const fallbackDirect = (resumeAt = 0) => {
+      if (vid !== video || !filmWanted() || fellBack) return;
+      const savedAt = resumeAt > 0.25 ? resumeAt : (video.currentTime || 0);
+      stop = fellBack = true;
+      if (objectUrl) { try { URL.revokeObjectURL(objectUrl); } catch (e) { /* ignore */ } objectUrl = ""; }
+      video.preload = "auto";
+      video.src = FILM.src;
+      if (savedAt > 0.25 && savedAt < (FILM.dur || 62) - 0.5) {
+        video.addEventListener("loadedmetadata", () => {
+          if (vid === video && filmWanted()) {
+            try { video.currentTime = savedAt; } catch (e) { /* resume cleanly */ }
+          }
+        }, { once: true });
+      }
+      playOpening(video).catch((e) => filmPlayError(video, e));
+    };
+    const feed = {
+      stop() { stop = true; if (objectUrl) URL.revokeObjectURL(objectUrl); },
+      fallback(at) { fallbackDirect(at); },
+      get fellBack() { return fellBack; }
     };
     const ok = FILM.v && window.MediaSource && MediaSource.isTypeSupported(FILM.vtype) && MediaSource.isTypeSupported(FILM.atype);
     if (!ok) {
       console.info("Ochrebound: no Media Source Extensions here; the browser streams the film itself");
-      fallbackDirect();
-      return { stop: () => { stopped = true; }, get fellBack() { return true; } };
+      fallbackDirect(0);
+      return feed;
     }
-    const ms = new MediaSource(); let stop = false;
-    vid.src = URL.createObjectURL(ms);
+    const ms = new MediaSource();
+    video.src = objectUrl = URL.createObjectURL(ms);
     const append = (sb, buf) => new Promise((res, rej) => {
-      const done = () => { sb.removeEventListener("error", fail); res(); }, fail = () => { sb.removeEventListener("updateend", done); rej(new Error("the browser refused a piece of the film")); };
-      sb.addEventListener("updateend", done, { once: true }); sb.addEventListener("error", fail, { once: true }); sb.appendBuffer(buf);
+      function clear() {
+        sb.removeEventListener("updateend", done);
+        sb.removeEventListener("error", fail);
+        sb.removeEventListener("abort", fail);
+      }
+      const done = () => { clear(); res(); };
+      const fail = () => { clear(); rej(new Error("the browser refused a piece of the film")); };
+      sb.addEventListener("updateend", done);
+      sb.addEventListener("error", fail);
+      sb.addEventListener("abort", fail);
+      try { sb.appendBuffer(buf); } catch (e) { clear(); rej(e); }
     });
-    const ahead = (sb) => (sb.buffered.length ? sb.buffered.end(sb.buffered.length - 1) : 0) - vid.currentTime;
+    const ahead = (sb) => (sb.buffered.length ? sb.buffered.end(sb.buffered.length - 1) : 0) - video.currentTime;
+    const fetchRange = async (url, off, end) => {
+      const delays = [350, 800, 1600, 2800];
+      let lastErr;
+      for (let attempt = 0; attempt <= delays.length && !stop; attempt++) {
+        try {
+          const r = await fetch(url, { headers: { Range: "bytes=" + off + "-" + end } });
+          const buf = await r.arrayBuffer();
+          if (r.status === 200 || r.status === 206) return { status: r.status, buf };
+          lastErr = new Error(url + " answered HTTP " + r.status);
+        } catch (e) { lastErr = e; }
+        if (attempt < delays.length && !stop) await new Promise((r) => setTimeout(r, delays[attempt]));
+      }
+      throw lastErr || new Error("range fetch failed");
+    };
     const pump = async (sb, url, size) => {
       for (let off = 0; off < size && !stop;) {
         while (!stop && ahead(sb) > 14) await new Promise((r) => setTimeout(r, 250));   // ~14 s ahead, as the browser would
         if (stop) return;
         const end = Math.min(size, off + (1 << 20)) - 1;
-        const r = await fetch(url, { headers: { Range: "bytes=" + off + "-" + end } });
-        const buf = await r.arrayBuffer();                              // read to its end: a request is never left half-read
-        if (r.status === 200) { if (!stop) await append(sb, buf); return; }   // a host without ranges sent the whole file
-        if (r.status !== 206) throw new Error(url + " answered HTTP " + r.status);
+        const { status, buf } = await fetchRange(url, off, end);
+        if (status === 200) { if (!stop) await append(sb, buf); return; }   // a host without ranges sent the whole file
         if (stop) return;
         await append(sb, buf); off = end + 1;
       }
     };
     ms.addEventListener("sourceopen", () => {
-      URL.revokeObjectURL(vid.src);
+      if (stop || vid !== video || !filmWanted()) return;
       try {
         ms.duration = FILM.dur;
         const vb = ms.addSourceBuffer(FILM.vtype), ab = ms.addSourceBuffer(FILM.atype);
@@ -2436,15 +2905,15 @@
         Promise.all([pump(vb, FILM.v, FILM.vs), pump(ab, FILM.a, FILM.as)])
           .then(() => { if (!stop && ms.readyState === "open") ms.endOfStream(); })
           .catch((e) => {
-            if (stop) return;
-            if (vid.currentTime < 0.25) { console.warn("Ochrebound: MSE film failed before playback (" + e + "); falling back to direct MP4"); stop = true; fallbackDirect(); }
-            else { console.warn("Ochrebound: the film's stream failed (" + e + ")"); closeFilm("error"); }
+            if (stop || vid !== video || !filmWanted()) return;
+            // Always fall back seamlessly from the current timestamp rather than dropping straight to the menu
+            fallbackDirect(video.currentTime || 0);
           });
       } catch (e) {
-        if (!stop) { console.warn("Ochrebound: MSE setup refused by browser (" + e + "); falling back to direct MP4"); stop = true; fallbackDirect(); }
+        if (!stop) fallbackDirect(video.currentTime || 0);
       }
     }, { once: true });
-    return { stop: () => { stop = true; stopped = true; }, get fellBack() { return fellBack; } };
+    return feed;
   }
   // The already presented street can receive the folio directly. Local autostart may still need a cold boot.
   async function straightIn(mode) {
@@ -2502,7 +2971,7 @@
   $("opts").addEventListener("click", () => { if (!busy) { menuTheme(true); if (!turn.options()) openLedger(); } });
   $("sound").addEventListener("click", () => { if (!busy && !turn.to(3, () => straightIn("soundtrack"))) straightIn("soundtrack"); });
 
-  const wake = (e) => { const t = e.target; if (t && t.closest && t.closest("#wander, #sound, #chapter")) return; if (stingerActive || filmActive()) return; if (!busy && !$("title").hidden && $("welcome").hidden) menuTheme(true); };
+  const wake = (e) => { const t = e.target; if (t && t.closest && t.closest("#wander, #sound, #chapter, #opening")) return; if (stingerActive || filmActive()) return; if (!busy && !$("title").hidden && $("welcome").hidden) menuTheme(true); };
   window.addEventListener("pointerdown", wake, { passive: true });
   // Dialog controls keep their native keyboard behaviour.
   const nativeKey = (k) => {
@@ -2512,21 +2981,26 @@
   };
   function key(k, shift) {
     if (stingerActive) {
+      if (stingerClosing) return true;
       if (k === "Escape") { stingerGesture = true; finishStinger("esc"); return true; }
       if (k === "Tab") { stingerTab(shift); return true; }
       if (nativeKey(k)) return false;
       if ((k === " " || k === "Enter") && stingerMuted) { unmuteStinger(); return true; }
       return true;
     }
-    if (filmWanted()) {
+    if (filmActive() && !filmAside) {
+      if (!filmWanted()) return true;
       if (k === "Escape") { closeFilm("esc"); return true; }
       if (k === "Tab") {
-        const loop = [$("film-close"), $("skip")], i = loop.indexOf(document.activeElement);
+        const loop = [$("film-sound"), $("film-close"), $("skip")].filter((el) => el && !el.hidden);
+        const i = loop.indexOf(document.activeElement);
         const next = loop[i < 0 ? (shift ? loop.length - 1 : 0) : (i + (shift ? -1 : 1) + loop.length) % loop.length];
         try { next.focus({ preventScroll: true }); } catch (e) { next.focus(); }
         return true;
       }
-      return nativeKey(k) ? false : true;
+      if (nativeKey(k)) return false;
+      if ((k === " " || k === "Enter") && filmAwaitingSound) { unmuteFilm(); return true; }
+      return true;
     }
     if (!$("lost").hidden) { if (nativeKey(k)) return false; if (k === "Enter" || k === " ") location.reload(); return true; }
     // A closing sheet remains visible for 320 ms, but focus already belongs to the title.
@@ -2676,6 +3150,9 @@
     // If Escape lands mid-dissolve the drawing is already partly visible.
     const paperAlpha = folioTurn && !title.hidden ? Number(getComputedStyle(title).opacity) : 0;
     leaving = false; busy = false; page = "title";
+    for (const done of folioWaits) done();
+    folioWaits.clear();
+    if (!waits.size) refreshWait(true);
     clearTimeout(goldTimer); goldTimer = 0;
     pauseEnable(true);                                                 // the same guard through a second visit
     const t = $("title"); t.hidden = false; t.style.opacity = 1; drift($("words"), true); drift($("foot-l"), true);
@@ -2832,7 +3309,7 @@
   // line below, and a line rebuilt under a resting pointer took the highlight. The page's focus follows the zone.
   let zone = "rows", fsel = 0;
   const canFocus = (i) => !!(rows[i] && rows[i][3]);
-  const canStep = (i) => canFocus(i) && !rows[i][4];
+  const canStep = (i) => canFocus(i) && (!rows[i][4] || rows[i][4] === "switch");
   const nextRow = (from, d) => { for (let i = from + d; i >= 0 && i < rows.length; i += d) if (canFocus(i)) return i; return -1; };
   const footN = () => (asking ? 3 : 2);
   function enterBody() { const r = nextRow(-1, 1); if (r >= 0) { zone = "rows"; rsel = r; } else { zone = "foot"; fsel = 0; } }
@@ -2851,7 +3328,7 @@
     if (zone === "tabs") { enterBody(); syncFocus(); return; }
     if (zone === "foot") { act(fsel); return; }
     const r = rows[rsel]; if (!canFocus(rsel)) return;
-    if (r[4]) { r[3](1); refreshLedger(); } else change(1);
+    if (r[4] && r[4] !== "switch") { r[3](1); refreshLedger(); } else change(1);
   }
   // the page's own focus goes where the zone is (keys only: a pointer's click already put it there)
   function syncFocus() {
@@ -2882,6 +3359,7 @@
   function cancelListen(msg) {
     if (listeningRow < 0) return;
     listeningRow = -1;
+    if (msg && window.ochreUiSfx && window.ochreUiSfx.play) window.ochreUiSfx.play("back");
     if (msg) setListenNote(msg, 2200);
     refreshLedger(false);
   }
@@ -2916,8 +3394,16 @@
         () => { if (document.fullscreenElement) document.exitFullscreen().catch((e) => console.warn("Ochrebound: could not leave full screen: " + e)); else window.ochreFullscreen(); }],
       ["Interface size", "The size of the menus and the words on screen.", () => pct(opt.ui_scale || 1), (d) => { opt.ui_scale = cycf([0.9, 1, 1.15, 1.3], opt.ui_scale || 1, d); }],
       ["Volume", "The overall loudness of the game.", () => pct(opt.master == null ? 1 : opt.master), (d) => { opt.master = Math.round(Math.max(0, Math.min(1, (opt.master == null ? 1 : opt.master) + 0.1 * d)) * 10) / 10; }],
-      ["Soundtrack", "The original score, the calm lo-fi track, or no music.", () => ["Original score", "Lo-fi ambient", "Off"][opt.soundtrack || 0],
-        (d) => { opt.soundtrack = cyc([0, 1, 2], opt.soundtrack || 0, d); if (opt.soundtrack === 2) menuTheme(false); else if (!busy) menuTheme(true); }],
+      ["Music", "", () => musicEnabled() ? "On" : "Off", () => {
+        opt.music_off = musicEnabled() ? 1 : 0;
+        if (opt.soundtrack === 2) opt.soundtrack = 0;
+      }, "switch"],
+      ["Sound Effects", "", () => effectsEnabled() ? "On" : "Off", () => { opt.effects_off = effectsEnabled() ? 1 : 0; }, "switch"],
+      ["Soundtrack", "Choose the original score or the lo-fi track.", () => opt.soundtrack === 1 ? "Lo-fi ambient" : "Original score", () => {
+        const enabled = musicEnabled();
+        opt.soundtrack = opt.soundtrack === 1 ? 0 : 1;
+        opt.music_off = enabled ? 0 : 1;
+      }],
       ["Hour of day", "Choose a time or follow your local clock.", () => opt.hour_clock ? "Local time" : ["Golden Afternoon", "Early Morning", "Amber Dusk", "Silver Overcast", "Night"][opt.sun_hour || 0],
         (d) => {
           // the five hours, then "Local time" (5): the hour the player's own clock says (HourClock.cs keeps the same edges)
@@ -2992,6 +3478,7 @@
       host.textContent = "";
       rows.forEach((r, i) => {
         const kind = r[4] || "";
+        const toggle = kind === "switch", action = kind && !toggle;
         const el = document.createElement("div");
         el.className = "row d" + (r[3] ? "" : " static") + (kind === "reset" ? " reset-row" : "") + (zone === "rows" && i === rsel ? " on" : "") + (i === listeningRow ? " listening" : "");
         el.style.setProperty("--i", String(i)); el.style.setProperty("--o", String(rows.length - i));
@@ -3001,8 +3488,9 @@
         v.appendChild(vt);
         if (r[3]) {
           const n = document.createElement("button"); n.type = "button";
-          n.setAttribute("aria-label", (kind === "control" ? "Rebind " : "Change ") + r[0]);
-          n.addEventListener("click", (e) => { e.stopPropagation(); if (asking) return; rsel = i; zone = "rows"; if (kind) { r[3](1); refreshLedger(); } else change(1); });
+          n.setAttribute("aria-label", toggle ? r[0] : (kind === "control" ? "Rebind " : "Change ") + r[0]);
+          if (toggle) { n.setAttribute("role", "switch"); n.setAttribute("aria-checked", String(r[2]() === "On")); }
+          n.addEventListener("click", (e) => { e.stopPropagation(); if (asking) return; rsel = i; zone = "rows"; if (action) { r[3](1); refreshLedger(); } else change(1); });
           v.appendChild(n);
         }
         el.append(l, v);
@@ -3014,11 +3502,11 @@
           if (listeningRow >= 0) cancelListen();
           if (!canFocus(i)) return;                                         // a fixed line takes no focus
           rsel = i; zone = "rows";
-          if (kind) { r[3](1); refreshLedger(); }
+          if (action) { r[3](1); refreshLedger(); }
           else if (r[3]) change(1);
           else markRows();
         });
-        el.addEventListener("wheel", (e) => { if (!r[3] || kind || asking || listeningRow >= 0) return; e.preventDefault(); rsel = i; zone = "rows"; change(e.deltaY < 0 ? 1 : -1); }, { passive: false });
+        el.addEventListener("wheel", (e) => { if (!r[3] || action || asking || listeningRow >= 0) return; e.preventDefault(); rsel = i; zone = "rows"; change(e.deltaY < 0 ? 1 : -1); }, { passive: false });
         host.appendChild(el);
       });
     } else {
@@ -3028,6 +3516,8 @@
         rowEl.classList.toggle("listening", i === listeningRow);
         const vt = rowEl.querySelector(".vt");
         if (vt) vt.textContent = r[2]();
+        const toggle = rowEl.querySelector('[role="switch"]');
+        if (toggle) toggle.setAttribute("aria-checked", String(r[2]() === "On"));
       });
     }
     markRows();
@@ -3056,10 +3546,25 @@
       : zone === "foot" && fsel === 1 ? (dirty() ? "Restore your saved settings." : "")
       : "";
   }
-  function change(d) { const r = rows[rsel]; if (!r || !r[3]) return; r[3](d); preview(); refreshLedger(); }
+  function change(d) {
+    const r = rows[rsel];
+    if (!r || !r[3]) return;
+    const prev = r[2] ? r[2]() : "";
+    r[3](d); preview(); refreshLedger();
+    const next = r[2] ? r[2]() : "";
+    if (window.ochreUiSfx && window.ochreUiSfx.play) {
+      if ((prev === "On" || prev === "Off") && (next === "On" || next === "Off") && prev !== next) {
+        window.ochreUiSfx.play(next === "On" ? "toggle_on" : "toggle_off");
+      } else {
+        window.ochreUiSfx.play("step");
+      }
+    }
+    strike("brush");
+  }
   function act(k) {
     cancelListen();
     setListenNote("", 0);
+    if (window.ochreUiSfx && window.ochreUiSfx.play) window.ochreUiSfx.play(k === 0 ? "save" : k === 1 ? "back" : "click");
     if (k === 0) { saveOpt(); if (asking || playFilmAfterSave) { asking = false; return closeLedger(true); } }
     else if (k === 1) { discardOpt(); if (asking) { asking = false; return closeLedger(true); } }
     else {
@@ -3073,6 +3578,7 @@
   function openLedger() {
     ensureProbe();
     cancelListen(); setListenNote("", 0);
+    if (window.ochreUiSfx && window.ochreUiSfx.play) window.ochreUiSfx.play("open");
     pane.intent = 2;
     page = "ledger"; const L = $("ledger"); L.hidden = false; leaf = 0; asking = false; zone = "rows"; rows = leafRows(); enterBody(); refreshLedger(true);
     drift($("words"), false); drift($("foot-l"), false);
@@ -3085,7 +3591,8 @@
   }
   function closeLedger(force) {
     cancelListen(); setListenNote("", 0);
-    if (!force && dirty()) { asking = true; zone = "foot"; fsel = 0; syncFocus(); return; }   // ask once: Save and close, Discard, Keep editing
+    if (!force && dirty()) { asking = true; zone = "foot"; fsel = 0; syncFocus(); if (window.ochreUiSfx && window.ochreUiSfx.play) window.ochreUiSfx.play("focus"); return; }   // ask once: Save and close, Discard, Keep editing
+    if (window.ochreUiSfx && window.ochreUiSfx.play) window.ochreUiSfx.play("back");
     const L = $("ledger"); drift(L, false); page = "title"; pane.intent = 0; touchTitle();
     const shut = () => { if (page !== "ledger" && L.classList.contains("gone")) L.hidden = true; };
     if (turn.turned && !turn.putAway(shut)) turn.to(0);
@@ -3117,6 +3624,7 @@
   function setLeaf(n, keyed) {
     if (asking) return;
     cancelListen(); setListenNote("", 0); leaf = (n + 3) % 3; zone = "tabs"; rsel = -1;
+    if (window.ochreUiSfx && window.ochreUiSfx.play) window.ochreUiSfx.play("tab");
     const host = $("rows"); host.classList.add("gone"); refreshLedger(true); requestAnimationFrame(() => host.classList.remove("gone"));
     if (keyed) syncFocus();
   }
@@ -3126,7 +3634,7 @@
     if (e.isComposing || e.repeat) { e.preventDefault(); e.stopImmediatePropagation(); return; }
     e.preventDefault(); e.stopImmediatePropagation();
     const code = e.code || "";
-    if (code === "Escape" || e.key === "Escape") { cancelListen("Kept previous key."); return; }
+    if (code === "Escape" || e.key === "Escape") { if (window.ochreUiSfx && window.ochreUiSfx.play) window.ochreUiSfx.play("back"); cancelListen("Kept previous key."); return; }
     if (OS_STICKY_CODES.has(code)) {
       setListenNote("The system uses that key. Choose another.", 4500);
       markRows(); return;
@@ -3161,6 +3669,7 @@
       preview();
     }
     listeningRow = -1;
+    if (window.ochreUiSfx && window.ochreUiSfx.play) window.ochreUiSfx.play("save");
     const keyLabel = formatKeyPath(path);
     setListenNote(swappedLabel
       ? `${slot.label} set to ${keyLabel}  ·  swapped with ${swappedLabel}.`
@@ -3208,106 +3717,129 @@
     sendTo("Ochrebound Menu", "PagePause", "");
   });
 
-  // ---- the ink mark (owner, 29 Nov 2026): only when the visitor would otherwise wait, never for a hitch ----
-  // One animation drives its opacity on the compositor: 400 ms of nothing, then a 160 ms fade in. A utility action rewinds
-  // it to 0 when it starts and lets it run; an action done within 400 ms never shows it. During the game the page rewinds
-  // it every frame (a dead man's switch): a frame of the game that blocks the main thread past 400 ms cannot rewind it,
-  // and the compositor fades it in on its own, exactly while the frames are stopped. Once shown, it stays 300 ms at least
-  // and fades out over 160 ms (it never blinks).
-  const busyEl = $("busy");
-  const markAnim = busyEl.animate ? busyEl.animate([{ opacity: 0 }, { opacity: 0, offset: 400 / 560 }, { opacity: 1 }], { duration: 560, fill: "forwards" }) : null;
-  if (markAnim) { markAnim.pause(); markAnim.currentTime = 0; }
-  let utilities = 0, holdUntil = 0, fading = false, watchRaf = 0;
-  const markShown = () => markAnim && markAnim.currentTime > 400;
-  function markRelease(now) {                                           // shown: hold 300 ms, then fade out; hidden: rewind
-    if (!markAnim) return;
-    if (markShown() || fading) { holdUntil = Math.max(holdUntil, now + 300); }
-    else { markAnim.pause(); markAnim.currentTime = 0; }
-  }
-  function markTick(now) {
-    if (!markAnim) return;
-    if (now < holdUntil) { markAnim.pause(); markAnim.currentTime = 560; return; }
-    if (holdUntil) {                                                    // the hold is over: fade out (the last 160 ms, backwards)
-      holdUntil = 0; fading = true; markAnim.currentTime = 560; markAnim.playbackRate = -1; markAnim.play();
-      return;
-    }
-    if (fading) {                                                       // faded out: re-arm at once (a new stall must show)
-      if (markAnim.currentTime > 400) return;
-      fading = false; markAnim.playbackRate = 1; markAnim.currentTime = 0;
-      if (utilities > 0) markAnim.play(); else markAnim.pause();
-      return;
-    }
-    if (utilities > 0) { if (markAnim.playState !== "running") markAnim.play(); return; }   // counting towards its 400 ms
-  }
-  // one frame loop, alive only while something needs it (an action, a hold, a fade; the game's stalls show Ishia: #pause)
-  let looping = false;
-  function markLoop() {
-    if (looping || !markAnim) return; looping = true;
-    const f = (t) => {
-      markTick(t);
-      if (utilities > 0 || holdUntil || fading) watchRaf = requestAnimationFrame(f); else looping = false;
-    };
-    watchRaf = requestAnimationFrame(f);
-  }
-  // a utility action: const done = busy0(); ... done();
-  function busy0() {
-    if (utilities++ === 0 && markAnim && !markShown() && !fading) { markAnim.currentTime = 0; markAnim.play(); }
-    markLoop();
-    let ended = false;
-    return () => { if (ended) return; ended = true; if (--utilities === 0) { markRelease(performance.now()); markLoop(); } };
-  }
-  window.ochreBusy = busy0;                                             // the game asks for it too (OchreShare.jslib)
-
   // ---- the genuine pause (3 Dec 2026, owner: "trigger Ishia loader on EVERY real wait ... anti-flicker hysteresis") ----
-  // A dead-man's switch: a composited fade-in that waits PAUSE_DELAY is started over ten times a second while the page runs.
-  // Only a real stall of the main thread (the engine compiling, a long load) lets it play, so Ishia appears DURING the stall,
-  // not after it; once the page runs again she stays PAUSE_MIN at least, then fades, and clicks meanwhile never reach the
-  // game. A hidden tab draws nothing by design: the switch rests there. Offline, she holds until the connection is back.
-  const PAUSE_DELAY = 300, PAUSE_MIN = 500, PAUSE_REARM = 100, PAUSE_FADE = 280;
+  // Rearm the compositor animation from the last completed Unity tick, so its 450 ms delay runs from
+  // that healthy frame rather than from the next 100 ms sample, including when the page thread is blocked.
+  const PAUSE_DELAY = 450, PAUSE_MIN = 275, PAUSE_REARM = 100, PAUSE_FADE = 150;
   const pauseEl = $("pause");
-  let pauseAnim = null, pauseOn = false, pauseShownAt = 0, pauseTimer = 0, pauseOffline = false, pauseWanted = false;
-  let pauseArmedAt = 0, pauseThrough = 0;
+  let pauseAnim = null, pauseOut = null, pauseOn = false, pauseShownAt = 0, pauseTimer = 0, pauseOffline = false, pauseWanted = false;
+  let pauseArmedAt = 0, pauseThrough = 0, gameFrameAt = 0;
+  function gameFrameDone() { gameFrameAt = performance.now(); }
+  let waitLayer = false, waitFade = 0, waiterText = "";
+  const waits = new Set();
+  const folioWaits = new Set();
+
+  function trackFolioLoads(module) {
+    // Use Unity's existing promise for the completed download. Keep the response body and its progress callback intact.
+    for (const name of ["cachedFetch", "fetchWithProgress"]) {
+      const load = module?.[name];
+      if (typeof load !== "function") continue;
+      module[name] = async function (url, options) {
+        if (!leaving || pendingMode !== "soundtrack" || typeof url !== "string" ||
+            !url.includes("/StreamingAssets/soundtrack/")) return load.call(this, url, options);
+        const done = beginWait(url.includes("/music/") ? "Loading recording" : "Loading Sound Folio");
+        folioWaits.add(done);
+        try { return await load.call(this, url, options); }
+        finally { if (folioWaits.delete(done)) done(); }
+      };
+    }
+  }
+
+  function paintWait(visible, immediate) {
+    clearTimeout(waitFade);
+    if (visible) {
+      waitLayer = true;
+      pauseRun(false);
+      pauseEl.classList.add("wait-layer", "waiting");
+      Spinner.arm(true);
+      showConnection();
+      return;
+    }
+    if (!waitLayer) return;
+    pauseEl.classList.remove("waiting");
+    const settle = () => {
+      waitLayer = false;
+      pauseEl.classList.remove("wait-layer");
+      showConnection();
+      if (pauseWanted && pauseCanRun()) pauseRun(true); else Spinner.arm(false);
+    };
+    if (immediate) settle(); else waitFade = setTimeout(settle, PAUSE_FADE);
+  }
+  let signalWait;
+  function refreshWait(immediate = false) {
+    const suppress = immediate || document.visibilityState !== "visible" || filmState === "closing" || stingerClosing ||
+      (vid && FILM?.dur === 62 && vid.currentTime >= 61.22);
+    const label = suppress ? "" : ([...waits].at(-1)?.label || "");
+    if (label || suppress) waiterText = label;
+    if (label) showConnection();
+    (signalWait ||= INTRO.waitIndicator(paintWait))(!!label, !!suppress);
+  }
+  function beginWait(label) {
+    const wait = {label};
+    waits.add(wait);
+    refreshWait();
+    return (immediate = false) => { if (waits.delete(wait)) refreshWait(immediate && !waits.size); };
+  }
+  function busy0() { return beginWait("Working"); }
+  window.ochreBusy = busy0;
+  function watchCinema(video, label) {
+    let done;
+    return INTRO.watchLoading(video, (waiting, immediate) => {
+      if (waiting) done = beginWait(video.currentTime > 0 ? "Buffering" : label);
+      else { done?.(immediate); done = null; }
+    });
+  }
+
   function pauseArm() {
     if (pauseAnim) pauseAnim.cancel();
+    if (pauseOut) { pauseOut.cancel(); pauseOut = null; }
     if (!pauseEl.animate) return;
     pauseArmedAt = performance.now();
-    pauseAnim = pauseEl.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 220, delay: pauseOffline ? 0 : PAUSE_DELAY, fill: "forwards", easing: "cubic-bezier(.22,.61,.36,1)" });
+    pauseAnim = pauseEl.animate([{ opacity: 0 }, { opacity: 1 }], { duration: PAUSE_FADE, delay: PAUSE_DELAY, fill: "forwards", easing: "cubic-bezier(.22,.61,.36,1)" });
   }
   // Input can run before the first fresh animation frame after a blocked task.
   // The latest healthy tick uses the same monotonic clock as the event stamp.
-  const pauseShowing = () => !!pauseAnim && (pauseOffline || +pauseAnim.currentTime > PAUSE_DELAY ||
+  const pauseShowing = () => !!pauseAnim && (+pauseAnim.currentTime > PAUSE_DELAY ||
     performance.now() - pauseArmedAt >= PAUSE_DELAY);
   function pauseHide() {
     pauseThrough = performance.now() + PAUSE_FADE;
     pauseOn = false; pauseEl.classList.remove("block");
-    const from = getComputedStyle(pauseEl).opacity;
+    const from = pauseAnim?.effect?.getComputedTiming().progress ?? 1;
     if (pauseAnim) { pauseAnim.cancel(); pauseAnim = null; }
-    const out = pauseEl.animate([{ opacity: from }, { opacity: 0 }], { duration: PAUSE_FADE, easing: "ease-out" });
-    out.onfinish = () => { if (pauseWanted && pauseCanRun() && pauseTimer && !pauseAnim) pauseArm(); focusGame(); };
+    pauseOut = pauseEl.animate([{ opacity: from }, { opacity: 0 }], { duration: PAUSE_FADE, easing: "ease-out" });
+    pauseOut.onfinish = () => { pauseOut = null; if (pauseWanted && pauseCanRun() && pauseTimer && !pauseAnim) pauseArm(); focusGame(); };
   }
   function pauseTick() {
     if (!pauseWanted || !pauseCanRun() || !pauseAnim) return;
     const now = performance.now();
-    if (pauseShowing()) {
-      if (!pauseOn) { pauseOn = true; pauseShownAt = pauseOffline ? now : now - Math.max(0, +pauseAnim.currentTime - PAUSE_DELAY); pauseEl.classList.add("block"); }
-      if (!pauseOffline && now - pauseShownAt >= PAUSE_MIN) pauseHide();
+    if (pauseShowing() || pauseOn) {
+      if (!pauseOn) { pauseOn = true; pauseShownAt = pauseArmedAt + PAUSE_DELAY; pauseEl.classList.add("block"); showConnection(); }
+      if (!pauseOffline && gameFrameAt >= pauseShownAt && now - pauseShownAt >= PAUSE_MIN) pauseHide();
       return;
     }
-    pauseArmedAt = now;
-    pauseAnim.currentTime = 0;                                         // the page is running: the switch starts over
+    if (gameFrameAt <= pauseArmedAt) return;
+    pauseArmedAt = gameFrameAt;
+    pauseAnim.currentTime = Math.max(0, now - gameFrameAt);            // the switch starts at the last healthy frame
   }
   function pauseRun(on) {
     clearInterval(pauseTimer); pauseTimer = 0;
     pauseOffline = on && leaving && navigator.onLine === false;
     showConnection();
-    if (on) { Spinner.arm(true); pauseArm(); pauseTimer = setInterval(pauseTick, PAUSE_REARM); }
-    else { if (pauseAnim) { pauseAnim.cancel(); pauseAnim = null; } pauseThrough = 0; pauseOn = false; pauseEl.classList.remove("block"); Spinner.arm(false); }
+    if (on) { pauseEl.classList.add("armed"); Spinner.arm(true); pauseArm(); pauseTimer = setInterval(pauseTick, PAUSE_REARM); }
+    else {
+      if (pauseAnim) { pauseAnim.cancel(); pauseAnim = null; }
+      if (pauseOut) { pauseOut.cancel(); pauseOut = null; }
+      pauseThrough = 0; pauseOn = false;
+      pauseEl.classList.remove("armed", "block");
+      if (!waitLayer) Spinner.arm(false);
+    }
   }
   // she shows only for a stall the player would see: never for a hidden tab, nor for a window without the focus (its timers
   // are throttled and the game rests at 8 fps there, so the switch could not tell a stall; 4 Dec 2026, loader_check step 6:
   // coming back to the window showed her at once); back in view, the switch re-arms a second later (the first frames back
   // are slow)
-  const pauseCanRun = () => !document.hidden && document.hasFocus() && !stingerActive && !filmActive();
+  const pauseCanRun = () => document.visibilityState === "visible" && document.hasFocus() && !waitLayer &&
+    leaving && pendingMode !== "soundtrack" && $("ledger").hidden && $("welcome").hidden && $("lost").hidden && !stingerActive && !filmActive();
   function pauseRearmSoon() { setTimeout(() => { if (pauseWanted && pauseCanRun() && !pauseTimer) pauseRun(true); }, 1000); }
   function pauseEnable(on) {
     pauseWanted = on;
@@ -3318,7 +3850,7 @@
     pauseRun(on && pauseCanRun());
   }
   function showConnection() {
-    const line = $("pline"), text = pauseOffline ? "Waiting for the connection" : "";
+    const line = $("pline"), text = (waitLayer && waiterText) || (pauseOffline ? "Waiting for the connection" : pauseOn ? "Buffering" : "");
     if (line.textContent !== text) line.textContent = text;
   }
   // An outage can span the cover, a focus change and the first step. One online
@@ -3330,7 +3862,7 @@
     if (!pauseWanted || !pauseCanRun() || pauseOffline === offline) return;
     pauseOffline = offline;
     showConnection();
-    if (pauseOffline) { pauseArm(); pauseTick(); } else if (pauseOn) pauseHide(); else pauseArm();
+    if (!pauseOn) pauseArm();
   }
   // the clicks made while she shows (even those made during the stall, delivered after it) belong to the pause, not the game
   for (const ev of ["pointerdown", "pointerup", "click", "mousedown", "mouseup"])
@@ -3338,12 +3870,13 @@
       // Unity finishes a postcard by clicking its own Blob download link. PNG
       // encoding can exceed the stall delay even after a valid Save press.
       if (ev === "click" && !e.isTrusted && e.target?.download && e.target.protocol === "blob:") return;
-      if (pauseWanted && (pauseShowing() || e.timeStamp < pauseThrough)) {
+      if (pauseWanted && pauseCanRun() && (pauseShowing() || e.timeStamp < pauseThrough)) {
         e.preventDefault();
         e.stopImmediatePropagation();
       }
     }, true);
   document.addEventListener("visibilitychange", () => {
+    refreshWait();
     if (!pauseWanted) return;
     if (document.hidden) pauseRun(false); else pauseRearmSoon();
   });
@@ -3369,13 +3902,6 @@
   window.addEventListener("offline", () => connectionChanged(true));
   window.addEventListener("online", () => connectionChanged(false));
   if (navigator.onLine === false) connectionChanged(true);
-  // a hidden tab draws no frames by design: the loop rests while hidden and starts clean on return
-  document.addEventListener("visibilitychange", () => {
-    if (!markAnim || !(utilities > 0)) return;
-    if (document.hidden) { cancelAnimationFrame(watchRaf); looping = false; holdUntil = 0; fading = false; markAnim.playbackRate = 1; markAnim.pause(); markAnim.currentTime = 0; }
-    else markLoop();
-  });
-
   // ---- no dead screens: unavailable WebGL 2, outdated browser, or a genuinely tiny desktop window ----
   const LEAF_COPY = {
     noGl: {
@@ -3515,20 +4041,26 @@
     if (document.activeElement !== cv) { try { cv.focus({ preventScroll: true }); } catch (e) { cv.focus(); } }
   }
   window.addEventListener("focus", () => { padStart(); setTimeout(focusGame, 0); });
-  let hidMenuAudio = false, hidFilm = false, hidStinger = false;
+  let hidFilm = null, hidStinger = false;
   document.addEventListener("visibilitychange", () => {
     if (document.hidden) {
       notifyBlur();
-      if (menuAudio && !menuAudio.paused) { hidMenuAudio = true; cancelAnimationFrame(menuFade); menuAudio.pause(); }
-      if (filmWanted() && !vid.paused) { hidFilm = true; vid.pause(); }
-      if (stingerActive && stingerVideo && !stingerVideo.paused) { hidStinger = true; stingerVideo.pause(); }
+      if (menuAudio && !menuAudio.paused) { cancelAnimationFrame(menuFade); clearTimeout(menuPause); menuAudio.pause(filmWanted()); }
+      if (filmWanted() && !vid.paused) { hidFilm = vid; vid.pause(); }
+      if (stingerActive && !stingerClosing && stingerVideo && !stingerVideo.paused) { hidStinger = true; stingerVideo.pause(); }
     } else {
       loopExpect = performance.now() + 1000;
       driftSamples.length = 0;
       measureHz(true);
-      if (hidMenuAudio && menuWant && menuAudio && !filmActive() && !stingerActive) { hidMenuAudio = false; menuAudio.volume = 0; menuTheme(true); }
-      if (hidFilm) { hidFilm = false; if (filmWanted()) vid.play().catch((e) => console.warn("Ochrebound: the opening film did not resume: " + e)); }
-      if (hidStinger) { hidStinger = false; if (stingerActive && stingerVideo) stingerVideo.play().catch((e) => console.warn("Ochrebound: the arrival stinger did not resume: " + e)); }
+      if (menuWant && (!menuAudio || menuAudio.paused)) menuTheme(true, 450, menuRise);
+      if (hidFilm) {
+        const video = hidFilm; hidFilm = null;
+        if (vid === video && filmWanted()) playOpening(video).catch((e) => filmPlayError(video, e));
+      }
+      if (hidStinger) {
+        hidStinger = false;
+        if (stingerActive && !stingerClosing && stingerVideo) stingerVideo.play().catch(() => finishStinger("error"));
+      }
       padStart();
       setTimeout(focusGame, 0);
     }

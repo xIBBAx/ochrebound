@@ -189,7 +189,7 @@ namespace Ochrebound.Game.World
             whyPressed = pressed; whyWay = way; whyFacing = ishiaDrawing != null ? ishiaDrawing.VisualFacing : 0;
             whyStick = GameControls.Move != null ? GameControls.Move.ReadValue<float>() : 0f;
             LastLatencyFrames = Time.frameCount - pressedFrame;
-            if (!Take(way)) Refused++;
+            if (!Take(way)) { Refused++; Audio.WorldSoundscape.Refusal(ishia); }
             Summarise();
         }
 
@@ -297,6 +297,7 @@ namespace Ochrebound.Game.World
                 fog.Stitch(ishia.Position, to, 0f);
                 if (kaiGoes) fog.Stitch(kai.Position, kTo, kaiBeat);
             }
+            Audio.WorldSoundscape.Stitch(ishia.Position, to, kaiGoes, kaiGoes ? kai.Position : default, kTo, kaiBeat);
             ishia.Blink(to);
             if (si != null) { si.Shift(move); si.Whip(move, ScarfWhip); }
             if (kaiGoes) { kai.Blink(kTo); if (sk != null) { sk.Shift(kMove); sk.Whip(kMove, ScarfWhip * 0.8f); } }

@@ -148,6 +148,8 @@ namespace Ochrebound.Game.World
                 float k = ghostStart < 0f ? 1f : (ft - ghostStart) / CutFade;
                 SetAlpha(ghost, k >= 1f ? 0f : 1f - Mathf.SmoothStep(0f, 1f, k));
             }
+            if (Application.isPlaying && step && prevSeg >= 0 && seg != prevSeg && (seg == 2 || seg == 4))
+                Audio.WorldSoundscape.Delivery(transform.parent != null ? transform.parent.TransformPoint(pos) : pos, seg == 2);
             prevSeg = seg; prevFt = ft; prevSprite = s; prevPos = pos; prevScale = scl;
             transform.localPosition = pos;
             transform.localScale = scl;
