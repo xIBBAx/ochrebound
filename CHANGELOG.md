@@ -1,5 +1,14 @@
 # Ochrebound changelog
 
+## 28 December 2026
+
+### The menu turns as you move down it
+
+- Move to a line of the menu and the view turns towards it, whether you use keys, a pointer or a controller. The menu stays where it is.
+- Press the line and its page opens there. Close the page and the menu comes back, still facing the same way.
+- Escape on the menu looks back at the street.
+- The turned views now load together with the street. Before, the menu was up for 17 to 23 seconds before anything could turn, and for minutes on a slow line. A press in that time only showed a note that faded.
+
 ## 27 December 2026
 
 [Play Ochrebound](https://ochrebound.ibrahimsultan.com/) · [Game source at 85397573](https://github.com/xIBBAx/ochrebound/tree/8539757308319ac3e29a3bfde360e2e849c0fcb8) · [Changes since the previous build](https://github.com/xIBBAx/ochrebound/compare/4ad98dfd...85397573)

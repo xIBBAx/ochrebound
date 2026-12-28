@@ -398,6 +398,17 @@ def main():
         print(f"programs: {len(listed['programs'])} linked ahead, {len(body) / 1024:.0f} KB raw")
     # the films stream from StreamingAssets (VideoPlayer URLs), never through the bundle; each stays under the host's limit
     sa = build / ("StreamingAssets" if not a.no_streaming else "__none__")
+    world = sa / "menuworld"
+    if world.is_dir():
+        # the world the title turns to: the page fetches it with the street, under the very addresses the engine asks for
+        # (MenuWorldPaint.cs). Their one stamp is made as MenuWorldBuilder.Stamp makes it, from the files as they are
+        cs = Path(__file__).resolve().parents[2] / "unity/Ochrebound/Assets/Ochrebound/Runtime/Game/Menu/World/MenuWorldPaint.cs"
+        paints = [n + ".paint" for n in re.findall(r'"(\w+)"', re.search(r"Names = \{([^}]*)\}", cs.read_text(encoding="utf-8")).group(1))]
+        order = paints + ["standing.shape"]
+        stamp = hashlib.sha256(b"".join(hashlib.sha256((world / n).read_bytes()).digest() for n in order)).hexdigest()[:12]
+        files = [{"url": f"StreamingAssets/menuworld/{n}?v={stamp}", "size": (world / n).stat().st_size} for n in order]
+        manifest["world"] = {"files": files, "size": sum(f["size"] for f in files)}
+        print(f"the turning world: {len(files)} pictures, {manifest['world']['size'] / 2**20:.1f} MB, stamp {stamp}")
     giants, home_films, night_films = [], [], []
     ambience = {}
     if sa.is_dir():

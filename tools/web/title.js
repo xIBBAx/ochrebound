@@ -136,9 +136,17 @@
       printWhileLoading();
       await bootGame(true);
       await nextFrames();
-      loadAt(1, 250);
       push(opt);
       titleSettings();
+      // The world the menu turns to is unpacked under the paper too, so that the first line anyone moves to turns the head.
+      turn.prepare();
+      if (turn.wanted >= 0) {
+        loadAt(.985, 9000, "cubic-bezier(.2,.6,.3,1)");
+        push({ ...opt, fps_cap:0 }, true);                              // a piece of it is unpacked on every frame: as many as the display has
+        await turn.here(26000);
+        push(opt);
+      }
+      loadAt(1, 250);
       if (printFilm) printFilm.pause();
       title.classList.add("light");
       // The first visible draw can precede deferred URP attachments. After applying
@@ -174,7 +182,6 @@
       mark("menu-ready");
       if (typeof window.ochreMenuReady === "function") window.ochreMenuReady();
       padStart();
-      turn.prepare();
     } catch (e) {
       liftPrint();
       if (!$("lost").hidden) return;
@@ -486,7 +493,7 @@
   }, true);
   function hoverStrike(target) {
     if (busy || page !== "title" || pointed === target) return;
-    pointed = target; pane.intent = 1; touchTitle(); strike("brush");
+    pointed = target; if (pane.intent < 2) pane.intent = 1; touchTitle(); strike("brush");
   }
   for (const target of lists.title()) {
     target.addEventListener("pointerenter", e => {
@@ -530,7 +537,7 @@
   const lead = $("wander"), edge = $("binding-edge");
   const supporting = [$("mark"), $("creed"), $("epigraph"), $("printer"), $("thread"),
     $("chapter"), $("sound"), $("opts"), $("note"), foot, air];
-  let archX = 0, archY = 0, width = 0, height = 0;
+  let archX = 0, archY = 0, width = 0, height = 0, held = 1;
   function placeJamb(dx, dy) {
     // Quantise only the near edge, below a twentieth of a CSS pixel.
     dx = Math.round(dx * 32) / 32;
@@ -546,7 +553,9 @@
     moteTime += Math.min(1000 / 30, now - lastPose);
     lastPose = now;
     floatMotes(moteTime);
-    placeJamb(-1.22 * (offset + .158) * innerWidth, .61 * rise * innerHeight);
+    // The arch belongs to the paper: it stays while the head turns, and follows the street's own small sway again once the camera is home.
+    held = turn.turned ? 0 : Math.min(1, held + .04);
+    placeJamb(-1.22 * (offset + .158) * innerWidth * held * held, .61 * rise * innerHeight * held * held);
   }
   function drawEntry(seconds, offset, rise) {
     if (!resolveEntry) return;

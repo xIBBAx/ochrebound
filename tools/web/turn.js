@@ -1,65 +1,89 @@
-  // The camera behind the title page can turn (MenuCameraRig.cs, PresshouseUIChoreographer.cs). The page asks for a view;
-  // after every draw the game answers with where the picture stands, and everything here follows that answer and nothing
-  // else, so the type, the ledger and the film can never drift from the painted world they lie on. Until the world has
-  // arrived (or where it cannot), every function says no and the menu's pages open the way they always have.
+  // The camera behind the title page can turn (MenuCameraRig.cs, PresshouseUIChoreographer.cs). Move to a line of the menu
+  // and the head turns to what that line is about, while the menu stays where it is; press it and its page opens there, and
+  // the menu's paper lifts off. After every draw the game answers with where the picture stands, and what lies in the world
+  // follows that answer and nothing else, so the ledger and the film can never drift from it. Until the world has arrived
+  // (or where it cannot), every function says no and the menu's pages open the way they always have.
   const turn = window.ochreTurn = (() => {
     const chapters = $("chapters"), sheet = $("ledger").querySelector(".sheet"), wall = $("film-frame");
     const LEDGER = 9, WALL = 17;                                        // where their corners start in the game's answer
     const BOOK_SHAPE = .80 / .54, WALL_SHAPE = 3.90 / 2.45;             // width over height, as they stand in the world
-    const look = [1, 0, 0, 0, 0], corners = { book:new Float64Array(8), wall:new Float64Array(8) };
-    const me = { wanted:-1, ready:false, turned:false, frame, world, to, home, key, prepare, options, projector, putAway, overWorld };
-    let landing = null, bounds = null, jambInk = 1, from = null, carried = null, last = 0;
+    const VIEW = { wander:0, chapter:1, opts:2, sound:3, opening:4 };   // where each line of the menu looks
+    const DWELL = 110;                                                  // a pointer that only crosses a line turns nobody's head (ms)
+    const share = [1, 0, 0, 0, 0], corners = { book:new Float64Array(8), wall:new Float64Array(8) };
+    // opened: the view whose page is open, 0 while the menu itself is up
+    const me = { wanted:-1, ready:false, turned:false, opened:0, frame, world, here, look, to, back, home, key, prepare, options, projector, putAway, overWorld };
+    let landing = null, bounds = null, jambInk = 1, from = null, carried = null, last = 0, wish = 0, dwell = 0, arrive = null, plain = false;
+    let sheetA = 0, sheetK = 0, shown = 0, clock = 0, gone = false;     // how far the menu's paper has lifted off, 0..1
     const soft = t => t <= 0 ? 0 : t >= 1 ? 1 : t * t * (3 - 2 * t);
 
     // ---- asking ----
     function prepare() {
       const net = navigator.connection;
-      if (me.wanted >= 0 || activeTier() < 1 || deviceInfo.isMobile || (net &&
-          (net.saveData || ["slow-2g", "2g", "3g"].includes(net.effectiveType)))) return;
-      setTimeout(() => { if (me.wanted < 0) me.wanted = 0; }, 900);     // the title's first second belongs to the title
+      if (me.wanted >= 0 || activeTier() < 1 || deviceInfo.isMobile || (net && net.saveData)) return;
+      me.wanted = 0;
     }
     function world(state) {
       me.ready = state === 1;
       if (state < 0) me.wanted = -1;
       if (me.ready) mark("turn-ready");
+      if (state && arrive) { arrive(); arrive = null; }
+      face();                                                           // a line chosen meanwhile
     }
-    // Turn to a view. `then` runs once, when the picture is more that view than any other.
+    // Settled once the world is here, or it is not coming, or the wait has been long enough.
+    function here(ms) {
+      if (me.ready || me.wanted < 0) return Promise.resolve();
+      return new Promise(done => { arrive = done; setTimeout(done, ms); });
+    }
+    function aim(view) { me.wanted = view; pane.intent = view ? 5 : 0; touchTitle(); }
+    // The menu's light is on this line (choose): the head turns to what it is about. The four links look nowhere of their own.
+    function look(line) {
+      const view = line ? VIEW[line.id] : undefined;
+      if (view === undefined || view === wish) return;
+      wish = view; clearTimeout(dwell); dwell = setTimeout(face, DWELL);
+    }
+    function face() { if (me.ready && pane.active && !busy && !me.opened && page === "title" && me.wanted !== wish) aim(wish); }
+    // Open a page at its view. `then` runs once, when the picture is more that view than any other.
     function to(view, then) {
       if (!me.ready || !pane.active) return false;
-      me.wanted = view; landing = then || null; pane.intent = view ? 5 : 0;
-      touchTitle();
-      if (view) {
-        const a = document.activeElement;
-        if (a && a.closest && a.closest("#menu, #foot-l")) from = a;
-        words.inert = foot.inert = true;
-        clearLockedNote(); notes.title.textContent = "";
-      }
+      clearTimeout(dwell); wish = me.opened = view; landing = then || null; gone = false;
+      aim(view); leaveMenu();
       return true;
     }
-    // Back to the title from wherever the camera is, at rest or half way. The type answers keys from this moment.
-    function home(quiet) {
-      if (me.wanted <= 0 && !me.turned) return;
-      showChapters(false);
-      to(0);
+    function leaveMenu() {
+      const a = document.activeElement;
+      if (a && a.closest && a.closest("#menu, #foot-l")) from = a;
+      words.inert = foot.inert = true;
+      clearLockedNote(); notes.title.textContent = "";
+    }
+    // The page that was open is put away: the menu is back over the view it was opened from. It answers keys from this moment.
+    function back(quiet) {
+      if (!me.opened && !plain) return;
+      showChapters(false); landing = null; me.opened = 0; touchTitle();
+      if (plain) { plain = false; drift(words, true); drift(foot, true); }
       if (quiet) return;
       words.inert = foot.inert = false;
-      const back = from && document.contains(from) ? from : $("wander");
-      choose("title", Math.max(0, lists.title().indexOf(back)), false);
-      try { back.focus({ preventScroll:true }); } catch (e) { back.focus(); }
+      const line = from && document.contains(from) ? from : $("wander");
+      choose("title", Math.max(0, lists.title().indexOf(line)), false);
+      try { line.focus({ preventScroll:true }); } catch (e) { line.focus(); }
+    }
+    // Back to the street, from wherever the camera is. `leaving`: straight on into it, so the paper that has lifted stays off.
+    function home(leaving) {
+      gone = !!leaving && sheetK > .5;
+      if (me.opened || plain) back(leaving);
+      clearTimeout(dwell); wish = 0;
+      if (me.wanted > 0) aim(0);
     }
 
     // ---- the answer ----
     function measure() {
       bounds = cv.getBoundingClientRect();
-      for (const el of [words, foot])
-        el.style.transformOrigin = (innerWidth / 2 - el.offsetLeft) + "px " + (innerHeight / 2 - el.offsetTop) + "px";
       if (carried) carried.box = boxOf(carried.el);
     }
     window.addEventListener("resize", () => { if (me.turned) measure(); });
     function frame(heap, at) {
-      for (let i = 0; i < 5; i++) look[i] = heap[at + i];
-      const away = 1 - look[0];
-      if (away <= 0) { if (me.turned) rest(); return; }
+      for (let i = 0; i < 5; i++) share[i] = heap[at + i];
+      const now = performance.now(), dt = Math.min(.05, (now - clock) / 1000); clock = now;
+      if (share[0] >= 1 && !me.opened) { if (me.turned) rest(); return; }
       if (!me.turned) {
         me.turned = true;
         jambInk = Number(getComputedStyle(jamb).opacity) || 1;
@@ -70,21 +94,19 @@
         corners.book[i] = bounds.left + heap[at + LEDGER + i] * bounds.width; corners.book[i + 1] = bounds.top + heap[at + LEDGER + i + 1] * bounds.height;
         corners.wall[i] = bounds.left + heap[at + WALL + i] * bounds.width; corners.wall[i + 1] = bounds.top + heap[at + WALL + i + 1] * bounds.height;
       }
-      if (!title.hidden) shade(away, heap[at + 5], heap[at + 6], heap[at + 7], heap[at + 8]);
-      if (landing && look[me.wanted] >= .55) { const then = landing; landing = null; then(); }
+      if (!title.hidden) shade(dt);
+      if (landing && share[me.wanted] >= .55 && (pane.calm || sheetK > .4)) { const then = landing; landing = null; then(); }
       if (carried) carry(heap[at + (carried.wall ? WALL : LEDGER)] > -8);
     }
-    // The type is printed on the air in front of the street: it swings off with the view, seen from the same eye. The
-    // paper behind it only thins out, for it has no far edge to show.
-    function shade(away, offset, yaw, pitch, lens) {
-      const type = 1 - soft(away / .24), paperInk = 1 - soft(away / .32);
-      if (!pane.calm && type > 0) {
-        const eye = innerHeight / (2 * Math.tan(lens * Math.PI / 360));
-        const slip = -(offset + .158) * innerWidth * soft(away / .06);
-        const swing = "translate3d(" + slip.toFixed(2) + "px,0,0) perspective(" + eye.toFixed(1) + "px) translateZ(" + eye.toFixed(1) +
-          "px) rotateX(" + (-pitch).toFixed(3) + "deg) rotateY(" + yaw.toFixed(3) + "deg) translateZ(" + (-eye).toFixed(1) + "px)";
-        words.style.transform = foot.style.transform = swing;
-      }
+    // The menu is printed on a sheet of paper in front of the world. It stays there while the head turns behind it, and lifts
+    // off for a page: first the type, then the paper. Two equal lags, so a change of mind never jerks it.
+    function shade(dt) {
+      const goal = me.opened || gone ? 1 : 0, e = pane.calm ? 0 : Math.exp(-16 * dt), d = sheetA - goal;
+      sheetK = goal + e * (sheetK - goal + 16 * dt * d); sheetA = goal + e * d;
+      if (Math.abs(sheetK - goal) < .002 && Math.abs(sheetA - goal) < .002) sheetK = sheetA = goal;
+      if (sheetK === 0) { if (shown > 0) { shown = 0; inkBack(); } return; }                // an entry into the street may fade the page meanwhile (title.js)
+      shown = sheetK;
+      const type = 1 - soft(sheetK / .62), paperInk = 1 - soft((sheetK - .12) / .88);
       words.style.visibility = foot.style.visibility = type > 0 ? "" : "hidden";
       words.style.opacity = type;
       foot.style.opacity = type * pane.muted;
@@ -92,14 +114,17 @@
       edge.style.opacity = paperInk;
       jamb.style.opacity = paperInk * jambInk * (pane.calm ? pane.paper : 1);
     }
-    function rest() {
-      me.turned = false;
-      title.classList.remove("turned");
-      if (carried) letGo();
-      for (const el of [words, foot]) el.style.transform = el.style.transformOrigin = el.style.visibility = el.style.opacity = "";
+    function inkBack() {
+      for (const el of [words, foot]) el.style.visibility = el.style.opacity = "";
       foot.style.opacity = pane.muted < 1 ? pane.muted : "";
       paper.style.opacity = pane.paper < 1 ? pane.paper : "";
       edge.style.opacity = jamb.style.opacity = "";
+    }
+    function rest() {
+      me.turned = gone = false; sheetA = sheetK = shown = 0;
+      title.classList.remove("turned");
+      if (carried) letGo();
+      inkBack();
     }
 
     // ---- a page that lies in the world ----
@@ -149,7 +174,7 @@
       const r = lay(set, onto), w = b.w, h = b.h;
       c.el.style.transform = "matrix3d(" + r[0] / w + "," + r[3] / w + ",0," + r[6] / w + "," + r[1] / h + "," + r[4] / h + ",0," + r[7] / h +
         ",0,0,1,0," + r[2] + "," + r[5] + ",0,1)";
-      c.el.style.opacity = c.leaving ? soft(c.k / .4) : c.wall ? Math.max(soft((look[4] - .3) / .35), soft(c.k * 4)) : soft(c.k / .16);
+      c.el.style.opacity = c.leaving ? soft(c.k / .4) : c.wall ? Math.max(soft((share[4] - .3) / .35), soft(c.k * 4)) : soft(c.k / .16);
       veil(c, soft(c.k));
     }
     const veil = (c, k) => c.el.parentElement.style.setProperty("--risen", k);
@@ -160,11 +185,11 @@
       layer.classList.remove("world"); layer.style.removeProperty("--risen");
       if (c.done) c.done();
     }
-    // Its place in the world is where it goes back to, and the camera leaves with it.
+    // Its place in the world is where it goes back to, and the menu comes back over it.
     function putAway(done) {
       if (!carried) return false;
       carried.leaving = true; carried.to = 0; carried.done = done;
-      to(0);
+      back(true);
       if (!me.turned) letGo();                                          // closed before the first turned frame: nothing to wait for
       return true;
     }
@@ -198,10 +223,10 @@
         setTimeout(() => { if (chapters.classList.contains("gone")) chapters.hidden = true; }, 240);
       }
     }
-    $("chapters-back").addEventListener("click", () => home());
+    $("chapters-back").addEventListener("click", () => back());
     $("chapters-wander").addEventListener("click", () => {
       if (busy) return;
-      from = $("wander"); strike("wander");
+      from = $("wander"); choose("title", 0, false); strike("wander");
       home(true);
       countWanderChoice();
       enterStreet("wander");
@@ -216,10 +241,16 @@
       return leaving && pane.entry === entered;                         // Escape may have brought the title back meanwhile
     }
 
-    // ---- keys and the pointer while the camera is turned and no page is open ----
+    // ---- keys and the pointer while the camera is turned ----
     function key(k, shift) {
-      if (me.wanted <= 0 || busy) return null;
-      if (k === "Escape" || k === "Backspace") { home(); return true; }
+      if (busy) return null;
+      if (!me.opened && !plain) {                                       // the menu is up: its keys are its own, and Escape looks back at the street
+        if (k !== "Escape" || me.wanted <= 0) return null;
+        const line = $("wander"); choose("title", 0, false); home();
+        try { line.focus({ preventScroll:true }); } catch (e) { line.focus(); }
+        return true;
+      }
+      if (k === "Escape" || k === "Backspace") { back(); return true; }
       if (chapters.hidden || chapters.inert) return true;
       const pair = [$("chapters-wander"), $("chapters-back")], i = pair.indexOf(document.activeElement);
       if (k === "Tab" || /^Arrow|^[wasdWASD]$/.test(k)) { pair[i === 0 ? 1 : 0].focus({ preventScroll:true }); return true; }
@@ -231,16 +262,22 @@
     }
     let pressed = false;
     // A press while the head still turns is the second half of a double click, not a wish to go back (Escape is).
-    title.addEventListener("pointerdown", e => { pressed = me.wanted > 0 && !landing && !e.target.closest("#chapters, #menu, #foot-l"); });
+    title.addEventListener("pointerdown", e => { pressed = (me.opened > 0 || plain) && !landing && !e.target.closest("#chapters, #menu, #foot-l"); });
     title.addEventListener("pointerup", e => {
-      const out = pressed && me.wanted > 0 && !e.target.closest("#chapters, #menu, #foot-l"); pressed = false;
-      if (out && !busy && page === "title") home();
+      const out = pressed && (me.opened > 0 || plain) && !e.target.closest("#chapters, #menu, #foot-l"); pressed = false;
+      if (out && !busy && page === "title") back();
     });
     title.addEventListener("pointermove", e => {
       if (!me.turned || e.pointerType === "touch") return;
       pane.lookX = Math.max(-1, Math.min(1, 2 * e.clientX / innerWidth - 1)); pane.lookY = Math.max(-1, Math.min(1, 1 - 2 * e.clientY / innerHeight));
     }, { passive:true });
     title.addEventListener("pointerleave", () => { pane.lookX = pane.lookY = 0; });
-    me.story = () => to(1, () => showChapters(true));
+    // Where the world cannot come (a small machine, a line that saves data) the card lies on the paper and stays until it is put away.
+    me.story = () => {
+      if (to(1, () => showChapters(true))) return true;
+      if (deviceInfo.isMobile || busy) return false;
+      plain = true; leaveMenu(); drift(words, false); drift(foot, false); showChapters(true);
+      return true;
+    };
     return me;
   })();

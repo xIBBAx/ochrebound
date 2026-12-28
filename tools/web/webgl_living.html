@@ -1527,7 +1527,7 @@
     settingsApply(); refreshLedger(); keep(Object.assign({}, o));
   };
   window.ochreOptionsChanged = window.ochreOptionsFromGame;            // the name the game's bridge called before 4 Dec 2026
-  const total = M.dataUrl.size + M.codeUrl.size;                       // the bytes fetchCached counts (the code as the browser decodes it)
+  let total = M.dataUrl.size + M.codeUrl.size;                         // the bytes fetchCached counts (the code as the browser decodes it), and the turning world's pictures where they are wanted
   let got = 0;
   // The line and Ishia on it (3 Dec 2026, owner: "the spinner should move ahead accordingly ... the game started when she
   // had not even reached the end line"): one share of the way for both, never backwards. The download is the first 70 %;
@@ -1561,7 +1561,7 @@
     // moves a neighbouring label. No polling or movement between reads.
     const time = performance.now();
     if (pane.active && k < DLB && (time >= countAt || got === 0)) {
-      const show = time - bootMarks["menu-boot"] >= 10000 && got >= 1024 && bootMarks["data-in"] == null;
+      const show = time - bootMarks["menu-boot"] >= 10000 && got >= 1024 && (bootMarks["data-in"] == null || got < total);
       countAt = time + (show ? 1000 : 250);
       const value = got < 1048576 ? Math.floor(got / 1024) + " KiB" : (got / 1048576).toFixed(1) + " MiB";
       const count = value + " of " + Math.ceil(total / 1048576) + " MiB";
@@ -1894,11 +1894,39 @@
     for (const im of trickImgs) im.removeAttribute("src");
     tricksLoaded = false; tricksReady = null;
   }
-  let prefetching = false;
+  let prefetching = false, worldJob = null;
+  // The pictures of the world the title turns to (MenuWorldPaint.cs asks for these very addresses). They come with the
+  // street, so the head turns from the first moment the menu is up. The browser keeps them and the engine finds them there;
+  // one that fails here is only asked for again, by the engine itself.
+  const worldWanted = () => !!M.world && activeTier() > 0 && !deviceInfo.isMobile && !(navigator.connection && navigator.connection.saveData);
+  function fetchWorld() {
+    if (!worldJob) worldJob = (async () => {
+      if (!worldWanted()) return;
+      const files = M.world.files.slice();
+      async function read() {
+        for (let f; (f = files.shift()) && !transfer.signal.aborted;) {
+          let mine = 0;
+          try {
+            const res = await fetch(f.url, { priority: "low", signal: transfer.signal });
+            if (!res.ok) throw new Error(String(res.status));
+            for (const from = res.body.getReader();;) {
+              const { done, value } = await from.read();
+              if (done) break;
+              mine += value.byteLength; got += value.byteLength; progress();
+            }
+          } catch (e) { if (!transfer.signal.aborted) console.warn("Ochrebound: " + f.url + " will be asked for again: " + e); }
+          got += f.size - mine; progress();
+        }
+      }
+      await Promise.all([read(), read(), read()]);
+    })();
+    return worldJob;
+  }
   const partsOf = (f) => f.parts || [{ url: f.url, size: f.size }];
   /*PROGRAMS_JS*/
   function prefetch() {
     if (prefetching) return; prefetching = true;
+    if (worldWanted()) total += M.world.size;
     ensureProbe(); programsAhead();                                     // shader work for the driver while the street is on its way
     // The live title never shows the film loader. Leave its ~50 MB of decoded
     // animation frames out of the menu boot. The optional film requests them itself.
@@ -1919,6 +1947,7 @@
           return;
         }
       }
+      if (!transfer.signal.aborted) fetchWorld();
     }
     // The first cut and WebAssembly can arrive together. Give the compiler
     // the first network slots before competing for them with the giant clips.
@@ -2005,14 +2034,15 @@
           if (transfer.signal.aborted) { URL.revokeObjectURL(url); return; }
           data = url;
           mark("data-in");
-          if (pane.active) {
-            $("received").hidden = true;
-            $("received").textContent = "";
-            $("thread").removeAttribute("aria-valuetext");
-            loadAt(0.78, 600);
-          }
         });
         const [mod] = await Promise.all([wasmModule(), script(M.loaderUrl.url), files]);
+        if (prefetching) await Promise.race([fetchWorld(), new Promise((r) => setTimeout(r, 240000))]);
+        if (pane.active) {
+          $("received").hidden = true;
+          $("received").textContent = "";
+          $("thread").removeAttribute("aria-valuetext");
+          loadAt(0.78, 600);
+        }
         return { data, mod, fw: M.frameworkUrl.url || partsOf(M.frameworkUrl)[0].url };
       } catch (e) {
         // A failed script or module must not leave the other downloads
@@ -2834,7 +2864,7 @@
       $("words").inert = $("foot-l").inert = false;
       if (turn.putAway(settle)) return;                                 // back onto the wall it came from, and the head turns home with it
     }
-    turn.home();                                                        // also from a turn that has only been asked for
+    turn.back(true);                                                    // also from a turn that has only been asked for
     INTRO.fadeOverlay(film, ms, settle);
   }
   $("film-close").addEventListener("click", () => closeFilm("close"));
@@ -2963,7 +2993,7 @@
     notes.title.classList.add("callout");
     lockedNoteTimer = setTimeout(() => { lockedNoteTimer = 0; notes.title.classList.remove("callout"); }, 4500);
   }
-  function choose(p, i, explain = true) { const w = lists[p](); sel[p] = Math.max(0, Math.min(w.length - 1, i)); w.forEach((b, k) => b.classList.toggle("on", k === sel[p])); if (p === "title") { selectMargin(w[sel[p]]); if (explain) clearLockedNote(); } if (explain || !lockedNoteTimer) notes[p].textContent = explain && w[sel[p]] ? (w[sel[p]].dataset.note || "") : ""; }
+  function choose(p, i, explain = true) { const w = lists[p](); sel[p] = Math.max(0, Math.min(w.length - 1, i)); w.forEach((b, k) => b.classList.toggle("on", k === sel[p])); if (p === "title") { selectMargin(w[sel[p]]); turn.look(w[sel[p]]); if (explain) clearLockedNote(); } if (explain || !lockedNoteTimer) notes[p].textContent = explain && w[sel[p]] ? (w[sel[p]].dataset.note || "") : ""; }
   lists.title().forEach((b) => {
     // a pointer takes the title's choice only once it has moved since a key did (hoverOk, with the Options' rule)
     const point = () => { const i = lists.title().indexOf(b); if (hoverOk() && (sel.title !== i || (b.dataset.note && !notes.title.textContent) || lockedNoteTimer)) choose("title", i); };
@@ -2990,6 +3020,7 @@
   choose("title", 0, false);
   $("wander").addEventListener("click", () => {
     if (busy) return;
+    turn.home(true);
     countWanderChoice();
     enterStreet("wander");
   });
@@ -3187,7 +3218,7 @@
     returnTitle();
     const g = $("gold"); g.classList.remove("wait", "breathe"); g.style.transition = ""; g.style.opacity = 0; Spinner.hide("gold"); freeTricks();
     const previous = pendingMode === "soundtrack" ? $("sound") : $("wander");
-    if (turn.turned) { turn.wanted = 0; if (fill > 1 && !pane.calm) cv.animate([{ transform:"scale(1)" }, { transform:"scale(" + fill + ")" }], { duration:380, easing:"cubic-bezier(.33,0,.42,1)" }); }
+    if (turn.turned) { turn.back(true); if (fill > 1 && !pane.calm) cv.animate([{ transform:"scale(1)" }, { transform:"scale(" + fill + ")" }], { duration:380, easing:"cubic-bezier(.33,0,.42,1)" }); }
     else if (previous.id === "sound") uncoverTitle(paperAlpha);
     choose("title", lists.title().indexOf(previous), false);
     previous.focus({ preventScroll: true });
@@ -3622,7 +3653,7 @@
     if (window.ochreUiSfx && window.ochreUiSfx.play) window.ochreUiSfx.play("back");
     const L = $("ledger"); drift(L, false); page = "title"; pane.intent = 0; touchTitle();
     const shut = () => { if (page !== "ledger" && L.classList.contains("gone")) L.hidden = true; };
-    if (turn.turned && !turn.putAway(shut)) turn.to(0);
+    if (turn.turned && !turn.putAway(shut)) turn.back(true);
     if (!L.classList.contains("world")) setTimeout(shut, 320);
     setTimeout(() => { if (page === "title" && $("welcome").hidden && !busy) { drift($("words"), true); drift($("foot-l"), true); } }, 120);
     if (!busy) { $("words").inert = false; $("foot-l").inert = false; try { $("opts").focus({ preventScroll: true }); } catch (e) { $("opts").focus(); } }
