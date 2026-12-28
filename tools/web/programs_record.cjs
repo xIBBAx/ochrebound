@@ -40,7 +40,9 @@ const listen = () => {
     await until(() => document.getElementById('title') && document.getElementById('title').classList.contains('ready'), 300000);
     await until(() => window.ochreTurn && window.ochreTurn.ready, 300000); await sleep(2500);
     for (const [word, back] of [['#chapter', '#chapters-back'], ['#opts'], ['#sound'], ['#opening']]) {
-      await page.click(word, { force: true }); await sleep(3500); if (back) await page.click(back); else await page.keyboard.press('Escape'); await home(); await sleep(700);
+      await page.click(word, { force: true }); await sleep(3500); if (back) await page.click(back); else await page.keyboard.press('Escape');
+      // the menu is back over that view; Escape on the menu looks back at the street
+      await until(() => !document.getElementById('title').hidden && !window.ochreTurn.opened && !document.getElementById('words').inert, 20000); await sleep(1200); await page.keyboard.press('Escape'); await home(); await sleep(700);
     }
     await page.click('#wander'); await until(() => performance.getEntriesByName('ochre:playable').length > 0, 120000); await sleep(2500);
     await page.keyboard.down('ArrowRight'); await sleep(2500); await page.keyboard.up('ArrowRight'); await sleep(500);
