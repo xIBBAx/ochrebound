@@ -28,7 +28,7 @@ The settings themselves are listed on [Loading the Old Quarter](/web/boot#the-bu
 
 | It checks or writes | Detail |
 | :--- | :--- |
-| The 25 MiB per-file cap | Splits the data into gzip parts of at most 24 MiB, named by content hash, and fails if any output file reaches 25 MiB |
+| The 25 MiB per-file cap | Cuts the data into gzip pieces of a few MB where its content says so (`street_data.py`), names each by its own content, and fails if any output file reaches 25 MiB |
 | The opening film | Remuxes the MP4 into separate fragmented video and audio streams, checks packet counts, and keeps the original for Safari |
 | The first frame | Inlines the tier rules and the loader's runner art into the page, so the first paint needs no extra request |
 | The loader | Checks the tricks timeline against the runner data |

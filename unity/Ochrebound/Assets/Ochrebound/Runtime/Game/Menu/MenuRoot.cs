@@ -1118,7 +1118,7 @@ namespace Ochrebound.Game.Menu
             if (page == Page.Options) ledger.Group.alpha = 0;
             options.Tick(dt, page == Page.Options ? 1f : 0f);
             ledger.Tick(dt, page == Page.Ledger ? 1f : 0f);
-            folio.Tick(dt, page == Page.Folio ? 1f : 0f);
+            folio.Tick(dt, page == Page.Folio ? 1f : 0f); if (folio.Alpha >= 1f) World.MenuCameraRig.Cover();      // its first sheet is solid: nothing of the street shows through
             if (menuMusic != null)
             {   // the title's theme: rises with the title, falls as the colour bleeds in (or the game resumes)
                 bool want = (page == Page.Title || page == Page.Story || (page == Page.Options && optionsFrom == Page.Title)) && !busy

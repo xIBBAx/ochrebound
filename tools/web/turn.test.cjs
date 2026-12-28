@@ -115,6 +115,15 @@ test("a page opened from its own line opens at once, for the head is there alrea
   const p = page(); p.turn.prepare(); p.turn.world(1); p.move("opts"); p.rest(); p.answer(2, 1, 30); assert.deepEqual(p.opened, []); p.$("opts").click(); p.answer(2, 1, 6); assert.deepEqual(p.opened, ["options"]);
 });
 
+test("the game is told while the film hides the whole picture, while the paper waits for the world, and whether the paper is there at all", async () => {
+  const p = page(); p.turn.prepare(); const wait = p.turn.here(20000); assert.equal(p.turn.waiting, true); p.turn.world(1); await wait; assert.equal(p.turn.waiting, false);
+  p.move("opening"); p.rest(); assert.equal(p.pane.intent, 6, "the head turns behind the paper"); p.answer(4, 1, 4);
+  p.context.showFilm("button"); assert.equal(p.pane.intent, 5); p.answer(4, 1, 4); assert.equal(p.turn.covered, false, "still on its way up from the wall"); p.answer(4, 1, 40); assert.equal(p.turn.covered, true);
+  assert.equal(p.turn.putAway(() => {}), true); assert.equal(p.turn.covered, false, "the wall must be there to go back to"); assert.equal(p.pane.intent, 6); p.answer(4, 1); assert.equal(p.turn.covered, false);
+  p.move("wander"); p.rest(); assert.equal(p.pane.intent, 6, "all the way home"); p.answer(0); assert.equal(p.pane.intent, 0);
+  const o = page(); o.turn.prepare(); o.turn.world(1); o.$("opts").click(); o.answer(2, 1, 60); assert.equal(o.turn.covered, false, "the open ledger leaves the world round it to be seen");
+});
+
 test("a world lost after it came (state -1) leaves no page behind", () => {
   const p = page(); p.turn.prepare(); p.turn.world(1); p.turn.world(-1); p.$("opts").click(); assert.deepEqual(p.opened, ["options"]);
 });

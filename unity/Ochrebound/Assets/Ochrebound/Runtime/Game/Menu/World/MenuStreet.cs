@@ -80,11 +80,12 @@ namespace Ochrebound.Game.Menu.World
                 p.Paint = new int[parts]; p.First = new int[parts]; p.Count = new int[parts]; for (int s = 0; s < 5; s++) { int paint = Whole(), first = Whole(), count = Whole(); if (s < parts) { p.Paint[s] = paint; p.First[s] = first; p.Count[s] = count; } }
                 most = Mathf.Max(most, Size(p)); corners = Mathf.Max(corners, p.Corners); indices = Mathf.Max(indices, p.Indices);
             }
-            var raw = new byte[most]; var into = new Corner[corners]; var order = new ushort[indices];
+            var raw = new byte[most]; var into = new Corner[corners]; var order = new ushort[indices]; float since = Time.realtimeSinceStartup;
+            bool Enough() { if (MenuWorldPaint.Hurry && Time.realtimeSinceStartup - since < 0.03f) return false; since = Time.realtimeSinceStartup; return true; }      // under the title's paper: as many as fit
             foreach (var p in all)                                       // one mesh at a time, and never two steps of it in one frame
             {
 #if UNITY_WEBGL && !UNITY_EDITOR
-                bool whole = from.Read(raw, 0, Size(p)); if (whole) Decode(raw, p.Corners, p.Indices, p.X, p.Y, p.Z, into, order); yield return null;
+                bool whole = from.Read(raw, 0, Size(p)); if (whole) Decode(raw, p.Corners, p.Indices, p.X, p.Y, p.Z, into, order); if (Enough()) yield return null;
 #else
                 var work = Task.Run(() => { if (!from.Read(raw, 0, Size(p))) return false; Decode(raw, p.Corners, p.Indices, p.X, p.Y, p.Z, into, order); return true; });
                 while (!work.IsCompleted) yield return null;
@@ -94,7 +95,7 @@ namespace Ochrebound.Game.Menu.World
                 const MeshUpdateFlags Quiet = MeshUpdateFlags.DontValidateIndices | MeshUpdateFlags.DontRecalculateBounds | MeshUpdateFlags.DontNotifyMeshUsers | MeshUpdateFlags.DontResetBoneBounds;
                 var m = p.Mesh = new Mesh { name = $"The standing street {p.Stretch} {p.Kind}", hideFlags = HideFlags.DontSave }; m.SetVertexBufferParams(p.Corners, Layout); m.SetVertexBufferData(into, 0, 0, p.Corners, 0, Quiet); m.SetIndexBufferParams(p.Indices, IndexFormat.UInt16); m.SetIndexBufferData(order, 0, 0, p.Indices, Quiet);
                 m.subMeshCount = p.Paint.Length; for (int s = 0; s < p.Paint.Length; s++) m.SetSubMesh(s, new SubMeshDescriptor(p.First[s], p.Count[s]) { firstVertex = 0, vertexCount = p.Corners, bounds = p.Box }, Quiet);
-                m.bounds = p.Box; m.UploadMeshData(true); yield return null;
+                m.bounds = p.Box; m.UploadMeshData(true); if (Enough()) yield return null;
             }
             pieces = all; Ready = true;
         }

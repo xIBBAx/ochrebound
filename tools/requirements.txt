@@ -4,3 +4,4 @@ scikit-image>=0.24
 pillow>=11
 opencv-python-headless>=4.10
 OpenEXR>=3.3
+lz4>=4.3

@@ -8,6 +8,11 @@
 - Press the line and its page opens there. Close the page and the menu comes back, still facing the same way.
 - Escape on the menu looks back at the street.
 - The turned views now load together with the street. Before, the menu was up for 17 to 23 seconds before anything could turn, and for minutes on a slow line. A press in that time only showed a note that faded.
+- Each view stands clear of the menu: the giant, the whole open book, the bell and the magic lantern are in full sight beside it.
+
+### A smaller download after an update
+
+The game's data is cut where its content changes and every piece is kept under the name of what it holds. After an update your browser fetches only the pieces that are new. Between the last two builds that is 27 MB instead of 327 MB. The first visit is as large as before.
 
 ## 27 December 2026
 

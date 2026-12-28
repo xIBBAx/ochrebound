@@ -34,11 +34,12 @@ mergeInto(LibraryManager.library, {
     var w = window.ochreWindow;
     if (w && w.active && w.draw) w.draw(seconds, offset, rise);
   },
-  // The turning camera (tools/web/turn.js). The page says which view it wants, or -1 until it wants the world at all.
+  // The turning camera (tools/web/turn.js). The page says which view it wants, or -1 until it wants the world at all; 16
+  // more while its film lies over the whole picture, and 32 more while its own paper does and waits for the world.
   // The game answers after each draw with where the picture stands. The heap itself is passed, never a new view of it.
   OchreTurnWanted: function () {
     var w = window.ochreWindow, t = window.ochreTurn;
-    return w && w.active && t ? t.wanted : -1;
+    return !w || !w.active || !t ? -1 : t.wanted < 0 ? -1 : t.wanted + (t.covered && t.wanted > 0 ? 16 : 0) + (t.waiting ? 32 : 0);
   },
   OchreTurnFrame: function (ptr, count) {
     var t = window.ochreTurn;

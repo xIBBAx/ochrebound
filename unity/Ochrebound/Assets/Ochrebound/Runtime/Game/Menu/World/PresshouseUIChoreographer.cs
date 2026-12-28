@@ -15,6 +15,8 @@ namespace Ochrebound.Game.Menu.World
     {
         // 0..4 how much of the picture each view is; 5 street offset; 6 yaw, 7 pitch, 8 lens (deg); 9..16 the ledger, 17..24 the wall
         public const int Ledger = 9, Screen = 17, Fields = 25;
+        /// <summary>What the page adds to the view it asks for: its film lies over the whole picture; its paper does, and waits for the world.</summary>
+        const int Over = 16, Waiting = 32;
         /// <summary>A page state the browser understands: the world is here, or it is not coming.</summary>
         public enum Arrival { Waiting = 0, Ready = 1, None = -1 }
 
@@ -41,12 +43,14 @@ namespace Ochrebound.Game.Menu.World
         /// <summary>Once a frame while the title page is up: hear what it wants.</summary>
         public static void Tick(bool calm, int tier)
         {
-            int want = OchreTurnWanted();
+            int want = OchreTurnWanted(); bool waiting = MenuWorldPaint.Hurry = want >= Waiting; if (waiting) want -= Waiting;
             if (want < 0 || told == Arrival.None) return;                     // the page has not asked for the world (yet, or at all)
             var rig = MenuCameraRig.Ensure();
             var state = rig == null || rig.Unavailable ? Arrival.None : rig.Primed ? Arrival.Ready : Arrival.Waiting;
             if (state != told) { told = state; OchreTurnWorld((int)state); }
+            if (waiting && state == Arrival.Waiting) MenuCameraRig.Cover();
             if (state != Arrival.Ready) return;
+            if (want >= Over) { want -= Over; MenuCameraRig.Cover(); }
             MenuCameraRig.Wanted = (MenuView)Mathf.Clamp(want, 0, MenuCameraRig.Views - 1);
             // the title keeps the browser's pointer to itself (title.js), so where the head turns to is the page's word too
             rig.PointerOverride = new Vector2(OchreWindowRead(6), OchreWindowRead(7));

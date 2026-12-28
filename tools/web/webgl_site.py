@@ -22,6 +22,7 @@ import json
 import re
 import shutil
 import struct
+import sys
 from pathlib import Path
 
 PART = 24 * 1024 * 1024
@@ -359,15 +360,33 @@ def main():
     for key, fn in names.items():
         raw, base = raw_bytes(build / "Build" / fn), bare(fn)
         if key == "dataUrl":
-            packed = gz.compress(raw, compresslevel=9, mtime=0)
-            parts = []
-            for i in range(0, len(packed), PART):
-                chunk = packed[i:i + PART]
-                pn = f"{base}.gz.{hashlib.sha256(chunk).hexdigest()[:12]}.part"
+            # cut where its content says so (street_data.py), every piece packed by itself and named by what it holds: a
+            # visitor who has been here before fetches only the pieces a new build changed
+            sys.path.insert(0, str(Path(__file__).resolve().parent))
+            import street_data
+            from concurrent.futures import ThreadPoolExecutor
+            source, whole = build / "Build" / fn, out / "Build" / "street.whole"
+            if source.stat().st_size != len(raw):
+                raise SystemExit(f"{fn} is packed already: build with compressionFormat Disabled")
+            del raw
+            must, may = street_data.repack(source, whole)
+
+            def piece(at):
+                with whole.open("rb") as f:
+                    f.seek(at[0])
+                    chunk = gz.compress(f.read(at[1] - at[0]), compresslevel=9, mtime=0)
+                if len(chunk) > PART:
+                    raise SystemExit("a piece of the game's data is over the host's limit")
+                pn = f"street.{hashlib.sha256(chunk).hexdigest()[:12]}.part"
                 (out / "Build" / pn).write_bytes(chunk)
-                parts.append({"url": "Build/" + pn, "size": len(chunk)})
-            manifest[key] = {"parts": parts, "size": len(packed), "raw": len(raw)}
-            print(f"data: {len(raw) / 2**20:.1f} MB raw -> {len(packed) / 2**20:.1f} MB gzip in {len(parts)} parts")
+                return {"url": "Build/" + pn, "size": len(chunk)}
+
+            with ThreadPoolExecutor(8) as many:
+                parts = list(many.map(piece, street_data.parts(whole.stat().st_size, must, may)))
+            size = sum(p["size"] for p in parts)
+            manifest[key] = {"each": True, "parts": parts, "size": size, "raw": whole.stat().st_size}
+            print(f"data: {source.stat().st_size / 2**20:.1f} MB -> {size / 2**20:.1f} MB in {len(parts)} pieces")
+            whole.unlink()
         elif key == "codeUrl" and len(raw) > PART:
             parts = []
             n = -(-len(raw) // PART)

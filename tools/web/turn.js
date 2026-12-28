@@ -10,8 +10,9 @@
     const VIEW = { wander:0, chapter:1, opts:2, sound:3, opening:4 };   // where each line of the menu looks
     const DWELL = 110;                                                  // a pointer that only crosses a line turns nobody's head (ms)
     const share = [1, 0, 0, 0, 0], corners = { book:new Float64Array(8), wall:new Float64Array(8) };
-    // opened: the view whose page is open, 0 while the menu itself is up
-    const me = { wanted:-1, ready:false, turned:false, opened:0, frame, world, here, look, to, back, home, key, prepare, options, projector, putAway, overWorld };
+    // opened: the view whose page is open, 0 while the menu itself is up. The game hears two more things with the view (OchreSync.jslib):
+    // waiting: the paper still covers everything and waits for the world; covered: the film is up off the wall and hides the whole picture
+    const me = { wanted:-1, ready:false, turned:false, opened:0, waiting:false, covered:false, frame, world, here, look, to, back, home, key, prepare, options, projector, putAway, overWorld };
     let landing = null, bounds = null, jambInk = 1, from = null, carried = null, last = 0, wish = 0, dwell = 0, arrive = null, plain = false;
     let sheetA = 0, sheetK = 0, shown = 0, clock = 0, gone = false;     // how far the menu's paper has lifted off, 0..1
     const soft = t => t <= 0 ? 0 : t >= 1 ? 1 : t * t * (3 - 2 * t);
@@ -32,9 +33,12 @@
     // Settled once the world is here, or it is not coming, or the wait has been long enough.
     function here(ms) {
       if (me.ready || me.wanted < 0) return Promise.resolve();
-      return new Promise(done => { arrive = done; setTimeout(done, ms); });
+      me.waiting = true;
+      return new Promise(done => { arrive = done; setTimeout(done, ms); }).then(() => { me.waiting = false; });
     }
-    function aim(view) { me.wanted = view; pane.intent = view ? 5 : 0; touchTitle(); }
+    // What the title's own camera is told (TitleIntent): 5 a page is open and the paper is off, 6 the head turns behind the paper, 0 it is home
+    function intend() { pane.intent = me.wanted <= 0 && !me.turned ? 0 : me.opened ? 5 : 6; }
+    function aim(view) { me.wanted = view; me.covered = false; intend(); touchTitle(); }
     // The menu's light is on this line (choose): the head turns to what it is about. The four links look nowhere of their own.
     function look(line) {
       const view = line ? VIEW[line.id] : undefined;
@@ -58,7 +62,7 @@
     // The page that was open is put away: the menu is back over the view it was opened from. It answers keys from this moment.
     function back(quiet) {
       if (!me.opened && !plain) return;
-      showChapters(false); landing = null; me.opened = 0; touchTitle();
+      showChapters(false); landing = null; me.opened = 0; me.covered = false; intend(); touchTitle();
       if (plain) { plain = false; drift(words, true); drift(foot, true); }
       if (quiet) return;
       words.inert = foot.inert = false;
@@ -121,7 +125,7 @@
       edge.style.opacity = jamb.style.opacity = "";
     }
     function rest() {
-      me.turned = gone = false; sheetA = sheetK = shown = 0;
+      me.turned = gone = false; sheetA = sheetK = shown = 0; if (pane.intent > 4) pane.intent = 0;
       title.classList.remove("turned");
       if (carried) letGo();
       inkBack();
@@ -161,8 +165,10 @@
       if (c.leaving && (c.k < .004 || !seen)) return letGo();
       if (c.to === 1 && c.k > .9996) {
         if (c.el.style.transform) { c.el.style.transform = c.el.style.willChange = ""; c.el.style.opacity = 1; veil(c, 1); }
+        me.covered = c.wall;
         return;
       }
+      me.covered = false;
       if (!seen && c.k < .5) { c.el.style.opacity = 0; return; }
       const q = c.wall ? corners.wall : corners.book, b = c.box, shape = b.w / b.h, m = lay(q, onto);
       const u = shape < c.shape ? (1 - shape / c.shape) / 2 : 0, v = shape > c.shape ? (1 - c.shape / shape) / 2 : 0;
@@ -179,7 +185,7 @@
     }
     const veil = (c, k) => c.el.parentElement.style.setProperty("--risen", k);
     function letGo() {
-      const c = carried; carried = null;
+      const c = carried; carried = null; me.covered = false;
       const s = c.el.style, layer = c.el.parentElement;
       s.transform = s.transformOrigin = s.willChange = s.opacity = "";
       layer.classList.remove("world"); layer.style.removeProperty("--risen");

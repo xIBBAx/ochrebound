@@ -35,7 +35,7 @@ Ochrebound's web edition carries about 354 MB of painted plates, sprite sheets a
 ```mermaid actions={false}
 %%{init: {'themeVariables': {'fontFamily': 'IBM Plex Sans', 'fontSize': '14px'}, 'flowchart': {'wrappingWidth': 240, 'nodeSpacing': 30, 'rankSpacing': 34}}}%%
 flowchart TD
-  U["Unity 6.6 build: raw wasm, data, loader"] --> P["Packager: data split into 13 gzip parts, CSP hashes, headers"]
+  U["Unity 6.6 build: raw wasm, data, loader"] --> P["Packager: data cut into gzip pieces that follow the content, CSP hashes, headers"]
   P --> E["Cloudflare Workers static assets: zstd or brotli at the edge"]
   E --> G["Frame 0: the mobile gate decides"]
   G --> T["Title Folio and the shadow loader, on the compositor"]
@@ -55,7 +55,7 @@ flowchart TD
 ## Pages in this section
 
 <Columns cols={2}>
-  <Card title="Loading the Old Quarter" href="/web/boot">Raw wasm, gzip parts, Cache Storage, and the per-tier timings.</Card>
+  <Card title="Loading the Old Quarter" href="/web/boot">Raw wasm, gzip pieces, Cache Storage, and the per-tier timings.</Card>
   <Card title="Textures and tiers" href="/web/textures">BC7 on odd-sized plates, the mip budget, and the hardware classifier.</Card>
   <Card title="Settings and controls" href="/web/settings">Seven settings domains and the two-way controls ledger.</Card>
   <Card title="Browsers, phones and safety" href="/web/browsers">The Frame-0 gate, fallbacks, and the content security policy.</Card>

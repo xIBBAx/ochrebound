@@ -25,6 +25,8 @@ namespace Ochrebound.Game.Menu
         public static float Rise => Priming ? 0f : exposure.Rise;
         public static float IdleSeconds { get; private set; }
         public static float Mist => exposure.Mist;
+        /// <summary>How far the menu's paper lies over the left of the picture, 0..1 (it lifts off when a page opens).</summary>
+        public static float Margin => Active ? exposure.Veil : 0f;
         public static TitleState State => exposure.State;
         public static bool Entering => exposure.State == TitleState.TransitionOut || exposure.State == TitleState.Wander;
         public static bool ScoreStarted { get; private set; }
@@ -79,7 +81,7 @@ namespace Ochrebound.Game.Menu
                 StreetMusic.Instance.StartScore(false);
                 ScoreStarted = true;
             }
-            float next = tier < 2 ? 0f : exposure.Veil;
+            float next = tier < 2 ? 0f : exposure.Veil * World.PresshouseUIChoreographer.Home;      // (the soft far planes are the street's own frame's alone)
             if (focus != next) { focus = next; Shader.SetGlobalFloat(FocusId, next); }
             float gust = SettingsService.Current.WindMood == 0 ? 0f : Mathf.Max(0f, exposure.Breeze);
             if (breeze != gust) { breeze = gust; Shader.SetGlobalFloat(BreezeId, gust); }

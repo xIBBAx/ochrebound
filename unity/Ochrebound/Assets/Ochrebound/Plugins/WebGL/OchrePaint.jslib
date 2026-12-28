@@ -2,12 +2,13 @@
 // game's memory. A .paint file (tools/art/menuworld/pack.py) holds one picture as JPEG strips, what is cut out of it as grey PNG, and data
 // as gzip. The browser unpacks a strip on its own threads; it goes to the card as it is; there one small shader packs every 4 x 4 texels
 // into a BC7 block (mode 6: one line of colour with sixteen steps), and the blocks come back through a buffer that is only read once the
-// card says it is done, so nobody waits for anybody. One step a frame, a few megabytes at most: the title page never stumbles.
+// card says it is done, so nobody waits for anybody. One step a frame, a few megabytes at most: the title page never stumbles. While the
+// title's paper still covers everything and waits for this (turn.js), as many steps as fit, and more pieces unpacked ahead.
 // Where a card has no BC7 the picture goes up as it is.
 mergeInto(LibraryManager.library, {
   $OchrePaint: {
     PIECE: 2097152,                                      // bytes of blocks in one step
-    jobs: [],
+    jobs: [], hurry: false, did: false,
     VS: '#version 300 es\nvoid main(){vec2 p=vec2((gl_VertexID<<1)&2,gl_VertexID&2);gl_Position=vec4(p*2.-1.,0.,1.);}',
     // S: size of this level, which level; O: the first row of blocks; A: whether the fourth channel counts too; M: it is only a mark there, and the colour is seen everywhere
     PACK: ['#version 300 es', 'precision highp float;precision highp int;precision highp sampler2D;',
@@ -114,10 +115,10 @@ mergeInto(LibraryManager.library, {
       });
       this.look(j);
     },
-    // two pieces ahead are being unpacked
+    // two pieces ahead are being unpacked (eight in a hurry)
     look: function (j) {
-      var n = 0, me = this;
-      for (var i = j.at; i < j.todo.length && n < 2; i++) { (function (s) {
+      var n = 0, me = this, most = this.hurry ? 8 : 2;
+      for (var i = j.at; i < j.todo.length && n < most; i++) { (function (s) {
         if (s.k !== 'lay' && s.k !== 'depth') return; n++; if (s.on) return; s.on = true; var bad = function (e) { me.fail(j, e); };
         if (s.k === 'depth') { new Response(new Blob([me.piece(j, s.p.z)]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer().then(function (b) { s.d = new Uint8Array(b); if (s.d.length !== s.p.w * s.p.h * s.p.n * 2) throw new Error('short data'); }).catch(bad); return; }
         var how = { premultiplyAlpha: 'none', colorSpaceConversion: 'none' }, one = function (p, type) { return createImageBitmap(new Blob([me.piece(j, p)], { type: type }), how); }, b0 = me.piece(j, s.t.c)[0];
@@ -139,8 +140,8 @@ mergeInto(LibraryManager.library, {
       var g = GLctx, w = j.wait[0], s = j.todo[j.at], q;
       if (!s && !w) { this.close(j); return j.state = 1; }
       var due = w && g.getSyncParameter(w.f, g.SYNC_STATUS) === g.SIGNALED;
-      if (!due) { if (!s || s.k === 'lay' && !s.b || s.k === 'depth' && !s.d || s.k === 'pack' && j.wait.length > 2 || s.k === 'end' && j.wait.length) return 0; }
-      q = this.hold(g);
+      if (!due) { if (!s || s.k === 'lay' && !s.b || s.k === 'depth' && !s.d || s.k === 'pack' && j.wait.length > (this.hurry ? 11 : 2) || s.k === 'end' && j.wait.length) return 0; }
+      q = this.hold(g); this.did = true;
       try { if (due) { j.wait.shift(); this.take(g, j, w); } else { this[s.k](g, j, s); j.at++; this.look(j); } } catch (e) { this.fail(j, e); }
       this.back(g, q); return j.state;
     },
@@ -195,7 +196,11 @@ mergeInto(LibraryManager.library, {
   OchrePaintOpen__deps: ['$OchrePaint', '$GL'],
   OchrePaintOpen: function (url) { return OchrePaint.open(UTF8ToString(url)); },
   OchrePaintStep__deps: ['$OchrePaint', '$GL'],
-  OchrePaintStep: function (job) { return OchrePaint.step(job); },
+  OchrePaintStep: function (job) {
+    var t = window.ochreTurn, from = performance.now(), r; OchrePaint.hurry = !!(t && t.waiting);
+    do { OchrePaint.did = false; r = OchrePaint.step(job); } while (!r && OchrePaint.did && OchrePaint.hurry && performance.now() - from < 24);
+    return r;
+  },
   // 0 the texture's name, 1 its width, 2 its height, 3 how many sizes, 4 the second texture of a file of depths
   OchrePaintRead__deps: ['$OchrePaint'],
   OchrePaintRead: function (job, what) { var j = OchrePaint.jobs[job - 1]; return !j ? 0 : what === 0 ? j.id : what === 1 ? j.w : what === 2 ? j.h : what === 3 ? j.sizes : j.id2; },

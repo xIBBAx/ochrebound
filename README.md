@@ -63,7 +63,7 @@ The figures below describe earlier Chrome builds, including the version that pla
 
 | | Before | After | How |
 | :--- | :--- | :--- | :--- |
-| Wait after the opening film | 30.8 s | 2.8 s | Raw `.wasm` streamed and compiled while the film plays; `.data` in gzip parts cached per build |
+| Wait after the opening film | 30.8 s | 2.8 s | Raw `.wasm` streamed and compiled while the film plays; `.data` in gzip pieces cached by content |
 | WebAssembly | 44.6 MB | 22.8 MB (8.2 MB on the wire) | IL2CPP `OptimizeSize`, `DiskSizeLTO`, high stripping; the edge compresses it |
 | Street sprite VRAM | 96.5 MB | 19.7 MB | BC7 on odd-sized painted plates, mipmaps off where they never minify |
 | Late frames | up to 35 % | under 1.1 % | Frame caps actually applied; Painterly High holds 72 fps by day |

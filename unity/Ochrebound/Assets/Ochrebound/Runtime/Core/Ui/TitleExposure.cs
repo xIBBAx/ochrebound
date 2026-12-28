@@ -3,7 +3,8 @@ using System;
 namespace Ochrebound.Core.Ui
 {
     public enum TitleState { Boot, Idle, Hover, Attract, Options, Folio, TransitionOut, Wander, Turned }
-    public enum TitleIntent { Rest, Hover, Options, Folio, Wander, Turn }
+    /// Turn: a page is open and the menu's paper has lifted off. Browse: the menu is up, and the head turns behind its paper.
+    public enum TitleIntent { Rest, Hover, Options, Folio, Wander, Turn, Browse }
 
     /// The engine owns the handoff. Smooth short scheduling errors over a few draws, without
     /// replaying a backlog when a background tab wakes. No clock runs between two rendered poses.
@@ -117,8 +118,9 @@ namespace Ochrebound.Core.Ui
                 bool rest = (intent == TitleIntent.Rest || intent == TitleIntent.Hover) && home >= HomeAt;
                 bool still = calm || tier < 1;
                 bool attract = rest && !still && idle >= AttractAt;
-                bool turn = intent == TitleIntent.Turn || home < HomeAt;
-                State = turn ? TitleState.Turned : intent == TitleIntent.Options ? TitleState.Options :
+                // Behind the menu's paper the street keeps its margin all the way round and back.
+                bool browse = intent == TitleIntent.Browse, turn = !browse && (intent == TitleIntent.Turn || home < HomeAt);
+                State = turn || browse ? TitleState.Turned : intent == TitleIntent.Options ? TitleState.Options :
                     intent == TitleIntent.Folio ? TitleState.Folio : attract ? TitleState.Attract :
                     intent == TitleIntent.Hover ? TitleState.Hover : TitleState.Idle;
                 float weight = still ? 0f : tier == 1 ? 0.4f : 1f;

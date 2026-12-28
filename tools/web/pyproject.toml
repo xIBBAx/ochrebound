@@ -7,14 +7,14 @@ name = "ochrebound-web-checks"
 version = "1.0.0"
 description = "Offline checks for the Ochrebound web player and exported page"
 requires-python = ">=3.11"
-dependencies = []
+dependencies = ["lz4>=4.3", "numpy>=2"]
 
 [project.scripts]
 ochre-check = "site_fixes_check:main"
 ochre-proof = "release_evidence:main"
 
 [tool.setuptools]
-py-modules = ["site_fixes_check", "release_evidence"]
+py-modules = ["site_fixes_check", "release_evidence", "street_data"]
 
 [tool.ruff.lint]
 select = ["E9", "F", "RUF100", "PGH004"]

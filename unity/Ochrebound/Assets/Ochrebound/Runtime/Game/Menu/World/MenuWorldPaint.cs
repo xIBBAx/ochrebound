@@ -36,6 +36,8 @@ namespace Ochrebound.Game.Menu.World
 
         public bool Ready { get; private set; }
         public bool Failed { get; private set; }
+        /// <summary>Nobody is looking: the title's paper is still over everything and waits for this. All of it goes on the card as fast as it comes, not a small step a frame.</summary>
+        public static bool Hurry { get; internal set; }
         public float Progress => (float)done / Names.Length;
         readonly Texture[] all = new Texture[Names.Length + 1]; int done;
         public Texture this[string name] => all[Array.IndexOf(Names, name)];
@@ -70,7 +72,7 @@ namespace Ochrebound.Game.Menu.World
                     case Page.Seen: Look(all[Names.Length], "span", FilterMode.Point, 1); Both(SeenId, t); Both(SpanId, all[Names.Length]); break;
                     default: Both(ViewIds[i], t); break;
                 }
-                done++; yield return null;
+                done++; if (!Hurry) yield return null;
             }
             Ready = true;
         }

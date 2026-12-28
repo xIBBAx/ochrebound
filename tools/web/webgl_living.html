@@ -1619,17 +1619,24 @@
   };
   // After the first click the build is kept in Cache Storage, one cache per build (MDN CacheStorage): a second visit reads
   // it from the disk, and a new build's first visit deletes the caches of the builds before it (they held ~360 MB each).
-  const CACHE = "ochrebound-build-" + (M.build || "unversioned");
+  // Every part is named by its own content, so one cache serves every build: what a new one shares with the last is not fetched again.
+  const CACHE = "ochrebound-street";
   let cacheReady = null;
   function buildCache() {
     if (!cacheReady) cacheReady = (async () => {
       if (!window.caches) return null;
       const c = await caches.open(CACHE);
-      caches.keys().then((ks) => Promise.all(ks.filter((k) => k.startsWith("ochrebound-build-") && k !== CACHE).map((k) => caches.delete(k).then((gone) => { if (gone) console.info("Ochrebound: an older build's cache (" + k + ") was let go"); }))))
+      caches.keys().then((ks) => Promise.all(ks.filter((k) => k.startsWith("ochrebound-build-")).map((k) => caches.delete(k).then((gone) => { if (gone) console.info("Ochrebound: an older build's cache (" + k + ") was let go"); }))))
         .catch((e) => console.warn("Ochrebound: older build caches not cleared: " + e));
       return c;
     })().catch((e) => { console.warn("Ochrebound: build cache unavailable, every part comes from the network: " + e); return null; });
     return cacheReady;
+  }
+  // What this build no longer uses goes once everything it does use is here.
+  async function clearOldParts() {
+    const cache = await buildCache(); if (!cache) return;
+    const used = new Set([...partsOf(M.dataUrl), ...partsOf(M.codeUrl)].map((p) => new URL(p.url, location.href).href));
+    for (const kept of await cache.keys()) if (!used.has(kept.url)) await cache.delete(kept);
   }
   // A failed prerequisite ends this boot. A reload starts a new one.
   const transfer = new AbortController();
@@ -1741,6 +1748,27 @@
   // part while later parts are arriving, preserving manifest order and backpressure.
   async function urlFor(f) {
     const parts = partsOf(f);
+    // Each part is packed by itself (street_data.py): several are unpacked at once, as they come, and laid end to end.
+    if (f.each) {
+      const laid = new Array(parts.length), open = async (blob) => new Blob([await new Response(blob.stream().pipeThrough(new DecompressionStream("gzip"))).arrayBuffer()]);
+      let next = 0;
+      async function unpack() {
+        for (let i; (i = next++) < parts.length;) {
+          const blob = await fetchCached(parts[i]);
+          try { laid[i] = await open(blob); }
+          catch (e) {
+            if (transfer.signal.aborted) throw e;
+            console.warn("Ochrebound: replacing damaged part " + parts[i].url + ": " + e);
+            laid[i] = await open(await reloadPart(parts[i]));
+          }
+          cached.set(parts[i].url, Promise.resolve(null));                  // the packed copy has done its work
+        }
+      }
+      await Promise.all(Array.from({ length: 6 }, unpack));
+      const data = new Blob(laid);
+      if (data.size !== f.raw) throw new Error("Unpacked game size mismatch");
+      return URL.createObjectURL(data);
+    }
     if (f.raw && parts.length > 1 && typeof Blob.prototype.stream === "function") {
       const unzip = new DecompressionStream("gzip");
       const reading = new Response(unzip.readable).blob();
@@ -1954,7 +1982,7 @@
     readAhead();
     code.then(() => {
       if (transfer.signal.aborted) return;
-      for (let n = 1; n < Math.min(4, parts.length); n++) readAhead();
+      for (let n = 1; n < Math.min(M.dataUrl.each ? 8 : 4, parts.length); n++) readAhead();
       fetchGiants();
     }, e => console.warn("Ochrebound: code prefetch failed: " + e));
   }
@@ -2034,6 +2062,7 @@
           if (transfer.signal.aborted) { URL.revokeObjectURL(url); return; }
           data = url;
           mark("data-in");
+          clearOldParts().catch((e) => console.warn("Ochrebound: older parts not cleared: " + e));
         });
         const [mod] = await Promise.all([wasmModule(), script(M.loaderUrl.url), files]);
         if (prefetching) await Promise.race([fetchWorld(), new Promise((r) => setTimeout(r, 240000))]);

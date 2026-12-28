@@ -41,10 +41,10 @@ An earlier build played the opening film while the engine loaded. The table show
     The page compiles the engine with `WebAssembly.compileStreaming`, so compilation starts with the first bytes rather than after the last, and hands the result to Unity's loader. Browsers that cannot stream fall back to compiling a buffered copy.
   </Step>
   <Step title="Split the data and let the browser inflate it">
-    The game's packed content is about 354 MB raw. It ships as 13 gzip parts, each at most 24 MiB to stay under Cloudflare's 25 MiB per-file limit, named by content hash. The browser's own `DecompressionStream` inflates them, so no JavaScript decompressor ever blocks the main thread.
+    The game's packed content is about 354 MB raw. It ships in about 130 pieces of a few MB, each packed with gzip by itself and named by its own content. The cuts follow the content too: the packager packs Unity's archive again in blocks that begin where a rolling hash says so, checks that every byte inside is the same, and cuts between blocks. The browser's own `DecompressionStream` inflates several pieces at once, so no JavaScript decompressor ever blocks the main thread.
   </Step>
-  <Step title="Cache by build, not by luck">
-    Unity's own IndexedDB cache is switched off. The page keeps the parts in Cache Storage under the build's hash, and every file under `/Build/` is served as immutable for a year. A returning visitor downloads nothing that has not changed.
+  <Step title="Cache by content, not by luck">
+    Unity's own IndexedDB cache is switched off. The page keeps the pieces in Cache Storage under the names of their content, and every file under `/Build/` is served as immutable for a year. After an update a returning visitor downloads only the pieces that are new. Between the last two builds of 27 December those were 27 MB, where the old cuts at fixed places sent all 327 MB again.
   </Step>
   <Step title="Make the engine smaller">
     Link-time optimisation for disk size, size-optimised IL2CPP code generation, high managed stripping (with the game's own assemblies kept whole, because the page calls them by name), engine code stripping and no debug symbols took the engine from 44.6 MB to 22.4 MB with no measured loss in frame time.
@@ -61,9 +61,9 @@ The release build sets every one of these itself, so a stray click in the editor
 
 | Setting | Value | Why |
 | :--- | :--- | :--- |
-| Compression format | Disabled | The edge and the gzip parts do it better |
+| Compression format | Disabled | The edge and the gzip pieces do it better |
 | Decompression fallback | Off | Nothing decompresses on the main thread |
-| Data caching | Off | The page caches parts itself, by build hash |
+| Data caching | Off | The page caches the pieces itself, by content |
 | Name files as hashes | On | Year-long immutable caching for `/Build/` |
 | WebAssembly 2023 | On | Native exceptions; Chrome 91+, Firefox 89+, Safari 16.4+ |
 | Code optimisation | Disk size with LTO | 44.6 MB to 22.4 MB |

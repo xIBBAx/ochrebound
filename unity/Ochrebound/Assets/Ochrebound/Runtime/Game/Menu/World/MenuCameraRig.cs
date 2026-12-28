@@ -59,6 +59,27 @@ namespace Ochrebound.Game.Menu.World
         public OrbitView? PoseOverride;
         /// <summary>Tests: step the turn by hand.</summary>
         public float? StepOverride;
+        /// <summary>Stills: the menu's paper as it lies over the left of the picture (0..1).</summary>
+        public float? PaperOverride;
+
+        // While something lies over the whole picture (the film once it is up off its wall, the Sound Folio, the title's own paper while the world is unpacked)
+        // nobody sees the street, and at 4K it is the dearest thing on the card. Whoever covers it says so again every frame; the first frame nobody does, it is
+        // all drawn, from where the camera has gone on to in the meantime. Between the last picture's arrival and the first turn everything has to be drawn once (Prime).
+        /// <summary>This frame's picture lies wholly under something else: the street camera need not draw it.</summary>
+        public static void Cover() { if (Instance != null) Instance.coveredAt = Time.frameCount; }
+        /// <summary>The street camera is drawing nothing this frame, for something covers it.</summary>
+        public static bool Covered => Instance != null && Instance.resting != null;
+        int coveredAt = -1, sees; Camera resting;
+        void Rest(bool now)
+        {
+            if (now == (resting != null)) return;
+            if (!now) { resting.cullingMask = sees; resting = null; return; }
+            resting = cam != null ? cam : Camera.main; if (resting != null) { sees = resting.cullingMask; resting.cullingMask = 0; }
+        }
+
+        // The menu's paper lies over the left of the picture while the head turns behind it. What a view is about is moved clear of it: the picture slides to the
+        // side as a whole, as a view camera's does, so nothing in it changes its shape. With the paper gone it is where its painter had it.
+        static readonly float[] Clear = { 0f, 0.06f, 0.03f, 0.03f, 0.08f }; float aside; bool shifted;
 
         MenuWorldAsset world; MenuWorldPaint paint; OrbitPath path; OrbitBlend blend; OrbitView pose;
         Camera cam; Transform camT; readonly List<ParallaxLayer> planes = new List<ParallaxLayer>();
@@ -225,7 +246,7 @@ namespace Ochrebound.Game.Menu.World
         void Awake() { if (Instance != null && Instance != this) { Destroy(gameObject); return; } Instance = this; RenderPipelineManager.beginContextRendering += Drawing; RenderPipelineManager.endContextRendering += Drawn; }
         void OnDestroy()
         {
-            RenderPipelineManager.beginContextRendering -= Drawing; RenderPipelineManager.endContextRendering -= Drawn; PutBack(); stand.Dispose(); end.Dispose(); covers.Dispose(); cuts.Dispose(); Shader.SetGlobalVector(OrbitId, Vector4.zero); Shader.SetGlobalVector(MistId, Vector4.zero); paint?.Dispose(); if (last != null) RenderTexture.ReleaseTemporary(last);
+            RenderPipelineManager.beginContextRendering -= Drawing; RenderPipelineManager.endContextRendering -= Drawn; Rest(false); PutBack(); stand.Dispose(); end.Dispose(); covers.Dispose(); cuts.Dispose(); Shader.SetGlobalVector(OrbitId, Vector4.zero); Shader.SetGlobalVector(MistId, Vector4.zero); paint?.Dispose(); if (last != null) RenderTexture.ReleaseTemporary(last);
             if (shell != null) Destroy(shell); if (stone != null) Destroy(stone); if (lane != null) Destroy(lane); if (flowing != null) Destroy(flowing); if (distant != null) Destroy(distant); if (sailing != null) Destroy(sailing); if (fixedShell != null) Destroy(fixedShell); if (raisedBeyond != null) Destroy(raisedBeyond); if (raisedBeyondLeaves != null) Destroy(raisedBeyondLeaves); if (raisedNear != null) Destroy(raisedNear); if (raisedNearLeaves != null) Destroy(raisedNearLeaves); if (raisedLegs != null) Destroy(raisedLegs); if (raisedLegsLeaves != null) Destroy(raisedLegsLeaves); if (eastWalls != null) Destroy(eastWalls); if (leaves != null) Destroy(leaves); if (live != null) Destroy(live); if (thrown != null) Destroy(thrown); if (cut != null) Destroy(cut); if (lamp != null) Destroy(lamp); if (pieces != null) Destroy(pieces); if (sheet != null) Destroy(sheet); if (sheetTurned != null) Destroy(sheetTurned); if (ironMesh != null) Destroy(ironMesh);
             if (Instance == this) Instance = null;
         }
@@ -321,7 +342,7 @@ namespace Ochrebound.Game.Menu.World
 
         void LateUpdate()
         {
-            float dt = StepOverride ?? Mathf.Min(Time.unscaledDeltaTime, 0.05f);
+            float dt = StepOverride ?? Mathf.Min(Time.unscaledDeltaTime, 0.05f); Rest(coveredAt == Time.frameCount && (primed || !Ready));
             if (dissolve < 1f) Lift(dt);
             bool back = blend.Settled && blend.Target == 0;
             if (!primed || cam == null || (back && (!turned || !indoors || Draw(0f, dt)))) { if (turned) Home(); if (dissolve >= 1f) PresshouseUIChoreographer.Rest(this); else PresshouseUIChoreographer.Publish(this); return; }
@@ -450,6 +471,7 @@ namespace Ochrebound.Game.Menu.World
                 pose.Yaw += w * a.LookYaw * pointer.x; pose.Pitch -= w * a.LookPitch * pointer.y;
                 float yaw = pose.Yaw * Mathf.Deg2Rad; pose.X += w * a.LeanX * pointer.x * Mathf.Cos(yaw); pose.Z -= w * a.LeanX * pointer.x * Mathf.Sin(yaw); pose.Y += w * a.LeanY * pointer.y;
             }
+            aside = 0f; float paper = PaperOverride ?? TitleWindow.Margin; if (paper > 0f) for (int i = 1; i < Views; i++) aside += blend.Look(i) * Clear[i] * paper;
             pose.X += Along;                                      // from the room's own axes to the street's
             if (lens < 1f) pose.Fov = 2f * Mathf.Atan(Mathf.Tan(pose.Fov * 0.5f * Mathf.Deg2Rad) * lens) * Mathf.Rad2Deg;
         }
@@ -477,6 +499,7 @@ namespace Ochrebound.Game.Menu.World
             DepthSpan.StandAll(camPos, D, camSize * cam.aspect, true);
             applied = true;
             cam.orthographic = false; cam.fieldOfView = pose.Fov; cam.nearClipPlane = NearClip; cam.farClipPlane = FarClip;
+            if (aside > 1e-5f) { var m = cam.projectionMatrix; m.m02 = -2f * aside; cam.projectionMatrix = m; shifted = true; }
             var eye = new Vector3(pose.X, pose.Y, pose.Z); camT.SetPositionAndRotation(eye, Quaternion.Euler(pose.Pitch, pose.Yaw, 0f));
             // Some of the street's paint lets a hundredth part of what is behind it through. Where the covers have kept that from being drawn it is
             // this colour, so by night it is the night's and not the day's haze.
@@ -599,6 +622,7 @@ namespace Ochrebound.Game.Menu.World
             for (int i = 0; i < planes.Count; i++) if (planes[i] != null) { var t = planes[i].transform; t.position = planePos[i]; t.localScale = planeScale[i]; }
             foreach (var (r, own) in secondTitan) if (r != null) r.color = own;
             if (cam == null) return;
+            if (shifted) { shifted = false; cam.ResetProjectionMatrix(); }
             cam.orthographic = camOrtho; cam.orthographicSize = camSize; cam.nearClipPlane = camNear; cam.farClipPlane = camFar; cam.backgroundColor = camClear; camT.SetPositionAndRotation(camPos, camRot);
         }
 
@@ -616,7 +640,7 @@ namespace Ochrebound.Game.Menu.World
             {
                 Vector3 p = q * ((i == 0 ? leaf.A : i == 1 ? leaf.B : i == 2 ? leaf.C : leaf.D) - e);
                 if (p.z < 0.05f) return false;
-                into[at + 2 * i] = 0.5f + p.x / (2f * p.z * t * aspect); into[at + 2 * i + 1] = 0.5f - p.y / (2f * p.z * t);
+                into[at + 2 * i] = 0.5f + aside + p.x / (2f * p.z * t * aspect); into[at + 2 * i + 1] = 0.5f - p.y / (2f * p.z * t);
             }
             return true;
         }

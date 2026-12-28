@@ -5,7 +5,7 @@ End-to-end release flow for the live web edition at `https://ochrebound.ibrahims
 ## Pipeline Overview
 
 1. **Unity WebGL Build (`OchreboundBuild.WebGLLiving`):** Compiles `HeroFrame_OldQuarter`, enforces WebGL BC7 compression and hero mipmap rules, and emits uncompressed `.wasm`, `.data`, `.framework.js`, and `.loader.js` hashed files.
-2. **Static Site Packaging (`tools/web/webgl_site.py`):** Compresses `.data` into gzip-9 chunks (`<= 24 MiB` each), remuxes the opening teaser into MSE fragmented MP4 streams, inlines Frame-0 tier rules and runner art, verifies Cormorant font glyph coverage, computes strict CSP SHA-256 script hashes, and writes `_headers`, `manifest.webmanifest`, and `.assetsignore`.
+2. **Static Site Packaging (`tools/web/webgl_site.py`):** Packs the archive inside `.data` again in blocks that follow its content and cuts it into gzip-9 pieces of a few MB (`tools/web/street_data.py`), remuxes the opening teaser into MSE fragmented MP4 streams, inlines Frame-0 tier rules and runner art, verifies Cormorant font glyph coverage, computes strict CSP SHA-256 script hashes, and writes `_headers`, `manifest.webmanifest`, and `.assetsignore`.
 3. **Edge Deployment (`wrangler.jsonc`):** Uploads static assets to Cloudflare Workers Static Assets and routes `ochrebound.ibrahimsultan.com`.
 
 ## 1. Unity WebGL Build Settings
@@ -14,9 +14,9 @@ End-to-end release flow for the live web edition at `https://ochrebound.ibrahims
 
 | Setting | Value | Reason |
 | :--- | :--- | :--- |
-| `compressionFormat` | `Disabled` | Avoids main-thread JS decompression fallback; Cloudflare edge encodes `.wasm` with zstd/brotli and `webgl_site.py` gzips `.data` parts for native `DecompressionStream` |
+| `compressionFormat` | `Disabled` | Avoids main-thread JS decompression fallback; Cloudflare edge encodes `.wasm` with zstd/brotli and `webgl_site.py` gzips the pieces of `.data` for native `DecompressionStream` |
 | `decompressionFallback` | `false` | Keeps the main thread free during download and startup |
-| `dataCaching` | `false` | Disables Unity IndexedDB caching; the web shell caches parts directly in Cache Storage by build hash |
+| `dataCaching` | `false` | Disables Unity IndexedDB caching; the web shell caches the pieces itself in Cache Storage, by content hash, so an update fetches only what is new |
 | `nameFilesAsHashes` | `true` | Enables 1-year `immutable` caching on `/Build/*` |
 | `wasm2023` | `true` | Native WebAssembly exceptions and modern SIMD support |
 | `codeOptimization` | `DiskSizeLTO` | Link-time optimization (`44.6 MB` -> `22.4 MB` raw `.wasm`) |
@@ -57,7 +57,7 @@ python3 -I tools/web/webgl_site.py \
 
 What `webgl_site.py` verifies and emits (failing the build on any violation):
 
-- **25 MiB Cloudflare asset cap:** Splits `.data` into `<= 24 MiB` gzip-9 content-hashed parts (`15` parts for the current build) and aborts if any single file in `dist/` reaches `25 MiB`.
+- **25 MiB Cloudflare asset cap:** Cuts `.data` into content-hashed gzip-9 pieces of `1.5` to `8 MiB` (`127` for the current build) and aborts if any single file in `dist/` reaches `25 MiB`.
 - **MSE opening film:** Remuxes the 62-second film (`-c copy`) into fragmented video/audio tracks (`opening_v.mp4`, `opening_a.mp4`), checks exact packet counts, records presentation-time offsets, and keeps the original `.mp4` for Safari/non-MSE fallback. The page loads it lazily, only when opened.
 - **Arrival stinger:** Copies the five-second H.264/AAC teaser (`--teaser`, at most 5 MB) to `film/teaser.mp4` and extracts `film/teaser-poster.webp` from its first frame; `webgl_site.py` fails if the video or audio codec is wrong or the budget is exceeded.
 - **Frame-0 inlining:** Inlines `tools/web/menu/tiers.js` and base64-inlines the 5 runner/backdrop PNGs directly into `index.html` so first paint waits on zero extra requests.

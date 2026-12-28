@@ -253,6 +253,22 @@ namespace Ochrebound.Tests
             Assert.AreEqual(-0.158f, lens.Offset, 0.0001f);
         }
 
+        [Test] public void BehindTheMenusPaperTheStreetKeepsItsMarginAllTheWayRoundAndBack()
+        {
+            var lens = TitleExposure.Opened(1f); lens.Sample(TitleIntent.Hover, 1f / 60f, 0f, 0f, 0.9f, 0.5f, 2, false);
+            for (int i = 0; i < 300; i++)
+            {
+                float home = i < 60 ? 1f - i / 60f : i < 180 ? 0f : System.Math.Min(1f, (i - 180) / 60f);      // out in a second, there for two, and home again
+                lens.Sample(TitleIntent.Browse, 1f / 60f, 40f, 0f, 0.9f, 0.5f, 2, false, home);
+                Assert.AreEqual(1f, lens.Veil, 0.0001f); Assert.AreEqual(TitleState.Turned, lens.State, "it never goes wandering by itself meanwhile"); Assert.AreEqual(-0.158f, lens.Offset, 0.0135f);
+            }
+            Assert.AreEqual(-0.158f, lens.Offset, 0.0001f, "the pointer moves the street only while the street is looked at");
+            for (int i = 0; i < 120; i++) lens.Sample(TitleIntent.Turn, 1f / 60f, 0f, 0f, 0.5f, 0.5f, 2, false, 0f);
+            Assert.AreEqual(0f, lens.Veil, 0.001f, "a page is open: the paper lifts off");
+            for (int i = 0; i < 120; i++) lens.Sample(TitleIntent.Browse, 1f / 60f, 0f, 0f, 0.5f, 0.5f, 2, false, 0f);
+            Assert.AreEqual(1f, lens.Veil, 0.001f, "and lies there again when it is closed");
+        }
+
         [Test] public void OpenedOverATurnedCameraTheStreetStaysWhereItIs()
         {
             var open = TitleExposure.Opened(0f);
