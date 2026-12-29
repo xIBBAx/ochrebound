@@ -4,6 +4,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const os = require('node:os');
 const { chromium, webkit } = require('playwright');
+const {cacheGate, settleAndClose, waitForBoot} = require('./runner-quality.cjs');
 const [engine, mode, profileArg, outArg, urlArg] = process.argv.slice(2);
 const url = urlArg || 'https://ochrebound.ibrahimsultan.com/';
 const target = new URL(url);
@@ -31,23 +32,37 @@ const common = { engine: engine === 'chrome' ? 'Google Chrome (Playwright channe
     ramBytes: os.totalmem(), node: process.version }, playwright: require('playwright/package.json').version };
 const softwareRunner = process.env.OCHRE_CI_SOFTWARE === '1';
 const chromeExecutable = process.env.OCHRE_CHROME_EXECUTABLE;
-common.execution = { headed: true, softwareRunner, chromeExecutableOverride: Boolean(chromeExecutable) };
+const hostedWindowsBootPhases = engine === 'chrome' && process.platform === 'win32' &&
+  process.env.GITHUB_ACTIONS === 'true' && process.env.OCHRE_CI_WINDOWS_BOOT_PHASES === '1';
+const bootLimits = hostedWindowsBootPhases
+  ? {filmMs:720000, postFilmMs:240000, totalMs:960000}
+  : {totalMs:600000};
+common.execution = { headed: true, softwareRunner, hostedWindowsBootPhases, chromeExecutableOverride: Boolean(chromeExecutable) };
 let ctx;
-async function visit(label) {
+async function visit(label, pairedColdBuild = null) {
   const visitStarted = Date.now();
   const page = await ctx.newPage();
   await page.bringToFront();
-  const pageErrors = [], failures = [], responses = [];
+  const pageErrors = [], failures = [], responses = [], appWarnings = [];
+  let pageCrashed = false;
+  page.on('crash', () => {pageCrashed = true;});
+  page.on('console', m => {
+    if (['warning','error'].includes(m.type()) && /^Ochrebound:/.test(m.text()))
+      appWarnings.push({atMs:Date.now()-visitStarted,text:m.text()});
+  });
   page.on('pageerror', e => pageErrors.push(String(e)));
   page.on('requestfailed', r => failures.push({url:r.url(),reason:r.failure()?.errorText}));
   page.on('response', r => {
     if (r.url().startsWith(target.origin + '/')) {
       const h = r.headers();
       responses.push({url:r.url(),status:r.status(),encoding:h['content-encoding']??null,
-        cfCacheStatus:h['cf-cache-status']??null, age:h.age??null, cacheControl:h['cache-control']??null});
+        cfCacheStatus:h['cf-cache-status']??null, age:h.age??null, cacheControl:h['cache-control']??null,
+        atMs:Date.now()-visitStarted, requestRange:r.request().headers().range??null,
+        contentRange:h['content-range']??null, contentLength:h['content-length']??null});
     }
   });
   let result;
+  const bootWait = {};
   try {
     await page.goto(url,{waitUntil:'load',timeout:180000});
     await page.locator('#wander').waitFor({state:'visible',timeout:30000});
@@ -57,28 +72,31 @@ async function visit(label) {
     await page.evaluate(() => window.obBench.arm());
     await page.locator('#wander').click({timeout:30000});
     // Do not skip film, alter media playback rate, disable cache, use routing, or poll at high frequency.
-    await page.waitForFunction(() => performance.getEntriesByName('ochre:playable').length > 0,
-      null,{polling:500,timeout:600000});
+    await waitForBoot((mark, timeout) => page.waitForFunction(name =>
+      performance.getEntriesByName('ochre:' + name).length > 0, mark, {polling:500,timeout}), bootLimits, bootWait);
     await page.waitForTimeout(300); // allow final PerformanceObserver delivery; filtered by playable mark
     result = await page.evaluate(() => window.obBench.finish());
   } catch (e) {
     let partial = null;
     try { partial = await page.evaluate(() => window.obBench?.finish()); } catch {}
-    result = {...partial, valid:false, error:String(e)};
+    result = {...partial, valid:false, error:pageCrashed ? 'Browser page crashed: '+String(e) : String(e)};
   }
   try {
     result.storageBeforeConfiguration = await page.evaluate(() => window.__obInitialStorage ?? null);
   } catch {}
+  if (result.valid) {
+    const cacheReasons = cacheGate(label, result, pairedColdBuild);
+    if (cacheReasons.length) result = {...result,valid:false,invalidReasons:[...result.invalidReasons,...cacheReasons]};
+  }
   result = {...common, label, measuredAt:new Date().toISOString(), seedClosedAt:seed?.closedAt??null,
     ageHours:seed ? (visitStarted-Date.parse(seed.closedAt))/3600000 : null,
-    seedBuild:seed?.build??null, seedUrls:seed?.urls??null, result, pageErrors, failures, responses};
+    seedBuild:seed?.build??null, seedUrls:seed?.urls??null, result, pageCrashed, bootWait, pageErrors, appWarnings, failures, responses};
   noClobber(file(label),result);
   const r = result.result;
   process.stdout.write(JSON.stringify({label,valid:r.valid,build:r.before?.build,metrics:r.metrics,
-    invalidReasons:r.invalidReasons,error:r.error,seedBuild:result.seedBuild})+'\n');
+    invalidReasons:r.invalidReasons,error:r.error,bootWait,seedBuild:result.seedBuild})+'\n');
   // Allow ordinary post-boot resources to settle a fixed period before closing the page.
-  await page.waitForTimeout(10000);
-  await page.close();
+  await settleAndClose(page, r.valid, pageCrashed);
   return r;
 }
 
@@ -118,7 +136,7 @@ async function visit(label) {
     if (mode === 'pair') {
       const cold = await visit('cold');
       if (!cold.valid) throw Error('Cold run invalid; do not classify a subsequent visit as warm');
-      r = await visit('warm');
+      r = await visit('warm', cold.after?.build);
     } else {
       r = await visit(mode);
     }
